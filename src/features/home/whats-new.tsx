@@ -53,7 +53,7 @@ export function ChangeGroups({ entries }: { entries: ChangeEntry[] }) {
 export function WhatsNewCard() {
   const release = runningRelease;
   return (
-    <Section title={<T id="help.whats-new.title">What's new</T>}>
+    <Section title={<T id="help.whats-new.title">What's New</T>}>
       <div className="whats-new">
         {release ? (
           <>
@@ -70,7 +70,7 @@ export function WhatsNewCard() {
         )}
         <div>
           <Button variant="outline" asChild>
-            <Link to="/help/changelog"><T id="help.whats-new.see-all">See all versions</T></Link>
+            <Link to="/help/changelog"><T id="help.whats-new.see-all">See All Versions</T></Link>
           </Button>
         </div>
       </div>
@@ -87,10 +87,10 @@ export function ChangelogPage() {
   const filtered = Boolean(search.trim() || area);
   return (
     <>
-      <PageHeader pageKey="help-changelog.page" title={<T id="help-changelog.page.title">What's new</T>} />
+      <PageHeader pageKey="help-changelog.page" title={<T id="help-changelog.page.title">What's New</T>} />
       <PageGrid pageKey="help-changelog.page">
         <Block id="versions" name="Versions" h={12}>
-          <Section title={<T id="help-changelog.page.versions">Every version</T>}>
+          <Section title={<T id="help-changelog.page.versions">Every Version</T>}>
             <div className="changelog">
               <div className="changelog-filters">
                 <SearchInput value={search} onChange={setSearch} clearOnEscape placeholder={searchPlaceholder} copyId="help-changelog.page.search.placeholder" />

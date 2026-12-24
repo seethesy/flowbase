@@ -109,7 +109,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
         {canWrite && (
           <Button onClick={() => setUploadOpen(true)}>
             <Plus size={16} />
-            <T id="photos.gallery.upload-photos">Upload photos</T>
+            <T id="photos.gallery.upload-photos">Upload Photos</T>
           </Button>
         )}
       </PageHeader>
@@ -117,7 +117,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
       <ErrorText message={picked.length ? "" : error} />
       <ErrorText message={photos.error} />
       <GalleryBlocks area={area} gallery={<>
-          <SelectionBar count={picked.length} label="Selected photos" busy={busy} error={error} home={grid}
+          <SelectionBar count={picked.length} label="Selected Photos" busy={busy} error={error} home={grid}
             onClear={() => setSelected([])} onDelete={canWrite ? () => askDelete(picked) : undefined}>
             <SelectionAction icon={Download} disabled={busy} onClick={() => void download(picked)}>
               <T id="photos.gallery.download-zip">Download (.zip)</T>
@@ -172,7 +172,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
                 </Dialog.Close>
               </div>
               <div className="photo-lightbox__stage">
-                <Button variant="outline" aria-label="Previous photo" onClick={() => move(-1)}>
+                <Button variant="outline" aria-label="Previous Photo" onClick={() => move(-1)}>
                   <ChevronLeft size={18} />
                 </Button>
                 {current.urls ? (
@@ -180,7 +180,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
                 ) : (
                   <p><T id="photos.lightbox.unavailable">This photo can't be shown right now.</T></p>
                 )}
-                <Button variant="outline" aria-label="Next photo" onClick={() => move(1)}>
+                <Button variant="outline" aria-label="Next Photo" onClick={() => move(1)}>
                   <ChevronRight size={18} />
                 </Button>
               </div>
@@ -309,7 +309,7 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
       card="md"
       open
       onClose={onClose}
-      title={<T id="photos.upload.title">Upload photos</T>}
+      title={<T id="photos.upload.title">Upload Photos</T>}
       description={<T id="photos.upload.description">JPEG, PNG, WebP or HEIC, up to 25 MB each.</T>}
       footer={<>
         <Button variant="outline" onClick={onClose}><T id="photos.upload.cancel">Cancel</T></Button>
@@ -351,15 +351,15 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
 function GalleryBlocks({ area, gallery }: { area: GalleryArea; gallery: ReactNode }) {
   // An empty fragment, not nothing: a block with nothing in it draws the empty card.
   const noFilterCard = <></>;
-  if (area === "kitchen") return <PageGrid pageKey="kitchen.photos"><Block id="filters" name="Photo filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;
-  return <PageGrid pageKey="inventory.photos"><Block id="filters" name="Photo filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;
+  if (area === "kitchen") return <PageGrid pageKey="kitchen.photos"><Block id="filters" name="Photo Filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo Gallery" h={20}>{gallery}</Block></PageGrid>;
+  return <PageGrid pageKey="inventory.photos"><Block id="filters" name="Photo Filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo Gallery" h={20}>{gallery}</Block></PageGrid>;
 }
 
 export function KitchenPhotosPage() {
   return (
     <PhotoGallery
       area="kitchen"
-      title={<T id="photos.kitchen.title">Kitchen photos</T>}
+      title={<T id="photos.kitchen.title">Kitchen Photos</T>}
       subtitle={<T id="photos.kitchen.subtitle">Photos for the kitchen team.</T>}
     />
   );
@@ -369,7 +369,7 @@ export function InventoryPhotosPage() {
   return (
     <PhotoGallery
       area="inventory"
-      title={<T id="photos.inventory.title">Inventory photos</T>}
+      title={<T id="photos.inventory.title">Inventory Photos</T>}
       subtitle={<T id="photos.inventory.subtitle">Photos for the inventory team.</T>}
     />
   );

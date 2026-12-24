@@ -71,11 +71,11 @@ describe("Your colors", () => {
   it("adds a hex color once, lowercased, with or without #", () => {
     expect(addCustomColor([], "#0F766E")).toEqual({ colors: ["#0f766e"] });
     expect(addCustomColor([], "0f766e")).toEqual({ colors: ["#0f766e"] });
-    expect(addCustomColor(["#0f766e"], "#0f766e")).toEqual({ error: "That color is already in Your colors." });
+    expect(addCustomColor(["#0f766e"], "#0f766e")).toEqual({ error: "That color is already in Your Colors." });
     expect(addCustomColor([], "#327459")).toEqual({ error: "That's already one of the app's colors." });
     expect(addCustomColor([], "teal")).toEqual({ error: "Use a color such as #0f766e." });
     const full = Array.from({ length: MAX_CUSTOM_COLORS }, (_, index) => `#0000${index.toString(16).padStart(2, "0")}`);
-    expect(addCustomColor(full, "#0f766e")).toEqual({ error: "Your colors holds up to 24 colors." });
+    expect(addCustomColor(full, "#0f766e")).toEqual({ error: "Your Colors holds up to 24 colors." });
   });
 
   it("checks the saved document", () => {

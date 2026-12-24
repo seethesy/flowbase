@@ -26,18 +26,18 @@ export function HelpPage() {
   const guides = useResource(["help-guides"], () => helpGuidesApi.list());
   return (
     <>
-      <PageHeader pageKey="help.page" title={<T id="help.page.title">Help & resources</T>}>
+      <PageHeader pageKey="help.page" title={<T id="help.page.title">Help & Resources</T>}>
         {permissions.can("help.manage") && (
-          <Button variant="outline" asChild><Link to="/help/guides"><T id="help.page.manage-guides">Manage guides</T></Link></Button>
+          <Button variant="outline" asChild><Link to="/help/guides"><T id="help.page.manage-guides">Manage Guides</T></Link></Button>
         )}
       </PageHeader>
       <PageGrid pageKey="help.page">
         {/* what changed in this version, at the top. */}
-        <Block id="whats-new" name="What's new" h={8}>
+        <Block id="whats-new" name="What's New" h={8}>
           <WhatsNewCard />
         </Block>
-        <Block id="how-to" name="How do I…" h={8}>
-          <Section title={<T id="help.how-to.title">How do I…</T>}>
+        <Block id="how-to" name="How Do I…" h={8}>
+          <Section title={<T id="help.how-to.title">How Do I…</T>}>
             <ErrorText message={guides.error} />
             {!guides.data ? !guides.error && <LoadingSkeleton />
               : !guides.data.length ? <p className="muted"><T id="help.how-to.empty">No guides yet.</T></p>
@@ -53,8 +53,8 @@ export function HelpPage() {
               </ul>}
           </Section>
         </Block>
-        <Block id="contact" name="Who to contact" h={5}>
-          <Section title={<T id="help.contact.title">Who to contact</T>}>
+        <Block id="contact" name="Who to Contact" h={5}>
+          <Section title={<T id="help.contact.title">Who to Contact</T>}>
             <p className="help-contact">
               <span>{company.name}</span>
               {reach ? <span className="muted">{reach}</span>
@@ -63,8 +63,8 @@ export function HelpPage() {
           </Section>
         </Block>
         {/* what the app records about how it is used: the tracking notice's words. */}
-        <Block id="tracking" name="Time tracking and usage" h={5}>
-          <Section title={<T id="help.tracking.title">Time tracking and usage</T>}>
+        <Block id="tracking" name="Time Tracking and Usage" h={5}>
+          <Section title={<T id="help.tracking.title">Time Tracking and Usage</T>}>
             <p className="muted">{trackingNoticeText(idleMinutes, crmName)}</p>
           </Section>
         </Block>
@@ -88,9 +88,9 @@ export function NotFoundPage() {
   const location = useLocation();
   return (
     <>
-      <PageHeader pageKey="not-found.page" title={<T id="not-found.page.title">Page not found</T>} />
+      <PageHeader pageKey="not-found.page" title={<T id="not-found.page.title">Page Not Found</T>} />
       <PageGrid pageKey="not-found.page">
-        <Block id="content" name="Page not found" h={6}>
+        <Block id="content" name="Page Not Found" h={6}>
           <div className="not-found">
             <span className="not-found-mark" aria-hidden="true">?</span>
             <p className="muted">
@@ -99,7 +99,7 @@ export function NotFoundPage() {
               </T>
             </p>
             <Button asChild>
-              <Link to="/"><T id="not-found.page.back">Back to dashboard</T></Link>
+              <Link to="/"><T id="not-found.page.back">Back to Dashboard</T></Link>
             </Button>
           </div>
         </Block>

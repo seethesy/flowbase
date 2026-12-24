@@ -144,7 +144,7 @@ export function InventoryDetail() {
   const list = item.data?.list;
   const back = list === "kitchen" ? (
     <TrailBackLink to="/kitchen/ingredients">
-      <T id="inventory-detail.inventory-detail.all-ingredients">← All ingredients</T>
+      <T id="inventory-detail.inventory-detail.all-ingredients">← All Ingredients</T>
     </TrailBackLink>
   ) : list === "bar" ? (
     <TrailBackLink to="/inventory/bar">
@@ -152,7 +152,7 @@ export function InventoryDetail() {
     </TrailBackLink>
   ) : (
     <TrailBackLink to="/inventory">
-      <T id="inventory-detail.inventory-detail.all-inventory">← All inventory</T>
+      <T id="inventory-detail.inventory-detail.all-inventory">← All Inventory</T>
     </TrailBackLink>
   );
   // A 403 is the no-access page; other errors keep the error line.
@@ -180,13 +180,13 @@ export function InventoryDetail() {
       <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
       <PageHeader pageKey="inventory.detail" eyebrowAside={<EditingMark edit={edit} />}
         title={draft && form && typesName(draft)
-          ? <RecordTitleInput label="Item name" value={draft.fields.name} onChange={form.set("name")} {...edit.field("name", true)} />
+          ? <RecordTitleInput label="Item Name" value={draft.fields.name} onChange={form.set("name")} {...edit.field("name", true)} />
           : i.name}
         titleAside={<>
             {!i.active && <span className="badge error"><T id="inventory-detail.inventory-detail.inactive">Inactive</T></span>}
             {i.archivedAt && <span className="badge error"><T id="inventory-detail.inventory-detail.archived">Archived</T></span>}
-            {i.belowPar && <span className="badge warning"><T id="inventory-detail.inventory-detail.below-par">Below par</T></span>}
-            {(pending.data?.length ?? 0) > 0 && <span className="badge warning"><T id="inventory-detail.inventory-detail.pending-changes">Pending changes</T></span>}
+            {i.belowPar && <span className="badge warning"><T id="inventory-detail.inventory-detail.below-par">Below Par</T></span>}
+            {(pending.data?.length ?? 0) > 0 && <span className="badge warning"><T id="inventory-detail.inventory-detail.pending-changes">Pending Changes</T></span>}
         </>}>
         {/* The record header rule: Edit (Cancel and Save changes while
             editing), then Archive (Restore once archived) under More. */}
@@ -208,7 +208,7 @@ export function InventoryDetail() {
       </div>
       <ErrorText message={edit.error} />
       {changeNotice && <p role="status">{changeNotice}</p>}
-      {!!pending.data?.length && <Section title={<T id="inventory-detail.inventory-detail.pending-changes">Pending changes</T>}><ul>{pending.data.map((change) => (
+      {!!pending.data?.length && <Section title={<T id="inventory-detail.inventory-detail.pending-changes">Pending Changes</T>}><ul>{pending.data.map((change) => (
         <li key={`${change.approvalId}:${change.field}`}>
           <T id="inventory-detail.inventory-detail.proposed-by-on" values={{ field: change.field, proposedBy: change.proposedBy, toLocaleString: formatBusinessDateTime(change.proposedAt) }}>{"{field} proposed by {proposedBy} on {toLocaleString}"}</T>
         </li>
@@ -217,14 +217,14 @@ export function InventoryDetail() {
         <RecordEditing source="inventory" editor={editor}>
         <PageGrid pageKey="inventory.detail" record={{ source: "inventory", id: i.id, row }}
           columns={itemColumns}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <ItemGlance item={i} />
         </Block>
-        <Block id="item-facts" name="Item facts" w={6} h={16}>
+        <Block id="item-facts" name="Item Facts" w={6} h={16}>
         <FieldCard cardKey="item-facts" source="inventory" row={row}
-          title={<T id="inventory-detail.inventory-detail.item-details">Item facts</T>}
+          title={<T id="inventory-detail.inventory-detail.item-details">Item Facts</T>}
           fields={["name", "item", "subitem", "code", "category", "group", "unit", "description"]}>
-        <Section title={<T id="inventory-detail.inventory-detail.item-details">Item facts</T>}>
+        <Section title={<T id="inventory-detail.inventory-detail.item-details">Item Facts</T>}>
           {draft ? (
             <div className="info-grid">
               {/* A typed name is the page's title in Edit. */}
@@ -234,7 +234,7 @@ export function InventoryDetail() {
               <InfoItem label={<T id="inventory-item-form.item-form-fields.code-sku">Code / SKU</T>} editing input={factInput("code")}>{i.code || "—"}</InfoItem>
               <InfoItem label={<T id="inventory-detail.inventory-detail.category">Category</T>} editing input={factInput("category")}>{i.category || "—"}</InfoItem>
               <InfoItem label={<T id="inventory-item-form.item-form-fields.group">Group</T>} editing input={factInput("group")}>{i.group || "—"}</InfoItem>
-              <InfoItem label={<T id="inventory-item-form.item-form-fields.stock-unit">Stock unit</T>} editing input={factInput("unit")}>{unitLabel(i.unit)}</InfoItem>
+              <InfoItem label={<T id="inventory-item-form.item-form-fields.stock-unit">Stock Unit</T>} editing input={factInput("unit")}>{unitLabel(i.unit)}</InfoItem>
               <InfoItem wide label={<T id="inventory-detail.inventory-detail.description">Description</T>} editing input={factInput("description")}>{i.description || "—"}</InfoItem>
             </div>
           ) : (
@@ -245,7 +245,7 @@ export function InventoryDetail() {
             <Fact label={<T id="inventory-item-form.item-form-fields.subitem">Subitem</T>}>{i.subitem || "—"}</Fact>
           </>}
           <Fact label={<T id="inventory-detail.inventory-detail.category">Category</T>}>{i.category || "—"}</Fact>
-          <Fact label={<T id="inventory-detail.inventory-detail.group-variant">Group / variant</T>}>{variantLabel(i) || "—"}</Fact>
+          <Fact label={<T id="inventory-detail.inventory-detail.group-variant">Group / Variant</T>}>{variantLabel(i) || "—"}</Fact>
           <Fact label={<T id="inventory-detail.inventory-detail.ratio">Ratio</T>}>
             {ratio
               ? <>{ratio.quantity} <LabelT id="labels.ratio-basis" value={ratio.basis}>{ratioBasisLabels[ratio.basis]}</LabelT>{!i.ratio && <T id="inventory-detail.inventory-detail.category-default">{" (category default)"}</T>}</>
@@ -256,21 +256,21 @@ export function InventoryDetail() {
               <Fact label={<T id="inventory-detail.inventory-detail.price">Price</T>}>{centsLabel(i.rental.priceCents)}</Fact>
               {actor && canSeeRentalCosts(actor) && (
                 <>
-                  <Fact label={<T id="inventory-detail.inventory-detail.internal-cost">Internal cost</T>}>{centsLabel(i.rental.internalCostCents ?? null)}</Fact>
-                  <Fact label={<T id="inventory-detail.inventory-detail.replacement-cost">Replacement cost</T>}>{centsLabel(i.rental.replacementCostCents ?? null)}</Fact>
+                  <Fact label={<T id="inventory-detail.inventory-detail.internal-cost">Internal Cost</T>}>{centsLabel(i.rental.internalCostCents ?? null)}</Fact>
+                  <Fact label={<T id="inventory-detail.inventory-detail.replacement-cost">Replacement Cost</T>}>{centsLabel(i.rental.replacementCostCents ?? null)}</Fact>
                 </>
               )}
               {i.rental.vendorId && (
                 <>
-                  <Fact label={<T id="inventory-detail.inventory-detail.sub-rented-from">Sub-rented from</T>}>
+                  <Fact label={<T id="inventory-detail.inventory-detail.sub-rented-from">Sub-Rented From</T>}>
                     <RecordBubble kind="vendor" id={i.rental.vendorId}>
                       {i.rental.vendorName ?? <T id="inventory-detail.inventory-detail.vendor">Vendor</T>}
                     </RecordBubble><T id="inventory-detail.inventory-detail.available-on-request">{" · available on request"}</T>
                   </Fact>
                   {actor && canSeeRentalCosts(actor) && (
-                    <Fact label={<T id="inventory-detail.inventory-detail.vendor-cost">Vendor cost</T>}>{centsLabel(i.rental.vendorCostCents ?? null)}</Fact>
+                    <Fact label={<T id="inventory-detail.inventory-detail.vendor-cost">Vendor Cost</T>}>{centsLabel(i.rental.vendorCostCents ?? null)}</Fact>
                   )}
-                  <Fact label={<T id="inventory-detail.inventory-detail.lead-time">Lead time</T>}>
+                  <Fact label={<T id="inventory-detail.inventory-detail.lead-time">Lead Time</T>}>
                     {i.rental.leadTimeDays === null
                       ? "—"
                       : <Plural id="inventory-detail.inventory-detail.days" count={i.rental.leadTimeDays} one="{count} day" other="{count} days" />}
@@ -278,19 +278,19 @@ export function InventoryDetail() {
                 </>
               )}
               <Fact label={<T id="inventory-detail.inventory-detail.dimensions">Dimensions</T>}>{i.rental.dimensions || "—"}</Fact>
-              <Fact label={<T id="inventory-detail.inventory-detail.buffer-days-before-after">Buffer days before / after</T>}>
+              <Fact label={<T id="inventory-detail.inventory-detail.buffer-days-before-after">Buffer Days Before / After</T>}>
                 {i.rental.bufferDaysBefore} / {i.rental.bufferDaysAfter}
               </Fact>
               {i.rental.colors.length > 0 && (
                 <Fact label={<T id="inventory-detail.inventory-detail.colors">Colors</T>}>{i.rental.colors.join(", ")}</Fact>
               )}
-              <Fact wide label={<T id="inventory-detail.inventory-detail.assembly-notes">Assembly notes</T>}>{i.rental.assemblyNotes || "—"}</Fact>
+              <Fact wide label={<T id="inventory-detail.inventory-detail.assembly-notes">Assembly Notes</T>}>{i.rental.assemblyNotes || "—"}</Fact>
             </>
           )}
           {i.service && (
             <Fact wide label={<T id="inventory-detail.inventory-detail.price">Price</T>}>
               <span className="item-fact-line">{i.service.pricedByQuote
-                ? <T id="inventory-detail.inventory-detail.priced-by-quote">Priced by quote</T>
+                ? <T id="inventory-detail.inventory-detail.priced-by-quote">Priced By Quote</T>
                 : <>{centsLabel(i.service.priceCents)} <LabelT id="labels.ratio-basis" value={i.service.priceBasis}>{ratioBasisLabels[i.service.priceBasis]}</LabelT></>}</span>
               {i.service.addons.map((addon, index) => (
                 <span className="item-fact-line" key={index}>
@@ -311,11 +311,11 @@ export function InventoryDetail() {
           <Block id="purchasing" name="Purchasing" w={6} h={14}>
           {draft ? <ItemPurchasingEdit item={i} draft={draft} setDraft={setItemDraft} /> : (
           <Section title={<T id="inventory-detail.inventory-detail.purchasing">Purchasing</T>}>
-            <small><T id="inventory-detail.inventory-detail.bought-as">Bought as</T></small>
+            <small><T id="inventory-detail.inventory-detail.bought-as">Bought As</T></small>
             <p>{purchaseLabel(c)}</p>
-            <small><T id="inventory-detail.inventory-detail.recipe-unit">Recipe unit</T></small>
+            <small><T id="inventory-detail.inventory-detail.recipe-unit">Recipe Unit</T></small>
             <p>{c.recipeUnit ? unitLabel(c.recipeUnit) : "—"}</p>
-            <small><T id="inventory-detail.inventory-detail.unit-cost">Unit cost</T></small>
+            <small><T id="inventory-detail.inventory-detail.unit-cost">Unit Cost</T></small>
             <p>
               {c.costHidden
                 ? <T id="inventory-detail.inventory-detail.cost-hidden-for-your-role">Cost hidden for your role and employment type.</T>
@@ -325,7 +325,7 @@ export function InventoryDetail() {
             </p>
             {i.bar && (
               <>
-                <small><T id="inventory-detail.inventory-detail.brand-varietal">Brand / varietal</T></small>
+                <small><T id="inventory-detail.inventory-detail.brand-varietal">Brand / Varietal</T></small>
                 <p>{i.bar.brand || "—"}</p>
                 <small><T id="inventory-detail.inventory-detail.subcategory">Subcategory</T></small>
                 <p>{i.bar.subcategory || "—"}</p>
@@ -333,11 +333,11 @@ export function InventoryDetail() {
                 <p>
                   {i.bar.container ? <LabelT id="labels.bar-container" value={i.bar.container}>{barContainerLabels[i.bar.container]}</LabelT> : "—"}
                 </p>
-                <small><T id="inventory-detail.inventory-detail.house-pick-for-its-tier">House pick for its tier</T></small>
+                <small><T id="inventory-detail.inventory-detail.house-pick-for-its-tier">House Pick for Its Tier</T></small>
                 <p>{i.bar.housePick ? <T id="inventory-detail.inventory-detail.yes">Yes</T> : <T id="inventory-detail.inventory-detail.no">No</T>}</p>
               </>
             )}
-            <small>{i.bar ? <T id="inventory-detail.inventory-detail.distributor">Distributor</T> : <T id="inventory-detail.inventory-detail.preferred-vendor">Preferred vendor</T>}</small>
+            <small>{i.bar ? <T id="inventory-detail.inventory-detail.distributor">Distributor</T> : <T id="inventory-detail.inventory-detail.preferred-vendor">Preferred Vendor</T>}</small>
             <p>
               {c.preferredVendorId ? (
                 <RecordBubble kind="vendor" id={c.preferredVendorId}>
@@ -347,7 +347,7 @@ export function InventoryDetail() {
                 c.preferredVendor || "—"
               )}
             </p>
-            <small><T id="inventory-detail.inventory-detail.par-level">Par level</T></small>
+            <small><T id="inventory-detail.inventory-detail.par-level">Par Level</T></small>
             <p>
               {c.parLevel === null ? "—" : quantityLabel(c.parLevel, i.unit)}
             </p>
@@ -361,16 +361,16 @@ export function InventoryDetail() {
           </Block>
         )}
         {(i.rental?.components.length || i.service?.includes.length) ? (
-          <Block id="included-items" name="Included items" w={12} h={10}>
+          <Block id="included-items" name="Included Items" w={12} h={10}>
             <IncludedItems item={i} />
           </Block>
         ) : null}
         {i.kind === "service" && can("tasks.read") && (
-          <Block id="task-templates" name="Task templates" w={12} h={10}>
+          <Block id="task-templates" name="Task Templates" w={12} h={10}>
             <ServiceTaskTemplates itemId={i.id} />
           </Block>
         )}
-        {i.list === "bar" && <Block id="associated-items" name="Associated items" w={12} h={18}>
+        {i.list === "bar" && <Block id="associated-items" name="Associated Items" w={12} h={18}>
           <AssociatedItemsSection source="bar" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
             onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field} />
         </Block>}
@@ -383,7 +383,7 @@ export function InventoryDetail() {
         <Section
           title={i.list === "bar"
             ? <T id="inventory-detail.inventory-detail.stock">Stock</T>
-            : <T id="inventory-detail.inventory-detail.stock-by-location">Stock by location</T>}
+            : <T id="inventory-detail.inventory-detail.stock-by-location">Stock By Location</T>}
           action={
             !i.archivedAt && (
               <div className="page-actions">
@@ -393,7 +393,7 @@ export function InventoryDetail() {
                     onClick={() => setStockForm("movement")}
                   >
                     <PackagePlus size={14} />
-                    <T id="inventory-detail.inventory-detail.record-movement">Record movement</T>
+                    <T id="inventory-detail.inventory-detail.record-movement">Record Movement</T>
                   </Button>
                 </Allowed>
                 <Allowed action="inventory.count" item={i}>
@@ -423,7 +423,7 @@ export function InventoryDetail() {
             <thead>
               <tr>
                 <th>{i.list === "kitchen"
-                  ? <T id="inventory-detail.inventory-detail.storage-area">Storage area</T>
+                  ? <T id="inventory-detail.inventory-detail.storage-area">Storage Area</T>
                   : i.list === "bar" ? null : <T id="inventory-detail.inventory-detail.location">Location</T>}</th>
                 <th><T id="inventory-detail.inventory-detail.quantity">Quantity</T></th>
               </tr>
@@ -457,7 +457,7 @@ export function InventoryDetail() {
           <ItemPlanning item={i} />
         </Block>
         {i.kind !== "service" && (
-          <Block id="movement-history" name="Movement history" w={12} h={12}>
+          <Block id="movement-history" name="Movement History" w={12} h={12}>
             <MovementHistory
               item={i}
               version={version}
@@ -469,7 +469,7 @@ export function InventoryDetail() {
           </Block>
         )}
         {c && !c.costHidden && (
-          <Block id="cost-history" name="Cost history" w={12} h={10}>
+          <Block id="cost-history" name="Cost History" w={12} h={10}>
             <CostHistory item={i} version={version} />
           </Block>
         )}
@@ -523,7 +523,7 @@ function ServiceTaskTemplates({ itemId }: { itemId: string }) {
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
   const linked = templates.data?.filter((template) => template.matchCatalogId === itemId && template.autoAdd !== "off") ?? [];
   return (
-    <Section defaultOpen={false} title={<T id="inventory-detail.service-task-templates.task-templates">Task templates</T>}>
+    <Section defaultOpen={false} title={<T id="inventory-detail.service-task-templates.task-templates">Task Templates</T>}>
       {templates.error ? (
         <ErrorText message={templates.error} />
       ) : !templates.data ? (
@@ -538,7 +538,7 @@ function ServiceTaskTemplates({ itemId }: { itemId: string }) {
         </ul>
       ) : (
         <p className="muted">
-          <T id="inventory-detail.service-task-templates.no-task-template-is-linked">{"No task template is linked. Link one from "}</T><Link to="/tasks/templates"><T id="inventory-detail.service-task-templates.task-templates">Task templates</T></Link>.
+          <T id="inventory-detail.service-task-templates.no-task-template-is-linked">{"No task template is linked. Link one from "}</T><Link to="/tasks/templates"><T id="inventory-detail.service-task-templates.task-templates">Task Templates</T></Link>.
         </p>
       )}
     </Section>
@@ -549,7 +549,7 @@ function IncludedItems({ item }: { item: InventoryItem }) {
   const items = useResource(["inventory-items", "all"], () => allPages((cursor) => inventoryApi.list({}, cursor)));
   const lines = item.rental?.components ?? item.service?.includes ?? [];
   return (
-    <Section title={item.service ? <T id="inventory-detail.included-items.includes">Includes</T> : <T id="inventory-detail.included-items.kit-components">Kit components</T>}>
+    <Section title={item.service ? <T id="inventory-detail.included-items.includes">Includes</T> : <T id="inventory-detail.included-items.kit-components">Kit Components</T>}>
       {items.error ? (
         <ErrorText message={items.error} />
       ) : (

@@ -127,10 +127,10 @@ export function useLeadMove(onError: (message: string) => void): {
         actions={<>
           <Button variant="ghost" onClick={close}><T id="events.unsent-alert.dismiss">Dismiss</T></Button>
           <Button variant="outline" onClick={() => (step.next ? setStep(step.next) : goOn(step))}>
-            <T id="events.unsent-alert.already-sent">Already sent</T>
+            <T id="events.unsent-alert.already-sent">Already Sent</T>
           </Button>
           <Button onClick={() => { close(); navigate(step.page); }}>
-            <T id="events.unsent-alert.send">Yes, send</T>
+            <T id="events.unsent-alert.send">Yes, Send</T>
           </Button>
         </>} />
     ) : step.kind === "no-version" ? (
@@ -139,8 +139,8 @@ export function useLeadMove(onError: (message: string) => void): {
         description={<T id="lead-move.no-version.body">There is nothing to record as sent or signed. Add a version to the proposal first, or move the lead without recording anything.</T>}
         actions={<>
           <Button variant="outline" onClick={close}><T id="proposal-status.cancel">Cancel</T></Button>
-          <Button variant="outline" onClick={() => goOn(step)}><T id="lead-move.no-version.move">Move without recording</T></Button>
-          <Button onClick={() => { close(); navigate(proposalPath(step.proposalId)); }}><T id="lead-detail.proposal.open">Open proposal</T></Button>
+          <Button variant="outline" onClick={() => goOn(step)}><T id="lead-move.no-version.move">Move Without Recording</T></Button>
+          <Button onClick={() => { close(); navigate(proposalPath(step.proposalId)); }}><T id="lead-detail.proposal.open">Open Proposal</T></Button>
         </>} />
     ) : step.kind === "sent" ? <SentForm proposal={step.proposal} onCancel={close} onSave={saveForm(step)} />
     : <ContractForm proposal={step.proposal} leadId={step.leadId} onCancel={close} onSave={saveForm(step)} />;
@@ -158,8 +158,8 @@ function ClosingConfirm({ onConfirm, onCancel }: { onConfirm: (paymentMethod: Pa
         <Button onClick={() => onConfirm(method || null)}><T id="events.closing-confirm.confirm">Confirm</T></Button>
       </>}>
       <label className="lead-move-method">
-        <span><T id="events.closing-confirm.payment-method">Payment method</T></span>
-        <Dropdown aria-label="Payment method" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod | "")}>
+        <span><T id="events.closing-confirm.payment-method">Payment Method</T></span>
+        <Dropdown aria-label="Payment Method" value={method} onChange={(event) => setMethod(event.target.value as PaymentMethod | "")}>
           <option value="">—</option>
           {paymentMethods.map((value) => <option key={value} value={value}>{paymentMethodLabels[value]}</option>)}
         </Dropdown>
@@ -181,11 +181,11 @@ const sentInput = (draft: SentDraft): ProposalSentInput => ({ sentAt: noon(draft
 
 function SentFields({ draft, onChange }: { draft: SentDraft; onChange: (draft: SentDraft) => void }) {
   return <>
-    <FormField label={<T id="proposal-status.sent.date">Sent date</T>}>
+    <FormField label={<T id="proposal-status.sent.date">Sent Date</T>}>
       <input type="date" required value={draft.date} onChange={(event) => onChange({ ...draft, date: event.target.value })} />
     </FormField>
-    <FormField label={<T id="proposal-status.sent.method">How it was sent</T>}>
-      <Dropdown aria-label="How it was sent" value={draft.method} onChange={(event) => onChange({ ...draft, method: event.target.value as SentMethod })}>
+    <FormField label={<T id="proposal-status.sent.method">How It Was Sent</T>}>
+      <Dropdown aria-label="How It Was Sent" value={draft.method} onChange={(event) => onChange({ ...draft, method: event.target.value as SentMethod })}>
         <option value="email">Email</option>
         <option value="google_docs">Google Docs</option>
         <option value="other">Other</option>
@@ -201,8 +201,8 @@ function SentForm({ proposal, onCancel, onSave }: FormProps) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <Dialog open onClose={onCancel} size="md" title={<T id="proposal-status.sent.title">Record the proposal as sent</T>}
-      description={<T id="lead-move.sent.proposal" values={{ title: proposal.title }}>{"Saved on {title}, the lead's Active proposal."}</T>}
+    <Dialog open onClose={onCancel} size="md" title={<T id="proposal-status.sent.title">Record the Proposal As Sent</T>}
+      description={<T id="lead-move.sent.proposal" values={{ title: proposal.title }}>{"Saved on {title}, the lead's Active Proposal."}</T>}
       actions={<>
         <Button variant="outline" type="button" onClick={onCancel}><T id="proposal-status.cancel">Cancel</T></Button>
         <Button shortcut="save" type="submit" form="lead-sent-form" disabled={busy} data-usage="proposal.send"><T id="proposal-status.sent.save">Save</T></Button>
@@ -260,24 +260,24 @@ function ContractForm({ proposal, leadId, onCancel, onSave }: FormProps & { lead
     }
   };
   return (
-    <Dialog open onClose={onCancel} size="md" title={<T id="event-proposals.proposal-drawer.record-signed-contract">Record signed contract</T>}
-      description={<T id="lead-move.contract.proposal" values={{ title: proposal.title }}>{"Saved with {title}, the lead's Active proposal."}</T>}
+    <Dialog open onClose={onCancel} size="md" title={<T id="event-proposals.proposal-drawer.record-signed-contract">Record Signed Contract</T>}
+      description={<T id="lead-move.contract.proposal" values={{ title: proposal.title }}>{"Saved with {title}, the lead's Active Proposal."}</T>}
       actions={<>
         <Button variant="outline" type="button" onClick={onCancel}><T id="proposal-status.cancel">Cancel</T></Button>
         <Button type="submit" form="lead-contract-form" disabled={busy || Boolean(file && !noFullCard)}>
-          <T id="event-proposals.proposal-drawer.record-booking">Record booking</T>
+          <T id="event-proposals.proposal-drawer.record-booking">Record Booking</T>
         </Button>
       </>}>
       <form id="lead-contract-form" className="lead-move-form" onSubmit={(event) => { event.preventDefault(); void submit(); }}>
         {/* Only a sent proposal is signed. */}
         {sent && <SentFields draft={sent} onChange={setSent} />}
-        <FormField label={<T id="event-proposals.proposal-drawer.client-signed-date">Client signed date</T>}><input type="date" required value={signedOn} onChange={(event) => setSignedOn(event.target.value)} /></FormField>
-        <FormField label={<T id="event-proposals.proposal-drawer.client-signer">Client signer</T>}><input required value={clientSigner} onChange={(event) => setClientSigner(event.target.value)} /></FormField>
-        <FormField label={<T id="event-proposals.proposal-drawer.salesperson-signer">Salesperson signer</T>}><input required value={salespersonSigner} onChange={(event) => setSalespersonSigner(event.target.value)} /></FormField>
-        <label><RoundCheck checked={cardOnFile} onChange={(event) => { setCardOnFile(event.target.checked); if (!event.target.checked) setCardLast4(""); }} /><T id="event-proposals.proposal-drawer.card-on-file">{" Card on file"}</T></label>
-        {cardOnFile && <FormField label={<T id="event-proposals.proposal-drawer.card-last-4">Card last 4</T>}><input inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={cardLast4} onChange={(event) => setCardLast4(event.target.value)} /></FormField>}
-        <UploadField heading={<T id="event-proposals.proposal-drawer.signed-contract-pdf-optional">Signed contract PDF (optional)</T>}
-          label="Signed contract PDF" accept=".pdf,application/pdf" files={file ? [file] : []}
+        <FormField label={<T id="event-proposals.proposal-drawer.client-signed-date">Client Signed Date</T>}><input type="date" required value={signedOn} onChange={(event) => setSignedOn(event.target.value)} /></FormField>
+        <FormField label={<T id="event-proposals.proposal-drawer.client-signer">Client Signer</T>}><input required value={clientSigner} onChange={(event) => setClientSigner(event.target.value)} /></FormField>
+        <FormField label={<T id="event-proposals.proposal-drawer.salesperson-signer">Salesperson Signer</T>}><input required value={salespersonSigner} onChange={(event) => setSalespersonSigner(event.target.value)} /></FormField>
+        <label><RoundCheck checked={cardOnFile} onChange={(event) => { setCardOnFile(event.target.checked); if (!event.target.checked) setCardLast4(""); }} /><T id="event-proposals.proposal-drawer.card-on-file">{" Card on File"}</T></label>
+        {cardOnFile && <FormField label={<T id="event-proposals.proposal-drawer.card-last-4">Card Last 4</T>}><input inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={cardLast4} onChange={(event) => setCardLast4(event.target.value)} /></FormField>}
+        <UploadField heading={<T id="event-proposals.proposal-drawer.signed-contract-pdf-optional">Signed Contract PDF (Optional)</T>}
+          label="Signed Contract PDF" accept=".pdf,application/pdf" files={file ? [file] : []}
           onFiles={(files) => setFile(files[0] ?? null)} />
         {file && <label><RoundCheck checked={noFullCard} onChange={(event) => setNoFullCard(event.target.checked)} /><T id="event-proposals.proposal-drawer.i-confirm-the-pdf-shows">{" I confirm the PDF shows no full card number"}</T></label>}
         <ErrorText message={error} />

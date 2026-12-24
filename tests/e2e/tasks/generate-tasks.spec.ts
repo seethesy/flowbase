@@ -31,9 +31,9 @@ test("Generate tasks lists the template's tasks unticked and creates only the ti
   // The empty card counts what the template suggests.
   await expect(tasksCard(page)).toContainText("No tasks yet");
   await expect(tasksCard(page)).toContainText("4 suggested tasks from 1 template match this event.");
-  await expect(tasksCard(page).getByRole("button", { name: "Generate tasks" })).toBeVisible();
+  await expect(tasksCard(page).getByRole("button", { name: "Generate Tasks" })).toBeVisible();
   await tasksCard(page).getByRole("button", { name: "Generate", exact: true }).click();
-  const review = dialog(page, "Generate tasks");
+  const review = dialog(page, "Generate Tasks");
   await expect(review.getByRole("region", { name: "Gala prep" })).toContainText("4 suggested");
   const boxes = review.getByRole("checkbox", { name: /^Create / });
   await expect(boxes).toHaveCount(4);
@@ -49,12 +49,12 @@ test("Generate tasks lists the template's tasks unticked and creates only the ti
   await button.dblclick();
   await expect(review).toBeHidden();
   await expect(page.getByRole("status").filter({ hasText: "3 tasks created" })).toBeVisible();
-  await expect(page.getByRole("region", { name: "Event tasks" }).getByRole("list", { name: "Open tasks" }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("region", { name: "Event Tasks" }).getByRole("list", { name: "Open Tasks" }).getByRole("listitem")).toHaveCount(3);
   expect((await eventTasks(event.id)).map((task) => task.title).sort()).toEqual(["Order linens", "Print menus", "Seat plan"]);
 
   // Opened again, the three are already on the event and only one is offered.
   await tasksCard(page).getByRole("button", { name: "Generate", exact: true }).click();
-  const again = dialog(page, "Generate tasks");
+  const again = dialog(page, "Generate Tasks");
   await expect(again.getByRole("checkbox", { name: /^Create / })).toHaveCount(1);
   const already = again.getByRole("region", { name: "Already on this event" });
   for (const title of ["Order linens", "Print menus", "Seat plan"]) await expect(already).toContainText(title);
@@ -68,18 +68,18 @@ test("Generate tasks keeps a row's own due date when the shared due changes, and
   await seedTemplate(["Order linens", "Print menus"]);
   await page.goto(`/#/events/${event.id}/operations`);
   await tasksCard(page).getByRole("button", { name: "Generate", exact: true }).click();
-  const review = dialog(page, "Generate tasks");
+  const review = dialog(page, "Generate Tasks");
   const strip = review.getByRole("region", { name: "For All Rows" });
   await choose(review.getByRole("combobox", { name: "Due: Order linens" }), { label: "Pick a date…" });
   await review.getByLabel("Due: Order linens date").fill("2027-03-01");
   await choose(strip.getByRole("combobox", { name: "Due", exact: true }), { label: "Pick a date…" });
-  await strip.getByLabel("Due date").fill("2027-03-10");
+  await strip.getByLabel("Due Date").fill("2027-03-10");
   await expect(review.getByRole("combobox", { name: "Due: Order linens" })).toContainText("Mar 1, 2027");
   await expect(review.getByRole("combobox", { name: "Due: Print menus" })).toContainText("Mar 10, 2027");
   await expectNoCrowding(review.locator(".task-review__list"));
   await review.getByRole("button", { name: "Cancel" }).click();
   await expect(page.getByRole("alertdialog", { name: "Discard these tasks?" })).toBeVisible();
-  await page.getByRole("button", { name: "Keep editing" }).click();
+  await page.getByRole("button", { name: "Keep Editing" }).click();
   await expect(review).toBeVisible();
 });
 
@@ -90,7 +90,7 @@ test("Generate tasks is a full-screen sheet on a phone, with reachable buttons",
   await seedTemplate(["Order linens", "Print menus"]);
   await page.goto(`/#/events/${event.id}/operations`);
   await tasksCard(page).getByRole("button", { name: "Generate", exact: true }).click();
-  const review = dialog(page, "Generate tasks");
+  const review = dialog(page, "Generate Tasks");
   await expect(review.getByRole("checkbox", { name: "Create Print menus" })).toBeVisible();
   const box = (await review.boundingBox())!;
   expect(box.width).toBeGreaterThanOrEqual(389);

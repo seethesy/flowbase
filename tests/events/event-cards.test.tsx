@@ -78,7 +78,7 @@ describe("the Cards menu", () => {
     expect(menu).toHaveTextContent(/^Cards$/);
     await userEvent.setup().click(menu);
     expect(screen.getAllByRole("option").map((option) => [option.textContent, option.getAttribute("aria-selected")]))
-      .toEqual([["Select all", "false"], ["Menu", "true"], ["Staffing", "true"], ["Poster", "false"]]);
+      .toEqual([["Select All", "false"], ["Menu", "true"], ["Staffing", "true"], ["Poster", "false"]]);
   });
 
   it("is not shown without Events write", () => {
@@ -93,7 +93,7 @@ describe("Canva designs in the Cards menu", () => {
   const state = { choices: {}, hidden: ["poster"], tabs: [], canEdit: true };
 
   it("lists Poster, Canva designs and Influencers under Marketing", () => {
-    expect(eventCards.filter((card) => card.group === "Marketing").map((card) => card.name)).toEqual(["Poster", "Canva designs", "Influencers"]);
+    expect(eventCards.filter((card) => card.group === "Marketing").map((card) => card.name)).toEqual(["Poster", "Canva Designs", "Influencers"]);
   });
 
   it("greys Canva designs with the hint when the event has no design", async () => {
@@ -102,7 +102,7 @@ describe("Canva designs in the Cards menu", () => {
     const menu = screen.getByRole("combobox", { name: "Cards" });
     const user = userEvent.setup();
     await user.click(menu);
-    const canva = screen.getByRole("option", { name: /Canva designs/ });
+    const canva = screen.getByRole("option", { name: /Canva Designs/ });
     expect(canva).toHaveAttribute("aria-disabled", "true");
     expect(canva).toHaveAttribute("aria-selected", "false");
     expect(canva).toHaveTextContent("Shows when a design is tagged with this event");

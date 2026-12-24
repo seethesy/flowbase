@@ -108,19 +108,19 @@ export function DrinkPackagesCard() {
       setDraft(draftOf(result));
     }, "Package saved.");
   return (
-    <Section title={<T id="settings.drink-packages.title">Drink packages</T>} collapsible>
+    <Section title={<T id="settings.drink-packages.title">Drink Packages</T>} collapsible>
       <div className="drink-packages">
         <aside className="drink-packages-list">
           <Button variant="outline" onClick={() => open(null)}>
-            <Plus size={14} /> <T id="settings.drink-packages.new">New package</T>
+            <Plus size={14} /> <T id="settings.drink-packages.new">New Package</T>
           </Button>
-          <ul aria-label="Drink packages">
+          <ul aria-label="Drink Packages">
             {list.map((pkg) => (
               <li key={pkg.id} data-selected={pkg.id === selected || undefined}>
                 <button type="button" className="link-button" onClick={() => open(pkg)}>
                   {pkg.name}
                   {pkg.archived && <small className="muted"> <T id="settings.drink-packages.archived">(archived)</T></small>}
-                  {pkg.warnings > 0 && <TriangleAlert size={14} aria-label="Has archived items" className="drink-packages-warn" />}
+                  {pkg.warnings > 0 && <TriangleAlert size={14} aria-label="Has Archived Items" className="drink-packages-warn" />}
                 </button>
               </li>
             ))}
@@ -130,21 +130,21 @@ export function DrinkPackagesCard() {
         {selected !== null && (
           <form
             className="drink-packages-editor settings-form"
-            aria-label="Drink package"
+            aria-label="Drink Package"
             noValidate
             onSubmit={(e) => { e.preventDefault(); submit(); }}
           >
             <SaveMessages error={save.error} notice={save.notice} />
             <FormField label={<T id="settings.drink-packages.name">Name</T>}>
-              <input aria-label="Package name" maxLength={120} placeholder={namePlaceholder} data-copy-id="settings.drink-packages.name.placeholder"
+              <input aria-label="Package Name" maxLength={120} placeholder={namePlaceholder} data-copy-id="settings.drink-packages.name.placeholder"
                 value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
             </FormField>
-            <FormField label={<T id="settings.drink-packages.client-description">Client description (optional)</T>}>
-              <textarea aria-label="Client description" rows={2} maxLength={2000} value={draft.clientDescription}
+            <FormField label={<T id="settings.drink-packages.client-description">Client Description (Optional)</T>}>
+              <textarea aria-label="Client Description" rows={2} maxLength={2000} value={draft.clientDescription}
                 onChange={(e) => setDraft({ ...draft, clientDescription: e.target.value })} />
             </FormField>
             <FormField label={<T id="settings.drink-packages.type">Type</T>}>
-              <Dropdown aria-label="Package type" value={draft.type}
+              <Dropdown aria-label="Package Type" value={draft.type}
                 onValueChange={(type) => setDraft((d) => ({
                   ...d, type: type as DrinkType,
                   mode: catalogPricingModes[type as DrinkType].includes(d.mode) ? d.mode : "per_guest",
@@ -157,38 +157,38 @@ export function DrinkPackagesCard() {
                 {catalogPricingModes[draft.type].map((mode) => <option key={mode} value={mode}>{drinkPricingLabels[mode]}</option>)}
               </Dropdown>
             </FormField>
-            <FormField label={draft.mode === "per_guest" ? <T id="settings.drink-packages.price">Price per guest (optional)</T>
-              : draft.mode === "single" ? <T id="settings.drink-packages.price-single">Package price (optional)</T>
-                : <T id="settings.drink-packages.price-serving">Price per serving (optional)</T>}>
+            <FormField label={draft.mode === "per_guest" ? <T id="settings.drink-packages.price">Price Per Guest (Optional)</T>
+              : draft.mode === "single" ? <T id="settings.drink-packages.price-single">Package Price (Optional)</T>
+                : <T id="settings.drink-packages.price-serving">Price Per Serving (Optional)</T>}>
               <input aria-label="Price" inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
             </FormField>
             {draft.mode === "per_serving_hourly" && (
-              <FormField label={<T id="settings.drink-packages.servings">Servings per guest per hour</T>}>
-                <input aria-label="Servings per guest per hour" inputMode="decimal" value={draft.servings}
+              <FormField label={<T id="settings.drink-packages.servings">Servings Per Guest Per Hour</T>}>
+                <input aria-label="Servings Per Guest Per Hour" inputMode="decimal" value={draft.servings}
                   onChange={(e) => setDraft({ ...draft, servings: e.target.value })} />
               </FormField>
             )}
-            <ol className="drink-package-lines" aria-label="Package lines">
+            <ol className="drink-package-lines" aria-label="Package Lines">
               {draft.lines.map((line, index) => (
                 <li key={`${index}:${line.itemId}`} className="drink-package-line">
                   <div className="drink-package-line-main">
-                    <Dropdown searchable aria-label={`Item of line ${index + 1}`} value={line.itemId}
+                    <Dropdown searchable aria-label={`Item of Line ${index + 1}`} value={line.itemId}
                       options={[
                         ...(line.itemId && !live.some((item) => item.id === line.itemId) ? [{ value: line.itemId, label: nameOf(line.itemId) }] : []),
                         ...live.filter((item) => item.id === line.itemId || !used.has(item.id)).map((item) => ({ value: item.id, label: item.name })),
                       ]}
                       onValueChange={(itemId) => setLine(index, { itemId, backups: line.backups.filter((b) => b !== itemId) })} />
-                    <Dropdown aria-label={`Amount of line ${index + 1}`} value={line.type}
+                    <Dropdown aria-label={`Amount of Line ${index + 1}`} value={line.type}
                       onValueChange={(type) => setLine(index, { type: type as DrinkAmountType })}>
                       {drinkAmountTypes.map((type) => <option key={type} value={type}>{drinkAmountLabels[type]}</option>)}
                     </Dropdown>
-                    <input className="drink-amount" aria-label={`Amount value of line ${index + 1}`} inputMode="decimal"
+                    <input className="drink-amount" aria-label={`Amount Value of Line ${index + 1}`} inputMode="decimal"
                       value={line.value} onChange={(e) => setLine(index, { value: e.target.value })} />
-                    <Button variant="ghost" aria-label={`Move line ${index + 1} up`} disabled={index === 0}
+                    <Button variant="ghost" aria-label={`Move Line ${index + 1} Up`} disabled={index === 0}
                       onClick={() => setDraft((d) => ({ ...d, lines: move(d.lines, index, -1) }))}><ArrowUp size={14} /></Button>
-                    <Button variant="ghost" aria-label={`Move line ${index + 1} down`} disabled={index === draft.lines.length - 1}
+                    <Button variant="ghost" aria-label={`Move Line ${index + 1} Down`} disabled={index === draft.lines.length - 1}
                       onClick={() => setDraft((d) => ({ ...d, lines: move(d.lines, index, 1) }))}><ArrowDown size={14} /></Button>
-                    <Button variant="destructive-ghost" aria-label={`Remove line ${index + 1}`}
+                    <Button variant="destructive-ghost" aria-label={`Remove Line ${index + 1}`}
                       onClick={() => setDraft((d) => ({ ...d, lines: d.lines.filter((_, i) => i !== index) }))}><Trash2 size={14} /></Button>
                   </div>
                   {[line.itemId, ...line.backups].some(archived) && (
@@ -197,22 +197,22 @@ export function DrinkPackagesCard() {
                       <T id="settings.drink-packages.archived-item">{"This line names an item archived in Bar Inventory. Choose another."}</T>
                     </p>
                   )}
-                  <ol className="drink-package-backups" aria-label={`Backups of line ${index + 1}`}>
+                  <ol className="drink-package-backups" aria-label={`Backups of Line ${index + 1}`}>
                     {line.backups.map((backup, b) => (
                       <li key={backup}>
                         <span><T id="settings.drink-packages.backup" values={{ number: b + 1 }}>{"Backup {number}"}</T>: {nameOf(backup)}</span>
-                        <Button variant="ghost" aria-label={`Move backup ${b + 1} of line ${index + 1} up`} disabled={b === 0}
+                        <Button variant="ghost" aria-label={`Move Backup ${b + 1} of Line ${index + 1} Up`} disabled={b === 0}
                           onClick={() => setLine(index, { backups: move(line.backups, b, -1) })}><ArrowUp size={14} /></Button>
-                        <Button variant="ghost" aria-label={`Move backup ${b + 1} of line ${index + 1} down`} disabled={b === line.backups.length - 1}
+                        <Button variant="ghost" aria-label={`Move Backup ${b + 1} of Line ${index + 1} Down`} disabled={b === line.backups.length - 1}
                           onClick={() => setLine(index, { backups: move(line.backups, b, 1) })}><ArrowDown size={14} /></Button>
-                        <Button variant="destructive-ghost" aria-label={`Remove backup ${b + 1} of line ${index + 1}`}
+                        <Button variant="destructive-ghost" aria-label={`Remove Backup ${b + 1} of Line ${index + 1}`}
                           onClick={() => setLine(index, { backups: line.backups.filter((_, i) => i !== b) })}><Trash2 size={14} /></Button>
                       </li>
                     ))}
                   </ol>
                   {line.itemId && line.backups.length < MAX_BACKUPS && (
-                    <Dropdown searchable aria-label={`Add a backup to line ${index + 1}`} value=""
-                      placeholder={<><Plus size={16} aria-hidden="true" /><T id="settings.drink-packages.add-backup">Add backup</T></>}
+                    <Dropdown searchable aria-label={`Add a Backup to Line ${index + 1}`} value=""
+                      placeholder={<><Plus size={16} aria-hidden="true" /><T id="settings.drink-packages.add-backup">Add Backup</T></>}
                       options={live.filter((item) => item.id !== line.itemId && !line.backups.includes(item.id)).map((item) => ({ value: item.id, label: item.name }))}
                       onValueChange={(itemId) => itemId && setLine(index, { backups: [...line.backups, itemId] })} />
                   )}
@@ -220,10 +220,10 @@ export function DrinkPackagesCard() {
               ))}
             </ol>
             <Button variant="outline" onClick={() => setDraft((d) => ({ ...d, lines: [...d.lines, { itemId: "", backups: [], type: "per_guest", value: "1" }] }))}>
-              <Plus size={14} /> <T id="settings.drink-packages.add-line">Add line</T>
+              <Plus size={14} /> <T id="settings.drink-packages.add-line">Add Line</T>
             </Button>
             {/* menu items labeled as a drink; no amount or backups. */}
-            <ul className="drink-package-menu" aria-label="Drink menu items">
+            <ul className="drink-package-menu" aria-label="Drink Menu Items">
               {draft.menuItems.map((recipeId) => (
                 <li key={recipeId}>
                   <span>{menuName(recipeId)}</span>
@@ -232,12 +232,12 @@ export function DrinkPackagesCard() {
                 </li>
               ))}
             </ul>
-            <Dropdown searchable aria-label="Add a drink menu item" value=""
-              placeholder={<><Plus size={16} aria-hidden="true" /><T id="settings.drink-packages.add-menu-item">Add drink menu item</T></>}
+            <Dropdown searchable aria-label="Add a Drink Menu Item" value=""
+              placeholder={<><Plus size={16} aria-hidden="true" /><T id="settings.drink-packages.add-menu-item">Add Drink Menu Item</T></>}
               options={drinkMenu.filter((recipe) => !draft.menuItems.includes(recipe.id)).map((recipe) => ({ value: recipe.id, label: recipe.name }))}
               onValueChange={(recipeId) => recipeId && setDraft((d) => ({ ...d, menuItems: [...d.menuItems, recipeId] }))} />
             <div className="form-actions">
-              <Button shortcut="save" type="submit" disabled={save.busy}><T id="settings.drink-packages.save">Save package</T></Button>
+              <Button shortcut="save" type="submit" disabled={save.busy}><T id="settings.drink-packages.save">Save Package</T></Button>
               {current && (
                 <Button variant="outline" disabled={save.busy}
                   onClick={() => void save.run(async () => {

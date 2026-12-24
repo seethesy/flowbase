@@ -28,7 +28,7 @@ export function TasksPopup({ eventId, title, onClose }: { eventId: string; title
   const writes = can("tasks.write");
   return (
     <ActionPopup name={<T id="home.tasks-popup.name">Tasks</T>} event={title} className="tasks-popup" onClose={onClose}
-      aside={<SegmentedControl quiet label="Tasks shown" value={view} onChange={setView}
+      aside={<SegmentedControl quiet label="Tasks Shown" value={view} onChange={setView}
         options={[{ value: "open", label: openLabel }, { value: "done", label: doneLabel }, { value: "all", label: allLabel }]} />}
       generate={writes && <Button variant="outline" onClick={() => setGenerating(true)}>
         <WandSparkles size={14} aria-hidden="true" /><T id="home.tasks-popup.generate">Generate Tasks</T>

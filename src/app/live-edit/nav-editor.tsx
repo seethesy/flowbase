@@ -47,7 +47,7 @@ export function HiddenBadge({ group, tab }: { group: NavGroup; tab?: NavTab }) {
   if (!hidden.length) return null;
   const who = hidden.map(roleLabel).join(", ");
   return (
-    <span className="nav-hidden-badge" title={`Hidden from: ${who}`} aria-label={`Hidden from ${who}`}>
+    <span className="nav-hidden-badge" title={`Hidden From: ${who}`} aria-label={`Hidden From ${who}`}>
       Hidden
     </span>
   );

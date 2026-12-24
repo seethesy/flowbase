@@ -71,9 +71,9 @@ describe("the record's warning badge", () => {
 
   it("shows Needs review and, clicked, why: no event date", async () => {
     show(lead());
-    await userEvent.click(screen.getByRole("button", { name: /Needs review/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Needs Review/ }));
     const dialog = screen.getByRole("dialog", { name: "Warnings" });
-    expect(within(dialog).getByText("No event date")).toBeVisible();
+    expect(within(dialog).getByText("No Event Date")).toBeVisible();
     expect(within(dialog).getByRole("button", { name: "Dismiss" })).toBeVisible();
   });
 
@@ -82,7 +82,7 @@ describe("the record's warning badge", () => {
     const after = lead({ needsReview: false, warnings: [] });
     dismissWarning.mockResolvedValue(after);
     show(lead(), onChanged);
-    await userEvent.click(screen.getByRole("button", { name: /Needs review/ }));
+    await userEvent.click(screen.getByRole("button", { name: /Needs Review/ }));
     await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(dismissWarning).toHaveBeenCalledWith(id, "needs_review");
     expect(onChanged).toHaveBeenCalledWith(after);
@@ -103,7 +103,7 @@ describe("the record's warning badge", () => {
     }));
     await userEvent.click(screen.getByRole("button", { name: /2 warnings/ }));
     const dialog = screen.getByRole("dialog", { name: "Warnings" });
-    expect(within(dialog).getByText("No email or phone")).toBeVisible();
+    expect(within(dialog).getByText("No Email or Phone")).toBeVisible();
     expect(within(dialog).getByText(/Looks like the lead from/)).toHaveTextContent("Looks like the lead from Jane Doe received");
     expect(within(dialog).getByRole("link", { name: "Jane Doe" })).toHaveAttribute("href", `/leads/${other}`);
     expect(within(dialog).getAllByRole("button", { name: "Dismiss" })).toHaveLength(2);
@@ -112,8 +112,8 @@ describe("the record's warning badge", () => {
   it("shows the reasons but no Dismiss to someone who can't edit the lead", async () => {
     allowed = new Set<Action>(["leads.read"]);
     show(lead());
-    await userEvent.click(screen.getByRole("button", { name: /Needs review/ }));
-    expect(screen.getByText("No event date")).toBeVisible();
+    await userEvent.click(screen.getByRole("button", { name: /Needs Review/ }));
+    expect(screen.getByText("No Event Date")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Dismiss" })).toBeNull();
   });
 

@@ -25,9 +25,9 @@ test("lists BEOs with working filters, and a saved view that filtered by status 
   await choose(page.getByRole("combobox", { name: "When" }), "upcoming");
   await expect(row).toBeVisible();
 
-  await choose(page.getByRole("combobox", { name: "Saved views" }), { label: "Synthetic drafts" });
+  await choose(page.getByRole("combobox", { name: "Saved Views" }), { label: "Synthetic drafts" });
   await expect(page.getByRole("combobox", { name: "When" })).toHaveAttribute("data-value", "all");
-  await expect(page.getByRole("combobox", { name: "Saved views" })).toHaveText("Synthetic drafts");
+  await expect(page.getByRole("combobox", { name: "Saved Views" })).toHaveText("Synthetic drafts");
   await expect(row).toBeVisible();
 });
 
@@ -79,7 +79,7 @@ test("deletes the selected BEOs, and Ctrl+Z restores them", async ({ page }) => 
   // Ctrl-click opens a row in a new tab here, so Shift-click selects.
   await galaRow.getByRole("cell").nth(1).click({ modifiers: ["Shift"] });
   await winterRow.getByRole("cell").nth(1).click({ modifiers: ["Shift"] });
-  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  const bar = page.getByRole("toolbar", { name: "Selected Rows" });
   await expect(bar).toContainText("2 Selected");
   await bar.getByRole("button", { name: "Delete" }).click();
 
@@ -112,7 +112,7 @@ test("a BEO row opens the BEO page and Back restores filters, sort and scroll", 
   const beoOf = (title: string) => beos.find((beo) => beo.eventId === events.find((event) => event.title === title)!.id)!;
   await page.goto("/#/beos");
   // The hint is the table's info tip, its text shown on hover.
-  await page.getByRole("button", { name: "About this table" }).first().hover();
+  await page.getByRole("button", { name: "About This Table" }).first().hover();
   await expect(page.getByText("Click opens the page · Ctrl or middle-click opens it in a new tab")).toBeVisible();
   await page.mouse.move(0, 0);
   // Filter to past events, sort by Event descending and scroll down.

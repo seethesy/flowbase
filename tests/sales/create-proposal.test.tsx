@@ -106,16 +106,16 @@ it("copies this lead's own, or one found by its client", async () => {
   await userEvent.click(start(/^Copy of a Proposal/));
   // The first that can be copied is picked.
   expect(await screen.findByRole("radio", { name: "Stations menu" })).toBeChecked();
-  const own = screen.getByRole("list", { name: "Proposals to copy" });
-  expect(own).toHaveTextContent("Stations menuThis lead · $18,400.00");
+  const own = screen.getByRole("list", { name: "Proposals to Copy" });
+  expect(own).toHaveTextContent("Stations menuThis Lead · $18,400.00");
   expect(within(own).getByRole("radio", { name: "Uploaded menu" })).toBeDisabled();
   expect(own).toHaveTextContent("An uploaded file, which can't be copied");
   await userEvent.type(screen.getByRole("searchbox"), "willow");
   await userEvent.click(await screen.findByRole("radio", { name: "Garden menu" }));
-  expect(screen.getByRole("list", { name: "Proposals found" })).toHaveTextContent("Garden menuWillow Example · Garden lunch · $9,000.00");
+  expect(screen.getByRole("list", { name: "Proposals Found" })).toHaveTextContent("Garden menuWillow Example · Garden lunch · $9,000.00");
   // It stays in sight after the search is cleared.
   await userEvent.clear(screen.getByRole("searchbox"));
-  await waitFor(() => expect(screen.queryByRole("list", { name: "Proposals found" })).toBeNull());
+  await waitFor(() => expect(screen.queryByRole("list", { name: "Proposals Found" })).toBeNull());
   expect(screen.getByRole("radio", { name: "Garden menu" })).toBeChecked();
   await submit();
   await waitFor(() => expect(creates).toMatchObject([{ start: { from: "copy", proposalId: uuid(33) } }]));
@@ -143,7 +143,7 @@ it("keeps a failed import open with the reason, and tries again with the same fi
   await userEvent.click(start(/^Import a File/));
   await submit();
   expect(screen.getByText("Choose a PDF or Word file.")).toBeInTheDocument();
-  await userEvent.upload(screen.getByLabelText("Proposal file"), pdf());
+  await userEvent.upload(screen.getByLabelText("Proposal File"), pdf());
   await submit();
   expect(await screen.findByText(/Something went wrong\./)).toBeInTheDocument();
   expect(onClose).not.toHaveBeenCalled();
@@ -158,7 +158,7 @@ it("keeps a failed import open with the reason, and tries again with the same fi
 it("makes nothing when the file doesn't reach storage", async () => {
   mount({ upload: () => new Response(null, { status: 500 }) });
   await userEvent.click(start(/^Import a File/));
-  await userEvent.upload(screen.getByLabelText("Proposal file"), pdf());
+  await userEvent.upload(screen.getByLabelText("Proposal File"), pdf());
   await submit();
   expect(await screen.findByText(/The upload failed/)).toBeInTheDocument();
   expect(creates).toEqual([]);

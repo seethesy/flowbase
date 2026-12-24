@@ -31,7 +31,7 @@ test("a new client reaches the lead's proposal and the event's BEO, and the BEO'
   await page.goto(`/#/events/${fallGala().id}`);
   await glanceTile(page, "beo").getByRole("link").click();
   await page.locator('[data-block-id="document"]').getByRole("link", { name: "Edit", exact: true }).click();
-  const summary = page.getByRole("region", { name: "Event summary", exact: true });
+  const summary = page.getByRole("region", { name: "Event Summary", exact: true });
   await expect(summary.getByRole("combobox", { name: "Client" })).toHaveText("Maple Studio");
 
   // The guest count edited in the BEO editor is the event's, saved as it is left.

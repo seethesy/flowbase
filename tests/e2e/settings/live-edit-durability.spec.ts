@@ -5,7 +5,7 @@ import { openPanel, startEditing } from "../live-edit";
 
 // Saved edits that no longer match a screen, on the real Worker and
 // database, and the nav label kept by its fixed key.
-const notice = (page: Page) => page.getByRole("region", { name: "Saved edits that no longer match a screen" });
+const notice = (page: Page) => page.getByRole("region", { name: "Saved Edits That No Longer Match a Screen" });
 
 test("lists orphaned edits; Delete removes one and Move to key re-keys another", async ({ page }) => {
   await browserDb(async (db) => {
@@ -22,17 +22,17 @@ test("lists orphaned edits; Delete removes one and Move to key re-keys another",
   await startEditing(page);
   // They are listed in the editor panel's Deleted tab.
   await openPanel(page, "Deleted");
-  await expect(notice(page).getByText("Saved edits that no longer match a screen (3)")).toBeVisible();
+  await expect(notice(page).getByText("Saved Edits That No Longer Match a Screen (3)")).toBeVisible();
 
   const title = notice(page).getByRole("listitem").filter({ hasText: "Old title" });
   await title.getByRole("button", { name: "Delete" }).click();
-  await expect(notice(page).getByText("Saved edits that no longer match a screen (2)")).toBeVisible();
+  await expect(notice(page).getByText("Saved Edits That No Longer Match a Screen (2)")).toBeVisible();
 
   const heading = notice(page).getByRole("listitem").filter({ hasText: "Our venues" });
-  await heading.getByRole("button", { name: "Move to key" }).click();
-  await heading.getByRole("textbox", { name: "New wording key" }).fill("nav.proposals");
+  await heading.getByRole("button", { name: "Move to Key" }).click();
+  await heading.getByRole("textbox", { name: "New Wording Key" }).fill("nav.proposals");
   await heading.getByRole("button", { name: "Move", exact: true }).click();
-  await expect(notice(page).getByText("Saved edits that no longer match a screen (1)")).toBeVisible();
+  await expect(notice(page).getByText("Saved Edits That No Longer Match a Screen (1)")).toBeVisible();
   // The moved text now names the Proposals tab.
   await expect(page.getByRole("navigation", { name: "Sales pages" }).getByText("Our venues")).toBeVisible();
 

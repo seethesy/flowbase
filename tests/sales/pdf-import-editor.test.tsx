@@ -35,7 +35,7 @@ async function open(bytes: Uint8Array) {
   vi.spyOn(download, "fetchFile").mockResolvedValue(blobOf(bytes));
   const router = createMemoryRouter([{ path: "/", element: <StructuredEditor proposalId={ids.proposal} fresh={false} userId="user-1" pdf={version} /> }]);
   render(<QueryClientProvider client={queryClient}><RouterProvider router={router} /></QueryClientProvider>);
-  await waitFor(() => expect((screen.getByRole("button", { name: "Save as new version" }) as HTMLButtonElement).disabled).toBe(false), { timeout: 5000 });
+  await waitFor(() => expect((screen.getByRole("button", { name: "Save As New Version" }) as HTMLButtonElement).disabled).toBe(false), { timeout: 5000 });
 }
 const totals = () => screen.queryByText(/^The PDF's total is/)?.textContent;
 
@@ -54,16 +54,16 @@ describe("the proposal editor on an imported PDF", () => {
   it("opens on what was read, says so, and saves nothing by itself", async () => {
     await open(await pdfProposal());
     expect(screen.getByText(/^Imported from Juniper\.pdf\./).textContent).toMatch(/\d+ lines were placed in the sections below\. 9 paragraphs could not be placed and are in Imported Content\. Check the prices before you send it\.$/);
-    expect(within(screen.getByRole("list", { name: "Menu items" })).getAllByRole("listitem")).toHaveLength(3);
-    expect(within(screen.getByRole("region", { name: "CATERING QUOTE" })).getByText("Read from the PDF")).toBeTruthy();
-    expect(within(screen.getByRole("region", { name: "THE TEAM" })).queryByText("Read from the PDF")).toBeNull();
+    expect(within(screen.getByRole("list", { name: "Menu Items" })).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(screen.getByRole("region", { name: "CATERING QUOTE" })).getByText("Read From the PDF")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "THE TEAM" })).queryByText("Read From the PDF")).toBeNull();
     expect(screen.getByRole("textbox", { name: "Text of Imported Content" }).textContent).toContain("Parking is behind the example hall.");
-    expect(screen.getByRole("navigation", { name: "Proposal and version" }).textContent).toContain("Imported from a PDF");
+    expect(screen.getByRole("navigation", { name: "Proposal and Version" }).textContent).toContain("Imported from a PDF");
     expect(totals()).toBeUndefined();
     // The original opens beside it, and hides again.
-    fireEvent.click(screen.getByRole("button", { name: "View original" }));
+    fireEvent.click(screen.getByRole("button", { name: "View Original" }));
     expect(screen.getByRole("complementary", { name: "Original PDF" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Hide original" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide Original" }));
     expect(screen.queryByRole("complementary", { name: "Original PDF" })).toBeNull();
     expect(proposalsApi.startUpload).not.toHaveBeenCalled();
     expect(Object.keys(localStorage)).toEqual([]);
@@ -79,10 +79,10 @@ describe("the proposal editor on an imported PDF", () => {
   it("drops the totals notice once a price changes, not when anything else does", async () => {
     await open(await pdfProposal("$6,000.00"));
     fireEvent.click(screen.getByRole("button", { name: "Remove Mini crab cakes" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Description for schedule row 1" }), { target: { value: "Load in" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Description for Schedule Row 1" }), { target: { value: "Load in" } });
     expect(totals()).toContain("$6,000.00");
-    fireEvent.click(screen.getByRole("button", { name: "Unlock prices in Catering quote" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Price per guest" }), { target: { value: "50" } });
+    fireEvent.click(screen.getByRole("button", { name: "Unlock Prices in Catering quote" }));
+    fireEvent.change(screen.getByRole("textbox", { name: "Price Per Guest" }), { target: { value: "50" } });
     expect(totals()).toBeUndefined();
   });
 
@@ -91,7 +91,7 @@ describe("the proposal editor on an imported PDF", () => {
     expect(screen.getByText("Nothing could be read from Juniper.pdf, so this proposal starts empty.")).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Original PDF" })).toBeTruthy();
     expect(screen.getByText("No menu items yet.")).toBeTruthy();
-    expect(screen.queryByText("Read from the PDF")).toBeNull();
+    expect(screen.queryByText("Read From the PDF")).toBeNull();
     expect(screen.queryByRole("textbox", { name: "Text of Imported Content" })).toBeNull();
   });
 });

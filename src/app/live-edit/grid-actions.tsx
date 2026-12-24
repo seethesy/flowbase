@@ -17,4 +17,4 @@ export function gridActions({ name, locked, frame, edit, hide, hideDisabled, onL
     ...(hide ? [{ id: "hide", label: "Hide", name: `Hide ${name}`, icon: <EyeOff {...icon} />, disabled: disabled ?? hideDisabled, onClick: hide }] : []),
   ];
 }
-export const editWordsAction = (name: string, onClick: () => void): MiniAction => ({ id: "edit", label: "Edit words", name: `Edit ${name}`, icon: <Pencil size={14} aria-hidden="true" />, onClick });
+export const editWordsAction = (name: string, onClick: () => void): MiniAction => ({ id: "edit", label: "Edit Words", name: `Edit ${name}`, icon: <Pencil size={14} aria-hidden="true" />, onClick });

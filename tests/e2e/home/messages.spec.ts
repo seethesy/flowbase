@@ -24,15 +24,15 @@ const badge = (page: Page) => page.locator(".sidebar-badge");
 const bell = (page: Page) => page.getByRole("button", { name: /^Notifications/ }).first();
 
 async function openNewMessage(page: Page) {
-  await page.getByRole("button", { name: "New message" }).click();
-  return page.getByRole("dialog", { name: "New message" });
+  await page.getByRole("button", { name: "New Message" }).click();
+  return page.getByRole("dialog", { name: "New Message" });
 }
 
 // Opens (or finds again) the Admin's direct chat with `name`.
 async function openDirect(page: Page, name: string) {
   const dialog = await openNewMessage(page);
   await dialog.getByRole("group", { name: "People" }).getByRole("checkbox", { name }).check();
-  await dialog.getByRole("button", { name: "Open chat" }).click();
+  await dialog.getByRole("button", { name: "Open Chat" }).click();
   await expect(page.getByRole("region", { name })).toBeVisible();
 }
 
@@ -63,7 +63,7 @@ test("a direct message reaches the other person live, counts as unread and is re
   await expect(badge(other.page)).toHaveText("1", LIVE);
   await expect(badge(other.page)).toHaveAttribute("aria-label", "1 unread messages");
   await other.page.goto("/#/messages");
-  const row = conversations(other.page).getByRole("region", { name: "Direct messages" }).getByRole("link", { name: /Test Admin/ });
+  const row = conversations(other.page).getByRole("region", { name: "Direct Messages" }).getByRole("link", { name: /Test Admin/ });
   await expect(row).toContainText("Can you cover Sunday brunch?");
   await expect(row.getByLabel("1 unread")).toBeVisible();
   await row.click();
@@ -84,14 +84,14 @@ test("a quick pick by position makes a named group of exactly those people", asy
   await browserDb((db) => db.update(s.users).set({ positions: ["Bartender"] }).where(inArray(s.users.id, [staff.id, kitchen.id])));
   await page.goto("/#/messages");
   const dialog = await openNewMessage(page);
-  const chip = dialog.getByRole("region", { name: "Quick picks" }).getByRole("button", { name: "Bartender 2" });
+  const chip = dialog.getByRole("region", { name: "Quick Picks" }).getByRole("button", { name: "Bartender 2" });
   await expect(chip).toHaveAttribute("aria-pressed", "false");
   await chip.click();
   await expect(chip).toHaveAttribute("aria-pressed", "true");
   // The group's name is filled in from the pick and stays editable.
-  await expect(dialog.getByRole("textbox", { name: "Group name" })).toHaveValue("Bartender");
-  await dialog.getByRole("textbox", { name: "Group name" }).fill("Bartenders");
-  await dialog.getByRole("button", { name: "Create group" }).click();
+  await expect(dialog.getByRole("textbox", { name: "Group Name" })).toHaveValue("Bartender");
+  await dialog.getByRole("textbox", { name: "Group Name" }).fill("Bartenders");
+  await dialog.getByRole("button", { name: "Create Group" }).click();
   const view = page.getByRole("region", { name: "Bartenders" });
   await expect(view).toBeVisible();
   await expect(view.getByText("3 members")).toBeVisible();
@@ -108,10 +108,10 @@ test("the emoji button inserts 🎉 and remembers it; :pi suggests 🍕 and Ente
   await page.goto("/#/messages");
   await openDirect(page, staff.name);
   await composer(page).fill("Great job tonight");
-  await page.getByRole("button", { name: "Add emoji" }).click();
+  await page.getByRole("button", { name: "Add Emoji" }).click();
   const picker = page.getByRole("dialog", { name: "Emoji" });
   await expect(picker.getByRole("tab", { name: "Smileys" })).toHaveAttribute("aria-selected", "true");
-  for (const tab of ["Recent", "People", "Food & drink", "Celebration", "Objects", "Symbols"]) await expect(picker.getByRole("tab", { name: tab })).toBeVisible();
+  for (const tab of ["Recent", "People", "Food & Drink", "Celebration", "Objects", "Symbols"]) await expect(picker.getByRole("tab", { name: tab })).toBeVisible();
   await picker.getByRole("tab", { name: "Celebration" }).click();
   await picker.getByRole("option", { name: "🎉" }).click();
   await expect(composer(page)).toHaveValue("Great job tonight🎉");
@@ -120,13 +120,13 @@ test("the emoji button inserts 🎉 and remembers it; :pi suggests 🍕 and Ente
   await expect(picker.getByRole("listbox", { name: "Emoji" }).getByRole("option").first()).toHaveAccessibleName("🎉");
   // Search inside the picker.
   await picker.getByRole("textbox").fill("pizza");
-  await expect(picker.getByRole("listbox", { name: "Matching emoji" }).getByRole("option", { name: "🍕" })).toBeVisible();
+  await expect(picker.getByRole("listbox", { name: "Matching Emoji" }).getByRole("option", { name: "🍕" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
 
   // Typing :pi suggests 🍕; Enter inserts it instead of sending.
   await composer(page).fill("Great job tonight🎉 :pi");
-  const suggestions = page.getByRole("listbox", { name: "Emoji suggestions" });
+  const suggestions = page.getByRole("listbox", { name: "Emoji Suggestions" });
   await expect(suggestions.getByRole("option").first()).toHaveAccessibleName(/^🍕/);
   await composer(page).press("Enter");
   await expect(composer(page)).toHaveValue("Great job tonight🎉 🍕");
@@ -149,7 +149,7 @@ test("on a phone the list and the conversation are two screens with a back arrow
   await expect(layout).toHaveClass(/is-conversation/);
   await expect(conversations(page)).toBeHidden();
   await expect(composer(page)).toBeVisible();
-  await page.getByRole("link", { name: "Back to conversations" }).click();
+  await page.getByRole("link", { name: "Back to Conversations" }).click();
   await expect(layout).toHaveClass(/is-list/);
   await expect(conversations(page)).toBeVisible();
   await expect(composer(page)).toBeHidden();
@@ -166,10 +166,10 @@ test("only the Admin posts announcements; a pin stays on top; everyone is told a
   const box = page.getByRole("textbox", { name: "Announcement" });
   await page.getByRole("checkbox", { name: "Pin" }).check();
   await box.fill("Holiday party is Dec 20\nBring a dish to share.");
-  await page.getByRole("button", { name: "Post announcement" }).click();
+  await page.getByRole("button", { name: "Post Announcement" }).click();
   await expect(view.locator(".messages-pinned").getByText("Holiday party is Dec 20")).toBeVisible();
   await box.fill("Timesheets are due Friday");
-  await page.getByRole("button", { name: "Post announcement" }).click();
+  await page.getByRole("button", { name: "Post Announcement" }).click();
   // The pinned one stays at the top while the newer one is last.
   const pinned = view.locator(".messages-pinned");
   await expect(pinned.getByText("Holiday party is Dec 20")).toBeVisible();
@@ -201,17 +201,17 @@ test("only the Admin posts announcements; a pin stays on top; everyone is told a
   await expect(other.page.getByText("Only Admins can post here.")).toBeVisible();
   await expect(other.page.getByText("Only Admins post here")).toBeVisible();
   await expect(other.page.getByRole("textbox", { name: "Announcement" })).toHaveCount(0);
-  await expect(other.page.getByRole("button", { name: "Post announcement" })).toHaveCount(0);
+  await expect(other.page.getByRole("button", { name: "Post Announcement" })).toHaveCount(0);
   await expect(other.page.getByRole("button", { name: /^Read by/ })).toHaveCount(0);
   await expect(badge(other.page)).toHaveCount(0, LIVE);
 
   // The Admin's count goes up and the list names who has and hasn't read it.
   await expect(readBy).toHaveText(`Read by 1 of ${seedUsers.length - 1}`, LIVE);
   await readBy.click();
-  const readers = page.getByRole("dialog", { name: "Who has read this" });
+  const readers = page.getByRole("dialog", { name: "Who Has Read This" });
   await expect(readers.getByRole("region", { name: "Read" }).getByText(staff.name, { exact: true })).toBeVisible();
   await expect(readers.getByRole("region", { name: "Not yet" }).getByText(kitchen.name, { exact: true })).toBeVisible();
-  await expect(readers.getByText(`Not yet (${seedUsers.length - 2})`)).toBeVisible();
+  await expect(readers.getByText(`Not Yet (${seedUsers.length - 2})`)).toBeVisible();
   await other.context.close();
 });
 
@@ -219,7 +219,7 @@ test("the Admin edits an announcement any time, and a non-Admin's 15-minute wind
   await page.goto("/#/messages");
   await conversations(page).getByRole("region", { name: "Announcements" }).getByRole("link", { name: /Announcements/ }).click();
   await page.getByRole("textbox", { name: "Announcement" }).fill("Parking lot closed Monday");
-  await page.getByRole("button", { name: "Post announcement" }).click();
+  await page.getByRole("button", { name: "Post Announcement" }).click();
   const item = page.locator(".messages-item").filter({ hasText: "Parking lot closed Monday" });
   await expect(item).toBeVisible();
   // Older than the window: an Admin still edits it here.
@@ -227,7 +227,7 @@ test("the Admin edits an announcement any time, and a non-Admin's 15-minute wind
   await page.reload();
   await item.hover();
   await item.getByRole("button", { name: "Edit" }).click();
-  await page.getByRole("textbox", { name: "Edit message" }).fill("Parking lot closed Monday and Tuesday");
+  await page.getByRole("textbox", { name: "Edit Message" }).fill("Parking lot closed Monday and Tuesday");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.locator(".messages-item").filter({ hasText: "Parking lot closed Monday and Tuesday" }).getByText("(edited)")).toBeVisible();
 });
@@ -238,9 +238,9 @@ test("the Messages page at 1280×800 with the editor open", async ({ page }) => 
   await openDirect(page, staff.name);
   await send(page, "Layout check 🎉");
   await startEditing(page);
-  await expect(page.getByRole("toolbar", { name: "Page editor" })).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Page Editor" })).toBeVisible();
   await expectNoCrowding(conversations(page));
-  await expectNoCrowding(page.getByRole("form", { name: "New message" }));
+  await expectNoCrowding(page.getByRole("form", { name: "New Message" }));
   await expectNoCrowding(page.getByRole("region", { name: staff.name }).locator(".messages-conversation-head"));
 });
 

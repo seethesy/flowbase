@@ -26,7 +26,7 @@ it("registers every selectable kind and every saved text/box kind", () => {
 
 describe("registry consumers", () => {
   it("uses the kind's tab availability and keeps a record's own title", () => {
-    render(<InspectorTabs kind="subheading" name="Guest list" tabs={{ content: "Words", style: "Unused", visibility: "Who sees it" }} />);
+    render(<InspectorTabs kind="subheading" name="Guest list" tabs={{ content: "Words", style: "Unused", visibility: "Who Sees It" }} />);
     expect(screen.getByRole("tablist", { name: "Guest list settings" })).toBeInTheDocument();
     expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Content", "Visibility"]);
     expect(screen.queryByRole("tab", { name: "Style" })).toBeNull();

@@ -87,13 +87,13 @@ it("asks before a template replaces what the person typed: No keeps it, Yes repl
   const { user, subject, message, picker } = await open();
   await user.type(message, "My own words");
   await choose(user, picker, "Proposal sent");
-  await user.click(await screen.findByRole("button", { name: "No, keep it" }));
+  await user.click(await screen.findByRole("button", { name: "No, Keep It" }));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   expect(message).toHaveValue("My own words");
   expect(subject).toHaveValue("");
   expect(picker).toHaveTextContent("No template");
   await choose(user, picker, "Proposal sent");
-  await user.click(await screen.findByRole("button", { name: "Yes, replace it" }));
+  await user.click(await screen.findByRole("button", { name: "Yes, Replace It" }));
   await waitFor(() => expect(message).toHaveValue("Body of Proposal sent"));
   expect(picker).toHaveTextContent("Proposal sent");
 });

@@ -26,7 +26,7 @@ export function GenerateTasksDialog({ event, onClose, onCreated }: {
   // Read fresh on open: what another person created since is not offered again.
   const [opened] = useState(() => Date.now());
   const suggestions = useResource(["tasks", "suggestions", event.id, opened], () => tasksApi.suggestions(event.id));
-  const title = <T id="tasks.generate-tasks.title">Generate tasks</T>;
+  const title = <T id="tasks.generate-tasks.title">Generate Tasks</T>;
   if (!suggestions.data)
     return (
       // The same sheet as the list it turns into, so it doesn't jump.

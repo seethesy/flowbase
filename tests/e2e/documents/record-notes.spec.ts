@@ -92,7 +92,7 @@ test("a vendor's company notes show to everyone who opens it; a personal note sh
   await expect(space(theirs, "Company", 1)).toBeChecked();
   await expect(theirs.locator(".note-doc-view")).toHaveText("Ask for the cold truck");
   await expect(theirs.getByRole("textbox")).toHaveCount(0);
-  await expect(theirs.getByRole("button", { name: "New note" })).toHaveCount(0);
+  await expect(theirs.getByRole("button", { name: "New Note" })).toHaveCount(0);
   // Their own notes are theirs to write.
   await space(theirs, "My notes", 0).click();
   await newNote(reader, theirs, "Shoot list");
@@ -128,10 +128,10 @@ test("the task, influencer and Marketing tab Notes cards are uncrowded at 1280×
     ["/#/marketing/notes?note=socials", "Tab notes", "Post on Fridays"],
   ]) {
     await page.goto(path);
-    const card = page.locator("section.panel").filter({ has: page.getByRole("heading", { name: /^(Notes|Tab notes)$/ }) }).first();
+    const card = page.locator("section.panel").filter({ has: page.getByRole("heading", { name: /^(Notes|Tab Notes)$/ }) }).first();
     await expect(noteText(card, title), path).toHaveText(text);
     await startEditing(page);
-    await expectNoCrowding(page.locator("section.panel").filter({ has: page.getByRole("heading", { name: /^(Notes|Tab notes)$/ }) }).first());
+    await expectNoCrowding(page.locator("section.panel").filter({ has: page.getByRole("heading", { name: /^(Notes|Tab Notes)$/ }) }).first());
     await cancelEditing(page);
   }
 });

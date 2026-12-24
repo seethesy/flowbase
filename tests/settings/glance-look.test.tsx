@@ -32,7 +32,7 @@ describe("At a glance", () => {
 
   it("has no fold arrow, where another block without a card has one", () => {
     const content = new Map([["at-a-glance", <p key="a">Facts</p>], ["tools", <p key="b">Tools</p>]]);
-    const { rerender } = render(<BlockContent pageKey="events.detail" block={block("at-a-glance", { fold: { allowed: true, start: "collapsed" } })} content={content} record={null} builtinName="At a glance" />);
+    const { rerender } = render(<BlockContent pageKey="events.detail" block={block("at-a-glance", { fold: { allowed: true, start: "collapsed" } })} content={content} record={null} builtinName="At a Glance" />);
     expect(screen.getByText("Facts")).toBeTruthy();
     expect(screen.queryByRole("button")).toBeNull();
     rerender(<BlockContent pageKey="events.detail" block={block("tools")} content={content} record={null} builtinName="Tools" />);
@@ -42,16 +42,16 @@ describe("At a glance", () => {
 
 describe("a built-in card with nothing in it", () => {
   it("shows its name and the empty look, and still folds", () => {
-    render(<BlockContent pageKey="events.timeline" block={block("suggestions")} content={new Map([["suggestions", false]])} record={null} builtinName="Timeline suggestions" />);
-    expect(screen.getByRole("heading", { name: "Timeline suggestions" })).toBeTruthy();
+    render(<BlockContent pageKey="events.timeline" block={block("suggestions")} content={new Map([["suggestions", false]])} record={null} builtinName="Timeline Suggestions" />);
+    expect(screen.getByRole("heading", { name: "Timeline Suggestions" })).toBeTruthy();
     expect(screen.getByText("Nothing here yet.")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Fold Timeline suggestions" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Fold Timeline Suggestions" })).toBeTruthy();
   });
 });
 
 describe("a built-in block meant to stay blank", () => {
   it("draws no empty card", () => {
-    render(<BlockContent pageKey="inventory.photos" block={block("filters")} content={new Map([["filters", <></>]])} record={null} builtinName="Photo filters" />);
+    render(<BlockContent pageKey="inventory.photos" block={block("filters")} content={new Map([["filters", <></>]])} record={null} builtinName="Photo Filters" />);
     expect(screen.queryByRole("heading")).toBeNull();
     expect(screen.queryByText("Nothing here yet.")).toBeNull();
   });

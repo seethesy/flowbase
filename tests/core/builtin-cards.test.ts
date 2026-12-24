@@ -96,7 +96,7 @@ describe("switching a card's source", () => {
     expect(next.filters).toEqual([{ field: "assignedSalespersonId", op: "is_me" }]);
     expect(next.sort).toEqual({ field: "guestCount", dir: "desc" });
     expect(next.display).toEqual({ type: "table", columns: [{ key: "status" }, { key: "guestCount", width: 90 }] });
-    expect(dropped).toEqual(["Client notes", "Event"]);
+    expect(dropped).toEqual(["Client Notes", "Event"]);
   });
 
   it("keeps field boxes and text boxes the same way", () => {

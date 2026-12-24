@@ -19,20 +19,20 @@ const marketer = () => seedUsers.find((user) => user.role === "marketing")!;
 const influencersTable = (page: Page) => page.getByRole("table");
 
 async function addInfluencer(page: Page, name: string, channels: { platform: string; handle: string; followers: string }[], favorite = false) {
-  await page.getByRole("button", { name: "New influencer" }).click();
-  const dialog = page.getByRole("dialog", { name: "New influencer" });
+  await page.getByRole("button", { name: "New Influencer" }).click();
+  const dialog = page.getByRole("dialog", { name: "New Influencer" });
   await dialog.getByRole("textbox", { name: "Name" }).fill(name);
   await dialog.getByRole("textbox", { name: "Niche" }).fill("Food");
   await dialog.getByRole("textbox", { name: "Area" }).fill("Brooklyn");
   for (const [index, channel] of channels.entries()) {
-    if (index > 0) await dialog.getByRole("button", { name: "Add channel" }).click();
+    if (index > 0) await dialog.getByRole("button", { name: "Add Channel" }).click();
     const n = index + 1;
-    await choose(dialog.getByRole("combobox", { name: `Channel ${n} platform` }), channel.platform);
-    await dialog.getByRole("textbox", { name: `Channel ${n} handle` }).fill(channel.handle);
-    await dialog.getByRole("spinbutton", { name: `Channel ${n} followers` }).fill(channel.followers);
+    await choose(dialog.getByRole("combobox", { name: `Channel ${n} Platform` }), channel.platform);
+    await dialog.getByRole("textbox", { name: `Channel ${n} Handle` }).fill(channel.handle);
+    await dialog.getByRole("spinbutton", { name: `Channel ${n} Followers` }).fill(channel.followers);
   }
   if (favorite) await dialog.getByRole("checkbox", { name: "Favorite" }).check();
-  await dialog.getByRole("button", { name: "Create influencer" }).click();
+  await dialog.getByRole("button", { name: "Create Influencer" }).click();
   await expect(dialog).toHaveCount(0);
   // Saving opens the new influencer's page; go back to the list.
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
@@ -58,7 +58,7 @@ test("an influencer with two channels is listed with the largest channel, starre
   await expect(sunny.getByRole("link", { name: /@sunny.eats/ }).first()).toHaveAttribute("href", "https://www.instagram.com/sunny.eats/");
   // No "leads from them" and no Avg guests column.
   await expect(table.getByRole("columnheader", { name: /guests/i })).toHaveCount(0);
-  await expect(table.getByRole("columnheader", { name: "Worked with us" })).toBeVisible();
+  await expect(table.getByRole("columnheader", { name: "Worked With Us" })).toBeVisible();
 
   // The star is a big button; a favorite stays marked and sorts first.
   await expect(table.getByRole("row").nth(1)).toContainText("Quiet Creator");
@@ -92,14 +92,14 @@ test("an influencer with two channels is listed with the largest channel, starre
 // rest optional with Photo link last, and the channel note behind Channels' ⓘ.
 test("New influencer has Name in the Required box, Create influencer, and the channel note behind ⓘ", async ({ page }) => {
   await page.goto("/#/marketing/influencers");
-  await page.getByRole("button", { name: "New influencer" }).click();
-  const dialog = page.getByRole("dialog", { name: "New influencer" });
+  await page.getByRole("button", { name: "New Influencer" }).click();
+  const dialog = page.getByRole("dialog", { name: "New Influencer" });
   const note = "Their handles and follower counts; the channel with the most followers is shown first.";
   await expect(dialog).not.toHaveAttribute("aria-describedby");
-  await expect(dialog.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create influencer"]);
+  await expect(dialog.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create Influencer"]);
   await expect(dialog.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Name\s*Required$/]);
   await expect(dialog.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child"))
-    .toHaveText(["Niche", "Area", "Email", "Phone", "Channels", "Bio", "Notes", "Photo link"]);
+    .toHaveText(["Niche", "Area", "Email", "Phone", "Channels", "Bio", "Notes", "Photo Link"]);
   await expect(dialog.getByRole("region", { name: "Optional" }).getByRole("checkbox")).toHaveCount(2);
   await expect(dialog.getByText(note)).toBeHidden();
   const tip = dialog.getByRole("button", { name: "About Channels" });
@@ -110,11 +110,11 @@ test("New influencer has Name in the Required box, Create influencer, and the ch
 
 test("Create influencer with Name empty shows the message under Name and creates nothing", async ({ page }) => {
   await page.goto("/#/marketing/influencers");
-  await page.getByRole("button", { name: "New influencer" }).click();
-  const dialog = page.getByRole("dialog", { name: "New influencer" });
+  await page.getByRole("button", { name: "New Influencer" }).click();
+  const dialog = page.getByRole("dialog", { name: "New Influencer" });
   await expect(dialog.locator(".add-field__error")).toHaveCount(0);
   await dialog.getByRole("textbox", { name: "Niche" }).fill("Food");
-  await dialog.getByRole("button", { name: "Create influencer" }).click();
+  await dialog.getByRole("button", { name: "Create Influencer" }).click();
   await expect(dialog.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Enter a name."]);
   await expect(dialog.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
   await expect(dialog.getByRole("textbox", { name: "Name" })).toBeFocused();
@@ -128,7 +128,7 @@ test("Create influencer with Name empty shows the message under Name and creates
 test("New influencer at 1280×800: the button with the editor open, and the form's Required box", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/influencers");
-  const opener = page.getByRole("button", { name: "New influencer" });
+  const opener = page.getByRole("button", { name: "New Influencer" });
   await expect(opener).toBeVisible();
   await startEditing(page);
   await expect(opener).toBeVisible();
@@ -136,12 +136,12 @@ test("New influencer at 1280×800: the button with the editor open, and the form
   await expectNoCrowding(page.locator('.filter-row[data-filter-row="marketing.influencers"]'));
   await cancelEditing(page);
   await opener.click();
-  const dialog = page.getByRole("dialog", { name: "New influencer" });
+  const dialog = page.getByRole("dialog", { name: "New Influencer" });
   const required = dialog.getByRole("region", { name: "Required" });
   await expect(required).toBeVisible();
   await expectNoCrowding(required);
   for (const label of await dialog.locator(".add-field__label").all()) await expectNoCrowding(label);
-  await expect(dialog.getByRole("button", { name: "Create influencer" })).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "Create Influencer" })).toBeInViewport();
 });
 
 test("a marketing.read-only user sees the list but can't add or star", async ({ page, browser }) => {
@@ -152,7 +152,7 @@ test("a marketing.read-only user sees the list but can't add or star", async ({ 
   await mockBrowserAuth(other, { userId: seedUsers.find((user) => user.role === "staff")!.id });
   await other.goto("/#/marketing/influencers");
   await expect(influencersTable(other).getByRole("row", { name: /Sunny Eats/ })).toBeVisible();
-  await expect(other.getByRole("button", { name: "New influencer" })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: "New Influencer" })).toHaveCount(0);
   await expect(influencersTable(other).getByRole("button", { name: "Star Sunny Eats" })).toBeDisabled();
   await context.close();
 });
@@ -164,7 +164,7 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
     lead({ source: "Bark", name: "Bark Lead" }),
   ]);
   await page.goto("/#/marketing/influencers");
-  await page.getByRole("radio", { name: "Social leads" }).click();
+  await page.getByRole("radio", { name: "Social Leads" }).click();
   const table = page.getByRole("table");
   const row = table.getByRole("row", { name: /Synthetic Lead/ });
   await expect(row).toContainText("@party.planner");
@@ -180,12 +180,12 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
   await expect(row).toBeVisible();
 
   // New social lead: the lead form with Instagram chosen and a Handle box.
-  await page.getByRole("button", { name: "New social lead" }).click();
-  const dialog = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "New Social Lead" }).click();
+  const dialog = page.getByRole("dialog", { name: "New Lead" });
   await expect(dialog.getByRole("combobox", { name: /Source/ })).toContainText("Instagram");
   await dialog.getByRole("textbox", { name: "Handle" }).fill("@second.lead");
   await dialog.getByRole("textbox", { name: "Name", exact: true }).fill("Second Lead");
-  await dialog.getByRole("button", { name: "Create lead" }).click();
+  await dialog.getByRole("button", { name: "Create Lead" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(table.getByRole("row", { name: /Second Lead/ })).toContainText("@second.lead");
 
@@ -195,10 +195,10 @@ test("a social lead shows on Social leads with its handle and stays an ordinary 
   await expect(page.getByText("Second Lead").first()).toBeVisible();
   await page.goto(`/#/leads/${socialId}`);
   await expect(page.getByRole("heading", { name: "Synthetic Lead", level: 1 })).toBeVisible();
-  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toBeVisible();
+  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" })).toBeVisible();
   await expect(page.locator("#main-content")).not.toContainText("@party.planner");
   await page.goto("/#/marketing/influencers");
-  await page.getByRole("radio", { name: "Social leads" }).click();
+  await page.getByRole("radio", { name: "Social Leads" }).click();
   await expect(row).toContainText("@party.planner");
 });
 
@@ -210,16 +210,16 @@ test("an influencer is tagged on an event with posts, and the event lists on the
   // The gala isn't a marketing event and nobody is tagged, so
   // the card is off until More › Cards ticks it.
   await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Tag influencer" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Tag Influencer" })).toHaveCount(0);
   await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
   await choose(page.getByRole("combobox", { name: "Cards", exact: true }), { label: "Influencers" });
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Tag influencer" }).click();
-  let dialog = page.getByRole("dialog", { name: "Tag an influencer" });
+  await page.getByRole("button", { name: "Tag Influencer" }).click();
+  let dialog = page.getByRole("dialog", { name: "Tag an Influencer" });
   await choose(dialog.getByRole("combobox", { name: "Influencer" }), { label: "Sunny Eats (@sunny.eats)" });
   await dialog.getByRole("checkbox", { name: "Attended" }).check();
   await dialog.getByRole("textbox", { name: "Note" }).fill("Two reels");
-  await dialog.getByRole("button", { name: "Tag influencer" }).click();
+  await dialog.getByRole("button", { name: "Tag Influencer" }).click();
   await expect(dialog).toHaveCount(0);
   const tagged = page.getByRole("list", { name: "Influencers" });
   await expect(tagged).toContainText("Sunny Eats");
@@ -230,11 +230,11 @@ test("an influencer is tagged on an event with posts, and the event lists on the
     await choose(tagged.getByRole("combobox", { name: "More for Sunny Eats" }), "add-post");
     dialog = page.getByRole("dialog", { name: /Add a post by Sunny Eats/ });
     await dialog.getByRole("textbox", { name: "Views" }).fill(views);
-    await dialog.getByRole("textbox", { name: "Link clicks" }).fill(clicks);
-    await dialog.getByRole("button", { name: "Save post" }).click();
+    await dialog.getByRole("textbox", { name: "Link Clicks" }).fill(clicks);
+    await dialog.getByRole("button", { name: "Save Post" }).click();
     await expect(dialog).toHaveCount(0);
   }
-  await expect(tagged.getByRole("list", { name: "Posts by Sunny Eats" }).getByRole("listitem")).toHaveCount(2);
+  await expect(tagged.getByRole("list", { name: "Posts By Sunny Eats" }).getByRole("listitem")).toHaveCount(2);
   await expect(tagged).toContainText("2 posts");
   await expect(tagged).toContainText("3.5k views");
   await expect(tagged).toContainText("20 link clicks");
@@ -263,7 +263,7 @@ test("Email on the influencer page offers Influencers templates, fills them and 
   });
   // Email is under More.
   await choose(page.locator('[data-page-header="marketing.influencer"]').getByRole("combobox", { name: "More", exact: true }), { label: "Email" });
-  const card = page.getByRole("dialog", { name: "Draft an email" });
+  const card = page.getByRole("dialog", { name: "Draft an Email" });
   const templates = card.getByRole("combobox", { name: "Template" });
   // Only the Influencers templates are offered.
   await expect.poll(() => optionTexts(templates)).toEqual(["No template", "Invitation to an event", "Thank you and results"]);
@@ -272,11 +272,11 @@ test("Email on the influencer page offers Influencers templates, fills them and 
   await expect(preview).toContainText("Hi Sunny Eats,");
   await expect(preview).toContainText("@sunny.eats");
   // The subject and the body both name the event, so both are marked.
-  await expect(preview.locator("mark.email-missing", { hasText: "[Event name]" })).toHaveCount(2);
+  await expect(preview.locator("mark.email-missing", { hasText: "[Event Name]" })).toHaveCount(2);
   await card.getByRole("button", { name: "Open in Gmail" }).click();
   const [opened] = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
   expect(new URL(opened).searchParams.get("body")).toContain("Hi Sunny Eats,");
-  await card.getByRole("button", { name: "Close dialog" }).click();
+  await card.getByRole("button", { name: "Close Dialog" }).click();
   await expect(page.getByText("Email drafted from Invitation to an event")).toBeVisible();
 });
 
@@ -290,7 +290,7 @@ test("Email on the influencer page opens ready to write, without a template, and
     window.open = ((url: string) => { (window as unknown as { opened: string[] }).opened.push(url); return null; }) as typeof window.open;
   });
   await choose(page.locator('[data-page-header="marketing.influencer"]').getByRole("combobox", { name: "More", exact: true }), { label: "Email" });
-  const card = page.getByRole("dialog", { name: "Draft an email" });
+  const card = page.getByRole("dialog", { name: "Draft an Email" });
   await expect(card.getByRole("combobox", { name: "Template" })).toHaveText("No template");
   await expect(card.getByRole("button", { name: "Open in Gmail" })).toBeDisabled();
   await card.getByRole("textbox", { name: "To" }).fill("sunny@example.com");
@@ -300,7 +300,7 @@ test("Email on the influencer page opens ready to write, without a template, and
   const [opened] = await page.evaluate(() => (window as unknown as { opened: string[] }).opened);
   const url = new URL(opened);
   expect([url.searchParams.get("to"), url.searchParams.get("su"), url.searchParams.get("body")]).toEqual(["sunny@example.com", "Brunch on Sunday", "Would you like to join us?"]);
-  await card.getByRole("button", { name: "Close dialog" }).click();
+  await card.getByRole("button", { name: "Close Dialog" }).click();
   await expect(page.getByText("Email drafted: Brunch on Sunday")).toBeVisible();
 });
 
@@ -324,7 +324,7 @@ test("Influencers, an influencer's page and the event card at 1280×800 with the
   await cancelEditing(page);
 
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.getByRole("button", { name: "Tag influencer" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tag Influencer" })).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(page.locator("section", { has: page.getByRole("heading", { name: "Influencers" }) }).first());
   await cancelEditing(page);
@@ -357,8 +357,8 @@ test("two tagged people are one row each and the card stays under 200px at 1280�
     await expect(person.getByRole("button")).toHaveCount(0);
   }
   // "Tag influencer" stays the card's one action button, in its header.
-  await expect(card.getByRole("button", { name: "Tag influencer" })).toHaveCount(1);
-  await expect(card.locator(".section-heading").getByRole("button", { name: "Tag influencer" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Tag Influencer" })).toHaveCount(1);
+  await expect(card.locator(".section-heading").getByRole("button", { name: "Tag Influencer" })).toBeVisible();
   expect((await card.boundingBox())!.height).toBeLessThanOrEqual(200);
   await expectNoCrowding(card);
   await startEditing(page);

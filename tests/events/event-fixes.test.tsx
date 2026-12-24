@@ -65,9 +65,9 @@ describe("Archive and Lost", () => {
     let answer!: Promise<string | null>;
     act(() => { answer = confirmLost({ name: "Fall gala" }); });
     await screen.findByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
-    expect(screen.getByRole("button", { name: "Mark lost" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Mark Lost" })).toBeDisabled();
     fireEvent.change(await screen.findByRole("textbox", { name: "Why was it lost?" }), { target: { value: "  Went elsewhere " } });
-    fireEvent.click(screen.getByRole("button", { name: "Mark lost" }));
+    fireEvent.click(screen.getByRole("button", { name: "Mark Lost" }));
     await expect(answer).resolves.toBe("Went elsewhere");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 

@@ -56,7 +56,7 @@ const open = async (page: Page) => {
   await expect(header(page).getByRole("heading", { name: "Gala proposal", level: 1 })).toBeVisible();
 };
 const send = async (page: Page) => {
-  await choose(more(page), { label: "Send for signature" });
+  await choose(more(page), { label: "Send for Signature" });
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toContainText("olivia@juniper.example");
   await dialog.getByRole("button", { name: "Send", exact: true }).click();
@@ -98,7 +98,7 @@ test("sending a proposal for signature shows Sent, and signing it closes the lea
   await docusignSays(page, "envelope-completed");
   await page.reload();
   await expect(strip(page).getByTestId("signature-status")).toHaveText("Signed");
-  await expect(strip(page).getByRole("link", { name: "Open signed PDF" })).toHaveAttribute("href", /signed\.pdf/);
+  await expect(strip(page).getByRole("link", { name: "Open Signed PDF" })).toHaveAttribute("href", /signed\.pdf/);
   await browserDb(async (db) => {
     const [lead] = await db.select().from(leads).where(eq(leads.id, leadIdOf(fallGala().id)));
     expect(lead.status).toBe("closed");
@@ -130,7 +130,7 @@ test("with no client email there is no Send for signature", async ({ page }) => 
   await seed(page);
   await browserDb((db) => db.update(clientContacts).set({ email: "" }).where(eq(clientContacts.clientId, juniper().id)));
   await open(page);
-  await expect.poll(() => optionTexts(more(page))).toEqual(["Upload new version", "History", "Delete"]);
+  await expect.poll(() => optionTexts(more(page))).toEqual(["Upload New Version", "History", "Delete"]);
 });
 
 databaseTest("a salesperson has no Send for signature", async ({ page }) => {
@@ -139,6 +139,6 @@ databaseTest("a salesperson has no Send for signature", async ({ page }) => {
   await browserDb((db) => db.update(leads).set({ assignedSalespersonId: salesperson }).where(eq(leads.id, leadIdOf(fallGala().id))));
   await mockBrowserAuth(page, { userId: salesperson });
   await open(page);
-  await expect.poll(() => optionTexts(more(page))).toContain("Upload new version");
-  expect(await optionTexts(more(page))).not.toContain("Send for signature");
+  await expect.poll(() => optionTexts(more(page))).toContain("Upload New Version");
+  expect(await optionTexts(more(page))).not.toContain("Send for Signature");
 });

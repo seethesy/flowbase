@@ -19,7 +19,7 @@ const rows = {
   kind: "card", id: "card-picks", x: 0, y: 1, w: 1, h: 1,
   card: { title: "Bar picks", source: { type: "list", list: "events" }, limit: 5, filters: [], display: { type: "table", columns: [{ key: "title" }] } },
 } as unknown as LayoutBlock;
-const button = { kind: "text", id: "button-1", variant: "button", text: "Order more", x: 1, y: 1, w: 1, h: 1 } as unknown as LayoutBlock;
+const button = { kind: "text", id: "button-1", variant: "button", text: "Order More", x: 1, y: 1, w: 1, h: 1 } as unknown as LayoutBlock;
 
 async function seed(page: Page, blocks: LayoutBlock[] = [], width = 1440, height = 900) {
   await page.setViewportSize({ width, height });
@@ -87,10 +87,10 @@ test("a button set to Pill, L, Outlined and indigo shows so in view mode and aft
   // A saved loose button opens inside a Card.
   await selectInside(page, editBlock(page, KEY, "button-1"), "Card", "Button");
   const style = await inspectorTab(page, "Style");
-  const look = (await styleSection(style, "Button")).getByRole("group", { name: "Button look" });
+  const look = (await styleSection(style, "Button")).getByRole("group", { name: "Button Look" });
   await look.getByRole("group", { name: "Shape" }).getByRole("button", { name: "Pill" }).click();
-  await look.getByRole("group", { name: "Button size" }).getByRole("button", { name: "L", exact: true }).click();
-  await look.getByRole("group", { name: "Button style" }).getByRole("button", { name: "Outlined" }).click();
+  await look.getByRole("group", { name: "Button Size" }).getByRole("button", { name: "L", exact: true }).click();
+  await look.getByRole("group", { name: "Button Style" }).getByRole("button", { name: "Outlined" }).click();
   await look.getByRole("button", { name: "Pick button color", exact: true }).click();
   await look.getByRole("textbox", { name: "Button color hex" }).fill("#4f46e5");
   await saveAndExit(page);

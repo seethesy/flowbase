@@ -5,17 +5,17 @@ import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 
 const pages = [
-  ["/settings", "Settings"], ["/company-settings/company", "Business settings"],
-  ["/company-settings/staff", "Staff and roles"],
+  ["/settings", "Settings"], ["/company-settings/company", "Business Settings"],
+  ["/company-settings/staff", "Staff and Roles"],
   ["/company-settings/lists", "Lists"], ["/company-settings/events", "Events"],
   ["/company-settings/inventory", "Inventory"], ["/company-settings/imports", "Imports"],
   ["/company-settings/templates", "Templates"], ["/company-settings/connections", "Connections"],
   ["/company-settings/history", "History"], ["/company-settings/navigation", "Navigation"],
-  ["/inventory", "Master inventory"], ["/inventory/bar", "Bar inventory"],
-  ["/inventory/order", "Order lists"], ["/vendors", "Vendors"],
-  ["/kitchen/overview", "Kitchen overview"], ["/recipes", "Recipes and menu items"],
+  ["/inventory", "Master Inventory"], ["/inventory/bar", "Bar Inventory"],
+  ["/inventory/order", "Order Lists"], ["/vendors", "Vendors"],
+  ["/kitchen/overview", "Kitchen Overview"], ["/recipes", "Recipes and Menu Items"],
   ["/kitchen/ingredients", "Ingredients"], ["/kitchen/menus", "Menus"],
-  ["/events/overview", "Events calendar"], ["/production", "Production"],
+  ["/events/overview", "Events Calendar"], ["/production", "Production"],
   ["/sales/invoices", "Invoices"],
 ] as const;
 test("each subtab names itself, keeps subheadings off, and fits with the editor open", async ({ page }) => {
@@ -31,7 +31,7 @@ test("each subtab names itself, keeps subheadings off, and fits with the editor 
     await startEditing(page);
     await selectElement(page, "Header");
     await expectNoCrowding(header);
-    await page.getByRole("toolbar", { name: "Page editor" }).getByRole("button", { name: "Cancel", exact: true }).click();
+    await page.getByRole("toolbar", { name: "Page Editor" }).getByRole("button", { name: "Cancel", exact: true }).click();
   }
 });
 test("two buttons reorder, sit left with the specified gaps, wrap, and hide together", async ({ page }) => {
@@ -40,15 +40,15 @@ test("two buttons reorder, sit left with the specified gaps, wrap, and hide toge
   await startEditing(page);
   await selectElement(page, "Header");
   const layout = await inspectorTab(page, "Layout");
-  const first = layout.getByRole("group", { name: "New lead", exact: true });
-  const second = layout.getByRole("group", { name: "Lead dashboard", exact: true });
+  const first = layout.getByRole("group", { name: "New Lead", exact: true });
+  const second = layout.getByRole("group", { name: "Lead Dashboard", exact: true });
   await first.getByRole("button", { name: "Left", exact: true }).click();
   await second.getByRole("button", { name: "Left", exact: true }).click();
-  await second.getByRole("button", { name: "Move earlier" }).click();
+  await second.getByRole("button", { name: "Move Earlier" }).click();
   await second.getByRole("button", { name: "Outline", exact: true }).click();
   const header = page.locator(".fixed-page-header");
   await expect(header.locator(".page-header-left [data-header-action]")).toHaveCount(2);
-  await expect(header.locator(".page-header-left [data-header-action]").first()).toContainText("Lead dashboard");
+  await expect(header.locator(".page-header-left [data-header-action]").first()).toContainText("Lead Dashboard");
   expect(await header.evaluate((element) => {
     const title = element.querySelector<HTMLElement>(".page-header-title")!;
     const left = element.querySelector<HTMLElement>(".page-header-left")!;
@@ -57,13 +57,13 @@ test("two buttons reorder, sit left with the specified gaps, wrap, and hide toge
   await expectNoCrowding(header);
   await saveAndExit(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(header.getByRole("button", { name: "New lead", exact: true })).toBeVisible();
-  await expect(header.getByRole("link", { name: "Lead dashboard", exact: true })).toBeVisible();
+  await expect(header.getByRole("button", { name: "New Lead", exact: true })).toBeVisible();
+  await expect(header.getByRole("link", { name: "Lead Dashboard", exact: true })).toBeVisible();
   await expectNoCrowding(header);
   await page.setViewportSize({ width: 1280, height: 800 });
   await startEditing(page);
   await selectElement(page, "Header");
-  await (await inspectorTab(page, "Visibility")).getByLabel("Show header").uncheck();
+  await (await inspectorTab(page, "Visibility")).getByLabel("Show Header").uncheck();
   await expect(page.locator(".page-header-placeholder")).toContainText("2 buttons hidden with it");
   await saveAndExit(page);
   await page.reload();
@@ -77,7 +77,7 @@ test("header wording and visibility persist; the header has no delete or style c
   const content = await inspectorTab(page, "Content");
   await content.getByLabel("Title", { exact: true }).fill("Beverage stock");
   await content.getByLabel("Subheading", { exact: true }).fill("Stock for upcoming events");
-  await content.getByLabel("Show subheading").check();
+  await content.getByLabel("Show Subheading").check();
   await expect(page.getByRole("button", { name: "Delete Header", exact: true })).toHaveCount(0);
   await expectNoCrowding(page.locator(".fixed-page-header"));
   await saveAndExit(page);
@@ -87,7 +87,7 @@ test("header wording and visibility persist; the header has no delete or style c
   await startEditing(page);
   await selectElement(page, "Header");
   const count = await page.locator("[data-header-action]").count();
-  await (await inspectorTab(page, "Visibility")).getByLabel("Show header").uncheck();
+  await (await inspectorTab(page, "Visibility")).getByLabel("Show Header").uncheck();
   await expect(page.locator(".page-header-placeholder")).toContainText(`${count} buttons hidden with it`);
   await saveAndExit(page);
   await page.reload();

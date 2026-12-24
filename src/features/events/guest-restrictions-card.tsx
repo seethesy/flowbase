@@ -86,9 +86,9 @@ export function GuestRestrictionsCard({ event, canEdit, draft: held, onDraft, on
   };
 
   return (
-    <Section title={<T id="events.guest-restrictions.title">Guest restrictions</T>}
+    <Section title={<T id="events.guest-restrictions.title">Guest Restrictions</T>}
       action={canEdit && !draft && (
-        <Button variant="outline" aria-label="Edit guest restrictions" onClick={() => { setError(""); onDraft(draftOf(event.id, value)); }}>
+        <Button variant="outline" aria-label="Edit Guest Restrictions" onClick={() => { setError(""); onDraft(draftOf(event.id, value)); }}>
           <Pencil size={14} aria-hidden /> <T id="events.guest-restrictions.edit">Edit</T>
         </Button>
       )}>
@@ -149,25 +149,25 @@ function Editor({ draft, saving, dirty, onChange, onSave, onCancel }: {
     listOptions(settings.lists[list]).map((option) => option.label).filter((label) => !chosen.includes(label));
   return (
     <div className="guest-restrictions guest-restrictions--editing">
-      <TagRow tone="allergy" title={<T id="events.guest-restrictions.allergies">Allergies</T>} addLabel="Add an allergy"
-        sheetTitle={<T id="events.guest-restrictions.add-allergy">Add an allergy</T>}
+      <TagRow tone="allergy" title={<T id="events.guest-restrictions.allergies">Allergies</T>} addLabel="Add an Allergy"
+        sheetTitle={<T id="events.guest-restrictions.add-allergy">Add an Allergy</T>}
         labels={draft.allergies} remaining={remaining("allergen", draft.allergies)} onChange={(allergies) => setTags({ allergies })} />
-      <TagRow tone="dietary" title={<T id="events.guest-restrictions.dietary">Dietary</T>} addLabel="Add a dietary need"
-        sheetTitle={<T id="events.guest-restrictions.add-dietary">Add a dietary need</T>}
+      <TagRow tone="dietary" title={<T id="events.guest-restrictions.dietary">Dietary</T>} addLabel="Add a Dietary Need"
+        sheetTitle={<T id="events.guest-restrictions.add-dietary">Add a Dietary Need</T>}
         labels={draft.dietary} remaining={remaining("dietary_tag", draft.dietary)} onChange={(dietary) => setTags({ dietary })} />
-      <FormField label={<T id="events.guest-restrictions.detail">Detail for the kitchen (optional)</T>}>
+      <FormField label={<T id="events.guest-restrictions.detail">Detail for the Kitchen (Optional)</T>}>
         <input value={draft.detail} maxLength={RESTRICTIONS_DETAIL_MAX} onChange={(change) => onChange({ ...draft, detail: change.target.value })} />
       </FormField>
       <label className="guest-restrictions__none">
         <RoundCheck checked={draft.noneReported} disabled={tagged}
           onChange={(change) => onChange({ ...draft, noneReported: change.target.checked })} />
-        <T id="events.guest-restrictions.none">No restrictions reported by the client</T>
+        <T id="events.guest-restrictions.none">No Restrictions Reported By the Client</T>
       </label>
       <div className="guest-restrictions__actions">
-        <Button variant="outline" aria-label="Cancel guest restrictions" disabled={saving} onClick={onCancel}>
+        <Button variant="outline" aria-label="Cancel Guest Restrictions" disabled={saving} onClick={onCancel}>
           <T id="events.guest-restrictions.cancel">Cancel</T>
         </Button>
-        <Button ownSound shortcut="save" aria-label="Save guest restrictions" disabled={saving || !dirty} onClick={onSave}>
+        <Button ownSound shortcut="save" aria-label="Save Guest Restrictions" disabled={saving || !dirty} onClick={onSave}>
           <T id="events.guest-restrictions.save">Save</T>
         </Button>
       </div>

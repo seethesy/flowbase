@@ -39,12 +39,12 @@ function mount() {
     </QueryClientProvider>,
   );
 }
-const panel = () => screen.queryByRole("complementary", { name: "Editor panel" });
-const tabs = () => within(screen.getByRole("tablist", { name: "Editor panel tabs" }));
+const panel = () => screen.queryByRole("complementary", { name: "Editor Panel" });
+const tabs = () => within(screen.getByRole("tablist", { name: "Editor Panel Tabs" }));
 const tab = (name: string) => tabs().getByRole("tab", { name });
-const edge = () => screen.getByRole("separator", { name: "Resize editor panel" });
-const level = () => screen.getByLabelText("Zoom level");
-const cancel = () => fireEvent.click(within(screen.getByRole("toolbar", { name: "Page editor" })).getByRole("button", { name: "Cancel" }));
+const edge = () => screen.getByRole("separator", { name: "Resize Editor Panel" });
+const level = () => screen.getByLabelText("Zoom Level");
+const cancel = () => fireEvent.click(within(screen.getByRole("toolbar", { name: "Page Editor" })).getByRole("button", { name: "Cancel" }));
 
 beforeEach(() => {
   localStorage.clear();
@@ -54,13 +54,13 @@ beforeEach(() => {
 describe("the Edit page button", () => {
   it("is named and titled Edit page and shows no text", () => {
     mount();
-    const button = screen.getByRole("button", { name: "Edit page" });
-    expect(button).toHaveAttribute("title", "Edit page");
+    const button = screen.getByRole("button", { name: "Edit Page" });
+    expect(button).toHaveAttribute("title", "Edit Page");
     expect(button.textContent).toBe("");
     expect(button.querySelector("svg")).not.toBeNull();
     startEditing();
-    expect(screen.queryByRole("button", { name: "Edit page" })).toBeNull();
-    expect(screen.getByRole("toolbar", { name: "Page editor" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Edit Page" })).toBeNull();
+    expect(screen.getByRole("toolbar", { name: "Page Editor" })).toBeInTheDocument();
   });
 });
 
@@ -69,7 +69,7 @@ describe("one editor panel", () => {
     mount();
     startEditing();
     expect(panel()).toHaveAttribute("data-mode", "docked");
-    expect(screen.getAllByRole("complementary", { name: "Editor panel" })).toHaveLength(1);
+    expect(screen.getAllByRole("complementary", { name: "Editor Panel" })).toHaveLength(1);
     expect(tabs().getAllByRole("tab").map((each) => each.textContent)).toEqual(["Inspector", "Add", "Grid", "Deleted"]);
     expect(tab("Inspector")).toHaveAttribute("aria-selected", "true");
     expect(screen.queryByRole("navigation", { name: "Editor tools" })).toBeNull();
@@ -97,13 +97,13 @@ describe("one editor panel", () => {
   it("Float floats the whole panel and Dock docks it back", () => {
     mount();
     startEditing();
-    fireEvent.click(screen.getByRole("button", { name: "Float editor panel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Float Editor Panel" }));
     expect(panel()).toHaveAttribute("data-mode", "floating");
     expect(document.body).not.toHaveClass("workspace-dock");
     // Floating, it has no resize edge and one Dock button.
-    expect(screen.queryByRole("separator", { name: "Resize editor panel" })).toBeNull();
+    expect(screen.queryByRole("separator", { name: "Resize Editor Panel" })).toBeNull();
     expect(screen.getAllByRole("button", { name: /^(Float|Dock) / })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Dock editor panel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Dock Editor Panel" }));
     expect(panel()).toHaveAttribute("data-mode", "docked");
   });
 
@@ -128,12 +128,12 @@ describe("one editor panel", () => {
     expect(panel()).not.toBeNull();
     fireEvent.keyDown(document, { key: "\\", code: "Backslash", ctrlKey: true });
     expect(panel()).toBeNull();
-    expect(screen.getByRole("button", { name: "Hide panels" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Hide Panels" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.keyDown(document, { key: "\\", code: "Backslash", metaKey: true });
     expect(panel()).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Hide panels" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide Panels" }));
     expect(panel()).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Hide panels" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hide Panels" }));
     // The tab it was on comes back.
     expect(tab("Deleted")).toHaveAttribute("aria-selected", "true");
   });
@@ -144,17 +144,17 @@ describe("the zoom control", () => {
     mount();
     startEditing();
     const zoom = screen.getByRole("group", { name: "Zoom" });
-    expect(within(zoom).getByRole("button", { name: "Fit width" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(zoom).getByRole("button", { name: "Fit Width" })).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(within(zoom).getByRole("button", { name: "100%" }));
     expect(level()).toHaveTextContent("100%");
-    fireEvent.click(within(zoom).getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(within(zoom).getByRole("button", { name: "Zoom Out" }));
     expect(level()).toHaveTextContent("90%");
     for (let i = 0; i < 8; i += 1) fireEvent.click(within(zoom).getByRole("button", { name: "Zoom in" }));
     expect(level()).toHaveTextContent("150%");
     expect(within(zoom).getByRole("button", { name: "Zoom in" })).toBeDisabled();
     expect(document.documentElement.style.getPropertyValue("--page-zoom")).toBe("1.5");
     fireEvent.keyDown(document, { key: "0", code: "Digit0", ctrlKey: true });
-    expect(within(zoom).getByRole("button", { name: "Fit width" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(zoom).getByRole("button", { name: "Fit Width" })).toHaveAttribute("aria-pressed", "true");
   });
 
   it("Ctrl+scroll zooms in and out", () => {
@@ -186,19 +186,19 @@ describe("the editor opens in its default view", () => {
     expect(edge()).toHaveAttribute("aria-valuenow", "408");
     const zoom = () => screen.getByRole("group", { name: "Zoom" });
     fireEvent.click(within(zoom()).getByRole("button", { name: "100%" }));
-    fireEvent.click(within(zoom()).getByRole("button", { name: "Zoom out" }));
-    fireEvent.click(within(zoom()).getByRole("button", { name: "Zoom out" }));
-    fireEvent.click(within(zoom()).getByRole("button", { name: "Zoom out" }));
+    fireEvent.click(within(zoom()).getByRole("button", { name: "Zoom Out" }));
+    fireEvent.click(within(zoom()).getByRole("button", { name: "Zoom Out" }));
+    fireEvent.click(within(zoom()).getByRole("button", { name: "Zoom Out" }));
     expect(level()).toHaveTextContent("70%");
     fireEvent.pointerDown(screen.getByRole("group", { name: "Test heading" }));
     fireEvent.click(tab("Grid"));
-    fireEvent.click(screen.getByRole("button", { name: "Float editor panel" }));
+    fireEvent.click(screen.getByRole("button", { name: "Float Editor Panel" }));
     expect(panel()).toHaveAttribute("data-mode", "floating");
 
     cancel();
     startEditing();
     expect(edge()).toHaveAttribute("aria-valuenow", "360");
-    expect(within(zoom()).getByRole("button", { name: "Fit width" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(zoom()).getByRole("button", { name: "Fit Width" })).toHaveAttribute("aria-pressed", "true");
     expect(tab("Inspector")).toHaveAttribute("aria-selected", "true");
     expect(document.querySelector('[data-selected="true"]')).toBeNull();
     expect(panel()).toHaveAttribute("data-mode", "docked");
@@ -212,7 +212,7 @@ describe("the editor opens in its default view", () => {
     expect(Object.keys(localStorage).filter((key) => key.startsWith("flowbase.editor-prefs."))).toEqual([]);
     startEditing();
     expect(edge()).toHaveAttribute("aria-valuenow", "360");
-    expect(within(screen.getByRole("group", { name: "Zoom" })).getByRole("button", { name: "Fit width" })).toHaveAttribute("aria-pressed", "true");
+    expect(within(screen.getByRole("group", { name: "Zoom" })).getByRole("button", { name: "Fit Width" })).toHaveAttribute("aria-pressed", "true");
     expect(tab("Inspector")).toHaveAttribute("aria-selected", "true");
   });
 });

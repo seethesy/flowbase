@@ -28,17 +28,17 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
   const [notes, setNotes] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  if (closeout.error) return <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and returns</T>}><ErrorText message={closeout.error} /></Section>;
+  if (closeout.error) return <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and Returns</T>}><ErrorText message={closeout.error} /></Section>;
   if (!closeout.data) return <LoadingSkeleton />;
   const data: Closeout = closeout.data;
 
   if (data.closedOut)
     return (
-      <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and returns</T>}>
+      <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and Returns</T>}>
         <p>
           <T id="event-closeout.event-closeout-section.closed-out">Closed out</T>{data.closedByName ? <T id="event-closeout.event-closeout-section.by" values={{ closedByName: data.closedByName }}>{" by {closedByName}"}</T> : ""}<T id="event-closeout.event-closeout-section.on" values={{ value: formatBusinessDate(data.closedAt) }}>{" on {value}."}</T>
         </p>
-        <ul aria-label="Closeout lines" className="planning-list">
+        <ul aria-label="Closeout Lines" className="planning-list">
           {data.lines.map((line) => (
             <li key={line.lineId} className="planning-row">
               <strong>{line.name}</strong>
@@ -62,7 +62,7 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
 
   if (!data.canClose)
     return (
-      <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and returns</T>}>
+      <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and Returns</T>}>
         <p>
           {canCloseOut(event.status) ? <T id="event-closeout.event-closeout-section.only-managers-can-close-out">Only managers can close out an event.</T> : <T id="event-closeout.event-closeout-section.an-event-can-be-closed-once-confirmed">An event can be closed out once it is Confirmed or Finished.</T>}
         </p>
@@ -107,10 +107,10 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
   };
 
   return (
-    <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and returns</T>}>
+    <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and Returns</T>}>
       <ErrorText message={error} />
       <PageGrid pageKey="events.closeout">
-      <Block id="pull-list" name="Pull list" h={12}>
+      <Block id="pull-list" name="Pull List" h={12}>
 {!data.lines.length && <p><T id="event-closeout.event-closeout-section.the-pull-list-is-empty">The pull list is empty; there is nothing to check in.</T></p>}
       {data.lines.map((line) => {
         const entry = entryOf(line);
@@ -139,10 +139,10 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
       })}
 
       </Block>
-      {open.length > 0 && <Block id="sub-rentals" name="Sub-rental returns" h={6}>
+      {open.length > 0 && <Block id="sub-rentals" name="Sub-Rental Returns" h={6}>
 {open.map((rental) => (
         <fieldset key={rental.vendorId} className="planning-row">
-          <legend><T id="event-closeout.event-closeout-section.sub-rental" values={{ vendorName: rental.vendorName }}>{"Sub-rental: {vendorName}"}</T></legend>
+          <legend><T id="event-closeout.event-closeout-section.sub-rental" values={{ vendorName: rental.vendorName }}>{"Sub-Rental: {vendorName}"}</T></legend>
           <label>
             <RoundCheck
               checked={!!vendorReturned[rental.vendorId]}
@@ -160,11 +160,11 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
       ))}
 
       </Block>}
-      <Block id="finish" name="Final notes" h={5}>
-<FormField label={<T id="event-closeout.event-closeout-section.final-notes">Final notes</T>}>
+      <Block id="finish" name="Final Notes" h={5}>
+<FormField label={<T id="event-closeout.event-closeout-section.final-notes">Final Notes</T>}>
         <textarea value={notes} maxLength={4000} onChange={(e) => setNotes(e.target.value)} />
       </FormField>
-      <Button disabled={busy} onClick={() => void submit()}><T id="event-closeout.event-closeout-section.close-out-event">Close out event</T></Button>
+      <Button disabled={busy} onClick={() => void submit()}><T id="event-closeout.event-closeout-section.close-out-event">Close Out Event</T></Button>
 
       </Block>
       </PageGrid>

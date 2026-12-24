@@ -9,7 +9,7 @@ import { builtin, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-
 test.use({ openCards: false, viewport: { width: 1280, height: 800 } });
 
 const pages = [
-  ["/staffing/schedule", "Schedule"], ["/staff", "Staff"], ["/staffing/my-schedule", "My schedule"], ["/sales/time-tracking", "Time Tracking"],
+  ["/staffing/schedule", "Schedule"], ["/staff", "Staff"], ["/staffing/my-schedule", "My Schedule"], ["/sales/time-tracking", "Time Tracking"],
   ["/leads", "Leads"], ["/proposals", "Proposals"], ["/events/beos", "BEOs"],
 ] as const;
 const foldAll = (page: Page) => page.locator(".fold-all");
@@ -45,7 +45,7 @@ test("on Staffing › Directory, Show collapse all on and Can collapse on bring 
   await startEditing(page);
   await selectElement(page, "Header");
   const content = await inspectorTab(page, "Content");
-  const showAll = content.getByRole("checkbox", { name: "Show collapse all" });
+  const showAll = content.getByRole("checkbox", { name: "Show Collapse All" });
   // Off by default here, and no card can collapse yet, which the note says.
   await expect(showAll).not.toBeChecked();
   await expect(content.getByText("No card on this page can collapse, so the button is hidden.")).toBeVisible();
@@ -56,7 +56,7 @@ test("on Staffing › Directory, Show collapse all on and Can collapse on bring 
 
   await select(page, namedBlock(page, "staff.list", "List"), "List");
   const settings = (await inspectorTab(page, "Layout")).locator(".layout-fold-settings");
-  const canCollapse = settings.getByRole("checkbox", { name: "Can collapse" });
+  const canCollapse = settings.getByRole("checkbox", { name: "Can Collapse" });
   await expect(canCollapse).not.toBeChecked();
   await expect(settings.getByRole("group", { name: "Starts" })).toHaveCount(0);
   await expectNoCrowding(settings);

@@ -25,12 +25,12 @@ export default function HeaderInspector({ layout, title, pageName, nameShown, fo
   const change = (values: Partial<NonNullable<typeof state>>) => layout.update((doc) => ({ ...doc, pageHeader: { ...doc.pageHeader, ...values } }));
   return <InspectorPortal kind="header" name="Header" tabs={{
     // A page name that repeats the title starts hidden.
-    content: <><Words label="Page name" node={pageName} />
-      <InspectorCheck label="Show page name" checked={nameShown} onChange={(pageNameShown) => change({ pageNameShown })} />
+    content: <><Words label="Page Name" node={pageName} />
+      <InspectorCheck label="Show Page Name" checked={nameShown} onChange={(pageNameShown) => change({ pageNameShown })} />
       <Words label="Title" node={title} />
       <Words label="Subheading" node={subtitle ?? <T id={`page-header.${layout.pageKey}.subheading`}>{""}</T>} />
-      <InspectorCheck label="Show subheading" checked={Boolean(state?.subheadingShown)} onChange={(subheadingShown) => change({ subheadingShown })} />
-      <InspectorCheck label="Show collapse all" checked={foldAllShown} onChange={(foldAll) => change({ foldAll })}
+      <InspectorCheck label="Show Subheading" checked={Boolean(state?.subheadingShown)} onChange={(subheadingShown) => change({ subheadingShown })} />
+      <InspectorCheck label="Show Collapse All" checked={foldAllShown} onChange={(foldAll) => change({ foldAll })}
         hint={noCardFolds ? "No card on this page can collapse, so the button is hidden." : undefined} /></>,
     layout: <>{entries.map((entry, index) => {
       const settings = state?.buttons?.[entry.id];
@@ -38,13 +38,13 @@ export default function HeaderInspector({ layout, title, pageName, nameShown, fo
       const move = (by: number) => { const order = entries.map((item) => item.id); [order[index], order[index + by]] = [order[index + by], order[index]]; change({ order }); };
       return <fieldset key={entry.id}><legend>{entry.name}</legend>
         <div className="page-header-order">
-          <button type="button" disabled={index === 0} onClick={() => move(-1)}>Move earlier</button>
-          <button type="button" disabled={index === entries.length - 1} onClick={() => move(1)}>Move later</button>
+          <button type="button" disabled={index === 0} onClick={() => move(-1)}>Move Earlier</button>
+          <button type="button" disabled={index === entries.length - 1} onClick={() => move(1)}>Move Later</button>
         </div>
         <Choice label="Position" options={["left", "right"]} names={{ left: "Left", right: "Right" }} value={settings?.side ?? "right"} onChange={(side) => update({ side })} />
         <Choice label="Appearance" options={["primary", "outline", "ghost"]} names={{ primary: "Primary", outline: "Outline", ghost: "Ghost" }} value={settings?.variant} onChange={(variant) => update({ variant })} />
       </fieldset>;
     })}</>,
-    visibility: <InspectorCheck label="Show header" checked={!state?.hidden} onChange={(shown) => change({ hidden: !shown })} />,
+    visibility: <InspectorCheck label="Show Header" checked={!state?.hidden} onChange={(shown) => change({ hidden: !shown })} />,
   }} />;
 }

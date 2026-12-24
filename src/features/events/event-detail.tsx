@@ -109,7 +109,7 @@ export function EventDetail() {
   }, [tab, loaded, cards.data]);
   const back = (
     <TrailBackLink to="/events/overview">
-      <T id="events.event-detail.all-events">← All events</T>
+      <T id="events.event-detail.all-events">← All Events</T>
     </TrailBackLink>
   );
   // An old link to the proposal drawer (?proposal=<id>) lands on
@@ -191,7 +191,7 @@ export function EventDetail() {
           eyebrowAside={editing && <T id="events.event-detail.editing">{" · Editing"}</T>}
           title={edit.titleInput ?? e.title}
           titleAside={statusBand} belowTitle={edit.titleError}
-          recordName={internal ? <T id="events.event-detail.internal-event">Internal event</T> : undefined}>
+          recordName={internal ? <T id="events.event-detail.internal-event">Internal Event</T> : undefined}>
           {/* One Edit for the page: Cancel and Save Changes take the place of
               every button while editing. */}
           <RecordHeaderActions
@@ -210,7 +210,7 @@ export function EventDetail() {
                 disabled: invoice === "none" || creating !== null, hint: "None yet", onSelect: openInvoice },
               // Marketing › Events lists no archived event.
               canEdit && can("events.write") && !e.archivedAt && (e.marketing
-                ? { id: "marketing", label: <T id="events.event-detail.hide-from-marketing">Hide from Marketing</T>, text: "Hide from Marketing", onSelect: () => setMarketing(false) }
+                ? { id: "marketing", label: <T id="events.event-detail.hide-from-marketing">Hide From Marketing</T>, text: "Hide From Marketing", onSelect: () => setMarketing(false) }
                 : { id: "marketing", label: <T id="events.event-detail.show-on-marketing">Show on Marketing</T>, text: "Show on Marketing", onSelect: () => setMarketing(true) }),
               has("history") && { id: "history", label: <T id="event-history.title">History</T>, text: "History", onSelect: () => setHistoryOpen(true) },
               // Archive (Restore once archived).
@@ -242,10 +242,10 @@ export function EventDetail() {
             hiddenHere={hiddenHere}
             onVisibleIds={setVisibleIds}
           >
-            <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} edit={edit} /></Block>
+            <Block id="at-a-glance" name="At a Glance" h={heights["at-a-glance"]}><EventGlance event={e} edit={edit} /></Block>
             {/* Its notes save by themselves, apart from the page's Edit. */}
             {has("details") && <Block id="event-notes" name="Notes" h={heights["event-notes"]}>{card("event_notes", <NotesCard place={{ kind: "event", key: e.id }} />)}</Block>}
-            {has("details") && <Block id="guest-restrictions" name="Guest restrictions" h={heights["guest-restrictions"]}>{card("guest_restrictions",
+            {has("details") && <Block id="guest-restrictions" name="Guest Restrictions" h={heights["guest-restrictions"]}>{card("guest_restrictions",
               <GuestRestrictionsCard event={e} canEdit={canEdit && can("events.write")} draft={restrictionsDraft} onDraft={setRestrictionsDraft}
                 onSaved={savedHere} onStale={hub.reload} />)}</Block>}
             {has("kitchen_menu") && <Block id="kitchen-menu" name="Menu" h={heights["kitchen-menu"]}>{card("kitchen_menu", cards.data
@@ -257,7 +257,7 @@ export function EventDetail() {
               : <TabbedCardPending error={cards.error} />)}</Block>}
             {/* The poster of an event on Marketing › Events (hidden by default elsewhere; the Cards menu shows it). */}
             <Block id="poster" name="Poster" h={heights.poster}><PosterCard event={e} onChanged={savedHere} canEdit={canEdit || can("marketing.write")} /></Block>
-            {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva designs" h={heights["canva-designs"]}><CanvaDesignsCard eventId={e.id} /></Block>}
+            {Boolean(designs.data?.length) && <Block id="canva-designs" name="Canva Designs" h={heights["canva-designs"]}><CanvaDesignsCard eventId={e.id} /></Block>}
             {/* Who was tagged on this event; Marketing readers see it, writers tag.
                 Shown on marketing events and events with someone tagged
                 unless the event's Cards say otherwise (hiddenCardsOf). */}

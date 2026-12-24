@@ -150,26 +150,26 @@ it("the card's Can collapse box saves the choice with a stamp, and Starts shows 
   const settings = (fold: CardFoldConfig | undefined, pageFolds: boolean) => <FoldSettings fold={fold} pageFolds={pageFolds} onChange={(next) => saved.push(next)} />;
   // A single-row page, nothing saved: off, with no Starts choice.
   const first = mount(settings(undefined, false));
-  expect(screen.getByRole("checkbox", { name: "Can collapse" })).not.toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Can Collapse" })).not.toBeChecked();
   expect(screen.queryByRole("group", { name: "Starts" })).not.toBeInTheDocument();
-  await user.click(screen.getByRole("checkbox", { name: "Can collapse" }));
+  await user.click(screen.getByRole("checkbox", { name: "Can Collapse" }));
   expect(saved[0]).toMatchObject({ allowed: true, start: "open" });
   expect(saved[0]?.stamp).toBeTruthy();
   first.unmount();
   // Any other page, nothing saved: on; turning it off is saved too.
   const second = mount(settings(undefined, true));
-  expect(screen.getByRole("checkbox", { name: "Can collapse" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Can Collapse" })).toBeChecked();
   expect(screen.getByRole("group", { name: "Starts" })).toBeVisible();
-  await user.click(screen.getByRole("checkbox", { name: "Can collapse" }));
+  await user.click(screen.getByRole("checkbox", { name: "Can Collapse" }));
   expect(saved[1]).toMatchObject({ allowed: false, start: "open" });
   second.unmount();
   // A saved choice shows as saved and keeps how the card starts.
   mount(settings({ allowed: true, start: "collapsed", stamp: "s1" }, false));
-  expect(screen.getByRole("checkbox", { name: "Can collapse" })).toBeChecked();
+  expect(screen.getByRole("checkbox", { name: "Can Collapse" })).toBeChecked();
   expect(screen.getByRole("button", { name: "Collapsed" })).toHaveAttribute("aria-pressed", "true");
-  await user.click(screen.getByRole("checkbox", { name: "Can collapse" }));
+  await user.click(screen.getByRole("checkbox", { name: "Can Collapse" }));
   expect(saved[2]).toMatchObject({ allowed: false, start: "collapsed" });
-  await user.click(screen.getByRole("button", { name: "Use the page's setting" }));
+  await user.click(screen.getByRole("button", { name: "Use the Page's Setting" }));
   expect(saved[3]).toBeUndefined();
 });
 

@@ -26,7 +26,7 @@ async function stubGoogle(page: Page, status: () => GoogleCalendarStatus) {
 const cards = (page: Page) => page.locator("#record-panel section.panel h2");
 
 // The gear at the bottom of the sidebar.
-const gear = (page: Page) => page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings", exact: true });
+const gear = (page: Page) => page.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Settings", exact: true });
 
 test("the gear opens an Admin's own settings with no tab row, and the old addresses open it too", async ({ page }) => {
   await page.goto("/#/tasks");
@@ -37,7 +37,7 @@ test("the gear opens an Admin's own settings with no tab row, and the old addres
   await expect(page.locator(".section-tabs")).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/^\s*Workspace\s*\/\s*Settings\s*$/);
   // The test Worker has no Google secrets, so the card is hidden.
-  await expect(cards(page)).toHaveText(["My notifications", "Calendar feed", "Appearance", "Sounds", "Animations", "Keyboard shortcuts"]);
+  await expect(cards(page)).toHaveText(["My Notifications", "Calendar Feed", "Appearance", "Sounds", "Animations", "Keyboard Shortcuts"]);
   for (const old of ["/settings?view=notifications", "/settings?view=company&tab=notifications"]) {
     await page.goto(`/#${old}`);
     await expect(page, old).toHaveURL(/#\/settings$/);
@@ -49,7 +49,7 @@ test("Connect Google Calendar returns to Settings showing Connected", async ({ p
   let status = notConnected;
   await stubGoogle(page, () => status);
   await page.goto("/#/settings");
-  await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds", "Animations", "Keyboard shortcuts"]);
+  await expect(cards(page)).toHaveText(["My Notifications", "Google Calendar", "Calendar Feed", "Appearance", "Sounds", "Animations", "Keyboard Shortcuts"]);
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Google Calendar" }) });
   await expect(card).toContainText("Not connected.");
   status = { ...notConnected, connected: true, lastSyncedAt: "2026-12-10T15:00:00.000Z" };
@@ -82,9 +82,9 @@ test("part-time staff open the same Settings from the gear, with no tab row and 
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     await expect(page.getByRole("tab")).toHaveCount(0);
     await expect(page.locator(".section-tabs")).toHaveCount(0);
-    await expect(cards(page)).toHaveText(["My notifications", "Google Calendar", "Calendar feed", "Appearance", "Sounds", "Animations", "Keyboard shortcuts"]);
+    await expect(cards(page)).toHaveText(["My Notifications", "Google Calendar", "Calendar Feed", "Appearance", "Sounds", "Animations", "Keyboard Shortcuts"]);
     await expect(page.getByRole("button", { name: "Connect Google Calendar" })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" })).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company Settings" })).toHaveCount(0);
   } finally {
     await context.close();
   }
@@ -95,26 +95,26 @@ test("part-time staff open the same Settings from the gear, with no tab row and 
 test("Calendar feed gives a private address, explains Google's refresh, and stops an old address at once", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/#/settings");
-  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Calendar feed" }) });
+  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Calendar Feed" }) });
   await expect(card.getByTestId("calendar-feed-refresh")).toHaveText(
     "Google Calendar refreshes subscribed calendars on its own schedule, often hours apart, so today's changes may not show there yet. Flowbase always has the latest.",
   );
-  await expect(card.getByRole("textbox", { name: "Calendar feed address" })).toHaveCount(0);
-  await card.getByRole("button", { name: "Get my calendar address" }).click();
-  const address = card.getByRole("textbox", { name: "Calendar feed address" });
+  await expect(card.getByRole("textbox", { name: "Calendar Feed Address" })).toHaveCount(0);
+  await card.getByRole("button", { name: "Get My Calendar Address" }).click();
+  const address = card.getByRole("textbox", { name: "Calendar Feed Address" });
   await expect(address).toHaveValue(/\/api\/calendar\/feed\/[A-Za-z0-9_-]{43}\.ics$/);
   const first = await address.inputValue();
   // The address works without signing in.
   const feed = await page.request.get(first);
   expect(feed.status()).toBe(200);
   expect(await feed.text()).toMatch(/^BEGIN:VCALENDAR\r\nVERSION:2\.0\r\n/);
-  await card.getByRole("button", { name: "Copy address" }).click();
+  await card.getByRole("button", { name: "Copy Address" }).click();
   await expect(card.getByRole("status")).toHaveText("Address copied.");
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(first);
 
   // A new address: the old one stops at once.
-  await card.getByRole("button", { name: "Make a new address" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Make a new address" }).click();
+  await card.getByRole("button", { name: "Make a New Address" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Make a New Address" }).click();
   await expect(address).not.toHaveValue(first);
   const second = await address.inputValue();
   expect((await page.request.get(first)).status()).toBe(404);
@@ -129,7 +129,7 @@ test("Calendar feed gives a private address, explains Google's refresh, and stop
   await expect(card.getByRole("status")).toHaveText("Your calendar feed is off.");
   await expect(address).toHaveCount(0);
   expect((await page.request.get(second)).status()).toBe(404);
-  await expect(card.getByRole("button", { name: "Get my calendar address" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Get My Calendar Address" })).toBeVisible();
 });
 
 test("Settings fits at 1280×800 with the editor open", async ({ page }) => {
@@ -137,9 +137,9 @@ test("Settings fits at 1280×800 with the editor open", async ({ page }) => {
   await stubGoogle(page, () => ({ ...notConnected, connected: true, needsReconnect: true }));
   await page.goto("/#/settings");
   // The editor makes page controls inert, so the feed address is made first.
-  const feed = page.locator("section.panel", { has: page.getByRole("heading", { name: "Calendar feed" }) });
-  await feed.getByRole("button", { name: "Get my calendar address" }).click();
-  await expect(feed.getByRole("textbox", { name: "Calendar feed address" })).toBeVisible();
+  const feed = page.locator("section.panel", { has: page.getByRole("heading", { name: "Calendar Feed" }) });
+  await feed.getByRole("button", { name: "Get My Calendar Address" }).click();
+  await expect(feed.getByRole("textbox", { name: "Calendar Feed Address" })).toBeVisible();
   await startEditing(page);
   const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Google Calendar" }) });
   await expect(card.getByRole("button", { name: "Reconnect Google Calendar" })).toBeVisible();
@@ -147,15 +147,15 @@ test("Settings fits at 1280×800 with the editor open", async ({ page }) => {
   await expectNoCrowding(card);
   await expectNoCrowding(page.locator(".fixed-page-header"));
   // The Calendar feed card with its address, Copy and both buttons.
-  await expect(feed.getByRole("textbox", { name: "Calendar feed address" })).toBeVisible();
-  await expect(feed.getByRole("button", { name: "Copy address" })).toBeVisible();
+  await expect(feed.getByRole("textbox", { name: "Calendar Feed Address" })).toBeVisible();
+  await expect(feed.getByRole("button", { name: "Copy Address" })).toBeVisible();
   await expect(feed.getByRole("button", { name: "Turn off" })).toBeVisible();
   await expectNoCrowding(feed);
 });
 
 // Keyboard shortcuts: a person's own keys, saved on their account.
-const shortcutsCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Keyboard shortcuts", exact: true }) });
-const newTask = (page: Page) => page.getByRole("dialog", { name: "New task" });
+const shortcutsCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Keyboard Shortcuts", exact: true }) });
+const newTask = (page: Page) => page.getByRole("dialog", { name: "New Task" });
 
 test("a changed shortcut works at once, shows everywhere and follows the person to another browser", async ({ page, browser, isMobile }) => {
   test.skip(isMobile, "Shortcuts need a keyboard.");
@@ -167,10 +167,10 @@ test("a changed shortcut works at once, shows everywhere and follows the person 
   await expect(card.locator("[data-shortcut-row]")).toHaveCount(shortcutIds.length);
 
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.request().method() === "PUT" && response.ok());
-  await card.getByRole("button", { name: "Change New task (Windows), now N" }).click();
+  await card.getByRole("button", { name: "Change New task (Windows), Now N" }).click();
   await page.keyboard.press("t");
   await saved;
-  await expect(card.getByRole("button", { name: "Change New task (Mac), now T" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Change New task (Mac), Now T" })).toBeVisible();
 
   const context = await browser.newContext();
   const other = await context.newPage();
@@ -180,11 +180,11 @@ test("a changed shortcut works at once, shows everywhere and follows the person 
       const loaded = each === other ? other.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.ok()) : null;
       await each.goto("/#/tasks");
       await loaded;
-      await expect(each.getByRole("button", { name: "New task" }).first()).toHaveAttribute("title", "New task (T)");
+      await expect(each.getByRole("button", { name: "New Task" }).first()).toHaveAttribute("title", "New Task (T)");
       await each.keyboard.press("n");
       await each.keyboard.press("?");
-      const list = each.getByRole("dialog", { name: "Keyboard shortcuts" });
-      await expect(list.locator('[data-shortcut-row="new-task"] td')).toHaveText(["New task", "T", "T"]);
+      const list = each.getByRole("dialog", { name: "Keyboard Shortcuts" });
+      await expect(list.locator('[data-shortcut-row="new-task"] td')).toHaveText(["New Task", "T", "T"]);
       await expect(newTask(each)).toHaveCount(0);
       await each.keyboard.press("Escape");
       await expect(list).toHaveCount(0);
@@ -202,18 +202,18 @@ test("Keyboard shortcuts fits at 1280×800 with the editor open", async ({ page,
   await page.goto("/#/settings");
   const card = shortcutsCard(page);
   // A question between the rows: Shift+N is New lead's.
-  await card.getByRole("button", { name: /^Change New task \(Windows\)/ }).click();
+  await card.getByRole("button", { name: /^Change New Task \(Windows\)/ }).click();
   await page.keyboard.press("Shift+N");
-  await expect(card.getByRole("alert")).toContainText("Shift+N is already used by New lead.");
+  await expect(card.getByRole("alert")).toContainText("Shift+N is already used by New Lead.");
   await expectNoCrowding(card);
   await startEditing(page);
-  await expect(card.getByRole("button", { name: "Reset all" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Reset All" })).toBeVisible();
   await expectNoCrowding(card);
 });
 
 // Animations: one switch, saved for the person, that stops every motion.
 const animationsCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Animations", exact: true }) });
-const showAnimations = (page: Page) => animationsCard(page).getByRole("switch", { name: "Show animations" });
+const showAnimations = (page: Page) => animationsCard(page).getByRole("switch", { name: "Show Animations" });
 async function setAnimations(page: Page, on: boolean) {
   await page.goto("/#/settings");
   await expect(showAnimations(page)).toBeChecked({ checked: !on });
@@ -278,14 +278,14 @@ test.describe("Animations", () => {
 
   test("off, saving, creating and loading still show their result", async ({ page }) => {
     await setAnimations(page, false);
-    await page.getByRole("button", { name: "Save notification settings" }).click();
+    await page.getByRole("button", { name: "Save Notification Settings" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Notification settings saved." })).toBeVisible();
 
     await page.goto("/#/tasks");
-    await page.getByRole("button", { name: "New task" }).first().click();
-    const form = page.getByRole("dialog", { name: "New task" });
+    await page.getByRole("button", { name: "New Task" }).first().click();
+    const form = page.getByRole("dialog", { name: "New Task" });
     await form.getByRole("textbox", { name: "Title" }).fill("Order the candles");
-    await form.getByRole("button", { name: "Create task" }).click();
+    await form.getByRole("button", { name: "Create Task" }).click();
     await expect(form.getByRole("button", { name: "Added" })).toBeVisible();
     await expect(form).toBeHidden();
     const row = page.getByRole("region", { name: "All Tasks" }).locator("tbody tr").filter({ hasText: "Order the candles" });
@@ -363,7 +363,7 @@ test("Settings with an older stored layout shows no empty row, and a row removed
   const panel = await openGridPanel(page);
   await expectNoCrowding(page.locator(".editor-top-bar"));
   await expectNoCrowding(panel);
-  await panel.getByRole("button", { name: "Remove row 1", exact: true }).click();
+  await panel.getByRole("button", { name: "Remove Row 1", exact: true }).click();
   await saveAndExit(page);
   await page.reload();
   await expect(viewBlock(page, KEY, "email-settings")).toBeVisible();
@@ -373,7 +373,7 @@ test("Settings with an older stored layout shows no empty row, and a row removed
   // A row added and left empty is kept for the editor and never drawn outside it.
   const before = (await measure(viewGrid(page, KEY))).rows.length;
   await startEditing(page);
-  await (await openGridPanel(page)).getByRole("button", { name: "+ Add row" }).click();
+  await (await openGridPanel(page)).getByRole("button", { name: "+ Add Row" }).click();
   await saveAndExit(page);
   expect(await rows()).toBe(kept + 1);
   expect((await measure(viewGrid(page, KEY))).rows).toHaveLength(before);

@@ -36,15 +36,15 @@ test("saves recipe associations and warns for an archived Master Item", async ({
   await page.goto(`/#/recipes/${recipe.id}`);
   // The rows are edited in the page's Edit and saved by its Save
   // changes; the card has no Save of its own.
-  await expect(block(page, "associated-items").getByRole("button", { name: "Add associated item", exact: true })).toHaveCount(0);
+  await expect(block(page, "associated-items").getByRole("button", { name: "Add Associated Item", exact: true })).toHaveCount(0);
   await editRecord(page, "recipes.detail");
   for (const [index, item] of ["Heat Lamp", "Chafing Dish", "Serving Tongs"].entries()) {
-    await page.getByRole("button", { name: "Add associated item", exact: true }).click();
+    await page.getByRole("button", { name: "Add Associated Item", exact: true }).click();
     await choose(page.getByRole("combobox", { name: `Item ${index + 1}` }), { label: item });
   }
   await choose(page.getByRole("combobox", { name: "Basis 2" }), "guests");
   await expect(page.getByRole("combobox", { name: "Subitem 2" })).toHaveAttribute("data-value", "");
-  await page.getByRole("spinbutton", { name: "Guests per unit 2" }).fill("50");
+  await page.getByRole("spinbutton", { name: "Guests Per Unit 2" }).fill("50");
   await page.getByRole("spinbutton", { name: "Quantity 3" }).fill("2");
   await choose(page.getByRole("combobox", { name: "Buffer 3" }), "none");
   await expect(page.getByRole("button", { name: "Save associated items" })).toHaveCount(0);
@@ -68,24 +68,24 @@ test("saves a bar item's selected Subitem and uses the Settings buffer", async (
   const wine = consumable("Sample Wine", { subtype: "bar", category: "Wine", bar: { brand: "", subcategory: "Red", container: "bottle", housePick: false } });
   await seedInventory({ items: [stemless, stemmed, wine] });
   await page.goto("/#/company-settings/inventory");
-  await page.getByRole("spinbutton", { name: "Default buffer (%)" }).fill("20");
-  await page.locator("section", { has: page.getByRole("heading", { name: "Pull list buffer" }) }).getByRole("button", { name: "Save buffer" }).click();
+  await page.getByRole("spinbutton", { name: "Default Buffer (%)" }).fill("20");
+  await page.locator("section", { has: page.getByRole("heading", { name: "Pull List Buffer" }) }).getByRole("button", { name: "Save Buffer" }).click();
   await page.goto(`/#/inventory/${wine.id}`);
   await editRecord(page, "inventory.detail");
-  await page.getByRole("button", { name: "Add associated item", exact: true }).click();
+  await page.getByRole("button", { name: "Add Associated Item", exact: true }).click();
   await choose(page.getByRole("combobox", { name: "Item 1" }), { label: "Wine Glass" });
   await choose(page.getByRole("combobox", { name: "Subitem 1" }), { label: "Stemless" });
   await expect(page.getByText("Default (20%)")).toBeVisible();
   await page.getByRole("spinbutton", { name: "Quantity 1" }).fill("5");
   await choose(page.getByRole("combobox", { name: "Basis 1" }), "source_unit");
   await choose(page.getByRole("combobox", { name: "Buffer 1" }), "custom");
-  await page.getByRole("spinbutton", { name: "Buffer percent 1" }).fill("20");
+  await page.getByRole("spinbutton", { name: "Buffer Percent 1" }).fill("20");
   await saveRecord(page, "inventory.detail");
   await page.reload();
   await expect(block(page, "associated-items").getByRole("row").nth(1)).toContainText("Stemless");
   await editRecord(page, "inventory.detail");
   await expect(page.getByRole("combobox", { name: "Subitem 1" })).toHaveAttribute("data-value", "Stemless");
-  await expect(page.getByRole("spinbutton", { name: "Buffer percent 1" })).toHaveValue("20");
+  await expect(page.getByRole("spinbutton", { name: "Buffer Percent 1" })).toHaveValue("20");
 });
 
 test("a recipe viewer sees associated items without edit controls", async ({ browser }) => {
@@ -104,7 +104,7 @@ test("a recipe viewer sees associated items without edit controls", async ({ bro
     await mockBrowserAuth(page, { userId: viewer.id });
     await page.goto(`/#/recipes/${recipe.id}`);
     await expect(page.getByRole("cell", { name: "Heat Lamp" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Add associated item", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Add Associated Item", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Save associated items" })).toHaveCount(0);
     // No page Edit either.
     await expect(recordHeader(page, "recipes.detail").getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);

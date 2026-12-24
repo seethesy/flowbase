@@ -38,7 +38,7 @@ async function seedDish() {
 test("the tabs read Overview | Recipes | Ingredients | Menus | Packages | Photos under the Kitchen heading", async ({ page }) => {
   for (const path of ["/kitchen/overview", "/recipes", "/kitchen/ingredients", "/kitchen/menus"]) {
     await page.goto(`/#${path}`);
-    await expect(page.getByRole("heading", { name: /^(Kitchen overview|Recipes and menu items|Ingredients|Menus)$/, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^(Kitchen Overview|Recipes and Menu Items|Ingredients|Menus)$/, level: 1 })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Kitchen pages" }).getByRole("link"))
       .toHaveText(["Overview", "Recipes", "Ingredients", "Menus", "Packages", "Photos"]);
   }
@@ -60,7 +60,7 @@ test("the Menus tab lists every Menu document, and Open PDF and In Documents lea
   });
   await page.goto("/#/kitchen/menus");
   const menus = page.getByRole("list", { name: "Menus" });
-  await expect(menus.getByRole("listitem").filter({ hasText: "Fall gala menu" })).toContainText(/Event menu/i);
+  await expect(menus.getByRole("listitem").filter({ hasText: "Fall gala menu" })).toContainText(/Event Menu/i);
   await expect(menus.getByRole("listitem").filter({ hasText: "Fall seasonal menu" })).toContainText(/Seasonal/i);
   await menus.getByRole("listitem").filter({ hasText: "Fall seasonal menu" }).getByRole("link", { name: "In Documents" }).click();
   // The document's page .
@@ -88,7 +88,7 @@ test("stored client recipe books appear on Menus under the Recipe books filter",
   const book = menus.getByRole("listitem").filter({ hasText: "Client recipe book" });
   await expect(book).toContainText(/Recipe book/i);
   await expect(book.getByRole("link", { name: "In Documents" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Generate recipe book" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Generate Recipe Book" })).toBeVisible();
   await choose(page.getByRole("combobox", { name: /^Type/ }), ["recipe_book"]);
   await expect(book).toBeVisible();
   await expect(menus.getByRole("listitem").filter({ hasText: "Spring seasonal menu" })).toHaveCount(0);
@@ -102,7 +102,7 @@ test("the Ingredients tab filters by storage", async ({ page }) => {
   ] });
   await page.goto("/#/kitchen/ingredients");
   await expect(page.getByRole("row", { name: /Synthetic cream/ })).toBeVisible();
-  await choose(page.getByRole("combobox", { name: /^Storage area/ }), ["Pantry"]);
+  await choose(page.getByRole("combobox", { name: /^Storage Area/ }), ["Pantry"]);
   await expect(page.getByRole("row", { name: /Synthetic flour/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Synthetic cream/ })).toHaveCount(0);
 });
@@ -140,7 +140,7 @@ test("a recipe row opens the Recipe page, Ctrl or middle-click in a new tab", as
   await page.goto("/#/recipes");
   const row = page.getByRole("row", { name: /Braised short rib/ });
   // The hint is the table's info tip, its text shown on hover.
-  await page.getByRole("button", { name: "About this table" }).first().hover();
+  await page.getByRole("button", { name: "About This Table" }).first().hover();
   await expect(page.getByText("Click opens the page · Ctrl or middle-click opens it in a new tab")).toBeVisible();
   await page.mouse.move(0, 0);
   for (const click of [{ modifiers: ["ControlOrMeta" as const] }, { button: "middle" as const }]) {

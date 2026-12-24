@@ -27,10 +27,10 @@ const glanceInputs = (page: Page) => block(page, "at-a-glance");
 // A name with no client record, typed in the client box's search.
 async function typeClientName(page: Page, name: string) {
   await glanceInputs(page).getByRole("combobox", { name: "Client Record or Name" }).click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill(name);
+  await page.getByRole("searchbox", { name: "Search Options" }).fill(name);
   await page.getByRole("option", { name: `Use “${name}”`, exact: true }).click();
 }
-const leadStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
+const leadStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" });
 
 test("the page's Edit changes the title, At a glance and Details, and keeps them after a reload", async ({ page }) => {
   const seeded = lead({ name: "Maya Ortiz", source: "Bark", budget: "$12,000", message: "Plated dinner." });
@@ -42,7 +42,7 @@ test("the page's Edit changes the title, At a glance and Details, and keeps them
   await typeClientName(page, "Maya O. Ortiz");
   await glance.getByRole("textbox", { name: "Email" }).fill("maya.o@example.com");
   await glance.getByLabel("Date", { exact: true }).fill("2026-12-12");
-  await setTime(glance, "Start time", "18:30");
+  await setTime(glance, "Start Time", "18:30");
   await glance.getByRole("combobox", { name: "Address" }).fill("7 Synthetic Lane, Arlington, VA");
   await choose(glance.getByRole("combobox", { name: "Source" }), { label: "Referral" });
   await glance.getByRole("textbox", { name: "Link to the Inquiry" }).fill("https://example.com/inquiry/7");
@@ -167,7 +167,7 @@ test("a saved edit stays as the status moves, and Lost keeps its reason in Histo
   // A confirm dialog that asks why, not the browser's prompt.
   const lost = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
   await lost.getByRole("textbox", { name: "Why was it lost?" }).fill("Booked another caterer");
-  await lost.getByRole("button", { name: "Mark lost", exact: true }).click();
+  await lost.getByRole("button", { name: "Mark Lost", exact: true }).click();
   await expect(leadStatus(page)).toHaveAttribute("data-value", "lost");
   await card(page, "History").getByRole("button", { name: "Unfold History" }).click();
   await expect(card(page, "History")).toContainText("Booked another caterer");
@@ -179,11 +179,11 @@ test("a possible duplicate can be merged from the lead page", async ({ page }) =
   const thumbtack = lead({ name: "Maya O.", source: "Thumbtack", sourceLeadId: "tt-88", email: bark.email });
   await seedLeads([bark, thumbtack], [{ leadId: thumbtack.id, matchedLeadId: bark.id, reason: "email" }]);
   await page.goto(`/#/leads/${bark.id}`);
-  const duplicates = card(page, "Possible duplicates");
+  const duplicates = card(page, "Possible Duplicates");
   // The other lead's name opens that lead's page.
   await expect(duplicates.getByRole("link", { name: "Maya O." })).toHaveAttribute("href", `#/leads/${thumbtack.id}`);
-  await duplicates.getByRole("button", { name: "Merge into this lead" }).click();
-  await expect(page.getByRole("heading", { name: "Possible duplicates", exact: true })).toHaveCount(0);
+  await duplicates.getByRole("button", { name: "Merge Into This Lead" }).click();
+  await expect(page.getByRole("heading", { name: "Possible Duplicates", exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(new RegExp(`#/leads/${bark.id}$`));
   const [merged] = await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, thumbtack.id)));
   expect(merged.mergedIntoLeadId).toBe(bark.id);

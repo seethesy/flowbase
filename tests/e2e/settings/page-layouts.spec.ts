@@ -11,7 +11,7 @@ test("saves columns and a text block for everyone, then resets the page", async 
   await page.goto("/#/sales/network?view=venues");
   await expect(page.getByRole("columnheader", { name: /Address/ })).toBeVisible();
   await startEditing(page);
-  const toolbar = page.getByRole("toolbar", { name: "Page layout" });
+  const toolbar = page.getByRole("toolbar", { name: "Page Layout" });
   await expect(toolbar).toBeVisible();
 
   // Columns: Venue is required; Address can go.
@@ -28,10 +28,10 @@ test("saves columns and a text block for everyone, then resets the page", async 
   const style = await blockTab(page, "Card", "Style");
   await styleSection(style, "Text");
   await style.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await style.getByRole("textbox", { name: "Text color hex" }).fill("#e8e7e7");
+  await style.getByRole("textbox", { name: "Text Color hex" }).fill("#e8e7e7");
   await expect(style.getByRole("alert")).toContainText("hard to read");
   await expect(saveChanges(page)).toBeDisabled();
-  await style.getByRole("button", { name: "Text color: Brand green" }).click();
+  await style.getByRole("button", { name: "Text Color: Brand green" }).click();
   await expect(style.getByRole("alert")).toHaveCount(0);
   await saveAndExit(page);
   await expect(page.getByRole("heading", { name: "Partner venues" })).toBeVisible();
@@ -43,7 +43,7 @@ test("saves columns and a text block for everyone, then resets the page", async 
   await other.goto("/#/sales/network?view=venues");
   await expect(other.getByRole("heading", { name: "Partner venues" })).toBeVisible();
   await expect(other.getByRole("columnheader", { name: /Address/ })).toHaveCount(0);
-  await expect(other.getByRole("toolbar", { name: "Page layout" })).toHaveCount(0);
+  await expect(other.getByRole("toolbar", { name: "Page Layout" })).toHaveCount(0);
   await context.close();
 
   // Reset this page to the original: back to the code default, colors included.

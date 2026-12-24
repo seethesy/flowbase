@@ -123,7 +123,7 @@ export function TemplatesTab() {
   const roomy = useWiderThan(frame, TWO_COLUMNS_MIN);
   const screenWide = useSyncExternalStore(watchScreen, wideScreen, () => true);
   const wide = roomy && screenWide;
-  const personalHeading = useCopy("templates.list.personal", "Personal proposal templates");
+  const personalHeading = useCopy("templates.list.personal", "Personal Proposal Templates");
   const company = inListOrder((list.data ?? []).filter((one) => !one.owner));
   const owned = inListOrder((list.data ?? []).filter((one) => one.owner));
   const copyable = company.filter((one) => one.documentType === "proposal" && one.liveNumber);
@@ -153,34 +153,34 @@ export function TemplatesTab() {
           <section className="template-list" aria-label="Templates">
             <div className="template-list-head">
               <h2><T id="templates.list.title">Templates</T></h2>
-              {opener(<T id="templates.new.open">New template</T>, <Plus size={14} aria-hidden />)}
+              {opener(<T id="templates.new.open">New Template</T>, <Plus size={14} aria-hidden />)}
             </div>
             {adding && <NewTemplate templates={company} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); picked(id); }} />}
             {pick}
             {/* Uploaded template files live in Documents › Templates. */}
-            {can("attachments.read") && <Link className="template-list-files" to="/documents/templates"><T id="templates.list.files-link">Uploaded template files</T></Link>}
+            {can("attachments.read") && <Link className="template-list-files" to="/documents/templates"><T id="templates.list.files-link">Uploaded Template Files</T></Link>}
           </section>
         </Block>}
-        {documents && <Block id="builder" name="Template builder" h={40}>
+        {documents && <Block id="builder" name="Template Builder" h={40}>
           {builder ?? <EmptyState icon={FileText} title={<T id="templates.builder.none">Pick a template</T>} />}
         </Block>}
-        {personal && <Block id="my-proposal-templates" name="My proposal templates" h={10}>
-          <section className="template-list" aria-label="My proposal templates">
+        {personal && <Block id="my-proposal-templates" name="My Proposal Templates" h={10}>
+          <section className="template-list" aria-label="My Proposal Templates">
             <div className="template-list-head">
-              <h2><T id="templates.mine.title">My proposal templates</T></h2>
-              {copyable.length > 0 && opener(<T id="templates.copy.open">Make my copy</T>, <Copy size={14} aria-hidden />)}
+              <h2><T id="templates.mine.title">My Proposal Templates</T></h2>
+              {copyable.length > 0 && opener(<T id="templates.copy.open">Make My Copy</T>, <Copy size={14} aria-hidden />)}
             </div>
-            <p className="muted template-list-hint"><T id="templates.mine.hint">Your own wording for proposals, in the company's style. New from template offers them under My templates.</T></p>
+            <p className="muted template-list-hint"><T id="templates.mine.hint">Your own wording for proposals, in the company's style. New from template offers them under My Templates.</T></p>
             {adding && <MakeMyCopy templates={copyable} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); picked(id); }} />}
             {list.data && !list.error && !owned.length
               ? <p className="muted"><T id="templates.mine.none">No proposal templates of your own yet. Make your copy of a company template to start one.</T></p>
               : pick}
           </section>
         </Block>}
-        {personal && builder && <Block id="my-template-builder" name="My template builder" h={40}>
+        {personal && builder && <Block id="my-template-builder" name="My Template Builder" h={40}>
           {builder}
         </Block>}
-        <Block id="email-templates" name="Email templates" h={18}>
+        <Block id="email-templates" name="Email Templates" h={18}>
           <EmailTemplatesSection />
         </Block>
       </PageGrid>
@@ -266,8 +266,8 @@ function MakeMyCopy({ templates, onCreated, onClose }: { templates: TemplateSumm
     }}>
       <Dropdown aria-label="Copy of" value={source} onChange={(event) => setFrom(event.target.value)}
         options={templates.map((one) => ({ value: one.id, label: one.name, text: one.name }))} />
-      <input aria-label="Name of your template" placeholder={namePlaceholder} data-copy-id="templates.copy.name.placeholder" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
-      <Button type="submit" disabled={save.busy || !name.trim() || !source}><T id="templates.copy.create">Make my copy</T></Button>
+      <input aria-label="Name of Your Template" placeholder={namePlaceholder} data-copy-id="templates.copy.name.placeholder" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
+      <Button type="submit" disabled={save.busy || !name.trim() || !source}><T id="templates.copy.create">Make My Copy</T></Button>
       <Button type="button" variant="ghost" onClick={onClose}><T id="templates.copy.cancel">Cancel</T></Button>
       <SaveMessages error={save.error} notice={save.notice} />
     </form>
@@ -289,13 +289,13 @@ function NewTemplate({ onCreated, onClose, templates }: { onCreated: (id: string
         onCreated(made.id);
       }, "Template created.");
     }}>
-      <input aria-label="Template name" placeholder={namePlaceholder} data-copy-id="templates.new.name.placeholder" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
-      <Dropdown aria-label="Document type" value={type} onChange={(event) => { setType(event.target.value as DocumentType); setCopyFrom(""); }}>
+      <input aria-label="Template Name" placeholder={namePlaceholder} data-copy-id="templates.new.name.placeholder" value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
+      <Dropdown aria-label="Document Type" value={type} onChange={(event) => { setType(event.target.value as DocumentType); setCopyFrom(""); }}>
         {documentTypes.map((one) => <option key={one} value={one}>{documentTypeLabels[one]}</option>)}
       </Dropdown>
-      <Dropdown aria-label="Start from" value={copyFrom} onChange={(event) => setCopyFrom(event.target.value)}>
-        <option value="">The base default</option>
-        {templates.filter((one) => one.documentType === type).map((one) => <option key={one.id} value={one.id}>{`A copy of ${one.name}`}</option>)}
+      <Dropdown aria-label="Start From" value={copyFrom} onChange={(event) => setCopyFrom(event.target.value)}>
+        <option value="">The Base Default</option>
+        {templates.filter((one) => one.documentType === type).map((one) => <option key={one.id} value={one.id}>{`A Copy of ${one.name}`}</option>)}
       </Dropdown>
       <Button type="submit" disabled={save.busy || !name.trim()}><T id="templates.new.create">Create</T></Button>
       <Button type="button" variant="ghost" onClick={onClose}><T id="templates.new.cancel">Cancel</T></Button>
@@ -399,7 +399,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
   const remove = async () => {
     const sure = await confirmDialog({
       title: <T id="templates.builder.delete.title">Delete this template?</T>,
-      body: <T id="templates.builder.delete.body">New from template won't offer it after this. Proposal versions already made from it don't change.</T>,
+      body: <T id="templates.builder.delete.body">New From Template won't offer it after this. Proposal versions already made from it don't change.</T>,
       confirmLabel: <T id="templates.builder.delete.confirm">Delete</T>,
       tone: "danger",
     });
@@ -419,7 +419,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
       {preview && !roomy ? (
         <div className="structured-preview">
           <div className="structured-preview-bar">
-            <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft size={14} aria-hidden /><T id="templates.preview.back">Back to builder</T></Button>
+            <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft size={14} aria-hidden /><T id="templates.preview.back">Back to Builder</T></Button>
             <span className="muted"><T id="templates.preview.note">The draft with an invented sample event.</T></span>
           </div>
           <SamplePreview template={template} content={content} pictureUrls={pictureUrls} />
@@ -427,7 +427,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
       ) : <>
         <div className="template-builder-head">
           <div className="template-builder-title">
-            <input aria-label="Template name" className="template-name" value={name} maxLength={120} readOnly={!mine} onChange={(event) => { setName(event.target.value); setDirty(true); }} />
+            <input aria-label="Template Name" className="template-name" value={name} maxLength={120} readOnly={!mine} onChange={(event) => { setName(event.target.value); setDirty(true); }} />
             <span className="muted template-builder-state">
               {template.owner && !mine && <><T id="templates.builder.owner" values={{ owner: template.owner.name }}>{"{owner}'s template"}</T> · </>}
               {documentTypeLabels[template.documentType]}
@@ -439,18 +439,18 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
           </div>
           <div className="template-builder-actions">
             {mine && <>
-              <Button shortcut="save" variant="outline" disabled={save.busy || !dirty || problems.length > 0} onClick={() => void saveDraft()}><T id="templates.builder.save">Save draft</T></Button>
+              <Button shortcut="save" variant="outline" disabled={save.busy || !dirty || problems.length > 0} onClick={() => void saveDraft()}><T id="templates.builder.save">Save Draft</T></Button>
               <Button disabled={save.busy || problems.length > 0 || (!dirty && !template.unpublished)} onClick={() => void publish()}><T id="templates.builder.publish">Publish</T></Button>
             </>}
-            {!template.owner && <Button variant="outline" disabled={save.busy || template.isDefault || !template.liveVersion} onClick={() => void makeDefault()}><Star size={14} aria-hidden /><T id="templates.builder.make-default">Make default</T></Button>}
-            {template.owner && can("settings.manage") && <Button variant="outline" disabled={save.busy} onClick={() => void promote()}><T id="templates.builder.make-company">Make company template</T></Button>}
+            {!template.owner && <Button variant="outline" disabled={save.busy || template.isDefault || !template.liveVersion} onClick={() => void makeDefault()}><Star size={14} aria-hidden /><T id="templates.builder.make-default">Make Default</T></Button>}
+            {template.owner && can("settings.manage") && <Button variant="outline" disabled={save.busy} onClick={() => void promote()}><T id="templates.builder.make-company">Make Company Template</T></Button>}
             {template.owner && mine && <Button variant="destructive-outline" disabled={save.busy} onClick={() => void remove()}><Trash2 size={14} aria-hidden /><T id="templates.builder.delete">Delete</T></Button>}
           </div>
         </div>
         <SaveMessages error={save.error} notice={save.notice} />
         {problems.length > 0 && <ul role="alert" className="error-message">{[...new Set(problems)].map((problem) => <li key={problem}>{problem}</li>)}</ul>}
         <div className="template-builder-bar">
-          <Tabs sub label="Template builder" copyKey="templates.builder" tabs={[...builderTabs]} value={tab} onChange={(next) => setTab(next as BuilderTab)} />
+          <Tabs sub label="Template Builder" copyKey="templates.builder" tabs={[...builderTabs]} value={tab} onChange={(next) => setTab(next as BuilderTab)} />
           {roomy
             ? <label className="template-check template-preview-switch"><RoundCheck role="switch" aria-label="Preview" checked={panel} onChange={(event) => setPanel(event.target.checked)} /> <T id="templates.builder.preview-switch">Preview</T></label>
             : <Button variant="outline" disabled={problems.length > 0} onClick={() => setPreview(true)}><Eye size={14} aria-hidden /><T id="templates.builder.preview">Preview</T></Button>}
@@ -477,8 +477,8 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
                         <small className="muted template-block-kind">{kindLabel(one.kind)}</small>
                       </span>
                       {mine && <span className="template-block-tools">
-                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); reorder(index, index - 1); }}><ArrowUp size={14} aria-hidden /></Button>
-                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); reorder(index, index + 1); }}><ArrowDown size={14} aria-hidden /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} Up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); reorder(index, index - 1); }}><ArrowUp size={14} aria-hidden /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} Down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); reorder(index, index + 1); }}><ArrowDown size={14} aria-hidden /></Button>
                         <Button variant="ghost" size="icon" aria-label={`Duplicate ${nameOf(one)}`} disabled={one.kind === "custom"}
                           onClick={(event) => { event.stopPropagation(); setBlocks([...blocks.slice(0, index + 1), { ...structuredClone(one), id: newId(one.kind) }, ...blocks.slice(index + 1)]); }}><Copy size={14} aria-hidden /></Button>
                         <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${nameOf(one)}`} disabled={blocks.length === 1}
@@ -487,18 +487,18 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
                     </li>
                   ))}
                 </ol>
-                {mine && <Dropdown aria-label="Add block" value="" onChange={(event) => {
+                {mine && <Dropdown aria-label="Add Block" value="" onChange={(event) => {
                   const kind = event.target.value as BlockKind;
                   if (!kind) return;
                   const made = newBlock(kind, newId(kind));
                   setBlocks([...blocks, made]);
                   setSelectedBlock(made.id);
                 }}>
-                  <option value="">Add block…</option>
+                  <option value="">Add Block…</option>
                   {blockKinds.filter((kind) => kind !== "custom" || !blocks.some((one) => one.kind === "custom")).map((kind) => <option key={kind} value={kind}>{kindLabel(kind)}</option>)}
                 </Dropdown>}
               </section>
-              <section className="template-settings" aria-label="Block settings">
+              <section className="template-settings" aria-label="Block Settings">
                 {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
                 <Versions template={template} />
               </section>
@@ -535,7 +535,7 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
   );
   const nameInput = (value: string) => (
     <Labelled label={<T id="templates.settings.name">Name</T>}>
-      <input aria-label="Block name" value={value} maxLength={120} onChange={(event) => onChange({ ...block, name: event.target.value } as TemplateBlock)} />
+      <input aria-label="Block Name" value={value} maxLength={120} onChange={(event) => onChange({ ...block, name: event.target.value } as TemplateBlock)} />
     </Labelled>
   );
   return (
@@ -548,14 +548,14 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
               say so instead of offering the every-page header. */}
           {documentType === "beo"
             ? <p className="muted template-header-note"><T id="templates.settings.beo-header-note">On BEOs the header prints on the first page only</T></p>
-            : <label className="template-check"><RoundCheck checked={block.repeat} onChange={(event) => onChange({ ...block, repeat: event.target.checked })} /> <T id="templates.settings.repeat">Print at the top of every page (page header)</T></label>}
+            : <label className="template-check"><RoundCheck checked={block.repeat} onChange={(event) => onChange({ ...block, repeat: event.target.checked })} /> <T id="templates.settings.repeat">Print At the Top of Every Page (Page Header)</T></label>}
           {/* The contract ends with the client's and the company's signature and date lines. */}
           {documentType === "proposal" && !block.repeat && (
-            <label className="template-check"><RoundCheck checked={Boolean(block.signatureLines)} onChange={(event) => onChange({ ...block, signatureLines: event.target.checked })} /> <T id="templates.settings.signature-lines">Signature lines</T></label>
+            <label className="template-check"><RoundCheck checked={Boolean(block.signatureLines)} onChange={(event) => onChange({ ...block, signatureLines: event.target.checked })} /> <T id="templates.settings.signature-lines">Signature Lines</T></label>
           )}
           <RichField key={block.id} label={`Text of ${block.name || "locked text"}`} value={block.content} tokens onChange={(content) => onChange({ ...block, content })} />
           <details>
-            <summary><T id="templates.settings.as-printed">How it reads</T></summary>
+            <summary><T id="templates.settings.as-printed">How It Reads</T></summary>
             <RichView doc={block.content} tokens="chips" />
           </details>
         </>
@@ -564,7 +564,7 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
         <>
           {nameInput(block.name)}
           <fieldset className="template-checks">
-            <legend><T id="templates.settings.fields">Fields, in this order</T></legend>
+            <legend><T id="templates.settings.fields">Fields, in This Order</T></legend>
             {fieldsBlockFields.map((key) => (
               <label key={key} className="template-check">
                 <RoundCheck checked={block.fields.includes(key)}
@@ -573,7 +573,7 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
               </label>
             ))}
           </fieldset>
-          <label className="template-check"><RoundCheck checked={block.schedule} onChange={(event) => onChange({ ...block, schedule: event.target.checked })} /> <T id="templates.settings.schedule">Schedule rows</T></label>
+          <label className="template-check"><RoundCheck checked={block.schedule} onChange={(event) => onChange({ ...block, schedule: event.target.checked })} /> <T id="templates.settings.schedule">Schedule Rows</T></label>
         </>
       )}
       {block.kind === "priced" && (
@@ -587,9 +587,9 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
           {/* A BEO never prints an empty section, so there is nothing to choose. */}
           {documentType === "beo"
             ? <p className="muted template-header-note"><T id="templates.settings.beo-empty-note">On BEOs a section with nothing in it isn't printed</T></p>
-            : <label className="template-check"><RoundCheck checked={block.optional} onChange={(event) => onChange({ ...block, optional: event.target.checked })} /> <T id="templates.settings.optional">Optional (printed only when it has lines)</T></label>}
-          <Labelled label={<T id="templates.settings.aliases">Headings the import also recognises (comma separated)</T>}>
-            <input aria-label="Also recognised headings" value={block.aliases.join(", ")}
+            : <label className="template-check"><RoundCheck checked={block.optional} onChange={(event) => onChange({ ...block, optional: event.target.checked })} /> <T id="templates.settings.optional">Optional (Printed Only When It Has Lines)</T></label>}
+          <Labelled label={<T id="templates.settings.aliases">Headings the Import Also Recognises (Comma Separated)</T>}>
+            <input aria-label="Also Recognised Headings" value={block.aliases.join(", ")}
               onChange={(event) => onChange({ ...block, aliases: event.target.value.split(",").map((one) => one.trim()).filter(Boolean) })} />
           </Labelled>
         </>
@@ -599,11 +599,11 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
       {block.kind === "photos" && (
         <>
           {heading(block.heading)}
-          <Labelled label={<T id="templates.settings.max-photos">Most photos</T>}>
-            <input aria-label="Most photos" type="number" min={1} max={60} value={block.maxPhotos} onChange={(event) => onChange({ ...block, maxPhotos: Math.max(1, Math.min(60, Number(event.target.value) || 1)) })} />
+          <Labelled label={<T id="templates.settings.max-photos">Most Photos</T>}>
+            <input aria-label="Most Photos" type="number" min={1} max={60} value={block.maxPhotos} onChange={(event) => onChange({ ...block, maxPhotos: Math.max(1, Math.min(60, Number(event.target.value) || 1)) })} />
           </Labelled>
-          <Labelled label={<T id="templates.settings.per-row">Photos per row</T>}>
-            <input aria-label="Photos per row" type="number" min={1} max={4} value={block.perRow} onChange={(event) => onChange({ ...block, perRow: Math.max(1, Math.min(4, Number(event.target.value) || 1)) })} />
+          <Labelled label={<T id="templates.settings.per-row">Photos Per Row</T>}>
+            <input aria-label="Photos Per Row" type="number" min={1} max={4} value={block.perRow} onChange={(event) => onChange({ ...block, perRow: Math.max(1, Math.min(4, Number(event.target.value) || 1)) })} />
           </Labelled>
         </>
       )}
@@ -622,17 +622,17 @@ function Adjustments({ rows, onChange }: { rows: Adjustment[]; onChange: (rows: 
   const update = (index: number, change: Partial<Adjustment>) => onChange(rows.map((row, at) => (at === index ? { ...row, ...change } : row)));
   return (
     <div className="template-adjustments">
-      <h4><T id="templates.settings.adjustments">Default fees, discounts and taxes</T></h4>
+      <h4><T id="templates.settings.adjustments">Default Fees, Discounts and Taxes</T></h4>
       {rows.map((row, index) => (
         <div key={row.id} className="template-adjustment">
-          <input aria-label={`Name of fee, discount or tax ${index + 1}`} value={row.label} maxLength={100} onChange={(event) => update(index, { label: event.target.value })} />
+          <input aria-label={`Name of Fee, Discount or Tax ${index + 1}`} value={row.label} maxLength={100} onChange={(event) => update(index, { label: event.target.value })} />
           <Dropdown aria-label={`Kind of ${row.label || `row ${index + 1}`}`} value={row.type} onChange={(event) => update(index, { type: event.target.value as Adjustment["type"] })}>
             {adjustmentTypes.map((type) => <option key={type} value={type}>{type === "fee" ? "Fee" : type === "discount" ? "Discount" : "Tax"}</option>)}
           </Dropdown>
-          <Dropdown aria-label={`Percent or amount for ${row.label || `row ${index + 1}`}`} value={row.mode}
+          <Dropdown aria-label={`Percent or Amount for ${row.label || `row ${index + 1}`}`} value={row.mode}
             onChange={(event) => update(index, { mode: event.target.value as Adjustment["mode"], amount: 0 })}>
             <option value="percent">Percent</option>
-            <option value="fixed">Fixed amount ($)</option>
+            <option value="fixed">Fixed Amount ($)</option>
           </Dropdown>
           <input aria-label={`Amount for ${row.label || `row ${index + 1}`}`} inputMode="decimal"
             value={row.mode === "percent" ? String(row.amount) : (row.amount / 100).toFixed(2)}
@@ -642,7 +642,7 @@ function Adjustments({ rows, onChange }: { rows: Adjustment[]; onChange: (rows: 
             }} />
           <Dropdown aria-label={`Applies to for ${row.label || `row ${index + 1}`}`} value={row.appliesTo === "all" ? "all" : row.appliesTo.join(",")}
             onChange={(event) => update(index, { appliesTo: event.target.value === "all" ? "all" : event.target.value.split(",") as Adjustment["appliesTo"] })}>
-            <option value="all">All sections</option>
+            <option value="all">All Sections</option>
             <option value="catering_quote,drinks,staffing">Food, Drinks and Staffing</option>
             {pricedSections.map((section) => <option key={section} value={section}>{`${pricedSectionLabels[section]} only`}</option>)}
             {row.appliesTo !== "all" && row.appliesTo.length > 1 && row.appliesTo.join(",") !== "catering_quote,drinks,staffing" && (
@@ -652,8 +652,8 @@ function Adjustments({ rows, onChange }: { rows: Adjustment[]; onChange: (rows: 
           <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${row.label || `row ${index + 1}`}`} onClick={() => onChange(rows.filter((_, at) => at !== index))}><Trash2 size={14} aria-hidden /></Button>
         </div>
       ))}
-      <Button variant="ghost" disabled={rows.length >= 20} onClick={() => onChange([...rows, { id: newId("adjustment"), label: "New fee", type: "fee", mode: "percent", amount: 0, appliesTo: "all" }])}>
-        <Plus size={14} aria-hidden /><T id="templates.settings.add-adjustment">Add fee, discount or tax</T>
+      <Button variant="ghost" disabled={rows.length >= 20} onClick={() => onChange([...rows, { id: newId("adjustment"), label: "New Fee", type: "fee", mode: "percent", amount: 0, appliesTo: "all" }])}>
+        <Plus size={14} aria-hidden /><T id="templates.settings.add-adjustment">Add Fee, Discount or Tax</T>
       </Button>
     </div>
   );
@@ -698,7 +698,7 @@ function StyleSettings({ templateId, documentType, style, pictureUrls, onPicture
         {current && pictureUrls[current.attachmentId] ? <img src={pictureUrls[current.attachmentId]} alt={which === "logo" ? "Logo" : "Watermark"} /> : null}
         <label className="btn btn-outline">
           <Upload size={14} aria-hidden />{busy === which ? <T id="templates.style.uploading">Uploading…</T> : <T id="templates.style.upload">Upload</T>}
-          <input type="file" accept="image/png,image/jpeg" hidden aria-label={which === "logo" ? "Upload logo" : "Upload watermark"}
+          <input type="file" accept="image/png,image/jpeg" hidden aria-label={which === "logo" ? "Upload Logo" : "Upload Watermark"}
             onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) void upload(which, file); }} />
         </label>
         {current && <Button variant="ghost" onClick={() => onChange({ ...style, [which]: null })}><T id="templates.style.remove">Remove</T></Button>}
@@ -708,24 +708,24 @@ function StyleSettings({ templateId, documentType, style, pictureUrls, onPicture
   // The Style tab's settings, no longer folded under the blocks.
   return (
     <div className="template-style">
-      <Labelled label={<T id="templates.style.body-font">Body font</T>}>{font("bodyFont", "Body font")}</Labelled>
-      <Labelled label={<T id="templates.style.heading-font">Heading font</T>}>{font("headingFont", "Heading font")}</Labelled>
+      <Labelled label={<T id="templates.style.body-font">Body Font</T>}>{font("bodyFont", "Body Font")}</Labelled>
+      <Labelled label={<T id="templates.style.heading-font">Heading Font</T>}>{font("headingFont", "Heading Font")}</Labelled>
       {/* How the Catering quote prints its menu (proposals). */}
       {documentType === "proposal" && (
-        <Labelled label={<T id="templates.style.menu-layout">Menu layout</T>}>
-          <Dropdown aria-label="Menu layout" value={style.menuLayout ?? "grouped"} onChange={(event) => onChange({ ...style, menuLayout: event.target.value as TemplateStyle["menuLayout"] })}>
+        <Labelled label={<T id="templates.style.menu-layout">Menu Layout</T>}>
+          <Dropdown aria-label="Menu Layout" value={style.menuLayout ?? "grouped"} onChange={(event) => onChange({ ...style, menuLayout: event.target.value as TemplateStyle["menuLayout"] })}>
             {menuLayouts.map((one) => <option key={one} value={one}>{menuLayoutLabels[one]}</option>)}
           </Dropdown>
         </Labelled>
       )}
-      <Labelled label={<T id="templates.style.accent">Text and heading colour</T>}>{colour("accent", "Text and heading colour")}</Labelled>
-      <Labelled label={<T id="templates.style.highlight">Sub-heading highlight</T>}>{colour("highlight", "Sub-heading highlight")}</Labelled>
-      <Labelled label={<T id="templates.style.category">Category rows</T>}>{colour("categoryFill", "Category row colour")}</Labelled>
-      <Labelled label={<T id="templates.style.total">Total rows</T>}>{colour("totalFill", "Total row colour")}</Labelled>
-      <Labelled label={<T id="templates.style.logo">Logo (banner on page 1)</T>}>{picture("logo")}</Labelled>
-      <Labelled label={<T id="templates.style.watermark">Watermark (every page)</T>}>{picture("watermark")}</Labelled>
-      <Labelled label={<T id="templates.style.opacity">Watermark opacity (%)</T>}>
-        <input aria-label="Watermark opacity" type="number" min={2} max={100} value={Math.round(style.watermarkOpacity * 100)}
+      <Labelled label={<T id="templates.style.accent">Text and Heading Colour</T>}>{colour("accent", "Text and Heading Colour")}</Labelled>
+      <Labelled label={<T id="templates.style.highlight">Sub-Heading Highlight</T>}>{colour("highlight", "Sub-Heading Highlight")}</Labelled>
+      <Labelled label={<T id="templates.style.category">Category Rows</T>}>{colour("categoryFill", "Category Row Colour")}</Labelled>
+      <Labelled label={<T id="templates.style.total">Total Rows</T>}>{colour("totalFill", "Total Row Colour")}</Labelled>
+      <Labelled label={<T id="templates.style.logo">Logo (Banner on Page 1)</T>}>{picture("logo")}</Labelled>
+      <Labelled label={<T id="templates.style.watermark">Watermark (Every Page)</T>}>{picture("watermark")}</Labelled>
+      <Labelled label={<T id="templates.style.opacity">Watermark Opacity (%)</T>}>
+        <input aria-label="Watermark Opacity" type="number" min={2} max={100} value={Math.round(style.watermarkOpacity * 100)}
           onChange={(event) => onChange({ ...style, watermarkOpacity: Math.max(0.02, Math.min(1, (Number(event.target.value) || 28) / 100)) })} />
       </Labelled>
       <ErrorText message={error} />

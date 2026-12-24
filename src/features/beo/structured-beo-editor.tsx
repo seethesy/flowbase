@@ -156,7 +156,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     refreshNow();
   }, [view, refreshNow]);
 
-  const lockedHint = useCopy("structured-beo.locked.label", "Locked text · edited only in Company settings › Templates");
+  const lockedHint = useCopy("structured-beo.locked.label", "Locked text · edited only in Company Settings › Templates");
   const input = useMemo(() => (data && document ? renderInputOf(data.context, document, pictures) : null), [data, document, pictures]);
   const model = useMemo(() => (preview && input ? buildProposalModel(input) : null), [preview, input]);
   // One column on a phone, with section chips and a bottom bar.
@@ -210,7 +210,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     return (
       <div className="structured-preview structured-preview--phone">
         <div className="structured-preview-bar">
-          <Button variant="ghost" size="icon" aria-label="Back to editor" onClick={() => setPreview(false)}><ArrowLeft size={18} aria-hidden /></Button>
+          <Button variant="ghost" size="icon" aria-label="Back to Editor" onClick={() => setPreview(false)}><ArrowLeft size={18} aria-hidden /></Button>
           <strong className="structured-preview-title"><T id="structured-beo.head.preview">Preview</T></strong>
           <span className="structured-preview-actions">
             <DownloadMenu label={`${data.context.eventTitle} BEO`} onDownload={exportFile} />
@@ -223,7 +223,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     return (
       <div className="structured-preview">
         <div className="structured-preview-bar">
-          <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft size={14} aria-hidden /><T id="structured-beo.preview.back">Back to editor</T></Button>
+          <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft size={14} aria-hidden /><T id="structured-beo.preview.back">Back to Editor</T></Button>
           <span className="muted"><T id="structured-beo.preview.note">Preview: exactly what the PDF contains.</T></span>
         </div>
         <DocumentPreview model={model} />
@@ -249,7 +249,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const readOnly = !canEdit || lock.status === "held" || lock.status === "lost" || lock.status === "refused";
   const builtFrom = parts.builtFrom && (
     <Chip kind="proposal">
-      <T id="structured-beo.head.built-from" values={{ version: parts.builtFrom.versionNumber, title: data.context.proposalTitle }}>{"Built from Proposal v{version}"}</T>
+      <T id="structured-beo.head.built-from" values={{ version: parts.builtFrom.versionNumber, title: data.context.proposalTitle }}>{"Built From Proposal v{version}"}</T>
     </Chip>
   );
   const lockNotice = (
@@ -272,17 +272,17 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
               </T>{" "}
               <T id="structured-beo.proposal-changed.keeps">Overridden sections, the timeline and custom sections are kept.</T>
             </p>
-            <ul className="structured-beo-chips" aria-label="What changed">
+            <ul className="structured-beo-chips" aria-label="What Changed">
               {proposalChanged.changes.map((one) => <li key={one.key} className="pill doc-chip structured-kind-proposal">{changeText(one)}</li>)}
             </ul>
           </div>
-          {data.canEdit && <Button variant="outline" className="doc-strip-end" disabled={!editable} onClick={() => void review()}><T id="structured-beo.proposal-changed.review">Review changes</T></Button>}
+          {data.canEdit && <Button variant="outline" className="doc-strip-end" disabled={!editable} onClick={() => void review()}><T id="structured-beo.proposal-changed.review">Review Changes</T></Button>}
         </div>
       )}
     </>
   );
   const canvas = (
-    <div className="structured-editor-blocks structured-beo-page" role="region" aria-label="BEO document">
+    <div className="structured-editor-blocks structured-beo-page" role="region" aria-label="BEO Document">
       <LockedHeader blocks={data.context.template.content.blocks} document={document} values={values} hint={lockedHint} />
       {sections.map((section) => (
         <BeoSectionView key={section.key} section={section} values={values} props={props} parts={parts} setParts={setParts} setOwn={setOwn} event={event}
@@ -296,10 +296,10 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
       actions={
         <>
           <Button variant="outline" onClick={() => setReviewing(false)}><T id="structured-beo.review.cancel">Cancel</T></Button>
-          <Button disabled={!resynced} onClick={apply}><T id="structured-beo.review.apply">Apply changes</T></Button>
+          <Button disabled={!resynced} onClick={apply}><T id="structured-beo.review.apply">Apply Changes</T></Button>
         </>
       }>
-      <ul className="structured-beo-review" aria-label="Proposal changes">
+      <ul className="structured-beo-review" aria-label="Proposal Changes">
         {(proposalChanged?.changes ?? []).map((one) => {
           const kept = one.key in partOfChange && parts.overridden.includes(partOfChange[one.key]);
           return (
@@ -313,7 +313,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
       {dropped.length > 0 && (
         <>
           <p><T id="structured-beo.review.dropped-notes">These notes are on lines the proposal no longer has. They will be dropped:</T></p>
-          <ul className="structured-beo-review" aria-label="Notes that will be dropped">
+          <ul className="structured-beo-review" aria-label="Notes That Will Be Dropped">
             {dropped.map((one) => <li key={one.key}><strong>{one.name}</strong>{": "}<em className="structured-beo-note-text">{one.note}</em></li>)}
           </ul>
         </>
@@ -338,15 +338,15 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     return (
       <div className={`structured-editor structured-beo structured-editor--phone${readOnly ? " is-read-only" : ""}`}>
         <PageGrid pageKey="beo.structured">
-          <Block id="head" name="Editor bar" h={4}>
+          <Block id="head" name="Editor Bar" h={4}>
             <PhoneHeader label={<T id="structured-beo.phone.label">BEO · Editing</T>} title={data.context.eventTitle}>
               {builtFrom}
             </PhoneHeader>
             {lockNotice}
             <ErrorText message={error} />
           </Block>
-          <Block id="notices" name="Proposal changed" h={6}>{notices}</Block>
-          <Block id="sections" name="BEO sections" h={40}>
+          <Block id="notices" name="Proposal Changed" h={6}>{notices}</Block>
+          <Block id="sections" name="BEO Sections" h={40}>
             <PhoneChips chips={beoChips(sections, document.customSections)} />
             {canvas}
           </Block>
@@ -371,7 +371,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   return (
     <div className={`structured-editor structured-beo${readOnly ? " is-read-only" : ""}`}>
       <PageGrid pageKey="beo.structured">
-        <Block id="head" name="Editor bar" h={4}>
+        <Block id="head" name="Editor Bar" h={4}>
           {/* One header block: the title and Built from, then the actions
               with the save state. */}
           <EditorToolbar stacked
@@ -400,8 +400,8 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
           {lockNotice}
           <ErrorText message={error} />
         </Block>
-        <Block id="notices" name="Proposal changed" h={6}>{notices}</Block>
-        <Block id="sections" name="BEO sections" h={40}>
+        <Block id="notices" name="Proposal Changed" h={6}>{notices}</Block>
+        <Block id="sections" name="BEO Sections" h={40}>
           <ColorKey entries={beoKey} />
           <div className="structured-editor-body">
             <SectionsRail items={rail} sections={document.customSections} editable={editable}
@@ -409,7 +409,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
               footer={data.canEdit && (
                 <Button variant="ghost" className="structured-rail-add" disabled={!editable || document.customSections.length >= 30}
                   onClick={() => change({ ...document, customSections: [...document.customSections, blankCustomSection()] })}>
-                  <Plus size={14} aria-hidden /><T id="structured-beo.rail.add-custom">Custom section</T>
+                  <Plus size={14} aria-hidden /><T id="structured-beo.rail.add-custom">Custom Section</T>
                 </Button>
               )} />
             {canvas}
@@ -431,36 +431,36 @@ const partOfChange: Record<string, BeoProposalPart> = { menu: "menu", drinks: "d
 // event's sections, custom, photos); Overridden is the BEO's own. The
 // event's sections are named as the BEO template builder names them.
 const beoKey: ColorKeyEntry[] = [
-  { kind: "locked", label: <T id="structured-beo.key.locked">Locked text</T> },
+  { kind: "locked", label: <T id="structured-beo.key.locked">Locked Text</T> },
   { kind: "fields", label: <T id="structured-beo.key.field">Field</T> },
-  { kind: "proposal", label: <T id="structured-beo.key.proposal">Section from the event</T> },
+  { kind: "proposal", label: <T id="structured-beo.key.proposal">Section From the Event</T> },
   { kind: "overridden", label: <T id="structured-beo.key.overridden">Overridden</T> },
-  { kind: "custom", label: <T id="structured-beo.key.custom">Custom section</T> },
+  { kind: "custom", label: <T id="structured-beo.key.custom">Custom Section</T> },
   { kind: "photos", label: <T id="structured-beo.key.photos">Photos</T> },
 ];
 
 // --- The sections -----------------------------------------------------
 
 const sectionLabels: Record<BeoEditorKey, ReactNode> = {
-  restrictions: <T id="structured-beo.section.restrictions">Guest restrictions</T>,
-  summary: <T id="structured-beo.section.summary">Event summary</T>,
+  restrictions: <T id="structured-beo.section.restrictions">Guest Restrictions</T>,
+  summary: <T id="structured-beo.section.summary">Event Summary</T>,
   menu: <T id="structured-beo.section.menu">Menu</T>,
   drinks: <T id="structured-beo.section.drinks">Drinks</T>,
   staff: <T id="structured-beo.section.staff">Staff</T>,
-  setup: <T id="structured-beo.section.setup">Setup & decor</T>,
-  cleanup: <T id="structured-beo.section.cleanup">Cleanup checklist</T>,
+  setup: <T id="structured-beo.section.setup">Setup & Decor</T>,
+  cleanup: <T id="structured-beo.section.cleanup">Cleanup Checklist</T>,
   timeline: <T id="structured-beo.section.timeline">Timeline</T>,
-  run_of_show: <T id="structured-beo.section.run-of-show">Run of show</T>,
+  run_of_show: <T id="structured-beo.section.run-of-show">Run of Show</T>,
   layout: <T id="structured-beo.section.layout">Layout</T>,
-  pull_lists: <T id="structured-beo.section.pull-lists">Inventory pull lists</T>,
+  pull_lists: <T id="structured-beo.section.pull-lists">Inventory Pull Lists</T>,
   photos: <T id="structured-beo.section.photos">Photos</T>,
-  custom: <T id="structured-beo.section.custom">Custom sections</T>,
-  notes: <T id="structured-beo.section.notes">Additional notes</T>,
+  custom: <T id="structured-beo.section.custom">Custom Sections</T>,
+  notes: <T id="structured-beo.section.notes">Additional Notes</T>,
 };
 const sectionNames: Record<BeoEditorKey, string> = {
-  restrictions: "Guest restrictions", summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", setup: "Setup & decor", cleanup: "Cleanup checklist",
-  timeline: "Timeline", run_of_show: "Run of show", layout: "Layout", pull_lists: "Inventory pull lists", photos: "Photos",
-  custom: "Custom sections", notes: "Additional notes",
+  restrictions: "Guest Restrictions", summary: "Event Summary", menu: "Menu", drinks: "Drinks", staff: "Staff", setup: "Setup & Decor", cleanup: "Cleanup Checklist",
+  timeline: "Timeline", run_of_show: "Run of Show", layout: "Layout", pull_lists: "Inventory Pull Lists", photos: "Photos",
+  custom: "Custom Sections", notes: "Additional Notes",
 };
 
 // Where a section's contents come from: its color, and the chip at its card's
@@ -472,11 +472,11 @@ function originOf(key: BeoEditorKey, parts: BeoParts): { kind: string; chip: Rea
   const part = parts.content && !parts.builtFrom ? undefined : proposalSections[key];
   if (part) return parts.overridden.includes(part)
     ? { part, kind: "overridden", chip: <T id="structured-beo.part.overridden">Overridden</T> }
-    : { part, kind: "proposal", chip: <T id="structured-beo.part.from-proposal">From the proposal</T> };
+    : { part, kind: "proposal", chip: <T id="structured-beo.part.from-proposal">From the Proposal</T> };
   switch (key) {
-    case "restrictions": case "menu": case "drinks": case "staff": case "pull_lists": return { kind: "proposal", chip: <T id="structured-beo.part.from-event">From the event</T> };
+    case "restrictions": case "menu": case "drinks": case "staff": case "pull_lists": return { kind: "proposal", chip: <T id="structured-beo.part.from-event">From the Event</T> };
     case "photos": return { kind: "photos", chip: <T id="structured-beo.tag.photos">Photos</T> };
-    case "custom": return { kind: "custom", chip: <T id="structured-beo.tag.custom">Custom section</T> };
+    case "custom": return { kind: "custom", chip: <T id="structured-beo.tag.custom">Custom Section</T> };
     default: return { kind: "fields", chip: <T id="structured-beo.tag.field">Field</T> };
   }
 }
@@ -487,20 +487,20 @@ const chipLabels: Partial<Record<BeoEditorKey, ReactNode>> = {
   summary: <T id="structured-beo.chip.summary">Summary</T>,
   setup: <T id="structured-beo.chip.setup">Setup</T>,
   cleanup: <T id="structured-beo.chip.cleanup">Cleanup</T>,
-  pull_lists: <T id="structured-beo.chip.pull-lists">Pull lists</T>,
+  pull_lists: <T id="structured-beo.chip.pull-lists">Pull Lists</T>,
   notes: <T id="structured-beo.chip.notes">Notes</T>,
   restrictions: <T id="structured-beo.chip.restrictions">Restrictions</T>,
 };
 export function beoChips(sections: readonly BeoEditorSection[], custom: CustomSection[]): PhoneChip[] {
   return sections.flatMap(({ key }): PhoneChip[] => (key === "custom"
-    ? custom.map((one) => ({ id: `custom-${one.id}`, label: one.title || <T id="structured-editor.rail.untitled">Untitled section</T> }))
+    ? custom.map((one) => ({ id: `custom-${one.id}`, label: one.title || <T id="structured-editor.rail.untitled">Untitled Section</T> }))
     : [{ id: `beo-${key}`, label: chipLabels[key] ?? sectionLabels[key] }]));
 }
 
 // On a section that isn't on the BEO as it stands.
 function NotPrinting() {
   const hint = useCopy("structured-beo.not-printing.hint", "Left out of the BEO's pages, PDF and printout while there's nothing in it to print.");
-  return <Chip tone="neutral" icon={<EyeOff size={11} aria-hidden />} title={hint}><T id="structured-beo.not-printing.label">Not printing</T></Chip>;
+  return <Chip tone="neutral" icon={<EyeOff size={11} aria-hidden />} title={hint}><T id="structured-beo.not-printing.label">Not Printing</T></Chip>;
 }
 
 function BeoSectionView({ section, values, props, parts, setParts, setOwn, event, onTimeline, recipeNotes, live }: {
@@ -541,7 +541,7 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
   // Setup on a BEO that shows its event's records: what the team wrote, and its areas.
   const setup = content && (
     <>
-      <OwnText label={<T id="structured-beo.setup.instructions">Setup details</T>} aria="Setup details" value={content.setupCleanup.setupDetails} max={20_000}
+      <OwnText label={<T id="structured-beo.setup.instructions">Setup Details</T>} aria="Setup Details" value={content.setupCleanup.setupDetails} max={20_000}
         editable={editable} onChange={(setupDetails) => setOwn({ setupDetails })} />
       {areas("setup", content.setupCleanup.areas)}
     </>
@@ -557,8 +557,8 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
       </>,
       // A quiet link at the card's top right.
       editable && (overridden
-        ? <button type="button" className="doc-text-button" aria-label={`Use the proposal's ${label}`} onClick={() => setParts({ overridden: parts.overridden.filter((one) => one !== part) })}>
-          <T id="structured-beo.part.use-proposal">Use the proposal's (next re-sync)</T>
+        ? <button type="button" className="doc-text-button" aria-label={`Use the Proposal's ${label}`} onClick={() => setParts({ overridden: parts.overridden.filter((one) => one !== part) })}>
+          <T id="structured-beo.part.use-proposal">Use the Proposal's (Next Re-Sync)</T>
         </button>
         : <button type="button" className="doc-text-button" aria-label={`Override ${label}`} onClick={() => setParts({ overridden: [...parts.overridden, part] })}>
           <T id="structured-beo.part.override">Override</T>
@@ -595,7 +595,7 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
       </>,
     );
     case "notes": return card(
-      <OwnText aria="Additional notes" value={content.notes.additionalNotes} max={20_000} editable={editable} onChange={(additionalNotes) => setOwn({ additionalNotes })} />,
+      <OwnText aria="Additional Notes" value={content.notes.additionalNotes} max={20_000} editable={editable} onChange={(additionalNotes) => setOwn({ additionalNotes })} />,
     );
   }
 }
@@ -657,14 +657,14 @@ function SummarySection({ blocks, props, parts, setParts, setOwn }: {
     <>
       {fields.length > 0 && <FieldsEditor of="event" {...props} block={{ id: "summary", kind: "fields", name: "", fields, groupBreaks: [], schedule: false }} />}
       <dl className="structured-fields">
-        {times(<T id="structured-beo.summary.set-up">Set up</T>, "Set up", "setupStart", "setupEnd")}
+        {times(<T id="structured-beo.summary.set-up">Set Up</T>, "Set Up", "setupStart", "setupEnd")}
         {times(<T id="structured-beo.summary.breakdown">Breakdown</T>, "Breakdown", "breakdownStart", "breakdownEnd")}
         {content && (
           <>
-            {fact(<T id="structured-beo.summary.crew-arrives">Crew arrives</T>, content.summary.arrivalTime ? formatBusinessTime(content.summary.arrivalTime) : <Tbd />)}
+            {fact(<T id="structured-beo.summary.crew-arrives">Crew Arrives</T>, content.summary.arrivalTime ? formatBusinessTime(content.summary.arrivalTime) : <Tbd />)}
             {fact(<T id="structured-beo.summary.service">Service</T>, [content.summary.serviceType, content.summary.foodServiceStyle].filter(Boolean).join(" · "))}
             {fact(<T id="structured-beo.summary.servings">Servings</T>, content.summary.servings ?? <Tbd />)}
-            {fact(<T id="structured-beo.summary.dress-code">Dress code</T>, content.summary.dressCode)}
+            {fact(<T id="structured-beo.summary.dress-code">Dress Code</T>, content.summary.dressCode)}
             {fact(<T id="structured-beo.summary.salesperson">Salesperson</T>, content.summary.salesperson)}
           </>
         )}
@@ -681,7 +681,7 @@ function SummarySection({ blocks, props, parts, setParts, setOwn }: {
       </dl>
       {content && (
         <>
-          <OwnText label={<T id="structured-beo.summary.transportation-notes">Transportation notes</T>} aria="Transportation notes" value={content.setupCleanup.transportationNotes} max={5000}
+          <OwnText label={<T id="structured-beo.summary.transportation-notes">Transportation Notes</T>} aria="Transportation Notes" value={content.setupCleanup.transportationNotes} max={5000}
             editable={editable} onChange={(transportationNotes) => setOwn({ transportationNotes })} />
           <EventContacts content={content} />
         </>
@@ -697,8 +697,8 @@ function LockedHeader({ blocks, document, values, hint }: { blocks: TemplateBloc
   if (!locked.length) return null;
   const title = locked.map((block) => blockTitle(block)).join(" · ");
   return (
-    <EditorCard id="beo-locked" kind="locked" label="Locked text" title={title}
-      aside={<Chip kind="locked" icon={<Lock size={11} aria-hidden />} title={hint}><T id="structured-beo.tag.locked">Locked text</T></Chip>}>
+    <EditorCard id="beo-locked" kind="locked" label="Locked Text" title={title}
+      aside={<Chip kind="locked" icon={<Lock size={11} aria-hidden />} title={hint}><T id="structured-beo.tag.locked">Locked Text</T></Chip>}>
       {locked.map((block) => block.kind === "locked" && (
         <Fragment key={block.id}>
           {!beoSectionPrints({ key: "locked", block }, document, values) && <div><NotPrinting /></div>}
@@ -734,7 +734,7 @@ function NoteBox({ line, value, recipeNote, onChange, onClose }: {
         onKeyDown={(event) => { if (event.key === "Escape") onClose(); }} />
       {!value && recipeNote && (
         <button type="button" className="doc-text-button" onClick={() => { onChange(recipeNote); box.current?.focus(); }}>
-          <T id="structured-beo.note.use-recipe">Use recipe note</T>
+          <T id="structured-beo.note.use-recipe">Use Recipe Note</T>
         </button>
       )}
     </div>
@@ -748,8 +748,8 @@ function useLineNotes(notes: Record<string, string>, editable: boolean, recipeNo
     const open = editable && openKey === line.key;
     const control = editable && !note && !open
       ? (
-        <button type="button" className="doc-text-button structured-beo-add-note" aria-label={`Add note to ${line.name || "this line"}`} onClick={() => setOpenKey(line.key)}>
-          <T id="structured-beo.note.add">Add note</T>
+        <button type="button" className="doc-text-button structured-beo-add-note" aria-label={`Add Note to ${line.name || "this line"}`} onClick={() => setOpenKey(line.key)}>
+          <T id="structured-beo.note.add">Add Note</T>
         </button>
       )
       : null;
@@ -759,7 +759,7 @@ function useLineNotes(notes: Record<string, string>, editable: boolean, recipeNo
         : editable
           ? (
             <button type="button" className="structured-beo-note structured-beo-note-text" onClick={() => setOpenKey(line.key)}>
-              <span className="sr-only"><T id="structured-beo.note.edit" values={{ name: line.name || "this line" }}>{"Edit note for {name}: "}</T></span>{note}
+              <span className="sr-only"><T id="structured-beo.note.edit" values={{ name: line.name || "this line" }}>{"Edit Note for {name}: "}</T></span>{note}
             </button>
           )
           : <p className="structured-beo-note structured-beo-note-text">{note}</p>;
@@ -827,8 +827,8 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
     open ? <input aria-label={aria} inputMode="decimal" className="qty-input" value={String(value)} onChange={(event) => { const n = Number(event.target.value); if (Number.isFinite(n) && n >= 0) set(n); }} /> : <span>{value}</span>;
   const tools = (aria: string, index: number, count: number, onMove: (by: number) => void, onRemove: () => void) => open && (
     <span className="priced-row-tools">
-      <Button variant="ghost" size="icon" aria-label={`Move ${aria} up`} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp size={12} aria-hidden /></Button>
-      <Button variant="ghost" size="icon" aria-label={`Move ${aria} down`} disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown size={12} aria-hidden /></Button>
+      <Button variant="ghost" size="icon" aria-label={`Move ${aria} Up`} disabled={index === 0} onClick={() => onMove(-1)}><ArrowUp size={12} aria-hidden /></Button>
+      <Button variant="ghost" size="icon" aria-label={`Move ${aria} Down`} disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDown size={12} aria-hidden /></Button>
       <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${aria}`} onClick={onRemove}><Trash2 size={14} aria-hidden /></Button>
     </span>
   );
@@ -856,18 +856,18 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
               {catering.menuItems.map((item, index) => item.group !== group ? null : (
                 <LineRow key={item.id} open={open} note={noteOf({ key: beoLineKey.menu(item), name: item.name, recipeId: item.recipeId })}
                   tools={tools(item.name, index, catering.menuItems.length, (by) => setMenu(move(catering.menuItems, index, by)), () => setMenu(catering.menuItems.filter((_, at) => at !== index)))}>
-                  {text(`Menu item ${item.name}`, item.name, (name) => setMenu(catering.menuItems.map((one, at) => (at === index ? { ...one, name } : one))))}
+                  {text(`Menu Item ${item.name}`, item.name, (name) => setMenu(catering.menuItems.map((one, at) => (at === index ? { ...one, name } : one))))}
                 </LineRow>
               ))}
             </ol>
             {open && (
               <Button variant="ghost" onClick={() => setMenu([...catering.menuItems, { id: newId("menu"), recipeId: null, name: "New item", group }])}>
-                <Plus size={14} aria-hidden /><T id="structured-beo.menu.add">Add menu item</T>
+                <Plus size={14} aria-hidden /><T id="structured-beo.menu.add">Add Menu Item</T>
               </Button>
             )}
             {kitchenNote(group,
-              <T id="structured-beo.menu.kitchen-note" values={{ group: group || "Other" }}>{"Kitchen note for {group}"}</T>,
-              `Kitchen note for ${group || "Other"}`)}
+              <T id="structured-beo.menu.kitchen-note" values={{ group: group || "Other" }}>{"Kitchen Note for {group}"}</T>,
+              `Kitchen Note for ${group || "Other"}`)}
           </div>
         ))}
         {catering.customItems.length > 0 && (
@@ -875,13 +875,13 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
             {catering.customItems.map((item, index) => (
               <LineRow key={item.id} open={open} note={noteOf({ key: beoLineKey.custom(item), name: item.name })}
                 tools={tools(item.name, index, catering.customItems.length, (by) => setCustom(move(catering.customItems, index, by)), () => setCustom(catering.customItems.filter((_, at) => at !== index)))}>
-                {text(`Custom item ${item.name}`, item.name, (name) => setCustom(catering.customItems.map((one, at) => (at === index ? { ...one, name } : one))))}
+                {text(`Custom Item ${item.name}`, item.name, (name) => setCustom(catering.customItems.map((one, at) => (at === index ? { ...one, name } : one))))}
                 {item.details && <small className="muted">{item.details}</small>}
               </LineRow>
             ))}
           </ol>
         )}
-        {groups.length === 0 && kitchenNote("", <T id="structured-beo.menu.kitchen-note-menu">Kitchen note</T>, "Kitchen note")}
+        {groups.length === 0 && kitchenNote("", <T id="structured-beo.menu.kitchen-note-menu">Kitchen Note</T>, "Kitchen Note")}
       </div>
     );
   }
@@ -897,7 +897,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
             return (
               <li key={pack.id} className="drink-card" aria-label={pack.name}>
                 <div className="drink-card-head">
-                  {text(`Drink package ${index + 1} name`, pack.name, (name) => setDrinks(document.drinks.map((one, at) => (at === index ? { ...one, name } : one))))}
+                  {text(`Drink Package ${index + 1} Name`, pack.name, (name) => setDrinks(document.drinks.map((one, at) => (at === index ? { ...one, name } : one))))}
                   {tools(pack.name, index, document.drinks.length, (by) => setDrinks(move(document.drinks, index, by)), () => setDrinks(document.drinks.filter((_, at) => at !== index)))}
                 </div>
                 <ul className="structured-beo-lines structured-beo-drink-lines" aria-label={`${pack.name} drinks`}>
@@ -905,7 +905,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
                     <LineRow key={keys[at]} open={open} note={noteOf({ key: keys[at], name: line, recipeId: pack.lineRefs[at]?.startsWith("menu:") ? pack.lineRefs[at].slice("menu:".length) : null })}
                       tools={open && (
                         <span className="priced-row-tools">
-                          <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${line} from ${pack.name}`}
+                          <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${line} From ${pack.name}`}
                             onClick={() => setDrinks(document.drinks.map((one, i) => (i === index ? { ...one, lines: one.lines.filter((_, j) => j !== at), lineRefs: one.lineRefs.filter((_, j) => j !== at) } : one)))}><Trash2 size={12} aria-hidden /></Button>
                         </span>
                       )}>
@@ -916,7 +916,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
                 {open && (
                   // A drink added here is told apart by its own ref, so its note stays with it.
                   <Button variant="ghost" onClick={() => setDrinks(document.drinks.map((one, i) => (i === index ? { ...one, lines: [...one.lines, "New drink"], lineRefs: [...pack.lines.map((_, j) => one.lineRefs[j] ?? ""), `beo:${crypto.randomUUID()}`] } : one)))}>
-                    <Plus size={14} aria-hidden /><T id="structured-beo.drinks.add-line">Add drink</T>
+                    <Plus size={14} aria-hidden /><T id="structured-beo.drinks.add-line">Add Drink</T>
                   </Button>
                 )}
               </li>
@@ -951,7 +951,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
               <Fragment key={line.id}>
                 {tableRows([
                   text(`Position ${index + 1}`, line.position, (position) => setStaff(document.staffing.map((one, at) => (at === index ? { ...one, position } : one)))),
-                  number(`Staff count for ${line.position}`, line.count, (count) => setStaff(document.staffing.map((one, at) => (at === index ? { ...one, count: Math.round(count) } : one)))),
+                  number(`Staff Count for ${line.position}`, line.count, (count) => setStaff(document.staffing.map((one, at) => (at === index ? { ...one, count: Math.round(count) } : one)))),
                   number(`Hours for ${line.position}`, line.hours, (hours) => setStaff(document.staffing.map((one, at) => (at === index ? { ...one, hours } : one)))),
                 ], noteOf({ key: beoLineKey.staff(line), name: line.position }),
                 tools(line.position, index, document.staffing.length, (by) => setStaff(move(document.staffing, index, by)), () => setStaff(document.staffing.filter((_, at) => at !== index))))}
@@ -961,7 +961,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
         </table>
         {open && (
           <Button variant="ghost" onClick={() => setStaff([...document.staffing, { id: newId("staff"), position: "Staff", hourlyRateCents: 0, hours: 0, count: 1 }])}>
-            <Plus size={14} aria-hidden /><T id="structured-beo.staff.add">Add staff line</T>
+            <Plus size={14} aria-hidden /><T id="structured-beo.staff.add">Add Staff Line</T>
           </Button>
         )}
       </div>
@@ -971,13 +971,13 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
   const setSetup = (rentals: StructuredDocument["rentals"]) => onChange({ ...document, rentals });
   return (
     <div className="structured-beo-part">
-      <table className="doc-table priced-table" aria-label="Setup / decor">
+      <table className="doc-table priced-table" aria-label="Setup / Decor">
         <thead><tr><th><T id="structured-beo.setup.item">Item</T></th><th><T id="structured-beo.setup.qty">Qty</T></th><th><T id="structured-beo.setup.details">Details</T></th><th /></tr></thead>
         <tbody>
           {document.rentals.map((line, index) => (
             <Fragment key={line.id}>
               {tableRows([
-                text(`Setup item ${index + 1}`, line.item, (item) => setSetup(document.rentals.map((one, at) => (at === index ? { ...one, item } : one)))),
+                text(`Setup Item ${index + 1}`, line.item, (item) => setSetup(document.rentals.map((one, at) => (at === index ? { ...one, item } : one)))),
                 number(`Quantity of ${line.item}`, line.quantity, (quantity) => setSetup(document.rentals.map((one, at) => (at === index ? { ...one, quantity } : one)))),
                 text(`Details for ${line.item}`, line.details, (details) => setSetup(document.rentals.map((one, at) => (at === index ? { ...one, details } : one))), 500),
               ], noteOf({ key: beoLineKey.setup(line), name: line.item }),
@@ -988,7 +988,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
       </table>
       {open && (
         <Button variant="ghost" onClick={() => setSetup([...document.rentals, { id: newId("setup"), itemId: null, item: "New item", details: "", category: "", unitPriceCents: 0, quantity: 1, source: "manual", generatedQuantity: null, associatedFrom: [] }])}>
-          <Plus size={14} aria-hidden /><T id="structured-beo.setup.add">Add setup item</T>
+          <Plus size={14} aria-hidden /><T id="structured-beo.setup.add">Add Setup Item</T>
         </Button>
       )}
     </div>
@@ -1013,7 +1013,7 @@ type SheetLine = {
   onRemove?: () => void;
 };
 
-const kitchenAndBar = <T id="structured-beo.sheet.note-kitchen">Note for the kitchen and bar (optional)</T>;
+const kitchenAndBar = <T id="structured-beo.sheet.note-kitchen">Note for the Kitchen and Bar (Optional)</T>;
 const nameLabel = <T id="structured-beo.sheet.name">Name</T>;
 const swap = <Item,>(list: Item[], a: number, b: number) => {
   const next = [...list];
@@ -1041,7 +1041,7 @@ function LineSheet({ line, note, recipeNote, focus, overridden, editable, onNote
         ? <T id="structured-beo.sheet.overridden" values={{ group: line.group }}>{"{group} · overridden"}</T>
         : <T id="structured-beo.sheet.from-proposal" values={{ group: line.group }}>{"{group} · from the proposal"}</T>}
       actions={<SheetActions editable={editable} onDone={onClose} move={line.move} onRemove={line.onRemove}
-        removeLabel={<T id="structured-beo.sheet.remove">Remove from this BEO</T>} />}>
+        removeLabel={<T id="structured-beo.sheet.remove">Remove From This BEO</T>} />}>
       {line.noteLabel && (
         <>
           <SheetField label={line.noteLabel}>
@@ -1054,7 +1054,7 @@ function LineSheet({ line, note, recipeNote, focus, overridden, editable, onNote
           </p>
           {!note && recipeNote && editable && (
             <p className="doc-sheet-note">
-              <Button variant="outline" onClick={() => { onNote(recipeNote); box.current?.focus(); }}><T id="structured-beo.note.use-recipe">Use recipe note</T></Button>
+              <Button variant="outline" onClick={() => { onNote(recipeNote); box.current?.focus(); }}><T id="structured-beo.note.use-recipe">Use Recipe Note</T></Button>
             </p>
           )}
         </>
@@ -1095,14 +1095,14 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
     const edit = (focus: boolean) => setSheet({ key: line.key, focus });
     const noteView = !note
       ? editable && (
-        <button type="button" className="doc-phone-add-note" aria-label={`Add note to ${name}`} onClick={() => edit(true)}>
-          <Plus size={14} aria-hidden /><T id="structured-beo.note.add">Add note</T>
+        <button type="button" className="doc-phone-add-note" aria-label={`Add Note to ${name}`} onClick={() => edit(true)}>
+          <Plus size={14} aria-hidden /><T id="structured-beo.note.add">Add Note</T>
         </button>
       )
       : editable
         ? (
           <button type="button" className="doc-phone-note" onClick={() => edit(true)}>
-            <span className="sr-only"><T id="structured-beo.note.edit" values={{ name }}>{"Edit note for {name}: "}</T></span>{note}
+            <span className="sr-only"><T id="structured-beo.note.edit" values={{ name }}>{"Edit Note for {name}: "}</T></span>{note}
           </button>
         )
         : <span className="doc-row-note">{note}</span>;
@@ -1148,18 +1148,18 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
                   setMenu([...catering.menuItems, added]);
                   setSheet({ key: beoLineKey.menu(added), focus: false });
                 }}>
-                  <T id="structured-beo.menu.add">Add menu item</T>
+                  <T id="structured-beo.menu.add">Add Menu Item</T>
                 </PhoneAdd>
               )}
-              <KitchenNote group={group} parts={parts} setParts={setParts} editable={editable} aria={`Kitchen note for ${course}`}
-                label={<T id="structured-beo.menu.kitchen-note" values={{ group: course }}>{"Kitchen note for {group}"}</T>} />
+              <KitchenNote group={group} parts={parts} setParts={setParts} editable={editable} aria={`Kitchen Note for ${course}`}
+                label={<T id="structured-beo.menu.kitchen-note" values={{ group: course }}>{"Kitchen Note for {group}"}</T>} />
             </div>
           );
         })}
         {catering.customItems.length > 0 && (
           <div className="structured-beo-group">
-            <div className="doc-phone-group"><h4><T id="structured-beo.phone.custom-items">Custom items</T></h4></div>
-            <ol className="doc-phone-rows" aria-label="Custom items">
+            <div className="doc-phone-group"><h4><T id="structured-beo.phone.custom-items">Custom Items</T></h4></div>
+            <ol className="doc-phone-rows" aria-label="Custom Items">
               {catering.customItems.map((item, index) => row({
                 key: beoLineKey.custom(item), name: item.name, group: customGroup, noteLabel: kitchenAndBar,
                 fields: open && field(nameLabel, item.name, (name) => setCustom(catering.customItems.map((one, i) => (i === index ? { ...one, name } : one)))),
@@ -1170,8 +1170,8 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
           </div>
         )}
         {groups.length === 0 && (
-          <KitchenNote group="" parts={parts} setParts={setParts} editable={editable} aria="Kitchen note"
-            label={<T id="structured-beo.menu.kitchen-note-menu">Kitchen note</T>} />
+          <KitchenNote group="" parts={parts} setParts={setParts} editable={editable} aria="Kitchen Note"
+            label={<T id="structured-beo.menu.kitchen-note-menu">Kitchen Note</T>} />
         )}
       </>
     );
@@ -1214,7 +1214,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
                   setPack(next);
                   setSheet({ key: drinkLineKeys({ id: pack.id, ...next }).at(-1)!, focus: false });
                 }}>
-                  <T id="structured-beo.drinks.add-line">Add drink</T>
+                  <T id="structured-beo.drinks.add-line">Add Drink</T>
                 </PhoneAdd>
               )}
             </div>
@@ -1233,12 +1233,12 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
             const update = (change: Partial<StructuredDocument["staffing"][number]>) => setStaff(staffing.map((one, at) => (at === index ? { ...one, ...change } : one)));
             return row({
               key: beoLineKey.staff(line), name: line.position, group: "Staff",
-              noteLabel: <T id="structured-beo.sheet.note-team">Note for the team (optional)</T>,
+              noteLabel: <T id="structured-beo.sheet.note-team">Note for the Team (Optional)</T>,
               fields: open && (
                 <>
                   {field(<T id="structured-beo.staff.position">Position</T>, line.position, (position) => update({ position }))}
                   <SheetField label={<T id="structured-beo.staff.count"># of staff</T>}>
-                    <NumberInput label={`Staff count for ${line.position}`} value={line.count} disabled={false} onChange={(count) => update({ count: Math.round(count) })} />
+                    <NumberInput label={`Staff Count for ${line.position}`} value={line.count} disabled={false} onChange={(count) => update({ count: Math.round(count) })} />
                   </SheetField>
                   <SheetField label={<T id="structured-beo.staff.hours">Hours</T>}>
                     <NumberInput label={`Hours for ${line.position}`} value={line.hours} disabled={false} onChange={(hours) => update({ hours })} />
@@ -1256,7 +1256,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
             setStaff([...staffing, added]);
             setSheet({ key: beoLineKey.staff(added), focus: false });
           }}>
-            <T id="structured-beo.staff.add">Add staff line</T>
+            <T id="structured-beo.staff.add">Add Staff Line</T>
           </PhoneAdd>
         )}
       </>
@@ -1267,12 +1267,12 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
     body = (
       <>
         {rentals.length > 0 && <PhoneRowsHead start={<T id="structured-beo.setup.item">Item</T>} end={<T id="structured-beo.setup.qty">Qty</T>} />}
-        <ol className="doc-phone-rows" aria-label="Setup / decor">
+        <ol className="doc-phone-rows" aria-label="Setup / Decor">
           {rentals.map((line, index) => {
             const update = (change: Partial<StructuredDocument["rentals"][number]>) => setSetup(rentals.map((one, at) => (at === index ? { ...one, ...change } : one)));
             return row({
               key: beoLineKey.setup(line), name: line.item, group: "Setup & decor",
-              noteLabel: <T id="structured-beo.sheet.note">Note (optional)</T>,
+              noteLabel: <T id="structured-beo.sheet.note">Note (Optional)</T>,
               fields: open && (
                 <>
                   {field(<T id="structured-beo.setup.item">Item</T>, line.item, (item) => update({ item }))}
@@ -1293,7 +1293,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
             setSetup([...rentals, added]);
             setSheet({ key: beoLineKey.setup(added), focus: false });
           }}>
-            <T id="structured-beo.setup.add">Add setup item</T>
+            <T id="structured-beo.setup.add">Add Setup Item</T>
           </PhoneAdd>
         )}
       </>
@@ -1428,7 +1428,7 @@ function TimelineEditor({ eventId, stored, full, editable, onSaved, onError }: {
         <div className="structured-beo-timeline-built">
           <p className="muted"><T id="structured-beo.timeline.from-proposal">The proposal's schedule, not on the event's timeline yet:</T></p>
           <ul>{fromBuilt.map((row) => <li key={row.id}>{[row.time, row.what, row.who].filter(Boolean).join(" · ")}</li>)}</ul>
-          <Button variant="outline" disabled={disabled} onClick={addBuilt}><T id="structured-beo.timeline.add-built">Add these to the timeline</T></Button>
+          <Button variant="outline" disabled={disabled} onClick={addBuilt}><T id="structured-beo.timeline.add-built">Add These to the Timeline</T></Button>
         </div>
       )}
       {drafts.length === 0 && fromBuilt.length === 0 && <p className="doc-card-hint"><T id="structured-beo.timeline.none">No timeline rows yet.</T></p>}
@@ -1437,8 +1437,8 @@ function TimelineEditor({ eventId, stored, full, editable, onSaved, onError }: {
           <thead>
             <tr>
               <th scope="col"><T id="structured-beo.timeline.time">Time</T></th>
-              <th scope="col"><T id="structured-beo.timeline.what">What happens</T></th>
-              <th scope="col"><T id="structured-beo.timeline.who">Who / notes</T></th>
+              <th scope="col"><T id="structured-beo.timeline.what">What Happens</T></th>
+              <th scope="col"><T id="structured-beo.timeline.who">Who / Notes</T></th>
               <th scope="col"><span className="sr-only"><T id="structured-beo.timeline.actions">Actions</T></span></th>
             </tr>
           </thead>
@@ -1453,22 +1453,22 @@ function TimelineEditor({ eventId, stored, full, editable, onSaved, onError }: {
                 }}>
                   <td>
                     {manyDays && <small className="muted structured-beo-timeline-date">{formatBusinessDate(row.date || eventDay)}</small>}
-                    <TimeInput aria-label={`Time for timeline row ${index + 1}`} value={row.startTime} disabled={disabled}
+                    <TimeInput aria-label={`Time for Timeline Row ${index + 1}`} value={row.startTime} disabled={disabled}
                       onChange={(event) => update(row.key, { startTime: event.target.value })} />
                     {full && entry && <small className="muted structured-beo-timeline-date"><T id="structured-beo.timeline.until" values={{ time: formatBusinessTime(entry.endTime) }}>{"until {time}"}</T></small>}
                   </td>
                   <td>
-                    <input aria-label={`What happens in timeline row ${index + 1}`} value={row.activity} maxLength={500} disabled={disabled} onChange={(event) => update(row.key, { activity: event.target.value })} />
+                    <input aria-label={`What Happens in Timeline Row ${index + 1}`} value={row.activity} maxLength={500} disabled={disabled} onChange={(event) => update(row.key, { activity: event.target.value })} />
                     {full && entry?.where && <small className="muted structured-beo-timeline-date"><T id="structured-beo.timeline.where" values={{ place: entry.where }}>{"at {place}"}</T></small>}
                   </td>
                   <td>
                     <span className="structured-beo-timeline-who">
                       {who && <small className="structured-beo-who-chip">{who}</small>}
-                      <input aria-label={`Who or notes for timeline row ${index + 1}`} value={row.notes} maxLength={300} disabled={disabled} onChange={(event) => update(row.key, { notes: event.target.value })} />
+                      <input aria-label={`Who or Notes for Timeline Row ${index + 1}`} value={row.notes} maxLength={300} disabled={disabled} onChange={(event) => update(row.key, { notes: event.target.value })} />
                     </span>
                   </td>
                   <td>
-                    <Button variant="destructive-ghost" size="icon" aria-label={`Remove timeline row ${index + 1}`} disabled={disabled} onClick={() => remove(row)}><X size={14} aria-hidden /></Button>
+                    <Button variant="destructive-ghost" size="icon" aria-label={`Remove Timeline Row ${index + 1}`} disabled={disabled} onClick={() => remove(row)}><X size={14} aria-hidden /></Button>
                   </td>
                 </tr>
               );
@@ -1478,7 +1478,7 @@ function TimelineEditor({ eventId, stored, full, editable, onSaved, onError }: {
       )}
       <Button variant="ghost" disabled={disabled || drafts.length >= 100}
         onClick={() => setDrafts((current) => [...current, { key: newId("timeline"), entryId: null, date: eventDay, startTime: "", activity: "", notes: "" }])}>
-        <Plus size={14} aria-hidden /><T id="structured-beo.timeline.add">Add timeline row</T>
+        <Plus size={14} aria-hidden /><T id="structured-beo.timeline.add">Add Timeline Row</T>
       </Button>
     </div>
   );

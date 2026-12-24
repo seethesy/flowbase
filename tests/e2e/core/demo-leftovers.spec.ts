@@ -14,18 +14,18 @@ const lines = async (page: Page) =>
 test("Help & resources and Page not found, with no demo wording, at 1280 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/help");
-  await expect(page.getByRole("heading", { name: "Help & resources", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Help & Resources", level: 1 })).toBeVisible();
   // Each How do I… line opens its help guide.
   await expect(page.getByRole("link", { name: /Add a lead and send a proposal/ })).toHaveAttribute("href", /^#\/help\/guides\/[0-9a-f-]+$/);
   // Section cards have no landmark name: find them by their headings.
-  await expect(page.getByRole("heading", { name: "Who to contact" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Who to Contact" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Shortcuts" })).toBeVisible();
   await expect(page.locator("#main-content .shortcut-table")).toContainText("Ctrl+K");
   await expect(page.locator("#main-content")).not.toContainText(demoWords);
   await expect(page.getByRole("heading", { name: "Room to grow" })).toHaveCount(0);
   // Ctrl+K, as Help lists, opens Search anything.
   await page.keyboard.press("Control+k");
-  await expect(page.getByRole("dialog", { name: "Search your workspace" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Search Your Workspace" })).toBeVisible();
   await page.keyboard.press("Escape");
   await startEditing(page);
   await expectNoCrowding(page.locator(".help-links"));
@@ -34,13 +34,13 @@ test("Help & resources and Page not found, with no demo wording, at 1280 with th
 
   await page.goto("/#/no-such-page");
   await expect(page).toHaveURL(/#\/no-such-page$/);
-  await expect(page.getByRole("heading", { name: "Page not found", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Page Not Found", level: 1 })).toBeVisible();
   await expect(page.locator(".not-found")).toContainText("Nothing lives at /no-such-page.");
   await expect(page.locator("#main-content")).not.toContainText(demoWords);
   await startEditing(page);
   await expectNoCrowding(page.locator(".not-found"));
   await cancelEditing(page);
-  await page.getByRole("link", { name: "Back to dashboard" }).click();
+  await page.getByRole("link", { name: "Back to Dashboard" }).click();
   await expect(page).toHaveURL(/#\/$/);
 });
 
@@ -59,12 +59,12 @@ test("drawers say nothing about simulated changes and the footer nothing about s
   await page.goto("/#/sales/pricing");
   await expect(page.locator(".app-footer")).toBeVisible();
   await expect(page.locator(".app-footer")).not.toContainText(/sample data/i);
-  await page.getByRole("button", { name: "New price" }).first().click();
+  await page.getByRole("button", { name: "New Price" }).first().click();
   const drawer = page.getByRole("dialog");
   await expect(drawer.getByLabel("Name *")).toBeVisible();
   await expect(drawer).not.toContainText(/simulated/i);
   await expectNoCrowding(drawer.locator(".drawer-head"));
-  await drawer.getByRole("button", { name: "Close dialog" }).click();
+  await drawer.getByRole("button", { name: "Close Dialog" }).click();
 
   await page.goto("/#/company-settings/staff");
   await expect(page.locator("#main-content")).not.toContainText(/FLOW-\d/);
@@ -101,7 +101,7 @@ test("the notice is one line, Got it is remembered for the person, and Settings 
 
   // Got it, then a new browser signed in as the same person shows no notice.
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/tracking-notice/dismiss") && response.ok());
-  await notice(page).getByRole("button", { name: "Got it" }).click();
+  await notice(page).getByRole("button", { name: "Got It" }).click();
   await saved;
   await expect(notice(page)).toHaveCount(0);
   const otherContext = await browser.newContext();

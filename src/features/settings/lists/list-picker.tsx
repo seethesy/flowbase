@@ -28,7 +28,7 @@ export function ListPicker({ value, onChange, labelId }: {
   const sections = open ? searchLists(query) : [];
   const shown = sections.flatMap((section) => section.lists);
   const [active, setActive] = useState<ListChoice | null>(null);
-  const searchLabel = useCopy("settings.list-picker.search", "Search lists");
+  const searchLabel = useCopy("settings.list-picker.search", "Search Lists");
   const count = (list: ListChoice) =>
     (list === "skills" ? skills.data?.skills : settings.lists[list])?.filter((each) => !each.archived).length;
   const optionId = (list: ListChoice) => `${id}-${list}`;

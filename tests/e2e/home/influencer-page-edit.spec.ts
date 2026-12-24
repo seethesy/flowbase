@@ -20,7 +20,7 @@ const sunnyId = "a0000000-0000-4000-8000-000000000834";
 const quietId = "a0000000-0000-4000-8000-000000000835";
 const cards = ["at-a-glance", "profile", "events", "notes", "facts", "activity"];
 const header = (page: Page) => recordHeader(page, pageKey);
-const glance = (page: Page, key: string) => page.locator(`section[aria-label="At a glance"] [data-glance="${key}"]`);
+const glance = (page: Page, key: string) => page.locator(`section[aria-label="At a Glance"] [data-glance="${key}"]`);
 const channel = (page: Page, n: number) => block(page, "profile").getByRole("group", { name: `Channel ${n}`, exact: true });
 const sidebarLink = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" });
 const readOnly = () => seedUsers.find((user) => user.role === "staff")!;
@@ -67,11 +67,11 @@ async function openInfluencer(page: Page, id = sunnyId, name = "Synthetic Sunny 
 test("the label Influencer above the name, the star beside it, and At a glance with niche, area, followers, events and last post", async ({ page }) => {
   await seedInfluencers();
   await openInfluencer(page);
-  await expect(page.getByRole("link", { name: /All influencers/ }).first()).toHaveAttribute("href", "#/marketing/influencers");
+  await expect(page.getByRole("link", { name: /All Influencers/ }).first()).toHaveAttribute("href", "#/marketing/influencers");
   await expect(header(page).locator(".eyebrow")).toHaveText("Influencer");
   await expect(header(page).locator(".record-title-line").getByRole("button", { name: "Unstar Synthetic Sunny Eats" })).toHaveCount(0);
   await expect(header(page).locator(".record-title-line").getByRole("button", { name: "Star Synthetic Sunny Eats" })).toBeVisible();
-  await expect(page.locator('section[aria-label="At a glance"] .glance-tile')).toHaveCount(5);
+  await expect(page.locator('section[aria-label="At a Glance"] .glance-tile')).toHaveCount(5);
   await expect(glance(page, "niche")).toContainText("Food");
   await expect(glance(page, "area")).toContainText("Brooklyn");
   // Every channel's followers added up.
@@ -99,14 +99,14 @@ test("Edit turns the profile fields and channels into inputs on the page; a new 
   // No dialog opens: the page's cards are the form.
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(header(page).locator(".eyebrow")).toHaveText("Influencer · Editing");
-  await expect(header(page).getByRole("textbox", { name: "Influencer name" })).toHaveValue("Synthetic Sunny Eats");
+  await expect(header(page).getByRole("textbox", { name: "Influencer Name" })).toHaveValue("Synthetic Sunny Eats");
   const profile = block(page, "profile");
   await expect(profile.getByRole("textbox", { name: "Niche", exact: true })).toHaveValue("Food");
   await expect(profile.getByRole("textbox", { name: "Area", exact: true })).toHaveValue("Brooklyn");
-  await expect(profile.getByRole("textbox", { name: "Photo link", exact: true })).toHaveValue("");
+  await expect(profile.getByRole("textbox", { name: "Photo Link", exact: true })).toHaveValue("");
   await expect(profile.getByRole("textbox", { name: "Bio", exact: true })).toHaveValue("Street food.");
-  await expect(channel(page, 1).getByRole("textbox", { name: "Channel 1 handle" })).toHaveValue("sunny.eats");
-  await expect(channel(page, 2).getByRole("spinbutton", { name: "Channel 2 followers" })).toHaveValue("12000");
+  await expect(channel(page, 1).getByRole("textbox", { name: "Channel 1 Handle" })).toHaveValue("sunny.eats");
+  await expect(channel(page, 2).getByRole("spinbutton", { name: "Channel 2 Followers" })).toHaveValue("12000");
   await expect(block(page, "facts").getByRole("textbox", { name: "Email", exact: true })).toHaveValue("sunny@example.com");
   await expect(block(page, "facts").getByRole("textbox", { name: "Phone", exact: true })).toHaveValue("");
   // The Notes card is no part of Edit: its Company note saves by itself.
@@ -120,10 +120,10 @@ test("Edit turns the profile fields and channels into inputs on the page; a new 
   await expectNoCardEdit(page, cards);
 
   // Add a channel and change the bio, then one Save changes.
-  await profile.getByRole("button", { name: "Add channel" }).click();
-  await choose(channel(page, 3).getByRole("combobox", { name: "Channel 3 platform" }), "YouTube");
-  await channel(page, 3).getByRole("textbox", { name: "Channel 3 handle" }).fill("@sunny.tv");
-  await channel(page, 3).getByRole("spinbutton", { name: "Channel 3 followers" }).fill("900");
+  await profile.getByRole("button", { name: "Add Channel" }).click();
+  await choose(channel(page, 3).getByRole("combobox", { name: "Channel 3 Platform" }), "YouTube");
+  await channel(page, 3).getByRole("textbox", { name: "Channel 3 Handle" }).fill("@sunny.tv");
+  await channel(page, 3).getByRole("spinbutton", { name: "Channel 3 Followers" }).fill("900");
   await profile.getByRole("textbox", { name: "Bio", exact: true }).fill("Street food and night markets.");
   await saveRecord(page, pageKey);
   expect(writes).toHaveLength(1);
@@ -143,16 +143,16 @@ test("Save changes names the first field that stops it and keeps every typed val
   const writes = influencerWrites(page);
   await editRecord(page, pageKey);
   await block(page, "profile").getByRole("textbox", { name: "Bio", exact: true }).fill("Kept as typed");
-  await block(page, "profile").getByRole("button", { name: "Add channel" }).click();
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await block(page, "profile").getByRole("button", { name: "Add Channel" }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Profile › Channel 3: enter the handle." })).toBeVisible();
-  const handle = channel(page, 3).getByRole("textbox", { name: "Channel 3 handle" });
+  const handle = channel(page, 3).getByRole("textbox", { name: "Channel 3 Handle" });
   await expect(handle).toHaveAttribute("aria-invalid", "true");
   await expect(handle).toBeFocused();
   await expectEditing(page, pageKey);
   await expect(block(page, "profile").getByRole("textbox", { name: "Bio", exact: true })).toHaveValue("Kept as typed");
   expect(writes).toHaveLength(0);
-  await channel(page, 3).getByRole("button", { name: "Remove channel 3" }).click();
+  await channel(page, 3).getByRole("button", { name: "Remove Channel 3" }).click();
   await saveRecord(page, pageKey);
   await expect.poll(async () => (await influencerRow()).bio).toBe("Kept as typed");
   expect(await channelRows()).toHaveLength(2);
@@ -166,7 +166,7 @@ databaseTest("a role with Marketing read access only sees no Edit", async ({ pag
   await expect(header(page).locator(`[data-header-action="${pageKey}.edit"]`)).toHaveCount(0);
   await expect(header(page).getByRole("button", { name: "Star Synthetic Sunny Eats" })).toBeDisabled();
   await expectNoCardEdit(page, cards);
-  await expect(page.locator(`section[aria-label="At a glance"] .glance-tile`)).toHaveCount(5);
+  await expect(page.locator(`section[aria-label="At a Glance"] .glance-tile`)).toHaveCount(5);
 });
 
 // The API refuses changes to an archived influencer: Restore comes first.
@@ -207,7 +207,7 @@ test("with unsaved changes, leaving the page or Cancel asks first", async ({ pag
   const bio = block(page, "profile").getByRole("textbox", { name: "Bio", exact: true });
   await bio.fill("Not saved yet");
   await sidebarLink(page).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(page).toHaveURL(new RegExp(`#/marketing/influencers/${sunnyId}$`));
   await expect(bio).toHaveValue("Not saved yet");
   await cancelRecord(page, pageKey);
@@ -229,9 +229,9 @@ test("the influencer page doesn't crowd at 1280×800, in Edit and with the page 
   await openInfluencer(page);
   await editRecord(page, pageKey);
   // A channel of another platform adds its profile link to the row.
-  await block(page, "profile").getByRole("button", { name: "Add channel" }).click();
-  await choose(channel(page, 3).getByRole("combobox", { name: "Channel 3 platform" }), "Other");
-  await expect(channel(page, 3).getByRole("textbox", { name: "Channel 3 link" })).toBeVisible();
+  await block(page, "profile").getByRole("button", { name: "Add Channel" }).click();
+  await choose(channel(page, 3).getByRole("combobox", { name: "Channel 3 Platform" }), "Other");
+  await expect(channel(page, 3).getByRole("textbox", { name: "Channel 3 Link" })).toBeVisible();
   await expectNoCrowding(page.locator(".record-page-heading"));
   for (const id of ["at-a-glance", "profile", "facts", "notes"]) await expectNoCrowding(block(page, id));
   await cancelRecord(page, pageKey);

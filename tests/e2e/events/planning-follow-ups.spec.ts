@@ -16,11 +16,11 @@ test("moving the event to Confirmed runs the preparation steps and creates a BEO
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.getByText(/planning/i)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Start planning" })).toHaveCount(0);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event Status" });
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
   // Its lead moves to Closed, which asks about the missing payment first.
-  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Already Sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await browserDb(async (db) => {
     const registry = createJobRegistry();
@@ -50,7 +50,7 @@ test("pull lines can be checked off and given a section on a phone", async ({ pa
   await expect(page.getByRole("combobox", { name: "Section of Lantern" })).toHaveAttribute("data-value", defaultSections[0].id);
   await choose(page.getByRole("combobox", { name: "Status of Lantern" }), "pulled");
   await expect(page.getByRole("combobox", { name: "Status of Lantern" })).toHaveAttribute("data-value", "pulled");
-  await expect(page.getByRole("button", { name: "Cross off Lantern" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Cross Off Lantern" })).toHaveAttribute("aria-pressed", "true");
   // The event's Tasks card, which warns about TBD pull quantities, is on Operations.
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await expect(page.getByText("Production list: pull quantity TBD for Vase.")).toBeVisible();
@@ -78,16 +78,16 @@ databaseTest("kitchen dishes open their method and scaled ingredients and prep c
   await page.goto(`/#/events/${fallGala().id}`);
   const block = eventCard(page, "kitchen-menu");
   // The kitchen's own view: Service style, the courses and the prep tasks.
-  await expect(block).toContainText("Kitchen tasks");
-  await page.getByRole("textbox", { name: "Kitchen task title" }).fill("Prep chicken");
-  await page.getByRole("button", { name: "Assign prep" }).click();
+  await expect(block).toContainText("Kitchen Tasks");
+  await page.getByRole("textbox", { name: "Kitchen Task Title" }).fill("Prep chicken");
+  await page.getByRole("button", { name: "Assign Prep" }).click();
   await expect(page.locator(".kitchen-tasks li").filter({ hasText: "Prep chicken" })).toBeVisible();
   await page.emulateMedia({ media: "print" });
   await page.evaluate(() => document.body.classList.add("printing-kitchen-sheet"));
-  await expect(page.getByRole("article", { name: "Kitchen sheet" })).toHaveCSS("display", "block");
+  await expect(page.getByRole("article", { name: "Kitchen Sheet" })).toHaveCSS("display", "block");
   await page.emulateMedia({ media: "screen" });
   await page.evaluate(() => document.body.classList.remove("printing-kitchen-sheet"));
   await page.getByRole("link", { name: "Method and ingredients for 120 servings" }).click();
   await expect(page.getByText("Roast the chicken.")).toBeVisible();
-  await expect(page.getByRole("table", { name: "Scaled ingredients" })).toContainText("Chicken breast");
+  await expect(page.getByRole("table", { name: "Scaled Ingredients" })).toContainText("Chicken breast");
 });

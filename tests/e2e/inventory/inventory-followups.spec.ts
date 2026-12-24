@@ -36,8 +36,8 @@ test("Purchasing shows Created by and saves a list's notes inline", async ({ pag
     return row.id;
   });
   await page.goto("/#/inventory/order");
-  await expect(await cellOf(page, /Draft/, "Created by")).toHaveText(adminName);
-  await expect(page.locator("thead th").filter({ hasText: "Est. total" })).toBeVisible();
+  await expect(await cellOf(page, /Draft/, "Created By")).toHaveText(adminName);
+  await expect(page.locator("thead th").filter({ hasText: "Est. Total" })).toBeVisible();
   await (await cellOf(page, /Draft/, "Notes")).getByRole("button").click();
   await saveInline(page, `/api/order-lists/${listId}`, "PATCH", "Deliver to the back door");
   await page.reload();
@@ -57,7 +57,7 @@ test("Purchasing deletes a Draft list and skips an Ordered one with a reason", a
   await expect(draftRow).toBeVisible();
   await draftRow.getByRole("cell").nth(1).click({ modifiers: ["ControlOrMeta"] });
   await orderedRow.getByRole("cell").nth(1).click({ modifiers: ["ControlOrMeta"] });
-  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  const bar = page.getByRole("toolbar", { name: "Selected Rows" });
   await expect(bar).toContainText("2 Selected");
   await bar.getByRole("button", { name: "Delete" }).click();
   const toast = page.getByRole("status").filter({ hasText: "deleted." });
@@ -96,7 +96,7 @@ test("Imports shows the Recent imports table of the preview and opens a record r
   const cards = page.getByRole("list", { name: "Importers" });
   await expect(cards.getByRole("listitem").filter({ hasText: "Test rentals" })).toContainText(`by ${adminName}`);
 
-  const table = page.getByRole("table", { name: "Recent imports" });
+  const table = page.getByRole("table", { name: "Recent Imports" });
   await expect(table.locator("thead th")).toHaveText(["Date", "Importer", "File", "New", "Updated", "Errors", "By"]);
   const row = table.getByRole("row", { name: /synthetic-rentals\.csv/ });
   await expect(row).toContainText("Test rentals");
@@ -106,7 +106,7 @@ test("Imports shows the Recent imports table of the preview and opens a record r
   await expect(page).toHaveURL(/#\/settings\/imports\/log\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "synthetic-rentals.csv", level: 1 })).toBeVisible();
-  const record = page.getByLabel("Import record", { exact: true });
+  const record = page.getByLabel("Import Record", { exact: true });
   await expect(record.getByRole("definition")).toHaveCount(9);
   // Read-only: nothing to edit or delete.
   await expect(page.getByRole("textbox")).toHaveCount(0);

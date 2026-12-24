@@ -29,18 +29,18 @@ test("a salesperson copies the default proposal template, publishes it and start
   await page.setViewportSize({ width: 1280, height: 800 });
 
   await page.goto("/#/company-settings/templates");
-  const mine = page.getByRole("region", { name: "My proposal templates" });
-  await mine.getByRole("button", { name: "Make my copy" }).click();
+  const mine = page.getByRole("region", { name: "My Proposal Templates" });
+  await mine.getByRole("button", { name: "Make My Copy" }).click();
   await choose(mine.getByRole("combobox", { name: "Copy of" }), "Base default proposal");
   await mine.getByRole("textbox", { name: "Name of your template" }).fill("Sam's proposal");
-  await mine.getByRole("button", { name: "Make my copy" }).click();
+  await mine.getByRole("button", { name: "Make My Copy" }).click();
   await expect(mine.getByRole("button", { name: /Sam's proposal/ })).toBeVisible();
 
   // The copy's builder has no style settings; the style follows the company's.
   await page.getByRole("tab", { name: "Style" }).click();
   await expect(page.getByText("Style follows Base default proposal")).toBeVisible();
-  await expect(page.getByText("Body font")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Make default" })).toHaveCount(0);
+  await expect(page.getByText("Body Font")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Make Default" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Blocks" }).click();
   await page.getByRole("button", { name: "Remove Photos" }).click();
   await page.getByRole("button", { name: "Publish", exact: true }).click();
@@ -61,7 +61,7 @@ test("a salesperson copies the default proposal template, publishes it and start
   await expect(mineRow).toContainText("Live v1");
   // The list's title row spans the column, short of the corner the block's
   // fold arrow keeps.
-  const copy = (await mine.getByRole("button", { name: "Make my copy" }).boundingBox())!;
+  const copy = (await mine.getByRole("button", { name: "Make My Copy" }).boundingBox())!;
   const head = (await mine.locator(".template-list-head").boundingBox())!;
   expect(head.width).toBeGreaterThan(listBox.width - 48);
   expect(head.x + head.width - (copy.x + copy.width)).toBeLessThanOrEqual(2);
@@ -72,14 +72,14 @@ test("a salesperson copies the default proposal template, publishes it and start
   // New from template asks which template, the company default first.
   await page.goto(`/#/proposals/${proposalId}/edit?new=template`);
   const picker = page.getByRole("dialog", { name: "Start from which template?" });
-  await expect(picker.getByRole("region", { name: "Company templates" }).getByRole("button", { name: /Base default proposal/ })).toBeVisible();
+  await expect(picker.getByRole("region", { name: "Company Templates" }).getByRole("button", { name: /Base default proposal/ })).toBeVisible();
   await expectNoCrowding(picker);
-  await picker.getByRole("region", { name: "My templates" }).getByRole("button", { name: "Sam's proposal" }).click();
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
+  await picker.getByRole("region", { name: "My Templates" }).getByRole("button", { name: "Sam's proposal" }).click();
+  await expect(page.getByRole("navigation", { name: "Proposal and Version" })).toContainText("New from template");
   await expect(page.getByRole("region", { name: "Contract" })).toBeVisible();
   await expect(page.getByRole("region", { name: "PHOTOS", exact: true })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`), { timeout: 30_000 });
   const [row] = await browserDb((db) => db.select({ template: documentTemplates.name, owner: documentTemplates.ownerId })
     .from(proposalVersions)
@@ -94,6 +94,6 @@ test("with only the default template, New from template starts at once", async (
   await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" }));
   await mockBrowserAuth(page);
   await page.goto(`/#/proposals/${proposalId}/edit?new=template`);
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
+  await expect(page.getByRole("navigation", { name: "Proposal and Version" })).toContainText("New from template");
   await expect(page.getByRole("dialog", { name: "Start from which template?" })).toHaveCount(0);
 });

@@ -28,7 +28,7 @@ test("the row bar opens Add Row and Add Column by hover and by keyboard, and its
   const grid = editGrid(page, KEY);
   // Pick row 1's empty second cell.
   await grid.getByRole("button", { name: "Empty cell, row 1, column 2" }).click({ position: { x: 12, y: 40 } });
-  const bar = grid.getByRole("toolbar", { name: "Row 1 actions" });
+  const bar = grid.getByRole("toolbar", { name: "Row 1 Actions" });
   await expect(bar).toBeVisible();
   await expect(bar.getByRole("button")).toHaveText([/^(Unmerge|Merge) Down$/, ...LABELS]);
   await expectNoCrowding(bar);
@@ -59,7 +59,7 @@ test("the same bar works on the grid inside an organizer", async ({ page }) => {
   await addCard(page, "Card");
   const inner = editGrid(page, KEY).locator('[data-block-id^="card"] [role="group"][data-grid-key^="card:"]').first();
   await inner.locator("> .grid-row").first().hover();
-  const bar = inner.getByRole("toolbar", { name: "Row 1 actions" });
+  const bar = inner.getByRole("toolbar", { name: "Row 1 Actions" });
   await expect(bar).toBeVisible();
   const before = await columns(inner, 0).count();
   await bar.getByRole("button", { name: "Add Column" }).hover();

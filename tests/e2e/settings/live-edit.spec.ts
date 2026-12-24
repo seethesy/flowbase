@@ -4,7 +4,7 @@ import { editPage, startEditing as openEditor, saveAndExit, saveChanges } from "
 
 // Admin live text editing, against the real Worker and database.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
-const editor = (page: Page) => page.getByRole("dialog", { name: "Edit text" });
+const editor = (page: Page) => page.getByRole("dialog", { name: "Edit Text" });
 const startEditing = async (page: Page) => {
   await openEditor(page);
   await expect(saveChanges(page)).toBeDisabled();
@@ -91,7 +91,7 @@ test("resets a saved string to its default", async ({ page }) => {
   await expect(page.getByText("Nothing to list")).toBeVisible();
   await startEditing(page);
   await page.getByText("Nothing to list").dblclick();
-  await editor(page).getByRole("button", { name: "Use original" }).click();
+  await editor(page).getByRole("button", { name: "Use Original" }).click();
   await editor(page).getByRole("button", { name: "Done" }).click();
   await saveAndExit(page);
   await page.reload();

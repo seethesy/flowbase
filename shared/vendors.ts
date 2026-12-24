@@ -18,10 +18,10 @@ export const vendorTypes = [
 export const vendorTypeSchema = z.enum(vendorTypes);
 export type VendorType = z.infer<typeof vendorTypeSchema>;
 export const vendorTypeLabels: Record<VendorType, string> = {
-  food_distributor: "Food distributor",
-  beverage_distributor: "Beverage distributor",
-  rental_vendor: "Rental vendor",
-  event_partner: "Event partner",
+  food_distributor: "Food Distributor",
+  beverage_distributor: "Beverage Distributor",
+  rental_vendor: "Rental Vendor",
+  event_partner: "Event Partner",
   photographer: "Photographer",
   videographer: "Videographer",
 };
@@ -39,8 +39,8 @@ export const vendorMarketingStatusSchema = z.enum(vendorMarketingStatuses);
 export type VendorMarketingStatus = z.infer<typeof vendorMarketingStatusSchema>;
 export const vendorMarketingStatusLabels: Record<VendorMarketingStatus, string> = {
   potential: "Potential",
-  worked_with: "Worked with",
-  not_a_fit: "Not a fit",
+  worked_with: "Worked With",
+  not_a_fit: "Not a Fit",
 };
 
 // A vendor's social handles: any number of rows, a platform and the

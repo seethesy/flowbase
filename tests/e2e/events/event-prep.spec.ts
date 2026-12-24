@@ -17,7 +17,7 @@ const manager = () => seedUsers.find((u) => u.role === "sales_manager")!;
 
 const pullList = (page: Page) => page.locator('[data-block-id="pull-list"]').first();
 const itemBox = (page: Page) => pullList(page).getByRole("combobox", { name: "Item Name", exact: true });
-const suggestions = (page: Page) => page.getByRole("listbox", { name: "Inventory items" });
+const suggestions = (page: Page) => page.getByRole("listbox", { name: "Inventory Items" });
 
 async function seed() {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), foodServiceStyle: "Plated" }] });
@@ -49,13 +49,13 @@ databaseTest("the Menu card is one Dish, Dietary and Servings table a Sales Mana
   await expect(menu.getByRole("columnheader")).toHaveText(["Dish", "Dietary", "Servings", "Remove"]);
   // No Service style, Food leaves the kitchen or course headings on the
   // card (the hidden kitchen print sheet keeps them).
-  await expect(menu.getByText("Service style").filter({ visible: true })).toHaveCount(0);
+  await expect(menu.getByText("Service Style").filter({ visible: true })).toHaveCount(0);
   await expect(menu.getByText("Plated").filter({ visible: true })).toHaveCount(0);
-  await expect(menu.getByText(/Food leaves the kitchen/).filter({ visible: true })).toHaveCount(0);
+  await expect(menu.getByText(/Food Leaves the Kitchen/).filter({ visible: true })).toHaveCount(0);
   await expect(menu.getByRole("heading", { name: "Mains" })).toHaveCount(0);
   await expect(menu.getByLabel("Servings of Mushroom risotto")).toHaveValue("120");
 
-  await choose(menu.getByRole("combobox", { name: "Add a dish from the recipe book" }), { label: "Garden salad Recipe" });
+  await choose(menu.getByRole("combobox", { name: "Add a Dish From the Recipe Book" }), { label: "Garden salad Recipe" });
   const salad = menu.getByRole("row").filter({ hasText: "Garden salad" });
   await expect(salad).toBeVisible();
   // No "Added" pill on the Menu card.

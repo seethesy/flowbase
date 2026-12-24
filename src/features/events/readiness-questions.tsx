@@ -49,13 +49,13 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
     catch (cause) { setError((cause as Error).message); }
     finally { setBusy(false); }
   };
-  return <section className="readiness-questions" aria-label="Readiness questions">
-    <header><h3><T id="readiness.title">Readiness questions</T></h3>
+  return <section className="readiness-questions" aria-label="Readiness Questions">
+    <header><h3><T id="readiness.title">Readiness Questions</T></h3>
       <span><T id="readiness.counts" values={{ open: counts.open, overdue }}>{"{open} open questions · {overdue} overdue"}</T></span>
-      <Button variant="outline" onClick={() => { setAsking(true); setQuestion(""); setDue(""); }}><T id="readiness.ask">Ask a question</T></Button>
+      <Button variant="outline" onClick={() => { setAsking(true); setQuestion(""); setDue(""); }}><T id="readiness.ask">Ask a Question</T></Button>
     </header>
     <ErrorText message={error} />
-    <div className="readiness-filters" role="group" aria-label="Question status">
+    <div className="readiness-filters" role="group" aria-label="Question Status">
       {states.map((state) => <Button key={state} variant={filter === state ? "default" : "outline"} aria-pressed={filter === state} onClick={() => { setFilter(state);  }}>
         <T id={`readiness.filter.${state}`} values={{ count: counts[state] }}>{`${state[0].toUpperCase()}${state.slice(1)} {count}`}</T>
       </Button>)}
@@ -64,8 +64,8 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
     {asking && <form className="readiness-answer" onSubmit={(event) => { event.preventDefault(); if (target) void run(() => productionApi.ask(target, question, due ? businessTimeToUtc(due, "23:59").toISOString() : null)); }}>
       {!eventId && <Dropdown aria-label="Event" value={target} options={events.map((event) => ({ value: event.id, label: event.title }))} onValueChange={setTarget} />}
       <FormField label={<T id="readiness.question">Question</T>}><textarea required value={question} maxLength={2000} onChange={(event) => setQuestion(event.target.value)} /></FormField>
-      <FormField label={<T id="readiness.due-date">Due date</T>}><input type="date" value={due} onChange={(event) => setDue(event.target.value)} /></FormField>
-      <div className="page-actions"><Button type="button" variant="outline" onClick={() => setAsking(false)}><T id="readiness.cancel">Cancel</T></Button><Button shortcut="save" type="submit" disabled={busy || !target || !question.trim()}><T id="readiness.save-question">Save question</T></Button></div>
+      <FormField label={<T id="readiness.due-date">Due Date</T>}><input type="date" value={due} onChange={(event) => setDue(event.target.value)} /></FormField>
+      <div className="page-actions"><Button type="button" variant="outline" onClick={() => setAsking(false)}><T id="readiness.cancel">Cancel</T></Button><Button shortcut="save" type="submit" disabled={busy || !target || !question.trim()}><T id="readiness.save-question">Save Question</T></Button></div>
     </form>}
     {states.filter((state) => filter === "all" || filter === state).map((state) => <div key={state} data-question-group={state}>
       {state === "open" && openSlots.map(([event, count]) => <div key={`slots:${event.id}`} className="readiness-slots" data-slots-event={event.id}>
@@ -85,7 +85,7 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
           <small><T id="readiness.asked-by" values={{ name: check.askedByName ?? "System", time: check.askedAt ? formatBusinessDateTime(check.askedAt) : "" }}>{"Asked by {name} · {time}"}</T></small>
           {state !== "open" && <><p>{check.response}</p><small><T id="readiness.responded-by" values={{ name: check.respondedByName ?? "Unknown user", time: check.respondedAt ? formatBusinessDateTime(check.respondedAt) : "" }}>{"{name} · {time}"}</T></small></>}
           {editing?.key === key ? <form className="readiness-answer" onSubmit={(event) => { event.preventDefault(); void run(() => productionApi.respond(check.eventId, check, editing.state, response)); }}>
-            <textarea aria-label={editing.state === "answered" ? "Answer" : "Dismissal reason (optional)"} value={response} required={editing.state === "answered"} maxLength={2000} onChange={(event) => setResponse(event.target.value)} />
+            <textarea aria-label={editing.state === "answered" ? "Answer" : "Dismissal Reason (Optional)"} value={response} required={editing.state === "answered"} maxLength={2000} onChange={(event) => setResponse(event.target.value)} />
             <div className="page-actions"><Button type="button" variant="outline" onClick={() => setEditing(null)}><T id="readiness.cancel">Cancel</T></Button><Button shortcut="save" type="submit" disabled={busy}><T id={editing.state === "answered" ? "readiness.save-answer" : "readiness.dismiss"}>{editing.state === "answered" ? "Save answer" : "Dismiss"}</T></Button></div>
           </form> : <div className="page-actions">
             <Button variant="outline" disabled={busy} onClick={() => { setEditing({ key, state: "answered" }); setResponse(check.response ?? ""); }}><T id={state === "open" ? "readiness.answer" : "readiness.edit-answer"}>{state === "open" ? "Answer" : "Edit answer"}</T></Button>

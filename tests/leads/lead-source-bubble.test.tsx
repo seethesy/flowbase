@@ -21,9 +21,9 @@ describe("lead source bubble", () => {
 
   // An event with no source text shows where it came from.
   it("reads Added in app or Imported for an event with no source, and nothing for a lead", () => {
-    expect(originLabel("", "app")).toBe("Added in app");
+    expect(originLabel("", "app")).toBe("Added in App");
     expect(originLabel("", "import")).toBe("Imported");
-    expect(originLabel("  ", "app")).toBe("Added in app");
+    expect(originLabel("  ", "app")).toBe("Added in App");
     expect(originLabel("Bark", "import")).toBeNull();
     for (const channel of ["manual", "collector", "webhook"] as const) expect(originLabel("", channel)).toBeNull();
     expect(originLabel("", undefined)).toBeNull();
@@ -31,7 +31,7 @@ describe("lead source bubble", () => {
 
   it("draws the origin as a plain grey bubble with no link", () => {
     const app = render(<LeadSourceBubble source="" channel="app" />).container;
-    expect(app.textContent).toBe("Added in app");
+    expect(app.textContent).toBe("Added in App");
     expect(app.querySelector(".lead-source--plain")).not.toBeNull();
     expect(app.querySelector("a")).toBeNull();
     expect(render(<LeadSourceBubble source="" channel="import" url="https://example.com" />).container.textContent).toBe("Imported");

@@ -42,7 +42,7 @@ it("shows Event, Date, Food ready by and Sales manager, today's event marked", a
   mount();
   const row = await screen.findByRole("row", { name: /Synthetic gala/ });
   expect(screen.getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual([
-    "Event", "Date", "Food ready by", "Sales manager",
+    "Event", "Date", "Food Ready By", "Sales Manager",
   ]);
   expect(row.textContent).toContain("Today");
   expect(row.textContent).toContain("4:30 PM");

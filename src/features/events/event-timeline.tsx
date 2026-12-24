@@ -108,14 +108,14 @@ export function EventTimelineSection({ event }: { event: FlowEvent }) {
         data.canEdit && (
           <Button onClick={() => setForm({})}>
             <Plus size={14} />
-            <T id="event-timeline.event-timeline-section.add-entry">Add entry</T>
+            <T id="event-timeline.event-timeline-section.add-entry">Add Entry</T>
           </Button>
         )
       }
     >
       <ErrorText message={error} />
       <PageGrid pageKey="events.timeline">
-      <Block id="suggestions" name="Timeline suggestions" h={8}>
+      <Block id="suggestions" name="Timeline Suggestions" h={8}>
       {data.suggestions.length > 0 && data.canEdit && (
         <div className="timeline-suggestions">
           <strong><T id="event-timeline.event-timeline-section.from-the-proposal">From the proposal</T></strong>
@@ -134,12 +134,12 @@ export function EventTimelineSection({ event }: { event: FlowEvent }) {
         </div>
       )}
       </Block>
-      <Block id="timeline" name="Event timeline" h={18}>
+      <Block id="timeline" name="Event Timeline" h={18}>
       {data.days.map((day) => (
         <div key={day.date} className="timeline-day">
           <h3>
             {date(day.date)}
-            {day.isEventDay && <small><T id="event-timeline.event-timeline-section.event-day">{" · Event day"}</T></small>}
+            {day.isEventDay && <small><T id="event-timeline.event-timeline-section.event-day">{" · Event Day"}</T></small>}
           </h3>
           {day.shifts.map((shift) => (
             <p key={shift.id} className="timeline-shift">
@@ -245,7 +245,7 @@ function EntryForm({
   return (
     <FormDrawer
       onClose={onClose}
-      title={entry ? <T id="event-timeline.entry-form.edit-timeline-entry">Edit timeline entry</T> : <T id="event-timeline.entry-form.add-timeline-entry">Add timeline entry</T>}
+      title={entry ? <T id="event-timeline.entry-form.edit-timeline-entry">Edit Timeline Entry</T> : <T id="event-timeline.entry-form.add-timeline-entry">Add Timeline Entry</T>}
       description={<T id="event-timeline.entry-form.times-are-new-york-time">Times are New York time. An end time before the start runs past midnight.</T>}
       onSubmit={async () => {
         if (!draft.date || !draft.startTime || !draft.endTime)
@@ -294,14 +294,14 @@ function EntryForm({
             onChange={(e) => set("date", e.target.value)}
           />
         </FormField>
-        <FormField label={<T id="event-timeline.entry-form.start-time">Start time</T>}>
-          <TimeInput aria-label="Start time"
+        <FormField label={<T id="event-timeline.entry-form.start-time">Start Time</T>}>
+          <TimeInput aria-label="Start Time"
             value={draft.startTime}
             onChange={(e) => set("startTime", e.target.value)}
           />
         </FormField>
-        <FormField label={<T id="event-timeline.entry-form.end-time">End time</T>}>
-          <TimeInput aria-label="End time"
+        <FormField label={<T id="event-timeline.entry-form.end-time">End Time</T>}>
+          <TimeInput aria-label="End Time"
             value={draft.endTime}
             onChange={(e) => set("endTime", e.target.value)}
           />
@@ -324,13 +324,13 @@ function EntryForm({
             }}
           >
             <option value="">Nobody</option>
-            <option value="staff">Staff member</option>
+            <option value="staff">Staff Member</option>
             <option value="role">Role</option>
-            <option value="vendor">Event partner</option>
+            <option value="vendor">Event Partner</option>
           </Dropdown>
         </FormField>
         {draft.whoType === "staff" && (
-          <FormField label={<T id="event-timeline.entry-form.staff-member">Staff member</T>}>
+          <FormField label={<T id="event-timeline.entry-form.staff-member">Staff Member</T>}>
             <Dropdown
               value={draft.whoValue}
               onChange={(e) => set("whoValue", e.target.value)}
@@ -356,7 +356,7 @@ function EntryForm({
           </FormField>
         )}
         {draft.whoType === "vendor" && (
-          <FormField label={<T id="event-timeline.entry-form.event-partner">Event partner</T>}>
+          <FormField label={<T id="event-timeline.entry-form.event-partner">Event Partner</T>}>
             <Dropdown
               value={draft.whoValue}
               onChange={(e) => set("whoValue", e.target.value)}

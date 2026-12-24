@@ -103,8 +103,8 @@ it("lists leads, flags the ones that need review and filters by search", async (
   expect(await screen.findByText("Noah Kim")).toBeInTheDocument();
   expect(screen.getByText("Maya Ortiz")).toBeInTheDocument();
   // A triangle and a yellow row, no badge words or "Unnamed lead".
-  expect(screen.getAllByRole("img", { name: "Needs review" })).toHaveLength(2);
-  expect(screen.queryByText("Needs review")).not.toBeInTheDocument();
+  expect(screen.getAllByRole("img", { name: "Needs Review" })).toHaveLength(2);
+  expect(screen.queryByText("Needs Review")).not.toBeInTheDocument();
   expect(screen.queryByText("Unnamed lead")).not.toBeInTheDocument();
   expect(screen.getByText("Noah Kim").closest("tr")).toHaveClass("lead-needs-review");
   expect(screen.getByText("Maya Ortiz").closest("tr")).not.toHaveClass("lead-needs-review");
@@ -172,10 +172,10 @@ it("shows each lead's event with its status pill, and nothing before the lead ha
   // The table names its columns Lead and Event.
   expect(screen.getByRole("button", { name: "Lead" })).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Event" })).toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "Proposal total" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Proposal Total" })).toBeInTheDocument();
   // The pipeline opens with these columns, in this order, after the warnings one.
   expect(screen.getAllByRole("columnheader").slice(1, 9).map((header) => header.textContent?.replace(/ [↑↓]$/, "")))
-    .toEqual(["Lead", "Client", "Time & Date", "Source", "Salespeople", "Proposal total", "Status", "Event"]);
+    .toEqual(["Lead", "Client", "Time & Date", "Source", "Salespeople", "Proposal Total", "Status", "Event"]);
 });
 
 it("lists Lost leads only when the filter asks, with Canceled for the event they had", async () => {
@@ -272,7 +272,7 @@ it("moving several selected leads to Closing says how many events were made, and
   };
   await select("Park Ave gala");
   await select("Quay supper");
-  await choose(user, within(screen.getByRole("toolbar", { name: "Selected rows" })).getByRole("combobox", { name: "Status" }), "Closing");
+  await choose(user, within(screen.getByRole("toolbar", { name: "Selected Rows" })).getByRole("combobox", { name: "Status" }), "Closing");
   // A selection's move asks nothing for Closing.
   await waitFor(() => expect(sent).toHaveLength(2));
   expect(sent).toEqual([{ status: "closing", reason: "", override: true }, { status: "closing", reason: "", override: true }]);
@@ -285,7 +285,7 @@ it("moving several selected leads to Closing says how many events were made, and
   // One lead alone: the event's own toast.
   sent.length = 0;
   await select("Quay supper");
-  await choose(user, within(screen.getByRole("toolbar", { name: "Selected rows" })).getByRole("combobox", { name: "Status" }), "Closing");
+  await choose(user, within(screen.getByRole("toolbar", { name: "Selected Rows" })).getByRole("combobox", { name: "Status" }), "Closing");
   await waitFor(() => expect(currentToast()).toMatchObject({ text: "Quay supper", href: "/events/e0000000-0000-4000-8000-000000000014" }));
   dismissToast();
 });
@@ -314,7 +314,7 @@ describe("the Communication Log card", () => {
   // 3:33 PM in New York on Thursday, June 13, 2030.
   beforeEach(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-06-13T19:33:00Z") }));
   afterEach(() => vi.useRealTimers());
-  const time = (part: string) => screen.getByRole("combobox", { name: `Follow-up time ${part}` });
+  const time = (part: string) => screen.getByRole("combobox", { name: `Follow-Up Time ${part}` });
 
   it("starts on a call with a follow-up tomorrow at the current time to the quarter hour, and logs it", async () => {
     const posts: unknown[] = [];
@@ -421,7 +421,7 @@ it("saves a manual lead from the quick-entry form", async () => {
   const user = userEvent.setup();
   mount(<NewLeadForm onClose={onClose} onCreated={onCreated} />);
   const dialog = await screen.findByRole("dialog");
-  await user.click(within(dialog).getByRole("button", { name: "Create lead" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create Lead" }));
   // The message sits under Name, with the shared banner at the top.
   expect(within(dialog).getByLabelText("Name")).toHaveAccessibleDescription("Enter the lead's name.");
   expect(await within(dialog).findByRole("alert")).toHaveTextContent("1 required field is empty.");
@@ -430,7 +430,7 @@ it("saves a manual lead from the quick-entry form", async () => {
   await user.type(within(dialog).getByLabelText("Phone"), "202-555-0177");
   await user.type(within(dialog).getByLabelText("Guests"), "40");
   await user.type(within(dialog).getByLabelText("Budget"), "$1,500–2k");
-  await user.click(within(dialog).getByRole("button", { name: "Create lead" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create Lead" }));
   await vi.waitFor(() => expect(onCreated).toHaveBeenCalledWith(created));
   expect(onClose).toHaveBeenCalled();
   expect(posts).toEqual([

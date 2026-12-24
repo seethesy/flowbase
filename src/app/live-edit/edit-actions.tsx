@@ -147,7 +147,7 @@ const styleControls: { control: StyleControl; label: string; icon: LucideIcon }[
   { control: "spacing", label: "Spacing", icon: SquareSquare },
   { control: "align", label: "Alignment", icon: AlignLeft },
 ];
-const NO_ALIGN = "Only a table's column has its own alignment. Text is aligned in Page defaults.";
+const NO_ALIGN = "Only a table's column has its own alignment. Text is aligned in Page Defaults.";
 
 // What is in the picked cells: their look is what the Styling actions change.
 function pickedItems(editor: Editor): { grid: GridHandle; ids: string[] } | null {

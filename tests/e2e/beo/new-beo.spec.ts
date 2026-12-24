@@ -24,7 +24,7 @@ test("New BEO creates the event's BEO and opens it; an event with a BEO can't be
   // One Event list, searched from its own search box.
   const picker = drawer.getByRole("combobox", { name: "Event" });
   await picker.click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill("Fall gala");
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("Fall gala");
   const options = page.getByRole("listbox").last().getByRole("option");
   await expect(options.filter({ hasText: "Fall gala rehearsal" })).toBeVisible();
   await expect(options.filter({ hasText: "(already has a BEO)" })).toBeVisible();

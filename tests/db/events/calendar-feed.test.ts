@@ -157,7 +157,7 @@ describe("calendar feed", () => {
     const patEntries = entriesOf(await (await fetchFeed(pats.path!)).text());
     expect([...patEntries.keys()].sort()).toEqual([`event-${gala.id}@flowbase`, `shift-${setup.id}@flowbase`].sort());
     const shift = patEntries.get(`shift-${setup.id}@flowbase`)!;
-    expect(shift).toContain("SUMMARY:Setup day: Fall gala\\, with toasts\\; and a band\r\n");
+    expect(shift).toContain("SUMMARY:Setup Day: Fall gala\\, with toasts\\; and a band\r\n");
     expect(shift).toContain("Your shift: Server");
     expect(shift).toContain(`DTSTART:${inDays(6, 18).toISOString().replace(/\.\d{3}/, "").replace(/[-:]/g, "")}\r\n`);
 

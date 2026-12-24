@@ -12,7 +12,7 @@ function Labelled({ initial = false }: { initial?: boolean }) {
   return (
     <label>
       <RoundCheck checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-      Show archived
+      Show Archived
     </label>
   );
 }
@@ -20,7 +20,7 @@ function Labelled({ initial = false }: { initial?: boolean }) {
 describe("RoundCheck", () => {
   it("is a native checkbox with the round-check style", () => {
     render(<Labelled />);
-    const check = screen.getByRole("checkbox", { name: "Show archived" });
+    const check = screen.getByRole("checkbox", { name: "Show Archived" });
     expect(check).toHaveAttribute("type", "checkbox");
     expect(check).toHaveClass("round-check");
     expect(check).not.toBeChecked();
@@ -29,25 +29,25 @@ describe("RoundCheck", () => {
   it("toggles with Space and with a click on its label", async () => {
     const user = userEvent.setup();
     render(<Labelled />);
-    const check = screen.getByRole("checkbox", { name: "Show archived" });
+    const check = screen.getByRole("checkbox", { name: "Show Archived" });
     check.focus();
     await user.keyboard(" ");
     expect(check).toBeChecked();
-    await user.click(screen.getByText("Show archived"));
+    await user.click(screen.getByText("Show Archived"));
     expect(check).not.toBeChecked();
   });
 
   it("puts the label text after the check", () => {
     render(<Labelled />);
-    const label = screen.getByText("Show archived").closest("label")!;
+    const label = screen.getByText("Show Archived").closest("label")!;
     expect(label.firstElementChild).toBe(screen.getByRole("checkbox"));
   });
 
   it("shows a dash for some-selected and honours disabled", () => {
-    const { rerender } = render(<RoundCheck aria-label="Select all" indeterminate checked={false} onChange={() => {}} />);
-    const check = screen.getByRole("checkbox", { name: "Select all" }) as HTMLInputElement;
+    const { rerender } = render(<RoundCheck aria-label="Select All" indeterminate checked={false} onChange={() => {}} />);
+    const check = screen.getByRole("checkbox", { name: "Select All" }) as HTMLInputElement;
     expect(check.indeterminate).toBe(true);
-    rerender(<RoundCheck aria-label="Select all" checked onChange={() => {}} disabled />);
+    rerender(<RoundCheck aria-label="Select All" checked onChange={() => {}} disabled />);
     expect(check.indeterminate).toBe(false);
     expect(check).toBeDisabled();
     expect(check).toBeChecked();

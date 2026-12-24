@@ -8,7 +8,7 @@ import { cancelEditing, editorBar, saveAndExit, startEditing } from "../live-edi
 // canvas doesn't navigate, and the top bar's Page menu opens another page with
 // the session's changes kept; one Save covers every page.
 
-const pageMenu = (page: Page) => page.getByRole("dialog", { name: "Page menu" });
+const pageMenu = (page: Page) => page.getByRole("dialog", { name: "Page Menu" });
 async function openPage(page: Page, name: string, search?: string) {
   await editorBar(page).getByRole("button", { name: /^Page: / }).click();
   if (search) await pageMenu(page).getByRole("searchbox", { name: "Search pages" }).fill(search);
@@ -20,7 +20,7 @@ const filtersRight = rowsDoc([row([5000, 5000], 3000)], [builtin("filters", 0, 0
 async function moveFilters(page: Page, key: string) {
   // The page's saved layout (Photo gallery beside the filters) is in the editor.
   await expect(editBlock(page, key, "gallery")).toHaveAttribute("aria-label", /row 1, column 2/);
-  await namedBlock(page, key, "Photo filters").focus();
+  await namedBlock(page, key, "Photo Filters").focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("Enter");

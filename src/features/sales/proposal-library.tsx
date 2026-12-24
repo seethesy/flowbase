@@ -112,22 +112,22 @@ export function ProposalLibrary() {
   return <>
     <PageHeader pageKey="proposals.library" title={<T id="proposals.library.title">Proposals</T>}
       subtitle={<T id="proposals.library.every-proposal">Every proposal, with its latest file.</T>}>
-      <LayoutItem id="proposal-library.new-proposal" name="New proposal"><NewProposalButton onCreated={() => files.reload()} /></LayoutItem>
+      <LayoutItem id="proposal-library.new-proposal" name="New Proposal"><NewProposalButton onCreated={() => files.reload()} /></LayoutItem>
       {/* a quiet switch, so New proposal is the one primary button. */}
-      <LayoutItem id="proposal-library.view" name="List or grid"><SegmentedControl quiet label="View" value={view} onChange={choose}
+      <LayoutItem id="proposal-library.view" name="List or Grid"><SegmentedControl quiet label="View" value={view} onChange={choose}
         options={[{ value: "list", label: listLabel, icon: <List size={14} /> }, { value: "grid", label: gridLabel, icon: <LayoutGrid size={14} /> }]} /></LayoutItem>
     </PageHeader>
     <PageGrid pageKey="proposals.library">
-    <Block id="files" name="Proposal files" h={20}>
+    <Block id="files" name="Proposal Files" h={20}>
     <FilterBar actionsOf="proposals.library.files" state={filters}>
-      <FilterItem id="proposals.library.search.placeholder" name="Search box" keys={["search"]}>
+      <FilterItem id="proposals.library.search.placeholder" name="Search Box" keys={["search"]}>
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="proposals.library.search.placeholder" />
       </FilterItem>
-      <FilterItem id="proposal-library.status" name="Lead status" keys={["status"]}><Dropdown aria-label="Lead status" value={status} onValueChange={setStatus}
-        options={[{ value: "", label: <T id="proposals.library.all-statuses">All statuses</T>, text: "All statuses" },
+      <FilterItem id="proposal-library.status" name="Lead Status" keys={["status"]}><Dropdown aria-label="Lead Status" value={status} onValueChange={setStatus}
+        options={[{ value: "", label: <T id="proposals.library.all-statuses">All Statuses</T>, text: "All Statuses" },
           ...pipelineOptions().map(({ value, label }) => ({ value, label: <LabelT id="labels.pipeline-status" value={value}>{label}</LabelT>, text: label }))]} /></FilterItem>
       <FilterItem id="proposal-library.uploaded" name="Uploaded" keys={["uploaded"]}><Dropdown aria-label="Uploaded" value={uploaded} onValueChange={setUploaded}>
-        <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
+        <option value="">Any Time</option><option value="7">Last 7 Days</option><option value="90">Last 90 Days</option>
       </Dropdown></FilterItem>
     </FilterBar>
     {/* only when there is no default structured template, which the
@@ -136,7 +136,7 @@ export function ProposalLibrary() {
       <Info size={14} aria-hidden="true" />
       <span>
         <T id="proposals.library.no-structured-template">No default proposal template yet, so the proposal editor has nothing to start from.</T>{" "}
-        <Link to={companySettingsLink("templates")}><T id="proposals.library.set-up-template">Set one up in Company settings › Templates</T></Link>
+        <Link to={companySettingsLink("templates")}><T id="proposals.library.set-up-template">Set one up in Company Settings › Templates</T></Link>
       </span>
     </p>}
     {firstLoad ? <TablePlaceholder tableClassName="proposal-file-table" rowsKey="proposals.library" phone={phone || view !== "list"} columns={[
@@ -145,7 +145,7 @@ export function ProposalLibrary() {
         <span key="actions" className="sr-only"><T id="proposals.library.actions">Actions</T></span>]} />
       : !rows.length ? <EmptyState icon={FileText} title={<T id="proposals.library.no-proposals">No proposals</T>} />
       : view === "list"
-        ? <div className="table-scroll"><table className="proposal-file-table" aria-label="Proposal files">
+        ? <div className="table-scroll"><table className="proposal-file-table" aria-label="Proposal Files">
           <thead><tr>
             <th><T id="proposals.library.name">Name</T></th>
             <th><T id="proposals.library.file">File</T></th>
@@ -166,7 +166,7 @@ export function ProposalLibrary() {
             </span></td>
           </tr>)}</tbody>
         </table></div>
-        : <ul className="proposal-file-grid" aria-label="Proposal files">{rows.map((row) => <li key={row.proposalId}
+        : <ul className="proposal-file-grid" aria-label="Proposal Files">{rows.map((row) => <li key={row.proposalId}
           className={fresh.has(row.proposalId) ? "proposal-file-card proposal-file-card--openable created-glow" : "proposal-file-card proposal-file-card--openable"} tabIndex={0} {...openRow(row)}>
           <FileText size={28} aria-hidden />
           <strong>{row.title}</strong>

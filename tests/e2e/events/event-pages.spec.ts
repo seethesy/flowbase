@@ -24,7 +24,7 @@ test("the event page's title row holds the actions, the client shows once, and t
   await expect(header.getByRole("link", { name: "Operations", exact: true })).toBeVisible();
   // The back row is "← All events" only.
   const backRow = page.locator("#main-content .page-top-row").first();
-  await expect(backRow.getByRole("link")).toHaveText(["← All events"]);
+  await expect(backRow.getByRole("link")).toHaveText(["← All Events"]);
   // The client's name shows once, in At a glance.
   await expect(page.locator('.glance-tile[data-glance="client"]')).toContainText(juniper().name);
   expect(await page.locator("#main-content").getByText(juniper().name, { exact: true }).count()).toBe(1);

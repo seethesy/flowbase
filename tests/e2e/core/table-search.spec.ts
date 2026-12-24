@@ -80,7 +80,7 @@ test("Past events searches every event, not only the page shown, and clearing re
   await expect(rows).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Quince anniversary" })).toBeVisible();
   await expect(pager).toContainText("1–1 of 1");
-  await page.getByRole("button", { name: "Clear search" }).click();
+  await page.getByRole("button", { name: "Clear Search" }).click();
   await expect(rows).toHaveCount(10);
   await expect(pager).toContainText("1–10 of 30");
   await expect(page.getByRole("link", { name: "Past party 1", exact: true })).toBeVisible();

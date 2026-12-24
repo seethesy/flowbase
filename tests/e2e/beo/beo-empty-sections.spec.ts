@@ -26,10 +26,10 @@ async function seedBeo(text: Partial<typeof s.beos.$inferInsert> = {}) {
 const beoPage = (beoId: string) => `/#/events/${fallGala().id}/beo/${beoId}`;
 const documentCard = (page: Page) => page.locator('[data-block-id="document"]');
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
-const empty = ["Menu", "Drinks", "Staff", "Setup & decor", "Timeline", "Run of show", "Layout", "Inventory pull lists", "Photos", "Custom sections", "Additional notes"];
+const empty = ["Menu", "Drinks", "Staff", "Setup & Decor", "Timeline", "Run of Show", "Layout", "Inventory Pull Lists", "Photos", "Custom Sections", "Additional Notes"];
 // The guest restrictions print whatever they hold: not reviewed is something to read.
-const filled = ["Event summary", "Cleanup checklist"];
-const mark = (page: Page, name: string) => section(page, name).getByText("Not printing", { exact: true });
+const filled = ["Event Summary", "Cleanup Checklist"];
+const mark = (page: Page, name: string) => section(page, name).getByText("Not Printing", { exact: true });
 
 test("empty sections are on none of the BEO page, the print view, Print, Open PDF, the PDF and Word", async ({ page, isMobile }) => {
   test.skip(isMobile, "The files are the same on every viewport.");
@@ -81,7 +81,7 @@ test("the BEO editor shows every section, the empty ones marked as not printing 
   await page.setViewportSize({ width: 1280, height: 800 });
   const beoId = await seedBeo();
   await page.goto(`${beoPage(beoId)}/edit`);
-  const notes = section(page, "Additional notes").getByRole("textbox");
+  const notes = section(page, "Additional Notes").getByRole("textbox");
   await expect(notes).toBeEnabled();
   for (const name of empty) await expect(mark(page, name), name).toBeVisible();
   for (const name of filled) {
@@ -91,12 +91,12 @@ test("the BEO editor shows every section, the empty ones marked as not printing 
 
   // The mark goes as soon as there is something to print, and comes back.
   await notes.fill("Synthetic: bring extra ice");
-  await expect(mark(page, "Additional notes")).toHaveCount(0);
+  await expect(mark(page, "Additional Notes")).toHaveCount(0);
   await notes.fill("Not set.");
-  await expect(mark(page, "Additional notes")).toBeVisible();
+  await expect(mark(page, "Additional Notes")).toBeVisible();
   await notes.fill("Synthetic: bring extra ice");
-  await section(page, "Setup & decor").getByLabel("Setup details").fill("Synthetic: linens on all tables");
-  await expect(mark(page, "Setup & decor")).toHaveCount(0);
+  await section(page, "Setup & Decor").getByLabel("Setup details").fill("Synthetic: linens on all tables");
+  await expect(mark(page, "Setup & Decor")).toHaveCount(0);
   await page.locator(".structured-editor").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
 
@@ -109,11 +109,11 @@ test("the editor's marked cards are not crowded at 1280×800 with the page edito
   test.skip(isMobile, "The structured editor is checked on desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`${beoPage(await seedBeo())}/edit`);
-  await expect(section(page, "Additional notes").getByRole("textbox")).toBeEnabled();
+  await expect(section(page, "Additional Notes").getByRole("textbox")).toBeEnabled();
   // A custom section has its own mark: its title alone prints nothing.
-  await page.getByRole("button", { name: "Custom section", exact: true }).click();
-  await page.getByLabel("Title of custom section 1").fill("Synthetic parking");
-  await expect(mark(page, "Custom sections")).toHaveCount(1);
+  await page.getByRole("button", { name: "Custom Section", exact: true }).click();
+  await page.getByLabel("Title of Custom Section 1").fill("Synthetic parking");
+  await expect(mark(page, "Custom Sections")).toHaveCount(1);
   await startEditing(page);
   await expect(mark(page, "Staff")).toBeVisible();
   for (const name of [...filled, ...empty]) await expectNoCrowding(section(page, name));

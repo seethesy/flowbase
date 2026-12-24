@@ -49,7 +49,7 @@ const textOf = (node: ReactNode): string =>
 const UNNAMED_ITEM = "Button";
 // A component whose only id is its copyId (a SearchInput's placeholder key)
 // says what it is with a static `partName` ("Search box"); else "Text box".
-const UNNAMED_FIELD = "Text box";
+const UNNAMED_FIELD = "Text Box";
 
 // The id and name of a row's child, or null when it has none.
 // `stop`: a child not searched (a card's parts row doesn't look inside a

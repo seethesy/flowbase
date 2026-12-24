@@ -8,7 +8,7 @@ import { expectNoCrowding } from "../no-crowding";
 // table or drawer, and the optional Type, Pack count, Each size and Each unit
 // columns start hidden; Columns shows them. Invented data only.
 const header = (page: Page, name: string) => page.getByRole("columnheader", { name, exact: true });
-const optional = ["Type", "Pack count", "Each size", "Each unit"];
+const optional = ["Type", "Pack Count", "Each Size", "Each Unit"];
 
 test("Ingredients: no Legacy category, optional columns hidden until Columns shows one", async ({ page }) => {
   await seedInventory({ items: [consumable("Synthetic flour", { unit: "lb", category: "Baking" })] });
@@ -18,7 +18,7 @@ test("Ingredients: no Legacy category, optional columns hidden until Columns sho
   await expect(header(page, "Legacy category")).toHaveCount(0);
   for (const name of optional) await expect(header(page, name)).toHaveCount(0);
 
-  await page.getByRole("button", { name: "New ingredient", exact: true }).first().click();
+  await page.getByRole("button", { name: "New Ingredient", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("combobox", { name: "Category", exact: true })).toBeVisible();
   await expect(dialog.getByText("Legacy category")).toHaveCount(0);
@@ -27,9 +27,9 @@ test("Ingredients: no Legacy category, optional columns hidden until Columns sho
   await startEditing(page);
   const picker = await tableSettings(page);
   await expect(picker.getByRole("checkbox", { name: /legacy category/i })).toHaveCount(0);
-  await picker.getByRole("checkbox", { name: "Show Pack count", exact: true }).click();
+  await picker.getByRole("checkbox", { name: "Show Pack Count", exact: true }).click();
   await saveAndExit(page);
-  await expect(header(page, "Pack count")).toBeVisible();
+  await expect(header(page, "Pack Count")).toBeVisible();
 });
 
 test("Inventory: no Legacy category and no Type column by default", async ({ page }) => {

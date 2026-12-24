@@ -56,7 +56,7 @@ export function BeoRunOfShow({
           {runOfShow.rows.length === 0 ? (
             <p className="doc-card-hint"><T id="beo-schedule.beo-schedule.no-cues-yet">No cues yet.</T></p>
           ) : (
-            <table className="beo-table" aria-label="Run of show">
+            <table className="beo-table" aria-label="Run of Show">
               <thead>
                 <tr>
                   <th scope="col"><T id="beo-schedule.beo-schedule.time">Time</T></th>
@@ -91,7 +91,7 @@ export function BeoRunOfShow({
               }}
             >
               <label className="form-field">
-                <span><T id="beo-schedule.beo-schedule.run-of-show">Run of show</T></span>
+                <span><T id="beo-schedule.beo-schedule.run-of-show">Run of Show</T></span>
                 <Dropdown
                   value={draft.mode}
                   onChange={(e) => setDraft({ ...draft, mode: e.target.value as RunOfShowMode })}
@@ -104,12 +104,12 @@ export function BeoRunOfShow({
                 </Dropdown>
               </label>
               <p className="muted">
-                <T id="beo-schedule.beo-schedule.automatic-turns-it-on-at" values={{ threshold: runOfShow.threshold }}>{"Automatic turns it on at {threshold} guests or more (set in Company settings)."}</T>
+                <T id="beo-schedule.beo-schedule.automatic-turns-it-on-at" values={{ threshold: runOfShow.threshold }}>{"Automatic turns it on at {threshold} guests or more (set in Company Settings)."}</T>
               </p>
               {draft.rows.map((row, i) => (
                 <div className="beo-run-row" key={i}>
                   <TimeInput
-                    aria-label={`Time for cue ${i + 1}`}
+                    aria-label={`Time for Cue ${i + 1}`}
                     value={row.time}
                     onChange={(e) => setRow(i, { time: e.target.value })}
                     required
@@ -122,13 +122,13 @@ export function BeoRunOfShow({
                     required
                   />
                   <input
-                    aria-label={`Owner of cue ${i + 1}`}
+                    aria-label={`Owner of Cue ${i + 1}`}
                     placeholder={ownerPlaceholder} data-copy-id="beo-schedule.beo-schedule.owner.placeholder"
                     value={row.owner}
                     onChange={(e) => setRow(i, { owner: e.target.value })}
                   />
                   <input
-                    aria-label={`Notes for cue ${i + 1}`}
+                    aria-label={`Notes for Cue ${i + 1}`}
                     placeholder={notesPlaceholder} data-copy-id="beo-schedule.beo-schedule.notes.placeholder"
                     value={row.notes}
                     onChange={(e) => setRow(i, { notes: e.target.value })}
@@ -137,7 +137,7 @@ export function BeoRunOfShow({
                     type="button"
                     variant="destructive-ghost"
                     size="icon"
-                    aria-label={`Remove cue ${i + 1}`}
+                    aria-label={`Remove Cue ${i + 1}`}
                     onClick={() => setDraft({ ...draft, rows: draft.rows.filter((_, j) => j !== i) })}
                   >
                     <Trash2 size={14} />
@@ -150,9 +150,9 @@ export function BeoRunOfShow({
                 onClick={() => setDraft({ ...draft, rows: [...draft.rows, { time: "", cue: "", owner: "", notes: "" }] })}
               >
                 <Plus size={14} />
-                <T id="beo-schedule.beo-schedule.add-cue">Add cue</T>
+                <T id="beo-schedule.beo-schedule.add-cue">Add Cue</T>
               </Button>
-              <Button shortcut="save" type="submit"><T id="beo-schedule.beo-schedule.save-run-of-show">Save run of show</T></Button>
+              <Button shortcut="save" type="submit"><T id="beo-schedule.beo-schedule.save-run-of-show">Save Run of Show</T></Button>
               <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
                 <T id="beo-schedule.beo-schedule.cancel">Cancel</T>
               </Button>
@@ -163,7 +163,7 @@ export function BeoRunOfShow({
               variant="outline"
               onClick={() => setDraft({ mode: runOfShow.mode, rows: runOfShow.rows.map((row) => ({ ...row })) })}
             >
-              <T id="beo-schedule.beo-schedule.edit-run-of-show">Edit run of show</T>
+              <T id="beo-schedule.beo-schedule.edit-run-of-show">Edit Run of Show</T>
             </Button>
           )}
         </div>

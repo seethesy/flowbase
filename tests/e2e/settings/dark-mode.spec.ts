@@ -15,7 +15,7 @@ import { expectNoCrowding } from "../no-crowding";
 const appearanceCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Appearance" }) });
 const theme = (page: Page) => page.locator("html").getAttribute("data-theme");
 
-async function choose(page: Page, name: "Light" | "Dark" | "Match my device") {
+async function choose(page: Page, name: "Light" | "Dark" | "Match My Device") {
   await page.goto("/#/settings");
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/appearance") && response.request().method() === "PUT" && response.ok());
   await appearanceCard(page).getByRole("radio", { name }).click();
@@ -31,9 +31,9 @@ test("a new person starts on Match my device; Dark switches at once and follows 
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/#/settings");
   const card = appearanceCard(page);
-  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
   // The choices and their order.
-  await expect(card.getByRole("radio")).toHaveText(["Light", "Dark", "Match my device"]);
+  await expect(card.getByRole("radio")).toHaveText(["Light", "Dark", "Match My Device"]);
   expect(await theme(page)).toBeNull();
 
   await card.getByRole("radio", { name: "Dark" }).click();
@@ -64,7 +64,7 @@ test("on a dark device a new person sees Dark with no choice made, and the app f
   await page.goto("/#/settings");
   const card = appearanceCard(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => style(page.locator("body"), "backgroundColor")).toBe("#101214");
 
   // The device switches to light and back: the app follows, on the same page.
@@ -75,7 +75,7 @@ test("on a dark device a new person sees Dark with no choice made, and the app f
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await page.evaluate(() => (window as Window & { stayed?: boolean }).stayed)).toBe(true);
-  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
 
   // A reload paints Dark before the app loads: nothing was fetched yet.
   await page.reload();
@@ -83,7 +83,7 @@ test("on a dark device a new person sees Dark with no choice made, and the app f
 
   await startEditing(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(appearanceCard(page).getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect(appearanceCard(page).getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
   await expectNoCrowding(appearanceCard(page));
 });
 
@@ -139,7 +139,7 @@ test("Light picked on a dark device stays Light there and on every other device"
 
 test("Match my device follows the device and changes when the device switches", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await choose(page, "Match my device");
+  await choose(page, "Match My Device");
   expect(await theme(page)).toBeNull();
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -173,7 +173,7 @@ test("a proposal's client preview looks the same in Dark as in Light", async ({ 
   await page.setViewportSize({ width: 1280, height: 800 });
   const preview = async (dark: boolean) => {
     await page.goto(`/#/proposals/${proposal}/edit?new=template`);
-    await page.getByRole("button", { name: "Client preview" }).click();
+    await page.getByRole("button", { name: "Client Preview" }).click();
     const sheet = page.locator("svg.document-preview-page").first();
     await expect(sheet).toBeVisible();
     // In Dark the paper opts back into light form controls and scrollbars.
@@ -315,6 +315,6 @@ test("Settings fits at 1280×800 in Dark with the editor open", async ({ page })
   await startEditing(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const card = appearanceCard(page);
-  await expect(card.getByRole("radio", { name: "Match my device" })).toBeVisible();
+  await expect(card.getByRole("radio", { name: "Match My Device" })).toBeVisible();
   await expectNoCrowding(card);
 });

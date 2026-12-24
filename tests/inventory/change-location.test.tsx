@@ -42,7 +42,7 @@ function server(items: InventoryItem[], answer: (sent: Sent) => Answer | string 
 }
 
 const row = (name: string) => screen.getAllByText(name)[0].closest("tr")!;
-const bar = () => screen.getByRole("toolbar", { name: "Selected rows" });
+const bar = () => screen.getByRole("toolbar", { name: "Selected Rows" });
 async function pick(List: () => React.ReactNode, names: string[], role: Role = "admin") {
   const user = userEvent.setup();
   render(<TestAuth role={role}><MemoryRouter><List /></MemoryRouter></TestAuth>);
@@ -82,7 +82,7 @@ it("asks with the number of items, the location and how many are in more than on
   await waitFor(() => expect(state.sent).toHaveLength(1));
   expect(state.sent[0].sectionId).toBe(garage.id);
   expect([...state.sent[0].itemIds].sort()).toEqual(items.map((item) => item.id).sort());
-  await waitFor(() => expect(screen.queryByRole("toolbar", { name: "Selected rows" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("toolbar", { name: "Selected Rows" })).not.toBeInTheDocument());
   await waitFor(() => expect(state.lists).toBeGreaterThan(before));
 });
 

@@ -128,12 +128,12 @@ export function AddPanel({ pageName = "This page", toPage = null }: { pageName?:
     <div className="editor-add-panel">
       <label className="editor-search">
         <Search size={14} aria-hidden="true" />
-        <input type="search" aria-label="Search elements" placeholder="Search elements" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <input type="search" aria-label="Search Elements" placeholder="Search elements" value={query} onChange={(event) => setQuery(event.target.value)} />
       </label>
       <p className="editor-add-to" role="status" aria-live="polite">
         Adding to: <strong>{destination.label}</strong>
       </p>
-      <div className="editor-tabs" role="tablist" aria-label="Element kinds">
+      <div className="editor-tabs" role="tablist" aria-label="Element Kinds">
         {addTabs.map((name) => (
           <button key={name} type="button" role="tab" aria-selected={tab === name} onClick={() => setTab(name)}>
             {name}
@@ -142,7 +142,7 @@ export function AddPanel({ pageName = "This page", toPage = null }: { pageName?:
       </div>
       <p className="muted editor-hint">
         {destination.placing
-          ? "Pick an empty cell, or New row at bottom in the bar below."
+          ? "Pick an empty cell, or New Row At Bottom in the bar below."
           : "Drag onto an empty cell (an organizer's too) or between rows, or click and then pick a cell. Esc adds to the page."}
       </p>
       {shown.length === 0 ? (
@@ -204,7 +204,7 @@ export function DeletedPanel() {
     <div className="editor-deleted-panel">
       {!pages.length && <p className="muted">This page has no layout to restore.</p>}
       {pages.map((page) => (
-        <section key={page.pageKey} aria-label={page.main ? "This page" : page.label}>
+        <section key={page.pageKey} aria-label={page.main ? "This Page" : page.label}>
           {!page.main && <h4>{page.label}</h4>}
           <h5>{`Hidden (${page.hidden.length})`}</h5>
           {page.hidden.length === 0 ? (
@@ -259,7 +259,7 @@ export function DeletedPanel() {
               if (ok) page.reset();
             }}
           >
-            {page.main ? "Reset this page to the original…" : `Reset ${page.label} to the original…`}
+            {page.main ? "Reset This Page to the Original…" : `Reset ${page.label} to the Original…`}
           </Button>
         </section>
       ))}
@@ -311,7 +311,7 @@ export function ResetWording() {
   });
   return (
     <section className="editor-reset-wording" aria-label="Wording">
-      <h5>{`Changed wording (${changed.length})`}</h5>
+      <h5>{`Changed Wording (${changed.length})`}</h5>
       <p className="muted editor-hint">Double-click any words on the page to change them.</p>
       <Button
         variant="outline"
@@ -320,8 +320,8 @@ export function ResetWording() {
         onClick={async () => {
           const ok = await confirmDialog({
             title: "Reset wording?",
-            body: `Put the ${changed.length === 1 ? "1 changed text" : `${changed.length} changed texts`} on this page back to the original? Save changes makes it stick.`,
-            confirmLabel: "Reset wording",
+            body: `Put the ${changed.length === 1 ? "1 changed text" : `${changed.length} changed texts`} on this page back to the original? Save Changes makes it stick.`,
+            confirmLabel: "Reset Wording",
             cancelLabel: "Keep",
             tone: "danger",
           });
@@ -332,7 +332,7 @@ export function ResetWording() {
           }
         }}
       >
-        Reset wording…
+        Reset Wording…
       </Button>
     </section>
   );

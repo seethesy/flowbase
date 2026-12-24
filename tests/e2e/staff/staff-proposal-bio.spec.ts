@@ -19,13 +19,13 @@ test("Staff submits a proposal title and bio and the Admin approves it", async (
   const own = await context.newPage();
   await mockBrowserAuth(own, { userId: staff.id });
   await own.goto("/#/profile");
-  const form = own.getByRole("form", { name: "Proposal title and bio" });
-  await form.getByLabel("Proposal title").fill("Lead Server");
-  await form.getByLabel("Proposal bio").fill("Synthetic bio line one.\nLine two.");
-  await form.getByRole("button", { name: "Submit for approval" }).click();
-  await expect(own.getByText("Change waiting for Admin")).toBeVisible();
+  const form = own.getByRole("form", { name: "Proposal Title and Bio" });
+  await form.getByLabel("Proposal Title").fill("Lead Server");
+  await form.getByLabel("Proposal Bio").fill("Synthetic bio line one.\nLine two.");
+  await form.getByRole("button", { name: "Submit for Approval" }).click();
+  await expect(own.getByText("Change Waiting for Admin")).toBeVisible();
   // Not live until approved.
-  await expect(own.getByLabel("Live on proposals now")).not.toContainText("Lead Server");
+  await expect(own.getByLabel("Live on Proposals Now")).not.toContainText("Lead Server");
   await context.close();
 
   await page.goto("/#/inventory/order/approvals");
@@ -39,7 +39,7 @@ test("Staff submits a proposal title and bio and the Admin approves it", async (
   expect((await decided).ok()).toBeTruthy();
 
   await page.goto(`/#/staff/${staff.id}`);
-  const live = page.getByLabel("Live on proposals now");
+  const live = page.getByLabel("Live on Proposals Now");
   await expect(live).toContainText("Lead Server");
   await expect(live).toContainText("Line two.");
 });

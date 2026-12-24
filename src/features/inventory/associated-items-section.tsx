@@ -42,7 +42,7 @@ export const associatedChanged = (draft: readonly AssociatedRow[] | null, saved:
 export function associatedProblem(rows: readonly AssociatedRow[] | null): EditProblem | null {
   const seen = new Set<string>();
   for (const [index, row] of (rows ?? []).entries()) {
-    const where = `Associated items › Row ${index + 1}`;
+    const where = `Associated Items › Row ${index + 1}`;
     const field = (name: string) => `associated.${row.key}.${name}`;
     if (!row.item.trim()) return { field: field("item"), message: `${where}: pick an Item.` };
     const item = row.item.toLocaleLowerCase();
@@ -80,16 +80,16 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
   const change = (key: string, update: (row: AssociatedRow) => AssociatedRow) =>
     onDraft((current) => current.map((row) => (row.key === key ? update(row) : row)));
   if (empty && !editing && saved && !rows.length && !error)
-    return <Section title={<T id="associated-items.title">Associated items</T>}>
+    return <Section title={<T id="associated-items.title">Associated Items</T>}>
       <p className="muted">{empty}</p>
-      {onAdd && <div className="inline-row associated-items-actions"><Button type="button" variant="outline" onClick={onAdd}><Plus size={16} aria-hidden="true" /><T id="associated-items.add">Add associated item</T></Button></div>}
+      {onAdd && <div className="inline-row associated-items-actions"><Button type="button" variant="outline" onClick={onAdd}><Plus size={16} aria-hidden="true" /><T id="associated-items.add">Add Associated Item</T></Button></div>}
     </Section>;
-  return <Section title={<T id="associated-items.title">Associated items</T>}>
+  return <Section title={<T id="associated-items.title">Associated Items</T>}>
     {error && <ErrorText message={error} />}
     <div style={{ maxHeight: 430, overflowY: "auto" }}><table className="stock-table"><thead><tr>
       <th><T id="associated-items.item">Item</T></th>
       <th><T id="associated-items.subitem">Subitem</T></th>
-      <th><T id="associated-items.how-many">How many</T></th>
+      <th><T id="associated-items.how-many">How Many</T></th>
       <th><T id="associated-items.buffer">Buffer</T></th>
       {editing && <th><T id="associated-items.actions">Actions</T></th>}
     </tr></thead><tbody>
@@ -106,20 +106,20 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
           </Dropdown></span> : row.item}
           {archived && <span className="badge warning" role="status"><T id="associated-items.archived-warning">Archived Master Item or Subitem</T></span>}</td>
           <td>{choice?.hasSubitems ? editing ? <Dropdown aria-label={`Subitem ${index + 1}`} value={row.subitem ?? ""} onChange={(event) => change(row.key, (current) => ({ ...current, subitem: event.target.value || null }))}>
-            <option value=""><T id="associated-items.each-event-picks">Each event picks</T></option>
+            <option value=""><T id="associated-items.each-event-picks">Each Event Picks</T></option>
             {choice.subitems.map((subitem) => <option key={subitem} value={subitem}>{subitem}</option>)}
-          </Dropdown> : row.subitem ?? <T id="associated-items.each-event-picks">Each event picks</T> : "—"}</td>
+          </Dropdown> : row.subitem ?? <T id="associated-items.each-event-picks">Each Event Picks</T> : "—"}</td>
           <td>{editing ? <div className="inline-row">
             <input aria-label={`Quantity ${index + 1}`} type="number" min="0.001" step="any" value={row.quantity} {...at("quantity")} onChange={(event) => change(row.key, (current) => ({ ...current, quantity: Number(event.target.value) }))} />
             <Dropdown aria-label={`Basis ${index + 1}`} value={row.basis} onChange={(event) => change(row.key, (current) => ({ ...current, basis: event.target.value as AssociatedItem["basis"], perGuests: event.target.value === "guests" ? 50 : null }))}>
               <option value="event">per event</option><option value="guest">per guest</option><option value="guests">per X guests</option><option value="source_unit">{source === "recipe" ? "per serving" : "per stock unit"}</option>
             </Dropdown>
-            {row.basis === "guests" && <input aria-label={`Guests per unit ${index + 1}`} type="number" min="1" step="1" value={row.perGuests ?? 50} {...at("perGuests")} onChange={(event) => change(row.key, (current) => ({ ...current, perGuests: Number(event.target.value) }))} />}
-            <label><RoundCheck checked={row.countOnce} onChange={(event) => change(row.key, (current) => ({ ...current, countOnce: event.target.checked }))} /><T id="associated-items.count-once">Count once</T></label>
-          </div> : <>{row.quantity} {row.basis === "guests" ? <T id="associated-items.per-guests" values={{ count: row.perGuests }}>{"per {count} guests"}</T> : row.basis === "source_unit" ? source === "recipe" ? <T id="associated-items.per-serving">per serving</T> : <T id="associated-items.per-stock-unit">per stock unit</T> : row.basis === "guest" ? <T id="associated-items.per-guest">per guest</T> : <T id="associated-items.per-event">per event</T>}{row.countOnce && <T id="associated-items.count-once"> Count once</T>}</>}</td>
+            {row.basis === "guests" && <input aria-label={`Guests Per Unit ${index + 1}`} type="number" min="1" step="1" value={row.perGuests ?? 50} {...at("perGuests")} onChange={(event) => change(row.key, (current) => ({ ...current, perGuests: Number(event.target.value) }))} />}
+            <label><RoundCheck checked={row.countOnce} onChange={(event) => change(row.key, (current) => ({ ...current, countOnce: event.target.checked }))} /><T id="associated-items.count-once">Count Once</T></label>
+          </div> : <>{row.quantity} {row.basis === "guests" ? <T id="associated-items.per-guests" values={{ count: row.perGuests }}>{"per {count} guests"}</T> : row.basis === "source_unit" ? source === "recipe" ? <T id="associated-items.per-serving">per serving</T> : <T id="associated-items.per-stock-unit">per stock unit</T> : row.basis === "guest" ? <T id="associated-items.per-guest">per guest</T> : <T id="associated-items.per-event">per event</T>}{row.countOnce && <T id="associated-items.count-once"> Count Once</T>}</>}</td>
           <td>{editing ? <div className="inline-row"><Dropdown aria-label={`Buffer ${index + 1}`} value={row.buffer.mode} onChange={(event) => change(row.key, (current) => ({ ...current, buffer: event.target.value === "custom" ? { mode: "custom", percent: 0 } : event.target.value === "none" ? { mode: "none" } : { mode: "default" } }))}>
             <option value="default">Default</option><option value="none">None</option><option value="custom">Custom</option>
-          </Dropdown>{row.buffer.mode === "custom" && <input aria-label={`Buffer percent ${index + 1}`} type="number" min="0" max="1000" step="any" value={row.buffer.percent} {...at("buffer")} onChange={(event) => change(row.key, (current) => ({ ...current, buffer: { mode: "custom", percent: Number(event.target.value) } }))} />}</div>
+          </Dropdown>{row.buffer.mode === "custom" && <input aria-label={`Buffer Percent ${index + 1}`} type="number" min="0" max="1000" step="any" value={row.buffer.percent} {...at("buffer")} onChange={(event) => change(row.key, (current) => ({ ...current, buffer: { mode: "custom", percent: Number(event.target.value) } }))} />}</div>
             : row.buffer.mode === "default" ? <T id="associated-items.default-percent" values={{ percent: settings.defaults.pullListBufferPercent }}>{"Default ({percent}%)"}</T> : row.buffer.mode === "none" ? <T id="associated-items.none">None</T> : `${row.buffer.percent}%`}
             {editing && row.buffer.mode === "default" && <small><T id="associated-items.default-percent" values={{ percent: settings.defaults.pullListBufferPercent }}>{"Default ({percent}%)"}</T></small>}</td>
           {editing && <td><Button type="button" variant="outline" onClick={() => onDraft((current) => current.filter((other) => other.key !== row.key))}><T id="associated-items.remove">Remove</T></Button></td>}
@@ -127,6 +127,6 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
       })}
     </tbody></table></div>
     {/* The button wraps inside the card instead of running off it. */}
-    {editing && <div className="inline-row associated-items-actions"><Button type="button" variant="outline" onClick={() => onDraft((current) => [...current, emptyRow()])}><Plus size={16} aria-hidden="true" /><T id="associated-items.add">Add associated item</T></Button></div>}
+    {editing && <div className="inline-row associated-items-actions"><Button type="button" variant="outline" onClick={() => onDraft((current) => [...current, emptyRow()])}><Plus size={16} aria-hidden="true" /><T id="associated-items.add">Add Associated Item</T></Button></div>}
   </Section>;
 }

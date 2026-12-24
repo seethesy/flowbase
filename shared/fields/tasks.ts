@@ -30,7 +30,7 @@ export const taskFields: SourceDef = {
     { key: "dueAt", label: "Due", type: "datetime", sortable: true, filterable: true },
     { key: "assignees", label: "Assignee", type: "person", filterable: true },
     { key: "overseer", label: "Manager", type: "person", sortable: true, filterable: true },
-    { key: "creator", label: "Created by", type: "person", sortable: true, filterable: true },
+    { key: "creator", label: "Created By", type: "person", sortable: true, filterable: true },
     {
       key: "eventTitle",
       label: "Event",
@@ -40,10 +40,10 @@ export const taskFields: SourceDef = {
       filterable: true,
     },
     { key: "position", label: "Position", type: "text", sortable: true, filterable: true },
-    { key: "checklistDone", label: "Checklist done", type: "number", sortable: true },
-    { key: "checklistTotal", label: "Checklist items", type: "number", sortable: true },
+    { key: "checklistDone", label: "Checklist Done", type: "number", sortable: true },
+    { key: "checklistTotal", label: "Checklist Items", type: "number", sortable: true },
     { key: "completedAt", label: "Completed", type: "datetime", sortable: true, filterable: true },
-    { key: "completedBy", label: "Completed by", type: "person", filterable: true },
+    { key: "completedBy", label: "Completed By", type: "person", filterable: true },
     { key: "createdAt", label: "Created", type: "datetime", sortable: true, filterable: true },
   ],
 };

@@ -131,7 +131,7 @@ export async function save(page: Page) {
 }
 // The page's own grid toolbar is drawn beside the page; a nested grid's stays in its cell.
 export const toolbar = (page: Page, pageKey: string) =>
-  page.locator(`[data-page-layout="${pageKey}"] > [role="toolbar"], .app-shell > [role="toolbar"][aria-label="Page layout"]`).first();
+  page.locator(`[data-page-layout="${pageKey}"] > [role="toolbar"], .app-shell > [role="toolbar"][aria-label="Page Layout"]`).first();
 
 // The grid element: the frame in edit mode, the grid itself in view mode.
 export const viewGrid = (page: Page, pageKey: string) => page.locator(`.page-grid[data-page-layout="${pageKey}"]`);
@@ -157,7 +157,7 @@ export async function halfWidthAndMove(page: Page, pageKey: string, name: string
   const label = (await item.getAttribute("aria-label")) ?? "";
   const rowNumber = Number(/, row (\d+)/.exec(label)?.[1] ?? "1");
   await pressFrame(item);
-  const bar = editGrid(page, pageKey).locator(`> .grid-row[data-row="${rowNumber - 1}"] > .layout-line-guides`).getByRole("toolbar", { name: `Row ${rowNumber} actions`, exact: true });
+  const bar = editGrid(page, pageKey).locator(`> .grid-row[data-row="${rowNumber - 1}"] > .layout-line-guides`).getByRole("toolbar", { name: `Row ${rowNumber} Actions`, exact: true });
   await bar.getByRole("button", { name: "Add Column" }).hover();
   await bar.getByRole("menuitem", { name: "Right" }).click();
   await expect(editGrid(page, pageKey).getByRole("button", { name: `Empty cell, row ${rowNumber}, column 2`, exact: true })).toBeVisible();
@@ -175,7 +175,7 @@ export const openGridPanel = (page: Page) => openPanel(page, "Grid");
 // clicking the row in the layout map makes it active).
 export async function gridRow(page: Page, n: number | string) {
   const panel = await openGridPanel(page);
-  await panel.getByRole("button", { name: `Row ${n} in the map`, exact: true }).click();
+  await panel.getByRole("button", { name: `Row ${n} in the Map`, exact: true }).click();
   return panel;
 }
 
@@ -183,7 +183,7 @@ export async function gridRow(page: Page, n: number | string) {
 // cell, else at the row's start or end.
 export async function addColumn(page: Page, n: number | string, side: "Left" | "Right" = "Right") {
   const panel = await gridRow(page, n);
-  const actions = panel.getByRole("group", { name: `Row ${n} quick actions`, exact: true });
+  const actions = panel.getByRole("group", { name: `Row ${n} Quick Actions`, exact: true });
   await actions.getByRole("button", { name: "Add Column" }).hover();
   await actions.getByRole("menuitem", { name: side }).click();
   return panel;

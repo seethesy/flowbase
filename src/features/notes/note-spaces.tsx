@@ -16,10 +16,10 @@ export function PersonalBadge() {
 
 export function NoteSpaceSwitch({ notes, space, onChange }: { notes: PlaceNotes; space: NoteSpace; onChange: (space: NoteSpace) => void }) {
   const company = useCopy("notes.spaces.company", "Company · {count}", { count: notes.company.count });
-  const personal = useCopy("notes.spaces.mine", "My notes · {count}", { count: notes.personal.count });
+  const personal = useCopy("notes.spaces.mine", "My Notes · {count}", { count: notes.personal.count });
   return (
     <div className="note-spaces">
-      <SegmentedControl quiet label="Notes shown" value={space} onChange={onChange}
+      <SegmentedControl quiet label="Notes Shown" value={space} onChange={onChange}
         options={[
           { value: "company", label: company, icon: <Users size={14} /> },
           { value: "personal", label: personal, icon: <Lock size={14} /> },

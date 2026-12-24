@@ -143,14 +143,14 @@ describe("PageGrid", () => {
         blocks: [
           { kind: "builtin", id: "first", x: 0, y: 6, w: 12, h: 4, hidden: true },
           { kind: "builtin", id: "second", x: 6, y: 0, w: 6, h: 4, style: { background: "#edf3ee" } },
-          { kind: "text", id: "heading-1", variant: "heading", text: "This week", x: 0, y: 0, w: 6, h: 2 },
+          { kind: "text", id: "heading-1", variant: "heading", text: "This Week", x: 0, y: 0, w: 6, h: 2 },
         ],
         tables: {},
         fieldBoxes: {},
       },
     };
     mount(<Page />);
-    const heading = await screen.findByRole("heading", { name: "This week" });
+    const heading = await screen.findByRole("heading", { name: "This Week" });
     const grid = heading.closest(".page-grid")!;
     expect(screen.queryByText("First block")).toBeNull();
     const blocks = [...grid.querySelectorAll<HTMLElement>(".page-grid-block")];
@@ -194,8 +194,8 @@ describe("PageGrid", () => {
   it("shows no layout chrome to a role without layout.edit", async () => {
     mount(<Page />, { role: "salesperson" });
     await screen.findByText("First block");
-    expect(screen.queryByRole("button", { name: "Edit page" })).toBeNull();
-    expect(screen.queryByRole("toolbar", { name: "Page layout" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Page" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Page Layout" })).toBeNull();
   });
 
   it("shows a page's own content when it has no blocks and its saved layout shows none", async () => {
@@ -257,7 +257,7 @@ describe("Columns", () => {
   it("hides a column in edit mode and saves it with the page's Save", async () => {
     mount(<Table />);
     await screen.findByText("1 Pier Rd");
-    fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
     // The table's Columns are in its inspector's Content tab.
     await selectElement("Venues table");
     const picker = await inspectorTab("Content");
@@ -277,14 +277,14 @@ describe("Columns", () => {
   it("keeps the edits in the editor when the save fails, to save again", async () => {
     mount(<Table />);
     await screen.findByText("1 Pier Rd");
-    fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
     await selectElement("Venues table");
     fireEvent.click(within(await inspectorTab("Content")).getByRole("checkbox", { name: "Show Address" }));
     await waitFor(() => expect(screen.queryByText("1 Pier Rd")).toBeNull());
     failSave = true;
     saveAndExit();
     expect(await screen.findByRole("alert")).toHaveTextContent("The request failed");
-    expect(screen.queryByRole("button", { name: "Edit page" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Page" })).toBeNull();
     expect(screen.queryByText("1 Pier Rd")).toBeNull();
     expect(writes).toHaveLength(0);
     failSave = false;
@@ -304,9 +304,9 @@ describe("Columns", () => {
     await screen.findByText("Harbor Hall");
     // The saved column set arrives with the layout.
     await waitFor(() => expect(screen.queryByText("1 Pier Rd")).toBeNull());
-    fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
     await selectElement("Venues table");
-    fireEvent.click(within(await inspectorTab("Content")).getByRole("button", { name: "Reset columns" }));
+    fireEvent.click(within(await inspectorTab("Content")).getByRole("button", { name: "Reset Columns" }));
     await screen.findByText("1 Pier Rd");
     saveAndExit();
     await waitFor(() => expect(writes).toHaveLength(1));

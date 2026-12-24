@@ -67,7 +67,7 @@ export function CreateProposalDialog({ leadId, title: startingTitle, onClose }: 
 
   // Why a start can't be used, shown on its card.
   const refusals: Partial<Record<From, ReactNode>> = {
-    ...(templates.data?.length === 0 && { template: <T id="create-proposal.no-template">No proposal template is set up yet. An Admin adds them in Company settings.</T> }),
+    ...(templates.data?.length === 0 && { template: <T id="create-proposal.no-template">No proposal template is set up yet. An Admin adds them in Company Settings.</T> }),
     ...(own.data?.any === false && { copy: <T id="create-proposal.nothing-to-copy">There is no proposal to copy yet.</T> }),
   };
 
@@ -144,7 +144,7 @@ export function CreateProposalDialog({ leadId, title: startingTitle, onClose }: 
       {from === "import" && (
         <AddField label={<T id="create-proposal.file">File</T>} required
           error={required.shows("file") ? <T id="create-proposal.file-missing">Choose a PDF or Word file.</T> : undefined}>
-          <UploadDropZone label="Proposal file" accept=".docx,.pdf" files={file ? [file] : []} onFiles={([chosen]) => { if (chosen) setFile(chosen); setError(""); }}
+          <UploadDropZone label="Proposal File" accept=".docx,.pdf" files={file ? [file] : []} onFiles={([chosen]) => { if (chosen) setFile(chosen); setError(""); }}
             prompt={<T id="create-proposal.drop">Drop a PDF or Word file here, or choose a file</T>} />
         </AddField>
       )}
@@ -156,7 +156,7 @@ export function CreateProposalDialog({ leadId, title: startingTitle, onClose }: 
 // the ones that can be used, and one that can't says why in place of its line.
 // The dialog opens on the picked one.
 function StartChoices({ value, refusals, onPick }: { value: From; refusals: Partial<Record<From, ReactNode>>; onPick: (from: From) => void }) {
-  const label = useCopy("create-proposal.how", "How to start");
+  const label = useCopy("create-proposal.how", "How to Start");
   const open = proposalStarts.filter((from) => !refusals[from]);
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
@@ -218,14 +218,14 @@ function CopyFrom({ leadId, own, picked, value, onPick }: {
   return (
     <div>
       {shown.length > 0 && (
-        <ul className="copy-choices" aria-label="Proposals to copy">
-          {shown.map((choice) => row(choice, choice.lead.id === leadId ? <T id="create-proposal.this-lead">This lead</T> : others(choice)))}
+        <ul className="copy-choices" aria-label="Proposals to Copy">
+          {shown.map((choice) => row(choice, choice.lead.id === leadId ? <T id="create-proposal.this-lead">This Lead</T> : others(choice)))}
         </ul>
       )}
       <input type="search" value={search} aria-label={placeholder} placeholder={placeholder} onChange={(event) => setSearch(event.target.value)} />
       <ErrorText message={term ? found.error : ""} />
       {results && results.length > 0 && (
-        <ul className="copy-choices" aria-label="Proposals found">
+        <ul className="copy-choices" aria-label="Proposals Found">
           {results.map((choice) => row(choice, others(choice)))}
         </ul>
       )}

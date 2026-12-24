@@ -7,7 +7,7 @@ import { expectNoCrowding } from "../no-crowding";
 // the header search.
 test("creates a vendor and finds it in the global search", async ({ page }) => {
   await page.goto("/#/vendors");
-  await page.getByRole("button", { name: "New vendor", exact: true }).click();
+  await page.getByRole("button", { name: "New Vendor", exact: true }).click();
   const dialog = page.getByRole("dialog");
   // The form has no password field.
   await expect(dialog.locator('input[type="password"]')).toHaveCount(0);
@@ -16,19 +16,19 @@ test("creates a vendor and finds it in the global search", async ({ page }) => {
   // A select's accessible name includes its selected option ("Type Food
   // distributor"), so match the start.
   await choose(dialog
-    .getByRole("combobox", { name: /^Type\b/ }), { label: "Beverage distributor" });
+    .getByRole("combobox", { name: /^Type\b/ }), { label: "Beverage Distributor" });
   await dialog
-    .getByLabel("Vendor portal URL", { exact: true })
+    .getByLabel("Vendor Portal URL", { exact: true })
     .fill("https://portal.imperio.example");
-  await dialog.getByLabel("Account number", { exact: true }).fill("IMP-4410");
+  await dialog.getByLabel("Account Number", { exact: true }).fill("IMP-4410");
   await dialog
-    .getByLabel("Order cutoff", { exact: true })
+    .getByLabel("Order Cutoff", { exact: true })
     .fill("Tuesday 2 pm for Thursday delivery");
   await dialog.getByLabel("Thu", { exact: true }).check();
-  await dialog.getByRole("button", { name: "Add contact" }).click();
-  await dialog.getByLabel("Contact name *", { exact: true }).fill("Dana Reyes");
+  await dialog.getByRole("button", { name: "Add Contact" }).click();
+  await dialog.getByLabel("Contact Name *", { exact: true }).fill("Dana Reyes");
   await dialog.getByLabel("Email", { exact: true }).fill("dana@imperio.example");
-  await dialog.getByRole("button", { name: "Create vendor" }).click();
+  await dialog.getByRole("button", { name: "Create Vendor" }).click();
   await expect(
     page.getByRole("heading", { name: "Imperio", level: 1 }),
   ).toBeVisible();
@@ -37,7 +37,7 @@ test("creates a vendor and finds it in the global search", async ({ page }) => {
   await expect(page.getByText("No items yet.")).toBeVisible();
 
   await page.goto("/#/");
-  await page.getByRole("button", { name: "Search anything" }).click();
+  await page.getByRole("button", { name: "Search Anything" }).click();
   await page
     .getByPlaceholder("Search pages, clients, leads, events, venues, items, vendors, recipes…")
     .fill("imperoi");
@@ -58,8 +58,8 @@ test("New vendor asks for a name under the field and keeps the portal note behin
     if (request.method() === "POST" && request.url().endsWith("/api/vendors")) posted.push(request.url());
   });
   await page.goto("/#/vendors");
-  await page.getByRole("button", { name: "New vendor", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "New vendor" });
+  await page.getByRole("button", { name: "New Vendor", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New Vendor" });
   await expect(dialog.locator(".drawer-head p")).toHaveCount(0);
   await expect(dialog.getByText("Saved to Flowbase.", { exact: false })).toHaveCount(0);
   const required = dialog.getByRole("region", { name: "Required" });
@@ -73,7 +73,7 @@ test("New vendor asks for a name under the field and keeps the portal note behin
   // Contacts come last, under Optional.
   const optional = dialog.getByRole("region", { name: "Optional" });
   await expect(optional.locator("h3.form-subheading").last()).toHaveText("Contacts");
-  await dialog.getByRole("button", { name: "Create vendor" }).click();
+  await dialog.getByRole("button", { name: "Create Vendor" }).click();
   await expect(required.getByText("Enter the vendor's name.")).toBeVisible();
   await expect(required.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
   await expect(dialog.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
@@ -86,15 +86,15 @@ test("New vendor asks for a name under the field and keeps the portal note behin
 test("New vendor doesn't crowd at 1280×800", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/vendors");
-  await page.getByRole("button", { name: "New vendor", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "New vendor" });
-  await dialog.getByRole("button", { name: "Create vendor" }).click();
+  await page.getByRole("button", { name: "New Vendor", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "New Vendor" });
+  await dialog.getByRole("button", { name: "Create Vendor" }).click();
   await expectNoCrowding(dialog.getByRole("region", { name: "Required" }));
   for (const label of await dialog.locator(".add-field__label, .form-field--tipped").all()) await expectNoCrowding(label);
   await expectNoCrowding(dialog.locator(".form-actions"));
-  await expect(dialog.getByRole("button", { name: "Create vendor" })).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "Create Vendor" })).toBeInViewport();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   await startEditing(page);
-  await expectNoCrowding(page.getByRole("button", { name: "New vendor", exact: true }).locator(".."));
+  await expectNoCrowding(page.getByRole("button", { name: "New Vendor", exact: true }).locator(".."));
 });

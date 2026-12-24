@@ -90,7 +90,7 @@ describe("the served page", () => {
 
 function SignOut() {
   const session = useAuth();
-  return <button onClick={() => void session?.signOut()}>Sign out</button>;
+  return <button onClick={() => void session?.signOut()}>Sign Out</button>;
 }
 const home = () => document.getElementById("home");
 const signInPage = () => screen.queryByRole("heading", { name: "Sign in to Ace CRM" });
@@ -132,7 +132,7 @@ describe("who sees the home page", () => {
     expect(signInPage()).not.toBeNull();
     expect(screen.getByRole("button", { name: "Continue with Google" })).toBeTruthy();
     expect(document.body.textContent).not.toMatch(/flowbase/i);
-    expect(screen.getByRole("link", { name: "Back to the home page" }).getAttribute("href")).toBe("#/");
+    expect(screen.getByRole("link", { name: "Back to the Home Page" }).getAttribute("href")).toBe("#/");
     await goTo("#/");
     expect(home()).not.toBeNull();
     expect(signInPage()).toBeNull();
@@ -170,7 +170,7 @@ describe("who sees the home page", () => {
   it("never shows it to a signed-in person", async () => {
     auth.session = { access_token: "token" };
     open("");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sign Out" })).toBeTruthy());
     expect(home()).toBeNull();
     expect(signInPage()).toBeNull();
   });
@@ -178,7 +178,7 @@ describe("who sees the home page", () => {
   it("puts a refusal and an ended session at the root address on the sign-in page, with the reason", async () => {
     auth.session = { access_token: "token" };
     open("#/");
-    await waitFor(() => expect(screen.getByRole("button", { name: "Sign out" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Sign Out" })).toBeTruthy());
     await act(async () => auth.onStatus!(401));
     expect(signInPage()).not.toBeNull();
     expect(screen.getByRole("alert").textContent).toContain("session expired");
@@ -189,7 +189,7 @@ describe("who sees the home page", () => {
   it("goes to the sign-in page after signing out at the root address", async () => {
     auth.session = { access_token: "token" };
     open("#/");
-    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Sign Out" }));
     await waitFor(() => expect(signInPage()).not.toBeNull());
     expect(sessionStorage.getItem("flowbase.return-route")).toBe("#/");
   });

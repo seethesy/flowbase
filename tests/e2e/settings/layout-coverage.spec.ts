@@ -79,7 +79,7 @@ test("an Admin colors a custom card and a field box, everyone sees them, Default
   await boxStyle.getByRole("button", { name: "Background color: Soft green" }).dispatchEvent("click");
   await styleSection(boxStyle, "Text");
   await boxStyle.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await boxStyle.getByRole("button", { name: "Text color: Brand green" }).dispatchEvent("click");
+  await boxStyle.getByRole("button", { name: "Text Color: Brand green" }).dispatchEvent("click");
 
   // A custom card, with its own background.
   // A Fields organizer (no more "Display as").
@@ -105,10 +105,10 @@ test("an Admin colors a custom card and a field box, everyone sees them, Default
   await edit(page);
   const again = await blockTab(page, "Name", "Style");
   await again.getByRole("button", { name: "Pick background color", exact: true }).click();
-  await again.getByRole("group", { name: "Background color picker", exact: true }).getByRole("button", { name: "Default" }).dispatchEvent("click");
+  await again.getByRole("group", { name: "Background Color picker", exact: true }).getByRole("button", { name: "Default" }).dispatchEvent("click");
   await styleSection(again, "Text");
   await again.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await again.getByRole("group", { name: "Text color picker", exact: true }).getByRole("button", { name: "Default" }).dispatchEvent("click");
+  await again.getByRole("group", { name: "Text Color picker", exact: true }).getByRole("button", { name: "Default" }).dispatchEvent("click");
   await save(page);
   await expect(colored(page)).toHaveCount(0);
 });
@@ -152,14 +152,14 @@ test("client page: hide a field with Edit mode matching, required fields can go 
   await (await tool(page, "Salespeople", "Hide Salespeople")).click();
   // A heading inside the card, and a note on the page.
   // From the card's Content tab, into its first empty cell at once.
-  await (await fieldCardContent(page, "clients.detail", "client-facts", "Client facts")).getByRole("button", { name: "+ Add text" }).click();
-  await inspector(page).getByRole("menu", { name: "Text to add" }).getByRole("menuitem", { name: "Heading", exact: true }).click();
+  await (await fieldCardContent(page, "clients.detail", "client-facts", "Client Facts")).getByRole("button", { name: "+ Add Text" }).click();
+  await inspector(page).getByRole("menu", { name: "Text to Add" }).getByRole("menuitem", { name: "Heading", exact: true }).click();
   // A canvas text opens for typing on a double click.
   await page.getByRole("textbox", { name: "Heading text" }).first().dblclick();
   await page.getByRole("textbox", { name: "Heading text" }).first().fill("Billing facts");
   await addTile(page, "Note");
   // The new Note organizer's title, in its Content tab.
-  await setCardHeading(inspector(page).getByRole("group", { name: "Card content" }), "Load-in notes");
+  await setCardHeading(inspector(page).getByRole("group", { name: "Card Content" }), "Load-in notes");
   // A canvas text opens for typing on a double click.
   await page.getByRole("textbox", { name: "Note text" }).last().dblclick();
   await page.getByRole("textbox", { name: "Note text" }).last().fill("Confirm the load-in window");
@@ -196,8 +196,8 @@ test("a restricted role never sees a field box it can't read", async ({ page, br
   await edit(page);
   // From the card's Content tab, into its first empty cell (or a
   // new row at the bottom) at once.
-  await (await fieldCardContent(page, "staff.detail", "staff-facts", "Employee profile")).getByRole("button", { name: "+ Add a field" }).click();
-  await inspector(page).getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Notes", exact: true }).click();
+  await (await fieldCardContent(page, "staff.detail", "staff-facts", "Employee Profile")).getByRole("button", { name: "+ Add a Field" }).click();
+  await inspector(page).getByRole("menu", { name: "Fields to Add" }).getByRole("menuitem", { name: "Notes", exact: true }).click();
   await save(page);
   await expect(page.locator('[data-field-card="staff-facts"]').getByText("Notes", { exact: true })).toBeVisible();
 
@@ -218,10 +218,10 @@ test("Dashboard: an Unassigned leads card works for an Admin and a Salesperson",
   const builder = await addCard(page);
   await setCardHeading(builder, "Unassigned leads");
   await choose(builder.getByRole("combobox", { name: "Shows" }), "list:leads");
-  await builder.getByRole("button", { name: "Add filter" }).click();
+  await builder.getByRole("button", { name: "Add Filter" }).click();
   // The Salespeople list is empty when nobody owns the lead.
-  await choose(builder.getByRole("combobox", { name: "Filter field" }), { label: "Salespeople" });
-  await choose(builder.getByRole("combobox", { name: "Filter operator" }), { label: "is empty" });
+  await choose(builder.getByRole("combobox", { name: "Filter Field" }), { label: "Salespeople" });
+  await choose(builder.getByRole("combobox", { name: "Filter Operator" }), { label: "is empty" });
   await builder.getByRole("checkbox", { name: "Show Client", exact: true }).check();
   await save(page);
   const card = page.locator("[data-card-id]").filter({ has: page.getByRole("heading", { name: "Unassigned leads" }) });
@@ -253,7 +253,7 @@ test("a This record 2 × 2 Boxes card and an event's Tasks related list: add, ed
   await edit(page);
   builder = await cardContent(page, "This client");
   await setCardHeading(builder, "Renamed card");
-  await expect(page.getByRole("group", { name: "Page grid" }).getByRole("heading", { name: "Renamed card" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Page Grid" }).getByRole("heading", { name: "Renamed card" })).toBeVisible();
   await editorBar(page).getByRole("button", { name: "Undo", exact: true }).click();
   await expect(builder.getByLabel("Title", { exact: true })).toHaveValue("This client");
   await setCardHeading(builder, "Our client");
@@ -271,9 +271,9 @@ test("a This record 2 × 2 Boxes card and an event's Tasks related list: add, ed
   await page.goto(`/#/events/${fallGala().id}`);
   await edit(page);
   builder = await addCard(page);
-  await setCardHeading(builder, "Event tasks");
+  await setCardHeading(builder, "Event Tasks");
   await choose(builder.getByRole("combobox", { name: "Shows" }), "related:tasks");
   await builder.getByRole("checkbox", { name: /^Show / }).first().check();
   await save(page);
-  await expect(page.getByRole("heading", { name: "Event tasks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Event Tasks" })).toBeVisible();
 });

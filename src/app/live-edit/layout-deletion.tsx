@@ -22,15 +22,15 @@ export function useDeletion() {
 export function DeleteLayoutButton({ name, onDelete, permanent = false, label, warning }: { name: string; onDelete: () => void; permanent?: boolean; label?: string; warning?: string }) {
   const [open, setOpen] = useState(false);
   return <>
-    <button type="button" className={permanent ? "layout-delete layout-delete--permanent" : label ? "layout-delete layout-delete--words" : "layout-delete"} aria-label={label ?? `${permanent ? "Delete forever" : "Delete"} ${name}`} onClick={() => setOpen(true)}>
-      {permanent ? "Delete forever" : label ? <><Trash2 size={14} /> {label}</> : <Trash2 size={14} />}
+    <button type="button" className={permanent ? "layout-delete layout-delete--permanent" : label ? "layout-delete layout-delete--words" : "layout-delete"} aria-label={label ?? `${permanent ? "Delete Forever" : "Delete"} ${name}`} onClick={() => setOpen(true)}>
+      {permanent ? "Delete Forever" : label ? <><Trash2 size={14} /> {label}</> : <Trash2 size={14} />}
     </button>
     <DeleteLayoutDialog open={open} name={name} permanent={permanent} warning={warning} onClose={() => setOpen(false)} onDelete={onDelete} />
   </>;
 }
 export function DeleteLayoutDialog({ open, name, onDelete, onClose, permanent = false, warning }: { open: boolean; name: string; onDelete: () => void; onClose: () => void; permanent?: boolean; warning?: string }) {
   return (
-    <ConfirmationDialog confirmLabel="Confirm" cancelLabel="Cancel" description="Changes apply when you save the layout." open={open} onClose={onClose} title={`${permanent ? "Delete forever" : "Delete"} ${name}?`}
+    <ConfirmationDialog confirmLabel="Confirm" cancelLabel="Cancel" description="Changes apply when you save the layout." open={open} onClose={onClose} title={`${permanent ? "Delete Forever" : "Delete"} ${name}?`}
       onConfirm={() => { onDelete(); onClose(); }}>
       {permanent ? "This can't be undone. Built-in items return only through Reset this page to the original." : `${warning ? `${warning} ` : ""}Delete ${name} from this layout? You can restore it from the Deleted panel.`}
     </ConfirmationDialog>
@@ -83,8 +83,8 @@ export function PageSubtitle({ pageKey, children }: { pageKey: string; children:
   if (!layout.editing) return <p className={styleClass(look, "subheading") || undefined} style={styleVars(look, "subheading")}>{children}</p>;
   const key = `text:${pageKey}:page-subtitle`;
   return (
-    <Selectable as="div" kind="text" selectionKey={key} label="Page subtitle" className={`layout-subtitle ${styleClass(look, "subheading")}`} style={styleVars(look, "subheading")}
-      chrome={<ElementChrome layout={layout} headerKey="page-subtitle" name="Page subtitle" selectionKey={key} text />}>
+    <Selectable as="div" kind="text" selectionKey={key} label="Page Subtitle" className={`layout-subtitle ${styleClass(look, "subheading")}`} style={styleVars(look, "subheading")}
+      chrome={<ElementChrome layout={layout} headerKey="page-subtitle" name="Page Subtitle" selectionKey={key} text />}>
       <p>{children}</p>
     </Selectable>
   );

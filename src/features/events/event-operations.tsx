@@ -131,7 +131,7 @@ export function EventOperationsPage() {
             record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
             onVisibleIds={setVisibleIds}
           >
-            <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} edit={edit} /></Block>
+            <Block id="at-a-glance" name="At a Glance" h={heights["at-a-glance"]}><EventGlance event={e} edit={edit} /></Block>
             {/* The event page's notes, written on either page. */}
             {has("details") && <Block id="event-notes" name="Notes" h={heights["event-notes"]}>{card("event_notes", <NotesCard place={{ kind: "event", key: e.id }} />)}</Block>}
             {/* One log for the event and its lead, for whoever reads clients. */}

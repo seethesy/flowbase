@@ -67,10 +67,10 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
   const permissions = usePermissions();
   const state = layout?.doc?.pageHeader;
   const recordNames: Record<string, string> = {
-    "events.detail": "Event", "leads.detail": "Lead", "events.operations": "Event operations", "staff.detail": "Staff member", "tasks.detail": "Task", "sales.invoice": "Invoice",
-    "proposals.detail": "Proposal", "proposals.editor": "Proposal", "events.beo": "BEO editor", "beo.detail": "BEO", "clients.detail": "Client",
-    "venues.detail": "Venue", "vendors.detail": "Vendor", "recipes.detail": "Recipe", "recipes.menu-item": "Menu item", "sops.detail": "SOP",
-    "inventory.order-detail": "Order list", "notes.doc": "Note", "inventory.detail": "Inventory item",
+    "events.detail": "Event", "leads.detail": "Lead", "events.operations": "Event Operations", "staff.detail": "Staff Member", "tasks.detail": "Task", "sales.invoice": "Invoice",
+    "proposals.detail": "Proposal", "proposals.editor": "Proposal", "events.beo": "BEO Editor", "beo.detail": "BEO", "clients.detail": "Client",
+    "venues.detail": "Venue", "vendors.detail": "Vendor", "recipes.detail": "Recipe", "recipes.menu-item": "Menu Item", "sops.detail": "SOP",
+    "inventory.order-detail": "Order List", "notes.doc": "Note", "inventory.detail": "Inventory Item",
     "marketing.influencer": "Influencer",
   };
   const nameDefault = (layout && recordNames[layout.pageKey]) ?? headerText(title);

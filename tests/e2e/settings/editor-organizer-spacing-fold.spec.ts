@@ -17,15 +17,15 @@ test("a Fields organizer's grid is set in its Grid tab and its Content tab has o
   await page.goto("/#/sales/network?view=venues");
   await startEditing(page);
   await addTile(page, "Fields");
-  const content = inspector(page).getByRole("group", { name: "Card content" });
+  const content = inspector(page).getByRole("group", { name: "Card Content" });
   await expect(content).toBeVisible();
   // One "+ Add", no mini grid editor, no "Add text…" menus.
   await expect(content.getByRole("button", { name: "+ Add", exact: true })).toHaveCount(1);
   await expect(content.getByRole("group", { name: "Box layout" })).toHaveCount(0);
-  await expect(content.getByRole("combobox", { name: /Add text|Add field or text/ })).toHaveCount(0);
+  await expect(content.getByRole("combobox", { name: /Add Text|Add Field or text/ })).toHaveCount(0);
   // Columns 3 and Rows 2 in the Grid tab (not in Layout).
   const grid = await inspectorTab(page, "Grid");
-  const inside = grid.getByRole("region", { name: "Inside this organizer" });
+  const inside = grid.getByRole("region", { name: "Inside This Organizer" });
   // Step each from where the new card starts to Columns 3 and Rows 2.
   for (const [name, target] of [["Columns", 3], ["Rows", 2]] as const) {
     const start = Number(await inside.getByRole("spinbutton", { name }).inputValue());
@@ -123,7 +123,7 @@ test("folding the card above both columns moves the card below up; folding only 
   expect(Math.abs((await boxOf(below)).y - before.y)).toBeLessThanOrEqual(1);
   await unfold(page, "Locations");
   // Ratio defaults (columns 1–2) folded: Categories and types moves up under its header.
-  await fold(page, "Per-guest ratio defaults");
+  await fold(page, "Per-Guest Ratio Defaults");
   await expect(below).toHaveAttribute("data-lifted", "true");
   const above = await boxOf(viewBlock(page, KEY, "ratio-defaults"));
   const lifted = await boxOf(below);
@@ -137,7 +137,7 @@ test("folding the card above both columns moves the card below up; folding only 
   await cancelEditing(page);
   await page.reload({ waitUntil: "networkidle" });
   // Unfolding puts it back.
-  await unfold(page, "Per-guest ratio defaults");
+  await unfold(page, "Per-Guest Ratio Defaults");
   await expect(below).not.toHaveAttribute("data-lifted", "true");
   expect(Math.abs((await boxOf(below)).y - before.y)).toBeLessThanOrEqual(1);
 });

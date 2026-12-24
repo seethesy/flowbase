@@ -47,8 +47,8 @@ test("Edit makes the five cards editable at once; one Save changes saves a new s
   });
   await editRecord(page, pageKey);
   await expectEditing(page, pageKey);
-  await expect(page.locator(".eyebrow").first()).toHaveText("Staff member · Editing");
-  await expect(header(page).getByRole("textbox", { name: "Staff member name" })).toHaveValue(staffUser.name);
+  await expect(page.locator(".eyebrow").first()).toHaveText("Staff Member · Editing");
+  await expect(header(page).getByRole("textbox", { name: "Staff Member Name" })).toHaveValue(staffUser.name);
   // Every card at once: Skills, Employee profile, Staff profile, Details, Notes.
   await expect(block(page, "staff-skills").getByRole("button", { name: "Add Bartending", exact: true })).toBeVisible();
   await expect(block(page, "staff-facts").getByRole("textbox", { name: "Mobile", exact: true })).toBeVisible();
@@ -73,9 +73,9 @@ test("Save changes names the first field that stops it and keeps every typed val
   await page.goto(`/#/staff/${staffUser.id}`);
   await editRecord(page, pageKey);
   await block(page, "staff-notes").getByRole("textbox", { name: "Notes", exact: true }).fill("Kept as typed");
-  const name = header(page).getByRole("textbox", { name: "Staff member name" });
+  const name = header(page).getByRole("textbox", { name: "Staff Member Name" });
   await name.fill("");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Name is required." })).toBeVisible();
   await expect(name).toHaveAttribute("aria-invalid", "true");
   await expectEditing(page, pageKey);
@@ -93,17 +93,17 @@ databaseTest("a person on their own page edits only their phone, secondary email
   await editRecord(page, pageKey);
   await expectNoCardEdit(page, staffCards);
   // The name stays the title; skills, role, positions, details and notes stay values.
-  await expect(header(page).getByRole("textbox", { name: "Staff member name" })).toHaveCount(0);
+  await expect(header(page).getByRole("textbox", { name: "Staff Member Name" })).toHaveCount(0);
   await expect(block(page, "staff-skills").getByRole("button", { name: /^(Add|Remove) / })).toHaveCount(0);
   await expect(block(page, "staff-positions").getByRole("checkbox", { name: "Server", exact: true })).toBeDisabled();
-  for (const label of ["Name", "Address", "Notes", "Drives", "Has a car", "Role", "Account status"])
+  for (const label of ["Name", "Address", "Notes", "Drives", "Has a Car", "Role", "Account Status"])
     await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
   const patches: Record<string, unknown>[] = [];
   page.on("request", (request) => {
     if (request.method() === "PATCH" && request.url().endsWith(`/api/staff/${kitchenStaff.id}`)) patches.push(request.postDataJSON());
   });
   await block(page, "staff-facts").getByRole("textbox", { name: "Mobile", exact: true }).fill("202-555-0188");
-  await block(page, "staff-facts").getByRole("textbox", { name: "Secondary email (optional)", exact: true }).fill("kitchen.second@flowbase.example");
+  await block(page, "staff-facts").getByRole("textbox", { name: "Secondary Email (Optional)", exact: true }).fill("kitchen.second@flowbase.example");
   await block(page, "staff-positions").getByRole("checkbox", { name: /Text me work updates/ }).check();
   await saveRecord(page, pageKey);
   await expect.poll(() => patches.length).toBe(1);
@@ -126,7 +126,7 @@ databaseTest("a role without Staff directory write sees no Edit on someone else'
     await page.goto(`/#/staff/${staffUser.id}`);
     await expect(page.getByRole("heading", { name: escaped(staffUser.name), level: 1 })).toBeVisible();
     await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Save Changes", exact: true })).toHaveCount(0);
     await expectNoCardEdit(page, staffCards);
     await context.close();
   }
@@ -138,7 +138,7 @@ test("with unsaved changes, leaving the page or Cancel asks first", async ({ pag
   const notes = block(page, "staff-notes").getByRole("textbox", { name: "Notes", exact: true });
   await notes.fill("Not saved yet");
   await sidebarLink(page).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(page).toHaveURL(new RegExp(`#/staff/${staffUser.id}$`));
   await expect(notes).toHaveValue("Not saved yet");
   await cancelRecord(page, pageKey);
@@ -170,7 +170,7 @@ test("the staff page and My profile don't crowd at 1280×800, in Edit and with t
   await page.goto("/#/profile");
   const bar = page.locator(".staff-profile-actions");
   await bar.getByRole("button", { name: "Edit", exact: true }).click();
-  await expect(bar.getByRole("button")).toHaveText(["Cancel", "Save changes"]);
+  await expect(bar.getByRole("button")).toHaveText(["Cancel", "Save Changes"]);
   await expectNoCrowding(bar);
   for (const id of ["staff-facts", "staff-positions"]) await expectNoCrowding(block(page, id));
   await bar.getByRole("button", { name: "Cancel", exact: true }).click();

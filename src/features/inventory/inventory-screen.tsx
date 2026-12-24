@@ -23,9 +23,9 @@ const pageKeys: Record<keyof typeof subtitles, string> = {
   vendors: "vendors.list",
 };
 const titles = {
-  inventory: <T id="inventory-screen.inventory-heading.inventory">Master inventory</T>,
-  bar: <T id="inventory-screen.bar.title">Bar inventory</T>,
-  order: <T id="inventory-screen.order.title">Order lists</T>,
+  inventory: <T id="inventory-screen.inventory-heading.inventory">Master Inventory</T>,
+  bar: <T id="inventory-screen.bar.title">Bar Inventory</T>,
+  order: <T id="inventory-screen.order.title">Order Lists</T>,
   vendors: <T id="inventory-screen.vendors.title">Vendors</T>,
 };
 export function InventoryHeading({ tab, children }: { tab: keyof typeof subtitles; children?: ReactNode }) {
@@ -46,8 +46,8 @@ export function OrderTabs({ current }: { current: "lists" | "approvals" }) {
     <Link to={to} className={on ? "order-tab is-current" : "order-tab"} aria-current={on ? "page" : undefined}>{label}</Link>
   );
   return (
-    <nav className="order-tabs" aria-label="Order pages">
-      {tab("/inventory/order", current === "lists", <T id="inventory-screen.order-tabs.order-lists">Order lists</T>)}
+    <nav className="order-tabs" aria-label="Order Pages">
+      {tab("/inventory/order", current === "lists", <T id="inventory-screen.order-tabs.order-lists">Order Lists</T>)}
       {tab("/inventory/order/approvals", current === "approvals", <T id="inventory-screen.order-tabs.approvals">Approvals</T>)}
     </nav>
   );
@@ -61,7 +61,7 @@ export function stockState(item: { kind: string; totalQuantity: number; belowPar
   if (item.totalQuantity <= 0) return "out";
   return item.belowPar ? "low" : "in_stock";
 }
-const stockLabels: Record<StockState, string> = { service: "Service", out: "Out", low: "Low", in_stock: "In stock" };
+const stockLabels: Record<StockState, string> = { service: "Service", out: "Out", low: "Low", in_stock: "In Stock" };
 const stockTone: Record<StockState, string> = { service: "neutral", out: "error", low: "warning", in_stock: "success" };
 export const stockLabel = (state: StockState) => stockLabels[state];
 export function StockPill({ state }: { state: StockState }) {
@@ -72,6 +72,6 @@ function LabelStock({ state }: { state: StockState }) {
     case "service": return <T id="inventory-screen.stock.service">Service</T>;
     case "out": return <T id="inventory-screen.stock.out">Out</T>;
     case "low": return <T id="inventory-screen.stock.low">Low</T>;
-    default: return <T id="inventory-screen.stock.in-stock">In stock</T>;
+    default: return <T id="inventory-screen.stock.in-stock">In Stock</T>;
   }
 }

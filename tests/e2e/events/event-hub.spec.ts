@@ -21,7 +21,7 @@ test("the event hub opens from the client page and the event list", async ({
   await expect(
     page.getByRole("heading", { name: "Fall gala", level: 1 }),
   ).toBeVisible();
-  for (const section of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"])
+  for (const section of ["Notes", "Guest Restrictions", "Menu", "Staffing", "Pull List", "Financials"])
     await expect(
       page.getByRole("heading", { name: section, exact: true }),
     ).toBeVisible();
@@ -47,7 +47,7 @@ test("All events opens Events › Overview; the Operations page has no Archive",
   await expect(page.locator(".fc-dayGridMonth-view")).toBeVisible();
   // The event page's back link.
   await page.goto(`/#/events/${fallGala().id}`);
-  await page.getByRole("link", { name: "← All events" }).click();
+  await page.getByRole("link", { name: "← All Events" }).click();
   await expect(page).toHaveURL(/#\/events\/overview$/);
   // The Operations page has no Archive; the event page's
   // More › Archive keeps the page with Restore (event-fixes.spec.ts).
@@ -66,7 +66,7 @@ test("edits the event's fields in place from the page's Edit and keeps them afte
   await typeNote(page, card("Notes"), "Event notes", "Loading dock on the left.");
   await editEvent(page);
   const basics = eventBasics(page);
-  await setTime(basics, "End time", "22:30");
+  await setTime(basics, "End Time", "22:30");
   await basics.getByRole("combobox", { name: "Address" }).fill("1 Elm St, Arlington, VA");
   await saveEvent(page);
   await page.reload();

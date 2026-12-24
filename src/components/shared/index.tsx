@@ -370,7 +370,7 @@ export function SearchInput({
         data-autofocus={autoFocus || undefined}
       />
       {value && (
-        <button aria-label="Clear search" onClick={() => onChange("")}>
+        <button aria-label="Clear Search" onClick={() => onChange("")}>
           <X size={14} />
         </button>
       )}
@@ -378,7 +378,7 @@ export function SearchInput({
   );
 }
 // Its name in live edit's Parts list and toolbar (layout-row.tsx).
-SearchInput.partName = "Search box";
+SearchInput.partName = "Search Box";
 // Every filter in it is a <FilterItem>, which the Admin can hide, move and
 // delete in live edit; one off the bar goes back to its default in `state`.
 // `table`: the layout key of the table it filters, so the Admin can also add
@@ -1088,7 +1088,7 @@ function DataTableView<Row>({
       {!placeholder && !total && (searching || filtered
         ? <EmptyState icon={Search}
           title={<T id="shared.data-table.no-match" values={{ label }}>{"No {label} match these filters."}</T>}
-          action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear filters</T>, onClick: onClearFilters }} />
+          action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear Filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
       {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
@@ -1231,7 +1231,7 @@ export function DetailDrawer({
               {description && <Dialog.Description>{description}</Dialog.Description>}
             </div>
             {sheet !== "bottom" && (
-              <Button variant="ghost" size="icon" aria-label="Close dialog" onClick={requestClose}>
+              <Button variant="ghost" size="icon" aria-label="Close Dialog" onClick={requestClose}>
                 <X size={20} />
               </Button>
             )}

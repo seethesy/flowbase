@@ -8,7 +8,7 @@ import { addColumn, halfWidthAndMove } from "./page-grid-helpers";
 import { startEditing, saveAndExit } from "../live-edit";
 
 const sections = [
-  ["events.timeline", "timeline", "Event timeline"],
+  ["events.timeline", "timeline", "Event Timeline"],
 ] as const;
 for (const [pageKey, id, name] of sections) {
   test(`${pageKey} saves independently for another user`, async ({ page, browser }) => {

@@ -9,19 +9,19 @@ test("creates, links, and opens an SOP from a task", async ({ page }) => {
   await page.getByRole("link", { name: "New SOP" }).first().click();
   // New SOP is the SOP page already in Edit: the title in the
   // header, Category and the procedure in Procedure, Save changes in the header.
-  await page.getByRole("textbox", { name: "SOP title" }).fill("Truck loading procedure");
+  await page.getByRole("textbox", { name: "SOP Title" }).fill("Truck loading procedure");
   await page.getByRole("textbox", { name: "Category" }).fill("Production");
-  await page.getByRole("textbox", { name: "SOP content" }).fill("Verify every crate against the manifest.");
-  await page.getByRole("button", { name: "Save changes", exact: true }).click();
+  await page.getByRole("textbox", { name: "SOP Content" }).fill("Verify every crate against the manifest.");
+  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Truck loading procedure" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Edit history" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Edit History" })).toBeVisible();
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).first().click();
+  await page.getByRole("button", { name: "New Task" }).first().click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Title").fill("Load the truck");
   // The New task form has no SOP field.
   await expect(form.getByLabel("SOP")).toHaveCount(0);
-  await form.getByRole("button", { name: "Create task" }).click();
+  await form.getByRole("button", { name: "Create Task" }).click();
   await page.getByRole("link", { name: "Load the truck" }).click();
   // The task page has no Linked SOP picker any more, so the link is
   // stored directly; the page's More menu offers Open SOP.

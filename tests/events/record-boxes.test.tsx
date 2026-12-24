@@ -116,7 +116,7 @@ describe.each([["the event page", false], ["Operations", true]])("Edit on %s", (
   it("boxes the name, client, date and venue, and leaves the lead, the proposal and the BEO", async () => {
     mount({ event: withClient, client }, { operations });
     await startEdit();
-    expect(screen.getByRole("textbox", { name: "Event name" })).toHaveValue("Fall gala");
+    expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Fall gala");
     await waitFor(() => expect(boxes("client")).toEqual(["Client Record or Name", "Point of Contact", "Phone", "Email"]));
     expect(boxes("date")).toEqual(["Date", "Start", "End"]);
     expect(boxes("venue")).toEqual(["Venue Record or Name", "Address"]);
@@ -128,7 +128,7 @@ describe.each([["the event page", false], ["Operations", true]])("Edit on %s", (
     expect([...document.querySelectorAll(".page-header-right button, .page-header-right a")].map((button) => button.textContent)).toEqual(["Cancel", "Save Changes"]);
     expect(document.querySelector(".page-edit-note")).toHaveTextContent(operations
       ? "Notes, the Communication Log, Tasks, Timeline, and Content and Files save on their own, as always."
-      : "Notes, Guest restrictions, Menu, Staffing and Financials save on their own, as always.");
+      : "Notes, Guest Restrictions, Menu, Staffing and Financials save on their own, as always.");
   });
 });
 
@@ -217,7 +217,7 @@ it("saves again on the current version when only that moved", async () => {
   const saves: Saves = { asked: [], answer: (body) => (body.updatedAt === now ? stale() : Response.json({ ...event, title: body.title, updatedAt: "2026-10-22T11:00:00.000Z" })) };
   mount({ event }, { saves, current: { ...event, updatedAt: later } });
   const user = await startEdit();
-  await retype(user, "Event name", "Winter gala");
+  await retype(user, "Event Name", "Winter gala");
   await save(user);
   await waitFor(() => expect(saves.asked.map((body) => body.updatedAt)).toEqual([now, later]));
   expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
@@ -227,7 +227,7 @@ it("a status, payment method or Marketing flag saved since doesn't stop the page
   const saves: Saves = { asked: [], answer: (body) => (body.updatedAt === now ? stale() : Response.json({ ...event, title: body.title, updatedAt: "2026-10-22T11:00:00.000Z" })) };
   mount({ event }, { saves, current: { ...event, status: "finished", paymentMethod: "zelle", marketing: true, updatedAt: later } });
   const user = await startEdit();
-  await retype(user, "Event name", "Winter gala");
+  await retype(user, "Event Name", "Winter gala");
   await save(user);
   await waitFor(() => expect(saves.asked.map((body) => body.updatedAt)).toEqual([now, later]));
   // Sent on its own, so the save doesn't put the old one back.
@@ -248,11 +248,11 @@ it("Staffing Notes saved during Edit keep what was typed, and the page's save go
     return Response.json({ ...roster, notes: "Doors at 6." });
   });
   const user = await startEdit();
-  await retype(user, "Event name", "Winter gala");
+  await retype(user, "Event Name", "Winter gala");
   await user.type(await screen.findByRole("textbox", { name: "Staffing Notes" }), "Doors at 6.");
   await user.tab();
   await waitFor(() => expect(notes).toEqual([{ notes: "Doors at 6." }]));
-  expect(screen.getByRole("textbox", { name: "Event name" })).toHaveValue("Winter gala");
+  expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Winter gala");
   await save(user);
   await waitFor(() => expect(saves.asked).toMatchObject([{ title: "Winter gala", updatedAt: now }]));
   expect(await screen.findByRole("button", { name: "Edit" })).toBeInTheDocument();
@@ -262,12 +262,12 @@ it("says the event changed when someone else changed one of its values", async (
   const saves: Saves = { asked: [], answer: stale };
   mount({ event }, { saves, current: { ...event, address: "2 Elm St", updatedAt: later } });
   const user = await startEdit();
-  await retype(user, "Event name", "Winter gala");
+  await retype(user, "Event Name", "Winter gala");
   await save(user);
   expect(await screen.findByText(/This event changed since you opened it/)).toBeInTheDocument();
   expect(saves.asked).toHaveLength(1);
   expect(screen.getByLabelText("Address")).toHaveValue("2 Elm St");
-  expect(screen.getByRole("textbox", { name: "Event name" })).toHaveValue("Fall gala");
+  expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Fall gala");
 });
 
 it("keeps an event's missing date missing until one is given", async () => {

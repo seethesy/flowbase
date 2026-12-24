@@ -81,7 +81,7 @@ disabled.
 6. Invitations go through the notification email provider
    (`EMAIL_API_KEY`/`EMAIL_FROM`) when it is set up: the Worker asks Supabase for
    the invitation link (`generateLink`) and sends its own email, which names the
-   CRM (CRM Name in Company settings) as the sender and in its text. Without that
+   CRM (CRM Name in Company Settings) as the sender and in its text. Without that
    provider Supabase sends its own invitation, whose sender and words are the
    dashboard's; its template can name the CRM with `{{ .Data.crm_name }}`. For
    that case configure email delivery in Supabase Authentication. Its default
@@ -98,11 +98,11 @@ disabled.
    username` from a wrong SMTP username) answers `INVITE_MAIL_SETTINGS`: the
    invitation is saved and an Admin must fix the SMTP settings here (or
    `EMAIL_API_KEY`/`EMAIL_FROM`, when the app's own provider refused). When the
-   person already has a sign-in (`email_exists`), invite and Resend invite send
+   person already has a sign-in (`email_exists`), invite and Resend Invite send
    a sign-in link to the app instead (through the notification email provider,
    `EMAIL_API_KEY`/`EMAIL_FROM`, when set; otherwise a Supabase magic link) and
    say so. Any other error answers
-   `INVITE_DELIVERY_FAILED` with "Use Resend invite to retry".
+   `INVITE_DELIVERY_FAILED` with "Use Resend Invite to retry".
 7. Bootstrap the first Admin once. In your own shell set `DATABASE_URL` to the
    intended database, `FLOWBASE_ADMIN_EMAIL` to your Google email and
    `FLOWBASE_ADMIN_MOBILE` to your mobile. Run `node scripts/bootstrap-admin.mjs`,
@@ -124,7 +124,7 @@ disabled.
 
 1. Sign in with the first invited Google account, including a personal Gmail
    account. Confirm its actual profile name and role appear, then open Settings
-   → Manage users. Invite a second account with role, employment type and mobile.
+   → Manage Users. Invite a second account with role, employment type and mobile.
 2. Check receipt of the invitation and a resent invitation, sign in with Google,
    and confirm the entry changes from Pending to Active. Confirm identity linking
    also works if the invited user signs in directly before opening the email.

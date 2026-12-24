@@ -19,9 +19,9 @@ export const confirmer = seedUsers.find((user) => user.role === "salesperson")!;
 export const confirmNone = (eventId: string) =>
   saveRestrictions(eventId, { noRestrictionsAt: new Date("2026-12-14T15:00:00Z"), noRestrictionsBy: confirmer.id });
 
-export const restrictionsBlock = (scope: Page | Locator) => scope.getByRole("region", { name: "Guest restrictions" });
+export const restrictionsBlock = (scope: Page | Locator) => scope.getByRole("region", { name: "Guest Restrictions" });
 export const blockColumn = (scope: Page | Locator, tone: "allergy" | "dietary") =>
   restrictionsBlock(scope).locator(`[data-restrictions-column="${tone}"]`);
 // The event page's card.
 export const restrictionsCard = (page: Page) =>
-  page.locator("section.panel", { has: page.getByRole("heading", { name: "Guest restrictions", exact: true }) }).first();
+  page.locator("section.panel", { has: page.getByRole("heading", { name: "Guest Restrictions", exact: true }) }).first();

@@ -167,11 +167,11 @@ export function SpacingField({
         <div className="layout-px-panel">
           <SidesControl label="Padding" value={padding} max={SPACING_MAX.padding} perSide={perSide} onChange={(value) => change({ paddingPx: value, padding: undefined })} />
           <SidesControl label="Margin" value={margin} max={SPACING_MAX.margin} perSide={perSide} onChange={(value) => change({ margin: value })} />
-          <SidesControl label="Border width" value={borderWidth} max={SPACING_MAX.border} perSide={perSide} onChange={(value) => change({ borderWidth: value })} />
+          <SidesControl label="Border Width" value={borderWidth} max={SPACING_MAX.border} perSide={perSide} onChange={(value) => change({ borderWidth: value })} />
           <div className="layout-px-row">
-            <span>Border style</span>
+            <span>Border Style</span>
             <Dropdown
-              aria-label="Border style"
+              aria-label="Border Style"
               value={style?.borderStyle ?? "solid"}
               options={borderStyleOptions.map((option) => ({ value: option, label: { solid: "Solid", dashed: "Dashed", none: "None" }[option] }))}
               onValueChange={(value) => change({ borderStyle: value as BlockStyle["borderStyle"], borderWidth: borderWidth })}
@@ -186,7 +186,7 @@ export function SpacingField({
                 if (event.target.checked) change({ paddingPx: all(padding.top), margin: all(margin.top), ...(style?.borderWidth && { borderWidth: all(borderWidth.top) }) });
               }}
             />
-            Link sides
+            Link Sides
           </label>
         </div>
       )}
@@ -258,7 +258,7 @@ export function TextStyleControls({ kind, style, onChange }: { kind: TextKind; s
   const set = (patch: Partial<FontStyle>) => onChange(withFont(style, { ...font, ...(kind === "heading" && style?.titleSize && !font.size ? { size: style.titleSize } : {}), ...patch }));
   const sizes = TEXT_SIZES[kind];
   return (
-    <div className="layout-text-style" role="group" aria-label="Text size">
+    <div className="layout-text-style" role="group" aria-label="Text Size">
       <fieldset className="layout-style-choice">
         <legend>Size</legend>
         {textSizeOptions.map((option) => (
@@ -274,9 +274,9 @@ export function TextStyleControls({ kind, style, onChange }: { kind: TextKind; s
           </button>
         ))}
       </fieldset>
-      <p className="muted layout-inspector-hint">Exact sizes, bold, italic and the rest are set for each kind of text in Page defaults.</p>
+      <p className="muted layout-inspector-hint">Exact sizes, bold, italic and the rest are set for each kind of text in Page Defaults.</p>
       <button type="button" className="layout-px-sides-toggle" disabled={!style?.font && !(kind === "heading" && style?.titleSize)} onClick={() => onChange(withFont(style, undefined))}>
-        Default text
+        Default Text
       </button>
     </div>
   );
@@ -298,7 +298,7 @@ export function AdvancedText({ name, look, basePx, onChange, sizeLocked }: { nam
   return (
     <div className="layout-px-panel layout-text-advanced" role="group" aria-label={`${name} advanced`}>
       <div className="layout-px-row">
-        <span>Exact size</span>
+        <span>Exact Size</span>
         {sizeLocked ? (
           <span className="muted">{`${look.px ?? basePx} px · ${sizeLocked}`}</span>
         ) : (
@@ -314,7 +314,7 @@ export function AdvancedText({ name, look, basePx, onChange, sizeLocked }: { nam
       <ColorField label={`${name} highlight`} value={look.highlight} onChange={(highlight) => set({ highlight })} />
       <Choice label={`${name} align`} value={look.align} options={textAlignOptions} names={{ left: "Left", center: "Center", right: "Right" }} onChange={(align) => set({ align })} />
       <div className="layout-px-row">
-        <span>Line height</span>
+        <span>Line Height</span>
         <Dropdown
           aria-label={`${name} line height`}
           value={look.lineHeight ? String(look.lineHeight) : ""}
@@ -323,7 +323,7 @@ export function AdvancedText({ name, look, basePx, onChange, sizeLocked }: { nam
         />
       </div>
       <div className="layout-px-row">
-        <span>Letter case</span>
+        <span>Letter Case</span>
         <Dropdown
           aria-label={`${name} letter case`}
           value={look.upper ? "upper" : "typed"}

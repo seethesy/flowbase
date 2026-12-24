@@ -95,7 +95,7 @@ export function addCustomColor(colors: readonly string[], value: string): { colo
   const withHash = hex.startsWith("#") ? hex : `#${hex}`;
   if (!isHexColor(withHash)) return { error: "Use a color such as #0f766e." };
   if (flowbaseColors.some((color) => color.hex === withHash)) return { error: "That's already one of the app's colors." };
-  if (colors.includes(withHash)) return { error: "That color is already in Your colors." };
-  if (colors.length >= MAX_CUSTOM_COLORS) return { error: `Your colors holds up to ${MAX_CUSTOM_COLORS} colors.` };
+  if (colors.includes(withHash)) return { error: "That color is already in Your Colors." };
+  if (colors.length >= MAX_CUSTOM_COLORS) return { error: `Your Colors holds up to ${MAX_CUSTOM_COLORS} colors.` };
   return { colors: [...colors, withHash] };
 }

@@ -84,7 +84,7 @@ test("the lead page's Salesperson chips name the salesperson and add one at once
   await nameSalesperson();
   await page.goto(`/#/leads/${maya.id}`);
   const field = page.locator('[data-glance="salespeople"]');
-  await choose(field.getByRole("combobox", { name: "Add salesperson" }), { label: "Jordan Ellis" });
+  await choose(field.getByRole("combobox", { name: "Add Salesperson" }), { label: "Jordan Ellis" });
   await expect(field.getByRole("link", { name: "Jordan Ellis" })).toBeVisible();
   await expect(field).not.toContainText(salesperson.id);
   await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].assignedSalespersonId).toBe(salesperson.id);
@@ -145,7 +145,7 @@ test("Lost from the lead page asks why first, and keeps the reason", async ({ pa
   const leadRow = async (id: string) => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, id))))[0];
   // Cancel keeps the status, and so does an empty reason.
   await page.goto(`/#/leads/${maya.id}`);
-  const status = page.locator("#main-content").getByRole("combobox", { name: "Lead status" });
+  const status = page.locator("#main-content").getByRole("combobox", { name: "Lead Status" });
   await choose(status, { label: "Lost" });
   const ask = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
   await expect(ask.getByRole("textbox", { name: "Why was it lost?" })).toBeVisible();
@@ -154,10 +154,10 @@ test("Lost from the lead page asks why first, and keeps the reason", async ({ pa
   await expect(ask).toHaveCount(0);
   expect((await leadRow(maya.id)).status).toBe("pitching");
   await choose(status, { label: "Lost" });
-  await expect(ask.getByRole("button", { name: "Mark lost", exact: true })).toBeDisabled();
+  await expect(ask.getByRole("button", { name: "Mark Lost", exact: true })).toBeDisabled();
   expect((await leadRow(maya.id)).status).toBe("pitching");
   await ask.getByRole("textbox", { name: "Why was it lost?" }).fill("Chose a smaller venue");
-  await ask.getByRole("button", { name: "Mark lost", exact: true }).click();
+  await ask.getByRole("button", { name: "Mark Lost", exact: true }).click();
   await expect(status).toHaveAttribute("data-value", "lost");
   await expect.poll(async () => {
     const saved = await leadRow(maya.id);
@@ -172,6 +172,6 @@ test("Lost from the lead inbox asks why first", async ({ page }) => {
   await choose(page.getByRole("combobox", { name: "Status for Maya Ortiz" }), { label: "Lost" });
   const ask = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
   await ask.getByRole("textbox", { name: "Why was it lost?" }).fill("Booked elsewhere");
-  await ask.getByRole("button", { name: "Mark lost", exact: true }).click();
+  await ask.getByRole("button", { name: "Mark Lost", exact: true }).click();
   await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].status).toBe("lost");
 });

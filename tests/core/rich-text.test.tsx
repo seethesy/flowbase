@@ -215,7 +215,7 @@ describe("components", () => {
     const onChange = vi.fn();
     render(<RichTextEditor label="Setup notes" value={beoChecklist} onChange={onChange} />);
     expect(screen.getByRole("toolbar", { name: "Setup notes formatting" })).toBeInTheDocument();
-    for (const name of ["Heading 1", "Bold", "Italic", "Underline", "Bulleted list", "Numbered list", "Checklist", "Indent", "Outdent", "Link"]) {
+    for (const name of ["Heading 1", "Bold", "Italic", "Underline", "Bulleted List", "Numbered List", "Checklist", "Indent", "Outdent", "Link"]) {
       expect(screen.getByRole("button", { name })).toBeInTheDocument();
     }
     expect(screen.getByRole("textbox", { name: "Setup notes" })).toHaveTextContent("Wipe down prep tables");

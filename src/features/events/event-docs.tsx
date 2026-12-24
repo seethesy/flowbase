@@ -61,7 +61,7 @@ export function useEventDocs(eventId: string) {
 export function EventDocsMenu({ eventId, current }: { eventId: string; current?: EventDocType }) {
   const { docs, creating, create, error, stateOf: menuState } = useEventDocs(eventId);
   const navigate = useNavigate();
-  const name = (type: EventDocType) => (type === "proposal" ? <T id="events.docs.active-proposal">Active proposal</T> : labels[type]);
+  const name = (type: EventDocType) => (type === "proposal" ? <T id="events.docs.active-proposal">Active Proposal</T> : labels[type]);
   // One line per document: its name, its state in grey ("Not
   // created yet", or the version and date), and "+ Create" when one click makes
   // it. Those that exist come first, then those that can be made, then, under a
@@ -151,11 +151,11 @@ export function EventDocsRow({ eventId }: { eventId: string }) {
     beo: useCopy("events.docs.missing.beo", "No BEO attached yet"),
   };
   return (
-    <div className="event-docs" aria-label="Event documents">
+    <div className="event-docs" aria-label="Event Documents">
       <strong><T id="events.docs.title">Documents</T></strong>
       <EventInvoiceStatus eventId={eventId} />
       <ErrorText message={docs.error} />
-      <nav className="event-docs-links" aria-label="Event document links">
+      <nav className="event-docs-links" aria-label="Event Document Links">
         {rowTypes.map((type) => {
           const link = docs.data?.[type];
           return link && docButtonState(link) !== "hidden" ? <DocButton key={type} type={type} link={link} missing={missing[type]} /> : null;

@@ -52,13 +52,13 @@ export function TeamEditor({ context, document, editable, onChange }: {
             {!member.title.trim() && !member.bio.trim() && (
               <p role="status" className="warning-message">
                 <T id="structured-editor.team.missing" values={{ name: member.name }}>{"No title or bio in {name}'s profile. The client version shows the name only."}</T>
-                {member.userId && <>{" "}<Link to={`/staff/${member.userId}`} target="_blank" rel="noreferrer"><T id="structured-editor.team.open-profile">Open profile</T></Link></>}
+                {member.userId && <>{" "}<Link to={`/staff/${member.userId}`} target="_blank" rel="noreferrer"><T id="structured-editor.team.open-profile">Open Profile</T></Link></>}
               </p>
             )}
           </li>
         ))}
       </ol>
-      <SearchAdd label="Add team member" placeholder={placeholder} options={options} disabled={!editable} browse onPick={pick} />
+      <SearchAdd label="Add Team Member" placeholder={placeholder} options={options} disabled={!editable} browse onPick={pick} />
     </div>
   );
 }

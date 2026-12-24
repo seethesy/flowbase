@@ -90,14 +90,14 @@ test("Inventory: the first visit shows the table placeholder; a filter keeps the
   const rows = page.locator(".table-card tbody tr");
   await expect(rows).toHaveCount(3);
   await expect(page.locator(".table-card tbody.placeholder-body")).toHaveCount(0);
-  await expect(page.getByRole("status", { name: "Loading records" })).toHaveCount(0);
+  await expect(page.getByRole("status", { name: "Loading Records" })).toHaveCount(0);
   await page.unrouteAll();
   const spinners = await watchSpinners(page);
 
   // No chair is below par; the rows stay until the answer says so,
   // also with the editor open (1280×800, agents workflow §4.3).
   const release = await holdResponses(page, "**/api/inventory/items?**");
-  await page.getByText("Below par only").click();
+  await page.getByText("Below Par Only").click();
   const card = page.locator(".table-card");
   await expect(card).toHaveAttribute("aria-busy", "true");
   await expect(card.locator("[data-refreshing]")).toBeVisible();

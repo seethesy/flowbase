@@ -19,8 +19,8 @@ export const requirementBases = ["fixed", "per_guest"] as const;
 export const requirementBasisSchema = z.enum(requirementBases);
 export type RequirementBasis = z.infer<typeof requirementBasisSchema>;
 export const requirementBasisLabels: Record<RequirementBasis, string> = {
-  fixed: "Fixed quantity",
-  per_guest: "Per guest",
+  fixed: "Fixed Quantity",
+  per_guest: "Per Guest",
 };
 
 const round = (value: number) => Math.round(value * 10_000) / 10_000;

@@ -43,8 +43,8 @@ it("selects and clears a text size with the keyboard and supports exact values",
 
 it("commits exact percentage sizes on Enter or blur, ignoring invalid and unchanged input", () => {
   const apply = vi.fn();
-  render(<SizePick percent label="Width in this row" value={2500} suffix="%" onApply={apply} />);
-  const input = screen.getByRole("textbox", { name: "Width in this row" });
+  render(<SizePick percent label="Width in This Row" value={2500} suffix="%" onApply={apply} />);
+  const input = screen.getByRole("textbox", { name: "Width in This Row" });
   fireEvent.change(input, { target: { value: "12.34%" } });
   fireEvent.keyDown(input, { key: "Enter" });
   expect(apply).toHaveBeenLastCalledWith(1234);
@@ -58,8 +58,8 @@ it("commits exact percentage sizes on Enter or blur, ignoring invalid and unchan
 
 it("commits a row height in whole px", () => {
   const apply = vi.fn();
-  render(<SizePick percent px label="Row height" value={360} suffix="px" onApply={apply} />);
-  const input = screen.getByRole("textbox", { name: "Row height" });
+  render(<SizePick percent px label="Row Height" value={360} suffix="px" onApply={apply} />);
+  const input = screen.getByRole("textbox", { name: "Row Height" });
   expect(input).toHaveValue("360");
   fireEvent.change(input, { target: { value: "480 px" } });
   fireEvent.keyDown(input, { key: "Enter" });
@@ -75,7 +75,7 @@ it("starts custom spacing at the current look and restores quick actions without
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Custom" }));
   expect(screen.getByRole("spinbutton", { name: "Padding px" })).toHaveValue(28);
-  await user.click(screen.getByRole("checkbox", { name: "Link sides" }));
+  await user.click(screen.getByRole("checkbox", { name: "Link Sides" }));
   fireEvent.change(screen.getByRole("spinbutton", { name: "Padding left px" }), { target: { value: "12" } });
   expect(screen.getByRole("spinbutton", { name: "Padding top px" })).toHaveValue(28);
   await user.click(screen.getByRole("button", { name: "Compact" }));
@@ -85,9 +85,9 @@ it("starts custom spacing at the current look and restores quick actions without
 
 it("keeps discrete row-count choices and their Default label", async () => {
   const change = vi.fn();
-  render(<Stepper label="Rows per page default" value={0} choices={[{ value: 0, label: "Default (25)" }, { value: 10, label: "10" }]} onChange={change} />);
+  render(<Stepper label="Rows Per Page Default" value={0} choices={[{ value: 0, label: "Default (25)" }, { value: 10, label: "10" }]} onChange={change} />);
   const user = userEvent.setup();
-  await user.click(screen.getByRole("combobox", { name: "Rows per page default" }));
+  await user.click(screen.getByRole("combobox", { name: "Rows Per Page Default" }));
   await user.click(screen.getByRole("option", { name: "10" }));
   expect(change).toHaveBeenLastCalledWith(10);
 });

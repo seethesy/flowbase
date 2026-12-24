@@ -31,7 +31,7 @@ function sectionInView(ids: string[]): string {
 }
 
 export function JumpLinks({ links, copyId }: { links: JumpLink[]; copyId: string }) {
-  const label = useCopy(`${copyId}.label`, "Jump to a section");
+  const label = useCopy(`${copyId}.label`, "Jump to a Section");
   const ids = links.map((link) => link.id);
   const key = ids.join(" ");
   const [active, setActive] = useState(ids[0] ?? "");

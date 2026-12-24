@@ -56,8 +56,8 @@ test("a press on a named control sends its name and the screen, and typing, unna
 
   // A search box, then New lead (named), its fields and notes, then Cancel (not named).
   await page.getByPlaceholder("Search leads").fill(typed.search);
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New Lead" });
   await form.getByRole("textbox", { name: "Name", exact: true }).fill(typed.name);
   await form.getByRole("textbox", { name: "Location", exact: true }).fill(typed.location);
   await form.getByRole("textbox", { name: "Notes", exact: true }).fill(typed.notes);
@@ -83,10 +83,10 @@ test("a refused save sends one error with its code and the control, never the me
   const bodies = usageReports(page);
   await page.goto("/#/leads");
   const screen = screenOf(page);
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New Lead" });
   await form.getByRole("textbox", { name: "Name", exact: true }).fill(typed.name);
-  await form.getByRole("button", { name: "Create lead" }).click();
+  await form.getByRole("button", { name: "Create Lead" }).click();
   await expect(form.getByText(message)).toBeVisible();
   await sendNow(page);
 
@@ -101,8 +101,8 @@ test("with collection off the page sends no usage report", async ({ page }) => {
   const status = page.waitForResponse((response) => response.url().endsWith("/api/app-usage/status") && response.ok());
   await page.goto("/#/leads");
   expect(await (await status).json()).toMatchObject({ enabled: false, collecting: false });
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  await page.getByRole("dialog", { name: "New lead" }).getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
+  await page.getByRole("dialog", { name: "New Lead" }).getByRole("button", { name: "Cancel", exact: true }).click();
   await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
   // Give a report time to leave, if one were going to.
   await page.waitForTimeout(500);

@@ -41,8 +41,8 @@ function recordPuts(page: Page) {
 }
 // The client page's one Edit, in its header: the name is edited in the title.
 const editFacts = (page: Page) => editRecord(page, "clients.detail");
-const nameInput = (page: Page) => recordHeader(page, "clients.detail").getByRole("textbox", { name: "Client name" });
-const saveChanges = (page: Page) => recordHeader(page, "clients.detail").getByRole("button", { name: "Save changes", exact: true }).click();
+const nameInput = (page: Page) => recordHeader(page, "clients.detail").getByRole("textbox", { name: "Client Name" });
+const saveChanges = (page: Page) => recordHeader(page, "clients.detail").getByRole("button", { name: "Save Changes", exact: true }).click();
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, level: 1 });
 

@@ -33,20 +33,20 @@ export type Shortcut = {
 
 export const shortcuts: Record<ShortcutId, Shortcut> = {
   search: { group: "general", name: "Search", keys: "mod+k" },
-  "quick-actions": { group: "general", name: "Open quick actions", keys: "mod+j" },
+  "quick-actions": { group: "general", name: "Open Quick Actions", keys: "mod+j" },
   save: { group: "general", name: "Save", keys: "mod+s" },
-  sidebar: { group: "general", name: "Collapse or expand sidebar", keys: "mod+b" },
-  "edit-record": { group: "general", name: "Edit this record", keys: "e" },
-  "show-shortcuts": { group: "general", name: "Show shortcuts", keys: "?" },
-  close: { group: "general", name: "Close a drawer or dialog", keys: "esc", fixed: true },
-  "new-task": { group: "create", name: "New task", keys: "n" },
-  "new-lead": { group: "create", name: "New lead", keys: "shift+n" },
-  "go-dashboard": { group: "go-to", name: "Go to dashboard", keys: "g d", to: "/" },
-  "go-leads": { group: "go-to", name: "Go to leads", keys: "g l", to: "/leads" },
+  sidebar: { group: "general", name: "Collapse or Expand Sidebar", keys: "mod+b" },
+  "edit-record": { group: "general", name: "Edit This Record", keys: "e" },
+  "show-shortcuts": { group: "general", name: "Show Shortcuts", keys: "?" },
+  close: { group: "general", name: "Close a Drawer or Dialog", keys: "esc", fixed: true },
+  "new-task": { group: "create", name: "New Task", keys: "n" },
+  "new-lead": { group: "create", name: "New Lead", keys: "shift+n" },
+  "go-dashboard": { group: "go-to", name: "Go to Dashboard", keys: "g d", to: "/" },
+  "go-leads": { group: "go-to", name: "Go to Leads", keys: "g l", to: "/leads" },
   // The calendar and the events table are one page.
-  "go-events": { group: "go-to", name: "Go to events", keys: "g e", to: "/events/overview" },
-  "go-calendar": { group: "go-to", name: "Go to calendar", keys: "g c", to: "/events/overview" },
-  "go-tasks": { group: "go-to", name: "Go to tasks", keys: "g t", to: "/tasks" },
+  "go-events": { group: "go-to", name: "Go to Events", keys: "g e", to: "/events/overview" },
+  "go-calendar": { group: "go-to", name: "Go to Calendar", keys: "g c", to: "/events/overview" },
+  "go-tasks": { group: "go-to", name: "Go to Tasks", keys: "g t", to: "/tasks" },
 };
 
 // What a person changed: an action's own keys, or null for no shortcut. An

@@ -67,7 +67,7 @@ describe("revenue, cost and profit on the Financials card", () => {
 
   it("saves a new line at its first change, then its next changes on the same line", async () => {
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: "Add cost" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add Cost" }));
     expect(sent).toEqual([]);
     type(screen.getByRole("textbox", { name: "Amount" }), "3120");
     type(screen.getByRole("textbox", { name: "Note" }), "Produce");
@@ -79,30 +79,30 @@ describe("revenue, cost and profit on the Financials card", () => {
     expect(box("profit")).toHaveTextContent("$9,360.00");
     expect(box("profit")).toHaveTextContent("75.0% margin");
     expect(screen.getAllByRole("textbox", { name: "Amount" })).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Remove cost" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove Cost" }));
     await waitFor(() => expect(sent.at(-1)?.path).toMatch(/\/archive$/));
     expect(screen.queryByRole("textbox", { name: "Amount" })).not.toBeInTheDocument();
   });
 
   it("offers to add a category that isn't on the list, after the ones that match", async () => {
     mount();
-    fireEvent.click(await screen.findByRole("button", { name: "Add cost" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Add Cost" }));
     fireEvent.click(screen.getByRole("combobox", { name: "Category" }));
-    const search = screen.getByRole("searchbox", { name: "Search options" });
+    const search = screen.getByRole("searchbox", { name: "Search Options" });
     fireEvent.change(search, { target: { value: "Ve" } });
     const options = () => within(screen.getByRole("listbox")).getAllByRole("option").map((option) => option.textContent);
-    expect(options()).toEqual(["Venue", "Travel", "Add “Ve” as a new category"]);
+    expect(options()).toEqual(["Venue", "Travel", "Add “Ve” As a New Category"]);
     fireEvent.change(search, { target: { value: "venue" } });
     expect(options()).toEqual(["Venue"]);
     fireEvent.change(search, { target: { value: "Valet" } });
-    fireEvent.click(screen.getByRole("option", { name: "Add “Valet” as a new category" }));
+    fireEvent.click(screen.getByRole("option", { name: "Add “Valet” As a New Category" }));
     await waitFor(() => expect(sent[0]?.body).toMatchObject({ category: "Valet", newCategory: true }));
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Valet"));
   });
 
   it("marks the costs complete, and takes the mark off again", async () => {
     mount();
-    const complete = await screen.findByRole("checkbox", { name: "Costs complete" });
+    const complete = await screen.findByRole("checkbox", { name: "Costs Complete" });
     expect(complete).not.toBeChecked();
     expect(box("cost")).toHaveTextContent("Reports count this event's profit once every cost is in.");
     // The box shows the click at once, not when the card is drawn again.
@@ -139,7 +139,7 @@ describe("revenue, cost and profit on the Financials card", () => {
     expect(box("profit")).toHaveClass("is-loss");
     expect(within(screen.getByRole("table", { name: "Costs" })).getByText("Valet")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Add cost" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add Cost" })).not.toBeInTheDocument();
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(box("cost")).toHaveTextContent("Costs not complete yet");
   });

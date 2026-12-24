@@ -41,7 +41,7 @@ test("New from template fills the event's details and saves a structured version
   await seedProposal();
   const uploads = await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
+  await expect(page.getByRole("navigation", { name: "Proposal and Version" })).toContainText("New from template");
   await expect(page.getByRole("spinbutton", { name: "# of Guests" })).toHaveValue("120");
   await expect(page.getByLabel("Date", { exact: true })).toHaveValue("2026-11-14");
 
@@ -52,15 +52,15 @@ test("New from template fills the event's details and saves a structured version
   await expect(page.getByRole("region", { name: "Contract" })).toContainText("for 50 guests");
   await expect.poll(async () => (await browserDb((db) => db.select({ n: events.guestCount }).from(events).where(eq(events.id, fallGala().id))))[0].n).toBe(50);
 
-  await page.getByRole("button", { name: "Add custom section" }).click();
-  await page.getByRole("textbox", { name: "Title of custom section 1" }).fill("String trio");
+  await page.getByRole("button", { name: "Add Custom Section" }).click();
+  await page.getByRole("textbox", { name: "Title of Custom Section 1" }).fill("String trio");
   await expect(page.getByRole("status").filter({ hasText: "Draft · unsaved changes" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Client preview" }).click();
+  await page.getByRole("button", { name: "Client Preview" }).click();
   await expect(page.locator("svg.document-preview-page").first()).toBeVisible();
-  await page.getByRole("button", { name: "Back to editor" }).click();
+  await page.getByRole("button", { name: "Back to Editor" }).click();
 
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
   expect(uploads).toHaveLength(2);
   const kinds = uploads.map((file) => file.subarray(0, 4).toString("latin1")).sort();
@@ -79,8 +79,8 @@ test("custom sections are dragged and moved with Alt+Up in the Sections rail, an
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   for (const [index, title] of ["Welcome", "String trio", "Late snack"].entries()) {
-    await page.getByRole("button", { name: "Add custom section" }).click();
-    await page.getByRole("textbox", { name: `Title of custom section ${index + 1}` }).fill(title);
+    await page.getByRole("button", { name: "Add Custom Section" }).click();
+    await page.getByRole("textbox", { name: `Title of Custom Section ${index + 1}` }).fill(title);
   }
   await expect.poll(() => railOrder(page)).toEqual(["Welcome", "String trio", "Late snack"]);
 
@@ -97,7 +97,7 @@ test("custom sections are dragged and moved with Alt+Up in the Sections rail, an
   // Template blocks keep their order: the rail's top level is unchanged.
   await expect(page.getByRole("region", { name: "Contract" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
   const [row] = await browserDb((db) => db.select().from(proposalVersions).where(eq(proposalVersions.proposalId, gala.proposal)));
   expect((row.document as { customSections: { title: string }[] }).customSections.map((one) => one.title)).toEqual(["Late snack", "String trio", "Welcome"]);
@@ -125,18 +125,18 @@ test("three photos are added with captions, reordered, saved and reopened in tha
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   await expect(page.getByText("0 of 12 photos")).toBeVisible();
   const picture = await png(page);
-  await page.locator('input[type="file"][aria-label="Upload photos"]').setInputFiles(
+  await page.locator('input[type="file"][aria-label="Upload Photos"]').setInputFiles(
     ["arch", "table", "dessert"].map((name) => ({ name: `${name}.png`, mimeType: "image/png", buffer: picture })));
   await expect(page.getByText("3 of 12 photos")).toBeVisible();
   expect(bucket.starts()).toBe(3);
 
   const captions = ["Ceremony arch", "Head table", "Dessert bar"];
-  for (const [index, caption] of captions.entries()) await page.getByRole("textbox", { name: `Caption for photo ${index + 1}` }).fill(caption);
-  await page.getByRole("button", { name: "Move photo 3 up" }).click();
-  const shown = () => Promise.all([1, 2, 3].map((n) => page.getByRole("textbox", { name: `Caption for photo ${n}` }).inputValue()));
+  for (const [index, caption] of captions.entries()) await page.getByRole("textbox", { name: `Caption for Photo ${index + 1}` }).fill(caption);
+  await page.getByRole("button", { name: "Move photo 3 Up" }).click();
+  const shown = () => Promise.all([1, 2, 3].map((n) => page.getByRole("textbox", { name: `Caption for Photo ${n}` }).inputValue()));
   await expect.poll(shown).toEqual(["Ceremony arch", "Dessert bar", "Head table"]);
 
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
   const [row] = await browserDb((db) => db.select().from(proposalVersions).where(eq(proposalVersions.proposalId, gala.proposal)));
   expect((row.document as { photos: { caption: string }[] }).photos.map((one) => one.caption)).toEqual(["Ceremony arch", "Dessert bar", "Head table"]);
@@ -156,17 +156,17 @@ test("a second person opening the editor sees who is editing and can't save", as
   });
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   await expect(page.getByText(/is editing this proposal \(since .*\)\. You're viewing it read-only\./)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Add custom section" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Add Custom Section" })).toBeDisabled();
   // Read-only values read as plain text, not disabled boxes.
   await expect(page.getByLabel("# of Guests")).toBeDisabled();
   await expect(page.getByLabel("# of Guests")).toHaveCSS("border-top-color", "rgba(0, 0, 0, 0)");
   await expect(page.getByLabel("# of Guests")).toHaveCSS("opacity", "1");
-  await expect(page.getByRole("button", { name: "Save as new version" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Save As New Version" })).toBeDisabled();
 
-  await page.getByRole("button", { name: "Take over" }).click();
-  await page.getByRole("dialog", { name: "Take over editing?" }).getByRole("button", { name: "Take over" }).click();
+  await page.getByRole("button", { name: "Take Over" }).click();
+  await page.getByRole("dialog", { name: "Take over editing?" }).getByRole("button", { name: "Take Over" }).click();
   await expect(page.getByText(/is editing this proposal/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Add custom section" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Add Custom Section" })).toBeEnabled();
 });
 
 // The client preview prints the menu and drinks in the house layout.
@@ -222,7 +222,7 @@ test("the client preview prints a centred menu under one price line, the custom 
   await storage(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/proposals/${house.proposal}/edit`);
-  await page.getByRole("button", { name: "Client preview" }).click();
+  await page.getByRole("button", { name: "Client Preview" }).click();
   const pages = page.locator(".document-preview-pages");
   await expect(pages.locator("svg.document-preview-page").first()).toBeVisible();
   // Lines can wrap anywhere, so the text is compared without spaces.
@@ -257,7 +257,7 @@ test("the client preview prints the \"#\" of \"# of Guests\" in the label's weig
   await storage(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/proposals/${house.proposal}/edit`);
-  await page.getByRole("button", { name: "Client preview" }).click();
+  await page.getByRole("button", { name: "Client Preview" }).click();
   const cover = page.locator(".document-preview-pages svg.document-preview-page").first();
   await expect(cover).toBeVisible();
   const items = () => cover.locator("text").evaluateAll((nodes) => nodes.map((node) => ({
@@ -297,19 +297,19 @@ test("the Food section prices editable copies without changing the kitchen packa
   await expect(food.getByRole("option", { name: "Garden lunch" })).toBeVisible();
   await expect(food.getByRole("option", { name: "Past lunch" })).toHaveCount(0);
   await food.getByRole("option", { name: "Garden lunch" }).click();
-  await expect(food.getByLabel("Food total")).toHaveText("$960.00");
+  await expect(food.getByLabel("Food Total")).toHaveText("$960.00");
   const group = food.getByRole("group", { name: /lunch/ });
   await expect(group.locator("li")).toHaveText(["Synthetic rice", "Synthetic soup"]);
-  await expect(group.getByRole("textbox", { name: /Package price/ })).toHaveCount(0);
-  await food.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
-  await group.getByLabel("Package price of Garden lunch").fill("10");
-  await group.getByLabel("Package name").fill("Private lunch");
+  await expect(group.getByRole("textbox", { name: /Package Price/ })).toHaveCount(0);
+  await food.getByRole("button", { name: "Unlock Prices in Catering quote" }).click();
+  await group.getByLabel("Package Price of Garden lunch").fill("10");
+  await group.getByLabel("Package Name").fill("Private lunch");
   await group.getByLabel("Remove Synthetic rice").click();
-  await expect(food.getByLabel("Food total")).toHaveText("$800.00");
-  await group.getByLabel("Remove package Private lunch").click();
-  await food.getByRole("button", { name: "Undo removal of Private lunch" }).click();
+  await expect(food.getByLabel("Food Total")).toHaveText("$800.00");
+  await group.getByLabel("Remove Package Private lunch").click();
+  await food.getByRole("button", { name: "Undo Removal of Private lunch" }).click();
   await expect(group.locator("li")).toHaveText(["Synthetic soup"]);
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
   await browserDb(async (db) => {
     const [version] = await db.select().from(proposalVersions).where(eq(proposalVersions.proposalId, gala.proposal));
@@ -318,13 +318,13 @@ test("the Food section prices editable copies without changing the kitchen packa
     await db.update(foodPackages).set({ name: "Updated", priceCents: 500, archivedAt: new Date() }).where(eq(foodPackages.id, source.id));
   });
   await page.goto(`/#/proposals/${gala.proposal}/edit`);
-  await expect(group.getByLabel("Package name")).toHaveValue("Private lunch");
+  await expect(group.getByLabel("Package Name")).toHaveValue("Private lunch");
   await expect(group.locator("li")).toHaveText(["Synthetic soup"]);
-  await expect(food.getByLabel("Food total")).toHaveText("$800.00");
+  await expect(food.getByLabel("Food Total")).toHaveText("$800.00");
 
   // Opening the layout editor remounts the proposal from its saved version.
   await startEditing(page);
   await expect(picker).toBeVisible();
-  await expect(group.getByLabel("Package name")).toHaveValue("Private lunch");
+  await expect(group.getByLabel("Package Name")).toHaveValue("Private lunch");
   await expectNoCrowding(food);
 });

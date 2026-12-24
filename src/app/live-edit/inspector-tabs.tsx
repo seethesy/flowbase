@@ -215,7 +215,7 @@ export function FoldSettings({ fold, pageFolds = true, onChange }: {
   const start = fold?.start ?? "open";
   return (
     <div className="layout-fold-settings">
-      <InspectorCheck label="Can collapse" checked={allowed} onChange={(next) => onChange({ allowed: next, start, stamp: newFoldStamp() })} />
+      <InspectorCheck label="Can Collapse" checked={allowed} onChange={(next) => onChange({ allowed: next, start, stamp: newFoldStamp() })} />
       {allowed && (
         <fieldset className="layout-style-choice">
           <legend>Starts</legend>
@@ -239,7 +239,7 @@ export function FoldSettings({ fold, pageFolds = true, onChange }: {
       </p>
       {fold && (
         <button type="button" className="layout-inspector-action" onClick={() => onChange(undefined)}>
-          Use the page's setting
+          Use the Page's Setting
         </button>
       )}
     </div>

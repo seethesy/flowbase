@@ -56,11 +56,11 @@ test("Edit, change the name, start time, venue and point of contact, Save: all f
   await browserDb((db) => db.insert(s.clientContacts).values({ id: contactId, clientId: juniper().id, name: "Ruth Alder", role: "billing", email: "ruth@juniper.example", sortOrder: 1 }));
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Garden Club Luncheon");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Garden Club Luncheon");
   const basics = eventBasics(page);
-  await setTime(basics, "Start time", "11:30");
+  await setTime(basics, "Start Time", "11:30");
   await choose(basics.getByRole("combobox", { name: "Venue" }), { label: "Maple Hall" });
-  await choose(basics.getByRole("combobox", { name: "Point of contact" }), contactId);
+  await choose(basics.getByRole("combobox", { name: "Point of Contact" }), contactId);
   await saveEvent(page);
   await expect.poll(async () => {
     const saved = await eventRow();
@@ -94,9 +94,9 @@ test("a This record card's boxes are edited with the page and saved in the same 
   const service = card(page, "Service");
   await expect(service).toBeVisible();
   await editEvent(page);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Garden Club Luncheon");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Garden Club Luncheon");
   await choose(service.getByRole("combobox", { name: "Food service style" }), { label: "Plated" });
-  await service.getByRole("combobox", { name: "Dress code" }).fill("Garden party");
+  await service.getByRole("combobox", { name: "Dress Code" }).fill("Garden party");
   await saveEvent(page);
   await expect.poll(async () => {
     const saved = await eventRow();
@@ -111,7 +111,7 @@ test("Cancel after edits restores the page with nothing saved", async ({ page })
   await page.goto(`/#/events/${fallGala().id}`);
   const before = await eventRow();
   await editEvent(page);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Something else");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Something else");
   await eventBasics(page).getByRole("combobox", { name: "Address" }).fill("Nowhere in particular");
   await cancelEvent(page);
   await answerDialog(page, "Discard");
@@ -156,7 +156,7 @@ test("in Edit the name, Client, Date and Venue are boxes, Lead, Proposal and BEO
   await expect(glanceTile(page, "proposal")).toContainText("Set on the lead");
   await expect(page.locator("#main-content").getByRole("switch")).toHaveCount(0);
   const formBox = (await form.boundingBox())!;
-  const name = (await header.getByRole("textbox", { name: "Event name" }).boundingBox())!;
+  const name = (await header.getByRole("textbox", { name: "Event Name" }).boundingBox())!;
   for (const label of ["Cancel", "Save Changes"]) {
     const button = (await header.getByRole("button", { name: label, exact: true }).boundingBox())!;
     // On the name's row, right of it, above the boxes.
@@ -170,25 +170,25 @@ test("in Edit the name, Client, Date and Venue are boxes, Lead, Proposal and BEO
   })));
   for (const box of widths) expect(box.width + 1, `${box.label} is wide enough`).toBeGreaterThanOrEqual(box.needs);
   // Start time is one group of at most 260px: hour, minute, AM, PM and its ×.
-  const start = timeGroup(form, "Start time");
+  const start = timeGroup(form, "Start Time");
   const startBox = (await start.boundingBox())!;
   expect(startBox.width).toBeLessThanOrEqual(260);
   for (const part of [
-    start.getByRole("combobox", { name: "Start time hour", exact: true }),
-    start.getByRole("combobox", { name: "Start time minute", exact: true }),
+    start.getByRole("combobox", { name: "Start Time hour", exact: true }),
+    start.getByRole("combobox", { name: "Start Time minute", exact: true }),
     start.getByRole("button", { name: "AM", exact: true }),
     start.getByRole("button", { name: "PM", exact: true }),
-    start.getByRole("button", { name: "Clear Start time", exact: true }),
+    start.getByRole("button", { name: "Clear Start Time", exact: true }),
   ]) {
     const box = (await part.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(startBox.x - 1);
     expect(box.x + box.width).toBeLessThanOrEqual(startBox.x + startBox.width + 1);
   }
   // The × clears its time: End set, then cleared.
-  await setTime(form, "End time", "23:00");
-  await timeGroup(form, "End time").getByRole("button", { name: "Clear End time", exact: true }).click();
-  await expect(timeGroup(form, "End time").getByRole("combobox", { name: "End time hour", exact: true })).toHaveValue("");
-  await expect(timeGroup(form, "End time").getByRole("button", { name: "Clear End time", exact: true })).toHaveCount(0);
+  await setTime(form, "End Time", "23:00");
+  await timeGroup(form, "End Time").getByRole("button", { name: "Clear End Time", exact: true }).click();
+  await expect(timeGroup(form, "End Time").getByRole("combobox", { name: "End Time hour", exact: true })).toHaveValue("");
+  await expect(timeGroup(form, "End Time").getByRole("button", { name: "Clear End Time", exact: true })).toHaveCount(0);
   await cancelEvent(page);
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
 });
@@ -198,15 +198,15 @@ test("the line under the header names the cards that save on their own, and a no
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
   await expect(page.locator(".page-edit-note")).toHaveText(
-    /^Editing\. Every boxed field can be changed, and nothing is saved until Save Changes\. Notes, Guest restrictions, Menu, Staffing, Pull List and Financials save on their own, as always\.$/);
+    /^Editing\. Every boxed field can be changed, and nothing is saved until Save Changes\. Notes, Guest Restrictions, Menu, Staffing, Pull List and Financials save on their own, as always\.$/);
   await eventBasics(page).getByRole("combobox", { name: "Address" }).fill("7 Synthetic Lane");
-  await newNote(page, notesCard(page), "Load-in");
-  await typeNote(page, notesCard(page), "Load-in", "Ramp at the back");
+  await newNote(page, notesCard(page), "Load-In");
+  await typeNote(page, notesCard(page), "Load-In", "Ramp at the back");
   await expect(eventBasics(page).getByRole("combobox", { name: "Address" })).toHaveValue("7 Synthetic Lane");
   await saveEvent(page);
   await expect(glanceTile(page, "venue")).toContainText("7 Synthetic Lane");
   await page.reload();
-  await expect(noteText(notesCard(page), "Load-in")).toHaveText("Ramp at the back");
+  await expect(noteText(notesCard(page), "Load-In")).toHaveText("Ramp at the back");
 });
 
 test("a phone typed with a client record is saved on the client's own page", async ({ page }) => {
@@ -239,10 +239,10 @@ test("leaving the page in Edit asks about what was typed", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Something else");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Something else");
   await page.locator("#main-content .back-link").first().click();
-  await answerDialog(page, "Keep editing");
-  await expect(page.getByRole("textbox", { name: "Event name" })).toHaveValue("Something else");
+  await answerDialog(page, "Keep Editing");
+  await expect(page.getByRole("textbox", { name: "Event Name" })).toHaveValue("Something else");
   await page.locator("#main-content .back-link").first().click();
   await answerDialog(page, "Discard");
   await expect(page).toHaveURL(/#\/events\/overview/);
@@ -264,7 +264,7 @@ test("in Edit, New client beside the client picker is one line, as tall as the p
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
   const basics = eventBasics(page);
-  const button = basics.getByRole("button", { name: "New client", exact: true });
+  const button = basics.getByRole("button", { name: "New Client", exact: true });
   const picker = basics.getByRole("combobox", { name: "Client Record or Name" });
   const [buttonBox, pickerBox] = [(await button.boundingBox())!, (await picker.boundingBox())!];
   expect(Math.abs(buttonBox.height - pickerBox.height)).toBeLessThanOrEqual(1);

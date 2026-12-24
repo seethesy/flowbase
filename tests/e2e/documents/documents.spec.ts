@@ -24,7 +24,7 @@ test("the Documents library shows types, filters and an upload form", async ({ p
   await expect(page.getByRole("heading", { name: "Documents" })).toBeVisible();
   await expect(page.getByRole("button", { name: /All \d+/ })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Linked to" })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Uploaded by" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Uploaded By" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Updated" })).toBeVisible();
   // Upload creates, so it still opens its panel.
   await page.getByRole("button", { name: "Upload", exact: true }).click();
@@ -93,7 +93,7 @@ test("uploads a document, opens its page from the list, deletes and restores it"
   await uploadedRow.getByRole("textbox").press("Enter");
   await expect(page.getByRole("row", { name: /Synthetic contract/ })).toBeVisible();
   // The hint is the table's info tip, its text shown on hover.
-  await page.getByRole("button", { name: "About this table" }).first().hover();
+  await page.getByRole("button", { name: "About This Table" }).first().hover();
   await expect(page.getByText("Click opens the page · Ctrl or middle-click opens it in a new tab")).toBeVisible();
   await page.mouse.move(0, 0);
   const id = documents[0].id;
@@ -117,7 +117,7 @@ test("uploads a document, opens its page from the list, deletes and restores it"
   await expect(page.getByRole("img", { name: "Page 1 of 1" })).toBeVisible();
   // Download, Upload new version and Delete; earlier versions in History.
   await expect(page.getByRole("link", { name: "Download", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Upload new version" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Upload New Version" })).toBeVisible();
   await page.getByText(/History \(1 versions?\)/).click();
   await expect(page.getByText("Version 1: synthetic.pdf")).toBeVisible();
   await page.locator(".back-link").click();

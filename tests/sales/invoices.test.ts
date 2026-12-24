@@ -204,9 +204,9 @@ describe("Invoice page draft and totals", () => {
     const draft = invoiceDraftOf(content);
     expect(problem(draft)).toBeNull();
     draft.lines.push({ id: "new", section: "", description: " ", amount: "" });
-    expect(problem(draft)).toEqual({ field: "lines.new.description", message: "Line items › Line 2: enter a description." });
+    expect(problem(draft)).toEqual({ field: "lines.new.description", message: "Line Items › Line 2: enter a description." });
     draft.lines[1].description = "Dessert table";
-    expect(problem(draft)).toEqual({ field: "lines.new.amount", message: "Line items › Line 2: enter an amount of $0 or more." });
+    expect(problem(draft)).toEqual({ field: "lines.new.amount", message: "Line Items › Line 2: enter an amount of $0 or more." });
     draft.lines[1].amount = "-5";
     expect(problem(draft)?.field).toBe("lines.new.amount");
     draft.lines[1].amount = "250";

@@ -20,8 +20,8 @@ import "./reports.css";
 const ReportChart = lazy(() => import("./charts"));
 
 const bases: Record<DateBasis, ReactNode> = {
-  event_date: <T id="shared.report-card.by-event-date">By event date</T>,
-  booking_date: <T id="shared.report-card.by-booking-date">By booking date</T>,
+  event_date: <T id="shared.report-card.by-event-date">By Event Date</T>,
+  booking_date: <T id="shared.report-card.by-booking-date">By Booking Date</T>,
 };
 const noFilters: readonly ReportFilter[] = [];
 
@@ -67,7 +67,7 @@ export function ReportCard({
   const status = useSettled(given);
   const [view, setView] = useState<"chart" | "table">("chart");
   const name = shownText(useLiveEdit(), title);
-  const showAs = useCopy("shared.report-card.show-as", "Show as");
+  const showAs = useCopy("shared.report-card.show-as", "Show As");
   const views = [
     { value: "chart", label: useCopy("shared.report-card.chart", "Chart") },
     { value: "table", label: useCopy("shared.report-card.table", "Table") },
@@ -77,7 +77,7 @@ export function ReportCard({
   const drawn = hasNumber(status) && data && !(status.state === "zero" && isFlat(data)) ? data : null;
   return (
     <Section title={title} action={drawn && (
-      <LayoutItem id="shared.report-card.view" name="Chart or table">
+      <LayoutItem id="shared.report-card.view" name="Chart or Table">
         <span className="report-view"><SegmentedControl quiet label={showAs} value={view} options={views} onChange={setView} /></span>
       </LayoutItem>
     )}>

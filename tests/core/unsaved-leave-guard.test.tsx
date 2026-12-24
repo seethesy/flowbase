@@ -12,7 +12,7 @@ import { TestAuth } from "../auth-provider";
 const show = (guards: { dirty: boolean; message?: string; save?: () => Promise<boolean> }[]) => {
   const router = createMemoryRouter([
     { path: "/", element: guards.map((guard, index) => <UnsavedLeaveGuard key={index} {...guard} />) },
-    { path: "/next", element: <p>Next page</p> },
+    { path: "/next", element: <p>Next Page</p> },
   ]);
   render(<TestAuth><RouterProvider router={router} /><ConfirmHost /></TestAuth>);
   act(() => void router.navigate("/next"));
@@ -22,7 +22,7 @@ const show = (guards: { dirty: boolean; message?: string; save?: () => Promise<b
 it("saves what saves by itself and goes on without asking", async () => {
   const save = vi.fn(async () => true);
   show([{ dirty: false }, { dirty: true, message: "The note isn't saved. Leave anyway?", save }]);
-  expect(await screen.findByText("Next page")).toBeInTheDocument();
+  expect(await screen.findByText("Next Page")).toBeInTheDocument();
   expect(save).toHaveBeenCalledTimes(1);
   expect(screen.queryByRole("alertdialog")).toBeNull();
 });
@@ -43,5 +43,5 @@ it("asks in the note's own words when only its save didn't go through", async ()
   show([{ dirty: true, message: "The note isn't saved. Leave anyway?", save: async () => false }, { dirty: false }]);
   await screen.findByRole("alertdialog", { name: "The note isn't saved. Leave anyway?" });
   await user.click(screen.getByRole("button", { name: "Leave" }));
-  expect(await screen.findByText("Next page")).toBeInTheDocument();
+  expect(await screen.findByText("Next Page")).toBeInTheDocument();
 });

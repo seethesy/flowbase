@@ -87,8 +87,8 @@ test("a Staff user editing their own page changes only their phone, secondary em
   await page.goto(`/#/staff/${staffUser.id}`);
   await editRecord(page, "staff.detail");
   await expect(page.getByLabel("Mobile", { exact: true })).toBeVisible();
-  await expect(recordHeader(page, "staff.detail").getByRole("textbox", { name: "Staff member name" })).toHaveCount(0);
-  for (const label of ["Name", "Address", "Notes", "Drives", "Has a car", "Role", "Account status"])
+  await expect(recordHeader(page, "staff.detail").getByRole("textbox", { name: "Staff Member Name" })).toHaveCount(0);
+  for (const label of ["Name", "Address", "Notes", "Drives", "Has a Car", "Role", "Account Status"])
     await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
   // SMS consent is in the Staff profile card; positions stay read-only checks.
   await expect(cardBlock(page, "staff-positions").getByRole("checkbox", { name: "Server", exact: true })).toBeDisabled();

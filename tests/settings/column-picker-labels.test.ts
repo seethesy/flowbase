@@ -16,14 +16,14 @@ describe("Columns menu names", () => {
     const rows = columnPickerRows({
       fields: fieldRegistry.inventory.fields,
       columns: [{ key: "name" }, { key: "onHand" }],
-      controls: { onHand: "On hand", categoryId: "Category" },
+      controls: { onHand: "On Hand", categoryId: "Category" },
       extra: ["categoryId"],
       same: { onHand: "totalQuantity" },
       sourceLabel: "Inventory",
     });
     const labels = rows.map((row) => row.label);
     // On hand shows the registry's totalQuantity: one entry, the table's column.
-    expect(labels.filter((label) => label === "On hand")).toHaveLength(1);
+    expect(labels.filter((label) => label === "On Hand")).toHaveLength(1);
     expect(rows.some((row) => row.key === "totalQuantity")).toBe(false);
     // Category (the code column) and the old free-text category read alike:
     // each says where it comes from, with no "(Inventory)" suffix.

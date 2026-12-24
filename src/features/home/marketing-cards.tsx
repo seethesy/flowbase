@@ -69,10 +69,10 @@ export function SocialButtons({ compact = false }: { compact?: boolean }) {
       if (!writer || compact) return null;
       return (
         <button key={key} type="button" className="social-button social-button--empty" onClick={() => setEditing(true)}
-          aria-label={`${name}: Add link`}>
+          aria-label={`${name}: Add Link`}>
           <Icon aria-hidden size={18} />
           <span>{name}</span>
-          <small><T id="marketing-socials.add-link">Add link</T></small>
+          <small><T id="marketing-socials.add-link">Add Link</T></small>
         </button>
       );
     }),
@@ -81,13 +81,13 @@ export function SocialButtons({ compact = false }: { compact?: boolean }) {
     )),
   ].filter(Boolean);
   const list = (
-    <div className={compact ? "social-buttons social-buttons--compact" : "social-buttons"} role="list" aria-label="Social channels">
+    <div className={compact ? "social-buttons social-buttons--compact" : "social-buttons"} role="list" aria-label="Social Channels">
       {buttons.map((button, index) => <div role="listitem" key={index}>{button}</div>)}
     </div>
   );
   const editButton = writer && (
     <Button variant="outline" onClick={() => setEditing(true)}>
-      <Pencil aria-hidden size={16} /> <T id="marketing-socials.edit-links">Edit links</T>
+      <Pencil aria-hidden size={16} /> <T id="marketing-socials.edit-links">Edit Links</T>
     </Button>
   );
   const dialog = editing && (
@@ -101,7 +101,7 @@ export function SocialButtons({ compact = false }: { compact?: boolean }) {
   if (compact)
     return savedLinkCount(links) ? <div className="social-row">{list}{dialog}</div> : null;
   return (
-    <Section title={<T id="marketing-socials.title">Social channels</T>} action={editButton}>
+    <Section title={<T id="marketing-socials.title">Social Channels</T>} action={editButton}>
       {buttons.length ? list : (
         <EmptyState icon={Share2} title={<T id="marketing-socials.empty">No social links yet</T>} />
       )}
@@ -146,11 +146,11 @@ function EditSocialLinks({ links, onClose, onSaved }: { links: SocialLinks; onCl
     }
   };
   return (
-    <Dialog open onClose={onClose} size="md" title={<T id="marketing-socials.edit.title">Edit social links</T>}
+    <Dialog open onClose={onClose} size="md" title={<T id="marketing-socials.edit.title">Edit Social Links</T>}
       description={<T id="marketing-socials.edit.description">Paste each channel's page address. Links must start with https://.</T>}
       actions={<>
         <Button variant="outline" onClick={onClose}><T id="marketing-socials.edit.cancel">Cancel</T></Button>
-        <Button shortcut="save" onClick={() => void save()} disabled={busy}><T id="marketing-socials.edit.save">Save links</T></Button>
+        <Button shortcut="save" onClick={() => void save()} disabled={busy}><T id="marketing-socials.edit.save">Save Links</T></Button>
       </>}>
       <div className="social-links-form">
         {socialChannels.map(({ key, name }) => (
@@ -161,9 +161,9 @@ function EditSocialLinks({ links, onClose, onSaved }: { links: SocialLinks; onCl
         ))}
         {draft.custom.map((channel, index) => (
           <div className="social-links-form__custom" key={channel.id}>
-            <input aria-label={`Added channel ${index + 1} name`} placeholder={namePlaceholder} maxLength={60} value={channel.name}
+            <input aria-label={`Added Channel ${index + 1} Name`} placeholder={namePlaceholder} maxLength={60} value={channel.name}
               onChange={(event) => setCustom(channel.id, { name: event.target.value })} />
-            <input type="url" inputMode="url" aria-label={`Added channel ${index + 1} link`} placeholder={linkPlaceholder} maxLength={1000}
+            <input type="url" inputMode="url" aria-label={`Added Channel ${index + 1} Link`} placeholder={linkPlaceholder} maxLength={1000}
               value={channel.url} onChange={(event) => setCustom(channel.id, { url: event.target.value })} />
             <Button variant="destructive-outline" onClick={() => setDraft((current) => ({ ...current, custom: current.custom.filter((each) => each.id !== channel.id) }))}>
               <T id="marketing-socials.custom.remove">Remove</T>
@@ -172,7 +172,7 @@ function EditSocialLinks({ links, onClose, onSaved }: { links: SocialLinks; onCl
         ))}
         {draft.custom.length < MAX_CUSTOM_CHANNELS && (
           <Button variant="ghost" onClick={() => setDraft((current) => ({ ...current, custom: [...current.custom, { id: crypto.randomUUID(), name: "", url: "" }] }))}>
-            <Plus aria-hidden size={16} /> <T id="marketing-socials.custom.add">Add channel</T>
+            <Plus aria-hidden size={16} /> <T id="marketing-socials.custom.add">Add Channel</T>
           </Button>
         )}
         <ErrorText message={error} />
@@ -236,8 +236,8 @@ function EventDesigns({ eventId }: { eventId: string }) {
   // Nothing to show and nothing to add: the card stays out of the way.
   if (!writer && designs.data && !designs.data.length) return null;
   return (
-    <Section title={<T id="canva-designs.title">Canva designs</T>}
-      action={writer && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="canva-designs.add">Add design</T></Button>}>
+    <Section title={<T id="canva-designs.title">Canva Designs</T>}
+      action={writer && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="canva-designs.add">Add Design</T></Button>}>
       {designs.error ? <ErrorText message={designs.error} />
         : !designs.data ? <LoadingSkeleton />
         : !designs.data.length ? <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />
@@ -258,7 +258,7 @@ function AllDesigns() {
   const asked = designTabSchema.safeParse(params.get("designs"));
   const chosen = asked.success ? asked.data : null;
   const [open, setOpen] = useState<CanvaDesign | "new" | null>(null);
-  const chipsLabel = useCopy("canva-designs.chips", "Designs by tab");
+  const chipsLabel = useCopy("canva-designs.chips", "Designs By Tab");
   const all = designs.data ?? [];
   // All, then each tab with designs in the tabs' order (and the chosen one).
   const chips = designTabs.filter((tab) => tab === chosen || all.some((design) => designInTab(design, tab)));
@@ -271,8 +271,8 @@ function AllDesigns() {
   }, { replace: true });
   if (!writer && designs.data && !designs.data.length) return null;
   return (
-    <Section title={<T id="canva-designs.title">Canva designs</T>}
-      action={writer && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="canva-designs.add">Add design</T></Button>}>
+    <Section title={<T id="canva-designs.title">Canva Designs</T>}
+      action={writer && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="canva-designs.add">Add Design</T></Button>}>
       {designs.error ? <ErrorText message={designs.error} />
         : !designs.data ? <LoadingSkeleton />
         : !all.length ? <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />
@@ -304,7 +304,7 @@ function AllDesigns() {
 // The tiles; on Overview (`withTab`) each names its event and its tab.
 function DesignTiles({ designs, onEdit, withTab = false }: { designs: CanvaDesign[]; onEdit?: (design: CanvaDesign) => void; withTab?: boolean }) {
   return (
-    <ul className="canva-designs" aria-label="Canva designs">
+    <ul className="canva-designs" aria-label="Canva Designs">
       {designs.map((design) => (
         <li key={design.id} className="canva-design">
           <a href={design.url} target="_blank" rel="noopener noreferrer" className="canva-design__link">
@@ -383,28 +383,28 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
   };
   return (
     <Dialog open onClose={onClose} size="md"
-      title={design ? <T id="canva-designs.form.edit-title">Edit design</T> : <T id="canva-designs.form.add-title">Add design</T>}
+      title={design ? <T id="canva-designs.form.edit-title">Edit Design</T> : <T id="canva-designs.form.add-title">Add Design</T>}
       actions={<>
         {design && <Button variant="destructive-outline" onClick={() => void remove()} disabled={busy}><T id="canva-designs.form.remove">Remove</T></Button>}
         <Button variant="outline" onClick={onClose}><T id="canva-designs.form.cancel">Cancel</T></Button>
-        <Button shortcut="save" onClick={() => void save()} disabled={busy}><T id="canva-designs.form.save">Save design</T></Button>
+        <Button shortcut="save" onClick={() => void save()} disabled={busy}><T id="canva-designs.form.save">Save Design</T></Button>
       </>}>
       <div className="canva-design-form">
         <FormField label={<T id="canva-designs.form.title">Title *</T>}>
           <input aria-label="Title" placeholder={titlePlaceholder} maxLength={200} value={title} onChange={(change) => setTitle(change.target.value)} />
         </FormField>
-        <FormField label={<T id="canva-designs.form.link">Canva link *</T>}
+        <FormField label={<T id="canva-designs.form.link">Canva Link *</T>}
           hint={<T id="canva-designs.form.link-hint">Copy it from Share in Canva: https://www.canva.com/… or https://canva.link/…</T>}>
-          <input type="url" inputMode="url" aria-label="Canva link" maxLength={1000} value={url} onChange={(change) => setUrl(change.target.value)} />
+          <input type="url" inputMode="url" aria-label="Canva Link" maxLength={1000} value={url} onChange={(change) => setUrl(change.target.value)} />
         </FormField>
         <FormField label={<T id="canva-designs.form.tab">Tab</T>}>
           <Dropdown aria-label="Tab" value={designTab} onValueChange={(value) => setDesignTab(value as DesignTab)}
             options={designTabs.map((key) => ({ value: key, label: designTabNames[key], text: designTabNames[key] }))} />
         </FormField>
         {startEvent && loaded.loading ? <FormPlaceholder labels={[<T key="event" id="events.event-picker.event-optional">Event</T>]} /> : <EventPicker optional value={chosenEvent} onChange={setEvent} />}
-        <FormField label={<T id="canva-designs.form.preview">Preview picture</T>}
+        <FormField label={<T id="canva-designs.form.preview">Preview Picture</T>}
           hint={<T id="canva-designs.form.preview-hint">Optional. Without one, the tile shows the Canva icon.</T>}>
-          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Preview picture"
+          <input type="file" accept="image/png,image/jpeg,image/webp" aria-label="Preview Picture"
             onChange={(change) => {
               const file = change.target.files?.[0];
               if (file) resizePreview(file).then(setPreview, (cause) => setError(errorText(cause)));
@@ -413,7 +413,7 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
         {preview && (
           <div className="canva-design-form__preview">
             <img src={preview} alt="" />
-            <Button variant="ghost" onClick={() => setPreview(null)}><T id="canva-designs.form.remove-preview">Remove preview</T></Button>
+            <Button variant="ghost" onClick={() => setPreview(null)}><T id="canva-designs.form.remove-preview">Remove Preview</T></Button>
           </div>
         )}
         <ErrorText message={error} />

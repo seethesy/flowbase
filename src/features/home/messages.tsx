@@ -58,8 +58,8 @@ export function MessagesPage() {
   return (
     <>
       <PageHeader pageKey="messages.page" title={<T id="messages.page.title">Messages</T>}>
-        <LayoutItem id="messages.page.new" name="New message">
-          <Button onClick={() => setCompose(true)}><T id="messages.page.new-message">New message</T></Button>
+        <LayoutItem id="messages.page.new" name="New Message">
+          <Button onClick={() => setCompose(true)}><T id="messages.page.new-message">New Message</T></Button>
         </LayoutItem>
       </PageHeader>
       <PageGrid pageKey="messages.page">
@@ -91,7 +91,7 @@ function ConversationList({ list, loading, error, openId }: { list: Conversation
   const sections: { kind: ConversationSummary["kind"]; title: ReactNode }[] = [
     { kind: "announcement", title: <T id="messages.list.announcements">Announcements</T> },
     { kind: "group", title: <T id="messages.list.groups">Groups</T> },
-    { kind: "direct", title: <T id="messages.list.direct">Direct messages</T> },
+    { kind: "direct", title: <T id="messages.list.direct">Direct Messages</T> },
   ];
   return (
     <nav className="messages-list" aria-label="Conversations">
@@ -102,7 +102,7 @@ function ConversationList({ list, loading, error, openId }: { list: Conversation
         const rows = shown.filter((row) => row.kind === kind);
         if (!rows.length) return null;
         return (
-          <section key={kind} className="messages-section" aria-label={kind === "announcement" ? "Announcements" : kind === "group" ? "Groups" : "Direct messages"}>
+          <section key={kind} className="messages-section" aria-label={kind === "announcement" ? "Announcements" : kind === "group" ? "Groups" : "Direct Messages"}>
             <h3 className="messages-section-title">{title}</h3>
             <ul>
               {rows.map((row) => (
@@ -213,7 +213,7 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
     <section className="messages-conversation" aria-label={conversation ? conversation.name : "Conversation"}>
       <header className="messages-conversation-head">
         {phone && (
-          <Link to="/messages" className="messages-back" aria-label="Back to conversations"><ArrowLeft size={20} aria-hidden="true" /></Link>
+          <Link to="/messages" className="messages-back" aria-label="Back to Conversations"><ArrowLeft size={20} aria-hidden="true" /></Link>
         )}
         {conversation && <Avatar name={conversation.name} kind={conversation.kind === "direct" ? "person" : conversation.kind} className="messages-avatar--lg" />}
         <div className="messages-conversation-title">
@@ -244,7 +244,7 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
         ) : (
           <>
             {page.data.pinned.length > 0 && (
-              <div className="messages-pinned" aria-label="Pinned announcements">
+              <div className="messages-pinned" aria-label="Pinned Announcements">
                 {page.data.pinned.map((message) => (
                   <MessageItem key={`pin-${message.id}`} conversationId={id} message={message} admin={admin} announcement pinnedList onChanged={refresh} onError={setError} />
                 ))}
@@ -253,7 +253,7 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
             {more && (
               <div className="messages-load-more">
                 <Button variant="outline" disabled={loadingMore} onClick={() => void loadEarlier()}>
-                  <T id="messages.conversation.load-earlier">Load earlier messages</T>
+                  <T id="messages.conversation.load-earlier">Load Earlier Messages</T>
                 </Button>
               </div>
             )}
@@ -356,7 +356,7 @@ function MessageItem({ conversationId, message, admin, announcement, grouped = f
         )}
         {editing ? (
           <div className="messages-edit">
-            <AutoGrowTextarea value={draft} onChange={(event) => setDraft(event.target.value)} aria-label="Edit message" maxLength={MAX_MESSAGE_LENGTH} rows={2} />
+            <AutoGrowTextarea value={draft} onChange={(event) => setDraft(event.target.value)} aria-label="Edit Message" maxLength={MAX_MESSAGE_LENGTH} rows={2} />
             <div className="messages-edit-actions">
               <Button variant="outline" onClick={() => { setEditing(false); setDraft(message.body); }}><T id="messages.message.cancel">Cancel</T></Button>
               <Button shortcut="save" onClick={() => void save()}><T id="messages.message.save">Save</T></Button>
@@ -399,7 +399,7 @@ function MessageItem({ conversationId, message, admin, announcement, grouped = f
 function ReadersDialog({ conversationId, message, onClose }: { conversationId: string; message: ChatMessage; onClose: () => void }) {
   const readers = useQuery({ queryKey: ["messages", "readers", message.id], queryFn: () => messagesApi.readers(conversationId, message.id), retry: false }, queryClient);
   return (
-    <AppDialog open onClose={onClose} title={<T id="messages.readers.title">Who has read this</T>} size="md"
+    <AppDialog open onClose={onClose} title={<T id="messages.readers.title">Who Has Read This</T>} size="md"
       actions={<Button variant="outline" onClick={onClose}><T id="messages.readers.close">Close</T></Button>}>
       {readers.error ? <ErrorText message={readers.error.message} /> : !readers.data ? <LoadingSkeleton compact /> : (
         <div className="messages-readers">
@@ -407,8 +407,8 @@ function ReadersDialog({ conversationId, message, onClose }: { conversationId: s
             <h3><T id="messages.readers.read" values={{ count: readers.data.read.length }}>{"Read ({count})"}</T></h3>
             <PeopleList people={readers.data.read} empty={<T id="messages.readers.nobody-yet">Nobody yet.</T>} />
           </section>
-          <section aria-label="Not yet">
-            <h3><T id="messages.readers.unread" values={{ count: readers.data.unread.length }}>{"Not yet ({count})"}</T></h3>
+          <section aria-label="Not Yet">
+            <h3><T id="messages.readers.unread" values={{ count: readers.data.unread.length }}>{"Not Yet ({count})"}</T></h3>
             <PeopleList people={readers.data.unread} empty={<T id="messages.readers.everyone">Everyone has read it.</T>} />
           </section>
         </div>
@@ -478,9 +478,9 @@ function Composer({ conversation, onSent, onError }: { conversation: Conversatio
     void send();
   };
   return (
-    <form className="messages-composer" onSubmit={submit} aria-label={announcement ? "New announcement" : "New message"}>
+    <form className="messages-composer" onSubmit={submit} aria-label={announcement ? "New Announcement" : "New Message"}>
       {emoji.active && emoji.suggestions.length > 0 && (
-        <div className="messages-suggestions" role="listbox" aria-label="Emoji suggestions">
+        <div className="messages-suggestions" role="listbox" aria-label="Emoji Suggestions">
           {emoji.suggestions.map((each, index) => (
             <button key={each.emoji} type="button" role="option" aria-selected={index === 0} title={each.names} aria-label={`${each.emoji} ${each.names.split(" ")[0]}`}
               onMouseDown={(event) => event.preventDefault()} onClick={() => put(emoji.replaceWith(each.emoji))}>
@@ -510,7 +510,7 @@ function Composer({ conversation, onSent, onError }: { conversation: Conversatio
           </label>
         )}
         <Button type="submit" disabled={!value.trim() || sending}>
-          {announcement ? <T id="messages.composer.post">Post announcement</T> : <T id="messages.composer.send">Send</T>}
+          {announcement ? <T id="messages.composer.post">Post Announcement</T> : <T id="messages.composer.send">Send</T>}
         </Button>
       </div>
     </form>
@@ -577,7 +577,7 @@ function MembersDrawer({ conversation, onClose, onChanged }: { conversation: Con
         ))}
       </ul>
       {group && conversation.canManage && !adding && (
-        <Button variant="outline" onClick={() => setAdding(true)}><T id="messages.members.add">Add people</T></Button>
+        <Button variant="outline" onClick={() => setAdding(true)}><T id="messages.members.add">Add People</T></Button>
       )}
       {adding && (
         <div className="messages-add-people">
@@ -591,7 +591,7 @@ function MembersDrawer({ conversation, onClose, onChanged }: { conversation: Con
       )}
       {group && !conversation.left && me && (
         <div className="messages-leave">
-          <Button variant="outline" onClick={() => void remove({ id: me, name: "", role: "" })}><T id="messages.members.leave-group">Leave group</T></Button>
+          <Button variant="outline" onClick={() => void remove({ id: me, name: "", role: "" })}><T id="messages.members.leave-group">Leave Group</T></Button>
         </div>
       )}
     </DetailDrawer>
@@ -664,13 +664,13 @@ function NewMessageDialog({ onClose }: { onClose: () => void }) {
   const nothing = !picked.length && !picks.length;
   return (
     <AppDialog open onClose={onClose} size="md" className="messages-new"
-      title={<T id="messages.new.title">New message</T>}
+      title={<T id="messages.new.title">New Message</T>}
       description={<T id="messages.new.description">Pick one person for a direct chat, or several people and whole roles for a group.</T>}
       actions={
         <>
           <Button variant="outline" onClick={onClose}><T id="messages.new.cancel">Cancel</T></Button>
           <Button disabled={nothing || saving || (!direct && !groupName.trim())} onClick={() => void start()}>
-            {direct ? <T id="messages.new.open-chat">Open chat</T> : <T id="messages.new.create-group">Create group</T>}
+            {direct ? <T id="messages.new.open-chat">Open Chat</T> : <T id="messages.new.create-group">Create Group</T>}
           </Button>
         </>
       }>
@@ -689,8 +689,8 @@ function NewMessageDialog({ onClose }: { onClose: () => void }) {
           ))}
         </div>
       )}
-      <section className="messages-quick" aria-label="Quick picks">
-        <h3><T id="messages.new.quick-picks">Quick picks</T></h3>
+      <section className="messages-quick" aria-label="Quick Picks">
+        <h3><T id="messages.new.quick-picks">Quick Picks</T></h3>
         {quick.error ? <ErrorText message={quick.error.message} /> : !quick.data ? <LoadingSkeleton compact /> : (
           <div className="messages-chips">
             {quick.data.picks.map((pick) => {
@@ -715,8 +715,8 @@ function NewMessageDialog({ onClose }: { onClose: () => void }) {
       </section>
       {!direct && !nothing && (
         <label className="messages-group-name">
-          <span><T id="messages.new.group-name">Group name</T></span>
-          <input value={groupName} maxLength={80} onChange={(event) => { setNamedByHand(true); setName(event.target.value); }} aria-label="Group name" />
+          <span><T id="messages.new.group-name">Group Name</T></span>
+          <input value={groupName} maxLength={80} onChange={(event) => { setNamedByHand(true); setName(event.target.value); }} aria-label="Group Name" />
         </label>
       )}
     </AppDialog>

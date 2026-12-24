@@ -174,7 +174,7 @@ export function ClientList() {
           </span>
           <strong>{c.getValue() as string}</strong>
           {c.row.original.possibleDuplicateOf && (
-            <span className="badge warning"><T id="clients.client-list.possible-duplicate">Possible duplicate</T></span>
+            <span className="badge warning"><T id="clients.client-list.possible-duplicate">Possible Duplicate</T></span>
           )}
         </span>
       ),
@@ -192,7 +192,7 @@ export function ClientList() {
     },
     {
       id: "contact",
-      header: "Primary contact",
+      header: "Primary Contact",
       accessorFn: (client) => primaryContact(client)?.name ?? "—",
       meta: { edit: "text", canEdit: (row) => can("clients.write") && Boolean(primaryContact(row)),
         onEdit: (row, value) => editClient(row, { contactName: value }) },
@@ -253,7 +253,7 @@ export function ClientList() {
         <Allowed action="clients.write">
           <Button onClick={() => setCreate(true)}>
             <Plus size={16} />
-            <T id="clients.client-list.new-client">New client</T>
+            <T id="clients.client-list.new-client">New Client</T>
           </Button>
         </Allowed>
       </PageHeader>
@@ -267,13 +267,13 @@ export function ClientList() {
                 placeholder={searchClientsOrContactsPlaceholder} copyId="clients.client-list.search-clients-or-contacts.placeholder"
               />
             </FilterItem>
-            <FilterItem id="archived" name="Show archived">
+            <FilterItem id="archived" name="Show Archived">
               <label className="checkbox-filter">
                 <RoundCheck
                   checked={archived}
                   onChange={(e) => setArchived(e.target.checked)}
                 />
-                <T id="clients.client-list.show-archived">Show archived</T>
+                <T id="clients.client-list.show-archived">Show Archived</T>
               </label>
             </FilterItem>
             <span className="result-count">
@@ -291,7 +291,7 @@ export function ClientList() {
             empty={{
               title: <T id="clients.client-list.empty">No clients yet.</T>,
               icon: Users,
-              action: { label: <T id="clients.client-list.new-client">New client</T>, onClick: () => setCreate(true), allowed: "clients.write" },
+              action: { label: <T id="clients.client-list.new-client">New Client</T>, onClick: () => setCreate(true), allowed: "clients.write" },
             }}
             exportName="clients"
             exportAll={clients.loadAll}
@@ -456,7 +456,7 @@ function ClientFormFields({
     <FormDrawer
       add={!client}
       onClose={onClose}
-      title={client ? <T id="clients.client-form-fields.edit-client">Edit client</T> : <T id="clients.client-form-fields.new-client">New client</T>}
+      title={client ? <T id="clients.client-form-fields.edit-client">Edit Client</T> : <T id="clients.client-form-fields.new-client">New Client</T>}
       onSubmit={() => {
         const allowDuplicate = anyway.current;
         anyway.current = false;
@@ -467,7 +467,7 @@ function ClientFormFields({
       saving={saving}
       // Nothing red until the first Create client.
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={client ? <T id="clients.client-form-fields.save-client">Save client</T> : <T id="clients.new-client.create">Create client</T>}
+      saveLabel={client ? <T id="clients.client-form-fields.save-client">Save Client</T> : <T id="clients.new-client.create">Create Client</T>}
       cancelLabel={<T id="clients.client-form-fields.cancel">Cancel</T>}
     >
       {duplicates.length > 0 && (
@@ -491,7 +491,7 @@ function ClientFormFields({
             disabled={saving}
             onClick={() => { anyway.current = true; }}
           >
-            <T id="clients.client-form-fields.create-anyway">Create anyway</T>
+            <T id="clients.client-form-fields.create-anyway">Create Anyway</T>
           </Button>
         </div>
       )}
@@ -611,7 +611,7 @@ function ContactRows({ contacts, setContacts, field }: {
             aria-label={`Contact ${index + 1}`}
           >
             <div className="form-grid">
-              <FormField label={<T id="clients.client-form-fields.contact-name">Contact name *</T>}>
+              <FormField label={<T id="clients.client-form-fields.contact-name">Contact Name *</T>}>
                 <input
                   value={contact.name}
                   onChange={(e) => update(contact.key, { name: e.target.value })}
@@ -670,7 +670,7 @@ function ContactRows({ contacts, setContacts, field }: {
                 )
               }
             >
-              <T id="clients.client-form-fields.remove-contact">Remove contact</T>
+              <T id="clients.client-form-fields.remove-contact">Remove Contact</T>
             </Button>
           </fieldset>
         ))}
@@ -691,7 +691,7 @@ function ContactRows({ contacts, setContacts, field }: {
             ])
           }
         >
-          <Plus size={14} /><T id="clients.client-form-fields.add-contact">{" Add contact"}</T>
+          <Plus size={14} /><T id="clients.client-form-fields.add-contact">{" Add Contact"}</T>
         </Button>
     </>
   );
@@ -731,7 +731,7 @@ export function ClientDetail() {
   if (client.error)
     return <RecordLoadError load={client} backTo="/sales/network"
       title={<T id="clients.client-detail.no-access">You can't open this client</T>}
-      trail={<TrailBackLink to="/sales/network"><T id="clients.client-detail.all-clients">← All clients</T></TrailBackLink>} />;
+      trail={<TrailBackLink to="/sales/network"><T id="clients.client-detail.all-clients">← All Clients</T></TrailBackLink>} />;
   const c = client.data;
   if (!c) return <RecordPlaceholder pageKey="clients.detail" columns={clientColumns} />;
   const { draft, set } = edit;
@@ -769,12 +769,12 @@ export function ClientDetail() {
   return (
     <>
       <TrailBackLink to="/sales/network">
-        <T id="clients.client-detail.all-clients">← All clients</T>
+        <T id="clients.client-detail.all-clients">← All Clients</T>
       </TrailBackLink>
       <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
       <PageHeader pageKey="clients.detail" eyebrowAside={<EditingMark edit={edit} />}
         title={draft && draft.kind !== "person"
-          ? <RecordTitleInput label="Client name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
+          ? <RecordTitleInput label="Client Name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
           : draft ? clientNameFor(draft) || c.name : c.name}
         titleAside={c.archivedAt && <span className="badge error"><T id="clients.client-detail.archived">Archived</T></span>}>
         {/* The record header rule: Edit (Cancel and Save changes while
@@ -807,7 +807,7 @@ export function ClientDetail() {
         <RecordEditing source="clients" editor={editor}>
         <PageGrid pageKey="clients.detail" record={{ source: "clients", id: c.id, row }}
           columns={clientColumns}>
-          <Block id="at-a-glance" name="At a glance" h={4}>
+          <Block id="at-a-glance" name="At a Glance" h={4}>
             <AtAGlance source="clients" row={row} values={{
               assignedSalespersonId: <SalespeopleNames people={c.salespeople} empty={<T id="clients.client-detail.none">None</T>} />,
               eventCount: events.data ? events.data.length : "—",
@@ -816,11 +816,11 @@ export function ClientDetail() {
               lastContactAt: lastContact.data && <LabelT id="labels.communication-kind" value={lastContact.data.kind}>{communicationKindLabels[lastContact.data.kind]}</LabelT>,
             }} />
           </Block>
-          <Block id="client-facts" name="Client facts" w={6} h={12}>
+          <Block id="client-facts" name="Client Facts" w={6} h={12}>
             <FieldCard cardKey="client-facts" source="clients" row={row}
-              title={<T id="clients.client-detail.account-info">Client facts</T>}
+              title={<T id="clients.client-detail.account-info">Client Facts</T>}
               fields={["name", "kind", "salespeople", "createdAt"]}>
-              <Section title={<T id="clients.client-detail.account-info">Client facts</T>}>
+              <Section title={<T id="clients.client-detail.account-info">Client Facts</T>}>
                 <div className="contact-profile client-facts-avatar">
                   <span className="company-avatar large">{initials(c.name)}</span>
                   <strong>{draft ? clientNameFor(draft) || c.name : c.name}</strong>
@@ -867,7 +867,7 @@ export function ClientDetail() {
             <CommunicationLog target={{ clientId: c.id }} salesperson={followUpPerson(c)} />
           </Block>
           <Block id="files" name="Files" w={12} h={12}>
-            <Attachments recordType="client" recordId={c.id} title="Client files" />
+            <Attachments recordType="client" recordId={c.id} title="Client Files" />
           </Block>
         </PageGrid>
         </RecordEditing>
@@ -882,7 +882,7 @@ export function ClientDetail() {
           navigate("/sales/network");
         }}
       >
-        <T id="clients.client-detail.will-be-hidden-from-the" values={{ name: c.name }}>{"{name} will be hidden from the client list. You can restore it from Show archived."}</T>
+        <T id="clients.client-detail.will-be-hidden-from-the" values={{ name: c.name }}>{"{name} will be hidden from the client list. You can restore it from Show Archived."}</T>
       </ConfirmationDialog>
     </>
   );

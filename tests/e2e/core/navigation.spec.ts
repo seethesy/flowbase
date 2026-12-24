@@ -18,9 +18,9 @@ const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
 
 const allHeadings = ["Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents"];
 // Analytics, then Company settings, for those with a tab under them.
-const withCompanySettings = [...allHeadings, "Analytics", "Company settings"];
+const withCompanySettings = [...allHeadings, "Analytics", "Company Settings"];
 async function headings(page: Page, isMobile: boolean) {
-  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  if (isMobile) await page.getByRole("button", { name: "Open Navigation" }).click();
   return page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();
 }
 const tabs = (page: Page, heading: string) =>
@@ -33,17 +33,17 @@ test("admin sees every heading and tab, and tabs deep-link", async ({ page, isMo
   expect(await headings(page, isMobile)).toEqual(withCompanySettings);
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
   // An icon button named Help on a computer; a link with its words in the phone drawer.
-  await expect(page.getByRole("link", { name: isMobile ? "Help & resources" : "Help", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: isMobile ? "Help & Resources" : "Help", exact: true })).toBeVisible();
 });
 
 test("a heading opens its first tab", async ({ page, isMobile }) => {
   await page.goto("/");
-  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  if (isMobile) await page.getByRole("button", { name: "Open Navigation" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Staffing", exact: true }).click();
   // Staffing opens on My schedule; Schedule holds the pinned Notes card.
   await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
-  await expect(page.getByRole("heading", { name: "My schedule", level: 1 })).toBeVisible();
-  await expect(tabs(page, "Staffing")).toHaveText(["My schedule", "Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
+  await expect(page.getByRole("heading", { name: "My Schedule", level: 1 })).toBeVisible();
+  await expect(tabs(page, "Staffing")).toHaveText(["My Schedule", "Schedule", "Staff Directory", "SOPs", "Payroll", "Notes"]);
   await tabs(page, "Staffing").filter({ hasText: /^Schedule$/ }).click();
   await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
   await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
@@ -71,7 +71,7 @@ test("Sales opens on Pipeline, and each of its pages marks its own tab", async (
   await seedLeads([maya]);
   await seedProposal();
   await page.goto("/");
-  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  if (isMobile) await page.getByRole("button", { name: "Open Navigation" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true }).click();
   await expect(page).toHaveURL(/#\/sales\/pipeline$/);
   await expect(tabs(page, "Sales")).toHaveText(salesTabs);
@@ -101,7 +101,7 @@ test("a Sales page without a tab opens from its address under Sales, with no tab
   await page.goto(`/#/clients/${juniper().id}`);
   await expect(page.getByRole("heading", { name: juniper().name, level: 1 })).toBeVisible();
   await expect(markedTabs(page)).toHaveCount(0);
-  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  if (isMobile) await page.getByRole("button", { name: "Open Navigation" }).click();
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true })).toHaveClass(/active/);
 });
 
@@ -158,18 +158,18 @@ test("the button at the sidebar's foot collapses and expands it, by mouse and ke
   // No strip along the sidebar's edge: the button is the one control (its keyboard shortcut presses it).
   await expect(page.locator(".sidebar-edge")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveCount(1);
-  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await page.getByRole("button", { name: "Collapse Sidebar" }).click();
   await expect(sidebar).toHaveClass(/collapsed/);
   await page.reload();
   await expect(page.locator("aside.sidebar")).toHaveClass(/collapsed/);
   // By keyboard: Enter expands it, and the button keeps the focus, so Space collapses it again.
-  await page.getByRole("button", { name: "Expand sidebar" }).focus();
+  await page.getByRole("button", { name: "Expand Sidebar" }).focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
-  await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Collapse Sidebar" })).toBeFocused();
   await page.keyboard.press("Space");
   await expect(page.locator("aside.sidebar")).toHaveClass(/collapsed/);
-  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await page.getByRole("button", { name: "Expand Sidebar" }).click();
   await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
   await page.reload();
   await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
@@ -189,8 +189,8 @@ test("breadcrumb segments link back up the path", async ({ page, isMobile }) => 
 
 test("the profile menu closes on an outside click, Escape and navigation", async ({ page }) => {
   await page.goto("/");
-  const menuButton = page.getByRole("button", { name: "Open profile menu" });
-  const item = page.getByRole("link", { name: "Employee profile" });
+  const menuButton = page.getByRole("button", { name: "Open Profile Menu" });
+  const item = page.getByRole("link", { name: "Employee Profile" });
   await menuButton.click();
   await expect(item).toBeVisible();
   await page.locator("main").click({ position: { x: 5, y: 5 } });
@@ -225,23 +225,23 @@ test("Company settings › Templates reads Workspace / Company settings / Templa
   await page.goto(`/#/proposals/${proposalId}/edit`);
   await expect(page.locator("#main-content h1").first()).toContainText(longTitle);
   // From the editor (the header's profile menu), then Company settings' Templates tab.
-  await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("link", { name: "Manage users" }).click();
+  await page.getByRole("button", { name: "Open Profile Menu" }).click();
+  await page.getByRole("link", { name: "Manage Users" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/staff$/);
-  await tabs(page, "Company settings").filter({ hasText: "Templates" }).click();
+  await tabs(page, "Company Settings").filter({ hasText: "Templates" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/templates$/);
   const crumbs = crumbsOf(page);
-  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company settings\s*\/\s*Templates\s*$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company Settings\s*\/\s*Templates\s*$/);
   await expect(crumbs).not.toContainText(longTitle.slice(0, 20));
   const fromEditor = await crumbText(crumbs);
   // From the sidebar: the same breadcrumb. (The breadcrumb's own Company
   // settings crumb is a link too.)
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings", exact: true }).click();
-  await tabs(page, "Company settings").filter({ hasText: "Templates" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company Settings", exact: true }).click();
+  await tabs(page, "Company Settings").filter({ hasText: "Templates" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/templates$/);
-  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company settings\s*\/\s*Templates\s*$/);
+  await expect(crumbs).toHaveText(/^\s*Workspace\s*\/\s*Company Settings\s*\/\s*Templates\s*$/);
   expect(await crumbText(crumbs)).toBe(fromEditor);
-  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Company settings"]);
+  await expect(crumbs.getByRole("link")).toHaveText(["Workspace", "Company Settings"]);
 });
 
 test("a task's crumb is its title and an invoice's its number, on a direct visit and after a reload", async ({ page, isMobile }) => {
@@ -338,7 +338,7 @@ test("at 1280×800 the proposal editor's breadcrumb fits on one line, clear of t
   const boxes = await crumbs.locator(".crumb").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
   expect(new Set(boxes.map(Math.round)).size).toBe(1);
   const bar = (await crumbs.boundingBox())!;
-  const search = (await page.getByRole("button", { name: "Search anything" }).boundingBox())!;
+  const search = (await page.getByRole("button", { name: "Search Anything" }).boundingBox())!;
   expect(bar.x + bar.width).toBeLessThanOrEqual(search.x);
   expect(await crumbs.evaluate((nav) => nav.scrollWidth <= nav.clientWidth + 1)).toBe(true);
   await expectNoCrowding(page.locator(".top-header"));

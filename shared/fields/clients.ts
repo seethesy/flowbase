@@ -9,7 +9,7 @@ export const clientFields: SourceDef = {
   recordRoute: (row) => (typeof row.id === "string" ? `/clients/${row.id}` : null),
   titleField: "name",
   relations: [
-    { key: "proposals", label: "Proposal tracker", source: "proposals", path: (id) => `/api/sales/clients/${encodeURIComponent(id)}/proposals` },
+    { key: "proposals", label: "Proposal Tracker", source: "proposals", path: (id) => `/api/sales/clients/${encodeURIComponent(id)}/proposals` },
     {
       key: "events",
       label: "Events",
@@ -29,12 +29,12 @@ export const clientFields: SourceDef = {
     },
     // Every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
     { key: "salespeople", label: "Salespeople", type: "person", filterable: true },
-    { key: "assignedSalespersonId", label: "Lead salesperson", type: "person", sortable: true, filterable: true },
+    { key: "assignedSalespersonId", label: "Lead Salesperson", type: "person", sortable: true, filterable: true },
     { key: "notes", label: "Notes", type: "text", filterable: true },
     { key: "createdAt", label: "Created", type: "datetime", sortable: true, filterable: true },
-    { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
+    { key: "updatedAt", label: "Last Updated", type: "datetime", sortable: true, filterable: true },
     // At a glance facts the client page works out (no stored column).
     { key: "eventCount", label: "Events", type: "number" },
-    { key: "lastContactAt", label: "Last contact", type: "datetime" },
+    { key: "lastContactAt", label: "Last Contact", type: "datetime" },
   ],
 };

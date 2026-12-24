@@ -110,8 +110,8 @@ it("passes over a disabled button with the arrow keys", async () => {
 it("is part of the dialog its table is in, so it can be used there", async () => {
   const user = userEvent.setup();
   const onDownload = vi.fn();
-  render(<div className="app-shell"><DetailDrawer open onClose={() => {}} title="Add items"><Harness onDownload={onDownload} /></DetailDrawer></div>);
-  const dialog = screen.getByRole("dialog", { name: "Add items" });
+  render(<div className="app-shell"><DetailDrawer open onClose={() => {}} title="Add Items"><Harness onDownload={onDownload} /></DetailDrawer></div>);
+  const dialog = screen.getByRole("dialog", { name: "Add Items" });
   await user.click(within(dialog).getByRole("button", { name: "Pick" }));
   await user.click(within(within(dialog).getByRole("toolbar", { name: "Selected things" })).getByRole("button", { name: "Download" }));
   expect(onDownload).toHaveBeenCalledOnce();

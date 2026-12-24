@@ -110,7 +110,7 @@ describe("record warnings", () => {
     expect(row).toMatchObject({ leadId: id, warning: "needs_review", cause: "no_date", createdBy: people.admin, archivedAt: null });
     const history = await admin.get<{ changes: Record<string, { before: unknown; after: unknown }> }[]>(`/api/leads/${id}/history`);
     expect(history.map((entry) => entry.changes.warningDismissed).filter(Boolean)).toEqual([
-      { before: null, after: "Needs review: No event date" },
+      { before: null, after: "Needs Review: No Event Date" },
     ]);
     // An unrelated change doesn't bring it back.
     expect((await admin.call("PUT", `/api/leads/${id}`, { guestCount: 40 })).status).toBe(200);

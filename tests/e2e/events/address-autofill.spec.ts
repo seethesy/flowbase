@@ -39,11 +39,11 @@ const suggestions = (page: Page) => page.locator(".address-suggestions").getByRo
 test("the New event Address box lists suggestions; picking one saves its full address", async ({ page }) => {
   const asked = await mockPlaces(page);
   await page.goto("/#/events/overview");
-  await page.getByRole("button", { name: "New event" }).click();
-  const form = page.getByRole("dialog", { name: "New event" });
+  await page.getByRole("button", { name: "New Event" }).click();
+  const form = page.getByRole("dialog", { name: "New Event" });
   await form.getByRole("textbox", { name: "Title" }).fill("Oak St picnic");
   await form.getByLabel("Date", { exact: true }).fill("2027-05-01");
-  await setTime(form, "Start time", "12:00");
+  await setTime(form, "Start Time", "12:00");
   const address = form.getByRole("combobox", { name: "Address" });
   // Two characters ask nothing.
   await address.fill("12");
@@ -56,7 +56,7 @@ test("the New event Address box lists suggestions; picking one saves its full ad
   await suggestions(page).first().click();
   await expect(address).toHaveValue(picked);
   await expect(suggestions(page)).toHaveCount(0);
-  await form.getByRole("button", { name: "Create event" }).click();
+  await form.getByRole("button", { name: "Create Event" }).click();
   await expect(page.getByRole("heading", { name: "Oak St picnic", level: 1 })).toBeVisible();
   const [row] = await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Oak St picnic")));
   expect(row.address).toBe(picked);
@@ -65,17 +65,17 @@ test("the New event Address box lists suggestions; picking one saves its full ad
 test("typing an address and saving without picking saves the typed text", async ({ page }) => {
   await mockPlaces(page);
   await page.goto("/#/events/overview");
-  await page.getByRole("button", { name: "New event" }).click();
-  const form = page.getByRole("dialog", { name: "New event" });
+  await page.getByRole("button", { name: "New Event" }).click();
+  const form = page.getByRole("dialog", { name: "New Event" });
   await form.getByRole("textbox", { name: "Title" }).fill("Typed address");
   await form.getByLabel("Date", { exact: true }).fill("2027-05-02");
-  await setTime(form, "Start time", "12:00");
+  await setTime(form, "Start Time", "12:00");
   const address = form.getByRole("combobox", { name: "Address" });
   await address.fill("120 Oak behind the barn");
   await expect(suggestions(page)).toHaveCount(2);
   await address.press("Escape");
   await expect(suggestions(page)).toHaveCount(0);
-  await form.getByRole("button", { name: "Create event" }).click();
+  await form.getByRole("button", { name: "Create Event" }).click();
   await expect(page.getByRole("heading", { name: "Typed address", level: 1 })).toBeVisible();
   const [row] = await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Typed address")));
   expect(row.address).toBe("120 Oak behind the barn");
@@ -105,7 +105,7 @@ test("the event page's Edit Address box picks with the keyboard, and doesn't cro
 test("the New Venue form suggests places", async ({ page }) => {
   await mockPlaces(page);
   await page.goto("/#/sales/network?view=venues");
-  await page.getByRole("button", { name: "New venue", exact: true }).click();
+  await page.getByRole("button", { name: "New Venue", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("combobox", { name: "Address" }).fill("120 Oak");
   await expect(suggestions(page)).toHaveCount(2);

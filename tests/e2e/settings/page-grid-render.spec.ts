@@ -82,7 +82,7 @@ for (const viewport of [
       expectFills(await boxOf(viewBlock(page, KEY, "gallery")), cellBox(m, { x: 0, y: 1, w: 1 }), `${pass} list`);
       // No guides, labels or controls in view mode.
       await expect(page.locator(".layout-divider, .layout-grid-cell, .layout-line-guides, .layout-mini-toolbar")).toHaveCount(0);
-      await expect(page.getByRole("toolbar", { name: "Page layout" })).toHaveCount(0);
+      await expect(page.getByRole("toolbar", { name: "Page Layout" })).toHaveCount(0);
     }
   });
 

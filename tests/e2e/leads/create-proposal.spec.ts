@@ -95,14 +95,14 @@ test("Copy of a Proposal lists this lead's own with their totals, and finds anot
   await page.goto(`/#/leads/${maya.id}`);
   await openCreateProposal(page);
   await startCard(page, "Copy of a Proposal").click();
-  const own = dialog(page).getByRole("list", { name: "Proposals to copy" }).getByRole("listitem");
+  const own = dialog(page).getByRole("list", { name: "Proposals to Copy" }).getByRole("listitem");
   await expect(own).toHaveText(["Stations menuThis lead · $8,000.00"]);
   await expect(own.getByRole("radio")).toBeChecked();
   const search = dialog(page).getByRole("searchbox", { name: "Search every proposal by title, client or event" });
   await search.fill("nobody by this name");
   await expect(dialog(page).getByText("No proposal matches.")).toBeVisible();
   await search.fill("juniper");
-  const found = dialog(page).getByRole("list", { name: "Proposals found" }).getByRole("listitem");
+  const found = dialog(page).getByRole("list", { name: "Proposals Found" }).getByRole("listitem");
   await expect(found).toHaveText(["Garden menuJuniper & Co. · Harbor supper · $4,500.00"]);
   await found.getByRole("radio", { name: "Garden menu" }).check();
   await dialog(page).getByLabel("Title", { exact: true }).fill("Garden menu for the Ortizes");
@@ -151,7 +151,7 @@ test("Import a File makes the file the first version, and a failed upload makes 
   await page.goto(`/#/leads/${maya.id}`);
   await openCreateProposal(page);
   await startCard(page, "Import a File").click();
-  await dialog(page).getByLabel("Proposal file").setInputFiles({ name: "Outside menu.pdf", mimeType: PDF_TYPE, buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await dialog(page).getByLabel("Proposal File").setInputFiles({ name: "Outside menu.pdf", mimeType: PDF_TYPE, buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await expect(dialog(page)).toContainText("Outside menu.pdf");
   await submitProposal(page);
   await expect(dialog(page).getByRole("alert")).toHaveText("The file couldn't reach storage. Try again, or ask an Admin to check file storage settings.");
@@ -186,7 +186,7 @@ test("at 390px the four choices stack and the dialog scrolls inside the screen",
   await page.goto(`/#/leads/${maya.id}`);
   await openCreateProposal(page);
   await startCard(page, "Copy of a Proposal").click();
-  await expect(dialog(page).getByRole("list", { name: "Proposals to copy" })).toBeVisible();
+  await expect(dialog(page).getByRole("list", { name: "Proposals to Copy" })).toBeVisible();
   const cards = await Promise.all((await dialog(page).locator(".start-choice").all()).map(async (card) => (await card.boundingBox())!));
   expect(new Set(cards.map((card) => Math.round(card.x))).size).toBe(1);
   for (const [index, card] of cards.entries()) if (index) expect(card.y).toBeGreaterThanOrEqual(cards[index - 1].y + cards[index - 1].height);
@@ -211,7 +211,7 @@ test("the dialog and the lead page's cards don't crowd at 1280×800", async ({ p
   await page.goto(`/#/leads/${maya.id}`);
   await openCreateProposal(page);
   await startCard(page, "Copy of a Proposal").click();
-  await expect(dialog(page).getByRole("list", { name: "Proposals to copy" })).toBeVisible();
+  await expect(dialog(page).getByRole("list", { name: "Proposals to Copy" })).toBeVisible();
   await expectNoCrowding(dialog(page));
   await dialog(page).getByRole("button", { name: "Cancel" }).click();
   await startEditing(page);

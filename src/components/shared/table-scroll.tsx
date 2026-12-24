@@ -56,7 +56,7 @@ export function CellBody<Context>({ render, context }: { render: unknown; contex
 // text shown on hover or focus (and always read by a screen reader).
 export function InfoTip({ children, className }: { children: ReactNode; className?: string }) {
   const id = useId();
-  const label = useCopy("shared.info-tip.label", "About this table");
+  const label = useCopy("shared.info-tip.label", "About This Table");
   return (
     <span className={["info-tip", className].filter(Boolean).join(" ")}>
       <button type="button" className="info-tip-button" aria-label={label} aria-describedby={id}><Info size={14} aria-hidden="true" /></button>

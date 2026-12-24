@@ -46,12 +46,12 @@ export function ScheduleGrid() {
   const [position, setPosition] = useState(ALL);
   const [picking, setPicking] = useState<WeekRole | null>(null);
   const [error, setError] = useState("");
-  const allRoles = useCopy("schedule-grid.position-filter.all", "All roles");
-  const openLabel = useCopy("schedule-grid.pick.open", "Open (no one)");
+  const allRoles = useCopy("schedule-grid.position-filter.all", "All Roles");
+  const openLabel = useCopy("schedule-grid.pick.open", "Open (No One)");
   const pickLabel = useCopy("schedule-grid.pick.label", "Person");
   const groupLabels = {
     available: useCopy("schedule-grid.pick.available", "Available"),
-    part: useCopy("schedule-grid.pick.part", "Part of the day"),
+    part: useCopy("schedule-grid.pick.part", "Part of the Day"),
     off: useCopy("schedule-grid.pick.unavailable", "Unavailable"),
   };
   if (week.error) return <ErrorText message={week.error} />;
@@ -97,18 +97,18 @@ export function ScheduleGrid() {
   return (
     <div className="schedule-grid">
       <div className="sheet-toolbar">
-        <Button variant="outline" aria-label="Previous week" onClick={() => setFrom(addLocalDays(data.from, -7))}>‹</Button>
-        <Button variant="outline" onClick={() => setFrom(today())}><T id="schedule-grid.this-week">This week</T></Button>
-        <Button variant="outline" aria-label="Next week" onClick={() => setFrom(addLocalDays(data.from, 7))}>›</Button>
+        <Button variant="outline" aria-label="Previous Week" onClick={() => setFrom(addLocalDays(data.from, -7))}>‹</Button>
+        <Button variant="outline" onClick={() => setFrom(today())}><T id="schedule-grid.this-week">This Week</T></Button>
+        <Button variant="outline" aria-label="Next Week" onClick={() => setFrom(addLocalDays(data.from, 7))}>›</Button>
         <span className="grid-week" data-testid="grid-week">
           <T id="schedule-grid.week-of" values={{ date: formatBusinessWeekdayDate(data.from) }}>{"Week of {date}"}</T>
         </span>
-        <Dropdown searchable variant="filter" aria-label="Role filter" value={position} onValueChange={(value) => setPosition(value || ALL)}
+        <Dropdown searchable variant="filter" aria-label="Role Filter" value={position} onValueChange={(value) => setPosition(value || ALL)}
           options={[{ value: ALL, label: allRoles, text: allRoles }, ...positions.map((value) => ({ value, label: value, text: value }))]} />
       </div>
       <ErrorText message={error} />
       {picking && (
-        <div className="grid-pick" role="group" aria-label="Assign role">
+        <div className="grid-pick" role="group" aria-label="Assign Role">
           <span><strong>{picking.eventTitle}</strong> · {picking.position}</span>
           <Dropdown searchable aria-label={pickLabel} value={picking.assigneeId ?? OPEN}
             onValueChange={(value) => void assign(picking.id, value && value !== OPEN ? value : null)}
@@ -129,7 +129,7 @@ export function ScheduleGrid() {
           </thead>
           <tbody>
             <tr className="grid-open-row" data-person="open">
-              <th scope="row"><T id="schedule-grid.open-shifts">Open shifts</T></th>
+              <th scope="row"><T id="schedule-grid.open-shifts">Open Shifts</T></th>
               {data.days.map((day) => (
                 <td key={day} data-day={day} {...dropOn(null)}>
                   {cellRoles(null, day).map((role) => <RoleChip key={role.id} role={role} availability={data} onPick={setPicking} />)}

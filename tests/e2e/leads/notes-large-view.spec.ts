@@ -15,10 +15,10 @@ async function openLead(page: Page) {
   await seedLeads([record]);
   await browserDb((db) => insertNote(db, { title: "Lead notes", text: "Wants the garden room", leadId: record.id, source: `lead:${record.id}`, at: new Date(Date.now() - 60 * 60_000) }));
   await page.goto(`/#/leads/${record.id}`);
-  await expect(notesCard(page).getByRole("button", { name: "Expand notes" })).toBeVisible();
+  await expect(notesCard(page).getByRole("button", { name: "Expand Notes" })).toBeVisible();
 }
 const large = (page: Page) => page.getByRole("dialog", { name: "Notes", exact: true });
-const expand = (page: Page) => notesCard(page).getByRole("button", { name: "Expand notes" });
+const expand = (page: Page) => notesCard(page).getByRole("button", { name: "Expand Notes" });
 const settled = (panel: Locator) => expect.poll(() => panel.evaluate((element) => element.getAnimations().length)).toBe(0);
 
 // Presses `button` and reads the panel's box on every frame until it stops.
@@ -61,9 +61,9 @@ test.describe("on a desktop", () => {
     expect(Math.abs(growing[0].width - card.width)).toBeLessThan(Math.abs(growing[0].width - end.width));
     expect(growing.some(({ width }) => width > card.width + 10 && width < end.width - 10)).toBe(true);
     // The page behind keeps the card's place (it is hidden from roles now).
-    const behind = page.locator("section.panel", { has: page.locator('[aria-label="Expand notes"]') }).first();
+    const behind = page.locator("section.panel", { has: page.locator('[aria-label="Expand Notes"]') }).first();
     expect((await behind.boundingBox())!.height).toBeCloseTo(card.height, 0);
-    const shrinking = await pressAndSample(large(page).getByRole("button", { name: "Collapse notes" }));
+    const shrinking = await pressAndSample(large(page).getByRole("button", { name: "Collapse Notes" }));
     expect(shrinking.some(({ width }) => width > card.width + 10 && width < end.width - 10)).toBe(true);
     await expect(large(page)).toHaveCount(0);
     await expect(noteText(notesCard(page), "Lead notes")).toHaveText("Wants the garden room");
@@ -72,7 +72,7 @@ test.describe("on a desktop", () => {
   test("the icon, Escape and a press on the dimmed page each close it, with focus back on Expand", async ({ page }) => {
     await openLead(page);
     const closings = [
-      () => large(page).getByRole("button", { name: "Collapse notes" }).click(),
+      () => large(page).getByRole("button", { name: "Collapse Notes" }).click(),
       () => page.keyboard.press("Escape"),
       () => page.mouse.click(20, 450),
     ];
@@ -110,11 +110,11 @@ test.describe("on a desktop", () => {
     await expectNoCrowding(large(page));
     // The dimmed page takes no presses and is hidden from roles, so its button
     // is pressed for it.
-    await page.locator('button[aria-label="Edit page"]').dispatchEvent("click");
-    await expect(page.locator('[role="toolbar"][aria-label="Page editor"]')).toBeVisible();
+    await page.locator('button[aria-label="Edit Page"]').dispatchEvent("click");
+    await expect(page.locator('[role="toolbar"][aria-label="Page Editor"]')).toBeVisible();
     await expect(large(page).getByRole("toolbar")).toBeVisible();
     await expectNoCrowding(large(page));
-    await large(page).getByRole("button", { name: "Collapse notes" }).click();
+    await large(page).getByRole("button", { name: "Collapse Notes" }).click();
     await expect(large(page)).toHaveCount(0);
     await cancelEditing(page);
   });
@@ -131,7 +131,7 @@ test.describe("with reduce motion", () => {
     const opening = await pressAndSample(expand(page), 300);
     expect(new Set(opening.map((box) => JSON.stringify(box))).size).toBe(1);
     await expect(noteText(large(page), "Event notes")).toHaveText("Gate code 4411");
-    expect(await pressAndSample(large(page).getByRole("button", { name: "Collapse notes" }), 100)).toEqual([]);
+    expect(await pressAndSample(large(page).getByRole("button", { name: "Collapse Notes" }), 100)).toEqual([]);
     await expect(noteText(notesCard(page), "Event notes")).toHaveText("Gate code 4411");
   });
 });
@@ -147,10 +147,10 @@ test("at 390px it fills the screen, with the switch, the list and the editor in 
   await expect(panel.getByText("No personal notes yet")).toBeVisible();
   await space(panel, "Company", 1).click();
   await panel.getByRole("list", { name: "Notes" }).getByRole("button", { name: /^Lead notes/ }).click();
-  const sheet = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Close dialog" }) });
+  const sheet = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "Close Dialog" }) });
   await typeNote(page, sheet, "Lead notes", ", by the fountain");
-  await sheet.getByRole("button", { name: "Close dialog" }).click();
+  await sheet.getByRole("button", { name: "Close Dialog" }).click();
   await expect(sheet).toHaveCount(0);
-  await panel.getByRole("button", { name: "Collapse notes" }).click();
+  await panel.getByRole("button", { name: "Collapse Notes" }).click();
   await expect(panel).toHaveCount(0);
 });

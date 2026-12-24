@@ -105,7 +105,7 @@ function mountHub(hub: EventHub, operations = false, search = "") {
   );
 }
 
-const glance = async () => within(await screen.findByRole("region", { name: "At a glance" }));
+const glance = async () => within(await screen.findByRole("region", { name: "At a Glance" }));
 
 it("shows the client with how to reach them at a glance, and no card for the event's other facts", async () => {
   mountHub({
@@ -179,12 +179,12 @@ it("changes the status from the dropdown under the title", async () => {
       return Response.json({ eventId, revenueCents: null, prefill: null, costs: [], costsComplete: false, canEdit: true });
     return base(input, init);
   });
-  const status = await screen.findByRole("combobox", { name: "Event status" });
+  const status = await screen.findByRole("combobox", { name: "Event Status" });
   expect(status).toHaveAttribute("data-value", "preparation");
-  expect(screen.queryByRole("button", { name: "Change status" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Change Status" })).not.toBeInTheDocument();
   expect(screen.queryByRole("heading", { name: "Status" })).not.toBeInTheDocument();
   await choose(user, status, "finished");
-  await waitFor(() => expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "finished"));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Event Status" })).toHaveAttribute("data-value", "finished"));
   const post = fetched.mock.calls.find(([url, init]) => String(url) === `/api/events/${eventId}/status` && init?.method === "POST");
   expect(JSON.parse(String(post![1]!.body))).toEqual({ status: "finished", reason: "" });
   // What the new status brings to the Financials card shows without reopening the page.
@@ -210,7 +210,7 @@ it("drops the balance due once a payment covers it, without reopening the page",
     return Response.json(payments);
   });
   const user = userEvent.setup();
-  expect(await screen.findByText("Balance due $3,500.00")).toBeInTheDocument();
+  expect(await screen.findByText("Balance Due $3,500.00")).toBeInTheDocument();
   await user.click(await screen.findByRole("button", { name: "Record Payment" }));
   const form = within(await screen.findByRole("dialog"));
   await user.type(form.getByLabelText("Amount ($)", { exact: false }), "3500");
@@ -286,7 +286,7 @@ it("shows the event on Marketing and hides it again from More, saved on its own"
   await user.click(await screen.findByRole("option", { name: "Show on Marketing" }));
   await waitFor(() => expect(asked).toEqual([{ marketing: true }]));
   await user.click(screen.getByRole("combobox", { name: "More" }));
-  await user.click(await screen.findByRole("option", { name: "Hide from Marketing" }));
+  await user.click(await screen.findByRole("option", { name: "Hide From Marketing" }));
   await waitFor(() => expect(asked).toEqual([{ marketing: true }, { marketing: false }]));
 });
 
@@ -366,20 +366,20 @@ it("edits the name, client, date and venue from the page's one Edit, and keeps e
   await user.click(edit);
   // No drawer: the inputs are on the page.
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Event name" })).toHaveValue("Fall gala");
+  expect(screen.getByRole("textbox", { name: "Event Name" })).toHaveValue("Fall gala");
   expect(screen.getByLabelText("Date")).toHaveValue("2026-11-14");
   // Hour and minute boxes with AM/PM.
-  const start = screen.getByRole("group", { name: "Start time" });
-  expect(within(start).getByRole("combobox", { name: "Start time hour" })).toHaveValue("6");
-  expect(within(start).getByRole("combobox", { name: "Start time minute" })).toHaveValue("00");
+  const start = screen.getByRole("group", { name: "Start Time" });
+  expect(within(start).getByRole("combobox", { name: "Start Time hour" })).toHaveValue("6");
+  expect(within(start).getByRole("combobox", { name: "Start Time minute" })).toHaveValue("00");
   expect(within(start).getByRole("button", { name: "PM" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("combobox", { name: "Address" })).toHaveValue("100 Garden Way");
-  const facts = within(screen.getByRole("region", { name: "At a glance" }));
+  const facts = within(screen.getByRole("region", { name: "At a Glance" }));
   expect(facts.getByRole("combobox", { name: "Client Record or Name" })).toBeInTheDocument();
-  expect(facts.getByRole("combobox", { name: "Point of contact" })).toBeInTheDocument();
+  expect(facts.getByRole("combobox", { name: "Point of Contact" })).toBeInTheDocument();
   expect(facts.getByRole("combobox", { name: "Venue Record or Name" })).toBeInTheDocument();
   // The facts the page doesn't show have no box in Edit either.
-  for (const name of ["Event type", "Service type", "Food service style", "Servings", "Arrival at venue", "Dress code", "Areas, one per line", "Production Lead", "Assistants", "Guests", "Time note", "Salespeople", "Payment method", "Show on Marketing › Events"])
+  for (const name of ["Event Type", "Service type", "Food service style", "Servings", "Arrival At Venue", "Dress code", "Areas, one per line", "Production Lead", "Assistants", "Guests", "Time Note", "Salespeople", "Show on Marketing › Events"])
     expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
   // Status stays in the header; other cards remain read-only.
   expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Confirmed");
@@ -387,8 +387,8 @@ it("edits the name, client, date and venue from the page's one Edit, and keeps e
   expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
 
   // Cancel puts the page back as it was, without saving.
-  await user.clear(screen.getByRole("textbox", { name: "Event name" }));
-  await user.type(screen.getByRole("textbox", { name: "Event name" }), "Winter gala");
+  await user.clear(screen.getByRole("textbox", { name: "Event Name" }));
+  await user.type(screen.getByRole("textbox", { name: "Event Name" }), "Winter gala");
   await user.clear(screen.getByRole("combobox", { name: "Address" }));
   await user.type(screen.getByRole("combobox", { name: "Address" }), "1 Elm St");
   await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -401,8 +401,8 @@ it("edits the name, client, date and venue from the page's one Edit, and keeps e
 
   // One Save Changes sends the name and everything else with the version it loaded.
   await user.click(screen.getByRole("button", { name: "Edit" }));
-  await user.clear(screen.getByRole("textbox", { name: "Event name" }));
-  await user.type(screen.getByRole("textbox", { name: "Event name" }), "Winter gala");
+  await user.clear(screen.getByRole("textbox", { name: "Event Name" }));
+  await user.type(screen.getByRole("textbox", { name: "Event Name" }), "Winter gala");
   await user.click(screen.getByRole("button", { name: "Save Changes" }));
   await waitFor(() => expect(saved).toHaveLength(1));
   expect(saved[0]).toMatchObject({

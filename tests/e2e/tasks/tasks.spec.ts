@@ -53,11 +53,11 @@ test("All Tasks filters by several roles and remembers them on reload", async ({
   ]);
   await page.goto("/#/");
   const card = page.locator(".dashboard-card--all-tasks");
-  const filter = card.getByRole("combobox", { name: "Filter All Tasks by role" });
+  const filter = card.getByRole("combobox", { name: "Filter All Tasks By Role" });
   await filter.click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill("kitchen");
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("kitchen");
   await page.getByRole("option", { name: "Kitchen Lead" }).click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill("staff");
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("staff");
   await page.getByRole("option", { name: "Staff", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(card.getByRole("link", { name: "Kitchen task" })).toBeVisible();
@@ -76,16 +76,16 @@ test("adds, claims, completes and filters tasks, and saves a view", async ({
     { title: "Load truck 2", type: "prep", assigneeIds: [fullTimeStaff.id] },
   ]);
   await page.goto("/#/tasks/all");
-  await expect(page.getByRole("heading", { name: "Team tasks" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Team Tasks" })).toBeVisible();
   // The task table: one title link per row.
   const tasks = page.getByRole("region", { name: "Tasks" });
   await expect(tasks.locator("a.task-title")).toHaveText(["Load truck 2", "Polish chafing dishes"]);
 
-  await page.getByRole("button", { name: "New task" }).first().click();
+  await page.getByRole("button", { name: "New Task" }).first().click();
   const form = page.getByRole("dialog");
   await form.getByLabel("Title").fill("Call the florist");
-  await choose(form.getByLabel("Type"), { label: "Core team" });
-  await form.getByRole("button", { name: "Create task" }).click();
+  await choose(form.getByLabel("Type"), { label: "Core Team" });
+  await form.getByRole("button", { name: "Create Task" }).click();
   await expect(form).toBeHidden();
   await expect(tasks.getByRole("link", { name: "Call the florist" })).toBeVisible();
 
@@ -100,13 +100,13 @@ test("adds, claims, completes and filters tasks, and saves a view", async ({
   await choose(page.getByRole("combobox", { name: "Assignee", exact: true }), [admin.id]);
   await expect(tasks.locator("a.task-title")).toHaveText(["Polish chafing dishes"]);
   // The Saved views menu from Leads: "Save view" names the filters.
-  const savedViews = page.getByRole("combobox", { name: "Saved views" });
+  const savedViews = page.getByRole("combobox", { name: "Saved Views" });
   await savedViews.click();
   await page.getByRole("textbox", { name: "Name this view" }).fill("My kitchen work");
   await page.getByRole("textbox", { name: "Name this view" }).press("Enter");
   await expect(savedViews).toHaveText("My kitchen work");
-  await page.getByRole("button", { name: "Clear all filters" }).click();
-  await expect(page.getByRole("button", { name: "Clear all filters" })).toBeDisabled();
+  await page.getByRole("button", { name: "Clear All Filters" }).click();
+  await expect(page.getByRole("button", { name: "Clear All Filters" })).toBeDisabled();
   await expect(tasks.locator("a.task-title")).toHaveCount(3);
   await choose(savedViews, { label: "My kitchen work" });
   await expect(tasks.locator("a.task-title")).toHaveText(["Polish chafing dishes"]);
@@ -124,8 +124,8 @@ test("adds, claims, completes and filters tasks, and saves a view", async ({
 // can't manage tasks get the configured default managers.
 test("New task starts with you as manager, no assignee, due today, and the saved default managers for others", async ({ page, browser }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "New task" });
+  await page.getByRole("button", { name: "New Task" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "New Task" });
   await expect(drawer.getByRole("textbox", { name: "Title" })).toBeFocused();
   await expect(drawer.locator(".task-quick__title .add-form__tag")).toHaveText("Required");
   const manager = drawer.getByRole("combobox", { name: "Manager", exact: true });
@@ -141,24 +141,24 @@ test("New task starts with you as manager, no assignee, due today, and the saved
   await expect(drawer.getByRole("combobox", { name: "Type", exact: true })).toContainText("-");
   // Notes and the due date and time stay closed until asked for.
   await expect(drawer.getByLabel("Notes")).toHaveCount(0);
-  await expect(drawer.getByLabel("Due date")).toHaveCount(0);
+  await expect(drawer.getByLabel("Due Date")).toHaveCount(0);
   await expect(drawer.getByLabel("SOP")).toHaveCount(0);
   await expect(drawer.getByText("Manager is set to you")).toBeVisible();
   await drawer.getByRole("button", { name: "Cancel" }).click();
 
   const admins = seedUsers.filter((user) => user.role === "admin");
   await page.goto("/#/company-settings/company?tab=defaults");
-  await choose(page.getByLabel("Default task managers"), { label: "Specific people" });
+  await choose(page.getByLabel("Default Task Managers"), { label: "Specific People" });
   const named = admins.slice(0, 2);
-  await choose(page.getByLabel("Specific task managers"), named.map((user) => user.id));
-  await page.getByRole("button", { name: "Save defaults" }).click();
+  await choose(page.getByLabel("Specific Task Managers"), named.map((user) => user.id));
+  await page.getByRole("button", { name: "Save Defaults" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Defaults saved." })).toBeVisible();
 
   const context = await browser.newContext();
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: kitchenLead.id });
   await other.goto("/#/tasks/all");
-  await other.getByRole("button", { name: "New task" }).first().click();
+  await other.getByRole("button", { name: "New Task" }).first().click();
   await expect.poll(async () => (await other.getByRole("dialog").getByRole("combobox", { name: "Manager", exact: true }).getAttribute("data-value"))?.split(",").sort())
     .toEqual(named.map((user) => user.id).sort());
   await context.close();
@@ -169,11 +169,11 @@ test("New task starts with you as manager, no assignee, due today, and the saved
 databaseTest("New task starts with you as assignee for someone who can't assign others", async ({ page }) => {
   await mockBrowserAuth(page, { userId: partTimeStaff.id });
   await page.goto("/#/tasks");
-  await page.getByRole("button", { name: "New task" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "New task" });
+  await page.getByRole("button", { name: "New Task" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "New Task" });
   await expect.poll(async () => drawer.getByRole("combobox", { name: "Assignee", exact: true }).getAttribute("data-value")).toBe(partTimeStaff.id);
   await drawer.getByRole("textbox", { name: "Title" }).fill("Restock the napkins");
-  await drawer.getByRole("button", { name: "Create task" }).click();
+  await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   const [row] = await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.title, "Restock the napkins")));
   const assigned = await browserDb((db) => db.select({ userId: taskAssignees.userId }).from(taskAssignees).where(eq(taskAssignees.taskId, row.id)));
@@ -186,46 +186,46 @@ test("New task's Due menu offers Today, Tomorrow, a date, None and a time", asyn
   const day = businessDay();
   await page.clock.setFixedTime(day.at("09:00"));
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "New task" });
+  await page.getByRole("button", { name: "New Task" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "New Task" });
   const due = drawer.getByRole("combobox", { name: "Due", exact: true });
   const tomorrow = day.date(1);
   const offered = await optionTexts(due);
-  expect(offered).toEqual(["Today", `Tomorrow${formatBusinessDate(tomorrow)}`, "Pick a date…", "NoneNo due date", "Add a time"]);
+  expect(offered).toEqual(["Today", `Tomorrow${formatBusinessDate(tomorrow)}`, "Pick a date…", "NoneNo due date", "Add a Time"]);
   expect(offered.join(" ")).not.toContain("Monday");
 
   // Today with no time: saved for the end of today in New York.
   await drawer.getByRole("textbox", { name: "Title" }).fill("Fold the linens");
-  await drawer.getByRole("button", { name: "Create task" }).click();
+  await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   let [row] = await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.title, "Fold the linens")));
   expect(row.dueHasTime).toBe(false);
   expect(row.dueAt?.toISOString()).toBe(new Date(businessTimeToUtc(tomorrow, "00:00").getTime() - 1).toISOString());
 
   // Tomorrow at a time.
-  await page.getByRole("button", { name: "New task" }).first().click();
+  await page.getByRole("button", { name: "New Task" }).first().click();
   await drawer.getByRole("textbox", { name: "Title" }).fill("Call the rental company");
   await choose(due, "tomorrow");
   await expect(due).toContainText("Tomorrow");
   await choose(due, "time");
-  await setTime(drawer, "Due time", "15:30");
+  await setTime(drawer, "Due Time", "15:30");
   await expect(due).toContainText("3:30 PM");
-  await drawer.getByRole("button", { name: "Create task" }).click();
+  await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   [row] = await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.title, "Call the rental company")));
   expect(row.dueHasTime).toBe(true);
   expect(row.dueAt?.toISOString()).toBe(businessTimeToUtc(tomorrow, "15:30").toISOString());
 
   // Pick a date… shows a date box; None clears the due date.
-  await page.getByRole("button", { name: "New task" }).first().click();
+  await page.getByRole("button", { name: "New Task" }).first().click();
   await drawer.getByRole("textbox", { name: "Title" }).fill("Order the ice");
   await choose(due, "date");
   const picked = day.date(6);
-  await drawer.getByLabel("Due date", { exact: true }).fill(picked);
+  await drawer.getByLabel("Due Date", { exact: true }).fill(picked);
   await expect(due).toContainText(formatBusinessDate(picked));
   await choose(due, "none");
   await expect(due).toContainText("None");
-  await drawer.getByRole("button", { name: "Create task" }).click();
+  await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   [row] = await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.title, "Order the ice")));
   expect(row.dueAt).toBeNull();
@@ -237,11 +237,11 @@ test("New task's Event chip searches events and starts as the event it was opene
   const event = { ...fallGala(), date: addLocalDays(today(), 5) };
   await seedRecords({ clients: [juniper()], events: [event] });
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "New task" });
+  await page.getByRole("button", { name: "New Task" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "New Task" });
   const chip = drawer.getByRole("combobox", { name: "Event", exact: true });
   await chip.click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill(event.title.slice(0, 4));
+  await page.getByRole("searchbox", { name: "Search Options" }).fill(event.title.slice(0, 4));
   await page.getByRole("listbox").last().getByRole("option", { name: new RegExp(event.title) }).click();
   await expect(chip).toHaveAttribute("data-value", event.id);
   await expect(chip).toContainText(event.title);
@@ -251,26 +251,26 @@ test("New task's Event chip searches events and starts as the event it was opene
 
   await page.goto(`/#/events/${event.id}/operations`);
   await page.getByRole("button", { name: "Add Task", exact: true }).click();
-  const fromEvent = page.getByRole("dialog", { name: "New task" });
+  const fromEvent = page.getByRole("dialog", { name: "New Task" });
   await expect(fromEvent.getByRole("combobox", { name: "Event", exact: true })).toHaveAttribute("data-value", event.id);
   await expect(fromEvent.getByRole("combobox", { name: "Event", exact: true })).toContainText(event.title);
   await fromEvent.getByRole("textbox", { name: "Title" }).fill("Steam the tablecloths");
-  await fromEvent.getByRole("button", { name: "Create task" }).click();
+  await fromEvent.getByRole("button", { name: "Create Task" }).click();
   await expect(fromEvent).toBeHidden();
-  await expect(page.getByRole("region", { name: "Event tasks" }).getByRole("button", { name: "Steam the tablecloths", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Event Tasks" }).getByRole("button", { name: "Steam the tablecloths", exact: true })).toBeVisible();
 });
 
 // Manager allows several people; Title and Manager show errors only after
 // the first press.
 test("New task shows Title and Manager errors after the first press, and saves several managers", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "New task" });
+  await page.getByRole("button", { name: "New Task" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "New Task" });
   const manager = drawer.getByRole("combobox", { name: "Manager", exact: true });
   await expect.poll(async () => manager.getAttribute("data-value")).toBe(admin.id);
   await choose(manager, []);
   await expect(drawer.getByText("Give the task a title.")).toHaveCount(0);
-  await drawer.getByRole("button", { name: "Create task" }).click();
+  await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer.getByText("Give the task a title.")).toBeVisible();
   await expect(drawer.getByText("Pick at least one manager.")).toBeVisible();
   await expect(drawer.getByText("Fill in Title and Manager to create the task.")).toBeVisible();
@@ -282,7 +282,7 @@ test("New task shows Title and Manager errors after the first press, and saves s
   await expect(manager).toContainText("+1");
   await expect(drawer.getByText("Pick at least one manager.")).toHaveCount(0);
   await drawer.getByRole("textbox", { name: "Title" }).fill("Book the tent");
-  await drawer.getByRole("button", { name: "Create task" }).click();
+  await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   await page.getByRole("link", { name: "Book the tent" }).click();
   // At a glance shows one manager, with "+ name" under it for the other.
@@ -295,8 +295,8 @@ test("New task shows Title and Manager errors after the first press, and saves s
 // The Needs approval hint sits behind ⓘ.
 test("New task's Needs approval hint is behind ⓘ and Add notes opens the notes", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "New task" });
+  await page.getByRole("button", { name: "New Task" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "New Task" });
   const hint = drawer.getByRole("button", { name: "About Needs approval" });
   await expect(drawer.getByText("a manager approves it before it counts as done")).toBeHidden();
   await hint.focus();
@@ -304,7 +304,7 @@ test("New task's Needs approval hint is behind ⓘ and Add notes opens the notes
   await expect(hint).toHaveAccessibleDescription(/a manager approves it/);
   await page.keyboard.press("Escape");
   await expect(drawer).toBeVisible();
-  await drawer.getByRole("button", { name: "Add notes" }).click();
+  await drawer.getByRole("button", { name: "Add Notes" }).click();
   await expect(drawer.getByLabel("Notes")).toBeFocused();
 });
 
@@ -314,9 +314,9 @@ test("New task's Needs approval hint is behind ⓘ and Add notes opens the notes
 test("New task doesn't crowd at 1280×800 and its chips wrap at 390 wide", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).first().click();
-  const drawer = page.getByRole("dialog", { name: "New task" });
-  const chips = drawer.getByRole("group", { name: "Task details" });
+  await page.getByRole("button", { name: "New Task" }).first().click();
+  const drawer = page.getByRole("dialog", { name: "New Task" });
+  const chips = drawer.getByRole("group", { name: "Task Details" });
   await expect(chips.getByRole("combobox")).toHaveCount(5);
   await expectNoCrowding(chips);
   await expectNoCrowding(drawer.locator(".task-quick__more"));
@@ -324,7 +324,7 @@ test("New task doesn't crowd at 1280×800 and its chips wrap at 390 wide", async
   await drawer.getByRole("combobox", { name: "Due", exact: true }).click();
   await expectNoCrowding(page.getByRole("listbox").last());
   await page.keyboard.press("Escape");
-  await expect(drawer.getByRole("button", { name: "Create task" })).toBeInViewport();
+  await expect(drawer.getByRole("button", { name: "Create Task" })).toBeInViewport();
 
   await page.setViewportSize({ width: 390, height: 844 });
   await expectNoCrowding(chips);
@@ -336,12 +336,12 @@ test("New task doesn't crowd at 1280×800 and its chips wrap at 390 wide", async
 
 test("a new task saves its notes and type none", async ({ page }) => {
   await page.goto("/#/tasks/all");
-  await page.getByRole("button", { name: "New task" }).first().click();
+  await page.getByRole("button", { name: "New Task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Count the chairs");
-  await drawer.getByRole("button", { name: "Add notes" }).click();
+  await drawer.getByRole("button", { name: "Add Notes" }).click();
   await drawer.getByLabel("Notes").fill("Folding chairs only.");
-  await drawer.getByRole("button", { name: "Create task" }).click();
+  await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   await page.getByRole("link", { name: "Count the chairs" }).click();
   // They are the task's first Company note, open in its Notes card.
@@ -361,10 +361,10 @@ databaseTest("part-time staff see their own and unassigned tasks, and pick one u
   ]);
   await page.goto("/#/tasks");
   await expect(page.getByRole("heading", { name: "Tasks", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Team tasks" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Team Tasks" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "My Tasks" })).toContainText("Fold napkins");
-  await page.getByRole("region", { name: "All Tasks" }).getByRole("link", { name: "View all" }).click();
-  await expect(page.getByRole("heading", { name: "All tasks" })).toBeVisible();
+  await page.getByRole("region", { name: "All Tasks" }).getByRole("link", { name: "View All" }).click();
+  await expect(page.getByRole("heading", { name: "All Tasks" })).toBeVisible();
   const tasks = page.getByRole("region", { name: "Tasks" });
   // Soonest due first; a task with no due date last.
   await expect(tasks.locator("a.task-title")).toHaveText(["Fold napkins", "Sweep the loading dock"]);
@@ -389,7 +389,7 @@ databaseTest("a Sales Manager can join a task someone else holds, from its page"
   await expect(page.getByRole("link", { name: "Hold the door" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^(Pick Up|Drop) Hold the door/ })).toHaveCount(0);
   await page.goto(`/#/tasks/${taskId}`);
-  await page.getByRole("button", { name: "Pick up Hold the door" }).click();
+  await page.getByRole("button", { name: "Pick Up Hold the door" }).click();
   await expect(page.getByRole("button", { name: "Drop Hold the door" })).toBeVisible();
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: manager.name })).toBeVisible();
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: fullTimeStaff.name })).toBeVisible();
@@ -419,7 +419,7 @@ test("delegates from Needs delegation, then reassigns on the task", async ({
   await expect(overseeing).toContainText(fullTimeStaff.name);
 
   // View all opens the list of the same tasks.
-  await mine.getByRole("link", { name: "View all" }).click();
+  await mine.getByRole("link", { name: "View All" }).click();
   await expect(page.getByRole("region", { name: "Tasks" }).locator("a.task-title")).toHaveText(["Late task"]);
 
   await page.goto("/#/tasks");
@@ -434,18 +434,18 @@ test("delegates from Needs delegation, then reassigns on the task", async ({
 
 test("builds a task template", async ({ page }) => {
   await page.goto("/#/tasks/templates");
-  await page.getByRole("button", { name: "New template" }).click();
+  await page.getByRole("button", { name: "New Template" }).click();
   const editor = page.getByRole("dialog");
   await editor.getByLabel("Template name").fill("Balloon arch (Large)");
   const first = editor.getByRole("listitem", { name: "Task 1" });
   await first.getByLabel("Task", { exact: true }).fill("Order balloons");
   await first.getByLabel("Days", { exact: true }).fill("14");
-  await editor.getByRole("button", { name: "Add another task" }).click();
+  await editor.getByRole("button", { name: "Add Another Task" }).click();
   const second = editor.getByRole("listitem", { name: "Task 2" });
   await second.getByLabel("Task", { exact: true }).fill("Inflate and build the frame");
-  await setTime(second, "Time for step 2", "16:00");
+  await setTime(second, "Time for Step 2", "16:00");
   await expect(second).toContainText("Day before 4:00 PM");
-  await editor.getByRole("button", { name: "Save template" }).click();
+  await editor.getByRole("button", { name: "Save Template" }).click();
   await expect(editor).toBeHidden();
   await expect(page.getByRole("heading", { name: "Balloon arch (Large)" })).toBeVisible();
   await expect(page.getByText("T-14 days · Production")).toBeVisible();
@@ -547,7 +547,7 @@ test("assignees edit inline with the searchable multi-select, staff without acco
   await page.goto("/#/tasks/all");
   const row = page.getByRole("region", { name: "Tasks" }).getByRole("row", { name: /Stack chairs/ });
   await row.getByRole("button", { name: fullTimeStaff.name }).click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill("Robin");
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("Robin");
   // The picker shows only the name, with no "No account" beside it.
   await expect(page.getByRole("option", { name: "Robin Driver" })).toHaveText("Robin Driver");
   await page.getByRole("option", { name: "Robin Driver" }).click();
@@ -568,7 +568,7 @@ test("the task page saves assignees and managers, and deletes with a confirm and
   // The Task page has no page-wide forms and fields: Reassign, Save notes,
   // the checklist, priority, the title editor and the Linked SOP picker.
   await expect(page.getByRole("form", { name: "Reassign" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^(Save notes|Save assignment|Edit title|New checklist item)$/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^(Save Notes|Save assignment|Edit title|New checklist item)$/ })).toHaveCount(0);
   await expect(page.getByLabel("Linked SOP")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: /^(Checklist|Priority)$/ })).toHaveCount(0);
 
@@ -579,18 +579,18 @@ test("the task page saves assignees and managers, and deletes with a confirm and
   await saveRecord(page, pageKey);
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: kitchenLead.name })).toContainText(fullTimeStaff.name);
   await page.reload();
-  await expect(page.getByRole("list", { name: "Assignment history" }).getByRole("listitem").first()).toContainText(kitchenLead.name);
+  await expect(page.getByRole("list", { name: "Assignment History" }).getByRole("listitem").first()).toContainText(kitchenLead.name);
 
   // Delete task sits in More (no footer button); it asks first, then offers Undo.
   await expect(page.locator(".task-delete-footer")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Delete task" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Delete Task" })).toHaveCount(0);
   const more = page.getByRole("combobox", { name: "More", exact: true });
-  await choose(more, { label: "Delete task" });
+  await choose(more, { label: "Delete Task" });
   const confirm = page.getByRole("alertdialog", { name: "Delete this task?" });
   await confirm.getByRole("button", { name: "Cancel" }).click();
   await expect(confirm).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Print menus" })).toBeVisible();
-  await choose(more, { label: "Delete task" });
+  await choose(more, { label: "Delete Task" });
   await page.getByRole("alertdialog", { name: "Delete this task?" }).getByRole("button", { name: "Delete", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Task deleted." })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
@@ -626,21 +626,21 @@ test("Edit makes Details editable; one Save changes saves a new due date and tim
   await editRecord(page, pageKey);
   await expectEditing(page, pageKey);
   await expect(page.locator(".eyebrow").first()).toHaveText("Task · Editing");
-  await expect(header.getByRole("textbox", { name: "Task title" })).toHaveValue("Set the head table");
+  await expect(header.getByRole("textbox", { name: "Task Title" })).toHaveValue("Set the head table");
   const details = block(page, "details");
   for (const name of ["Type", "Assignee", "Manager", "Event"])
     await expect(details.getByRole("combobox", { name, exact: true })).toBeVisible();
-  await expect(details.getByLabel("Due date", { exact: true })).toBeVisible();
+  await expect(details.getByLabel("Due Date", { exact: true })).toBeVisible();
   await expect(details.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
   // The status stays the header's, outside Edit.
   await expect(details.getByRole("combobox", { name: "Status" })).toHaveCount(0);
   await expectNoCardEdit(page, taskCards);
 
   const due = addLocalDays(today(), 4);
-  await details.getByLabel("Due date", { exact: true }).fill(due);
-  await setTime(details, "Due time", "15:30");
+  await details.getByLabel("Due Date", { exact: true }).fill(due);
+  await setTime(details, "Due Time", "15:30");
   await saveRecord(page, pageKey);
-  await expect(details.getByLabel("Due date", { exact: true })).toHaveCount(0);
+  await expect(details.getByLabel("Due Date", { exact: true })).toHaveCount(0);
   expect(writes).toHaveLength(1);
   const row = await taskRow(taskId);
   expect(row.dueAt?.toISOString()).toBe(businessTimeToUtc(due, "15:30").toISOString());
@@ -652,13 +652,13 @@ test("the status and Pick up work without Edit", async ({ page }) => {
   await page.goto(`/#/tasks/${taskId}`);
   const header = recordHeader(page, pageKey);
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-  await choose(header.getByRole("combobox", { name: "Status", exact: true }), { label: "In progress" });
+  await choose(header.getByRole("combobox", { name: "Status", exact: true }), { label: "In Progress" });
   await expect.poll(async () => (await taskRow(taskId)).status).toBe("in_progress");
-  await header.getByRole("button", { name: "Pick up Stack the crates", exact: true }).click();
+  await header.getByRole("button", { name: "Pick Up Stack the crates", exact: true }).click();
   await expect(header.getByRole("button", { name: "Drop Stack the crates", exact: true })).toBeVisible();
   await expect(page.locator('[data-glance="assignees"] .field-value')).toContainText("Test Admin");
   // Neither started Edit.
-  await expect(header.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Save Changes", exact: true })).toHaveCount(0);
 });
 
 databaseTest("someone who can see a task but not edit it sees no Edit and adds no company note; an assignee writes company notes", async ({ page, isMobile }) => {
@@ -676,10 +676,10 @@ databaseTest("someone who can see a task but not edit it sees no Edit and adds n
   await expect(space(card, "Company", 1)).toBeChecked();
   await expect(card.locator(".note-doc-view")).toHaveText("Use the blue cloths.");
   await expect(card.getByRole("textbox")).toHaveCount(0);
-  await expect(card.getByRole("button", { name: "New note" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "New Note" })).toHaveCount(0);
   // Picking it up makes it theirs: the Company notes are theirs to write,
   // while Details (the managers') still has no Edit.
-  await header.getByRole("button", { name: "Pick up Wipe the bar", exact: true }).click();
+  await header.getByRole("button", { name: "Pick Up Wipe the bar", exact: true }).click();
   await expect(header.getByRole("button", { name: "Drop Wipe the bar", exact: true })).toBeVisible();
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await page.reload();
@@ -723,7 +723,7 @@ test("the task page doesn't crowd at 1280×800, in Edit and with the page editor
   await expectNoCrowding(page.locator(".record-page-heading"));
   for (const id of ["details", "notes"]) await expectNoCrowding(block(page, id));
   // Due date and time share a line inside Details.
-  await expect(timeGroup(block(page, "details"), "Due time")).toBeVisible();
+  await expect(timeGroup(block(page, "details"), "Due Time")).toBeVisible();
   await cancelRecord(page, pageKey);
   await startEditing(page);
   await expectNoCrowding(page.locator(".record-page-heading"));
@@ -803,11 +803,11 @@ test("Manager filter, and a needs-approval task waits for its manager", async ({
 
 test("New task's Needs approval is saved", async ({ page }) => {
   await page.goto("/#/tasks");
-  await page.getByRole("button", { name: "New task" }).first().click();
+  await page.getByRole("button", { name: "New Task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Check the linens");
-  await drawer.getByRole("checkbox", { name: "Needs approval" }).check();
-  await drawer.getByRole("button", { name: "Create task" }).click();
+  await drawer.getByRole("checkbox", { name: "Needs Approval" }).check();
+  await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   const [row] = await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.title, "Check the linens")));
   expect(row.needsApproval).toBe(true);
@@ -820,7 +820,7 @@ test("the Tasks header's Manager filter reads Any manager and explains itself on
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/tasks");
   const filter = page.getByRole("combobox", { name: "Manager", exact: true });
-  await expect(filter).toHaveText("Any manager");
+  await expect(filter).toHaveText("Any Manager");
   await expect(page.locator(".page-header-right").first().getByText("Manager", { exact: true })).toHaveCount(0);
   const hint = page.getByText("Shows the tasks this person manages.");
   await expect(hint).toBeHidden();
@@ -869,8 +869,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   test(`New task's Needs approval hint shows in full at ${viewport.width} wide`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/#/tasks/all");
-    await page.getByRole("button", { name: "New task" }).first().click();
-    const drawer = page.getByRole("dialog", { name: "New task" });
+    await page.getByRole("button", { name: "New Task" }).first().click();
+    const drawer = page.getByRole("dialog", { name: "New Task" });
     const hint = drawer.getByRole("button", { name: "About Needs approval" });
     await hint.scrollIntoViewIfNeeded();
     await hint.hover();

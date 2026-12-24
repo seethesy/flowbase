@@ -101,7 +101,7 @@ test.describe("on a desktop", () => {
     await expect(sidebar).not.toHaveClass(/collapsed/);
     await expect(sidebar.getByRole("link", { name: "Events" }).first()).toBeVisible();
 
-    const collapsing = await pressAndSample(page, "Collapse sidebar");
+    const collapsing = await pressAndSample(page, "Collapse Sidebar");
     // Part way: between wide and narrow.
     expect(collapsing.some((sample) => sample.width > 80 && sample.width < 230)).toBe(true);
     // Narrow by about 220 ms (with room for a slow frame), not at once.
@@ -119,7 +119,7 @@ test.describe("on a desktop", () => {
     await expect(sidebar.locator(".nav-label")).toBeHidden();
 
     // Expanding plays it back, the labels fading in once there is room.
-    const expanding = await pressAndSample(page, "Expand sidebar");
+    const expanding = await pressAndSample(page, "Expand Sidebar");
     expect(expanding.some((sample) => sample.width > 80 && sample.width < 230)).toBe(true);
     for (const sample of expanding) {
       expect(Math.abs(sample.pageLeft - sample.right)).toBeLessThanOrEqual(1.5);
@@ -139,8 +139,8 @@ test.describe("on a desktop", () => {
     // (Collapse with its shortcut's keys after its name) and a screen reader.
     const named = async () => tools(page).evaluateAll((all) => all.map((tool) =>
       [tool.getAttribute("aria-label"), (tool.getAttribute("title") ?? "").replace(/ \([^)]+\)$/, ""), (tool.textContent ?? "").trim()]));
-    expect(await named()).toEqual([["Collapse sidebar", "Collapse sidebar", ""], ["Settings", "Settings", ""], ["Help", "Help", ""]]);
-    await expect(tools(page).first()).toHaveAttribute("title", /^Collapse sidebar \(.+\)$/);
+    expect(await named()).toEqual([["Collapse Sidebar", "Collapse Sidebar", ""], ["Settings", "Settings", ""], ["Help", "Help", ""]]);
+    await expect(tools(page).first()).toHaveAttribute("title", /^Collapse Sidebar \(.+\)$/);
     for (const tool of await tools(page).all()) {
       await expect(tool).toBeVisible();
       await expect(tool.locator("svg")).toBeVisible();
@@ -149,8 +149,8 @@ test.describe("on a desktop", () => {
       expect((await tool.boundingBox())!.width).toBe(36);
       expect((await tool.boundingBox())!.height).toBe(36);
     }
-    await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeVisible();
-    const foot = page.getByRole("navigation", { name: "Settings and help" });
+    await expect(page.getByRole("button", { name: "Collapse Sidebar" })).toBeVisible();
+    const foot = page.getByRole("navigation", { name: "Settings and Help" });
     await expect(foot.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("href", "#/settings");
     await expect(foot.getByRole("link", { name: "Help", exact: true })).toHaveAttribute("href", "#/help");
     expectRow(await toolBoxes(page));
@@ -163,12 +163,12 @@ test.describe("on a desktop", () => {
       expect(box.y + box.height).toBeLessThanOrEqual(profile.y);
     }
 
-    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await page.getByRole("button", { name: "Collapse Sidebar" }).click();
     await expect(sidebar).toHaveClass(/collapsed/);
     await expect.poll(() => sidebar.evaluate((element) => element.getBoundingClientRect().width)).toBe(68);
     await page.waitForTimeout(300);
     // The same three, in the same order, one under the other; Collapse is now Expand.
-    expect(await named()).toEqual([["Expand sidebar", "Expand sidebar", ""], ["Settings", "Settings", ""], ["Help", "Help", ""]]);
+    expect(await named()).toEqual([["Expand Sidebar", "Expand Sidebar", ""], ["Settings", "Settings", ""], ["Help", "Help", ""]]);
     const stacked = await toolBoxes(page);
     expectStack(stacked);
     const rail = (await sidebar.boundingBox())!;
@@ -184,7 +184,7 @@ test.describe("on a desktop", () => {
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     await expect(foot.getByRole("link", { name: "Settings", exact: true })).toHaveAttribute("aria-current", "page");
     await foot.getByRole("link", { name: "Help", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Help & resources", level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Help & Resources", level: 1 })).toBeVisible();
     await expect(sidebar).toHaveClass(/collapsed/);
   });
 
@@ -195,7 +195,7 @@ test.describe("on a desktop", () => {
     const row = await toolBoxes(page);
     expectRow(row);
 
-    const collapsing = await pressAndTrack(page, "Collapse sidebar");
+    const collapsing = await pressAndTrack(page, "Collapse Sidebar");
     const stack = collapsing.at(-1)!.boxes;
     expectStack(stack);
     // The stack grows up from the row's place: Help ends where it was, under
@@ -220,7 +220,7 @@ test.describe("on a desktop", () => {
     }
 
     // Expanding plays it back.
-    const expanding = await pressAndTrack(page, "Expand sidebar");
+    const expanding = await pressAndTrack(page, "Expand Sidebar");
     expect(expanding.some((frame) => frame.boxes[2].x > stack[2].x + 2 && frame.boxes[2].x < row[2].x - 2)).toBe(true);
     const back = expanding.at(-1)!.boxes;
     expectRow(back);
@@ -229,7 +229,7 @@ test.describe("on a desktop", () => {
 
   test("reloading with the sidebar collapsed shows it collapsed without sliding", async ({ page }) => {
     await page.goto("/#/");
-    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await page.getByRole("button", { name: "Collapse Sidebar" }).click();
     await expect.poll(() => page.locator("aside.sidebar").evaluate((element) => element.getBoundingClientRect().width)).toBe(68);
     await page.reload();
     const sidebar = page.locator("aside.sidebar");
@@ -250,12 +250,12 @@ test.describe("on a desktop", () => {
     const sidebar = page.locator("aside.sidebar");
     // 1280 wide opens expanded only when the person chose it; start from either.
     const collapsed = /collapsed/.test((await sidebar.getAttribute("class")) ?? "");
-    const foot = page.getByRole("navigation", { name: "Settings and help" });
-    await page.getByRole("button", { name: collapsed ? "Expand sidebar" : "Collapse sidebar" }).click();
+    const foot = page.getByRole("navigation", { name: "Settings and Help" });
+    await page.getByRole("button", { name: collapsed ? "Expand Sidebar" : "Collapse Sidebar" }).click();
     await page.waitForTimeout(300);
     await expectNoCrowding(sidebar);
     await expectNoCrowding(foot, 6);
-    await page.getByRole("button", { name: collapsed ? "Collapse sidebar" : "Expand sidebar" }).click();
+    await page.getByRole("button", { name: collapsed ? "Collapse Sidebar" : "Expand Sidebar" }).click();
     await page.waitForTimeout(300);
     await expectNoCrowding(sidebar);
     await expectNoCrowding(foot, 6);
@@ -266,12 +266,12 @@ test.describe("on a desktop", () => {
     await page.goto("/#/");
     const sidebar = page.locator("aside.sidebar");
     await expect(sidebar).toBeVisible();
-    if (!/collapsed/.test((await sidebar.getAttribute("class")) ?? "")) await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    if (!/collapsed/.test((await sidebar.getAttribute("class")) ?? "")) await page.getByRole("button", { name: "Collapse Sidebar" }).click();
     await expect(sidebar).toHaveClass(/collapsed/);
     await page.waitForTimeout(300);
     expectStack(await toolBoxes(page));
     await expectNoCrowding(sidebar);
-    await expectNoCrowding(page.getByRole("navigation", { name: "Settings and help" }), 6);
+    await expectNoCrowding(page.getByRole("navigation", { name: "Settings and Help" }), 6);
     // The editor shows the page without the sidebar.
     await startEditing(page);
     await expect(sidebar).toHaveCount(0);
@@ -282,26 +282,26 @@ test.describe("on a desktop", () => {
     await expect(page.locator(".app-shell")).not.toHaveClass(/sidebar-motion/);
     expectStack(await toolBoxes(page));
     await expectNoCrowding(sidebar);
-    await expectNoCrowding(page.getByRole("navigation", { name: "Settings and help" }), 6);
+    await expectNoCrowding(page.getByRole("navigation", { name: "Settings and Help" }), 6);
   });
 
   test("hovering a button names it, and the keyboard reaches the three in order", async ({ page }) => {
     await page.goto("/#/");
     await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
-    for (const [index, name] of ["Collapse sidebar", "Settings", "Help"].entries()) {
+    for (const [index, name] of ["Collapse Sidebar", "Settings", "Help"].entries()) {
       const tool = tools(page).nth(index);
       await tool.hover();
       // The browser shows a hovered control's title: its name, and for Collapse its shortcut's keys.
-      await expect(tool).toHaveAttribute("title", index === 0 ? /^Collapse sidebar \(.+\)$/ : name);
+      await expect(tool).toHaveAttribute("title", index === 0 ? /^Collapse Sidebar \(.+\)$/ : name);
       await expect(tool).toHaveAccessibleName(name);
       // Lit under the pointer.
       await expect.poll(() => tool.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
     }
-    await page.getByRole("button", { name: "Collapse sidebar" }).focus();
+    await page.getByRole("button", { name: "Collapse Sidebar" }).focus();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Settings", exact: true })).toBeFocused();
+    await expect(page.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Settings", exact: true })).toBeFocused();
     await page.keyboard.press("Tab");
-    await expect(page.getByRole("navigation", { name: "Settings and help" }).getByRole("link", { name: "Help", exact: true })).toBeFocused();
+    await expect(page.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Help", exact: true })).toBeFocused();
   });
 });
 
@@ -312,7 +312,7 @@ test.describe("with reduce motion", () => {
   test("collapsing is instant", async ({ page }) => {
     await page.goto("/#/");
     await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
-    const samples = await pressAndSample(page, "Collapse sidebar", 120);
+    const samples = await pressAndSample(page, "Collapse Sidebar", 120);
     // Every frame after the press reads either wide or narrow, never between.
     expect(samples.every((sample) => sample.width === 240 || sample.width === 68)).toBe(true);
     expect(samples.at(-1)!.width).toBe(68);
@@ -323,7 +323,7 @@ test.describe("with reduce motion", () => {
     await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
     const row = await toolBoxes(page);
     expectRow(row);
-    const frames = await pressAndTrack(page, "Collapse sidebar", 120);
+    const frames = await pressAndTrack(page, "Collapse Sidebar", 120);
     const stack = frames.at(-1)!.boxes;
     expectStack(stack);
     // Every frame after the press shows them in the row or in the stack, never between.
@@ -339,7 +339,7 @@ test.describe("with the Animations switch off", () => {
   test("the sidebar and its three buttons change places at once", async ({ page }) => {
     // The person's own switch, in Settings › Animations.
     await page.goto("/#/settings");
-    const animations = page.locator("section.panel", { has: page.getByRole("heading", { name: "Animations", exact: true }) }).getByRole("switch", { name: "Show animations" });
+    const animations = page.locator("section.panel", { has: page.getByRole("heading", { name: "Animations", exact: true }) }).getByRole("switch", { name: "Show Animations" });
     await expect(animations).toBeChecked();
     const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/animations") && response.request().method() === "PUT" && response.ok());
     await animations.click();
@@ -351,7 +351,7 @@ test.describe("with the Animations switch off", () => {
     await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
     const row = await toolBoxes(page);
     expectRow(row);
-    const frames = await pressAndTrack(page, "Collapse sidebar", 120);
+    const frames = await pressAndTrack(page, "Collapse Sidebar", 120);
     const stack = frames.at(-1)!.boxes;
     expectStack(stack);
     const at = (boxes: Box[], place: Box[]) => boxes.every((box, index) => Math.abs(box.x - place[index].x) < 0.5 && Math.abs(box.y - place[index].y) < 0.5);
@@ -368,7 +368,7 @@ test.describe("on a phone", () => {
   test("opening the menu slides the sidebar in from the left; closing slides it out", async ({ page }) => {
     await page.goto("/#/");
     const sidebar = page.locator("aside.sidebar");
-    await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open Navigation" })).toBeVisible();
     const slide = (name: string) =>
       page.evaluate(
         (name) =>
@@ -390,14 +390,14 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveCount(0);
     await expect(tools(page)).toHaveCount(0);
 
-    const opening = await slide("Open navigation");
+    const opening = await slide("Open Navigation");
     expect(opening.some((sample) => sample.left < -10 && sample.left > -230)).toBe(true);
     expect(opening.at(-1)!.left).toBe(0);
     await expect(sidebar).toHaveClass(/mobile-open/);
     await expect(sidebar.getByRole("link", { name: "Events" }).first()).toBeVisible();
-    const foot = sidebar.getByRole("navigation", { name: "Settings and help" });
+    const foot = sidebar.getByRole("navigation", { name: "Settings and Help" });
     await expect(foot).toHaveClass(/secondary-nav/);
-    await expect(foot.getByRole("link")).toHaveText(["Settings", "Help & resources"]);
+    await expect(foot.getByRole("link")).toHaveText(["Settings", "Help & Resources"]);
     for (const link of await foot.getByRole("link").all()) {
       await expect(link).toBeInViewport();
       // A row as wide as the drawer's links, with its icon before its words.
@@ -410,7 +410,7 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveCount(0);
     await expectNoCrowding(foot);
 
-    const closing = await slide("Close mobile navigation");
+    const closing = await slide("Close Mobile Navigation");
     expect(closing.some((sample) => sample.left < -10 && sample.left > -230)).toBe(true);
     expect(closing.at(-1)!.left).toBeLessThanOrEqual(-240);
     await expect(sidebar).not.toHaveClass(/mobile-open/);
@@ -450,7 +450,7 @@ test.describe("in a short window", () => {
       expect((await tool.boundingBox())!.height).toBe(36);
     }
 
-    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await page.getByRole("button", { name: "Collapse Sidebar" }).click();
     await expect(sidebar).toHaveClass(/collapsed/);
     await expect(label).toBeHidden();
     await expect.poll(async () => (await label.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);

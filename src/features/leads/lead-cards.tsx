@@ -87,7 +87,7 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, edit, event
       warnings: <RecordWarnings lead={l} onChanged={onSaved} />,
       error, assign, assigning,
       duplicates: duplicates.length === 0 ? null : (
-          <Section title={<T id="lead-detail.lead-detail.possible-duplicates">Possible duplicates</T>}>
+          <Section title={<T id="lead-detail.lead-detail.possible-duplicates">Possible Duplicates</T>}>
             <ul className="duplicate-list">
               {duplicates.map((match) => (
                 <li key={match.duplicateId} className="duplicate-pair">
@@ -113,20 +113,20 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, edit, event
                     {match.lead && (
                       <Allowed action="leads.merge">
                         <Button variant="outline" disabled={busy} onClick={() => void resolve(() => leadsApi.merge(match.duplicateId, l.id))}>
-                          <T id="lead-detail.lead-detail.merge-into-this-lead">Merge into this lead</T>
+                          <T id="lead-detail.lead-detail.merge-into-this-lead">Merge Into This Lead</T>
                         </Button>
                       </Allowed>
                     )}
                     {match.client && !l.convertedClientId && (
                       <Allowed action="leads.merge">
                         <Button variant="outline" disabled={busy} onClick={() => void resolve(() => leadsApi.linkClient(match.duplicateId))}>
-                          <T id="lead-detail.lead-detail.link-client">Link client</T>
+                          <T id="lead-detail.lead-detail.link-client">Link Client</T>
                         </Button>
                       </Allowed>
                     )}
                     <Allowed action="leads.merge">
                       <Button variant="ghost" disabled={busy} onClick={() => void resolve(() => leadsApi.dismiss(match.duplicateId))}>
-                        <T id="lead-detail.lead-detail.not-a-duplicate">Not a duplicate</T>
+                        <T id="lead-detail.lead-detail.not-a-duplicate">Not a Duplicate</T>
                       </Button>
                     </Allowed>
                   </div>
@@ -160,7 +160,7 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, edit, event
         </Section>
       ),
       payload: l.rawPayload === null || l.rawPayload === undefined ? null : (
-          <Section title={<T id="lead-detail.lead-detail.raw-payload">Source payload</T>}>
+          <Section title={<T id="lead-detail.lead-detail.raw-payload">Source Payload</T>}>
             <pre className="muted">{JSON.stringify(l.rawPayload, null, 2)}</pre>
           </Section>
       ),

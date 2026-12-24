@@ -20,8 +20,8 @@ import "./settings.css";
 // heading (/company-settings/<view>). Who may open each is the tab's own rule in
 // src/app/navigation.ts.
 const titles: Record<CompanySettingsView, ReactNode> = {
-  company: <T id="settings.settings-page.settings">Business settings</T>,
-  staff: <T id="settings.staff.title">Staff and roles</T>,
+  company: <T id="settings.settings-page.settings">Business Settings</T>,
+  staff: <T id="settings.staff.title">Staff and Roles</T>,
   lists: <T id="settings.lists.title">Lists</T>,
   events: <T id="settings.events.title">Events</T>,
   inventory: <T id="settings.inventory.title">Inventory</T>,
@@ -30,7 +30,7 @@ const titles: Record<CompanySettingsView, ReactNode> = {
   connections: <T id="settings.connections.title">Connections</T>,
   history: <T id="settings.history.title">History</T>,
   navigation: <T id="settings.navigation.title">Navigation</T>,
-  analytics: <T id="settings.analytics.title">App analytics</T>,
+  analytics: <T id="settings.analytics.title">App Analytics</T>,
 };
 
 export function CompanySettingsPage() {
@@ -60,14 +60,14 @@ export function CompanySettingsPage() {
   }
   if (!opens(view))
     return <NoAccess backTo={mySettingsLink} title={view === "analytics"
-      ? <T id="settings.analytics.no-access">You don't have access to App analytics.</T>
-      : <T id="settings.company-settings.no-access">You don't have access to this part of Company settings.</T>} />;
+      ? <T id="settings.analytics.no-access">You don't have access to App Analytics.</T>
+      : <T id="settings.company-settings.no-access">You don't have access to this part of Company Settings.</T>} />;
   return <>
     <PageHeader pageKey={`settings.${view}`} title={titles[view]}
       // App analytics always says, under its title, who sees it and what is collected.
       belowTitle={view === "analytics"
         ? <p className="analytics-intro">
-          <span className="pill pill--info"><T id="settings.analytics.admins-only">Admins only</T></span>
+          <span className="pill pill--info"><T id="settings.analytics.admins-only">Admins Only</T></span>
           <span><T id="settings.analytics.intro">Counts and timings only. People appear as numbered codes; no names, note text, typing or audio is collected.</T></span>
         </p>
         : undefined}

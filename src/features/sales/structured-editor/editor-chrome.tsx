@@ -54,7 +54,7 @@ export type ColorKeyEntry = { kind: string; label: ReactNode };
 // Small chips, one per kind, in the kind's colour.
 export function ColorKey({ entries }: { entries: ColorKeyEntry[] }) {
   return (
-    <ul className="structured-key" aria-label="Colour key">
+    <ul className="structured-key" aria-label="Colour Key">
       {entries.map(({ kind, label }) => (
         <li key={kind} className={`pill doc-chip structured-kind-${kind}`}>
           <span className={`structured-key-swatch structured-kind-${kind}`} aria-hidden />{label}
@@ -238,10 +238,10 @@ export function SectionsRail({ items, sections, editable, onSections, footer }: 
                       if (from !== null) moveTo(from, index);
                     }}>
                     <GripVertical size={12} aria-hidden className="structured-rail-grip" />
-                    <a href={`#custom-${section.id}`} draggable={false}>{section.title || <T id="structured-editor.rail.untitled">Untitled section</T>}</a>
-                    <Button variant="ghost" size="icon" aria-label={`Move ${section.title || "section"} up`} disabled={!editable || index === 0}
+                    <a href={`#custom-${section.id}`} draggable={false}>{section.title || <T id="structured-editor.rail.untitled">Untitled Section</T>}</a>
+                    <Button variant="ghost" size="icon" aria-label={`Move ${section.title || "section"} Up`} disabled={!editable || index === 0}
                       onClick={() => onSections(move(sections, index, -1))}><ArrowUp size={12} aria-hidden /></Button>
-                    <Button variant="ghost" size="icon" aria-label={`Move ${section.title || "section"} down`} disabled={!editable || index === sections.length - 1}
+                    <Button variant="ghost" size="icon" aria-label={`Move ${section.title || "section"} Down`} disabled={!editable || index === sections.length - 1}
                       onClick={() => onSections(move(sections, index, 1))}><ArrowDown size={12} aria-hidden /></Button>
                   </li>
                 ))}
@@ -364,7 +364,7 @@ export function PhoneBar({ start, children }: { start: ReactNode; children: Reac
     };
   }, [bar]);
   return (
-    <div ref={setBar} className="doc-phone-bar" role="region" aria-label="Bottom bar">
+    <div ref={setBar} className="doc-phone-bar" role="region" aria-label="Bottom Bar">
       <div className="doc-phone-bar-start">{start}</div>
       <div className="doc-phone-bar-actions">{children}</div>
     </div>
@@ -468,10 +468,10 @@ export function SheetActions({ move, onRemove, removeLabel, onDone, editable = t
       {move && (
         <>
           <Button variant="outline" disabled={!editable || move.index <= 0} onClick={() => move.onMove(-1)}>
-            <ArrowUp size={16} aria-hidden /><T id="structured-editor.sheet.move-up">Move up</T>
+            <ArrowUp size={16} aria-hidden /><T id="structured-editor.sheet.move-up">Move Up</T>
           </Button>
           <Button variant="outline" disabled={!editable || move.index >= move.count - 1} onClick={() => move.onMove(1)}>
-            <ArrowDown size={16} aria-hidden /><T id="structured-editor.sheet.move-down">Move down</T>
+            <ArrowDown size={16} aria-hidden /><T id="structured-editor.sheet.move-down">Move Down</T>
           </Button>
         </>
       )}
@@ -544,14 +544,14 @@ export function EditLockNotice({ lock, onTakeOver, held, lost }: {
       {lock.status === "held" && (
         <div role="status" className="warning-message doc-editor-lock">
           {held({ name: holderName(lock), since: lock.lock.since ? formatBusinessDateTime(new Date(lock.lock.since)) : "" })}{" "}
-          <Button variant="outline" onClick={() => setConfirm(true)}><T id="proposal-editor.lock.take-over">Take over</T></Button>
+          <Button variant="outline" onClick={() => setConfirm(true)}><T id="proposal-editor.lock.take-over">Take Over</T></Button>
         </div>
       )}
       {lock.status === "lost" && <p role="alert" className="warning-message">{lost({ name: holderName(lock) })}</p>}
       {lock.status === "refused" && <ErrorText message={lock.message} />}
       <ConfirmationDialog open={confirm} onClose={() => setConfirm(false)}
         title={<T id="proposal-editor.lock.take-over-title">Take over editing?</T>}
-        confirmLabel={<T id="proposal-editor.lock.take-over">Take over</T>}
+        confirmLabel={<T id="proposal-editor.lock.take-over">Take Over</T>}
         onConfirm={async () => { setConfirm(false); await onTakeOver(); }}>
         <T id="proposal-editor.lock.take-over-body" values={{ name: holderName(lock) }}>
           {"{name} can't save their changes once you take over."}

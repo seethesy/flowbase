@@ -26,7 +26,7 @@ export function EmailText({ email }: { email: string | null | undefined }) {
     <span className="email-text">
       <span className="email-text__value" title={email}>{email}</span>
       <button type="button" className="email-text__copy" data-row-control
-        aria-label={copied ? `Copied ${email}` : `Copy ${email}`} title={copied ? "Copied" : "Copy email"}
+        aria-label={copied ? `Copied ${email}` : `Copy ${email}`} title={copied ? "Copied" : "Copy Email"}
         onClick={(event) => { event.stopPropagation(); void copy(); }}>
         {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
       </button>

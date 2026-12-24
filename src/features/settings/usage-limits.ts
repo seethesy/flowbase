@@ -6,11 +6,11 @@ import type { BusinessDefaults } from "../../../shared/settings";
 export type LimitKey = keyof BusinessDefaults["freeTierLimits"];
 export const GB = 1024 ** 3;
 export const limitFields: readonly { key: LimitKey; label: string; unit: string; gb: boolean }[] = [
-  { key: "workerRequests", label: "Worker requests", unit: "per day", gb: false },
-  { key: "dbQueries", label: "Database queries", unit: "per day", gb: false },
+  { key: "workerRequests", label: "Worker Requests", unit: "per day", gb: false },
+  { key: "dbQueries", label: "Database Queries", unit: "per day", gb: false },
   { key: "storageBytes", label: "Supabase Storage", unit: "GB", gb: true },
-  { key: "supabaseBytes", label: "Supabase database", unit: "GB", gb: true },
-  { key: "githubMinutes", label: "GitHub Actions minutes", unit: "per month", gb: false },
+  { key: "supabaseBytes", label: "Supabase Database", unit: "GB", gb: true },
+  { key: "githubMinutes", label: "GitHub Actions Minutes", unit: "per month", gb: false },
 ];
 
 // What a limit's box shows: GB with up to two decimals, or the count.

@@ -11,7 +11,7 @@ import * as s from "../../../worker/db/schema";
 // failed save puts it back; one click fetches the pull list at most once.
 
 const card = (page: Page) => eventCard(page, "pull-list");
-const check = (page: Page) => page.getByRole("button", { name: "Cross off Chiavari Chair" });
+const check = (page: Page) => page.getByRole("button", { name: "Cross Off Chiavari Chair" });
 const statusPath = /\/api\/events\/[^/]+\/pull-list\/lines\/[^/]+\/status$/;
 
 async function seedLine() {

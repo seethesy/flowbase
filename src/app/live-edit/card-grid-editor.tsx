@@ -185,7 +185,7 @@ export default function CardGridEditor({
           content:
             box.kind === "field" ? (
               <InspectorCheck
-                label="Show the field's label"
+                label="Show the Field's Label"
                 checked={!box.labelHidden}
                 onChange={(shown) => patch(box.id, { labelHidden: shown ? undefined : true })}
               />
@@ -282,10 +282,10 @@ export default function CardGridEditor({
         {adds && <AddTextMenu onAdd={(variant) => startPlacing({ kind: "text", variant })} />}
         {actions}
         {placing && (
-          <span className="layout-picker" role="group" aria-label="Where it goes">
+          <span className="layout-picker" role="group" aria-label="Where It Goes">
             <span>Pick an empty cell, or</span>
             <Button variant="outline" onClick={() => place(placing, "bottom")}>
-              New row at bottom
+              New Row At Bottom
             </Button>
             <Button variant="ghost" onClick={() => setPlacing(null)}>
               Cancel

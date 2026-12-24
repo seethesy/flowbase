@@ -45,7 +45,7 @@ export function PinnedRecordSlot({ onPopup }: { onPopup: (popup: EventPopup) => 
   // The menu's own question (removing Food or Drinks) is open over it.
   const asking = useRef(false);
   const menuId = useId();
-  const pinLabel = useCopy("home.action-bar.pin", "Pin this lead or event");
+  const pinLabel = useCopy("home.action-bar.pin", "Pin This Lead or Event");
   const pinned = pin.data ?? null;
   const pinnedLabel = useCopy("home.action-bar.pinned", "Pinned: {name}", { name: pinned?.name ?? "" });
   const failed = useCopy("home.action-bar.pin-failed", "Couldn't change the pin");
@@ -217,7 +217,7 @@ function PinMenu({ id, ref, pin, active, pinThis, unpin, close, openPopup, onAsk
       {pinThis && (
         <button type="button" role="menuitem" tabIndex={-1} className="pin-menu__row pin-menu__action"
           onMouseDown={(event) => event.preventDefault()} onClick={pinThis}>
-          <T id="home.action-bar.pin-this">Pin this page instead</T>
+          <T id="home.action-bar.pin-this">Pin This Page Instead</T>
         </button>
       )}
       <button type="button" role="menuitem" tabIndex={-1} className="pin-menu__row pin-menu__action"

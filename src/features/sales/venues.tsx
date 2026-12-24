@@ -117,7 +117,7 @@ export function VenueList() {
         <Allowed action="venues.write">
           <Button onClick={() => setCreate(true)}>
             <Plus size={16} />
-            <T id="venues.venue-list.new-venue">New venue</T>
+            <T id="venues.venue-list.new-venue">New Venue</T>
           </Button>
         </Allowed>
       </PageHeader>
@@ -131,13 +131,13 @@ export function VenueList() {
                 placeholder={searchVenuesPlaceholder} copyId="venues.venue-list.search-venues.placeholder"
               />
             </FilterItem>
-            <FilterItem id="archived" name="Show archived">
+            <FilterItem id="archived" name="Show Archived">
               <label className="checkbox-filter">
                 <RoundCheck
                   checked={archived}
                   onChange={(e) => setArchived(e.target.checked)}
                 />
-                <T id="venues.venue-list.show-archived">Show archived</T>
+                <T id="venues.venue-list.show-archived">Show Archived</T>
               </label>
             </FilterItem>
             <span className="result-count">
@@ -210,7 +210,7 @@ function AreaRows({ areas, setAreas, field }: { areas: AreaRow[]; setAreas: Sett
                 )
               }
             >
-              <T id="venues.venue-form-fields.remove-area">Remove area</T>
+              <T id="venues.venue-form-fields.remove-area">Remove Area</T>
             </Button>
           </div>
         ))}
@@ -219,7 +219,7 @@ function AreaRows({ areas, setAreas, field }: { areas: AreaRow[]; setAreas: Sett
           variant="outline"
           onClick={() => setAreas((current) => [...current, keyed({ name: "" })])}
         >
-          <Plus size={14} /><T id="venues.venue-form-fields.add-area">{" Add area"}</T>
+          <Plus size={14} /><T id="venues.venue-form-fields.add-area">{" Add Area"}</T>
         </Button>
     </>
   );
@@ -237,7 +237,7 @@ function VenueContactRows({ contacts, setContacts, field }: { contacts: VenueCon
               <fieldset
                 className="form-group"
                 key={contact.key}
-                aria-label={`Venue contact ${index + 1}`}
+                aria-label={`Venue Contact ${index + 1}`}
               >
                 <div className="form-grid">
                   {(["name", "email", "phone"] as const).map((part) => (
@@ -245,7 +245,7 @@ function VenueContactRows({ contacts, setContacts, field }: { contacts: VenueCon
                       key={part}
                       label={
                         part === "name"
-                          ? <T id="venues.venue-form-fields.contact-name">Contact name *</T>
+                          ? <T id="venues.venue-form-fields.contact-name">Contact Name *</T>
                           : part === "email"
                             ? <T id="venues.venue-form-fields.email">Email</T>
                             : <T id="venues.venue-form-fields.phone">Phone</T>
@@ -303,7 +303,7 @@ function VenueContactRows({ contacts, setContacts, field }: { contacts: VenueCon
                     )
                   }
                 >
-                  <T id="venues.venue-form-fields.remove-contact">Remove contact</T>
+                  <T id="venues.venue-form-fields.remove-contact">Remove Contact</T>
                 </Button>
               </fieldset>
             ))}
@@ -322,7 +322,7 @@ function VenueContactRows({ contacts, setContacts, field }: { contacts: VenueCon
                 ])
               }
             >
-              <Plus size={14} /><T id="venues.venue-form-fields.add-venue-contact">{" Add venue contact"}</T>
+              <Plus size={14} /><T id="venues.venue-form-fields.add-venue-contact">{" Add Venue Contact"}</T>
             </Button>
           </>
         )}
@@ -355,7 +355,7 @@ const venueChecks: EditCheck<VenueDraft>[] = [
   (draft) => !draft.name.trim() && { field: "name", message: "Name is required." },
   (draft) => {
     const at = draft.areas.findIndex((area) => !area.name.trim());
-    return at >= 0 && { field: `areas.${draft.areas[at].key}.name`, message: `Venue facts › Area ${at + 1}: the area name is required.` };
+    return at >= 0 && { field: `areas.${draft.areas[at].key}.name`, message: `Venue Facts › Area ${at + 1}: the area name is required.` };
   },
   (draft) => contactsProblem(draft.contacts, { list: "contacts", card: "Contacts", row: "Venue contact" }),
 ];
@@ -476,14 +476,14 @@ function VenueFormFields({
     <FormDrawer
       add={!venue}
       onClose={onClose}
-      title={venue ? <T id="venues.venue-form-fields.edit-venue">Edit venue</T> : <T id="venues.venue-form-fields.new-venue">New venue</T>}
+      title={venue ? <T id="venues.venue-form-fields.edit-venue">Edit Venue</T> : <T id="venues.venue-form-fields.new-venue">New Venue</T>}
       onSubmit={save}
       before={<ErrorText message={conflict} />}
       error={error}
       saving={saving}
       // Nothing red until the first Create venue.
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={venue ? <T id="venues.venue-form-fields.save-venue">Save venue</T> : <T id="venues.new-venue.create">Create venue</T>}
+      saveLabel={venue ? <T id="venues.venue-form-fields.save-venue">Save Venue</T> : <T id="venues.new-venue.create">Create Venue</T>}
       cancelLabel={<T id="venues.venue-form-fields.cancel">Cancel</T>}
     >
       <RequiredGroup>
@@ -524,7 +524,7 @@ function VenueFormFields({
           </AddField>
         )}
         {shows("loadInNotes") && (
-          <AddField label={<T id="venues.venue-form-fields.load-in-notes">Load-in notes</T>} htmlFor={`${nameId}-load-in`}>
+          <AddField label={<T id="venues.venue-form-fields.load-in-notes">Load-In Notes</T>} htmlFor={`${nameId}-load-in`}>
             <textarea
               id={`${nameId}-load-in`}
               rows={2}
@@ -534,7 +534,7 @@ function VenueFormFields({
           </AddField>
         )}
         {shows("parkingNotes") && (
-          <AddField label={<T id="venues.venue-form-fields.parking-notes">Parking notes</T>} htmlFor={`${nameId}-parking`}>
+          <AddField label={<T id="venues.venue-form-fields.parking-notes">Parking Notes</T>} htmlFor={`${nameId}-parking`}>
             <textarea
               id={`${nameId}-parking`}
               rows={2}
@@ -545,7 +545,7 @@ function VenueFormFields({
         )}
         <h3 className="form-subheading"><T id="venues.venue-form-fields.areas">Areas</T></h3>
         <AreaRows areas={areas} setAreas={setAreas} />
-        <h3 className="form-subheading"><T id="venues.venue-form-fields.venue-contacts">Venue contacts</T></h3>
+        <h3 className="form-subheading"><T id="venues.venue-form-fields.venue-contacts">Venue Contacts</T></h3>
         <VenueContactRows contacts={contacts} setContacts={setContacts} />
       </OptionalGroup>
     </FormDrawer>
@@ -582,7 +582,7 @@ export function VenueDetail() {
   });
   const back = (
     <TrailBackLink to="/sales/network?view=venues">
-      <T id="venues.venue-detail.all-venues">← All venues</T>
+      <T id="venues.venue-detail.all-venues">← All Venues</T>
     </TrailBackLink>
   );
   // A 403 is the no-access page; other errors keep the error line.
@@ -612,8 +612,8 @@ export function VenueDetail() {
             options={[{ value: "", label: "Not set" }, ...jurisdictionSchema.options.map((option) => ({ value: option, label: option }))]}
             onValueChange={(next) => set("jurisdiction", next)} />
         ),
-        loadInNotes: text("loadInNotes", "Load-in notes", 2),
-        parkingNotes: text("parkingNotes", "Parking notes", 2),
+        loadInNotes: text("loadInNotes", "Load-In Notes", 2),
+        parkingNotes: text("parkingNotes", "Parking Notes", 2),
         updatedAt: null,
       }
     : {};
@@ -631,7 +631,7 @@ export function VenueDetail() {
       <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
       <PageHeader pageKey="venues.detail" eyebrowAside={<EditingMark edit={edit} />}
         title={draft
-          ? <RecordTitleInput label="Venue name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
+          ? <RecordTitleInput label="Venue Name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
           : v.name}
         titleAside={v.archivedAt && <span className="badge error"><T id="venues.venue-detail.archived">Archived</T></span>}>
         {/* The record header rule: Edit (Cancel and Save changes while
@@ -652,25 +652,25 @@ export function VenueDetail() {
         <RecordEditing source="venues" editor={editor}>
         <PageGrid pageKey="venues.detail" record={{ source: "venues", id: v.id, row }}
           columns={venueColumns}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <AtAGlance source="venues" row={row} values={{
             jurisdiction: v.jurisdiction ?? "—",
             eventsHeld: events.data ? dated.filter((event) => event.date < today).length : "—",
             nextEvent: next ? <RecordBubble kind="event" id={next.id}>{next.title}</RecordBubble> : events.data ? <T id="venues.glance.none-booked">None booked</T> : "—",
           }} sublines={{ nextEvent: next && formatBusinessDate(next.date) }} />
         </Block>
-        <Block id="venue-facts" name="Venue facts" w={6} h={10}>
+        <Block id="venue-facts" name="Venue Facts" w={6} h={10}>
         <FieldCard cardKey="venue-facts" source="venues" row={row}
-          title={<T id="venues.venue-detail.venue-details">Venue facts</T>}
+          title={<T id="venues.venue-detail.venue-details">Venue Facts</T>}
           fields={["name", "address", "jurisdiction", "loadInNotes", "parkingNotes"]}>
-        <Section title={<T id="venues.venue-detail.venue-details">Venue facts</T>}>
+        <Section title={<T id="venues.venue-detail.venue-details">Venue Facts</T>}>
           {draft ? (
             <>
               <div className="info-grid">
                 <InfoItem label={<T id="venues.venue-form-fields.jurisdiction">Jurisdiction</T>} editing input={inputs.jurisdiction}>{v.jurisdiction ?? "—"}</InfoItem>
                 <InfoItem wide label={<T id="venues.venue-form-fields.address">Address</T>} editing input={inputs.address}>{v.address || "—"}</InfoItem>
-                <InfoItem wide label={<T id="venues.venue-form-fields.load-in-notes">Load-in notes</T>} editing input={inputs.loadInNotes}>{v.loadInNotes || "—"}</InfoItem>
-                <InfoItem wide label={<T id="venues.venue-form-fields.parking-notes">Parking notes</T>} editing input={inputs.parkingNotes}>{v.parkingNotes || "—"}</InfoItem>
+                <InfoItem wide label={<T id="venues.venue-form-fields.load-in-notes">Load-In Notes</T>} editing input={inputs.loadInNotes}>{v.loadInNotes || "—"}</InfoItem>
+                <InfoItem wide label={<T id="venues.venue-form-fields.parking-notes">Parking Notes</T>} editing input={inputs.parkingNotes}>{v.parkingNotes || "—"}</InfoItem>
               </div>
               <h3 className="form-subheading"><T id="venues.venue-form-fields.areas">Areas</T></h3>
               <AreaRows areas={draft.areas} field={edit.field} setAreas={(change) => edit.update("areas", change)} />
@@ -680,7 +680,7 @@ export function VenueDetail() {
           <p>{v.address || "—"}</p>
           <small><T id="venues.venue-detail.areas">Areas</T></small>
           <p>{v.areas.map((area) => area.name).join(", ") || <T id="venues.venue-detail.no-areas-yet">No areas yet.</T>}</p>
-          <small><T id="venues.venue-detail.load-in">Load-in</T></small>
+          <small><T id="venues.venue-detail.load-in">Load-In</T></small>
           <p>{v.loadInNotes || "—"}</p>
           <small><T id="venues.venue-detail.parking">Parking</T></small>
           <p>{v.parkingNotes || "—"}</p>
@@ -716,24 +716,24 @@ export function VenueDetail() {
           )}
         </Section>
         </Block>
-        <Block id="floor-plans" name="Floor plans" w={6} h={10}>
+        <Block id="floor-plans" name="Floor Plans" w={6} h={10}>
         <Attachments
           recordType="venue"
           recordId={v.id}
           group="floor_plan"
-          title="Floor plans"
+          title="Floor Plans"
         />
         </Block>
-        <Block id="aerial-images" name="Aerial images" w={6} h={10}>
+        <Block id="aerial-images" name="Aerial Images" w={6} h={10}>
         <Attachments
           recordType="venue"
           recordId={v.id}
           group="aerial"
-          title="Aerial images"
+          title="Aerial Images"
         />
         </Block>
-        <Block id="event-history" name="Event history" w={12} h={12}>
-        <Section title={<T id="venues.venue-detail.event-history">Event history</T>}>
+        <Block id="event-history" name="Event History" w={12} h={12}>
+        <Section title={<T id="venues.venue-detail.event-history">Event History</T>}>
           <EventTable events={events.data ?? []} error={events.error} allRows />
         </Section>
         </Block>

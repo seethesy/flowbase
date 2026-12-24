@@ -328,7 +328,7 @@ it("a refresh of the same list keeps the page; a new list starts at page 1", asy
       paging={{ hasMore: false, loadingMore: false, loadMore: () => {}, listKey }} /></TestAuth>
   );
   const view = render(table(rows("Row 0"), "list-a"));
-  await user.click(screen.getByRole("button", { name: "Next page" }));
+  await user.click(screen.getByRole("button", { name: "Next Page" }));
   expect(screen.getByText("Page 2 of 2")).toBeInTheDocument();
   // Another person renamed the first row: same list, same page.
   view.rerender(table(rows("Row 0 renamed"), "list-a"));

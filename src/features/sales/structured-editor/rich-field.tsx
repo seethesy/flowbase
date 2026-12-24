@@ -44,21 +44,21 @@ export function RichField({ value, onChange, label, tokens = false, disabled = f
         <Button type="button" size="icon" variant={state?.bold ? "outline" : "ghost"} aria-label="Bold" aria-pressed={state?.bold} disabled={disabled} onClick={() => chain()?.toggleBold().run()}><Bold size={14} aria-hidden /></Button>
         <Button type="button" size="icon" variant={state?.italic ? "outline" : "ghost"} aria-label="Italic" aria-pressed={state?.italic} disabled={disabled} onClick={() => chain()?.toggleItalic().run()}><Italic size={14} aria-hidden /></Button>
         <Button type="button" size="icon" variant={state?.underline ? "outline" : "ghost"} aria-label="Underline" aria-pressed={state?.underline} disabled={disabled} onClick={() => chain()?.toggleUnderline().run()}><Underline size={14} aria-hidden /></Button>
-        <Button type="button" size="icon" variant={state?.list ? "outline" : "ghost"} aria-label="Bulleted list" aria-pressed={state?.list} disabled={disabled} onClick={() => chain()?.toggleBulletList().run()}><List size={14} aria-hidden /></Button>
-        <Button type="button" size="icon" variant="ghost" aria-label="Insert table" disabled={disabled} onClick={() => chain()?.insertTable({ rows: 2, cols: 2, withHeaderRow: false }).run()}><TableIcon size={14} aria-hidden /></Button>
+        <Button type="button" size="icon" variant={state?.list ? "outline" : "ghost"} aria-label="Bulleted List" aria-pressed={state?.list} disabled={disabled} onClick={() => chain()?.toggleBulletList().run()}><List size={14} aria-hidden /></Button>
+        <Button type="button" size="icon" variant="ghost" aria-label="Insert Table" disabled={disabled} onClick={() => chain()?.insertTable({ rows: 2, cols: 2, withHeaderRow: false }).run()}><TableIcon size={14} aria-hidden /></Button>
         {tokens && (
-          <Dropdown aria-label="Insert field" value="" disabled={disabled}
+          <Dropdown aria-label="Insert Field" value="" disabled={disabled}
             onChange={(event) => {
               const key = event.target.value as FieldKey;
               if (key) chain()?.insertContent(tokenOf(key)).run();
             }}>
-            <option value="">Insert field…</option>
+            <option value="">Insert Field…</option>
             {fieldKeys.map((key) => <option key={key} value={key}>{fieldLabels[key]}</option>)}
           </Dropdown>
         )}
       </div>
       <EditorContent editor={editor} />
-      {tokens && <small className="muted"><T id="templates.rich.tokens-hint">A field from Insert field prints the event's value in the proposal.</T></small>}
+      {tokens && <small className="muted"><T id="templates.rich.tokens-hint">A field from Insert Field prints the event's value in the proposal.</T></small>}
     </div>
   );
 }

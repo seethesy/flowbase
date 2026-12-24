@@ -41,35 +41,35 @@ async function storage(page: Page) {
 async function addPackage(page: Page, name: string) {
   const drinks = page.getByRole("region", { name: "DRINKS" });
   // Keyboard driven: the typed match is the active option; Enter adds it.
-  await drinks.getByRole("combobox", { name: "Add drink package" }).fill(name.split(" ")[0]);
-  await expect(page.getByRole("listbox", { name: "Add drink package" }).getByRole("option", { name: new RegExp(name) })).toHaveAttribute("aria-selected", "true");
+  await drinks.getByRole("combobox", { name: "Add Drink Package" }).fill(name.split(" ")[0]);
+  await expect(page.getByRole("listbox", { name: "Add Drink Package" }).getByRole("option", { name: new RegExp(name) })).toHaveAttribute("aria-selected", "true");
   await page.keyboard.press("Enter");
   await expect(drinks.getByRole("listitem", { name })).toBeVisible();
 }
 
 async function addHolidayPackage(page: Page) {
   const drinks = page.getByRole("region", { name: "DRINKS" });
-  const search = drinks.getByRole("combobox", { name: "Add drink package" });
-  const list = page.getByRole("listbox", { name: "Add drink package" });
+  const search = drinks.getByRole("combobox", { name: "Add Drink Package" });
+  const list = page.getByRole("listbox", { name: "Add Drink Package" });
   // Before anything is typed, Down lists every package, the create option last.
   await search.focus();
   await page.keyboard.press("ArrowDown");
-  await expect(list.getByRole("option").last()).toHaveText("Create a custom package");
+  await expect(list.getByRole("option").last()).toHaveText("Create a Custom Package");
   await search.fill("Holiday");
-  await expect(list.getByRole("option")).toHaveText(["Create a custom package"]);
+  await expect(list.getByRole("option")).toHaveText(["Create a Custom Package"]);
   await page.keyboard.press("Enter");
-  const form = page.getByRole("form", { name: "Custom package" });
-  await form.getByLabel("Custom package name").fill("Holiday Signature Cocktails");
+  const form = page.getByRole("form", { name: "Custom Package" });
+  await form.getByLabel("Custom Package Name").fill("Holiday Signature Cocktails");
   // A new custom package starts Alcoholic, single package cost.
-  await form.getByLabel("Custom package price").fill("300");
+  await form.getByLabel("Custom Package Price").fill("300");
   for (const drink of ["Synthetic Spiced Mule", "Synthetic Cranberry Fizz", "Synthetic Pine Sour"]) {
-    await form.getByRole("combobox", { name: "Add a drink to the custom package" }).click();
-    await page.getByRole("textbox", { name: "Add option" }).fill(drink);
-    await page.getByRole("textbox", { name: "Add option" }).press("Enter");
-    await expect(form.getByRole("list", { name: "Custom package lines" })).toContainText(drink);
+    await form.getByRole("combobox", { name: "Add a Drink to the Custom Package" }).click();
+    await page.getByRole("textbox", { name: "Add Option" }).fill(drink);
+    await page.getByRole("textbox", { name: "Add Option" }).press("Enter");
+    await expect(form.getByRole("list", { name: "Custom Package Lines" })).toContainText(drink);
   }
-  await form.getByRole("button", { name: "Add package" }).click();
-  await expect(drinks.getByRole("listitem", { name: "Holiday Signature Cocktails" })).toContainText("Custom · this event");
+  await form.getByRole("button", { name: "Add Package" }).click();
+  await expect(drinks.getByRole("listitem", { name: "Holiday Signature Cocktails" })).toContainText("Custom · This Event");
 }
 
 test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, also on the breakdown", async ({ page }) => {
@@ -99,7 +99,7 @@ test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, 
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement?.classList.contains("price-input") ?? false)).toBe(false);
   }
-  await drinks.getByRole("button", { name: "Unlock prices in Drinks" }).click();
+  await drinks.getByRole("button", { name: "Unlock Prices in Drinks" }).click();
   await expect(drinks.getByRole("textbox", { name: "Mocktail Duo unit price" })).toBeVisible();
 });
 
@@ -110,7 +110,7 @@ test("saving writes the event's Drinks tab, and a package removed there is gone 
   await addPackage(page, "Mocktail Duo");
   await addPackage(page, "Synthetic Rail Bar");
   await addHolidayPackage(page);
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
 
   const [saved] = await browserDb((db) => db.select({ value: s.eventDrinks.value }).from(s.eventDrinks).where(eq(s.eventDrinks.eventId, fallGala().id)));
@@ -131,8 +131,8 @@ test("adds team members with their profile's title and bio, warns for one with n
   await storage(page);
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const team = page.getByRole("region", { name: "THE TEAM" });
-  const search = team.getByRole("combobox", { name: "Add team member" });
-  const list = page.getByRole("listbox", { name: "Add team member" });
+  const search = team.getByRole("combobox", { name: "Add Team Member" });
+  const list = page.getByRole("listbox", { name: "Add Team Member" });
   for (const name of ["Synthetic Chef", "Synthetic Server"]) {
     await search.fill(name.split(" ")[1]);
     await list.getByRole("option", { name: new RegExp(name) }).click();
@@ -140,8 +140,8 @@ test("adds team members with their profile's title and bio, warns for one with n
   await expect(team.getByRole("listitem", { name: "Synthetic Chef" })).toContainText("Synthetic Chef · Head Chef");
   await expect(team.getByRole("listitem", { name: "Synthetic Chef" })).toContainText("Cooks invented food for invented guests.");
   const warning = team.getByRole("listitem", { name: "Synthetic Server" }).getByRole("status");
-  await expect(warning).toHaveText("No title or bio in Synthetic Server's profile. The client version shows the name only. Open profile");
-  await expect(warning.getByRole("link", { name: "Open profile" })).toHaveAttribute("href", `#/staff/${server}`);
+  await expect(warning).toHaveText("No title or bio in Synthetic Server's profile. The client version shows the name only. Open Profile");
+  await expect(warning.getByRole("link", { name: "Open Profile" })).toHaveAttribute("href", `#/staff/${server}`);
 
   // Added once.
   await search.fill("Chef");
@@ -150,11 +150,11 @@ test("adds team members with their profile's title and bio, warns for one with n
 
   // The client output (name only for Synthetic Server) is checked on the
   // renderer's model: tests/sales/structured-drinks-team.test.ts.
-  await page.getByRole("button", { name: "Client preview" }).click();
+  await page.getByRole("button", { name: "Client Preview" }).click();
   await expect(page.locator("svg.document-preview-page").first()).toBeVisible();
-  await page.getByRole("button", { name: "Back to editor" }).click();
+  await page.getByRole("button", { name: "Back to Editor" }).click();
 
   // The warning never blocks saving.
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`), { timeout: 30_000 });
 });

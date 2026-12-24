@@ -10,8 +10,8 @@ afterEach(() => { vi.useRealTimers(); });
 
 const setup = () => render(
   <>
-    <SearchAdd label="Add item" placeholder="Search" options={[]} disabled={false} onPick={() => undefined}
-      createLabel={(typed) => `Create a custom item "${typed}"`} onCreate={() => undefined} />
+    <SearchAdd label="Add Item" placeholder="Search" options={[]} disabled={false} onPick={() => undefined}
+      createLabel={(typed) => `Create a Custom Item "${typed}"`} onCreate={() => undefined} />
     <input aria-label="Elsewhere" />
   </>,
 );
@@ -20,7 +20,7 @@ describe("SearchAdd", () => {
   it("a list opened again right after leaving the box stays open", () => {
     vi.useFakeTimers();
     setup();
-    const search = screen.getByRole("combobox", { name: "Add item" });
+    const search = screen.getByRole("combobox", { name: "Add Item" });
     fireEvent.focus(search);
     fireEvent.change(search, { target: { value: "Late-night sliders" } });
     // Off to another field (the custom item's form) and straight back.
@@ -29,18 +29,18 @@ describe("SearchAdd", () => {
     fireEvent.focus(search);
     fireEvent.change(search, { target: { value: "Hot Cocoa Bar" } });
     act(() => { vi.advanceTimersByTime(500); });
-    expect(screen.getByRole("option", { name: /Create a custom item "Hot Cocoa Bar"/ })).toBeTruthy();
+    expect(screen.getByRole("option", { name: /Create a Custom Item "Hot Cocoa Bar"/ })).toBeTruthy();
   });
 
   it("leaving the box still closes the list", () => {
     vi.useFakeTimers();
     setup();
-    const search = screen.getByRole("combobox", { name: "Add item" });
+    const search = screen.getByRole("combobox", { name: "Add Item" });
     fireEvent.focus(search);
     fireEvent.change(search, { target: { value: "Hot Cocoa Bar" } });
-    expect(screen.getByRole("listbox", { name: "Add item" })).toBeTruthy();
+    expect(screen.getByRole("listbox", { name: "Add Item" })).toBeTruthy();
     fireEvent.blur(search);
     act(() => { vi.advanceTimersByTime(200); });
-    expect(screen.queryByRole("listbox", { name: "Add item" })).toBeNull();
+    expect(screen.queryByRole("listbox", { name: "Add Item" })).toBeNull();
   });
 });

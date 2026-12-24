@@ -18,7 +18,7 @@ test.use({ openCards: false });
 
 const card = (page: Page, title: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });
-const eventStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+const eventStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Event Status" });
 
 test("the client's name opens the client's page", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -43,7 +43,7 @@ const seedProposal = () => browserDb((db) => db.insert(s.proposals).values({ id:
 test("At a glance shows Client, Date, Venue, Lead, Proposal and BEO in that order", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), endTime: "23:00" }] });
   await page.goto(`/#/events/${fallGala().id}`);
-  await expect(page.locator(".back-link")).toHaveText("← All events");
+  await expect(page.locator(".back-link")).toHaveText("← All Events");
   await expect(glanceLabels(page)).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
   const client = glanceTile(page, "client");
   await expect(client.getByRole("link", { name: "(202) 555-0101" })).toHaveAttribute("href", /^tel:/);
@@ -111,7 +111,7 @@ test("the cards the page doesn't have aren't on it or in Cards", async ({ page }
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedProposal();
   await page.goto(`/#/events/${fallGala().id}`);
-  for (const title of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
+  for (const title of ["Notes", "Guest Restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
   for (const title of goneCards) await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
   await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
   const listed = await optionTexts(page.getByRole("combobox", { name: "Cards", exact: true }));
@@ -128,9 +128,9 @@ test("the page's Edit has no servings, dress code or production lead, and saving
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
   await expect(eventBasics(page)).toBeVisible();
-  for (const label of ["Event type", "Service type", "Food service style", "Guests", "Servings", "Dress code", "Arrival at venue", "Salespeople", "Production Lead", "Assistants"])
+  for (const label of ["Event Type", "Service Type", "Food Service Style", "Guests", "Servings", "Dress Code", "Arrival At Venue", "Salespeople", "Production Lead", "Assistants"])
     await expect(page.locator("#main-content").getByLabel(label, { exact: true })).toHaveCount(0);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Winter gala");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Winter gala");
   await saveEvent(page);
   await expect(page.getByRole("heading", { name: "Winter gala", level: 1 })).toBeVisible();
   const after = await stored();
@@ -179,7 +179,7 @@ databaseTest("a viewer who may not change the status sees the plain pill", async
   const heading = page.locator(".record-heading");
   await expect(heading.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await expect(heading.locator(".status-pill")).toHaveText("Confirmed");
-  await expect(heading.getByRole("combobox", { name: "Event status" })).toHaveCount(0);
+  await expect(heading.getByRole("combobox", { name: "Event Status" })).toHaveCount(0);
 });
 
 test("a client event made without a lead has no lead or proposal to open, and offers the same four statuses", async ({ page }) => {
@@ -207,11 +207,11 @@ test("picking Confirmed on a Pending event moves it, and its lead to Closed", as
   await status.click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Confirmed", exact: true }).click();
   // Its lead moves to Closed, which asks about the missing payment first.
-  await page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Already Sent" }).click();
   await expect(status).toHaveAttribute("data-value", "preparation");
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await openLeadPage(page, fallGala().id);
-  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "closed");
+  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" })).toHaveAttribute("data-value", "closed");
   await expect(page.locator("#main-content .back-link").first()).toHaveText("← Fall gala");
 });
 
@@ -249,7 +249,7 @@ test("a layout saved with cards the page doesn't have opens at the page's defaul
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await expect(glanceLabels(page)).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
-  for (const title of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
+  for (const title of ["Notes", "Guest Restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
   for (const title of [...goneCards, "Lead contact"]) await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
 });
 
@@ -280,7 +280,7 @@ const seedInvoice = (amountTotal: number) => browserDb((db) => db.insert(s.invoi
 const addCost = async (page: Page, category: string, amount: string, note = "") => {
   const lines = card(page, "Financials").getByRole("table", { name: "Costs" }).locator("tbody tr");
   const before = await lines.count();
-  await card(page, "Financials").getByRole("button", { name: "Add cost" }).click();
+  await card(page, "Financials").getByRole("button", { name: "Add Cost" }).click();
   await expect(lines).toHaveCount(before + 1);
   const line = lines.last();
   await choose(line.getByRole("combobox", { name: "Category" }), { label: category });
@@ -320,7 +320,7 @@ test("Financials shows revenue, costs and profit once the event is Finished, and
 test("Costs complete is checked on a Finished event's Financials, stays checked after a reload, and can be taken off again", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
   await page.goto(`/#/events/${fallGala().id}`);
-  const complete = card(page, "Financials").getByRole("checkbox", { name: "Costs complete" });
+  const complete = card(page, "Financials").getByRole("checkbox", { name: "Costs Complete" });
   const saved = () => browserDb(async (db) => (await db.select().from(s.eventFinancials))[0]?.costsComplete);
   await expect(complete).not.toBeChecked();
   await complete.check();
@@ -355,16 +355,16 @@ test("a typed revenue replaces the invoice's, and clearing it brings the invoice
 test("a category typed on a cost line joins the Cost categories in Settings, and stays on the line once removed there", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
   await page.goto(`/#/events/${fallGala().id}`);
-  await card(page, "Financials").getByRole("button", { name: "Add cost" }).click();
+  await card(page, "Financials").getByRole("button", { name: "Add Cost" }).click();
   const category = card(page, "Financials").getByRole("combobox", { name: "Category" });
   await category.click();
-  await page.getByRole("searchbox", { name: "Search options" }).fill("Valet");
-  await page.getByRole("option", { name: "Add “Valet” as a new category" }).click();
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("Valet");
+  await page.getByRole("option", { name: "Add “Valet” As a New Category" }).click();
   await expect(category).toHaveText("Valet");
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventCostLines)).map((line) => line.category))).toEqual(["Valet"]);
 
   await page.goto("/#/company-settings/events");
-  const categories = card(page, "Cost categories");
+  const categories = card(page, "Cost Categories");
   const valet = categories.getByRole("listitem").filter({ hasText: "Valet" });
   await expect(valet).toBeVisible();
   await valet.getByRole("button", { name: "Archive" }).click();
@@ -402,7 +402,7 @@ databaseTest("kitchen staff who work a Finished event see its payment method, an
   await expect(financials).toContainText("Payment Method");
   await expect(financials.getByTestId("financials-invoice")).toHaveCount(0);
   for (const gone of ["Payment History", "Revenue", "Profit", "INV-1114", "$12,480"]) await expect(financials).not.toContainText(gone);
-  await expect(page.getByText("Balance due")).toHaveCount(0);
+  await expect(page.getByText("Balance Due")).toHaveCount(0);
 });
 
 // What the client still owes shows beside a Finished event's status, on its
@@ -420,9 +420,9 @@ test("a closed-out event with money owed says so until its final payment is reco
   });
   await page.goto(`/#/events/overview?date=${fallGala().date}`);
   const listed = page.locator(".calendar-events-table tbody tr").filter({ hasText: "Fall gala" });
-  await expect(listed).toContainText("Balance due $3,500.00");
+  await expect(listed).toContainText("Balance Due $3,500.00");
   await page.goto(`/#/events/${fallGala().id}/operations`);
-  const due = page.locator(".record-heading").getByText("Balance due $3,500.00");
+  const due = page.locator(".record-heading").getByText("Balance Due $3,500.00");
   await expect(due).toBeVisible();
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(due).toBeVisible();
@@ -438,17 +438,17 @@ test("a closed-out event with money owed says so until its final payment is reco
   await dialog.getByLabel("Amount ($)").fill("3500");
   await dialog.getByRole("button", { name: "Record Payment" }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.locator(".record-heading").getByText("Balance due")).toHaveCount(0);
+  await expect(page.locator(".record-heading").getByText("Balance Due")).toHaveCount(0);
   await expect(eventStatus(page)).toHaveAttribute("data-value", "finished");
   await page.goto(`/#/events/overview?date=${fallGala().date}`);
   await expect(listed).toBeVisible();
-  await expect(listed).not.toContainText("Balance due");
+  await expect(listed).not.toContainText("Balance Due");
 });
 
 test("every card starts open, and each folds and unfolds with its arrow", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  for (const title of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"])
+  for (const title of ["Notes", "Guest Restrictions", "Menu", "Staffing", "Pull List", "Financials"])
     await expect(card(page, title).getByRole("button", { name: `Fold ${title}`, exact: true })).toHaveAttribute("aria-expanded", "true");
   // Notes starts open, so its empty box says what to do.
   await expect(card(page, "Notes").getByText("No company notes yet")).toBeVisible();

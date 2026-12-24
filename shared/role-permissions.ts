@@ -78,8 +78,8 @@ export const areas: readonly AreaDef[] = [
   { key: "production", label: "Production", read: ["production.read"], write: ["home.kitchen"] },
   { key: "tasks", label: "Tasks", own: true, read: ["tasks.read"], write: ["tasks.write", "tasks.delegate", "tasks.triage", "tasks.templates"] },
   // Write: add and remove people's skills, Admin only by default.
-  { key: "staff_directory", label: "Staff directory", read: ["staff.read"], write: ["staff.skills.write"] },
-  { key: "staff_pay", label: "Staff pay", read: ["staff.pay.read"], write: ["staff.pay.write"] },
+  { key: "staff_directory", label: "Staff Directory", read: ["staff.read"], write: ["staff.skills.write"] },
+  { key: "staff_pay", label: "Staff Pay", read: ["staff.pay.read"], write: ["staff.pay.write"] },
   {
     key: "inventory_bar",
     label: "Inventory and Bar",
@@ -90,13 +90,13 @@ export const areas: readonly AreaDef[] = [
   { key: "vendors", label: "Vendors", read: ["vendors.read"], write: ["vendors.write"] },
   { key: "recipes_menus", label: "Recipes and Menus", read: ["recipes.read"], write: ["recipes.write"] },
   { key: "documents", label: "Documents", read: ["attachments.read", "sops.read"], write: ["attachments.write", "sops.write"] },
-  { key: "marketing_photos", label: "Marketing photos", read: ["marketing.read"], write: ["marketing.write"] },
+  { key: "marketing_photos", label: "Marketing Photos", read: ["marketing.read"], write: ["marketing.write"] },
   { key: "reports", label: "Reports", read: ["reports.operations.read", "operations.read"], write: [] },
-  { key: "settings_users", label: "Settings and users", read: [], write: ["settings.manage", "users.manage", "jobs.manage", "ingest.manage"] },
-  { key: "live_editing", label: "Live editing (wording and layout)", read: [], write: ["copy.edit", "layout.edit"] },
+  { key: "settings_users", label: "Settings and Users", read: [], write: ["settings.manage", "users.manage", "jobs.manage", "ingest.manage"] },
+  { key: "live_editing", label: "Live Editing (Wording and Layout)", read: [], write: ["copy.edit", "layout.edit"] },
   // What used to be "full-time staff and up". Client, venue, vendor
   // and staff phones and emails (BEOs too), staff addresses, IDs and notes.
-  { key: "contacts", label: "Contact details", read: ["contacts.read"], write: [] },
+  { key: "contacts", label: "Contact Details", read: ["contacts.read"], write: [] },
   // Consumable unit costs and recipe costs.
   { key: "costs", label: "Costs", read: ["costs.read"], write: [] },
   // The Completed Tasks card on other people's staff pages; everyone sees their own.

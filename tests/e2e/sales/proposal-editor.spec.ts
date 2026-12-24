@@ -59,7 +59,7 @@ test("Edit on a Word version shows it read-only, with no Save as new version", a
   await expect(doc.locator("table")).toHaveCount(2);
   await expect(doc).toHaveAttribute("contenteditable", "false");
   await expect(page.getByRole("textbox", { name: "Header" })).toHaveAttribute("contenteditable", "false");
-  await expect(page.getByRole("button", { name: "Save as new version" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Save As New Version" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Bold" })).toHaveCount(0);
   await expect(page.getByText("This version is a Word file, so it's read-only here.", { exact: false })).toBeVisible();
 
@@ -79,7 +79,7 @@ test("the read-only note offers New from template to whoever may upload a versio
   const note = page.getByRole("note").filter({ hasText: "Word file" });
   await note.getByRole("link", { name: "New from template" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}/edit\\?new=template$`));
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
+  await expect(page.getByRole("navigation", { name: "Proposal and Version" })).toContainText("New from template");
 });
 
 test("once the lead is Lost, the note doesn't offer New from template", async ({ page }) => {
@@ -159,8 +159,8 @@ test("sections are soft cards with a kind bar; menu rows are one line; Catering 
   expect(bar("CATERING QUOTE")).not.toBe(bar("Header"));
   expect(bar("Event details")).not.toBe(bar("CATERING QUOTE"));
   // The state chips sit at the card's top right.
-  await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toContainText("Prices locked");
-  await expect(page.getByRole("region", { name: "Header", exact: true })).toContainText("Locked client text");
+  await expect(catering.getByRole("button", { name: "Unlock Prices in Catering quote" })).toContainText("Prices locked");
+  await expect(page.getByRole("region", { name: "Header", exact: true })).toContainText("Locked Client Text");
 
   // Each dish is one line: handle, name, course, Remove at the right end.
   await expect(catering).toContainText("Menu items · included in the per-guest price · drag to reorder");
@@ -182,9 +182,9 @@ test("sections are soft cards with a kind bar; menu rows are one line; Catering 
   // The per-guest formula on the left, the Food total on the right.
   const strip = catering.locator(".doc-strip");
   await expect(strip).toContainText("$45.00 per guest × 120 guests = $5,400.00 + custom items $250.00");
-  await expect(strip.getByLabel("Food total")).toHaveText("$5,650.00");
+  await expect(strip.getByLabel("Food Total")).toHaveText("$5,650.00");
   const stripBox = (await strip.boundingBox())!;
-  const total = (await strip.getByLabel("Food total").boundingBox())!;
+  const total = (await strip.getByLabel("Food Total").boundingBox())!;
   expect(stripBox.x + stripBox.width - (total.x + total.width)).toBeLessThanOrEqual(16);
 
   // The whole editor is at most 3,300 px tall at 1280 wide.
@@ -195,8 +195,8 @@ test("sections are soft cards with a kind bar; menu rows are one line; Catering 
 test("the price summary cards sit at the top of their sections at 1280 and in a right-hand rail at 1440", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering, drinks } = await openSmallProposal(page, 1280, 800);
-  const food = catering.getByRole("complementary", { name: "How Food is totalled" });
-  const drinksSummary = drinks.getByRole("complementary", { name: "How Drinks print" });
+  const food = catering.getByRole("complementary", { name: "How Food Is Totalled" });
+  const drinksSummary = drinks.getByRole("complementary", { name: "How Drinks Print" });
   await expect(food).toContainText("Synthetic cocoa bar (custom)");
   await expect(food).toContainText("$5,650.00");
   await expect(drinksSummary).toContainText("Synthetic mocktail duo · $1,200.00");
@@ -211,8 +211,8 @@ test("the price summary cards sit at the top of their sections at 1280 and in a 
   // 1440 wide: the two cards are in a rail on the right of the sections.
   await page.setViewportSize({ width: 1440, height: 900 });
   const rail = page.locator(".structured-summary-rail");
-  await expect(rail.getByRole("complementary", { name: "How Food is totalled" })).toBeVisible();
-  await expect(rail.getByRole("complementary", { name: "How Drinks print" })).toBeVisible();
+  await expect(rail.getByRole("complementary", { name: "How Food Is Totalled" })).toBeVisible();
+  await expect(rail.getByRole("complementary", { name: "How Drinks Print" })).toBeVisible();
   await expect(catering.getByRole("complementary")).toHaveCount(0);
   await expect(drinks.getByRole("complementary")).toHaveCount(0);
   const railBox = (await rail.boundingBox())!;
@@ -224,13 +224,13 @@ test("Catering quote and Drinks stay uncrowded at 1280×800 with the page editor
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering, drinks } = await openSmallProposal(page, 1280, 800);
   // Unlocked, the prices are inputs in the same rows.
-  await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
+  await catering.getByRole("button", { name: "Unlock Prices in Catering quote" }).click();
   await expect(catering.getByLabel("Price per guest")).toHaveValue("45.00");
   await expectNoCrowding(catering);
   // The page editor opens the proposal editor afresh, its prices locked, and
   // takes the page's clicks, so they stay locked while it is open.
   await startEditing(page);
-  await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toBeVisible();
+  await expect(catering.getByRole("button", { name: "Unlock Prices in Catering quote" })).toBeVisible();
   await expectNoCrowding(catering);
   await expectNoCrowding(drinks);
 });
@@ -238,7 +238,7 @@ test("Catering quote and Drinks stay uncrowded at 1280×800 with the page editor
 // "+ New client" beside the client picker is one line (the
 // icon and the words share it) and as tall as the picker.
 async function expectOneLineNewClient(scope: ReturnType<Page["locator"]>) {
-  const button = scope.getByRole("button", { name: "New client", exact: true });
+  const button = scope.getByRole("button", { name: "New Client", exact: true });
   const picker = scope.getByRole("combobox", { name: "Client" });
   const [buttonBox, pickerBox] = [(await button.boundingBox())!, (await picker.boundingBox())!];
   expect(Math.abs(buttonBox.height - pickerBox.height)).toBeLessThanOrEqual(1);
@@ -256,8 +256,8 @@ test("New client beside the proposal's client picker is one line, as tall as the
   const details = page.getByRole("region", { name: "Event details", exact: true });
   await expectOneLineNewClient(details);
   // Opened, the form takes the row under the pickers; Cancel closes it.
-  await details.getByRole("button", { name: "New client", exact: true }).click();
-  const form = details.getByRole("group", { name: "Create client" });
+  await details.getByRole("button", { name: "New Client", exact: true }).click();
+  const form = details.getByRole("group", { name: "Create Client" });
   await expect(form).toBeVisible();
   await form.getByRole("button", { name: "Cancel" }).click();
   await expect(form).toBeHidden();
@@ -271,7 +271,7 @@ test("New client beside the proposal's client picker is one line, as tall as the
 // row of section chips, rows that open a sheet, and a bottom bar with the
 // estimated total, Preview and Save version. Same seeded proposal as above.
 const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "").toLowerCase();
-const bottomBar = (page: Page) => page.getByRole("region", { name: "Bottom bar" });
+const bottomBar = (page: Page) => page.getByRole("region", { name: "Bottom Bar" });
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 
 test("on a phone nothing scrolls sideways, every control is a finger tall and the bar never covers the last section", async ({ page }) => {
@@ -282,8 +282,8 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   // No colour key, Sections rail or price summary cards; a total row ends each priced section.
   await expect(page.locator(".page-heading, .structured-editor-head, .structured-key, .structured-editor-rail, .structured-summary-rail")).toHaveCount(0);
   await expect(catering.getByRole("complementary")).toHaveCount(0);
-  await expect(catering.locator(".doc-phone-total")).toContainText("Food total");
-  await expect(catering.getByLabel("Food total")).toHaveText("$5,650.00");
+  await expect(catering.locator(".doc-phone-total")).toContainText("Food Total");
+  await expect(catering.getByLabel("Food Total")).toHaveText("$5,650.00");
   await expect(page.getByRole("region", { name: "DRINKS" }).getByLabel("Drinks total")).toHaveText("$1,200.00");
   await expect(page.getByRole("region", { name: "STAFFING" }).getByLabel("Staffing total")).toHaveText("$450.00");
   // Rows: the name, then the course or the price; a custom item's details under it.
@@ -325,7 +325,7 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
 
 test("on a phone the action bar's buttons are a finger tall, it sits just above the Save bar, and the last section scrolls clear of both", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
-  const actionBar = page.getByRole("toolbar", { name: "Quick actions" });
+  const actionBar = page.getByRole("toolbar", { name: "Quick Actions" });
   await expect(actionBar).toBeVisible();
   for (const button of await actionBar.locator("[data-bar-button]").all())
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
@@ -345,7 +345,7 @@ test("on a phone the action bar's buttons are a finger tall, it sits just above 
 test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
   const details = page.getByRole("region", { name: "Event details", exact: true });
-  for (const [label, group] of [["Starts", "Start time"], ["Ends", "End time"]]) {
+  for (const [label, group] of [["Starts", "Start Time"], ["Ends", "End Time"]]) {
     const row = details.locator(".structured-field").filter({ has: page.getByText(label, { exact: true }) });
     await expect(row.getByRole("group", { name: group, exact: true })).toBeVisible();
     await expect(row.getByRole("group", { name: `${group} AM or PM` })).toBeVisible();
@@ -375,10 +375,10 @@ test("on a phone the Drinks chip brings the Drinks tab under the chip row and fi
 test("on a phone a custom item is added with no price, edited and removed in its sheet, and Save version stores it", async ({ page }) => {
   const { catering } = await openSmallProposal(page, 390, 844);
   await storage(page);
-  await catering.getByRole("button", { name: "Add a custom item" }).click();
-  const adding = sheet(page, "New custom item");
-  await adding.getByLabel("Custom item name").fill("Synthetic tasting");
-  await adding.getByRole("button", { name: "Add custom item" }).click();
+  await catering.getByRole("button", { name: "Add a Custom Item" }).click();
+  const adding = sheet(page, "New Custom Item");
+  await adding.getByLabel("Custom Item Name").fill("Synthetic tasting");
+  await adding.getByRole("button", { name: "Add Custom Item" }).click();
   await expect(adding).toBeHidden();
   const rows = catering.getByRole("list", { name: "Custom items" }).getByRole("listitem");
   await expect(rows).toHaveCount(2);
@@ -400,7 +400,7 @@ test("on a phone a custom item is added with no price, edited and removed in its
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Synthetic tasting");
 
-  await bottomBar(page).getByRole("button", { name: "Save version" }).click();
+  await bottomBar(page).getByRole("button", { name: "Save Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${small.proposal}$`), { timeout: 30_000 });
   const [saved] = await browserDb((db) => db.select({ document: proposalVersions.document }).from(proposalVersions)
     .where(eq(proposalVersions.proposalId, small.proposal)).orderBy(proposalVersions.number).offset(1));
@@ -413,8 +413,8 @@ test("on a phone Move down in a dish's sheet changes the order the preview print
   const menu = catering.getByRole("list", { name: "Menu items" }).getByRole("listitem");
   await menu.first().getByRole("button", { name: "More for Synthetic sliders" }).click();
   const dish = sheet(page, "Synthetic sliders");
-  await expect(dish.getByRole("button", { name: "Move up" })).toBeDisabled();
-  await dish.getByRole("button", { name: "Move down" }).click();
+  await expect(dish.getByRole("button", { name: "Move Up" })).toBeDisabled();
+  await dish.getByRole("button", { name: "Move Down" }).click();
   await dish.getByRole("button", { name: "Done" }).click();
   await expect(dish).toBeHidden();
   await expect(menu.first()).toContainText("Synthetic meatball bites");
@@ -429,13 +429,13 @@ test("on a phone Move down in a dish's sheet changes the order the preview print
     const shown = squash(await pages.textContent());
     return shown.indexOf(squash("Synthetic meatball bites")) >= 0 && shown.indexOf(squash("Synthetic meatball bites")) < shown.indexOf(squash("Synthetic sliders"));
   }).toBe(true);
-  await page.getByRole("button", { name: "Back to editor" }).click();
+  await page.getByRole("button", { name: "Back to Editor" }).click();
   await expect(bottomBar(page)).toBeVisible();
 });
 
 test("on a phone, with Catering locked, a custom item's sheet shows its price read-only and says how to change it", async ({ page }) => {
   const { catering } = await openSmallProposal(page, 390, 844);
-  await expect(catering.getByRole("button", { name: "Unlock prices in Catering quote" })).toBeVisible();
+  await expect(catering.getByRole("button", { name: "Unlock Prices in Catering quote" })).toBeVisible();
   await catering.getByRole("button", { name: "More for Synthetic cocoa bar" }).click();
   const item = sheet(page, "Synthetic cocoa bar");
   const price = item.getByLabel("Price of Synthetic cocoa bar");
@@ -444,7 +444,7 @@ test("on a phone, with Catering locked, a custom item's sheet shows its price re
   await expect(item.getByRole("note")).toHaveText("Prices locked. Unlock prices on the section to change them.");
   // Unlocked, the same sheet edits the price.
   await item.getByRole("button", { name: "Done" }).click();
-  await catering.getByRole("button", { name: "Unlock prices in Catering quote" }).click();
+  await catering.getByRole("button", { name: "Unlock Prices in Catering quote" }).click();
   await catering.getByRole("button", { name: "More for Synthetic cocoa bar" }).click();
   await expect(item.getByLabel("Price of Synthetic cocoa bar")).toHaveValue("250.00");
   await expect(item.getByLabel("Price of Synthetic cocoa bar")).not.toHaveAttribute("readonly", "");
@@ -453,7 +453,7 @@ test("on a phone, with Catering locked, a custom item's sheet shows its price re
 
 test("on a phone the bar's Estimated total is the preview's Total Cost", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
-  const total = (await bottomBar(page).getByLabel("Estimated total").textContent())!;
+  const total = (await bottomBar(page).getByLabel("Estimated Total").textContent())!;
   expect(total).toMatch(/^\$[\d,]+\.\d\d$/);
   await expect(page.getByRole("region", { name: "ESTIMATED BREAKDOWN" }).getByLabel("Total Cost")).toHaveText(total);
   await bottomBar(page).getByRole("button", { name: "Preview", exact: true }).click();
@@ -467,8 +467,8 @@ test("at 1280×800 the editor keeps its desktop layout, with no phone chips or b
   test.skip(isMobile, "The structured editor is checked on desktop.");
   const { catering, drinks } = await openSmallProposal(page, 1280, 800);
   await expect(page.locator(".doc-phone-chips, .doc-phone-bar, .doc-phone-head")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Save as new version" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Save As New Version" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Proposal and Version" })).toBeVisible();
   await expect(catering.getByRole("list", { name: "Menu items" }).getByRole("button", { name: /^Move / })).toHaveCount(dishes.length);
   await startEditing(page);
   await expectNoCrowding(page.getByRole("region", { name: "Event details", exact: true }));

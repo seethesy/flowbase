@@ -28,15 +28,15 @@ export function MySettingsPage() {
   const google = useGoogleCalendarStatus();
   const { can } = usePermissions();
   return <PageGrid pageKey="settings.notifications">
-    <Block id="email-settings" name="My notifications" h={14}>
-      <EmailSettings guard collapsible title={<T id="settings.settings-page.email-settings">My notifications</T>} />
+    <Block id="email-settings" name="My Notifications" h={14}>
+      <EmailSettings guard collapsible title={<T id="settings.settings-page.email-settings">My Notifications</T>} />
     </Block>
     {google.data?.configured && <Block id="google-calendar" name="Google Calendar" h={6}><GoogleCalendarCard /></Block>}
-    {can("events.read") && <Block id="calendar-feed" name="Calendar feed" h={7}><CalendarFeedCard /></Block>}
+    {can("events.read") && <Block id="calendar-feed" name="Calendar Feed" h={7}><CalendarFeedCard /></Block>}
     <Block id="appearance" name="Appearance" h={5}><AppearanceCard /></Block>
     <Block id="sounds" name="Sounds" h={6}><SoundsCard /></Block>
     <Block id="animations" name="Animations" h={4}><AnimationsCard /></Block>
-    <Block id="keyboard-shortcuts" name="Keyboard shortcuts" h={18}><KeyboardShortcutsCard /></Block>
+    <Block id="keyboard-shortcuts" name="Keyboard Shortcuts" h={18}><KeyboardShortcutsCard /></Block>
   </PageGrid>;
 }
 
@@ -133,7 +133,7 @@ function AppearanceCard() {
   const options: { value: Appearance; label: string }[] = [
     { value: "light", label: useCopy("settings.appearance.light", "Light") },
     { value: "dark", label: useCopy("settings.appearance.dark", "Dark") },
-    { value: "system", label: useCopy("settings.appearance.system", "Match my device") },
+    { value: "system", label: useCopy("settings.appearance.system", "Match My Device") },
   ];
   const label = useCopy("settings.appearance.title", "Appearance");
   const pick = async (next: Appearance) => {
@@ -146,7 +146,7 @@ function AppearanceCard() {
   };
   return (
     <Section title={<T id="settings.appearance.title">Appearance</T>} collapsible>
-      <p className="settings-hint"><T id="settings.appearance.hint">{"How {crmName} looks for you, on every device you sign in on. Match my device follows your device's light or dark setting. Printouts, PDFs and client previews always stay light."}</T></p>
+      <p className="settings-hint"><T id="settings.appearance.hint">{"How {crmName} looks for you, on every device you sign in on. Match My Device follows your device's light or dark setting. Printouts, PDFs and client previews always stay light."}</T></p>
       <SegmentedControl label={label} value={appearance} options={options} onChange={(next) => void pick(next)} />
       <ErrorText message={error} />
     </Section>
@@ -174,11 +174,11 @@ function SoundsCard() {
       <div className="settings-sounds">
         <label>
           <RoundCheck role="switch" checked={sounds.soundEffects} onChange={(event) => void toggle("soundEffects", event.target.checked)} />
-          <span><T id="settings.sounds.effects">Sound effects</T></span>
+          <span><T id="settings.sounds.effects">Sound Effects</T></span>
         </label>
         <label>
           <RoundCheck role="switch" checked={sounds.messageSounds} onChange={(event) => void toggle("messageSounds", event.target.checked)} />
-          <span><T id="settings.sounds.messages">Message sounds</T></span>
+          <span><T id="settings.sounds.messages">Message Sounds</T></span>
         </label>
       </div>
       <ErrorText message={error} />
@@ -207,7 +207,7 @@ function AnimationsCard() {
       <p className="settings-hint"><T id="settings.animations.hint">Page changes, the opening screen and other motion. Turn this off to show everything at once.</T></p>
       <label className="settings-switch">
         <RoundCheck role="switch" checked={on} onChange={(event) => void toggle(event.target.checked)} />
-        <span><T id="settings.animations.switch">Show animations</T></span>
+        <span><T id="settings.animations.switch">Show Animations</T></span>
       </label>
       {deviceReduces && <p className="settings-hint" role="note"><T id="settings.animations.device">Your device is set to reduce motion.</T></p>}
       <ErrorText message={error} />

@@ -19,7 +19,7 @@ const PATH = "/#/inventory/photos";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 // No sidebar while editing; these steps change the page's own words.
 const words = (page: Page, text: string) => page.locator(".page-zoom").getByText(text, { exact: true });
-const editText = (page: Page) => page.getByRole("dialog", { name: "Edit text" });
+const editText = (page: Page) => page.getByRole("dialog", { name: "Edit Text" });
 const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 
@@ -32,7 +32,7 @@ async function seed(page: Page) {
 }
 // Filters swaps with List by keyboard: right into column 2, or back left.
 async function moveFilters(page: Page, back = false) {
-  const filters = namedBlock(page, KEY, "Photo filters");
+  const filters = namedBlock(page, KEY, "Photo Filters");
   await filters.focus();
   // Picked up (Space), the frame's label changes; the keys go to the focused frame.
   await page.keyboard.press("Space");
@@ -47,17 +47,17 @@ test("an Admin's Edit page opens the top bar and the editor panel; there is no d
   await startEditing(page);
   const bar = editorBar(page);
   for (const name of ["Undo", "Redo", "Cancel"]) await expect(bar.getByRole("button", { name, exact: true })).toBeVisible();
-  await expect(bar.getByRole("button", { name: "Save changes" })).toBeDisabled();
-  await expect(bar.getByRole("combobox", { name: "Preview as" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Save Changes" })).toBeDisabled();
+  await expect(bar.getByRole("combobox", { name: "Preview As" })).toBeVisible();
   // One panel with four tabs; no breadcrumb.
   for (const name of ["Inspector", "Add", "Grid", "Deleted"])
-    await expect(page.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab", { name, exact: true })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "Editor Panel Tabs" }).getByRole("tab", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Selection" })).toHaveCount(0);
   // No Desktop / Tablet / Phone switcher.
   for (const name of [/^Desktop$/, /^Tablet$/, /^Phone$/]) await expect(bar.getByRole("button", { name })).toHaveCount(0);
   // The Inspector follows the selection; Esc on an organizer clears it.
-  await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
-  await expect(inspector(page).locator(".editor-inspector-title")).toHaveText("Photo gallery");
+  await select(page, namedBlock(page, KEY, "Photo Gallery"), "Photo Gallery");
+  await expect(inspector(page).locator(".editor-inspector-title")).toHaveText("Photo Gallery");
   await page.keyboard.press("Escape");
   await expect(inspector(page).locator(".editor-inspector-title")).toHaveText("Nothing selected");
   await cancelEditing(page);
@@ -76,20 +76,20 @@ test("Undo and Redo step through a move and a wording change, and Cancel restore
   await startEditing(page);
   const bar = editorBar(page);
   await moveFilters(page);
-  await words(page, "Upload photos").dblclick();
+  await words(page, "Upload Photos").dblclick();
   await editText(page).getByRole("textbox", { name: "Text" }).fill("Add photos");
   await editText(page).getByRole("button", { name: "Done" }).click();
   await expect(words(page, "Add photos")).toBeVisible();
 
   // Undo, step by step, back to the start.
   await bar.getByRole("button", { name: "Undo" }).click();
-  await expect(words(page, "Upload photos")).toBeVisible();
+  await expect(words(page, "Upload Photos")).toBeVisible();
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /row 1, column 2/);
   // Ctrl+Z works too, outside text fields (focus is on the Undo button).
   await page.keyboard.press("Control+z");
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /row 1, column 1/);
   await expect(bar.getByRole("button", { name: "Undo" })).toBeDisabled();
-  await expect(bar.getByRole("button", { name: "Save changes" })).toBeDisabled();
+  await expect(bar.getByRole("button", { name: "Save Changes" })).toBeDisabled();
 
   // Redo brings each back.
   await bar.getByRole("button", { name: "Redo" }).click();
@@ -100,7 +100,7 @@ test("Undo and Redo step through a move and a wording change, and Cancel restore
 
   // Cancel discards everything: the saved layout and wording.
   await cancelEditing(page);
-  await expect(page.getByText("Upload photos", { exact: true })).toBeVisible();
+  await expect(page.getByText("Upload Photos", { exact: true })).toBeVisible();
   const filters = await viewBlock(page, KEY, "filters").boundingBox();
   const list = await viewBlock(page, KEY, "gallery").boundingBox();
   expect(filters!.x).toBeLessThan(list!.x);
@@ -115,7 +115,7 @@ test("Save changes ▾ › Save and exit saves wording and layout together once 
   });
   await startEditing(page);
   await moveFilters(page);
-  await words(page, "Upload photos").dblclick();
+  await words(page, "Upload Photos").dblclick();
   await editText(page).getByRole("textbox", { name: "Text" }).fill("Add photos");
   await editText(page).getByRole("button", { name: "Done" }).click();
   await saveAndExit(page);
@@ -127,9 +127,9 @@ test("Save changes ▾ › Save and exit saves wording and layout together once 
   // Save and keep editing stays in edit mode.
   await startEditing(page);
   await moveFilters(page, true);
-  await editorBar(page).getByRole("button", { name: "Save changes" }).click();
-  await page.getByRole("menuitem", { name: "Save and keep editing" }).click();
-  await expect(editorBar(page).getByRole("button", { name: "Save changes" })).toBeDisabled();
+  await editorBar(page).getByRole("button", { name: "Save Changes" }).click();
+  await page.getByRole("menuitem", { name: "Save and Keep Editing" }).click();
+  await expect(editorBar(page).getByRole("button", { name: "Save Changes" })).toBeDisabled();
   await expect(editorBar(page)).toBeVisible();
   await cancelEditing(page);
 });
@@ -137,29 +137,29 @@ test("Save changes ▾ › Save and exit saves wording and layout together once 
 test("a locked card can't be moved or deleted; unlocking restores both", async ({ page }) => {
   await seed(page);
   await startEditing(page);
-  const tools = await select(page, namedBlock(page, KEY, "Photo filters"), "Photo filters");
+  const tools = await select(page, namedBlock(page, KEY, "Photo Filters"), "Photo Filters");
   await tools.getByRole("button", { name: "Lock Photo filters" }).click();
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("data-locked", "true");
   await expect(editBlock(page, KEY, "filters").getByText("Locked", { exact: true })).toBeVisible();
   await expect(tools.getByRole("button", { name: "Move Photo filters" })).toBeDisabled();
   await expect(tools.getByRole("button", { name: "Delete Photo filters" })).toBeDisabled();
   // The keyboard can't pick it up, and List can't be swapped onto it.
-  const filters = namedBlock(page, KEY, "Photo filters");
+  const filters = namedBlock(page, KEY, "Photo Filters");
   await filters.focus();
   await filters.press("Space");
-  await expect(editorBar(page).getByRole("status")).toHaveText("Photo filters is locked. Unlock it to move it.");
-  const list = namedBlock(page, KEY, "Photo gallery");
+  await expect(editorBar(page).getByRole("status")).toHaveText("Photo Filters is locked. Unlock it to move it.");
+  const list = namedBlock(page, KEY, "Photo Gallery");
   await list.focus();
   await list.press("Space");
   await list.press("ArrowLeft");
   await list.press("Enter");
-  await expect(editorBar(page).getByRole("status")).toHaveText("Photo filters is locked. Unlock it first.");
+  await expect(editorBar(page).getByRole("status")).toHaveText("Photo Filters is locked. Unlock it first.");
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /row 1, column 1/);
   // Saved locked; unlocking restores Move and Delete.
   await saveAndExit(page);
   expect((await stored())?.blocks.find((block) => block.id === "filters")).toMatchObject({ locked: true });
   await startEditing(page);
-  const again = await select(page, namedBlock(page, KEY, "Photo filters"), "Photo filters");
+  const again = await select(page, namedBlock(page, KEY, "Photo Filters"), "Photo Filters");
   await again.getByRole("button", { name: "Unlock Photo filters" }).click();
   await expect(again.getByRole("button", { name: "Move Photo filters" })).toBeEnabled();
   await expect(again.getByRole("button", { name: "Delete Photo filters" })).toBeEnabled();
@@ -172,7 +172,7 @@ test("the editor panel floats and docks back; after a reload the editor opens in
   await startEditing(page);
   const panel = editorPanel(page);
   await expect(panel).toHaveAttribute("data-mode", "docked");
-  await panel.getByRole("button", { name: "Float editor panel" }).click();
+  await panel.getByRole("button", { name: "Float Editor Panel" }).click();
   await expect(panel).toHaveAttribute("data-mode", "floating");
   // Drag it by its head.
   const head = panel.locator(".editor-panel-head");
@@ -190,16 +190,16 @@ test("the editor panel floats and docks back; after a reload the editor opens in
   await expect(editorPanel(page)).toHaveAttribute("data-mode", "docked");
   // Selecting a card shows it on the Inspector tab.
   await openGridPanel(page);
-  await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
+  await select(page, namedBlock(page, KEY, "Photo Gallery"), "Photo Gallery");
   await expect(inspector(page).getByRole("tab", { name: "Layout" })).toBeVisible();
 });
 
 test("Fill the whole space is on by default and can be turned off in the inspector's Layout tab (toggle)", async ({ page }) => {
   await seed(page);
   await startEditing(page);
-  await select(page, namedBlock(page, KEY, "Photo filters"), "Photo filters");
+  await select(page, namedBlock(page, KEY, "Photo Filters"), "Photo Filters");
   await inspector(page).getByRole("tab", { name: "Layout" }).click();
-  const fill = inspector(page).getByRole("checkbox", { name: "Fill the whole space" });
+  const fill = inspector(page).getByRole("checkbox", { name: "Fill the Whole Space" });
   await expect(fill).toBeChecked();
   await fill.uncheck();
   await saveAndExit(page);
@@ -214,11 +214,11 @@ test("Preview as a role shows the page as that role sees it, without edit chrome
   expect((await putLayout(page, KEY, doc)).status).toBe(200);
   await page.reload();
   await startEditing(page);
-  await choose(editorBar(page).getByRole("combobox", { name: "Preview as" }), { label: "Salesperson" });
+  await choose(editorBar(page).getByRole("combobox", { name: "Preview As" }), { label: "Salesperson" });
   await expect(viewBlock(page, KEY, "gallery")).toHaveCount(0);
   await expect(viewBlock(page, KEY, "filters")).toBeVisible();
   await expect(editorPanel(page)).toHaveCount(0);
-  await editorBar(page).getByRole("button", { name: "Back to editing" }).click();
+  await editorBar(page).getByRole("button", { name: "Back to Editing" }).click();
   await expect(editBlock(page, KEY, "gallery")).toBeVisible();
   await cancelEditing(page);
 });
@@ -239,7 +239,7 @@ test("the page header has protected content, layout and visibility settings", as
   await expect(selectedName(page)).toHaveText("Header");
   await expect(inspector(page).getByRole("tab", { name: "Style", exact: true })).toHaveCount(0);
   await expect((await inspectorTab(page, "Content")).getByLabel("Title", { exact: true })).toHaveValue("Proposals");
-  await expect((await inspectorTab(page, "Visibility")).getByLabel("Show header")).toBeChecked();
+  await expect((await inspectorTab(page, "Visibility")).getByLabel("Show Header")).toBeChecked();
   await expect(page.getByRole("button", { name: "Delete Header", exact: true })).toHaveCount(0);
   await cancelEditing(page);
 });
@@ -248,11 +248,11 @@ test("a filter bar and a table are selected, hidden, and Undo brings them back",
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/staff");
   await startEditing(page);
-  const bar = await selectElement(page, "Filter bar");
-  await page.getByRole("toolbar", { name: "Filter bar tools" }).getByRole("button", { name: "Hide Filter bar", exact: true }).click();
+  const bar = await selectElement(page, "Filter Bar");
+  await page.getByRole("toolbar", { name: "Filter bar tools" }).getByRole("button", { name: "Hide Filter Bar", exact: true }).click();
   await expect(bar).toHaveCount(0);
   await editorBar(page).getByRole("button", { name: "Undo", exact: true }).click();
-  await expect(page.locator("[data-selectable]").and(page.getByRole("group", { name: "Filter bar" })).first()).toBeVisible();
+  await expect(page.locator("[data-selectable]").and(page.getByRole("group", { name: "Filter Bar" })).first()).toBeVisible();
 
   const table = page.locator('[data-layout-table="staff.staff-directory"]').first();
   await table.focus();
@@ -290,15 +290,15 @@ test("a table's columns, filters and rows per page change from one inspector and
   await table.press("Enter");
   const content = await inspectorTab(page, "Content");
   await content.getByRole("region", { name: "Columns" }).getByRole("checkbox", { name: "Show Notes", exact: true }).check();
-  await content.getByRole("region", { name: "Filters" }).getByRole("button", { name: "Hide Has a car filter" }).click();
-  await choose(content.getByRole("combobox", { name: "Rows per page default" }), "25");
+  await content.getByRole("region", { name: "Filters" }).getByRole("button", { name: "Hide Has a Car Filter" }).click();
+  await choose(content.getByRole("combobox", { name: "Rows Per Page Default" }), "25");
   await saveAndExit(page);
   await expect(page.getByRole("columnheader", { name: "Notes" })).toBeVisible();
   const saved = (await storedOf("staff.list"))!;
   expect(saved.tables["staff.staff-directory"]).toMatchObject({ pageSize: 25 });
   expect(saved.tables["staff.staff-directory"].columns.map((column) => column.key)).toContain("notes");
   await page.reload();
-  await expect(page.getByLabel("Has a car", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Has a Car", { exact: true })).toHaveCount(0);
 });
 
 test("switching a custom card's source keeps the fields the new source has and names the dropped ones", async ({ page }) => {

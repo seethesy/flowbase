@@ -47,8 +47,8 @@ test("Sales › Pricing fits a phone: each price table scrolls inside its card a
 
 const invoiceId = "e6100000-0000-4000-8000-000000000731";
 const invoiceTables = (page: Page) => [
-  { table: page.getByRole("table", { name: "Line items" }), heading: "Remove line" },
-  { table: page.getByRole("table", { name: "Fees, discounts and taxes" }), heading: "Remove adjustment" },
+  { table: page.getByRole("table", { name: "Line Items" }), heading: "Remove Line" },
+  { table: page.getByRole("table", { name: "Fees, discounts and taxes" }), heading: "Remove Adjustment" },
 ];
 
 test("the invoice page fits a phone, read and in Edit: both tables scroll inside their cards and the Remove headings stay headings", async ({ page }) => {

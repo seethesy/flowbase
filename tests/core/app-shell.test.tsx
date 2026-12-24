@@ -38,14 +38,14 @@ it("shows the headings, then Collapse, Settings and Help as named icon buttons, 
   window.localStorage.setItem("flowbase.sidebar.collapsed", "false");
   mount();
   expect(within(mainNav()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company settings",
+    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company Settings",
   ]);
-  const foot = screen.getByRole("navigation", { name: "Settings and help" });
+  const foot = screen.getByRole("navigation", { name: "Settings and Help" });
   // Three buttons in this order, each an icon with no words, named for hover
   // (Collapse with its shortcut's keys) and a screen reader.
   const tools = [...foot.querySelectorAll(".sidebar-tool")];
   expect(tools.map((tool) => [tool.tagName, tool.getAttribute("aria-label"), tool.getAttribute("title"), tool.textContent])).toEqual([
-    ["BUTTON", "Collapse sidebar", "Collapse sidebar (Ctrl+B)", ""], ["A", "Settings", "Settings", ""], ["A", "Help", "Help", ""],
+    ["BUTTON", "Collapse Sidebar", "Collapse Sidebar (Ctrl+B)", ""], ["A", "Settings", "Settings", ""], ["A", "Help", "Help", ""],
   ]);
   // The shortcut presses this button.
   expect(tools[0]).toHaveAttribute("data-shortcut", "sidebar");
@@ -55,7 +55,7 @@ it("shows the headings, then Collapse, Settings and Help as named icon buttons, 
   expect(screen.queryByText(/A LITTLE LOOK AROUND/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/DEMO · v0\.1/)).not.toBeInTheDocument();
   // The one control that collapses it: no strip along the sidebar's edge.
-  expect(screen.getAllByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: /(Collapse|Expand) Sidebar/ })).toHaveLength(1);
   expect(document.querySelector(".sidebar-edge")).toBeNull();
 });
 
@@ -65,12 +65,12 @@ it("keeps Settings and Help & resources as links with their words in the phone d
   }));
   try {
     mount();
-    const foot = screen.getByRole("navigation", { name: "Settings and help" });
+    const foot = screen.getByRole("navigation", { name: "Settings and Help" });
     expect(foot).toHaveClass("secondary-nav");
-    expect(within(foot).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Help & resources"]);
+    expect(within(foot).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Help & Resources"]);
     expect(within(foot).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/settings", "/help"]);
     expect(foot.querySelector(".sidebar-tool")).toBeNull();
-    expect(screen.queryByRole("button", { name: /(Collapse|Expand) sidebar/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /(Collapse|Expand) Sidebar/ })).not.toBeInTheDocument();
   } finally {
     vi.unstubAllGlobals();
   }
@@ -128,29 +128,29 @@ it("collapses and expands from its button, by mouse and keyboard, and remembers 
   const view = mount();
   const aside = view.container.querySelector("aside.sidebar")!;
   expect(aside).not.toHaveClass("collapsed");
-  await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+  await user.click(screen.getByRole("button", { name: "Collapse Sidebar" }));
   expect(aside).toHaveClass("collapsed");
   expect(window.localStorage.getItem("flowbase.sidebar.collapsed")).toBe("true");
   view.unmount();
   mount();
   // Collapsed, the button is named for what it does next, and the three keep their order.
-  const expand = screen.getByRole("button", { name: "Expand sidebar" });
-  expect(expand).toHaveAttribute("title", "Expand sidebar (Ctrl+B)");
-  expect(screen.queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
-  expect([...document.querySelectorAll(".sidebar-tool")].map((tool) => tool.getAttribute("aria-label"))).toEqual(["Expand sidebar", "Settings", "Help"]);
+  const expand = screen.getByRole("button", { name: "Expand Sidebar" });
+  expect(expand).toHaveAttribute("title", "Expand Sidebar (Ctrl+B)");
+  expect(screen.queryByRole("button", { name: "Collapse Sidebar" })).not.toBeInTheDocument();
+  expect([...document.querySelectorAll(".sidebar-tool")].map((tool) => tool.getAttribute("aria-label"))).toEqual(["Expand Sidebar", "Settings", "Help"]);
   expect(document.querySelector("aside.sidebar")).toHaveClass("collapsed");
   expand.focus();
   await user.keyboard("{Enter}");
   expect(document.querySelector("aside.sidebar")).not.toHaveClass("collapsed");
   // The same button keeps the focus, so Space collapses it again.
-  expect(screen.getByRole("button", { name: "Collapse sidebar" })).toHaveFocus();
+  expect(screen.getByRole("button", { name: "Collapse Sidebar" })).toHaveFocus();
   await user.keyboard(" ");
   expect(document.querySelector("aside.sidebar")).toHaveClass("collapsed");
 });
 
 it("marks Settings as the page while a person's own settings are open", () => {
   mount("/settings");
-  const foot = screen.getByRole("navigation", { name: "Settings and help" });
+  const foot = screen.getByRole("navigation", { name: "Settings and Help" });
   expect(within(foot).getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
   expect(within(foot).getByRole("link", { name: "Help" })).not.toHaveAttribute("aria-current");
 });
@@ -165,21 +165,21 @@ it("has no / key hint or DEMO badge in the header", () => {
 it("closes the profile menu on an outside click, Escape and navigation", async () => {
   const user = userEvent.setup();
   mount();
-  const open = () => user.click(screen.getByRole("button", { name: "Open profile menu" }));
+  const open = () => user.click(screen.getByRole("button", { name: "Open Profile Menu" }));
   await open();
-  expect(screen.getByRole("link", { name: "Employee profile" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Employee Profile" })).toBeInTheDocument();
   await user.click(screen.getByText("Home content"));
-  expect(screen.queryByRole("link", { name: "Employee profile" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument();
   await open();
   await user.keyboard("{Escape}");
-  expect(screen.queryByRole("link", { name: "Employee profile" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument();
   await open();
   // Navigating closes it too: follow the sidebar's profile link by keyboard, so
   // there is no outside click.
   screen.getByRole("link", { name: /Test User/ }).focus();
   await user.keyboard("{Enter}");
   expect(screen.getByText("Profile screen")).toBeInTheDocument();
-  await waitFor(() => expect(screen.queryByRole("link", { name: "Employee profile" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument());
 });
 
 // The breadcrumb says where the page lives, however it was reached;
@@ -198,8 +198,8 @@ it("keeps the breadcrumb on where the page lives after clicking through, and the
         <Routes>
           <Route element={<AppShell />}>
             <Route path="/sales/network" element={<><h1>Network</h1><Open to={`/events/${event}`}>Open the gala</Open></>} />
-            <Route path="/events/:id" element={<><TrailBackLink to="/events/overview">← All events</TrailBackLink><h1>Synthetic gala</h1><Open to={`/clients/${client}`}>Open the client</Open></>} />
-            <Route path="/clients/:id" element={<><TrailBackLink to="/sales/network">← All clients</TrailBackLink><h1>Synthetic client</h1></>} />
+            <Route path="/events/:id" element={<><TrailBackLink to="/events/overview">← All Events</TrailBackLink><h1>Synthetic gala</h1><Open to={`/clients/${client}`}>Open the client</Open></>} />
+            <Route path="/clients/:id" element={<><TrailBackLink to="/sales/network">← All Clients</TrailBackLink><h1>Synthetic client</h1></>} />
           </Route>
         </Routes>
       </MemoryRouter>

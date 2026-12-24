@@ -28,7 +28,7 @@ export function PageDefaultsMenu({ grid }: { grid: GridHandle | undefined }) {
   return (
     <div ref={root} className="editor-page-defaults">
       <button type="button" className="editor-top-button" disabled={!grid} aria-expanded={open} aria-haspopup="true" onClick={() => setOpen(!open)}>
-        Page defaults ⌄
+        Page Defaults ⌄
       </button>
       {open && grid && (
         <Suspense fallback={null}>

@@ -105,7 +105,7 @@ function RoleNote({ note, onSave }: { note: string; onSave: (note: string) => vo
   }
   return (
     <span className="sheet-role-note" onBlur={() => setAdding(false)}>
-      <SaveOnBlur aria-label="Position note" value={note} autoFocus={adding} placeholder={placeholder}
+      <SaveOnBlur aria-label="Position Note" value={note} autoFocus={adding} placeholder={placeholder}
         data-copy-id="staffing-sheet.role.note.placeholder" onSave={onSave} />
     </span>
   );
@@ -125,7 +125,7 @@ export function RoleLine({ role, positions, roleChars, highlighted, people, onSa
 }) {
   const noOne = useCopy("staffing-sheet.role.no-one", "No one yet");
   const timePlaceholder = useCopy("staffing-sheet.role.time.placeholder", "Time");
-  const removeLabel = useCopy("staffing-sheet.role.remove", "Remove role");
+  const removeLabel = useCopy("staffing-sheet.role.remove", "Remove Role");
   return (
     <li className={`sheet-role${highlighted ? " is-highlighted" : ""}`} data-role-id={role.id}
       style={{ "--role-chars": Math.max(roleChars, role.position.length) } as CSSProperties}>
@@ -199,8 +199,8 @@ function SheetRow({ event, index, selected, focus, collapsed, onFold, staff, ava
   const [newPhase, setNewPhase] = useState(false);
   const phasePlaceholder = useCopy("staffing-sheet.phase.placeholder", "e.g. 7AM–10AM Early load-in");
   const notesPlaceholder = useCopy("staffing-sheet.notes.placeholder", "Notes");
-  const removePhase = useCopy("staffing-sheet.phase.remove", "Remove phase");
-  const addRole = useCopy("staffing-sheet.role.add", "Add role");
+  const removePhase = useCopy("staffing-sheet.phase.remove", "Remove Phase");
+  const addRole = useCopy("staffing-sheet.role.add", "Add Role");
   const edit = (input: SheetEventUpdate) => onChange(() => scheduleApi.updateEvent(event.id, input), (row) => ({ ...row, ...input }));
   const setPhases = (phases: string[]) => edit({ phases });
   const filled = event.roles.filter((role) => role.name).length;
@@ -233,7 +233,7 @@ function SheetRow({ event, index, selected, focus, collapsed, onFold, staff, ava
     <tr className={rowClass} data-event-id={event.id} aria-selected={selected}>
       {dateCell}
       <td className="sheet-event">
-        <SaveOnBlur grow aria-label="Event name" className="sheet-title" value={event.title} autoFocus={focus}
+        <SaveOnBlur grow aria-label="Event Name" className="sheet-title" value={event.title} autoFocus={focus}
           onSave={(title) => title && edit({ title })} />
         <label className="sheet-internal">
           <RoundCheck checked={event.internal} onChange={async (change) => {
@@ -259,7 +259,7 @@ function SheetRow({ event, index, selected, focus, collapsed, onFold, staff, ava
               onSave={(text) => { setNewPhase(false); if (text) setPhases([...event.phases, text]); }} /></li>
           )}
         </ul>
-        <button type="button" className="link-button" onClick={() => setNewPhase(true)}><Plus size={16} aria-hidden="true" /><T id="staffing-sheet.phase.add">Add phase</T></button>
+        <button type="button" className="link-button" onClick={() => setNewPhase(true)}><Plus size={16} aria-hidden="true" /><T id="staffing-sheet.phase.add">Add Phase</T></button>
       </td>
       <td className="sheet-staff">
         <ul className="sheet-roles">
@@ -385,7 +385,7 @@ function ViewTable({ rows, focusedId, folds, availability }: {
   rows: SheetEvent[]; focusedId: string | null; folds: SheetRowFolds; availability: AvailabilityData;
 }) {
   return (
-    <table className="sheet-table sheet-table--view" aria-label="Staffing sheet">
+    <table className="sheet-table sheet-table--view" aria-label="Staffing Sheet">
       <thead>
         <tr>
           <th><T id="staffing-sheet.column.date">Date</T></th>
@@ -417,12 +417,12 @@ export function personShifts(events: SheetEvent[], person: SchedulePerson) {
 
 function PersonTable({ shifts }: { shifts: ReturnType<typeof personShifts> }) {
   return (
-    <table className="sheet-table sheet-table--person" aria-label="Person's shifts">
+    <table className="sheet-table sheet-table--person" aria-label="Person's Shifts">
       <thead>
         <tr>
           <th><T id="staffing-sheet.column.date">Date</T></th>
           <th><T id="staffing-sheet.column.event">Event</T></th>
-          <th><T id="staffing-sheet.column.role-and-time">Role and time</T></th>
+          <th><T id="staffing-sheet.column.role-and-time">Role and Time</T></th>
           <th><T id="staffing-sheet.column.notes">Notes</T></th>
         </tr>
       </thead>
@@ -453,7 +453,7 @@ function PersonTable({ shifts }: { shifts: ReturnType<typeof personShifts> }) {
 // The bar above the sheet while editing, with + Add event and Delete rows.
 function EditingBar({ children }: { children: ReactNode }) {
   return (
-    <div className="schedule-editing-bar" role="region" aria-label="Editing the schedule">
+    <div className="schedule-editing-bar" role="region" aria-label="Editing the Schedule">
       <span><strong><T id="staffing-sheet.editing.title">Editing the schedule.</T></strong>{" "}
         <T id="staffing-sheet.editing.body">Every change saves on its own.</T></span>
       <span className="sheet-toolbar-end">{children}</span>
@@ -493,7 +493,7 @@ export function StaffingSheet({ editing = false, focusEventId, folds }: { editin
   const [focusId, setFocusId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const allStaff = useCopy("staffing-sheet.person-filter.all", "All staff");
+  const allStaff = useCopy("staffing-sheet.person-filter.all", "All Staff");
   const ownFolds = useSheetRowFolds();
   const rowFolds = folds ?? ownFolds;
   const data = sheet.data;
@@ -571,7 +571,7 @@ export function StaffingSheet({ editing = false, focusEventId, folds }: { editin
   const addEvent = async () => {
     setError("");
     try {
-      const created = await scheduleApi.addEvent({ title: "New event", date: today() });
+      const created = await scheduleApi.addEvent({ title: "New Event", date: today() });
       sheet.replace({ ...data, events: [...data.events, created].sort((a, b) => a.date.localeCompare(b.date)) });
       setFocusId(created.id);
       refresh();
@@ -584,7 +584,7 @@ export function StaffingSheet({ editing = false, focusEventId, folds }: { editin
     const ok = await confirmDialog({
       title: <Plural id="staffing-sheet.delete.title" count={chosen.length} one="Delete {count} row?" other="Delete {count} rows?" />,
       body: <>
-        <p><T id="staffing-sheet.delete.body">These events move to Deleted records, where an Admin can restore them.</T></p>
+        <p><T id="staffing-sheet.delete.body">These events move to Deleted Records, where an Admin can restore them.</T></p>
         <ul className="sheet-delete-list">{chosen.map((event) => <li key={event.id}>{formatBusinessDate(event.date)} · {event.title}</li>)}</ul>
       </>,
       confirmLabel: <T id="staffing-sheet.delete.confirm">Delete</T>,
@@ -609,16 +609,16 @@ export function StaffingSheet({ editing = false, focusEventId, folds }: { editin
       {editing && (
         <EditingBar>
           {saved && <span role="status" className="sheet-saved"><T id="staffing-sheet.saved">Saved</T></span>}
-          <Button variant="outline" onClick={() => void addEvent()}><Plus size={16} aria-hidden="true" /><T id="staffing-sheet.add-event">Add event</T></Button>
+          <Button variant="outline" onClick={() => void addEvent()}><Plus size={16} aria-hidden="true" /><T id="staffing-sheet.add-event">Add Event</T></Button>
           <Button variant="destructive" disabled={!selected.length} onClick={() => void deleteRows()}>
             {selected.length
-              ? <Plural id="staffing-sheet.delete.button" count={selected.length} one="Delete {count} row" other="Delete {count} rows" />
-              : <T id="staffing-sheet.delete.rows">Delete rows</T>}
+              ? <Plural id="staffing-sheet.delete.button" count={selected.length} one="Delete {count} Row" other="Delete {count} Rows" />
+              : <T id="staffing-sheet.delete.rows">Delete Rows</T>}
           </Button>
         </EditingBar>
       )}
       <div className="sheet-toolbar">
-        <Dropdown searchable variant="filter" aria-label="Person filter" value={personId} onValueChange={(value) => setPersonId(value || ALL)}
+        <Dropdown searchable variant="filter" aria-label="Person Filter" value={personId} onValueChange={(value) => setPersonId(value || ALL)}
           options={[{ value: ALL, label: allStaff, text: allStaff }, ...data.staff.map((member) => ({ value: member.id, label: member.name, text: member.name }))]} />
         {person && <RecordBubble kind="person" id={person.id}>{person.name}</RecordBubble>}
         <span className="sheet-count" data-testid="sheet-count">
@@ -626,7 +626,7 @@ export function StaffingSheet({ editing = false, focusEventId, folds }: { editin
             ? <Plural id="staffing-sheet.person-filter.shifts" count={shifts} one="{count} shift" other="{count} shifts" />
             : <Plural id="staffing-sheet.person-filter.roles" count={shifts} one="{count} role" other="{count} roles" />}
         </span>
-        <label className="checkbox-filter"><RoundCheck checked={past} onChange={(event) => setPast(event.target.checked)} /><T id="staffing-sheet.show-past">Show past</T></label>
+        <label className="checkbox-filter"><RoundCheck checked={past} onChange={(event) => setPast(event.target.checked)} /><T id="staffing-sheet.show-past">Show Past</T></label>
       </div>
       <ErrorText message={error} />
       {!rows.length ? (
@@ -639,7 +639,7 @@ export function StaffingSheet({ editing = false, focusEventId, folds }: { editin
         <ViewTable rows={rows} focusedId={focusedRow} folds={rowFolds} availability={data} />
       ) : (
         // Named Staffing sheet in Edit too, as in View.
-        <table className="sheet-table sheet-table--edit" aria-label="Staffing sheet">
+        <table className="sheet-table sheet-table--edit" aria-label="Staffing Sheet">
           <thead>
             <tr>
               <th><T id="staffing-sheet.column.date">Date</T></th>

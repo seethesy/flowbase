@@ -23,7 +23,7 @@ test("Help shows this version's changes grouped by kind, and the version, at 128
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/help");
   const card = page.locator(".whats-new");
-  await expect(page.getByRole("heading", { name: "What's new" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What's New" })).toBeVisible();
   await expect(card).toContainText(`Version ${current.version}`);
   const kinds = ["New", "Improved", "Fixed"].filter((kind) => current.entries.some((entry) => entry.kind === kind));
   await expect(card.locator(".change-kind")).toHaveText(kinds);
@@ -39,15 +39,15 @@ test("Help shows this version's changes grouped by kind, and the version, at 128
   await startEditing(page);
   await expectNoCrowding(page.locator(".whats-new"));
   await cancelEditing(page);
-  await page.getByRole("link", { name: "See all versions" }).click();
+  await page.getByRole("link", { name: "See All Versions" }).click();
   await expect(page).toHaveURL(/#\/help\/changelog$/);
 });
 
 test("the changelog page lists every released version and search narrows the entries", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/help/changelog");
-  await expect(page.getByRole("heading", { name: "What's new", level: 1 })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Help & resources\s*\/\s*What's new/);
+  await expect(page.getByRole("heading", { name: "What's New", level: 1 })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Help & Resources\s*\/\s*What's New/);
   const versions = page.locator(".changelog-version");
   await expect(versions).toHaveCount(released.versions.length);
   await expect(versions.first().locator("summary")).toContainText(`Version ${released.versions[0].version}`);
@@ -84,7 +84,7 @@ test("after the version changes the note shows once, and closing it holds after 
   await expect(note).toBeVisible();
   const top = current.entries.slice(0, 3).map((entry) => entry.text);
   await expect(note.locator("li")).toHaveText(top);
-  await expect(note.getByRole("link", { name: "See what's new" })).toHaveAttribute("href", "#/help/changelog");
+  await expect(note.getByRole("link", { name: "See What's New" })).toHaveAttribute("href", "#/help/changelog");
   await expectNoCrowding(note);
 
   const closed = page.waitForResponse((response) => response.url().endsWith("/api/auth/version-notice/dismiss") && response.ok());

@@ -6,8 +6,8 @@ import { startEditing } from "../live-edit";
 // taller than two screens, each shown while that end is more than a screen
 // away; hidden under a dialog or drawer, in print and in the live editor.
 
-const backToTop = (page: Page) => page.getByRole("button", { name: "Back to top" });
-const jumpToBottom = (page: Page) => page.getByRole("button", { name: "Jump to bottom" });
+const backToTop = (page: Page) => page.getByRole("button", { name: "Back to Top" });
+const jumpToBottom = (page: Page) => page.getByRole("button", { name: "Jump to Bottom" });
 
 // Makes the page about `screens` screens tall with a plain block at its end.
 async function pageOf(page: Page, screens: number) {
@@ -41,7 +41,7 @@ test("on a page four screens tall, Jump to bottom shows at the top, both part wa
   await expect(backToTop(page)).toBeVisible();
   await expect(jumpToBottom(page)).toBeHidden();
   // Icons only, each with its name and a native title.
-  await expect(backToTop(page)).toHaveAttribute("title", "Back to top");
+  await expect(backToTop(page)).toHaveAttribute("title", "Back to Top");
   await expect(backToTop(page)).toHaveText("");
   // The fade, not a pop.
   await expect(backToTop(page)).toHaveCSS("transition-duration", /0\.15s/);

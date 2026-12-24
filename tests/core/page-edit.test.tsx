@@ -87,14 +87,14 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 describe("page-wide Edit", () => {
   it("collects changes from several cards and saves them in one press, from the version Edit started on", async () => {
     const { save, saved } = mount();
-    expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Save Changes" })).toBeNull();
     press("Edit");
     expect(screen.queryByRole("button", { name: "Edit" })).toBeNull();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
     // Facts and Contacts write into the one draft.
     type("Name", "Juniper Holdings");
     type("Contact 2 email", "quinn@juniper.test");
-    press("Save changes");
+    press("Save Changes");
     await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
     const [base, draft] = save.mock.calls[0];
     expect(base.updatedAt).toBe(record.updatedAt);
@@ -113,7 +113,7 @@ describe("page-wide Edit", () => {
     press("Edit");
     type("Notes", "Prefers email");
     type("Contact 1 email", "not-an-email");
-    press("Save changes");
+    press("Save Changes");
     expect(await screen.findByTestId("error")).toHaveTextContent("Contacts › Contact 1 email: Enter a valid email address.");
     const email = screen.getByRole("textbox", { name: "Contact 1 email" });
     expect(email).toHaveAttribute("aria-invalid", "true");
@@ -123,7 +123,7 @@ describe("page-wide Edit", () => {
     expect(email).toHaveValue("not-an-email");
     // The name comes first in the page's order, so it is named first.
     type("Name", " ");
-    press("Save changes");
+    press("Save Changes");
     await waitFor(() => expect(screen.getByTestId("error")).toHaveTextContent("Name is required."));
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveAttribute("aria-invalid", "true");
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveAttribute("aria-required", "true");
@@ -141,7 +141,7 @@ describe("page-wide Edit", () => {
     type("Contact 2 email", "q@winter.test");
     press("Cancel");
     const ask = await screen.findByRole("alertdialog", { name: "Discard your unsaved changes?" });
-    fireEvent.click(within(ask).getByRole("button", { name: "Keep editing" }));
+    fireEvent.click(within(ask).getByRole("button", { name: "Keep Editing" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Winter Co.");
     press("Cancel");
@@ -157,10 +157,10 @@ describe("page-wide Edit", () => {
     mount({ save: async () => { throw new Error("The server is unavailable."); } });
     press("Edit");
     type("Name", "Juniper Holdings");
-    press("Save changes");
+    press("Save Changes");
     await waitFor(() => expect(screen.getByTestId("error")).toHaveTextContent("The server is unavailable."));
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Juniper Holdings");
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Save Changes" })).toBeEnabled();
   });
 
   it("a save refused because the record changed shows the current version and says so, as the event page does", async () => {
@@ -171,7 +171,7 @@ describe("page-wide Edit", () => {
     });
     press("Edit");
     type("Name", "Juniper Holdings");
-    press("Save changes");
+    press("Save Changes");
     await waitFor(() => expect(screen.getByTestId("error")).toHaveTextContent(staleMessage("client")));
     expect(load).toHaveBeenCalledWith(record.id);
     expect(saved).toEqual([current]);
@@ -185,13 +185,13 @@ describe("page-wide Edit", () => {
     press("Edit");
     type("Name", "Juniper Holdings");
     type("Contact 1 email", "olivia@juniper.test");
-    press("Save changes");
+    press("Save Changes");
     await waitFor(() => expect(screen.getByTestId("error")).toHaveTextContent("Contacts couldn't be saved."));
     expect(saved).toEqual([first]);
     expect(screen.getByRole("textbox", { name: "Contact 1 email" })).toHaveValue("olivia@juniper.test");
     // Trying again starts from the saved version.
     save.mockResolvedValueOnce(first);
-    press("Save changes");
+    press("Save Changes");
     await waitFor(() => expect(save).toHaveBeenCalledTimes(2));
     expect(save.mock.calls[1][0].updatedAt).toBe(first.updatedAt);
   });
@@ -209,7 +209,7 @@ describe("Edit before the record has loaded", () => {
     waiting.unmount();
     render(at(record));
     fireEvent.click(screen.getByRole("button", { name: "Edit" }));
-    expect(screen.getByRole("button", { name: "Save changes" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Save Changes" })).toBeTruthy();
   });
 });
 

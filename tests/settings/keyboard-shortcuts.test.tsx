@@ -38,17 +38,17 @@ it("lists every action with both devices' keys, this one's first", () => {
   expect(screen.getAllByRole("columnheader").slice(0, 3).map((head) => head.textContent)).toEqual(["Action", "Windows", "Mac"]);
   expect(change("Search").textContent).toBe("Ctrl+K");
   expect(change("Search", "Mac").textContent).toBe("⌘K");
-  expect(change("Go to dashboard").textContent).toBe("G then D");
+  expect(change("Go to Dashboard").textContent).toBe("G then D");
   // Esc closes a drawer or dialog whatever anyone chooses.
   expect(screen.queryByRole("button", { name: /^Change Close/ })).toBeNull();
 });
 
 it("records a key, two in a row, or Ctrl with a key, for both devices", async () => {
   show();
-  await choose("New task", { key: "t" });
+  await choose("New Task", { key: "t" });
   expect(saved).toEqual({ "new-task": "t" });
-  expect(change("New task", "Mac").textContent).toBe("T");
-  await choose("New lead", { key: "x" }, { key: "l" });
+  expect(change("New Task", "Mac").textContent).toBe("T");
+  await choose("New Lead", { key: "x" }, { key: "l" });
   expect(saved).toEqual({ "new-task": "t", "new-lead": "x l" });
   await choose("Search", { key: "e", ctrlKey: true });
   expect(change("Search", "Mac").textContent).toBe("⌘E");
@@ -57,19 +57,19 @@ it("records a key, two in a row, or Ctrl with a key, for both devices", async ()
 
 it("Esc cancels and Backspace leaves none", async () => {
   show();
-  await choose("New task", { key: "Escape" });
+  await choose("New Task", { key: "Escape" });
   expect(save).not.toHaveBeenCalled();
-  expect(change("New task").textContent).toBe("N");
-  await choose("New task", { key: "Backspace" });
+  expect(change("New Task").textContent).toBe("N");
+  await choose("New Task", { key: "Backspace" });
   expect(saved).toEqual({ "new-task": null });
-  expect(change("New task").textContent).toBe("None");
+  expect(change("New Task").textContent).toBe("None");
 });
 
 it("keeps the keys it waits for from the rest of the page", () => {
   const heard = vi.fn();
   document.addEventListener("keydown", heard);
   show();
-  fireEvent.click(change("New task"));
+  fireEvent.click(change("New Task"));
   key({ key: "Escape" });
   expect(heard).not.toHaveBeenCalled();
   document.removeEventListener("keydown", heard);
@@ -77,22 +77,22 @@ it("keeps the keys it waits for from the rest of the page", () => {
 
 it("names the action that has the keys, and Replace takes them", async () => {
   show();
-  await choose("New task", { key: "N", shiftKey: true });
+  await choose("New Task", { key: "N", shiftKey: true });
   const question = screen.getByRole("alert");
-  expect(question.textContent).toContain("Shift+N is already used by New lead.");
+  expect(question.textContent).toContain("Shift+N is already used by New Lead.");
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(within(question).getByRole("button", { name: "Cancel" }));
   expect(screen.queryByRole("alert")).toBeNull();
-  await choose("New task", { key: "N", shiftKey: true });
+  await choose("New Task", { key: "N", shiftKey: true });
   fireEvent.click(screen.getByRole("button", { name: "Replace" }));
   await wait();
   expect(saved).toEqual({ "new-task": "shift+n", "new-lead": null });
-  expect(change("New lead").textContent).toBe("None");
+  expect(change("New Lead").textContent).toBe("None");
 });
 
 it("refuses the browser's keys with a message, and still waits for others", async () => {
   show();
-  await choose("New task", { key: "w", ctrlKey: true });
+  await choose("New Task", { key: "w", ctrlKey: true });
   expect(screen.getByRole("alert").textContent).toBe("Ctrl+W is used by the browser. Choose other keys.");
   key({ key: "F5" });
   expect(screen.getByRole("alert").textContent).toMatch(/^Those keys can't be a shortcut\./);
@@ -108,19 +108,19 @@ it("resets one action, asking when its keys are taken, or all of them", async ()
   fireEvent.click(screen.getByRole("button", { name: "Reset Save" }));
   await wait();
   expect(saved).toEqual({ "new-task": "t", "new-lead": "n" });
-  fireEvent.click(screen.getByRole("button", { name: "Reset New task" }));
-  expect(screen.getByRole("alert").textContent).toContain("N is already used by New lead.");
-  fireEvent.click(screen.getByRole("button", { name: "Reset all" }));
+  fireEvent.click(screen.getByRole("button", { name: "Reset New Task" }));
+  expect(screen.getByRole("alert").textContent).toContain("N is already used by New Lead.");
+  fireEvent.click(screen.getByRole("button", { name: "Reset All" }));
   await wait();
   expect(saved).toEqual({});
   expect(save).toHaveBeenLastCalledWith({});
-  expect((screen.getByRole("button", { name: "Reset all" }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole("button", { name: "Reset All" }) as HTMLButtonElement).disabled).toBe(true);
 });
 
 it("puts the keys back when the save fails", async () => {
   save.mockRejectedValue(new Error("Couldn't save."));
   show();
-  await choose("New task", { key: "t" });
+  await choose("New Task", { key: "t" });
   expect(screen.getByRole("alert").textContent).toBe("Couldn't save.");
-  expect(change("New task").textContent).toBe("N");
+  expect(change("New Task").textContent).toBe("N");
 });

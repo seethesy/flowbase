@@ -55,5 +55,5 @@ test("Network has Clients, Venues, Corporate and Industry", async ({ page }) => 
   await expect(page.getByRole("heading", { name: "Corporate", level: 1 })).toBeVisible();
   // Marketing analytics joins them once it holds something (marketing-tabs.spec.ts).
   await page.goto("/#/sales/analytics");
-  await expect(page.getByRole("tablist").first().getByRole("tab")).toHaveText(["Sales tracker", "Sales reports"]);
+  await expect(page.getByRole("tablist").first().getByRole("tab")).toHaveText(["Sales Tracker", "Sales Reports"]);
 });

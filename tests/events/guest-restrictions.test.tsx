@@ -115,22 +115,22 @@ describe("the Guest restrictions card", () => {
   it("reads Not reviewed yet for an event nobody has filled in, with no Edit for a reader", () => {
     mount(eventWith(), false);
     expect(screen.getByText("Not reviewed yet")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Edit guest restrictions" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Guest Restrictions" })).toBeNull();
   });
 
   it("disables No restrictions while a tag is there, clears it when one is added, and has no number box", async () => {
     mount(eventWith(none));
-    fireEvent.click(screen.getByRole("button", { name: "Edit guest restrictions" }));
-    const tick = screen.getByRole("checkbox", { name: "No restrictions reported by the client" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Guest Restrictions" }));
+    const tick = screen.getByRole("checkbox", { name: "No Restrictions Reported By the Client" });
     expect(tick).toBeChecked();
     expect(screen.queryByRole("spinbutton")).toBeNull();
-    fireEvent.click(screen.getByRole("combobox", { name: "Add an allergy" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Add an Allergy" }));
     expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual([...defaultListValues.allergen]);
     fireEvent.click(screen.getByRole("option", { name: "Milk" }));
     expect(tick).not.toBeChecked();
     expect(tick).toBeDisabled();
     // A tag on the event isn't offered again.
-    fireEvent.click(screen.getByRole("combobox", { name: "Add an allergy" }));
+    fireEvent.click(screen.getByRole("combobox", { name: "Add an Allergy" }));
     expect(screen.queryByRole("option", { name: "Milk" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Remove Milk" }));
     expect(tick).toBeEnabled();
@@ -139,14 +139,14 @@ describe("the Guest restrictions card", () => {
   it("sends what it loaded, and starts again from the current version when someone else saved first", async () => {
     const onStale = vi.fn();
     mount(eventWith(tagged), true, onStale);
-    fireEvent.click(screen.getByRole("button", { name: "Edit guest restrictions" }));
-    const save = screen.getByRole("button", { name: "Save guest restrictions" });
+    fireEvent.click(screen.getByRole("button", { name: "Edit Guest Restrictions" }));
+    const save = screen.getByRole("button", { name: "Save Guest Restrictions" });
     expect(save).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Remove Peanuts" }));
     fireEvent.click(save);
     await waitFor(() => expect(onStale).toHaveBeenCalled());
     expect(sent).toEqual([{ allergies: ["Milk"], dietary: ["Vegan"], detail: "Fry oil shared with shellfish", noneReported: false, loadedAt: savedAt }]);
     expect(screen.getByText(/changed since you opened them/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Edit guest restrictions" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Edit Guest Restrictions" })).toBeInTheDocument();
   });
 });

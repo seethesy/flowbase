@@ -16,7 +16,7 @@ import { MiniToolbar } from "./mini-toolbar";
 const icon = { size: 14, "aria-hidden": true } as const;
 const widthNames: Record<ColumnWidthPreset, string> = { auto: "Auto", small: "S", normal: "M", large: "L" };
 const alignNames: Record<(typeof columnAligns)[number], string> = { left: "Left", right: "Right" };
-const longTextNames: Record<(typeof columnLongTexts)[number], string> = { wrap: "Wrap", cut: "Cut to one line" };
+const longTextNames: Record<(typeof columnLongTexts)[number], string> = { wrap: "Wrap", cut: "Cut to One Line" };
 
 export type ColumnMoves = {
   // Why it can't move that way, or undefined when it can.
@@ -62,8 +62,8 @@ export function ColumnChrome({
   const actions: MiniAction[] = [
     ...(moves
       ? [
-          { id: "left", label: "Move left", name: `Move ${label} left`, icon: <ChevronLeft {...icon} />, disabled: moves.left, onClick: () => move(-1) },
-          { id: "right", label: "Move right", name: `Move ${label} right`, icon: <ChevronRight {...icon} />, disabled: moves.right, onClick: () => move(1) },
+          { id: "left", label: "Move Left", name: `Move ${label} Left`, icon: <ChevronLeft {...icon} />, disabled: moves.left, onClick: () => move(-1) },
+          { id: "right", label: "Move Right", name: `Move ${label} Right`, icon: <ChevronRight {...icon} />, disabled: moves.right, onClick: () => move(1) },
         ]
       : []),
     ...(onHide ? [{ id: "hide", label: "Hide", name: `Hide ${label}`, icon: <EyeOff {...icon} />, disabled: hideDisabled, onClick: hide }] : []),
@@ -83,7 +83,7 @@ export function ColumnChrome({
                   value={config.header ?? ""}
                   maxLength={60}
                   placeholder={defaultHeader}
-                  aria-label="Column header"
+                  aria-label="Column Header"
                   onChange={(event) => onChange({ header: event.target.value.trim() ? event.target.value : undefined })}
                 />
                 <small className="layout-field-help">{`Empty: ${defaultHeader}.`}</small>
@@ -99,17 +99,17 @@ export function ColumnChrome({
               />
               <small className="layout-field-help">Dragging the header's edge sets an exact width too.</small>
               <Choice control="align" label="Align" value={config.align} options={columnAligns} names={alignNames} onChange={(align) => onChange({ align })} />
-              <Choice label="Long text" value={config.longText} options={columnLongTexts} names={longTextNames} onChange={(longText) => onChange({ longText })} />
+              <Choice label="Long Text" value={config.longText} options={columnLongTexts} names={longTextNames} onChange={(longText) => onChange({ longText })} />
               <small className="layout-field-help">Cut text shows in full on hover. Neither chosen: as the table draws it.</small>
               {(moves || onHide) && (
                 <div className="layout-inspector-actions">
                   {moves && (
                     <>
                       <Button variant="outline" disabled={Boolean(moves.left)} title={moves.left} onClick={() => move(-1)}>
-                        Move left
+                        Move Left
                       </Button>
                       <Button variant="outline" disabled={Boolean(moves.right)} title={moves.right} onClick={() => move(1)}>
-                        Move right
+                        Move Right
                       </Button>
                     </>
                   )}

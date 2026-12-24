@@ -27,10 +27,10 @@ test("an entry has the person's initials, their name, the change and its time", 
 
 test.each<[string, Partial<EventActivity>, string]>([
   ["a field that had no value", { changes: { guestCount: { before: null, after: 120 } } }, "Ash Lane set Guests to 120"],
-  ["a cleared field", { changes: { dressCode: { before: "Black tie", after: "" } } }, "Ash Lane cleared Dress code, which was Black tie"],
+  ["a cleared field", { changes: { dressCode: { before: "Black tie", after: "" } } }, "Ash Lane cleared Dress Code, which was Black tie"],
   ["dates and times", { changes: { date: { before: "2026-12-11", after: "2026-12-12" }, startTime: { before: "17:00", after: "18:30" } } },
-    "Ash Lane changed Date from Dec 11, 2026 to Dec 12, 2026, changed Start time from 5:00 PM to 6:30 PM"],
-  ["a field kept by id", { changes: { pocContactId: { before: "x", after: "y" } } }, "Ash Lane changed Point of contact"],
+    "Ash Lane changed Date from Dec 11, 2026 to Dec 12, 2026, changed Start Time from 5:00 PM to 6:30 PM"],
+  ["a field kept by id", { changes: { pocContactId: { before: "x", after: "y" } } }, "Ash Lane changed Point of Contact"],
   ["a new event", { action: "create", changes: { status: { before: null, after: "preparation" } } }, "Ash Lane created the event as Confirmed"],
   ["a status change by hand", { record: "status", changes: { status: { before: "pending", after: "preparation" } }, reason: "Deposit paid" },
     "Ash Lane changed Status from Pending to ConfirmedDeposit paid"],

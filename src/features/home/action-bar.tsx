@@ -68,7 +68,7 @@ function Bar({ userId }: { userId: string }) {
   const lift = useBottomBarLift(host);
   const { spot, dragging, grab } = useBarPlace(userId, host, collapsed);
   const roving = useRovingFocus(toolbar);
-  const toolbarLabel = useCopy("home.action-bar.toolbar", "Quick actions");
+  const toolbarLabel = useCopy("home.action-bar.toolbar", "Quick Actions");
   const collapseLabel = useCopy("home.action-bar.collapse", "Minimize");
   const moveName = useCopy("home.action-bar.move", "Move the Actions bar. Drag, or use the arrow keys. Home puts it back.");
   const moveLabel = useCopy("home.action-bar.move-label", "Drag to move");

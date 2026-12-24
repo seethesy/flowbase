@@ -46,7 +46,7 @@ const periodOptions: DropdownOption[] = [
 export function ReportFilterBar() {
   const { period, types, range, isDefault, set } = useReportFilters();
   const bar = useRef<HTMLDivElement>(null);
-  const label = useCopy("analytics.filters.label", "Filters for every report");
+  const label = useCopy("analytics.filters.label", "Filters for Every Report");
   const custom = typeof period === "object";
   const { named } = useEventTypes();
   return (

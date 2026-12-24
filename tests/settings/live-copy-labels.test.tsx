@@ -59,7 +59,7 @@ describe("labels from constant maps", () => {
       </>,
     );
     await waitFor(() => expect(fetch).toHaveBeenCalled());
-    fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
+    fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
     expect(screen.getByText("P Creation").closest("[data-copy-id]")?.getAttribute("data-copy-id")).toBe(
       "labels.pipeline-status.p-creation",
     );

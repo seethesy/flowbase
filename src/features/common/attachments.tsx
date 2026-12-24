@@ -115,7 +115,7 @@ export function Attachments({
             onClick={() => input.current?.click()}
           >
             <Upload size={14} />
-            {busy ? <T id="attachments.attachments.uploading">Uploading…</T> : <T id="attachments.attachments.add-files">Add files</T>}
+            {busy ? <T id="attachments.attachments.uploading">Uploading…</T> : <T id="attachments.attachments.add-files">Add Files</T>}
           </Button>
         </Allowed></LayoutItem>
       }
@@ -124,7 +124,7 @@ export function Attachments({
       {files.error ? (
         <ErrorText message={files.error} />
       ) : shown.length ? (
-        <LayoutItem id="attachments.files" name="File list"><ul className="attachment-grid">
+        <LayoutItem id="attachments.files" name="File List"><ul className="attachment-grid">
           {shown.map((file) => (
             <li key={file.id}>
               {file.kind === "photo" ? (
@@ -163,7 +163,7 @@ export function Attachments({
         </ul></LayoutItem>
       ) : (
         // The card's hint, one part whether loading (grey lines) or empty.
-        <LayoutItem id="attachments.hint" name="Files hint">
+        <LayoutItem id="attachments.hint" name="Files Hint">
           {files.loading ? <LinesPlaceholder /> : <p className="muted">{empty ?? <T id="attachments.attachments.no-files-yet">No files yet.</T>}</p>}
         </LayoutItem>
       )}

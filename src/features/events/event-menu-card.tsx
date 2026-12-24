@@ -20,9 +20,9 @@ export function EventMenuCard({ event, tabs, onTabs, first }: {
   const actions = useCardActions();
   return (
     <Section title={<T id="event-preparation.event-kitchen-menu-section.kitchen-menu">Menu</T>}
-      action={<LayoutItem id="events.menu-card.actions" name="Menu buttons">{actions.slot}</LayoutItem>}>
-      <LayoutItem id="events.menu-card.tabs" name="Menu tabs"><EventTabsRow card={card} label="Menu" /></LayoutItem>
-      <LayoutItem id="events.menu-card.body" name="Menu body">
+      action={<LayoutItem id="events.menu-card.actions" name="Menu Buttons">{actions.slot}</LayoutItem>}>
+      <LayoutItem id="events.menu-card.tabs" name="Menu Tabs"><EventTabsRow card={card} label="Menu" /></LayoutItem>
+      <LayoutItem id="events.menu-card.body" name="Menu Body">
         {card.active ? (
           <EventTabPanel card={card} actions={actions.element}>
             {card.active === "food" ? <EventFoodTab event={event} /> : <EventDrinksTab event={event} />}

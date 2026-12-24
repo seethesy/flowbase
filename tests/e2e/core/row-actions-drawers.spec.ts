@@ -54,7 +54,7 @@ test("proposal, lead proposal and Deleted records rows show an outlined red Dele
   });
 
   await page.goto("/#/proposals");
-  const libraryDelete = page.getByRole("table", { name: "Proposal files" }).getByRole("button", { name: "Delete Gala proposal" });
+  const libraryDelete = page.getByRole("table", { name: "Proposal Files" }).getByRole("button", { name: "Delete Gala proposal" });
   await expect(libraryDelete).toHaveClass(/btn-danger-outline/);
   await editorOpenFits(page, libraryDelete);
 
@@ -64,16 +64,16 @@ test("proposal, lead proposal and Deleted records rows show an outlined red Dele
   await expect(leadDelete).toHaveClass(/btn-danger-ghost/);
   // It still asks first.
   await leadDelete.click();
-  await page.getByRole("button", { name: "Delete proposal", exact: true }).click();
+  await page.getByRole("button", { name: "Delete Proposal", exact: true }).click();
   await expect(page.locator(".proposal-row", { hasText: "Gala proposal" })).toHaveCount(0);
 
   // Company settings › History: the row's Delete permanently is outlined; Clear history
   // (filled, it deletes everything) sits under the table.
   await page.goto("/#/company-settings/history");
   const row = page.getByRole("row", { name: /Gala proposal/ });
-  const purge = row.getByRole("button", { name: "Delete Gala proposal permanently" });
+  const purge = row.getByRole("button", { name: "Delete Gala proposal Permanently" });
   await expect(purge).toHaveClass(/btn-danger-outline/);
-  const clear = page.getByRole("button", { name: "Clear history" });
+  const clear = page.getByRole("button", { name: "Clear History" });
   expect((await clear.boundingBox())!.y).toBeGreaterThan((await row.boundingBox())!.y);
   await editorOpenFits(page, purge, clear);
 });
@@ -81,12 +81,12 @@ test("proposal, lead proposal and Deleted records rows show an outlined red Dele
 test("the create drawers share one footer, Cancel then the primary button", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const drawers: { path: string; open: string; title: string; primary: string }[] = [
-    { path: "/leads", open: "New lead", title: "New lead", primary: "Create lead" },
-    { path: "/events/overview", open: "New event", title: "New event", primary: "Create event" },
-    { path: "/sales/network", open: "New client", title: "New client", primary: "Create client" },
-    { path: "/proposals", open: "New proposal", title: "New proposal", primary: "Create proposal" },
+    { path: "/leads", open: "New Lead", title: "New Lead", primary: "Create Lead" },
+    { path: "/events/overview", open: "New Event", title: "New Event", primary: "Create Event" },
+    { path: "/sales/network", open: "New Client", title: "New Client", primary: "Create Client" },
+    { path: "/proposals", open: "New Proposal", title: "New Proposal", primary: "Create Proposal" },
     { path: "/beos", open: "New BEO", title: "New BEO", primary: "Create BEO" },
-    { path: "/inventory/order", open: "New order list", title: "New order list", primary: "Build list" },
+    { path: "/inventory/order", open: "New Order List", title: "New Order List", primary: "Build List" },
   ];
   for (const { path, open, title, primary } of drawers) {
     await page.goto(`/#${path}`);
@@ -101,23 +101,23 @@ test("the create drawers share one footer, Cancel then the primary button", asyn
 
 test("New lead shows its required message only after Create lead", async ({ page }) => {
   await page.goto("/#/leads");
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  const drawer = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
+  const drawer = page.getByRole("dialog", { name: "New Lead" });
   await expect(drawer.getByRole("alert")).toHaveCount(0);
   await expect(drawer.locator(".add-field__error")).toHaveCount(0);
-  await drawer.getByRole("button", { name: "Create lead" }).click();
+  await drawer.getByRole("button", { name: "Create Lead" }).click();
   await expect(drawer.locator(".add-field__error")).toHaveText(["Enter the lead's name."]);
 });
 
 test("Start stock count asks Count which locations? instead of repeating its label", async ({ page }) => {
   await seedInventory({ items: [consumable("Heavy Cream", { unit: "qt" })] });
   await page.goto("/#/kitchen/ingredients");
-  const start = page.getByRole("combobox", { name: "Start stock count" });
-  await expect(start).toHaveText(/Start stock count/);
+  const start = page.getByRole("combobox", { name: "Start Stock Count" });
+  await expect(start).toHaveText(/Start Stock Count/);
   await start.click();
   const list = page.getByRole("listbox");
   await expect(list.getByRole("group", { name: "Count which locations?" })).toBeVisible();
-  await expect(list.getByRole("option", { name: "Start stock count" })).toHaveCount(0);
+  await expect(list.getByRole("option", { name: "Start Stock Count" })).toHaveCount(0);
   expect(await list.getByRole("option").count()).toBeGreaterThan(0);
   await page.keyboard.press("Escape");
   await editorOpenFits(page, start);
@@ -136,7 +136,7 @@ test("Import BEOs has a drop zone, a dropped .docx starts the review, and the cr
   const zone = page.locator(".upload-drop-zone");
   await expect(zone).toBeVisible();
   // The browser's own file control draws nothing.
-  const input = page.getByLabel("BEO files");
+  const input = page.getByLabel("BEO Files");
   expect((await input.boundingBox())?.width ?? 0).toBeLessThanOrEqual(1);
   await editorOpenFits(page, zone);
 
@@ -150,7 +150,7 @@ test("Import BEOs has a drop zone, a dropped .docx starts the review, and the cr
     transfer.items.add(new File([new Uint8Array(data)], "harbor.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }));
     element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: transfer }));
   }, bytes);
-  await expect(page.getByRole("table", { name: "BEO files" }).getByRole("row", { name: "harbor.docx", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "BEO Files" }).getByRole("row", { name: "harbor.docx", exact: true })).toBeVisible();
 
   await crumbs.getByRole("link", { name: "Imports" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/imports$/);
@@ -158,16 +158,16 @@ test("Import BEOs has a drop zone, a dropped .docx starts the review, and the cr
 
 test("New proposal and Import proposals use the drop zone, not the raw file input", async ({ page }) => {
   await page.goto("/#/proposals");
-  await page.getByRole("button", { name: "New proposal" }).click();
-  const drawer = page.getByRole("dialog", { name: "New proposal" });
+  await page.getByRole("button", { name: "New Proposal" }).click();
+  const drawer = page.getByRole("dialog", { name: "New Proposal" });
   const zone = drawer.locator(".upload-drop-zone");
   await expect(zone).toBeVisible();
   await expectNoCrowding(zone);
-  await drawer.getByLabel("Proposal files").setInputFiles({ name: "Gala v1.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+  await drawer.getByLabel("Proposal Files").setInputFiles({ name: "Gala v1.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
   await expect(zone).toContainText("Gala v1.pdf");
   await drawer.getByRole("button", { name: "Cancel" }).click();
 
   await page.goto("/#/settings/imports/files/proposals");
   await expect(page.locator(".upload-drop-zone")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Import proposals");
+  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Import Proposals");
 });

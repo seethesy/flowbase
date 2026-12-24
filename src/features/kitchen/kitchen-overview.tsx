@@ -44,13 +44,13 @@ export function KitchenOverviewPage() {
     },
     {
       id: "ready",
-      header: "Food ready by",
+      header: "Food Ready By",
       accessorFn: (row) => `${row.date}T${row.foodReadyTime}`,
       cell: ({ row }) => time(row.original.foodReadyTime),
       meta: { csv: (row) => row.foodReadyTime },
     },
     // Every salesperson as bubbles (the text sorts, searches and exports).
-    { id: "sales", header: "Sales manager", accessorFn: (row) => row.salesManager ?? "—",
+    { id: "sales", header: "Sales Manager", accessorFn: (row) => row.salesManager ?? "—",
       cell: ({ row }) => row.original.salespeople
         ? <SalespeopleNames people={row.original.salespeople} oneLine empty="—" />
         : (row.original.salesManager ?? "—"), meta: { csv: (row) => row.salesManager ?? "" } },
@@ -82,7 +82,7 @@ export function KitchenOverviewPage() {
                 data={rows}
                 columns={columns}
                 rowHref={(row) => kitchenEventPath(row.eventId)}
-                label={<T id="kitchen-overview.table.events">Upcoming events</T>}
+                label={<T id="kitchen-overview.table.events">Upcoming Events</T>}
                 exportName="kitchen-overview"
               />
             </div>

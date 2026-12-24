@@ -28,7 +28,7 @@ test("a client beyond the first page is found by searching", async ({ page }) =>
   ).toBeVisible();
 
   await page.goto("/#/events/overview");
-  await page.getByRole("button", { name: "New event", exact: true }).click();
+  await page.getByRole("button", { name: "New Event", exact: true }).click();
   const dialog = page.getByRole("dialog");
   const picker = dialog.getByLabel(/^Client(?! (name|type|email|phone)$)/);
   await expect.poll(() => optionTexts(picker)).not.toContain("Zinnia Hall");
@@ -51,11 +51,11 @@ test("the clients list loads further pages as the pager needs them", async ({ pa
   );
   await page.goto("/#/sales/network");
   await expect(page.getByText("100+ clients", { exact: true })).toBeVisible();
-  await choose(page.getByRole("combobox", { name: "Rows per page" }), "100");
-  await page.getByRole("button", { name: "Next page" }).click();
+  await choose(page.getByRole("combobox", { name: "Rows Per Page" }), "100");
+  await page.getByRole("button", { name: "Next Page" }).click();
   await expect(page.getByText("150 clients", { exact: true })).toBeVisible();
   await expect(page.locator(".pagination")).toContainText("101–150 of 150");
-  await expect(page.getByRole("button", { name: /Load more/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Load More/ })).toHaveCount(0);
 });
 
 // Export CSV writes every client matching the search, not

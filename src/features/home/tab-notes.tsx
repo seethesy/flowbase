@@ -30,7 +30,7 @@ export function TabNotes() {
   const tabLabel = useCopy("tab-notes.tab", "Tab");
   const settled = Boolean(counts.data || counts.error);
   const tab = picked ?? counts.data?.[0]?.key ?? areaNoteKeys[0];
-  const title = <T id="tab-notes.title">Tab notes</T>;
+  const title = <T id="tab-notes.title">Tab Notes</T>;
   const held = (key: AreaNoteKey) => {
     const found = counts.data?.find((each) => each.key === key);
     return found ? found.company + found.personal : 0;

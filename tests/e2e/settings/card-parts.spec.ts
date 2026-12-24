@@ -20,8 +20,8 @@ test("Event cards' Save moves up, its hint hides, and Save still saves", async (
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/company-settings/events");
   await startEditing(page);
-  await selectElement(page, "Save event cards");
-  await tools(page, "Save event cards").getByRole("button", { name: "Move Save event cards up", exact: true }).click();
+  await selectElement(page, "Save Event Cards");
+  await tools(page, "Save Event Cards").getByRole("button", { name: "Move Save Event Cards Up", exact: true }).click();
   await selectElement(page, /^Which cards an event page shows/);
   await tools(page, /^Which cards an event page shows.* tools$/).getByRole("button", { name: /^Hide / }).click();
   await saveAndExit(page);
@@ -32,11 +32,11 @@ test("Event cards' Save moves up, its hint hides, and Save still saves", async (
 
   await page.reload();
   const card = page.locator('[data-block-id="event-cards"]').first();
-  await expect(card.getByRole("button", { name: "Save event cards" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Save Event Cards" })).toBeVisible();
   await expect(card).not.toContainText("Which cards an event page shows");
   // Moved first in the card, it still submits the card's form.
   await card.getByRole("checkbox").first().click();
-  await card.getByRole("button", { name: "Save event cards" }).click();
+  await card.getByRole("button", { name: "Save Event Cards" }).click();
   await expect(card.getByText("Event cards saved.")).toBeVisible();
 });
 
@@ -67,7 +67,7 @@ test("an Event's Upload moves into the Content and Files card and stays after re
   await page.goto(`/#/events/${fallGala().id}/operations`);
   await startEditing(page);
   await selectElement(page, "Upload");
-  await tools(page, "Upload").getByRole("button", { name: "Move Upload into the card", exact: true }).click();
+  await tools(page, "Upload").getByRole("button", { name: "Move Upload Into the Card", exact: true }).click();
   await saveAndExit(page);
 
   const saved = await storedOf("events.operations");
@@ -80,7 +80,7 @@ test("an Event's Upload moves into the Content and Files card and stays after re
   // Unstyled, a part draws no wrapper of its own in view mode.
   await expect(files.getByRole("button", { name: "Upload", exact: true })).toBeVisible();
   await expect(files.locator(".section-heading").getByRole("button", { name: "Upload", exact: true })).toHaveCount(0);
-  await expect(files.getByLabel("Upload files")).toHaveCount(1);
+  await expect(files.getByLabel("Upload Files")).toHaveCount(1);
 });
 
 test("on a Client page the Files hint hides and Upload is deleted, then Restore brings Upload back", async ({ page }) => {
@@ -93,15 +93,15 @@ test("on a Client page the Files hint hides and Upload is deleted, then Restore 
   await browserDb((db) => db.insert(uiLayout).values({ pageKey: "clients.detail", layout: doc }));
   await page.goto(`/#/clients/${juniper().id}`);
   const files = page.locator('[data-block-id="files"]').first();
-  await expect(files.getByRole("heading", { name: "Client files" })).toBeVisible();
-  await expect(files.getByRole("button", { name: "Add files" })).toHaveCount(0);
+  await expect(files.getByRole("heading", { name: "Client Files" })).toBeVisible();
+  await expect(files.getByRole("button", { name: "Add Files" })).toHaveCount(0);
   await expect(files).not.toContainText("No files yet.");
 
   await startEditing(page);
   const tray = await openPanel(page, "Deleted");
   await tray.getByRole("button", { name: /^Restore / }).first().click();
   await saveAndExit(page);
-  await expect(files.getByRole("button", { name: "Add files" })).toBeVisible();
+  await expect(files.getByRole("button", { name: "Add Files" })).toBeVisible();
 });
 
 test("no built-in card says its content can't be changed", async ({ page }) => {

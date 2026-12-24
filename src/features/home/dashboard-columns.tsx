@@ -271,15 +271,15 @@ export function DashboardCustomize({ pageKey, parts, start, library, offered, on
   const hidden = layout.hidden;
   return (
     <div className="dashboard-customize">
-      <div className="dashboard-customize-bar" role="toolbar" aria-label="Customize dashboard">
+      <div className="dashboard-customize-bar" role="toolbar" aria-label="Customize Dashboard">
         <span className="dashboard-column-count">
           <span aria-hidden="true" className="dashboard-column-count__label"><T id="dashboard.home.customize.columns">Columns</T></span>
           <SegmentedControl label="Columns" value={String(layout.columns.length) as ColumnChoice} options={COLUMN_OPTIONS}
             onChange={(next) => change(withColumnCount(layout, Number(next)))} />
         </span>
         <span className="dashboard-customize-actions">
-          <Button variant="outline" onClick={() => setAdding(true)} disabled={saving}><Plus size={16} aria-hidden="true" /><T id="dashboard.home.customize.add-cards">Add cards</T></Button>
-          <Button variant="outline" onClick={onReset} disabled={saving}><T id="dashboard.home.customize.reset">Reset to default</T></Button>
+          <Button variant="outline" onClick={() => setAdding(true)} disabled={saving}><Plus size={16} aria-hidden="true" /><T id="dashboard.home.customize.add-cards">Add Cards</T></Button>
+          <Button variant="outline" onClick={onReset} disabled={saving}><T id="dashboard.home.customize.reset">Reset to Default</T></Button>
           <Button variant="outline" onClick={onCancel} disabled={saving}><T id="dashboard.home.customize.cancel">Cancel</T></Button>
           <Button onClick={() => onDone(layout)} disabled={saving}><T id="dashboard.home.customize.done">Done</T></Button>
         </span>
@@ -322,7 +322,7 @@ export function DashboardCustomize({ pageKey, parts, start, library, offered, on
         <DragOverlay>{dragging ? <div className="dashboard-drag-ghost"><GripVertical size={16} aria-hidden="true" />{name(dragging.id)}</div> : null}</DragOverlay>
       </DndContext>
       <section className="dashboard-hidden-cards panel" aria-labelledby="dashboard-hidden-cards-title">
-        <h2 id="dashboard-hidden-cards-title"><T id="dashboard.home.customize.hidden-cards">Hidden cards</T></h2>
+        <h2 id="dashboard-hidden-cards-title"><T id="dashboard.home.customize.hidden-cards">Hidden Cards</T></h2>
         {hidden.length ? (
           <ul>
             {hidden.map((id) => (
@@ -379,8 +379,8 @@ function CustomizeCard({ id, column, name, lifted, placeholder, className, style
         </button>
         <span className="dashboard-card-tools__name">{name}</span>
         <span className="dashboard-card-tools__phone">
-          <Button variant="ghost" size="icon" aria-label={`Move ${name} up`} onClick={() => onStep("up")}><ArrowUp size={16} aria-hidden="true" /></Button>
-          <Button variant="ghost" size="icon" aria-label={`Move ${name} down`} onClick={() => onStep("down")}><ArrowDown size={16} aria-hidden="true" /></Button>
+          <Button variant="ghost" size="icon" aria-label={`Move ${name} Up`} onClick={() => onStep("up")}><ArrowUp size={16} aria-hidden="true" /></Button>
+          <Button variant="ghost" size="icon" aria-label={`Move ${name} Down`} onClick={() => onStep("down")}><ArrowDown size={16} aria-hidden="true" /></Button>
         </span>
         <Button variant="outline" aria-label={`Hide ${name}`} onClick={onHide}><EyeOff size={16} aria-hidden="true" /><T id="dashboard.home.customize.hide">Hide</T></Button>
       </div>

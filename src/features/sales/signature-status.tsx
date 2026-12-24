@@ -23,7 +23,7 @@ function Request({ request }: { request: SignatureRequest }) {
       <span className="proposal-signature__what">
         <span className={`badge ${tones[request.status]}`} data-testid="signature-status">{statusNames[request.status]}</span>
         <T id="proposal-page.signature.request" values={{ number: request.versionNumber, name: request.signerName }}>{"Version {number} for signature by {name}"}</T>
-        {request.signedUrl && <a href={request.signedUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden /><T id="proposal-page.signature.open-signed">Open signed PDF</T></a>}
+        {request.signedUrl && <a href={request.signedUrl} target="_blank" rel="noreferrer"><ExternalLink size={14} aria-hidden /><T id="proposal-page.signature.open-signed">Open Signed PDF</T></a>}
       </span>
       <small>
         {request.history.map((step, index) => <span key={step.status}>{index > 0 && " · "}{statusNames[step.status]} {formatBusinessDateTime(step.at)}</span>)}

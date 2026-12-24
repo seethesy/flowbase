@@ -23,12 +23,12 @@ test("adds timeline entries on two days, shows them in order and edits one", asy
     end: string,
     activity: string,
   ) => {
-    await page.getByRole("button", { name: "Add entry" }).click();
+    await page.getByRole("button", { name: "Add Entry" }).click();
     const dialog = page.getByRole("dialog");
     await choose(dialog.getByLabel("Kind"), { label: kind });
     await dialog.getByLabel("Date").fill(day);
-    await setTime(dialog, "Start time", start);
-    await setTime(dialog, "End time", end);
+    await setTime(dialog, "Start Time", start);
+    await setTime(dialog, "End Time", end);
     await dialog.getByLabel("Activity").fill(activity);
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toBeHidden();

@@ -891,7 +891,7 @@ export function GridCanvas<I extends GridItem>({
         data-active-row={active ? "true" : undefined}
       >
         {!sub && (
-          <div className="layout-row-actions" role="toolbar" aria-label={`Row ${ref.y + 1} actions`}>
+          <div className="layout-row-actions" role="toolbar" aria-label={`Row ${ref.y + 1} Actions`}>
             <RowActionButtons
               actions={rowActions(doc as GridDoc, ref.y, names, () => contentHeight(rowElement(gridKey, ref.y)), held, maxColumns)}
               onRun={(result) => run(result as GridResult<GridDoc<I>>)}
@@ -922,7 +922,7 @@ export function GridCanvas<I extends GridItem>({
               role="separator"
               tabIndex={0}
               aria-orientation="vertical"
-              aria-label={`Divider between column ${index + 1} and column ${index + 2} of ${lineNoun(ref)}`}
+              aria-label={`Divider Between Column ${index + 1} and Column ${index + 2} of ${lineNoun(ref)}`}
               aria-valuenow={Number(pct(line.cols[index]))}
               aria-valuemin={1}
               aria-valuemax={Number(pct(line.cols[index] + line.cols[index + 1] - 100))}
@@ -949,7 +949,7 @@ export function GridCanvas<I extends GridItem>({
           role="separator"
           tabIndex={0}
           aria-orientation="horizontal"
-          aria-label={`Lower edge of ${lineNoun(ref)}`}
+          aria-label={`Lower Edge of ${lineNoun(ref)}`}
           aria-valuenow={line.height}
           aria-valuemin={MIN_ROW}
           aria-valuemax={MAX_ROW}
@@ -981,7 +981,7 @@ export function GridCanvas<I extends GridItem>({
         data-drop-target={isTarget ? (preview?.ok ? "ok" : "refused") : undefined}
         tabIndex={0}
         role="button"
-        aria-label={`${placing ? "Place here: " : ""}Empty ${slot.w > 1 ? "merged area" : "cell"}, ${where}`}
+        aria-label={`${placing ? "Place Here: " : ""}Empty ${slot.w > 1 ? "merged area" : "cell"}, ${where}`}
         onPointerDown={(event) => {
           if (handled.has(event.nativeEvent)) return;
           handled.add(event.nativeEvent);

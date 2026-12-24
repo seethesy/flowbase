@@ -52,9 +52,9 @@ async function seedUnavailable(count: number) {
 // The two cards' bottom edges are at the same pixel row, the row's own.
 async function expectLevel(page: Page) {
   const row = viewGrid(page, KEY).locator("> .grid-row").first();
-  await expect.poll(async () => Math.abs((await bottomOf(card(page, "My shifts"))) - (await bottomOf(card(page, "My availability"))))).toBeLessThanOrEqual(1);
-  expect(Math.abs((await bottomOf(card(page, "My shifts"))) - (await bottomOf(row)))).toBeLessThanOrEqual(1);
-  const [left, right] = [(await card(page, "My shifts").boundingBox())!, (await card(page, "My availability").boundingBox())!];
+  await expect.poll(async () => Math.abs((await bottomOf(card(page, "My Shifts"))) - (await bottomOf(card(page, "My Availability"))))).toBeLessThanOrEqual(1);
+  expect(Math.abs((await bottomOf(card(page, "My Shifts"))) - (await bottomOf(row)))).toBeLessThanOrEqual(1);
+  const [left, right] = [(await card(page, "My Shifts").boundingBox())!, (await card(page, "My Availability").boundingBox())!];
   expect(Math.abs(left.y - right.y)).toBeLessThanOrEqual(1);
   expect(right.x).toBeGreaterThanOrEqual(left.x + left.width - 1);
 }
@@ -63,8 +63,8 @@ test("My shifts and My availability end level at 1280×800: with two shifts and 
   await seedShifts(2);
   await page.setViewportSize(desktop);
   await page.goto("/#/staffing/my-schedule");
-  const shifts = card(page, "My shifts");
-  const availability = card(page, "My availability");
+  const shifts = card(page, "My Shifts");
+  const availability = card(page, "My Availability");
   await expect(shifts.getByRole("row", { name: /Level event 2/ })).toBeVisible();
   await expect(availability.getByRole("table", { name: "Usual week" })).toBeVisible();
   await expect(availability).toContainText("Nothing marked.");
@@ -74,8 +74,8 @@ test("My shifts and My availability end level at 1280×800: with two shifts and 
   await browserDb((db) => db.delete(s.eventStaffSlots));
   await seedUnavailable(5);
   await page.reload();
-  await expect(card(page, "My shifts")).toContainText("No upcoming shifts.");
-  await expect(card(page, "My availability").getByRole("table", { name: "Unavailable" }).locator("tbody tr")).toHaveCount(5);
+  await expect(card(page, "My Shifts")).toContainText("No upcoming shifts.");
+  await expect(card(page, "My Availability").getByRole("table", { name: "Unavailable" }).locator("tbody tr")).toHaveCount(5);
   await expectLevel(page);
 });
 
@@ -83,17 +83,17 @@ test("in the page editor the cards' row is dragged shorter than its content; sav
   await seedShifts(8);
   await page.setViewportSize(desktop);
   await page.goto("/#/staffing/my-schedule");
-  await expect(card(page, "My shifts").locator("tbody tr")).toHaveCount(8);
-  await expect(card(page, "My availability").getByRole("table", { name: "Usual week" })).toBeVisible();
+  await expect(card(page, "My Shifts").locator("tbody tr")).toHaveCount(8);
+  await expect(card(page, "My Availability").getByRole("table", { name: "Usual week" })).toBeVisible();
   const grown = (await viewGrid(page, KEY).locator("> .grid-row").first().boundingBox())!.height;
 
   // 1280×800 with the editor open: the two cards' headings aren't crowded.
   await startEditing(page);
   const grid = editGrid(page, KEY);
-  await expectNoCrowding(card(page, "My shifts").locator(".section-heading").first());
+  await expectNoCrowding(card(page, "My Shifts").locator(".section-heading").first());
   await expectNoCrowding(page.locator(".availability-card .availability-actions"));
   // The row's lower edge, dragged up: the row follows and says its content scrolls.
-  const edge = grid.getByRole("separator", { name: "Lower edge of row 1" });
+  const edge = grid.getByRole("separator", { name: "Lower Edge of row 1" });
   await edge.scrollIntoViewIfNeeded();
   const at = (await edge.boundingBox())!;
   const x = at.x + 30;
@@ -105,7 +105,7 @@ test("in the page editor the cards' row is dragged shorter than its content; sav
   await page.mouse.up();
   await expect(editorBar(page).getByRole("status")).toContainText("shorter than its content, which scrolls inside it");
   await expect(grid.locator(".layout-row-label").first()).toContainText("scrolls");
-  await expectNoCrowding(card(page, "My shifts").locator(".section-heading").first());
+  await expectNoCrowding(card(page, "My Shifts").locator(".section-heading").first());
   await expectNoCrowding(page.locator(".availability-card .availability-actions"));
   await saveAndExit(page);
 
@@ -143,8 +143,8 @@ test("at 390 px wide the two cards stack with no overlap and no sideways scroll"
   await seedUnavailable(5);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/staffing/my-schedule");
-  const shifts = card(page, "My shifts");
-  const availability = card(page, "My availability");
+  const shifts = card(page, "My Shifts");
+  const availability = card(page, "My Availability");
   await expect(shifts).toContainText("Level event 2");
   await expect(availability.getByRole("table", { name: "Unavailable" }).locator("tbody tr")).toHaveCount(5);
   const [above, below] = [(await shifts.boundingBox())!, (await availability.boundingBox())!];
