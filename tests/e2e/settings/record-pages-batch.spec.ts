@@ -89,9 +89,9 @@ const pageEdit: (RecordCase & { pageKey: string })[] = [
     seed: async () => { await seedRecords({ clients: [juniper()] }); return `/#/clients/${juniper().id}`; },
     title: juniper().name,
     glance: ["kind", "assignedSalespersonId", "eventCount", "lastContactAt"],
-    card: "client-facts",
-    input: (card) => card.getByRole("textbox", { name: "Notes", exact: true }),
-    value: "Prefers email",
+    card: "contacts",
+    input: (card) => card.getByRole("group", { name: "Contact 1", exact: true }).getByLabel("Contact name *", { exact: true }),
+    value: "Olivia Bennett-Ray",
   },
   {
     name: "venue",
@@ -247,15 +247,16 @@ test("the task page's glance, removed fields, status bubble and Details in the p
   for (const label of ["Status", "Due", "Assignee", "Manager", "Event"])
     await expect(details.locator("dt", { hasText: new RegExp(`^${label}$`) })).toHaveCount(0);
 
-  // The header's Edit turns Details and Notes into
-  // inputs at once (no card has its own Edit); Save changes stores them.
+  // The header's Edit turns Details into inputs (no card has its own Edit);
+  // Save changes stores them. The Notes card is the same in and out of Edit.
   for (const card of ["details", "notes"]) await expect(editButton(block(page, card))).toHaveCount(0);
+  await expect(block(page, "notes").getByRole("radio", { name: /^Company · \d+$/ })).toBeChecked();
   await editRecord(page, "tasks.detail");
   await expect(details.getByRole("combobox", { name: "Assignee", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Task notes" })).toBeVisible();
+  await expect(block(page, "notes").getByRole("radio", { name: /^Company · \d+$/ })).toBeChecked();
   await heading(page).getByRole("textbox", { name: "Task title", exact: true }).fill("Synthetic linen recount");
   await saveRecord(page, "tasks.detail");
-  await expect(page.getByRole("textbox", { name: "Task notes" })).toHaveCount(0);
+  await expect(details.getByRole("combobox", { name: "Assignee", exact: true })).toHaveCount(0);
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.tasks).where(eq(s.tasks.id, taskId)))[0].title)).toBe("Synthetic linen recount");
   await page.reload();
   await expect(heading(page).locator("h1")).toHaveText("Synthetic linen recount");

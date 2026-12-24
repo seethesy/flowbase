@@ -21,6 +21,8 @@ export const influencers = pgTable(
     photoUrl: text("photo_url").notNull().default(""),
     email: text("email").notNull().default(""),
     phone: text("phone").notNull().default(""),
+    // Not read or written: the influencer's notes are rows of notes_docs.
+    // Holds the text they were made from.
     notes: text("notes").notNull().default(""),
     favorite: boolean("favorite").notNull().default(false),
     workedWithUs: boolean("worked_with_us").notNull().default(false),

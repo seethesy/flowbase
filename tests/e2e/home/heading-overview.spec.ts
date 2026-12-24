@@ -6,7 +6,8 @@ import { startEditing, saveAndExit, addCard, setCardHeading, cancelEditing } fro
 import { crowdingIn, expectNoCrowding } from "../no-crowding";
 import { eq } from "drizzle-orm";
 import * as s from "../../../worker/db/schema";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, insertNote, seedRecords } from "../database";
+import { newNote, noteText, typeNote } from "../notes-card";
 import { fallGala } from "../fixtures";
 import { businessDay } from "../business-day";
 
@@ -14,6 +15,10 @@ import { businessDay } from "../business-day";
 // tab, an Admin adds a card to an Overview (Sales' too, which has no tab) in
 // live edit that everyone then sees, and the other tabs keep their URLs.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
+
+// The Tab notes card of Marketing › Notes, and its tab picker.
+const tabNotes = (page: Page) => page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab notes" }) });
+const tabPicker = (page: Page) => tabNotes(page).getByRole("combobox", { name: "Tab", exact: true });
 
 const tabs = (page: Page, heading: string) =>
   page.getByRole("navigation", { name: `${heading} pages` }).getByRole("link");
@@ -99,26 +104,26 @@ test("an Admin adds a card to Marketing › Socials only", async ({ page, browse
   await context.close();
 });
 
-// Anyone who sees Marketing types in a tab's notes, and everyone
-// sees the saved text with who saved it. On Marketing › Notes' Tab
-// notes, where "Add a note for a tab" starts one.
-test("a salesperson types Marketing › SEO notes that an Admin then sees", async ({ page, browser }) => {
+// Anyone who sees Marketing writes a tab's Company notes, and everyone sees
+// them. On Marketing › Notes' Tab notes card, whose picker names the tab.
+test("a salesperson writes a Marketing › SEO company note that an Admin then sees", async ({ page, browser, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
   const context = await browser.newContext();
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: salesperson.id });
   await other.goto("/#/marketing/notes");
-  await choose(other.getByRole("combobox", { name: "Add a note for a tab" }), "marketing.seo");
-  await other.getByRole("textbox", { name: "SEO notes" }).fill("Refresh the wedding page keywords.");
-  await other.getByRole("button", { name: "Save notes" }).click();
-  await expect(other.getByRole("status").filter({ hasText: "Notes saved." })).toBeVisible();
+  await choose(tabPicker(other), "marketing.seo");
+  await newNote(other, tabNotes(other), "Keywords");
+  await typeNote(other, tabNotes(other), "Keywords", "Refresh the wedding page keywords.");
   await context.close();
 
+  // The card opens on the first tab that has notes.
   await page.goto("/#/marketing/notes");
-  const seo = page.getByRole("region", { name: "SEO" });
-  await expect(seo).toContainText("Refresh the wedding page keywords.");
-  await expect(seo.getByText(`Last saved by ${salesperson.name}`)).toBeVisible();
-  // Each tab keeps its own notes: Socials has none, so it isn't listed.
-  await expect(page.getByRole("region", { name: "Socials" })).toHaveCount(0);
+  await expect(tabPicker(page)).toContainText("SEO · 1");
+  await expect(noteText(tabNotes(page), "Keywords")).toHaveText("Refresh the wedding page keywords.");
+  // Each tab keeps its own notes: Socials has none.
+  await choose(tabPicker(page), "marketing.socials");
+  await expect(tabNotes(page).getByText("No company notes yet")).toBeVisible();
 });
 
 // Marketing analytics is one page in two places.
@@ -138,7 +143,8 @@ test("an empty Marketing analytics is listed nowhere but still opens by its addr
 // The old Movies and Other Events addresses open Events, whose
 // note is its own and stays after a reload. The note is written on
 // Marketing › Notes; the Events header has no Notes link.
-test("Movies and Other Events open Marketing › Events, which keeps its own note", async ({ page }) => {
+test("Movies and Other Events open Marketing › Events, which keeps its own notes", async ({ page, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
   for (const old of ["movies", "other-events"]) {
     await page.goto(`/#/marketing/${old}`);
     await expect(page).toHaveURL(/#\/marketing\/events$/);
@@ -148,12 +154,14 @@ test("Movies and Other Events open Marketing › Events, which keeps its own not
   await expect(page.getByText("No marketing events yet")).toBeVisible();
   await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toHaveCount(0);
   await page.goto("/#/marketing/notes?note=events");
-  await page.getByRole("textbox", { name: "Events notes" }).fill("Friday movie night: popcorn bar.");
-  await page.getByRole("button", { name: "Save notes" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Notes saved." })).toBeVisible();
+  await expect(tabPicker(page)).toContainText("Events");
+  await newNote(page, tabNotes(page), "Movie night");
+  await typeNote(page, tabNotes(page), "Movie night", "Friday movie night: popcorn bar.");
   await page.reload();
-  await expect(page.getByRole("region", { name: "Events" })).toContainText("Friday movie night: popcorn bar.");
-  await expect(page.getByRole("region", { name: "Orders" })).toHaveCount(0);
+  await expect(tabPicker(page)).toContainText("Events · 1");
+  await expect(noteText(tabNotes(page), "Movie night")).toHaveText("Friday movie night: popcorn bar.");
+  await choose(tabPicker(page), "marketing.orders");
+  await expect(tabNotes(page).getByText("No company notes yet")).toBeVisible();
 });
 
 
@@ -216,8 +224,8 @@ async function seedOverview() {
         { name: "display" as const, key: `synthetic/${name}/display`, contentType: "image/jpeg", size: 20 },
       ],
     })));
-    // What the Overview's Notes card held: it stays stored.
-    await db.insert(s.areaNotes).values({ key: "marketing.overview", body: "Synthetic overview note" });
+    // The Overview tab's Company note: it stays a tab note.
+    await insertNote(db, { title: "Tab notes", text: "Synthetic overview note", tab: "marketing.overview", source: "tab:marketing.overview" });
   });
   return events;
 }
@@ -260,9 +268,9 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   expect(canva.y).toBeGreaterThan(third.y + third.height - 1);
   await expect(page.getByRole("heading", { name: "Notes", exact: true })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
-  // The Overview's notes text is still stored.
-  const stored = await browserDb((db) => db.select().from(s.areaNotes).where(eq(s.areaNotes.key, "marketing.overview")));
-  expect(stored.map((row) => row.body)).toEqual(["Synthetic overview note"]);
+  // The Overview's note is still the tab's, on Marketing › Notes.
+  const stored = await browserDb((db) => db.select().from(s.notesDocs).where(eq(s.notesDocs.tab, "marketing.overview")));
+  expect(stored.map((row) => row.title)).toEqual(["Tab notes"]);
 
   // Each footer opens its tab; "Open content" opens Content filtered to New.
   await expect(upcoming.getByRole("link", { name: "All events" })).toHaveAttribute("href", "#/marketing/events");

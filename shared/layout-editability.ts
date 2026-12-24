@@ -202,6 +202,10 @@ export const partBlocks: Record<string, PartKind> = {
   // and history.
   ...parts("leads.detail", "record", ["at-a-glance", "details", "payload"]),
   ...parts("leads.detail", "notes", ["notes"]),
+  // The Notes cards of the client, vendor and inventory item pages.
+  ...parts("clients.detail", "notes", ["notes"]),
+  ...parts("vendors.detail", "notes", ["notes"]),
+  ...parts("inventory.detail", "notes", ["notes"]),
   ...parts("leads.detail", "mixed", ["duplicates", "proposal"]),
   ...parts("leads.detail", "history", ["communication-log", "history"]),
   ...parts("leads.dashboard", "report", ["totals"]),
@@ -228,7 +232,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("staffing.my-schedule", "form", ["time-off"]),
   ...parts("notes.doc", "notes", ["note"]),
   ...parts("notes.list", "mixed", ["notes-list"]),
-  // Marketing › Notes' Tab notes, each Marketing tab's shared note.
+  // Marketing › Notes' Tab notes: the Notes card of the Marketing tab picked in it.
   ...parts("notes.list", "notes", ["tab-notes"]),
   // Company settings › Fields: one Available toggle per field.
   ...parts("marketing.photos", "photos", ["gallery"]),

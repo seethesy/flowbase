@@ -83,7 +83,6 @@ import { foodPackageRoutes } from "./routes/inventory/food-packages";
 import { operationalReportRoutes } from "./routes/home/operational-reports";
 import { homeRoutes } from "./routes/home/home";
 import { analyticsRoutes } from "./routes/analytics/analytics";
-import { areaNoteRoutes } from "./routes/home/area-notes";
 import { helpGuideRoutes } from "./routes/home/help-guides";
 import { marketingRoutes } from "./routes/home/marketing";
 import { eventInfluencerRoutes, influencerRoutes } from "./routes/home/influencers";
@@ -367,7 +366,6 @@ export function createApp(options: Options = {}) {
   // Analytics: the business figures.
   app.route("/api/analytics", analyticsRoutes(options));
   app.route("/api/home", homeRoutes(options));
-  app.route("/api/area-notes", areaNoteRoutes(options));
   // Help guides.
   app.route("/api/help-guides", helpGuideRoutes(options));
   app.route("/api/marketing", marketingRoutes(options));

@@ -235,6 +235,8 @@ export const rentalDetailsSchema = z.object({
         colors.length,
       "Each color must be unique.",
     ),
+  // Text a new rental is made with becomes the item's first Company note.
+  // Ignored on update: notes are written on the item's Notes card.
   notes: text(5000).default(""),
   assemblyNotes: text(5000).default(""),
   bufferDaysBefore: z.number().int().min(0).max(30).default(1),

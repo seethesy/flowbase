@@ -42,7 +42,6 @@ export type FieldName =
   | "vendorCost"
   | "leadTimeDays"
   | "dimensions"
-  | "notes"
   | "assemblyNotes"
   | "bufferDaysBefore"
   | "bufferDaysAfter"
@@ -91,7 +90,6 @@ export const initialItemFields = (item: InventoryItem | undefined): ItemFields =
   vendorCost: dollars(item?.rental?.vendorCostCents),
   leadTimeDays: numberText(item?.rental?.leadTimeDays),
   dimensions: item?.rental?.dimensions ?? "",
-  notes: item?.rental?.notes ?? "",
   assemblyNotes: item?.rental?.assemblyNotes ?? "",
   bufferDaysBefore: String(item?.rental?.bufferDaysBefore ?? 1),
   bufferDaysAfter: String(item?.rental?.bufferDaysAfter ?? 1),
@@ -183,7 +181,6 @@ export function buildItemInput(state: ItemFormState): ItemInput {
           replacementCostCents: toCents(fields.replacementCost),
         }),
         dimensions: fields.dimensions,
-        notes: fields.notes,
         assemblyNotes: fields.assemblyNotes,
         bufferDaysBefore: Number(fields.bufferDaysBefore),
         bufferDaysAfter: Number(fields.bufferDaysAfter),

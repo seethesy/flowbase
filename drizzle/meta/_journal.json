@@ -1744,6 +1744,20 @@
       "when": 1798127391511,
       "tag": "0248_flow_1011_match_device_default",
       "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1798131497477,
+      "tag": "0249_flow_1073_record_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1798131499042,
+      "tag": "0250_flow_1073_record_notes_text",
+      "breakpoints": true
     }
   ]
 }

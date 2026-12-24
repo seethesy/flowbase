@@ -4,11 +4,12 @@ import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { addCard, cancelEditing, saveAndExit, setCardHeading, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, insertNote, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
-import { choose } from "../dropdown";
+import { choose, optionTexts } from "../dropdown";
 import { expectNextTo, expectOnTop } from "../on-top";
 import { builtin, putLayout, row, rowsDoc, viewBlock, viewGrid } from "../settings/page-grid-helpers";
+import { newNote, noteText, openAs, space, typeNote } from "../notes-card";
 
 // Batch marketing-tabs on the real Worker and database: Socials buttons
 // and Canva designs; tab notes have one home on
@@ -182,15 +183,19 @@ test("Marketing › Analytics is listed once an Admin adds a card to it", async 
 const headerLinks = (page: Page) => page.locator(".page-heading .marketing-tab-links");
 const tabPaths = ["/marketing/overview", "/marketing/socials", "/marketing/influencers", "/marketing", "/marketing/partners",
   "/marketing/events", "/marketing/orders", "/marketing/seo", "/marketing/website", "/marketing/analytics"];
-// What the tabs held before: a note and a design on Events (synthetic).
+// The Tab notes card of Marketing › Notes, and its tab picker.
+const tabNotes = (page: Page) => page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab notes" }) });
+const tabPicker = (page: Page) => tabNotes(page).getByRole("combobox", { name: "Tab", exact: true });
+// What the tabs hold: a Company note on four of them and a design on Events
+// (synthetic).
 async function seedEventsNoteAndDesign() {
   await browserDb(async (db) => {
-    await db.insert(s.areaNotes).values([
-      { key: "marketing.overview", body: "Synthetic overview plans.\nLine two.\nLine three." },
-      { key: "marketing.influencers", body: "Synthetic influencer reminders.\nLine two.\nLine three." },
-      { key: "marketing.partners", body: "Synthetic partner list.\nLine two.\nLine three." },
-      { key: "marketing.events", body: "Synthetic: popcorn bar at every movie night." },
-    ]);
+    for (const [tab, text] of [
+      ["marketing.overview", "Synthetic overview plans.\nLine two.\nLine three."],
+      ["marketing.influencers", "Synthetic influencer reminders.\nLine two.\nLine three."],
+      ["marketing.partners", "Synthetic partner list.\nLine two.\nLine three."],
+      ["marketing.events", "Synthetic: popcorn bar at every movie night."],
+    ] as const) await insertNote(db, { title: "Tab notes", text, tab, source: `tab:${tab}` });
     // Newest first on Overview: the flyer, then the poster.
     await db.insert(s.canvaDesigns).values([
       { title: "Synthetic events poster", url: "https://canva.link/synthetic-events", tab: "events", createdAt: new Date("2026-12-01T15:00:00Z") },
@@ -212,29 +217,51 @@ test("no Marketing tab but Notes shows a Notes card, and none but Overview a Can
   await expect(page.getByRole("heading", { name: "Tab notes" })).toBeVisible();
 });
 
-test("the Events note shows under Tab notes and is edited there; the Events header has no Notes link", async ({ page }) => {
+test("the Events notes show in Tab notes as company and personal notes and are written there; the Events header has no Notes link", async ({ page, browser, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/events");
   await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toHaveCount(0);
   await page.goto("/#/marketing/notes?note=events");
-  const events = page.getByRole("region", { name: "Events" });
-  await expect(events).toBeInViewport();
+  const card = tabNotes(page);
+  await expect(card).toBeInViewport();
+  // The picker opens on the tab the address asks for, and counts each tab's notes.
+  await expect(tabPicker(page)).toContainText("Events · 1");
+  await expect.poll(() => optionTexts(tabPicker(page))).toEqual(
+    ["Overview · 1", "Socials", "Influencers · 1", "Content", "Partners · 1", "Events · 1", "Orders", "SEO", "Website", "Analytics"]);
 
-  // The text saved before, under its tab's name, in the tabs' order.
-  await expect(page.locator(".tab-note h3")).toHaveText(["Overview", "Influencers", "Partners", "Events"]);
-  await expect(events).toContainText("Synthetic: popcorn bar at every movie night.");
-  await events.getByRole("button", { name: "Edit" }).click();
-  await events.getByRole("textbox", { name: "Events notes" }).fill("Synthetic: popcorn and lemonade at every movie night.");
-  await events.getByRole("button", { name: "Save notes" }).click();
-  await expect(events.getByRole("status")).toHaveText("Notes saved.");
-  await expect(events).toContainText("Synthetic: popcorn and lemonade at every movie night.");
+  // The text the tab held is its Company note, written in the card.
+  await expect(space(card, "Company", 1)).toBeChecked();
+  await expect(noteText(card, "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night.");
+  await typeNote(page, card, "Tab notes", " Lemonade too.");
+  // A note of one's own on the tab.
+  await space(card, "My notes", 0).click();
+  await newNote(page, card, "Budget");
+  await typeNote(page, card, "Budget", "Keep the popcorn under the limit");
   await page.reload();
-  await expect(page.getByRole("region", { name: "Events" })).toContainText("Synthetic: popcorn and lemonade at every movie night.");
-  // The list of note documents stays under the section.
-  const tabNotes = (await page.getByRole("heading", { name: "Tab notes" }).boundingBox())!;
-  const documents = (await page.getByRole("button", { name: "New note" }).boundingBox())!;
-  expect(documents.y).toBeGreaterThan(tabNotes.y);
+  await expect(tabPicker(page)).toContainText("Events · 2");
+  await expect(noteText(tabNotes(page), "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
+  // Another tab's notes are a pick away; a tab with none says so.
+  await choose(tabPicker(page), "marketing.partners");
+  await expect(noteText(tabNotes(page), "Tab notes")).toContainText("Synthetic partner list.");
+  await choose(tabPicker(page), "marketing.seo");
+  await expect(tabNotes(page).getByText("No company notes yet")).toBeVisible();
+  // The list of note documents stays under the card.
+  const heading = (await page.getByRole("heading", { name: "Tab notes" }).boundingBox())!;
+  const documents = (await page.locator("section.notes-list").boundingBox())!;
+  expect(documents.y).toBeGreaterThan(heading.y);
+
+  // Someone else who sees Marketing reads the Company note and not the personal one.
+  const other = await openAs(browser, "salesperson");
+  await other.goto("/#/marketing/notes?note=events");
+  const theirs = tabNotes(other);
+  await expect(tabPicker(other)).toContainText("Events · 1");
+  await expect(noteText(theirs, "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
+  await space(theirs, "My notes", 0).click();
+  await expect(theirs.getByText("No personal notes yet")).toBeVisible();
+  await expect(other.getByText("Budget")).toHaveCount(0);
+  await other.context().close();
 });
 
 test("a design tagged with Events shows on Overview under All and Events, and Designs (1) opens it", async ({ page }) => {
@@ -305,10 +332,9 @@ test("Marketing › Notes and Overview at 1280×800 with the editor open", async
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/notes");
-  const tabNotes = page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab notes" }) });
-  await expect(tabNotes.getByRole("region", { name: "Events" })).toBeVisible();
+  await expect(noteText(tabNotes(page), "Tab notes")).toBeVisible();
   await startEditing(page);
-  await expectNoCrowding(tabNotes);
+  await expectNoCrowding(tabNotes(page));
   await cancelEditing(page);
 
   await page.goto("/#/marketing/overview");

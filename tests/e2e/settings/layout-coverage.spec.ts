@@ -142,14 +142,14 @@ test("client page: hide a field with Edit mode matching, required fields can go 
   await page.goto(`/#/clients/${juniper().id}`);
   const facts = page.locator('[data-block-id="client-facts"]').first();
   await editRecord(page, "clients.detail");
-  await expect(facts.getByRole("textbox", { name: "Notes", exact: true })).toBeVisible();
+  await expect(facts.getByRole("combobox", { name: /Salespeople/ }).first()).toBeVisible();
   await cancelRecord(page, "clients.detail");
 
   await edit(page);
   // The selected box's mini toolbar holds its Delete.
   await expect(await tool(page, "Name", "Hide Name")).toHaveCount(1);
   await expect(page.getByRole("toolbar", { name: "Name tools" }).getByRole("button", { name: "Delete Name", exact: true })).toHaveCount(1);
-  await (await tool(page, "Notes", "Hide Notes")).click();
+  await (await tool(page, "Salespeople", "Hide Salespeople")).click();
   // A heading inside the card, and a note on the page.
   // From the card's Content tab, into its first empty cell at once.
   await (await fieldCardContent(page, "clients.detail", "client-facts", "Client facts")).getByRole("button", { name: "+ Add text" }).click();
@@ -172,9 +172,9 @@ test("client page: hide a field with Edit mode matching, required fields can go 
   await expect(page.getByRole("heading", { name: "Billing facts" })).toBeVisible();
   await expect(page.getByText("Confirm the load-in window")).toBeVisible();
 
-  // Edit mode matches: no Notes input, Type stays (in place).
+  // Edit mode matches: no Salespeople input, Type stays (in place).
   await editRecord(page, "clients.detail");
-  await expect(facts.getByRole("textbox", { name: "Notes", exact: true })).toHaveCount(0);
+  await expect(facts.getByRole("combobox", { name: /Salespeople/ })).toHaveCount(0);
   await expect(facts.getByRole("combobox", { name: "Type", exact: true })).toBeVisible();
   await cancelRecord(page, "clients.detail");
 

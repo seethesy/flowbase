@@ -38,6 +38,7 @@ import {
 } from "../core/paging";
 import { phoneDigits, syncChildren } from "../core/sync";
 import { notDeleted } from "../settings/deleted";
+import { recordNotesText, writeFirstNoteText } from "../notes/record-notes";
 
 type ClientRow = typeof clients.$inferSelect;
 type ContactRow = typeof clientContacts.$inferSelect;
@@ -98,6 +99,8 @@ async function toClients(db: DbLike, actor: Actor, rows: ClientRow[]) {
   const contactsByClient = groupBy(contacts, (contact) => contact.clientId);
   const duplicateById = indexBy(duplicates, (duplicate) => duplicate.id);
   const salespeople = await clientSalespeopleOf(db, ids);
+  // Notes are the Company notes of each client's Notes card, as one text.
+  const notes = await recordNotesText(db, "client", ids);
   return rows.map((row): Client =>
     serializeFields<Client>(actor, "client", {
       id: row.id,
@@ -105,7 +108,7 @@ async function toClients(db: DbLike, actor: Actor, rows: ClientRow[]) {
       kind: row.kind,
       assignedSalespersonId: row.assignedSalespersonId,
       salespeople: salespeople.get(row.id) ?? [],
-      notes: row.notes,
+      notes: notes.get(row.id) ?? "",
       tags: row.tags,
       contacts: (contactsByClient.get(row.id) ?? []).map((contact) =>
         toContact(contact, actor),
@@ -352,7 +355,6 @@ export async function insertClient(
       // A Person client is named for its Primary POC.
       name: clientNameFor(input),
       kind: input.kind,
-      notes: input.notes,
       tags: input.tags,
       assignedSalespersonId: salespeople[0] ?? null,
       possibleDuplicateOfId: hidden[0]?.id ?? null,
@@ -362,6 +364,8 @@ export async function insertClient(
     .returning({ id: clients.id });
   await writeClientSalespeople(tx, actor, row.id, salespeople);
   await syncContacts(tx, row.id, input.contacts);
+  // Notes a client is made with are its first Company note.
+  await writeFirstNoteText(tx, actor, "client", row.id, input.notes);
   await writeAudit(tx, actor, {
     entityType: "client",
     entityId: row.id,
@@ -436,7 +440,6 @@ export async function updateClient(
         // switching to Organization keeps that name, now editable.
         name: clientNameFor(input),
         kind: input.kind,
-        notes: input.notes,
         tags: input.tags,
         updatedBy: actor.userId,
       })

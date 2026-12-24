@@ -11,6 +11,7 @@ import type { Bindings } from "../../../worker/bindings";
 import type { Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { TaskCreateManyResult, TaskSuggestions, TaskTemplate } from "../../../shared/tasks";
+import { richTextPlain } from "../../../shared/rich-text-plain";
 import { addLocalDays, businessToday } from "../../../shared/time";
 import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
@@ -305,7 +306,11 @@ describe("creating several tasks at once", () => {
       ["Set up", "production", party.id], ["Buy ice", "none", party.id], ["Free-standing", "none", null],
     ]);
     const made = await db.select().from(schema.tasks).orderBy(asc(schema.tasks.title));
-    expect(made.find((task) => task.title === "Buy ice")).toMatchObject({ notes: "Two bags", dueHasTime: false, createdBy: people.admin });
+    const ice = made.find((task) => task.title === "Buy ice")!;
+    expect(ice).toMatchObject({ dueHasTime: false, createdBy: people.admin });
+    // The row's notes are the task's first Company note.
+    const notes = await db.select().from(schema.notesDocs).where(eq(schema.notesDocs.taskId, ice.id));
+    expect(notes.map((note) => [note.title, note.space, richTextPlain(note.content)])).toEqual([["Task notes", "company", "Two bags"]]);
     const ids = made.map((task) => task.id);
     const audits = await db.select().from(schema.auditLog).where(inArray(schema.auditLog.entityId, ids));
     expect(audits.map((row) => row.action)).toEqual(["create", "create", "create"]);
