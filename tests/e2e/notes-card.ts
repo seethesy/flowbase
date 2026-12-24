@@ -38,7 +38,8 @@ export async function newNote(page: Page, scope: Locator, title: string) {
 // A note made on a Notes tab, open on its own page.
 export async function newTabNote(page: Page, heading: "staffing" | "marketing" | "documents", title: string) {
   await page.goto(`/#/${heading}/notes`);
-  await page.getByRole("button", { name: "New note" }).click();
+  // The list's own button: Marketing's Tab notes card has one too.
+  await page.locator("section.notes-list").getByRole("button", { name: "New note" }).click();
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
   await nameNote(page, title);
 }

@@ -29,7 +29,7 @@ RETURNS TABLE ("at" timestamptz, "by" uuid) LANGUAGE sql STABLE AS $$
     ORDER BY a."created_at" DESC, a."id" DESC LIMIT 1
   ) w ON true
 $$;--> statement-breakpoint
-CREATE TEMP TABLE "carried_notes" ON COMMIT DROP AS
+CREATE TEMP TABLE "carried_notes" AS
 SELECT 'task:' || t."id" AS "source", 'Task notes' AS "title", pg_temp.note_of(t."notes") AS "content", w."at", w."by",
   t."id" AS "task_id", NULL::uuid AS "influencer_id", NULL::uuid AS "client_id", NULL::uuid AS "vendor_id", NULL::uuid AS "item_id", NULL::text AS "tab"
 FROM "tasks" t, pg_temp.note_written('task', t."id", NULL, t."notes", t."created_at", t."created_by") w
@@ -66,4 +66,5 @@ SELECT 'notes_doc', n."id", 'create',
   n."created_at", n."created_at", n."created_by", n."created_by"
 FROM "notes_docs" n
 JOIN "carried_notes" c ON c."source" = n."source"
-WHERE NOT EXISTS (SELECT 1 FROM "audit_log" a WHERE a."entity_type" = 'notes_doc' AND a."entity_id" = n."id");
+WHERE NOT EXISTS (SELECT 1 FROM "audit_log" a WHERE a."entity_type" = 'notes_doc' AND a."entity_id" = n."id");--> statement-breakpoint
+DROP TABLE "carried_notes";

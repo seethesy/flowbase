@@ -73,10 +73,11 @@ test("New client asks only for Name, keeps Tags' hint behind ⓘ and shows the m
   await expect(form.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Name\s*Required$/]);
   await expect(form.getByText("Name *", { exact: true })).toHaveCount(0);
   const optional = form.getByRole("region", { name: "Optional" });
-  await expect(optional.locator(".add-field__label > :first-child")).toHaveText(["Type", "Salespeople", "Tags", "Notes"]);
+  // No Notes field: a client's notes are written on its page's Notes card.
+  await expect(optional.locator(".add-field__label > :first-child")).toHaveText(["Type", "Salespeople", "Tags"]);
   await expect(optional.locator(".form-subheading")).toHaveText(["Contacts"]);
-  const notesBox = (await optional.getByRole("textbox", { name: "Notes", exact: true }).boundingBox())!;
-  expect((await optional.locator(".form-subheading").boundingBox())!.y).toBeGreaterThan(notesBox.y + notesBox.height);
+  const tagsBox = (await optional.locator(".add-field").filter({ has: page.locator(".add-field__label", { hasText: "Tags" }) }).boundingBox())!;
+  expect((await optional.locator(".form-subheading").boundingBox())!.y).toBeGreaterThan(tagsBox.y + tagsBox.height);
   await expect(form.getByRole("combobox", { name: "Type", exact: true })).toHaveText(/Organization/);
 
   // Tags' hint shows only from its ⓘ.
