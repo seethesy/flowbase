@@ -1,11 +1,9 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
-import { adminRoles, isAdminRole } from "../../shared/access";
 import { shiftKindLabels } from "../../shared/event-staff";
 import {
   notificationCatalog,
   notificationTypes,
   notifyPayloadSchema,
-  type Notification,
   type NotificationType,
 } from "../../shared/notifications";
 import { utcToBusinessTime } from "../../shared/time";
@@ -14,6 +12,7 @@ import type { Db, DbLike } from "../db/client";
 import {
   events,
   eventShifts,
+  jobs,
   leads,
   notificationPreferences,
   notifications,
@@ -34,7 +33,9 @@ import {
   type EmailProvider,
 } from "./email";
 import { liveType } from "../records/home/notifications";
+import { toldInAppAnyway, withAudience } from "./audience";
 import { loadCrmName } from "../records/settings/crm-name";
+import { paymentReceived, proposalAnswered } from "./sales";
 import { routeSms } from "./sms";
 
 // Notification fan-out. Each notification type subscribes to its domain
@@ -56,6 +57,8 @@ export type Recipient = {
   body: string;
   link: string | null;
   smsEligible?: boolean;
+  // Another address the same email also goes to.
+  alsoEmail?: string;
 };
 
 const when = (instant: Date) => {
@@ -69,8 +72,8 @@ const ids = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 const payloadOf = (job: JobRow) => (job.payload ?? {}) as Record<string, unknown>;
 
-// Email is opt-in except system health, which defaults on.
-async function emailOn(db: DbLike, userIds: string[], type: Notification["type"]) {
+// The person's saved choice, or the type's default (notificationCatalog).
+async function emailOn(db: DbLike, userIds: string[], type: NotificationType) {
   if (!userIds.length) return new Set<string>();
   const rows = await db
     .select({ userId: notificationPreferences.userId, email: notificationPreferences.email })
@@ -83,11 +86,12 @@ async function emailOn(db: DbLike, userIds: string[], type: Notification["type"]
       ),
     );
   const preferences = new Map(rows.map((row) => [row.userId, row.email]));
-  return new Set(userIds.filter((id) => preferences.get(id) ?? type === "system_health"));
+  return new Set(userIds.filter((id) => preferences.get(id) ?? notificationCatalog[type].emailDefault === true));
 }
 
 // Stores the notifications for one event and queues their emails, in one
-// transaction. Returns how many notifications were new.
+// transaction. Nobody outside the type's audience (audience.ts) is told, emailed
+// or texted. Returns how many notifications were new.
 export async function deliver(
   db: DbLike,
   job: JobRow,
@@ -96,26 +100,27 @@ export async function deliver(
 ): Promise<number> {
   const byUser = new Map(recipients.map((r) => [r.userId, r]));
   if (!byUser.size) return 0;
-  return db.transaction(async (tx) => {
+  return withAudience(db, (told) => db.transaction(async (tx) => {
     // Only active staff are notified, and never staff without a Flowbase
     // account: no notification row, so no email or SMS either.
     const active = await tx
-      .select({ id: users.id })
+      .select({ id: users.id, role: users.role })
       .from(users)
       .where(
         and(
           inArray(users.id, [...byUser.keys()]),
           eq(users.status, "active"),
           eq(users.hasAccount, true),
-          type === "system_health" ? inArray(users.role, adminRoles) : undefined,
           isNull(users.archivedAt),
         ),
       );
-    if (!active.length) return 0;
+    const audience = new Set(active.filter((person) => told(person, type)).map((person) => person.id));
+    const shown = active.filter((person) => audience.has(person.id) || toldInAppAnyway.has(type));
+    if (!shown.length) return 0;
     const created = await tx
       .insert(notifications)
       .values(
-        active.map(({ id }) => {
+        shown.map(({ id }) => {
           const recipient = byUser.get(id)!;
           return {
             userId: id,
@@ -132,26 +137,39 @@ export async function deliver(
       })
       .returning({ id: notifications.id, userId: notifications.userId,
         title: notifications.title, body: notifications.body });
-    const fallback = await routeSms(tx, type, created.filter((row) =>
+    const reachable = created.filter((row) => audience.has(row.userId));
+    const fallback = await routeSms(tx, type, reachable.filter((row) =>
       !smsGated.has(type) || byUser.get(row.userId)?.smsEligible === true));
-    // Account email changes are transactional notices; other email is opt-in.
     const on = await emailOn(
       tx,
-      created.map((row) => row.userId),
+      reachable.map((row) => row.userId),
       type,
     );
-    for (const row of created)
-      if (type === "account_email_changed" || on.has(row.userId) || fallback.has(row.id))
-        await enqueueJob(tx, {
-          type: EMAIL_JOB,
-          payload: { notificationId: row.id, force: type === "account_email_changed" || fallback.has(row.id) },
-          idempotencyKey: `${EMAIL_JOB}:${row.id}`,
-        });
+    // One nobody chooses (an account's email change) is always emailed.
+    const always = notificationCatalog[type].section === null;
+    for (const row of reachable)
+      if (always || on.has(row.userId) || fallback.has(row.id)) {
+        const payload = { notificationId: row.id, force: always || fallback.has(row.id) };
+        await enqueueJob(tx, { type: EMAIL_JOB, payload, idempotencyKey: `${EMAIL_JOB}:${row.id}` });
+        const { alsoEmail } = byUser.get(row.userId)!;
+        if (alsoEmail)
+          await enqueueJob(tx, { type: EMAIL_JOB, payload: { ...payload, to: alsoEmail }, idempotencyKey: `${EMAIL_JOB}:${row.id}:also` });
+      }
     return created.length;
-  });
+  }));
 }
 
-type Subscriber = (job: JobRow, db: Db) => Promise<Recipient[]>;
+// Tells people inside the caller's transaction, for a sweep that decides itself
+// whom to tell: the notice is there as soon as it commits, and its email goes
+// through the queue as always. The same key again tells nobody.
+export async function deliverNow(tx: DbLike, type: NotificationType, key: string, recipients: Recipient[], now = new Date()) {
+  const job = await enqueueJob(tx, { type: `event:${notificationCatalog[type].event}`, payload: {}, idempotencyKey: key });
+  if (!job) return;
+  await deliver(tx, job, type, recipients);
+  await tx.update(jobs).set({ status: "succeeded", completedAt: now }).where(eq(jobs.id, job.id));
+}
+
+export type Subscriber = (job: JobRow, db: Db) => Promise<Recipient[]>;
 
 async function openTask(db: DbLike, id: unknown) {
   if (typeof id !== "string") return undefined;
@@ -200,26 +218,6 @@ async function managersOf(db: DbLike, taskId: string) {
       eq(users.status, "active"), isNull(users.archivedAt)));
   return rows.map((row) => row.userId);
 }
-
-// task.claimed: every active manager except the claimant.
-const taskClaimed: Subscriber = async (job, db) => {
-  const payload = payloadOf(job);
-  const task = await openTask(db, payload.entityId);
-  if (!task) return [];
-  const [who] =
-    typeof payload.actorId === "string"
-      ? await db
-          .select({ name: users.name, email: users.email })
-          .from(users)
-          .where(eq(users.id, payload.actorId))
-      : [];
-  return (await managersOf(db, task.id)).filter((userId) => userId !== payload.actorId).map((userId) => ({
-      userId,
-      title: `Task claimed: ${task.title}`,
-      body: who ? `${who.name || who.email} took this task.` : "",
-      link: `/tasks/${task.id}`,
-    }));
-};
 
 // task.due_soon: the assignees of a task that is still open.
 const taskDueSoon: Subscriber = async (job, db) => {
@@ -377,13 +375,22 @@ const fromPayload: Subscriber = async (job) => {
   return recipientIds.map((userId) => ({ userId, title, body, link }));
 };
 
+// user.email_changed: the account's holder, at the new address and the old one.
+const accountEmailChanged: Subscriber = async (job, db) => {
+  const { previousEmail } = payloadOf(job);
+  return (await fromPayload(job, db)).map((recipient) =>
+    ({ ...recipient, alsoEmail: typeof previousEmail === "string" ? previousEmail : undefined }));
+};
+
 const subscribers: Partial<Record<NotificationType, Subscriber>> = {
+  account_email_changed: accountEmailChanged,
   task_assigned: taskAssigned,
-  task_claimed: taskClaimed,
   task_due_soon: taskDueSoon,
   task_due: taskDue,
   task_completed: taskCompleted,
   lead_assigned: leadAssigned,
+  proposal_answered: proposalAnswered,
+  payment_received: paymentReceived,
   staff_assigned: staffAssigned,
   staff_unassigned: staffUnassigned,
 };
@@ -393,19 +400,23 @@ export type NotificationOptions = {
   emailProvider?: (env: Bindings | undefined) => EmailProvider | undefined;
 };
 
+const isLiveType = (type: string): type is NotificationType => Object.hasOwn(notificationCatalog, type);
+
 const log = (event: string, fields: Record<string, unknown>) =>
   console.log(JSON.stringify({ event, ...fields }));
 
-// Sends one notification's email. Skips it when the person turned email off
-// since, is no longer active, or it was already sent. A failed send is logged and
+// Sends one notification's email. Skips it when the person turned email off or
+// left the type's audience since, is no longer active, or it was already sent. A failed send is logged and
 // thrown, so the jobs system retries it with backoff.
 export async function sendNotificationEmail(
   job: JobRow,
   { db, env }: JobContext,
   provider: EmailProvider | undefined,
 ) {
-  const notificationId = payloadOf(job).notificationId;
+  const { notificationId, to } = payloadOf(job);
   if (typeof notificationId !== "string") return;
+  // A copy to another address, beside the person's own email.
+  const copyTo = typeof to === "string" ? to : null;
   const [row] = await db
     .select({
       notification: notifications,
@@ -417,10 +428,14 @@ export async function sendNotificationEmail(
     .from(notifications)
     .innerJoin(users, eq(users.id, notifications.userId))
     .where(eq(notifications.id, notificationId));
-  if (!row || row.notification.emailedAt || row.notification.archivedAt) return;
+  if (!row || row.notification.archivedAt || (row.notification.emailedAt && !copyTo)) return;
   if (row.status !== "active" || row.archivedAt) return;
-  if (row.notification.type === "system_health" && !isAdminRole(row.role)) return;
-  const on = await emailOn(db, [row.notification.userId], liveType(row.notification.type));
+  const type = liveType(row.notification.type);
+  if (!isLiveType(type) || !(await withAudience(db, async (told) => told({ id: row.notification.userId, role: row.role }, type)))) {
+    log("notification_email_skipped", { notificationId, reason: "not_for_this_person" });
+    return;
+  }
+  const on = await emailOn(db, [row.notification.userId], type);
   if (!on.size && payloadOf(job).force !== true) {
     log("notification_email_skipped", { notificationId, reason: "turned_off" });
     return;
@@ -433,8 +448,8 @@ export async function sendNotificationEmail(
     const crmName = await loadCrmName(db);
     await provider.send({
       senderName: crmName,
-      to: row.email,
-      ...notificationEmail(row.notification, env?.APP_URL, crmName),
+      to: copyTo ?? row.email,
+      ...notificationEmail(row.notification, env?.APP_URL, crmName, { optional: notificationCatalog[type].section !== null }),
       idempotencyKey: job.idempotencyKey,
     });
   } catch (error) {
@@ -450,7 +465,7 @@ export async function sendNotificationEmail(
     );
     throw error;
   }
-  await db
+  if (!copyTo) await db
     .update(notifications)
     .set({ emailedAt: new Date() })
     .where(eq(notifications.id, notificationId));

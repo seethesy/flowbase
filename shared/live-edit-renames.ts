@@ -207,6 +207,10 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Each notification choice saves as it is made, and the SMS column is named Text.
+      "notifications.settings.save",
+      "notifications.settings.saving",
+      "notifications.settings.sms",
       // Company settings › Lists' picker names each list on its chip.
       "settings.list-settings.skills",
       // A list's rows have icon buttons, one set for every list and the skills.

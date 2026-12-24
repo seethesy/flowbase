@@ -19,9 +19,8 @@ import type { z } from "zod";
 // Marketing › Orders: UPS orders typed by hand. marketing.read reads
 // them; marketing.write adds, edits, archives and changes any status; the
 // person named as Pickup by may mark an order Picked up (from the notification
-// or the tab) without marketing.write. Naming someone as Pickup by tells
-// them, and so does Ready for pickup, through the notification types
-// pickup_assigned and pickup_ready.
+// or the tab) without marketing.write, and is told when the order is ready
+// (the notification type pickup_ready).
 
 type Row = typeof marketingOrders.$inferSelect;
 type Input = z.output<typeof marketingOrderInputSchema>;
@@ -126,16 +125,17 @@ async function checkInput(tx: DbLike, actor: Actor, input: Input): Promise<Input
   return { ...input, placed, trackingNumber: input.trackingNumber.trim() };
 }
 
-// Tells the person named as Pickup by, inside the saving transaction.
-async function notifyPickup(tx: DbLike, actor: Actor, row: Row, kind: "assigned" | "ready") {
+// Tells the person named as Pickup by that the order is ready, inside the saving
+// transaction.
+async function notifyReady(tx: DbLike, actor: Actor, row: Row) {
   if (!row.pickupById) return;
   const from = row.orderedFrom ? ` from ${row.orderedFrom}` : "";
   await emitDomainEvent(tx, {
-    name: kind === "assigned" ? "marketing.pickup_assigned" : "marketing.pickup_ready",
+    name: "marketing.pickup_ready",
     entityId: row.id,
     data: {
       recipientIds: [row.pickupById],
-      title: kind === "assigned" ? `You're picking up${from}: ${row.title}` : `Ready for pickup${from}: ${row.title}`,
+      title: `Ready for pickup${from}: ${row.title}`,
       body: [row.pickupDate ? `Pickup ${row.pickupDate}.` : "", row.trackingNumber ? `Tracking ${row.trackingNumber}.` : ""].filter(Boolean).join(" "),
       link: `/marketing/orders?order=${row.id}`,
       actorId: actor.userId,
@@ -151,8 +151,7 @@ export async function createMarketingOrder(db: Db, actor: Actor, input: Input): 
       .values({ ...checked, createdBy: actor.userId, updatedBy: actor.userId })
       .returning();
     await writeAudit(tx, actor, { entityType: "marketing_order", entityId: row.id, action: "create", before: null, after: snapshot(row) });
-    await notifyPickup(tx, actor, row, "assigned");
-    if (row.status === "ready") await notifyPickup(tx, actor, row, "ready");
+    if (row.status === "ready") await notifyReady(tx, actor, row);
     return row.id;
   });
   return getMarketingOrder(db, actor, id);
@@ -168,8 +167,7 @@ export async function updateMarketingOrder(db: Db, actor: Actor, id: string, inp
       .where(eq(marketingOrders.id, id))
       .returning();
     await writeAudit(tx, actor, { entityType: "marketing_order", entityId: id, action: "update", before: snapshot(before), after: snapshot(row) });
-    if (row.pickupById && row.pickupById !== before.pickupById) await notifyPickup(tx, actor, row, "assigned");
-    if (row.status === "ready" && (before.status !== "ready" || row.pickupById !== before.pickupById)) await notifyPickup(tx, actor, row, "ready");
+    if (row.status === "ready" && (before.status !== "ready" || row.pickupById !== before.pickupById)) await notifyReady(tx, actor, row);
   });
   return getMarketingOrder(db, actor, id);
 }
@@ -187,7 +185,7 @@ export async function changeMarketingOrderStatus(db: Db, actor: Actor, id: strin
       .where(eq(marketingOrders.id, id))
       .returning();
     await writeAudit(tx, actor, { entityType: "marketing_order", entityId: id, action: "update", before: snapshot(before), after: snapshot(row) });
-    if (status === "ready") await notifyPickup(tx, actor, row, "ready");
+    if (status === "ready") await notifyReady(tx, actor, row);
   });
   return getMarketingOrder(db, actor, id);
 }

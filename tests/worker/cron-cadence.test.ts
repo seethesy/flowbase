@@ -18,6 +18,7 @@ const { sweeps, partial } = vi.hoisted(() => {
     storeProviderMetrics: vi.fn(async () => true),
     sweepGoogleCalendars: vi.fn(async () => 0),
     runDueJobs: vi.fn(async () => ({ skipped: 0, claimed: 0, succeeded: 0, failed: 0, retried: 0 })),
+    sendInquiryNotices: vi.fn(async () => 0),
     cleanupJobs: vi.fn(async () => ({})),
     cleanupAttachments: vi.fn(async () => ({})),
     sendScheduleNotices: vi.fn(async () => 0),
@@ -44,6 +45,7 @@ vi.mock("../../worker/records/events/finish-past", partial(["finishPastEvents"])
 vi.mock("../../worker/jobs/queue", partial(["runDueJobs"]));
 vi.mock("../../worker/jobs/cleanup", partial(["cleanupJobs"]));
 vi.mock("../../worker/attachments/cleanup", partial(["cleanupAttachments"]));
+vi.mock("../../worker/records/leads/inquiry-notices", partial(["sendInquiryNotices"]));
 vi.mock("../../worker/records/staff/schedule", partial(["sendScheduleNotices"]));
 vi.mock("../../worker/records/settings/app-usage", partial(["runUsageRollup"]));
 
@@ -91,7 +93,7 @@ it("finishes past events only in the first hour of the New York day", async () =
 it("runs only the 5-minute sweeps at :05", async () => {
   await run({ scheduledTime: at("10:05") });
   expect(called()).toMatchObject({ emitDueTaskEvents: true, emitDueSoonTaskEvents: true, runDueJobs: true,
-    sweepGoogleCalendars: true, sendScheduleNotices: true, scanProductionAlerts: false, emitAddendumReminders: false,
+    sendInquiryNotices: true, sweepGoogleCalendars: true, sendScheduleNotices: true, scanProductionAlerts: false, emitAddendumReminders: false,
     emitPaymentReminders: false, scanCollectorHealth: false, refreshUsage: false, cleanupJobs: false,
     cleanupAttachments: false, runUsageRollup: false });
   // The isolate's pending counts are written at the end of every run.
@@ -120,6 +122,8 @@ it("runs the job batch before any scan", async () => {
   await run({ scheduledTime: at("10:00") });
   const order = (fn: { mock: { invocationCallOrder: number[] } }) => fn.mock.invocationCallOrder[0];
   expect(order(sweeps.emitDueSoonTaskEvents)).toBeLessThan(order(sweeps.runDueJobs));
+  // The jobs turn what came in into leads, which the inquiry notices then count.
+  expect(order(sweeps.runDueJobs)).toBeLessThan(order(sweeps.sendInquiryNotices));
   expect(order(sweeps.runDueJobs)).toBeLessThan(order(sweeps.scanProductionAlerts));
   expect(order(sweeps.runDueJobs)).toBeLessThan(order(sweeps.emitPaymentReminders));
 });

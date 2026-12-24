@@ -10,14 +10,15 @@ const client = postgres(process.env.DATABASE_URL!, { max: 4 });
 const db = drizzle(client, { schema });
 const now = new Date("2026-12-08T12:00:00Z");
 const clear = sql`truncate system_health, backup_runs, notifications, notification_preferences, jobs, users cascade`;
-let adminId: string;
+let engineerId: string;
 beforeEach(async () => {
   await db.execute(clear);
-  const [admin] = await db.insert(schema.users).values({ email: "admin@example.com", name: "Admin", mobile: "2025550101", role: "admin", status: "active", hasAccount: true }).returning();
-  adminId = admin.id;
+  const [engineer] = await db.insert(schema.users).values({ email: "engineer@example.com", name: "Engineer", mobile: "2025550101", role: "software_engineer", status: "active", hasAccount: true }).returning();
+  engineerId = engineer.id;
   await db.insert(schema.users).values([
     { email: "staff@example.com", name: "Staff", mobile: "2025550102", role: "staff", status: "active", hasAccount: true },
-    { email: "inactive@example.com", name: "Inactive", mobile: "2025550103", role: "admin", status: "deactivated", hasAccount: true },
+    { email: "admin@example.com", name: "Admin", mobile: "2025550104", role: "admin", status: "active", hasAccount: true },
+    { email: "inactive@example.com", name: "Inactive", mobile: "2025550103", role: "software_engineer", status: "deactivated", hasAccount: true },
   ]);
   await backup(now);
 });
@@ -32,17 +33,17 @@ async function failJob(type = "example.work") {
   return job;
 }
 const notices = () => db.select().from(schema.notifications).where(eq(schema.notifications.type, "system_health"));
-it("notifies active Admins once, including concurrent scans and more failures of the same type", async () => {
+it("notifies active Software Engineers once, and no Admin, including concurrent scans and more failures of the same type", async () => {
   await failJob();
   await Promise.all([scanSystemHealth(db, now), scanSystemHealth(db, now)]);
   for (let i = 0; i < 3; i++) { await failJob(); await scanSystemHealth(db, now); }
   const rows = await notices();
   expect(rows).toHaveLength(1);
-  expect(rows[0]).toMatchObject({ userId: adminId, link: "/developer/connections", body: "The service could not be reached." });
+  expect(rows[0]).toMatchObject({ userId: engineerId, link: "/developer/connections", body: "The service could not be reached." });
   expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "notification.email"))).toHaveLength(1);
 });
-it("keeps in-app alerts when Admin email is off", async () => {
-  await db.insert(schema.notificationPreferences).values({ userId: adminId, type: "system_health", email: false });
+it("keeps in-app alerts when the Software Engineer's email is off", async () => {
+  await db.insert(schema.notificationPreferences).values({ userId: engineerId, type: "system_health", email: false });
   await failJob(); await scanSystemHealth(db, now);
   expect(await notices()).toHaveLength(1);
   expect(await db.select().from(schema.jobs).where(eq(schema.jobs.type, "notification.email"))).toHaveLength(0);
@@ -94,7 +95,7 @@ it("a fifth failed attempt raises the alert in the same cron scan", async () => 
 });
 it("the status API refreshes its timestamp and reports missing email and stale jobs", async () => {
   const { createApp } = await import("../../../worker/app");
-  const app = createApp({ withDb: (_env, run) => run(db), resolveActor: async () => ({ userId: adminId, role: "software_engineer" }) });
+  const app = createApp({ withDb: (_env, run) => run(db), resolveActor: async () => ({ userId: engineerId, role: "software_engineer" }) });
   const response = await app.request("/api/admin/system-status", {}, { ASSETS: { fetch } });
   expect(response.status).toBe(200);
   const status = await response.json() as { checkedAt: string; jobs: { status: string }; email: { configured: boolean } };
@@ -105,7 +106,7 @@ it("the status API refreshes its timestamp and reports missing email and stale j
 
 it("checks the email preference again before sending a queued alert", async () => {
   await failJob(); await scanSystemHealth(db, now);
-  await db.insert(schema.notificationPreferences).values({ userId: adminId, type: "system_health", email: false });
+  await db.insert(schema.notificationPreferences).values({ userId: engineerId, type: "system_health", email: false });
   const send = vi.fn(async () => {});
   await runDueJobs(db, registerNotifications(new JobRegistry(), { emailProvider: () => ({ name: "test", send }) }), { now: () => new Date(Date.now() + 1000) });
   expect(send).not.toHaveBeenCalled();

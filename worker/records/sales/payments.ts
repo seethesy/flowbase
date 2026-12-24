@@ -380,10 +380,10 @@ export async function archiveScheduleItem(
   return paymentsOf(db, actor, eventId);
 }
 
-// Records a payment received (AC: method, amount, date, reference, who recorded it)
-// and emits payment.recorded in the same transaction.
-// Writes a payment and what follows from it. The caller has locked the event;
-// actor is null for a payment Square reports.
+// Writes a payment and what follows from it: the one way a payment is recorded.
+// The caller has locked the event; actor is null for a payment Square reports.
+// payment.recorded, in the same transaction, tells the event's salespeople
+// (Payment Received).
 export async function insertPayment(tx: DbLike, actor: Actor | null, eventId: string, input: PaymentInput) {
   const [row] = await tx
     .insert(payments)

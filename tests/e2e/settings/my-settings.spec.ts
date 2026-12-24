@@ -409,8 +409,8 @@ test.describe("Animations", () => {
 
   test("off, saving, creating and loading still show their result", async ({ page }) => {
     await setAnimations(page, false);
-    await page.getByRole("button", { name: "Save notification settings" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "Notification settings saved." })).toBeVisible();
+    await page.getByRole("checkbox", { name: "Task Assigned Email" }).click();
+    await expect(page.locator(".app-toast")).toContainText("Saved · Task Assigned");
 
     await page.goto("/#/tasks");
     await page.getByRole("button", { name: "New task" }).first().click();

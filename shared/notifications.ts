@@ -2,13 +2,12 @@ import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
 
 // Notifications (ADR-12): things that need someone's attention, shown in
-// the app and, unless the person turns it off per type, sent by email. Each type
-// is triggered by one domain event (worker/notifications/fanout.ts). Business
+// the app and sent by email or text to the people who ticked that. Each type
+// is triggered by one domain event (worker/notifications/fanout.ts), and
+// worker/notifications/audience.ts says whose settings list it. Business
 // settings mark types as urgent; the SMS channel reads that flag.
 
-// Every type a stored notice or preference may carry. beo_changed and
-// proposal_approved are no longer sent or offered; a stored row may still hold
-// them.
+// Every type a stored notice may carry, the retired ones included.
 export const storedNotificationTypes = [
   "account_email_changed",
   "task_assigned",
@@ -17,6 +16,8 @@ export const storedNotificationTypes = [
   "task_due",
   "task_completed",
   "lead_assigned",
+  "inquiry_received",
+  "proposal_answered",
   "staff_assigned",
   "staff_unassigned",
   "approval_requested",
@@ -28,6 +29,7 @@ export const storedNotificationTypes = [
   "addendum_reminder",
   "payment_due",
   "payment_overdue",
+  "payment_received",
   "collector_failure",
   "system_health",
   "beo_changed",
@@ -37,137 +39,170 @@ export const storedNotificationTypes = [
   "pickup_ready",
   "proposal_approved",
 ] as const;
-type RetiredType = "beo_changed" | "proposal_approved";
-export const notificationTypes = storedNotificationTypes.filter((type): type is Exclude<typeof type, RetiredType> => type !== "beo_changed" && type !== "proposal_approved");
+// No longer sent or offered; a stored notice of one still shows in the bell and
+// opens its record.
+const retiredTypes = ["task_claimed", "production_urgent", "offline_reminder", "beo_changed", "availability_conflict", "pickup_assigned", "proposal_approved"] as const;
+type RetiredType = (typeof retiredTypes)[number];
+export const notificationTypes = storedNotificationTypes.filter(
+  (type): type is Exclude<typeof type, RetiredType> => !(retiredTypes as readonly string[]).includes(type),
+);
 export const notificationTypeSchema = z.enum(notificationTypes);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
+
+// The headings a person's notification settings are grouped under, in order.
+export const notificationSections = ["tasks", "schedule", "sales", "operations", "messages", "developer"] as const;
+export type NotificationSection = (typeof notificationSections)[number];
 
 export type NotificationTypeInfo = {
   label: string;
   description: string;
   // The domain event that creates it.
   event: string;
+  // Where the settings list it; null for one nobody chooses, always emailed.
+  section: NotificationSection | null;
+  // Emailed until the person unticks it. Without it, email starts off.
+  emailDefault?: true;
 };
 export const notificationCatalog: Record<NotificationType, NotificationTypeInfo> = {
   account_email_changed: {
-    label: "Account email changed",
-    description: "An Admin changed your account contact email.",
+    label: "Account Email Changed",
+    description: "Your account's email address changes; sent to the old and the new address.",
     event: "user.email_changed",
+    section: null,
   },
   task_assigned: {
-    label: "Task assigned",
+    label: "Task Assigned",
     description: "A task is assigned to you, or reassigned from you to someone else.",
     event: "task.assigned",
-  },
-  task_claimed: {
-    label: "Task claimed",
-    description: "Someone claims a task you oversee.",
-    event: "task.claimed",
+    section: "tasks",
   },
   task_due_soon: {
-    label: "Task due soon",
+    label: "Task Due Soon",
     description: "A task you're assigned to is due within a day.",
     event: "task.due_soon",
+    section: "tasks",
   },
   task_due: {
-    label: "Task overdue",
+    label: "Task Overdue",
     description: "A task you're assigned to or oversee is past its due time.",
     event: "task.due",
+    section: "tasks",
   },
   task_completed: {
-    label: "Task completed",
+    label: "Task Completed",
     description: "A task you oversee or created is marked done.",
     event: "task.completed",
+    section: "tasks",
   },
   lead_assigned: {
-    label: "Lead assigned",
+    label: "Lead Assigned",
     description: "A lead is assigned to you.",
     event: "lead.assigned",
+    section: "sales",
+  },
+  inquiry_received: {
+    label: "New Inquiry Received",
+    description: "A new inquiry arrives from the website, email or a lead site.",
+    event: "lead.inquiries_received",
+    section: "sales",
+    emailDefault: true,
+  },
+  proposal_answered: {
+    label: "Proposal Signed or Declined",
+    description: "A client signs or declines a proposal on one of your leads.",
+    event: "proposal.answered",
+    section: "sales",
+    emailDefault: true,
   },
   staff_assigned: {
-    label: "Event staff assignment",
+    label: "Event Staff Assignment",
     description: "Your shifts are new, changed or removed (one notice, 10 minutes after the last change).",
     event: "event.staff_assigned",
+    section: "schedule",
   },
   staff_unassigned: {
-    label: "Removed from event staff",
+    label: "Removed From Event Staff",
     description: "A manager chooses to tell you that you were removed from a shift.",
     event: "event.staff_unassigned",
+    section: "schedule",
   },
   approval_requested: {
-    label: "Approval requested",
+    label: "Approval Requested",
     description: "Something is waiting for your approval.",
     event: "approval.requested",
+    section: "operations",
   },
   approval_decided: {
-    label: "Approval decided",
+    label: "Approval Decided",
     description: "A request you made is approved or rejected.",
     event: "approval.decided",
+    section: "operations",
   },
   inventory_conflict: {
-    label: "Inventory conflict",
+    label: "Inventory Conflict",
     description: "Items are double-booked or short for an event.",
     event: "inventory.conflict_detected",
+    section: "operations",
   },
   production_alert: {
-    label: "Production alert",
+    label: "Production Alert",
     description: "An event's production needs attention.",
     event: "production.alert_raised",
-  },
-  production_urgent: {
-    label: "Urgent production alert",
-    description: "An urgent production issue needs attention.",
-    event: "production.urgent_raised",
-  },
-  offline_reminder: {
-    label: "Open BEO offline",
-    description: "Save your event's BEO on your device before you lose signal.",
-    event: "event.offline_reminder",
+    section: "operations",
   },
   addendum_reminder: {
-    label: "Unsigned addendum",
+    label: "Unsigned Addendum",
     description: "An addendum has not been signed by the reminder date.",
     event: "addendum.reminder",
+    section: "sales",
   },
   payment_due: {
-    label: "Payment due",
+    label: "Payment Due",
     description: "A client payment is coming due.",
     event: "payment.due",
+    section: "sales",
   },
   payment_overdue: {
-    label: "Payment overdue",
+    label: "Payment Overdue",
     description: "A client payment is past due.",
     event: "payment.overdue",
+    section: "sales",
   },
-  system_health: { label: "System health", description: "A background job, nightly backup or restore check needs attention.", event: "system.health_alert" },
+  payment_received: {
+    label: "Payment Received",
+    description: "A payment is recorded on one of your events.",
+    event: "payment.recorded",
+    section: "sales",
+  },
+  system_health: {
+    label: "System Health",
+    description: "A background job, nightly backup or restore check needs attention.",
+    event: "system.health_alert",
+    section: "developer",
+    emailDefault: true,
+  },
   collector_failure: {
-    label: "Lead collector failure",
+    label: "Lead Collector Failure",
     description: "The lead collector stopped collecting from a site.",
     event: "collector.failed",
-  },
-  availability_conflict: {
-    label: "Staff unavailable for a shift",
-    description: "Someone became unavailable during a shift they already hold.",
-    event: "staff.unavailable_for_shift",
+    section: "developer",
   },
   announcement: {
     label: "Announcement",
     description: "An Admin posts an announcement to everyone in Messages.",
     event: "messages.announcement_posted",
-  },
-  // Marketing › Orders names you as the one picking an order up,
-  // and again when the order is ready for pickup.
-  pickup_assigned: {
-    label: "Order pickup",
-    description: "You're named to pick up a Marketing order.",
-    event: "marketing.pickup_assigned",
+    section: "messages",
   },
   pickup_ready: {
-    label: "Order ready for pickup",
+    label: "Order Ready for Pickup",
     description: "A Marketing order you're picking up is ready.",
     event: "marketing.pickup_ready",
+    section: "operations",
   },
 };
+
+// The types a person may choose email and text for.
+export const offeredNotificationTypes = notificationTypes.filter((type) => notificationCatalog[type].section !== null);
 
 // A path inside the app (hash routing), e.g. "/events/<id>". Never a full URL, so
 // a notification can't send anyone off-site.
@@ -208,10 +243,11 @@ export const notificationInboxSchema = z.object({
 });
 export type NotificationInbox = z.infer<typeof notificationInboxSchema>;
 
-// GET/PUT /api/notifications/preferences: email and SMS per type. In-app
-// notifications are always on.
+// GET/PUT /api/notifications/preferences: email and text per type, for the
+// types the person's role is told about. In-app notifications are always on.
 export const notificationPreferenceSchema = z.object({
   type: notificationTypeSchema,
+  section: z.enum(notificationSections),
   label: z.string(),
   description: z.string(),
   email: z.boolean(),
@@ -220,6 +256,13 @@ export const notificationPreferenceSchema = z.object({
   urgent: z.boolean(),
 });
 export type NotificationPreference = z.infer<typeof notificationPreferenceSchema>;
+export const notificationPreferencesSchema = z.object({
+  // Why no text can reach the person: they have no mobile number, or the
+  // company sends no texts. Null when texts can.
+  textsOff: z.enum(["no_mobile", "company"]).nullable(),
+  preferences: z.array(notificationPreferenceSchema),
+});
+export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 export const notificationPreferencesInputSchema = z.object({
   email: z.partialRecord(notificationTypeSchema, z.boolean()).default({}),
   sms: z.partialRecord(notificationTypeSchema, z.boolean()).default({}),

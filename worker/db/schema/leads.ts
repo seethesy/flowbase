@@ -93,6 +93,9 @@ export const leads = pgTable(
     mergedIntoLeadId: uuid("merged_into_lead_id").references((): AnyPgColumn => leads.id),
     mergedAt: timestamptz("merged_at"),
     mergedBy: uuid("merged_by"),
+    // When an inquiry came in from outside that New Inquiry Received hasn't told
+    // anyone about yet; null once it has, and for every other lead.
+    noticeWaitingSince: timestamptz("notice_waiting_since"),
   },
   (table) => [
     index("leads_received_at_idx").on(table.receivedAt),
@@ -102,6 +105,7 @@ export const leads = pgTable(
     index("leads_email_lower_idx").on(sql`lower(${table.email})`),
     index("leads_phone_idx").on(table.phoneDigits),
     index("leads_client_idx").on(table.clientId),
+    index("leads_notice_waiting_idx").on(table.noticeWaitingSince).where(sql`${table.noticeWaitingSince} is not null`),
     uniqueIndex("leads_event_idx").on(table.eventId).where(sql`${table.eventId} is not null`),
     trigram("leads_name_trgm_idx", table.name),
     trigram("leads_event_name_trgm_idx", table.eventName),

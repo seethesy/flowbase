@@ -1,13 +1,13 @@
-import { z } from "zod";
+import type { z } from "zod";
 import {
   notificationInboxSchema,
-  notificationPreferenceSchema,
+  notificationPreferencesSchema,
   notificationSchema,
-  type NotificationPreferencesInput,
+  type notificationPreferencesInputSchema,
 } from "../../shared/notifications";
 import { request } from "./core";
 
-// The signed-in user's notification center and email preferences.
+// The signed-in user's notification center and email and text preferences.
 const base = "/api/notifications";
 export const notificationsApi = {
   inbox: () => request(notificationInboxSchema, base),
@@ -15,10 +15,11 @@ export const notificationsApi = {
     request(notificationSchema, `${base}/${encodeURIComponent(id)}/read`, "POST", {}),
   markAllRead: () => request(notificationInboxSchema, `${base}/read-all`, "POST", {}),
   preferences: () =>
-    request(z.array(notificationPreferenceSchema), `${base}/preferences`),
-  setPreferences: (input: NotificationPreferencesInput) =>
+    request(notificationPreferencesSchema, `${base}/preferences`),
+  // Only what changed: a type or channel left out keeps its setting.
+  setPreferences: (input: z.input<typeof notificationPreferencesInputSchema>) =>
     request(
-      z.array(notificationPreferenceSchema),
+      notificationPreferencesSchema,
       `${base}/preferences`,
       "PUT",
       input,
