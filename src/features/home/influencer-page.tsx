@@ -172,7 +172,7 @@ export function InfluencerPage() {
       <RecordPageLayout pageKey="marketing.influencer">
       <PageGrid pageKey="marketing.influencer"
         columns={{ above: ["at-a-glance"], columns: [["profile", "events", "notes"], ["facts", "activity"]], weights: [2, 1] }}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <GlanceTiles tiles={[
             { key: "niche", label: <T id="influencer-page.glance.niche">Niche</T>, value: one.niche || dash },
             { key: "area", label: <T id="influencer-page.glance.area">Area</T>, value: one.area || dash },
@@ -291,7 +291,7 @@ export function InfluencerPage() {
                     <DateFilter label={<T id="influencer-page.events.to">To</T>} aria-label="Events to" value={to} min={from || undefined}
                       onChange={(e) => setTo(e.target.value)} />
                   </FilterItem>
-                  <FilterItem id="roles" name="What they did">
+                  <FilterItem id="roles" name="What They Did">
                     <MultiFilter label="What They Did" options={optionsOf(influencerRoleLabels, influencerRoles)} value={roles} onChange={setRoles} />
                   </FilterItem>
                 </FilterBar>
@@ -321,7 +321,7 @@ export function InfluencerPage() {
           setArchiving(false);
           navigate("/marketing/influencers");
         }}>
-        <T id="influencer-page.archive-body" values={{ name: one.name }}>{"{name} leaves the Influencers list. Their event tags stay, and Show archived brings them back."}</T>
+        <T id="influencer-page.archive-body" values={{ name: one.name }}>{"{name} leaves the Influencers list. Their event tags stay, and Show Archived brings them back."}</T>
       </ConfirmationDialog>
     </>
   );

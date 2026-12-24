@@ -88,8 +88,8 @@ export function KeyboardShortcutsCard() {
     const active = recording?.id === id && recording.device === device;
     return (
       <button type="button" className={`shortcut-change${active ? " is-waiting" : ""}`}
-        aria-label={active ? `Press the new keys for ${shortcuts[id].name}`
-          : `Change ${shortcuts[id].name} (${device === "mac" ? "Mac" : "Windows"}), now ${keys[id] ? keysText(keys[id], device) : "None"}`}
+        aria-label={active ? `Press the New Keys for ${shortcuts[id].name}`
+          : `Change ${shortcuts[id].name} (${device === "mac" ? "Mac" : "Windows"}), Now ${keys[id] ? keysText(keys[id], device) : "None"}`}
         onClick={(event) => {
           // Safari doesn't focus a pressed button, and leaving it is what ends the wait.
           event.currentTarget.focus();

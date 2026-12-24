@@ -87,8 +87,8 @@ export function MySchedulePage() {
     <>
       <PageHeader pageKey="staffing.my-schedule" eyebrow={<T id="notes.schedule.eyebrow">Staffing</T>} title={<T id="schedule.my-schedule.title">My Schedule</T>} />
       <PageGrid pageKey="staffing.my-schedule" columns={stacked ? undefined : { columns: [["my-shifts"], ["time-off"]] }}>
-        <Block id="my-shifts" name="My shifts" h={14}><MyShifts /></Block>
-        <Block id="time-off" name="My availability" h={14}><AvailabilityCard title={<T id="schedule.time-off.title">My Availability</T>} /></Block>
+        <Block id="my-shifts" name="My Shifts" h={14}><MyShifts /></Block>
+        <Block id="time-off" name="My Availability" h={14}><AvailabilityCard title={<T id="schedule.time-off.title">My Availability</T>} /></Block>
       </PageGrid>
     </>
   );

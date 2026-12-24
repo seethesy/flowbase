@@ -125,7 +125,7 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
         )}
         {missing.length > 0 && (
           <span className="event-tabs__add" style={order(on.length * 2)}>
-            <Dropdown variant="add" aria-label={`Add a tab to ${label}`} value="" disabled={busy}
+            <Dropdown variant="add" aria-label={`Add a Tab to ${label}`} value="" disabled={busy}
               summary={<><Plus size={14} aria-hidden /><T id="event-tabs.add">Add</T></>}
               options={missing.map(({ tab }) => ({ value: tab, label: <EventTabName tab={tab} />, text: eventTabLabels[tab] }))}
               onValueChange={(tab) => void set(tab as EventTab, true)} />

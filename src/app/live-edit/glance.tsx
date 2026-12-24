@@ -92,8 +92,8 @@ export function GlanceContent({ layout }: { layout: PageLayout }) {
     <p aria-live="polite">{chosen.length} of {MAX_GLANCE_FIELDS}</p>
     <ol>{chosen.map((field, index) => <li key={field}>
       <span>{options.find((option) => option.key === field)?.label ?? field}</span>
-      <button type="button" aria-label={`Move ${field} up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
-      <button type="button" aria-label={`Move ${field} down`} disabled={index === chosen.length - 1} onClick={() => move(index, 1)}>↓</button>
+      <button type="button" aria-label={`Move ${field} Up`} disabled={index === 0} onClick={() => move(index, -1)}>↑</button>
+      <button type="button" aria-label={`Move ${field} Down`} disabled={index === chosen.length - 1} onClick={() => move(index, 1)}>↓</button>
       <button type="button" aria-label={`Remove ${field}`} onClick={() => set(chosen.filter((item) => item !== field))}>Remove</button>
     </li>)}</ol>
     <fieldset><legend>Fields</legend>{options.map((field) => <label key={field.key}>

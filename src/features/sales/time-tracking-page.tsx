@@ -17,8 +17,8 @@ export function SalesTimeTrackingPage() {
   const operations = can("reports.operations.read");
   const page = (shown: "time" | "operations" | null) => (
     <PageGrid pageKey="sales.time-tracking" withheld={!shown}>
-      {shown === "time" && <Block id="time" name="Time reports" h={20}><TimeReports embedded /></Block>}
-      {shown === "operations" && <Block id="operations" name="Operational reports" h={20}><OperationalReports embedded /></Block>}
+      {shown === "time" && <Block id="time" name="Time Reports" h={20}><TimeReports embedded /></Block>}
+      {shown === "operations" && <Block id="operations" name="Operational Reports" h={20}><OperationalReports embedded /></Block>}
     </PageGrid>
   );
   const tabs = [

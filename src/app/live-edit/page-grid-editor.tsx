@@ -7,6 +7,7 @@ import { useLiveEdit } from "../copy";
 import { Button } from "../../components/ui/button";
 import { builtinCard, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
 import { changeDeletedItem, layoutItems } from "../../../shared/layout-deletion";
+import { labelFromKey } from "../../../shared/start-case";
 import {
   boxGridOf,
   defaultBoxGrid,
@@ -122,11 +123,8 @@ const newCard = (recordSource: SourceKey | null, display: "table" | "boxes" = "t
 };
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-// A hidden element's name in Hidden items, from its id ("new-event": "New event").
-const idName = (id: string) => {
-  const words = (id.split(".").pop() ?? id).replace(/[-_]+/g, " ").trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+// A hidden element's name in Hidden items, from its id ("new-event": "New Event").
+const idName = (id: string) => labelFromKey(id.split(".").pop() ?? id);
 
 // Content other than a Divider never sits loose on the page; added
 // there, it comes in a new Card.
@@ -782,7 +780,7 @@ export default function PageGridEditor({
       x: stack.x,
       key: `stack:${y}.${stack.x}`,
       kind: elementName("stack"),
-      label: `Stack: row ${y + 1}, ${stack.w > 1 ? `columns ${stack.x + 1}–${stack.x + stack.w}` : `column ${stack.x + 1}`}`,
+      label: `Stack: Row ${y + 1}, ${stack.w > 1 ? `columns ${stack.x + 1}–${stack.x + stack.w}` : `column ${stack.x + 1}`}`,
       children: slots.filter((slot) => slot.at === stack.x).map(cellNode),
     }));
     const cells = slots.filter((slot) => slot.at === undefined).map((slot) => ({ ...cellNode(slot), x: slot.x }));
@@ -1007,7 +1005,7 @@ export default function PageGridEditor({
                 </span>
               )}
               {mark?.kind === "dimmed" && (
-                <span className="nav-hidden-badge layout-block-badge" title={hiddenFrom.length ? `Hidden from: ${hiddenFrom.join(", ")}` : "Your role can't see this card"}>
+                <span className="nav-hidden-badge layout-block-badge" title={hiddenFrom.length ? `Hidden From: ${hiddenFrom.join(", ")}` : "Your role can't see this card"}>
                   Hidden
                 </span>
               )}
@@ -1017,7 +1015,7 @@ export default function PageGridEditor({
                   type="button"
                   className="layout-roles-label"
                   data-edit-chrome=""
-                  title={`Hidden from: ${hiddenFrom.join(", ")}`}
+                  title={`Hidden From: ${hiddenFrom.join(", ")}`}
                   aria-label={`${hiddenFromText(hiddenFrom)}${hiddenFrom.length > 2 ? `: ${hiddenFrom.join(", ")}` : ""}. Change who sees ${name}`}
                   onClick={() => {
                     editor?.select(selectionFor(block, item.slot, slotCrumbs(doc, item.slot)));

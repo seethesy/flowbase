@@ -218,7 +218,7 @@ export function VendorList() {
             <FilterItem id="types" name="Type">
               <MultiFilter label="Type" options={optionsOf(vendorTypeLabels, vendorTypeSchema.options)} value={types} onChange={setTypes} />
             </FilterItem>
-            <FilterItem id="archived" name="Show archived">
+            <FilterItem id="archived" name="Show Archived">
               <label className="checkbox-filter">
                 <RoundCheck
                   checked={archived}
@@ -298,7 +298,7 @@ function VendorContactRows({
               <fieldset
                 className="form-group"
                 key={contact.key}
-                aria-label={`Vendor contact ${index + 1}`}
+                aria-label={`Vendor Contact ${index + 1}`}
               >
                 <div className="form-grid">
                   {(["name", "role", "email", "phone"] as const).map((key) => (
@@ -398,17 +398,17 @@ const vendorChecks: EditCheck<VendorDraft>[] = [
   },
   (draft) => {
     const checked = vendorFieldsSchema.shape.portalUrl.safeParse(draft.portalUrl);
-    return !checked.success && { field: "portalUrl", message: `Ordering facts › Vendor portal: ${checked.error.issues[0]?.message ?? "Enter the portal address, starting with https://."}` };
+    return !checked.success && { field: "portalUrl", message: `Ordering Facts › Vendor Portal: ${checked.error.issues[0]?.message ?? "Enter the portal address, starting with https://."}` };
   },
   (draft) => {
     const amount = Number(draft.minimumOrder);
     return draft.minimumOrder.trim() !== "" && !(Number.isFinite(amount) && amount >= 0 && amount <= 1_000_000) &&
-      { field: "minimumOrder", message: "Ordering facts › Minimum order: enter an amount from $0 to $1,000,000." };
+      { field: "minimumOrder", message: "Ordering Facts › Minimum Order: enter an amount from $0 to $1,000,000." };
   },
   (draft) => {
     const days = Number(draft.leadTimeDays);
     return draft.leadTimeDays.trim() !== "" && !(Number.isInteger(days) && days >= 0 && days <= 365) &&
-      { field: "leadTimeDays", message: "Ordering facts › Lead time: enter whole days from 0 to 365." };
+      { field: "leadTimeDays", message: "Ordering Facts › Lead Time: enter whole days from 0 to 365." };
   },
   (draft) => contactsProblem(draft.contacts, { list: "contacts", card: "Contacts", row: "Vendor contact" }),
 ];
@@ -799,7 +799,7 @@ export function VendorDetail() {
         <RecordEditing source="vendors" editor={editor}>
         <PageGrid pageKey="vendors.detail" record={{ source: "vendors", id: v.id, row }}
           columns={{ above: ["at-a-glance"], columns: [["vendor-items"], ["vendor-marketing", "ordering-instructions", "vendor-facts", "vendor-contacts"]], weights: [2, 1] }}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <AtAGlance source="vendors" row={row} values={{
             orderCutoff: v.orderCutoff || "—",
             deliveryDays: <DaysText days={v.deliveryDays} />,
@@ -827,7 +827,7 @@ export function VendorDetail() {
           </>)}
         </Section>
         </Block>}
-        {!partner && <Block id="ordering-instructions" name="Ordering instructions" w={6} h={8}>
+        {!partner && <Block id="ordering-instructions" name="Ordering Instructions" w={6} h={8}>
         <Section title={<T id="vendors.vendor-detail.ordering-instructions">Ordering Instructions</T>}>
           {draft ? (
             <InfoItem wide label={<T id="vendors.vendor-detail.ordering-instructions">Ordering Instructions</T>} editing input={factInput("orderingInstructions")}>{v.orderingInstructions || "—"}</InfoItem>
@@ -836,7 +836,7 @@ export function VendorDetail() {
           )}
         </Section>
         </Block>}
-        <Block id="vendor-facts" name={partner ? "Facts" : "Ordering facts"} w={6} h={16}>
+        <Block id="vendor-facts" name={partner ? "Facts" : "Ordering Facts"} w={6} h={16}>
         <FieldCard cardKey="vendor-facts" source="vendors" row={row}
           title={<T id="vendors.vendor-detail.ordering">Ordering Facts</T>}
           fields={["portalUrl", "accountNumber", "orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays", "notes"]}>

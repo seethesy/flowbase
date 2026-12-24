@@ -31,7 +31,7 @@ export function CompletedTasksCard({ id }: { id: string }) {
           options={completedPeriods.map((value) => ({ value, label: names[value] }))} />
       </LayoutItem>
     }>
-      <LayoutItem id="staff.completed-tasks.body" name="Completed Tasks body"><div className="completed-tasks">
+      <LayoutItem id="staff.completed-tasks.body" name="Completed Tasks Body"><div className="completed-tasks">
         <ErrorText message={completed.error} />
         {!data && !completed.error && <LoadingSkeleton compact />}
         {data && <>

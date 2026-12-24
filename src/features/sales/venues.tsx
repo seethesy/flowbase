@@ -131,7 +131,7 @@ export function VenueList() {
                 placeholder={searchVenuesPlaceholder} copyId="venues.venue-list.search-venues.placeholder"
               />
             </FilterItem>
-            <FilterItem id="archived" name="Show archived">
+            <FilterItem id="archived" name="Show Archived">
               <label className="checkbox-filter">
                 <RoundCheck
                   checked={archived}
@@ -237,7 +237,7 @@ function VenueContactRows({ contacts, setContacts, field }: { contacts: VenueCon
               <fieldset
                 className="form-group"
                 key={contact.key}
-                aria-label={`Venue contact ${index + 1}`}
+                aria-label={`Venue Contact ${index + 1}`}
               >
                 <div className="form-grid">
                   {(["name", "email", "phone"] as const).map((part) => (
@@ -355,7 +355,7 @@ const venueChecks: EditCheck<VenueDraft>[] = [
   (draft) => !draft.name.trim() && { field: "name", message: "Name is required." },
   (draft) => {
     const at = draft.areas.findIndex((area) => !area.name.trim());
-    return at >= 0 && { field: `areas.${draft.areas[at].key}.name`, message: `Venue facts › Area ${at + 1}: the area name is required.` };
+    return at >= 0 && { field: `areas.${draft.areas[at].key}.name`, message: `Venue Facts › Area ${at + 1}: the area name is required.` };
   },
   (draft) => contactsProblem(draft.contacts, { list: "contacts", card: "Contacts", row: "Venue contact" }),
 ];
@@ -652,14 +652,14 @@ export function VenueDetail() {
         <RecordEditing source="venues" editor={editor}>
         <PageGrid pageKey="venues.detail" record={{ source: "venues", id: v.id, row }}
           columns={venueColumns}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <AtAGlance source="venues" row={row} values={{
             jurisdiction: v.jurisdiction ?? "—",
             eventsHeld: events.data ? dated.filter((event) => event.date < today).length : "—",
             nextEvent: next ? <RecordBubble kind="event" id={next.id}>{next.title}</RecordBubble> : events.data ? <T id="venues.glance.none-booked">None booked</T> : "—",
           }} sublines={{ nextEvent: next && formatBusinessDate(next.date) }} />
         </Block>
-        <Block id="venue-facts" name="Venue facts" w={6} h={10}>
+        <Block id="venue-facts" name="Venue Facts" w={6} h={10}>
         <FieldCard cardKey="venue-facts" source="venues" row={row}
           title={<T id="venues.venue-detail.venue-details">Venue Facts</T>}
           fields={["name", "address", "jurisdiction", "loadInNotes", "parkingNotes"]}>
@@ -716,7 +716,7 @@ export function VenueDetail() {
           )}
         </Section>
         </Block>
-        <Block id="floor-plans" name="Floor plans" w={6} h={10}>
+        <Block id="floor-plans" name="Floor Plans" w={6} h={10}>
         <Attachments
           recordType="venue"
           recordId={v.id}
@@ -724,7 +724,7 @@ export function VenueDetail() {
           title="Floor Plans"
         />
         </Block>
-        <Block id="aerial-images" name="Aerial images" w={6} h={10}>
+        <Block id="aerial-images" name="Aerial Images" w={6} h={10}>
         <Attachments
           recordType="venue"
           recordId={v.id}
@@ -732,7 +732,7 @@ export function VenueDetail() {
           title="Aerial Images"
         />
         </Block>
-        <Block id="event-history" name="Event history" w={12} h={12}>
+        <Block id="event-history" name="Event History" w={12} h={12}>
         <Section title={<T id="venues.venue-detail.event-history">Event History</T>}>
           <EventTable events={events.data ?? []} error={events.error} allRows />
         </Section>

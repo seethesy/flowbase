@@ -142,7 +142,7 @@ export function AddPanel({ pageName = "This page", toPage = null }: { pageName?:
       </div>
       <p className="muted editor-hint">
         {destination.placing
-          ? "Pick an empty cell, or New row at bottom in the bar below."
+          ? "Pick an empty cell, or New Row At Bottom in the bar below."
           : "Drag onto an empty cell (an organizer's too) or between rows, or click and then pick a cell. Esc adds to the page."}
       </p>
       {shown.length === 0 ? (
@@ -259,7 +259,7 @@ export function DeletedPanel() {
               if (ok) page.reset();
             }}
           >
-            {page.main ? "Reset This Page to the Original…" : `Reset ${page.label} to the original…`}
+            {page.main ? "Reset This Page to the Original…" : `Reset ${page.label} to the Original…`}
           </Button>
         </section>
       ))}
@@ -311,7 +311,7 @@ export function ResetWording() {
   });
   return (
     <section className="editor-reset-wording" aria-label="Wording">
-      <h5>{`Changed wording (${changed.length})`}</h5>
+      <h5>{`Changed Wording (${changed.length})`}</h5>
       <p className="muted editor-hint">Double-click any words on the page to change them.</p>
       <Button
         variant="outline"

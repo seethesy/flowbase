@@ -57,13 +57,13 @@ export function MarketingOverview() {
       <PageHeader pageKey="marketing.overview" foldAll={false} title={<T id="heading-overview.marketing.title">Marketing Overview</T>} eyebrow={<T id="heading-overview.marketing.eyebrow">Marketing</T>} />
       <PageGrid pageKey="marketing.overview" columns={overviewColumns}>
         {/* the social channel buttons as a small row. */}
-        {hasSocials && <Block id="social-buttons" name="Social channels" h={2} fold={false}><SocialButtons compact /></Block>}
-        {marketing && <Block id="upcoming-events" name="Upcoming marketing events" h={12}><UpcomingEventsCard /></Block>}
-        {marketing && <Block id="open-orders" name="Open orders" h={12}><OpenOrdersCard /></Block>}
-        {marketing && <Block id="tagged-unposted" name="Tagged, not posted yet" h={12}><TaggedNotPostedCard /></Block>}
-        {can("auth.read") && <Block id="content-review" name="Content to review" h={12}><ContentToReviewCard /></Block>}
+        {hasSocials && <Block id="social-buttons" name="Social Channels" h={2} fold={false}><SocialButtons compact /></Block>}
+        {marketing && <Block id="upcoming-events" name="Upcoming Marketing Events" h={12}><UpcomingEventsCard /></Block>}
+        {marketing && <Block id="open-orders" name="Open Orders" h={12}><OpenOrdersCard /></Block>}
+        {marketing && <Block id="tagged-unposted" name="Tagged, Not Posted Yet" h={12}><TaggedNotPostedCard /></Block>}
+        {can("auth.read") && <Block id="content-review" name="Content to Review" h={12}><ContentToReviewCard /></Block>}
         {/* Canva designs: every tab's, with a chip per tab. */}
-        <Block id="canva-designs" name="Canva designs" h={8}><CanvaDesignsCard /></Block>
+        <Block id="canva-designs" name="Canva Designs" h={8}><CanvaDesignsCard /></Block>
       </PageGrid>
     </>
   );
@@ -101,9 +101,9 @@ export function DocumentsOverview() {
       <PageHeader pageKey="documents.overview" title={<T id="heading-overview.documents.title">Documents Overview</T>} eyebrow={<T id="heading-overview.documents.eyebrow">Documents</T>} />
       <PageGrid pageKey="documents.overview">
         {/* default cards, recent documents beside the pinned note. */}
-        <Block id="recent-documents" name="Recent documents" w={6} h={12}><RecentDocuments /></Block>
+        <Block id="recent-documents" name="Recent Documents" w={6} h={12}><RecentDocuments /></Block>
         {/* the pinned notes doc. */}
-        <Block id="pinned-note" name="Pinned note" w={6} h={12}><PinnedNoteBlock /></Block>
+        <Block id="pinned-note" name="Pinned Note" w={6} h={12}><PinnedNoteBlock /></Block>
       </PageGrid>
     </>
   );
@@ -135,11 +135,11 @@ export function MarketingSocials() {
   return (
     <>
       <PageHeader pageKey="marketing.socials" foldAll={false} title={<T id="marketing-area.socials.title">Socials</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="socials" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="socials" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.socials">
         {/* One button per channel. */}
-        <Block id="social-buttons" name="Social channels" h={6}><SocialButtons /></Block>
+        <Block id="social-buttons" name="Social Channels" h={6}><SocialButtons /></Block>
       </PageGrid>
     </>
   );
@@ -151,7 +151,7 @@ export function MarketingPartners() {
   return (
     <>
       <PageHeader pageKey="marketing.partners" foldAll={false} title={<T id="marketing-area.partners.title">Partners</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="partners" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="partners" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.partners" columns={partnersColumns}>
         {/* the partner vendors (photographers, videographers, event partners). */}
@@ -165,7 +165,7 @@ export function MarketingEvents() {
   return (
     <>
       <PageHeader pageKey="marketing.events" foldAll={false} title={<T id="marketing-area.events.title">Events</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="events" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="events" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.events" columns={eventsColumns}>
         {/* the events flagged for this tab, with poster, menu and schedule. */}
@@ -179,7 +179,7 @@ export function MarketingOrders() {
   return (
     <>
       <PageHeader pageKey="marketing.orders" foldAll={false} title={<T id="marketing-area.orders.title">Orders</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="orders" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="orders" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.orders" columns={ordersColumns}>
         {/* UPS orders tracked by hand, with who picks each up. */}
@@ -194,7 +194,7 @@ export function MarketingSeo() {
   return (
     <>
       <PageHeader pageKey="marketing.seo" foldAll={false} title={<T id="marketing-area.seo.title">SEO</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="seo" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="seo" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.seo"><NothingYet /></PageGrid>
     </>
@@ -205,7 +205,7 @@ export function MarketingWebsite() {
   return (
     <>
       <PageHeader pageKey="marketing.website" foldAll={false} title={<T id="marketing-area.website.title">Website</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="website" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="website" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.website"><NothingYet /></PageGrid>
     </>
@@ -222,7 +222,7 @@ export function MarketingAnalytics() {
   return (
     <>
       <PageHeader pageKey="marketing.analytics" foldAll={false} title={<T id="marketing-area.analytics.title">Marketing Analytics</T>} eyebrow={marketingEyebrow}>
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="analytics" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="analytics" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.analytics"><NothingYet /></PageGrid>
     </>

@@ -410,7 +410,7 @@ export function BeoCleanup({
                   <Button
                     type="button"
                     variant="destructive-ghost"
-                    aria-label={`Remove section ${i + 1}`}
+                    aria-label={`Remove Section ${i + 1}`}
                     onClick={() => setDraft(draft.filter((_, j) => j !== i))}
                   >
                     <Trash2 size={14} />

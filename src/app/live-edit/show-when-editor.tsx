@@ -46,7 +46,7 @@ export function newCondition(def: FieldDef): Condition {
 function ValueControl({ def, condition, index, onChange }: { def: FieldDef; condition: Condition; index: number; onChange: (value: Condition["value"]) => void }) {
   const kind = conditionKind(def);
   const { op, value } = condition;
-  const label = `Condition ${index + 1} value`;
+  const label = `Condition ${index + 1} Value`;
   if (valueless(op)) return null;
   if (kind === "pipeline" || kind === "choice") {
     const keys = op === "at_or_after" || op === "before" ? pipelineOrder(def) : Object.keys(def.options?.labels ?? {});
@@ -114,7 +114,7 @@ export function ShowWhenEditor({
           <div key={index} className="layout-condition" role="group" aria-label={`Condition ${index + 1}`}>
             {index > 0 && <span className="layout-condition-and">and</span>}
             <Dropdown
-              aria-label={`Condition ${index + 1} field`}
+              aria-label={`Condition ${index + 1} Field`}
               variant="field"
               value={condition.field}
               options={[
@@ -128,7 +128,7 @@ export function ShowWhenEditor({
             />
             {def && kind && (
               <Dropdown
-                aria-label={`Condition ${index + 1} operator`}
+                aria-label={`Condition ${index + 1} Operator`}
                 variant="field"
                 value={condition.op}
                 options={opsByKind[kind].map((op) => ({ value: op, label: opName(kind, op) }))}
@@ -139,7 +139,7 @@ export function ShowWhenEditor({
               />
             )}
             {def && <ValueControl def={def} condition={condition} index={index} onChange={(value) => update(index, { ...condition, value })} />}
-            <button type="button" className="layout-condition-remove" aria-label={`Remove condition ${index + 1}`} title="Remove" onClick={() => set(list.filter((_, i) => i !== index))}>
+            <button type="button" className="layout-condition-remove" aria-label={`Remove Condition ${index + 1}`} title="Remove" onClick={() => set(list.filter((_, i) => i !== index))}>
               <X size={14} aria-hidden="true" />
             </button>
           </div>
@@ -152,7 +152,7 @@ export function ShowWhenEditor({
         </Button>
       )}
       <p className="muted layout-inspector-hint">
-        {list.length ? "Every condition must hold. Edit mode shows it anyway, tagged Conditional; Preview as checks the rule." : "Shows on every record."} Not a security setting.
+        {list.length ? "Every condition must hold. Edit mode shows it anyway, tagged Conditional; Preview As checks the rule." : "Shows on every record."} Not a security setting.
       </p>
     </fieldset>
   );

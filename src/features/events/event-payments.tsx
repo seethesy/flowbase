@@ -220,7 +220,7 @@ export function EventPaymentHistory({ event, onSaved }: { event: FlowEvent; onSa
                 {data.canEdit && <td className="payments-actions">
                   <Button
                     variant="destructive-ghost"
-                    aria-label={`Remove payment of ${formatCents(row.payment.amountCents)}`}
+                    aria-label={`Remove Payment of ${formatCents(row.payment.amountCents)}`}
                     onClick={() => change(() => paymentsApi.archivePayment(event.id, row.id))}
                   >
                     <Trash2 size={14} />

@@ -58,7 +58,7 @@ export function RichField({ value, onChange, label, tokens = false, disabled = f
         )}
       </div>
       <EditorContent editor={editor} />
-      {tokens && <small className="muted"><T id="templates.rich.tokens-hint">A field from Insert field prints the event's value in the proposal.</T></small>}
+      {tokens && <small className="muted"><T id="templates.rich.tokens-hint">A field from Insert Field prints the event's value in the proposal.</T></small>}
     </div>
   );
 }

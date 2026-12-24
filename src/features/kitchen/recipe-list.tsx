@@ -222,7 +222,7 @@ export function RecipeList() {
       <PageGrid pageKey="recipes.list">
       <Block id="list" name="List" h={24}>
       <FilterBar table="recipes.recipe-list" state={filters}>
-        <FilterItem id="kind" name="Recipes or menu items">
+        <FilterItem id="kind" name="Recipes or Menu Items">
           <SegmentedControl quiet label={typeLabel} value={kind} onChange={setKind}
             options={[{ value: "", label: allLabel }, { value: "recipe", label: recipesLabel }, { value: "menu_item", label: menuItemsLabel }]} />
         </FilterItem>
@@ -242,10 +242,10 @@ export function RecipeList() {
         <FilterItem id="allergen" name="Allergen">
           <MultiFilter label="Allergen" options={allergenLabels.map((tag) => ({ value: tag, label: `Free of ${markAllergen(tag)}` }))} value={allergen} onChange={setAllergen} />
         </FilterItem>
-        <FilterItem id="dietary-tag" name="Dietary tag" keys={["dietaryTag"]}>
+        <FilterItem id="dietary-tag" name="Dietary Tag" keys={["dietaryTag"]}>
           <MultiFilter label="Dietary Tag" options={dietaryTagLabels.map((tag) => ({ value: tag, label: markDietaryTag(tag) }))} value={dietaryTag} onChange={setDietaryTag} />
         </FilterItem>
-        <FilterItem id="archived" name="Show archived">
+        <FilterItem id="archived" name="Show Archived">
           <label className="checkbox-filter">
             <RoundCheck
               checked={archived}

@@ -355,13 +355,13 @@ function FoodTable({ event }: { event: FlowEvent }) {
             searchable
             aria-label="Add a Dish From the Recipe Book"
             value=""
-            placeholder={<T id="event-preparation.event-menu-card.add-dish">Add a dish from the recipe book</T>}
+            placeholder={<T id="event-preparation.event-menu-card.add-dish">Add a Dish From the Recipe Book</T>}
             options={(dishes.data ?? []).filter((dish) => !onMenu.has(dish.id)).map(recipePickOption)}
             onValueChange={(recipeId) => recipeId && void change(() =>
               preparationApi.addKitchenLine(event.id, { recipeId, plannedQuantity: data.servings }))}
           />
           {pick && <Dropdown searchable aria-label="Add a Package" value=""
-            placeholder={<T id="event-preparation.menu.add-package">Add a package</T>}
+            placeholder={<T id="event-preparation.menu.add-package">Add a Package</T>}
             options={availableFoodPackages(packages.data ?? []).filter((pack) => pack.menuItems.some((item) => !onMenu.has(item.recipeId)))
               .map((pack) => ({ value: pack.id, label: pack.name }))}
             onValueChange={(packageId) => packageId && void change(() => preparationApi.addKitchenLine(event.id, { packageId }))} />}
@@ -478,7 +478,7 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
                 {data.canEdit ? (
                   <input
                     className="pull-quantity"
-                    aria-label={`Planned quantity of ${line.name}`}
+                    aria-label={`Planned Quantity of ${line.name}`}
                     inputMode="decimal"
                     placeholder={tbdPlaceholder} data-copy-id="event-preparation.event-kitchen-menu-section.tbd.placeholder"
                     defaultValue={line.plannedQuantity ?? ""}

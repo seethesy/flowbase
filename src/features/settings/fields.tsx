@@ -64,7 +64,7 @@ export function FieldsCard() {
   return (
     <Section title={<T id="settings-fields.page.title">Fields</T>} collapsible>
       <LayoutRow rowKey="fields.hint"><p className="settings-hint"><T id="settings-fields.page.subtitle">Choose which fields each record type offers in layouts, tables, cards and Edit mode. Stored values are kept.</T></p></LayoutRow>
-      <LayoutRow rowKey="fields.switch"><LayoutItem id="settings.fields.record-type" name="Record type"><SegmentedControl label="Record Type" value={type} onChange={setType}
+      <LayoutRow rowKey="fields.switch"><LayoutItem id="settings.fields.record-type" name="Record Type"><SegmentedControl label="Record Type" value={type} onChange={setType}
         options={fieldRecordTypes.map((value) => ({ value, label: fieldRecordTypeLabels[value] }))} /></LayoutItem></LayoutRow>
       <ErrorText message={stored.error || error} />
       {!draft ? <LoadingSkeleton /> : (

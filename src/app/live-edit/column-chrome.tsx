@@ -62,8 +62,8 @@ export function ColumnChrome({
   const actions: MiniAction[] = [
     ...(moves
       ? [
-          { id: "left", label: "Move Left", name: `Move ${label} left`, icon: <ChevronLeft {...icon} />, disabled: moves.left, onClick: () => move(-1) },
-          { id: "right", label: "Move Right", name: `Move ${label} right`, icon: <ChevronRight {...icon} />, disabled: moves.right, onClick: () => move(1) },
+          { id: "left", label: "Move Left", name: `Move ${label} Left`, icon: <ChevronLeft {...icon} />, disabled: moves.left, onClick: () => move(-1) },
+          { id: "right", label: "Move Right", name: `Move ${label} Right`, icon: <ChevronRight {...icon} />, disabled: moves.right, onClick: () => move(1) },
         ]
       : []),
     ...(onHide ? [{ id: "hide", label: "Hide", name: `Hide ${label}`, icon: <EyeOff {...icon} />, disabled: hideDisabled, onClick: hide }] : []),

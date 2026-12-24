@@ -56,11 +56,11 @@ export function OfflineCopyButton({ eventId, beoId, onError }: { eventId: string
     );
   const when = formatBusinessDateTime(copy.data.syncedAt);
   return (
-    <Dropdown aria-label={`Available offline · ${when}`} value=""
+    <Dropdown aria-label={`Available Offline · ${when}`} value=""
       summary={<><Check size={14} aria-hidden /><T id="beo-page.offline.available" values={{ when }}>{"Available Offline · {when}"}</T></>}
       options={[
-        { value: "update", text: "Update now", label: <T id="beo-page.offline.update">Update Now</T> },
-        { value: "remove", text: "Remove from this device", label: <T id="beo-page.offline.remove">Remove From This Device</T> },
+        { value: "update", text: "Update Now", label: <T id="beo-page.offline.update">Update Now</T> },
+        { value: "remove", text: "Remove From This Device", label: <T id="beo-page.offline.remove">Remove From This Device</T> },
       ]}
       onValueChange={(value) => (value === "update" ? save() : void run((offline) => offline.removeOfflineBeo(eventId)))} />
   );

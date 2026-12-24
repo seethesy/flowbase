@@ -473,7 +473,7 @@ function BlockEditor(props: BlockProps) {
   const [locked, setLocked] = useState(true);
   // On a phone a section's total is a row at its end instead.
   const phone = usePhone();
-  const lockedHint = useCopy("structured-editor.locked.hint", "Locked client text: edited only in Company settings › Templates.");
+  const lockedHint = useCopy("structured-editor.locked.hint", "Locked client text: edited only in Company Settings › Templates.");
   const syncedHint = useCopy("structured-editor.fields.synced", "These are the event's own details: a change here saves to the event.");
   const optionalHint = useCopy("structured-editor.priced.optional", "Optional: printed only when it has lines.");
   const title = blockTitle(block);
@@ -722,11 +722,11 @@ function ScheduleEditor({ rows, editable, onChange }: { rows: ScheduleRow[]; edi
       {rows.length === 0 && <p className="doc-card-hint"><T id="structured-editor.schedule.none">No schedule rows yet.</T></p>}
       {rows.map((row, index) => (
         <div key={row.id} className="structured-schedule-row">
-          <input aria-label={`Time for schedule row ${index + 1}`} placeholder={timePlaceholder} data-copy-id="structured-editor.schedule.time.placeholder" value={row.time} maxLength={60} disabled={!editable} onChange={(event) => update(index, { time: event.target.value })} />
-          <input aria-label={`Description for schedule row ${index + 1}`} value={row.description} maxLength={500} disabled={!editable} onChange={(event) => update(index, { description: event.target.value })} />
-          <Button variant="ghost" size="icon" aria-label={`Move schedule row ${index + 1} up`} disabled={!editable || index === 0} onClick={() => onChange(move(rows, index, -1))}><ArrowUp size={14} aria-hidden /></Button>
-          <Button variant="ghost" size="icon" aria-label={`Move schedule row ${index + 1} down`} disabled={!editable || index === rows.length - 1} onClick={() => onChange(move(rows, index, 1))}><ArrowDown size={14} aria-hidden /></Button>
-          <Button variant="destructive-ghost" size="icon" aria-label={`Remove schedule row ${index + 1}`} disabled={!editable} onClick={() => onChange(rows.filter((_, at) => at !== index))}><Trash2 size={14} aria-hidden /></Button>
+          <input aria-label={`Time for Schedule Row ${index + 1}`} placeholder={timePlaceholder} data-copy-id="structured-editor.schedule.time.placeholder" value={row.time} maxLength={60} disabled={!editable} onChange={(event) => update(index, { time: event.target.value })} />
+          <input aria-label={`Description for Schedule Row ${index + 1}`} value={row.description} maxLength={500} disabled={!editable} onChange={(event) => update(index, { description: event.target.value })} />
+          <Button variant="ghost" size="icon" aria-label={`Move Schedule Row ${index + 1} Up`} disabled={!editable || index === 0} onClick={() => onChange(move(rows, index, -1))}><ArrowUp size={14} aria-hidden /></Button>
+          <Button variant="ghost" size="icon" aria-label={`Move Schedule Row ${index + 1} Down`} disabled={!editable || index === rows.length - 1} onClick={() => onChange(move(rows, index, 1))}><ArrowDown size={14} aria-hidden /></Button>
+          <Button variant="destructive-ghost" size="icon" aria-label={`Remove Schedule Row ${index + 1}`} disabled={!editable} onClick={() => onChange(rows.filter((_, at) => at !== index))}><Trash2 size={14} aria-hidden /></Button>
         </div>
       ))}
       <Button variant="outline" disabled={!editable || rows.length >= 50} onClick={() => onChange([...rows, { id: newId("row"), time: "", description: "" }])}>
@@ -757,7 +757,7 @@ export function CustomSections({ document, editable, onChange, priced = true, ma
       {sections.map((section, index) => (
         <article key={section.id} id={`custom-${section.id}`} className="structured-custom">
           <div className="structured-custom-head">
-            <input aria-label={`Title of custom section ${index + 1}`} value={section.title} maxLength={200} disabled={!editable}
+            <input aria-label={`Title of Custom Section ${index + 1}`} value={section.title} maxLength={200} disabled={!editable}
               onChange={(event) => update(index, { title: event.target.value })} />
             {mark?.(section)}
             <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${section.title || `custom section ${index + 1}`}`} disabled={!editable}
@@ -796,9 +796,9 @@ function CustomLines({ section, editable, onChange }: { section: CustomSection; 
       )}
       {section.lines.map((line, index) => (
         <div key={line.id} className="structured-custom-line structured-custom-row">
-          <input aria-label={`Priced line ${index + 1} name in ${label}`} value={line.name} maxLength={200} disabled={!editable}
+          <input aria-label={`Priced Line ${index + 1} Name in ${label}`} value={line.name} maxLength={200} disabled={!editable}
             onChange={(event) => onChange(section.lines.map((one, at) => (at === index ? { ...one, name: event.target.value } : one)))} />
-          <input aria-label={`Priced line ${index + 1} amount in ${label}`} inputMode="decimal" disabled={!editable} placeholder={noPrice}
+          <input aria-label={`Priced Line ${index + 1} Amount in ${label}`} inputMode="decimal" disabled={!editable} placeholder={noPrice}
             value={typed[line.id] ?? (line.amountCents === null ? "" : (line.amountCents / 100).toFixed(2))}
             onChange={(event) => {
               setTyped({ ...typed, [line.id]: event.target.value });
@@ -806,7 +806,7 @@ function CustomLines({ section, editable, onChange }: { section: CustomSection; 
               if (cents !== undefined) onChange(section.lines.map((one, at) => (at === index ? { ...one, amountCents: cents } : one)));
             }} />
           <span className="muted structured-custom-amount">{line.amountCents === null ? "" : formatCents(line.amountCents)}</span>
-          <Button variant="destructive-ghost" size="icon" aria-label={`Remove priced line ${index + 1} in ${label}`} disabled={!editable}
+          <Button variant="destructive-ghost" size="icon" aria-label={`Remove Priced Line ${index + 1} in ${label}`} disabled={!editable}
             onClick={() => onChange(section.lines.filter((_, at) => at !== index))}><Trash2 size={14} aria-hidden /></Button>
         </div>
       ))}
@@ -845,7 +845,7 @@ function PhoneCustomLines({ section, editable, onChange }: { section: CustomSect
   const update = (change: Partial<CustomSection["lines"][number]>) => onChange(lines.map((one, index) => (index === at ? { ...one, ...change } : one)));
   return (
     <div className="structured-custom-lines">
-      <ol className="doc-phone-rows" aria-label={`Priced lines in ${label}`}>
+      <ol className="doc-phone-rows" aria-label={`Priced Lines in ${label}`}>
         {lines.map((line, index) => (
           <PhoneRow key={line.id} name={line.name || "—"} label={line.name || `priced line ${index + 1}`}
             end={line.amountCents === null ? <span className="doc-phone-row-under">{noPrice}</span> : formatCents(line.amountCents)}
@@ -868,7 +868,7 @@ function PhoneCustomLines({ section, editable, onChange }: { section: CustomSect
             <input value={open.name} maxLength={200} disabled={!editable} onChange={(event) => update({ name: event.target.value })} />
           </SheetField>
           <SheetField label={<T id="structured-editor.custom.column.amount">Amount</T>}>
-            <Price label={`Priced line ${at + 1} amount in ${label}`} cents={open.amountCents} locked={false} disabled={!editable} allowEmpty
+            <Price label={`Priced Line ${at + 1} Amount in ${label}`} cents={open.amountCents} locked={false} disabled={!editable} allowEmpty
               onChange={(amountCents) => update({ amountCents })} />
           </SheetField>
         </RowSheet>
@@ -902,14 +902,14 @@ export function PhotosEditor({ block, context, document, editable, onChange, onE
         {photos.map((photo, index) => (
           <li key={photo.id} className="structured-photo">
             {pictureUrls[photo.attachmentId] ? <img src={pictureUrls[photo.attachmentId]} alt={photo.caption || `Photo ${index + 1}`} /> : <span className="structured-photo-missing" />}
-            <input aria-label={`Caption for photo ${index + 1}`} value={photo.caption} maxLength={300} disabled={!editable}
+            <input aria-label={`Caption for Photo ${index + 1}`} value={photo.caption} maxLength={300} disabled={!editable}
               onChange={(event) => update(index, { caption: event.target.value })} />
             <span>
-              <Button variant="ghost" size="icon" aria-label={`Move photo ${index + 1} up`} disabled={!editable || index === 0}
+              <Button variant="ghost" size="icon" aria-label={`Move Photo ${index + 1} Up`} disabled={!editable || index === 0}
                 onClick={() => onChange({ ...document, photos: move(photos, index, -1) })}><ArrowUp size={14} aria-hidden /></Button>
-              <Button variant="ghost" size="icon" aria-label={`Move photo ${index + 1} down`} disabled={!editable || index === photos.length - 1}
+              <Button variant="ghost" size="icon" aria-label={`Move Photo ${index + 1} Down`} disabled={!editable || index === photos.length - 1}
                 onClick={() => onChange({ ...document, photos: move(photos, index, 1) })}><ArrowDown size={14} aria-hidden /></Button>
-              <Button variant="destructive-ghost" size="icon" aria-label={`Remove photo ${index + 1}`} disabled={!editable}
+              <Button variant="destructive-ghost" size="icon" aria-label={`Remove Photo ${index + 1}`} disabled={!editable}
                 onClick={() => onChange({ ...document, photos: photos.filter((_, at) => at !== index) })}><Trash2 size={14} aria-hidden /></Button>
             </span>
           </li>
@@ -921,7 +921,7 @@ export function PhotosEditor({ block, context, document, editable, onChange, onE
           <ul>
             {available.map((one) => (
               <li key={one.id}>
-                <button type="button" disabled={!editable || full} aria-label={`Add photo ${one.caption || one.fileName}`} onClick={() => add(one)}>
+                <button type="button" disabled={!editable || full} aria-label={`Add Photo ${one.caption || one.fileName}`} onClick={() => add(one)}>
                   {one.urls.thumb ? <img src={one.urls.thumb} alt="" /> : one.fileName}
                 </button>
               </li>

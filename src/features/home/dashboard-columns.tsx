@@ -377,8 +377,8 @@ function CustomizeCard({ id, column, name, lifted, placeholder, className, style
         </button>
         <span className="dashboard-card-tools__name">{name}</span>
         <span className="dashboard-card-tools__phone">
-          <Button variant="ghost" size="icon" aria-label={`Move ${name} up`} onClick={() => onStep("up")}><ArrowUp size={16} aria-hidden="true" /></Button>
-          <Button variant="ghost" size="icon" aria-label={`Move ${name} down`} onClick={() => onStep("down")}><ArrowDown size={16} aria-hidden="true" /></Button>
+          <Button variant="ghost" size="icon" aria-label={`Move ${name} Up`} onClick={() => onStep("up")}><ArrowUp size={16} aria-hidden="true" /></Button>
+          <Button variant="ghost" size="icon" aria-label={`Move ${name} Down`} onClick={() => onStep("down")}><ArrowDown size={16} aria-hidden="true" /></Button>
         </span>
         <Button variant="outline" aria-label={`Hide ${name}`} onClick={onHide}><EyeOff size={16} aria-hidden="true" /><T id="dashboard.home.customize.hide">Hide</T></Button>
       </div>

@@ -55,7 +55,7 @@ export function useProposalMore() {
     const upload = () => fileInput.current?.click();
     const items: MoreItem[] = [];
     if (can("proposals.write"))
-      items.push({ id: "upload", text: "Upload new version", disabled: !takesNewVersions(p.leadStatus), hint: lostLeadRefusal,
+      items.push({ id: "upload", text: "Upload New Version", disabled: !takesNewVersions(p.leadStatus), hint: lostLeadRefusal,
         label: <T id="proposal-page.toolbar.upload-new-version">Upload New Version</T>, onSelect: upload });
     const signing = p.signing;
     const send = async () => {
@@ -66,7 +66,7 @@ export function useProposalMore() {
       setSending(false);
     };
     if (signing)
-      items.push({ id: "send-for-signature", text: "Send for signature", disabled: sending || signing.refusal !== null, hint: signing.refusal ?? undefined,
+      items.push({ id: "send-for-signature", text: "Send for Signature", disabled: sending || signing.refusal !== null, hint: signing.refusal ?? undefined,
         label: <T id="proposal-page.toolbar.send-for-signature">Send for Signature</T>, onSelect: () => void send() });
     items.push({ id: "history", text: "History", label: <T id="proposal-history.open">History</T>, onSelect: () => setHistoryOpen(true) });
     if (p.canDelete)

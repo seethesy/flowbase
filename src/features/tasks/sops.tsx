@@ -67,7 +67,7 @@ export function SopLibrary() {
       {/* the pill filter bar, a Search pill and an Area pill (the
           table calls the category Area). */}
       <FilterBar state={filters} actionsOf="sops.library" views={false}>
-        <FilterItem id="sops.sop-library.search-sops" name="Search box" keys={["search"]}>
+        <FilterItem id="sops.sop-library.search-sops" name="Search Box" keys={["search"]}>
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sops.sop-library.search-sops" />
         </FilterItem>
         <FilterItem id="sops.sop-library.all-categories.placeholder" name="Category" keys={["category"]}>
@@ -141,7 +141,7 @@ function SopPage({ id }: { id: string }) {
     <RecordPageLayout pageKey="sops.detail">
     <PageGrid pageKey="sops.detail"
       columns={{ above: ["at-a-glance"], columns: [["procedure"], ["attachments", "edit-history"]], weights: [2, 1] }}>
-    <Block id="at-a-glance" name="At a glance" h={4}>
+    <Block id="at-a-glance" name="At a Glance" h={4}>
       <AtAGlance source="sops" row={data as unknown as Record<string, unknown>} values={{
         owner: data.owner ?? "—",
         version: <T id="sops.glance.version" values={{ version: data.version }}>{"Version {version}"}</T>,
@@ -157,7 +157,7 @@ function SopPage({ id }: { id: string }) {
     </Section>
     </Block>
     <Block id="attachments" name="Attachments" h={8}><Attachments recordType="sop" recordId={id} /></Block>
-    <Block id="edit-history" name="Edit history" h={12}>
+    <Block id="edit-history" name="Edit History" h={12}>
       <Section title={<T id="sops.sop-detail.edit-history">Edit History</T>}>
         <ol>{data.history.map((version) => <li key={version.id}>
           <button type="button" onClick={() => setShownVersion(version.version)}>

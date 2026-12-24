@@ -102,7 +102,7 @@ export type PageDefaults = z.infer<typeof pageDefaultsSchema>;
 
 // Why a page's own set can't be saved: the header's size is the app's only.
 export function pageDefaultsProblems(defaults: PageDefaults | undefined): string[] {
-  return defaults?.texts?.pageTitle?.px !== undefined ? ["The Page title size is set for all pages, in the app defaults."] : [];
+  return defaults?.texts?.pageTitle?.px !== undefined ? ["The Page Title size is set for all pages, in the app defaults."] : [];
 }
 
 // A set with nothing in it is no set.

@@ -48,7 +48,7 @@ const fieldLabels: Record<string, string> = {
   guestAllergies: "Guest Allergies",
   guestDietary: "Guest Dietary Needs",
   guestDetail: "Detail for the Kitchen",
-  noRestrictionsReported: "No Guest Restrictions Reported",
+  noRestrictionsReported: "No guest restrictions reported",
   // Fields only older entries hold.
   guestRestrictions: "Guest Allergies & Dietary Restrictions",
   arrivalTime: "Arrival At Venue",

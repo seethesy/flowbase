@@ -69,7 +69,7 @@ export function SocialButtons({ compact = false }: { compact?: boolean }) {
       if (!writer || compact) return null;
       return (
         <button key={key} type="button" className="social-button social-button--empty" onClick={() => setEditing(true)}
-          aria-label={`${name}: Add link`}>
+          aria-label={`${name}: Add Link`}>
           <Icon aria-hidden size={18} />
           <span>{name}</span>
           <small><T id="marketing-socials.add-link">Add Link</T></small>
@@ -161,9 +161,9 @@ function EditSocialLinks({ links, onClose, onSaved }: { links: SocialLinks; onCl
         ))}
         {draft.custom.map((channel, index) => (
           <div className="social-links-form__custom" key={channel.id}>
-            <input aria-label={`Added channel ${index + 1} name`} placeholder={namePlaceholder} maxLength={60} value={channel.name}
+            <input aria-label={`Added Channel ${index + 1} Name`} placeholder={namePlaceholder} maxLength={60} value={channel.name}
               onChange={(event) => setCustom(channel.id, { name: event.target.value })} />
-            <input type="url" inputMode="url" aria-label={`Added channel ${index + 1} link`} placeholder={linkPlaceholder} maxLength={1000}
+            <input type="url" inputMode="url" aria-label={`Added Channel ${index + 1} Link`} placeholder={linkPlaceholder} maxLength={1000}
               value={channel.url} onChange={(event) => setCustom(channel.id, { url: event.target.value })} />
             <Button variant="destructive-outline" onClick={() => setDraft((current) => ({ ...current, custom: current.custom.filter((each) => each.id !== channel.id) }))}>
               <T id="marketing-socials.custom.remove">Remove</T>

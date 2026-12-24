@@ -67,7 +67,7 @@ export function CreateProposalDialog({ leadId, title: startingTitle, onClose }: 
 
   // Why a start can't be used, shown on its card.
   const refusals: Partial<Record<From, ReactNode>> = {
-    ...(templates.data?.length === 0 && { template: <T id="create-proposal.no-template">No proposal template is set up yet. An Admin adds them in Company settings.</T> }),
+    ...(templates.data?.length === 0 && { template: <T id="create-proposal.no-template">No proposal template is set up yet. An Admin adds them in Company Settings.</T> }),
     ...(own.data?.any === false && { copy: <T id="create-proposal.nothing-to-copy">There is no proposal to copy yet.</T> }),
   };
 

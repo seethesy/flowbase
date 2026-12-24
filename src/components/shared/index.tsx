@@ -378,7 +378,7 @@ export function SearchInput({
   );
 }
 // Its name in live edit's Parts list and toolbar (layout-row.tsx).
-SearchInput.partName = "Search box";
+SearchInput.partName = "Search Box";
 // Every filter in it is a <FilterItem>, which the Admin can hide, move and
 // delete in live edit; one off the bar goes back to its default in `state`.
 // `table`: the layout key of the table it filters, so the Admin can also add

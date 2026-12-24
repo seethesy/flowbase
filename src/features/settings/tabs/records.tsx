@@ -43,11 +43,11 @@ export function EventsSettingsTab() {
   return <SubTabs copyKey="settings.events" tabs={[
     { tab: "fields", name: "Fields and Cards", page: <PageGrid pageKey="settings.events" columns={eventsColumns}>
       <Block id="fields" name="Fields" h={14}><FieldsCard /></Block>
-      {manage && <Block id="event-cards" name="Event cards" h={14}><EventCardsSettingsCard /></Block>}
-      {manage && <Block id="cost-categories" name="Cost categories" h={12}><CostCategoriesCard /></Block>}
+      {manage && <Block id="event-cards" name="Event Cards" h={14}><EventCardsSettingsCard /></Block>}
+      {manage && <Block id="cost-categories" name="Cost Categories" h={12}><CostCategoriesCard /></Block>}
     </PageGrid> },
     { tab: "automatic-tasks", name: "Suggested Tasks", page: <PageGrid pageKey="settings.automatic-tasks">
-      <Block id="automatic-tasks" name="Suggested tasks" h={20}><SuggestedTasksCard /></Block>
+      <Block id="automatic-tasks" name="Suggested Tasks" h={20}><SuggestedTasksCard /></Block>
     </PageGrid> },
   ]} />;
 }
@@ -55,10 +55,10 @@ export function EventsSettingsTab() {
 export function InventorySettingsTab() {
   const manage = usePermissions().can("settings.manage");
   return <PageGrid pageKey="settings.inventory" columns={inventoryColumns}>
-    <Block id="categories" name="Categories and types" h={12}><CategoriesCard /></Block>
+    <Block id="categories" name="Categories and Types" h={12}><CategoriesCard /></Block>
     <Block id="locations" name="Locations" h={12}><LocationsCard /></Block>
-    {manage && <Block id="ratio-defaults" name="Per-guest ratio defaults" h={10}><RatioDefaultsCard /></Block>}
-    {manage && <Block id="pull-list-buffer" name="Pull list buffer" h={5}><PullListBufferCard /></Block>}
+    {manage && <Block id="ratio-defaults" name="Per-Guest Ratio Defaults" h={10}><RatioDefaultsCard /></Block>}
+    {manage && <Block id="pull-list-buffer" name="Pull List Buffer" h={5}><PullListBufferCard /></Block>}
   </PageGrid>;
 }
 

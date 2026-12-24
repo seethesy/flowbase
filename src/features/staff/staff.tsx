@@ -239,7 +239,7 @@ export function StaffDirectory() {
         {/* Invite staff is the main button; More holds Add without an account. */}
         {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite Staff</T></Button>}
         {manage && <Dropdown variant="button" aria-label="More Ways to Add Staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
-          options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add Without an Account</T>, text: "Add without an account" }]}
+          options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add Without an Account</T>, text: "Add Without an Account" }]}
           onValueChange={(choice) => choice === "add" && setAdding(true)} />}
       </PageHeader>
       <PageGrid pageKey="staff.list">
@@ -267,10 +267,10 @@ export function StaffDirectory() {
         <FilterItem id="drives" name="Drives">
         <MultiFilter label="Drives" options={yesNoFilterOptions} value={drives} onChange={setDrives} />
         </FilterItem>
-        <FilterItem id="has-car" name="Has a car" keys={["hasCar"]}>
+        <FilterItem id="has-car" name="Has a Car" keys={["hasCar"]}>
         <MultiFilter label="Has a Car" options={yesNoFilterOptions} value={hasCar} onChange={setHasCar} />
         </FilterItem>
-        <FilterItem id="show-inactive" name="Show inactive" keys={["inactive"]}>
+        <FilterItem id="show-inactive" name="Show Inactive" keys={["inactive"]}>
           <label className="checkbox-filter">
             <RoundCheck
               checked={inactive}
@@ -538,7 +538,7 @@ function useStaffMore() {
     return [
       message && { id: "message", kind: "navigate", text: "Message", label: <T id="staff.detail.message">Message</T>,
         disabled: opening, onSelect: openChat },
-      account && member.status === "pending" && { id: "resend", text: "Resend invite",
+      account && member.status === "pending" && { id: "resend", text: "Resend Invite",
         label: <T id="staff.more.resend-invite">Resend Invite</T>, onSelect: () => act("resend") },
       account && member.status === "active" && { id: "deactivate", kind: "destructive", text: "Deactivate",
         label: <T id="staff.more.deactivate">Deactivate</T>, onSelect: () => act("deactivate") },
@@ -588,12 +588,12 @@ const staffChecks = (member: StaffMember, { manage, own }: Who): EditCheck<Draft
   (draft) => manage && !draft.name.trim() && { field: "name", message: "Name is required." },
   // Staff without an account may have no phone number yet.
   (draft) => (manage || own) && member.hasAccount && member.mobile !== null && !draft.mobile.trim() &&
-    { field: "mobile", message: "Employee profile › Phone number: enter the phone number." },
+    { field: "mobile", message: "Employee Profile › Phone Number: enter the phone number." },
   (draft) => {
     if (!manage && !own) return null;
     const checked = emailText.safeParse(draft.secondaryEmail);
     return !checked.success &&
-      { field: "secondaryEmail", message: `Employee profile › Secondary email: ${checked.error.issues[0]?.message ?? "Enter a valid email address."}` };
+      { field: "secondaryEmail", message: `Employee Profile › Secondary email: ${checked.error.issues[0]?.message ?? "Enter a valid email address."}` };
   },
 ];
 // One request for the profile's fields (Admin sends everything they can see;
@@ -745,7 +745,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
     <RecordEditing source="staff" editor={editor}>
     <PageGrid pageKey="staff.detail" record={{ source: "staff", id: member.id, row }}
       columns={staffColumns}>
-      <Block id="at-a-glance" name="At a glance" h={4}>
+      <Block id="at-a-glance" name="At a Glance" h={4}>
         <AtAGlance source="staff" row={row}
           labels={{ mobile: <T id="staff.glance.phone">Phone</T>, status: <T id="staff.glance.status">Status</T> }}
           values={{
@@ -777,7 +777,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
         <StaffSkillsCard member={member} draft={draft?.skills ?? null}
           onDraft={(change) => edit.update("skills", (rows) => rows && change(rows))} />
       </Block>
-      <Block id="staff-facts" name="Employee profile" w={6} h={12}>
+      <Block id="staff-facts" name="Employee Profile" w={6} h={12}>
       <FieldCard cardKey="staff-facts" source="staff" row={row}
         title={<T id="staff.staff-summary.employee-profile">Employee Profile</T>}
         fields={["name", "email", "mobile", "role"]}>
@@ -806,7 +806,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
       </Section>
       </FieldCard>
       </Block>
-      <Block id="staff-positions" name="Staff profile" w={6} h={12}>
+      <Block id="staff-positions" name="Staff Profile" w={6} h={12}>
       <Section title={<T id="staff.staff-profile.staff-profile">Staff Profile</T>}>
         <div className="info-grid">
           {adminDraft && input("role") ? (
@@ -860,7 +860,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
           <AvailabilityCard userId={member.id} title={<T id="staff.availability.title">Availability</T>} />
         </Block>
       )}
-      <Block id="staff-proposal" name="Shown on proposals" w={6} h={12}>
+      <Block id="staff-proposal" name="Shown on Proposals" w={6} h={12}>
         <ProposalBioCard member={member} manage={manage} own={own} draft={adminDraft} set={set} onChanged={onChanged} />
       </Block>
       {member.notes !== null && (

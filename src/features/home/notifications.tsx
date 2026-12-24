@@ -75,7 +75,7 @@ export function NotificationBell() {
       <Button
         variant="ghost"
         size="icon"
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+        aria-label={unread ? `Notifications, ${unread} Unread` : "Notifications"}
         className="notification-button"
         onClick={() => {
           setOpen(true);
@@ -158,7 +158,7 @@ export function NotificationBell() {
 export function NotificationSettings() {
   return (
     <PageGrid pageKey="notifications.settings">
-    <Block id="preferences" name="Notification preferences" h={18}>
+    <Block id="preferences" name="Notification Preferences" h={18}>
       <EmailSettings title={<T id="notifications.settings.title">Notifications</T>} />
     </Block>
     </PageGrid>

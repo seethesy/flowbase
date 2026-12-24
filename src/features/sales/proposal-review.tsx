@@ -168,7 +168,7 @@ export function ProposalReviewFields({ blocks, draft, onChange: setDraft, catalo
             <input aria-label="Notes" placeholder={notesPlaceholder} data-copy-id="proposal-review.proposal-review.notes.placeholder" value={line.notes} disabled={!canWrite} onChange={(e) => patchLine(index, { notes: e.target.value })} />
             <input aria-label="Planned Quantity" type="number" min="0" value={line.quantity ?? ""} disabled={!canWrite} onChange={(e) => patchLine(index, { quantity: e.target.value ? Number(e.target.value) : null })} />
             {sourceSelect(line.sourceBlockId, (sourceBlockId) => patchLine(index, { sourceBlockId }))}
-            <Dropdown aria-label={`Catalog match for ${line.name || "new line"}`} value={line.catalogId ?? ""} disabled={!canWrite || line.notTracked} onChange={(e) => patchLine(index, { catalogId: e.target.value || null })}>
+            <Dropdown aria-label={`Catalog Match for ${line.name || "new line"}`} value={line.catalogId ?? ""} disabled={!canWrite || line.notTracked} onChange={(e) => patchLine(index, { catalogId: e.target.value || null })}>
               <option value="">Choose a match…</option>
               {suggested.map((item) => <option key={item.id} value={item.id}>Suggested: {item.name}</option>)}
               {choices.filter((item) => !suggested.some((match) => match.id === item.id)).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}

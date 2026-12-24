@@ -54,7 +54,7 @@ export function PastEventsPage() {
           ? <T id="sales.past-events.subtitle">Events dated before today that reached Closed, newest first.</T>
           : <T id="sales.lost-events.subtitle">Events dated before today that never reached Closed or were marked Lost, newest first.</T>} />
       <PageGrid pageKey="sales.past-events">
-        <Block id="table" name="Past events table" h={24}>
+        <Block id="table" name="Past Events Table" h={24}>
           <FilterBar state={filters} clear={false} actionsOf="events.event-table" views={false}>
             <FilterItem id="sales.past-events.show-filter" name="Show" keys={["view"]}><Dropdown variant="filter" aria-label={showLabel} value={period} className={period === "lost" ? "is-filtering" : undefined}
               options={[

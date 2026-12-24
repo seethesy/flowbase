@@ -352,7 +352,7 @@ export function TaskDetail() {
             data.sopId && { id: "sop", kind: "navigate", text: "Open SOP", label: <T id="tasks.task-detail.open-sop">Open SOP</T>,
               onSelect: () => navigate(`/sops/${data.sopId}`) },
             // It asks first, then offers Undo.
-            data.canManage && { id: "delete", kind: "destructive", text: "Delete task", label: <T id="tasks.task-detail.delete">Delete Task</T>,
+            data.canManage && { id: "delete", kind: "destructive", text: "Delete Task", label: <T id="tasks.task-detail.delete">Delete Task</T>,
               onSelect: () => void confirmDialog({ title: deleteQuestion, confirmLabel: <T id="tasks.task-detail.delete-yes">Delete</T>, cancelLabel: <T id="tasks.task-detail.delete-cancel">Cancel</T>, tone: "danger" })
                 .then((ok) => { if (ok) void remove(); }) },
           ]}
@@ -364,7 +364,7 @@ export function TaskDetail() {
       <RecordEditing source="tasks" editor={editor}>
       <PageGrid pageKey="tasks.detail" record={{ source: "tasks", id, row }}
         columns={taskColumns}>
-      <Block id="at-a-glance" name="At a glance" h={4}>
+      <Block id="at-a-glance" name="At a Glance" h={4}>
         <AtAGlance source="tasks" row={row}
           labels={{ assignees: <T id="tasks.task-detail.assigned-to">Assignee</T>, overseer: <T id="tasks.task-detail.overseer">Manager</T> }}
           values={{
@@ -382,7 +382,7 @@ export function TaskDetail() {
             overseer: managers.sub,
           }} />
       </Block>
-      <Block id="details" name="Task details" h={10}>
+      <Block id="details" name="Task Details" h={10}>
         <TaskDetailsCard task={data} inputs={inputs} />
       </Block>
       <Block id="notes" name="Notes" h={8}>
@@ -394,7 +394,7 @@ export function TaskDetail() {
               : <EmptyState compact icon={StickyNote} title={<T id="tasks.task-detail.no-notes">No notes yet.</T>} />}
         </Section>
       </Block>
-      <Block id="assignments" name="Assignment history" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment History</T>}>
+      <Block id="assignments" name="Assignment History" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment History</T>}>
         <AssignmentHistory history={history} />
       </Section></Block>
       <Block id="comments" name="Comments" h={10}>
@@ -423,7 +423,7 @@ export function TaskDetail() {
         </form>
       </Section>
       </Block>
-      <Block id="attachments" name="Task attachments" h={8}><Attachments recordType="task" recordId={id} /></Block>
+      <Block id="attachments" name="Task Attachments" h={8}><Attachments recordType="task" recordId={id} /></Block>
       </PageGrid>
       </RecordEditing>
       </RecordPageLayout>

@@ -167,7 +167,7 @@ export const recipeChecks: EditCheck<RecipeDraft>[] = [
     return null;
   },
   (draft) => draft.servings.trim() !== "" && !(Number(draft.servings) > 0) &&
-    { field: "servings", message: "Dish › Yield (servings): enter servings above zero." },
+    { field: "servings", message: "Dish › Yield (Servings): enter servings above zero." },
 ];
 
 // The draft as the recipe API takes it. A category picked again keeps its
@@ -336,7 +336,7 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
         return <fieldset
           className="form-group"
           key={line.key}
-          aria-label={`Ingredient line ${index + 1}`}
+          aria-label={`Ingredient Line ${index + 1}`}
         >
           <div className="form-grid">
             <FormField label={<T id="recipes.recipe-form.ingredient" values={{ value: index + 1 }}>{"Ingredient {value}"}</T>}>

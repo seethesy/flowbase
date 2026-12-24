@@ -61,7 +61,7 @@ export function AlbumChoice({ albums, value, onChange, folder, disabled }: {
             if (next === "other") { setOther(true); if (event) onChange(eventAlbumId(event.id)); }
             else { setOther(false); onChange(next); }
           }}>
-          {folder !== undefined && <option value={NEW_FROM_FOLDER}>{`New album from folder: ${folder}`}</option>}
+          {folder !== undefined && <option value={NEW_FROM_FOLDER}>{`New Album From Folder: ${folder}`}</option>}
           {albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}
           <option value="other">Another Event…</option>
         </Dropdown>
@@ -341,7 +341,7 @@ export function NewAlbumForm({ albums, onClose, onCreated }: {
         </AddField>
       </RequiredGroup>
       {required.tried && <MissingBanner count={required.missing.length}>
-        <T id="content.new-album.banner">Fill in Album name to create the album.</T>
+        <T id="content.new-album.banner">Fill in Album Name to create the album.</T>
       </MissingBanner>}
       <OptionalGroup>
         <AddField label={<T id="content.new-album.files">Photos and Videos</T>}>

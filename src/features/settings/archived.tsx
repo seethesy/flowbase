@@ -93,13 +93,13 @@ export function DeletedRecordsCard() {
     { id: "actions", header: "", enableSorting: false, cell: ({ row }) => <span className="settings-actions">
       <Button variant="outline" disabled={busy === row.original.id} aria-label={`Restore ${row.original.name}`}
         onClick={() => void restore(row.original)}><T id="settings.deleted-records.restore">Restore</T></Button>
-      <Button variant="destructive-outline" disabled={busy === row.original.id} aria-label={`Delete ${row.original.name} permanently`}
+      <Button variant="destructive-outline" disabled={busy === row.original.id} aria-label={`Delete ${row.original.name} Permanently`}
         onClick={() => setPurging(row.original)}><T id="settings.deleted-records.purge">Delete Permanently</T></Button>
     </span> },
   ];
   return (
     <Section title={title} collapsible>
-      <LayoutRow rowKey="deleted-records.hint"><p className="settings-hint"><T id="settings.deleted-records.hint">Records deleted from a table. Restore puts one back where it was; Delete permanently removes it and its files for good.</T></p></LayoutRow>
+      <LayoutRow rowKey="deleted-records.hint"><p className="settings-hint"><T id="settings.deleted-records.hint">Records deleted from a table. Restore puts one back where it was; Delete Permanently removes it and its files for good.</T></p></LayoutRow>
       <SaveMessages error={error || deleted.error || ""} notice={notice} />
       {!deleted.data ? <LoadingSkeleton /> : !all.length && !editing ? (
         <EmptyState icon={Trash2} title={<T id="settings.deleted-records.empty">Nothing has been deleted.</T>} />

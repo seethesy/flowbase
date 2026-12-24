@@ -315,7 +315,7 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
   return (
     <>
       <PageGrid pageKey="imports.detail">
-      <Block id="file" name="Import file" h={8}>
+      <Block id="file" name="Import File" h={8}>
       <Section title={<T id="imports.import-flow.file">File</T>}>
         <UploadDropZone label="File"
           accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -352,7 +352,7 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
       </Section>
 
       </Block>
-      <Block id="columns" name="Column mapping" h={14}>
+      <Block id="columns" name="Column Mapping" h={14}>
       {sheet && (
         <Section title={<T id="imports.import-flow.columns">Columns</T>}>
           <div className="import-mapping">
@@ -395,7 +395,7 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
       )}
 
       </Block>
-      <Block id="results" name="Import results" h={16}>
+      <Block id="results" name="Import Results" h={16}>
       {busy && (
         <p role="status" className="import-progress">
           {busy}
@@ -416,7 +416,7 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
       {committed && <CommitSummary committed={committed} />}
 
       </Block>
-      <Block id="history" name="Import history" h={12}><ImportLogTable module={module.key} version={logVersion} /></Block>
+      <Block id="history" name="Import History" h={12}><ImportLogTable module={module.key} version={logVersion} /></Block>
       </PageGrid>
     </>
   );
@@ -741,7 +741,7 @@ function ImportLogRecord() {
         </Button>
       </PageHeader>
       <PageGrid pageKey="imports.log">
-        <Block id="record" name="Import record" h={10}>
+        <Block id="record" name="Import Record" h={10}>
           {log.error ? <ErrorText message={log.error} /> : !log.data ? <LoadingSkeleton /> : (
             <ImportLogDetail log={log.data} importer={importerLabel(log.data.module, modules.data)} />
           )}

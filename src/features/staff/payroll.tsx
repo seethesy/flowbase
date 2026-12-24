@@ -153,7 +153,7 @@ export function PayrollPage() {
           <Section title={<T id="payroll.payroll-page.pay">Pay</T>}>
             {/* the hours' dates sit in the Pay table's filter row. */}
             <FilterBar state={filters} actionsOf="payroll.pay">
-              <FilterItem id="payroll.payroll-page.from" name="Hours from" keys={["from"]}>
+              <FilterItem id="payroll.payroll-page.from" name="Hours From" keys={["from"]}>
                 <DateFilter label={<T id="payroll.payroll-page.from">Hours From</T>} value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
               </FilterItem>
               <FilterItem id="payroll.payroll-page.to" name="Hours to" keys={["to"]}>
@@ -178,7 +178,7 @@ export function PayrollPage() {
           </Section>
         </Block>
         {payroll.data && (
-          <Block id="exceptions" name="Pay exceptions" h={16}>
+          <Block id="exceptions" name="Pay Exceptions" h={16}>
             <PayExceptions exceptions={payroll.data.exceptions} names={payroll.data.rows.map((row) => row.staffFullName)}
               from={from} to={to} edit={edit} onChanged={() => payroll.reload()} />
           </Block>

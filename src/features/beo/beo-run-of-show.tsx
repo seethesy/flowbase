@@ -104,12 +104,12 @@ export function BeoRunOfShow({
                 </Dropdown>
               </label>
               <p className="muted">
-                <T id="beo-schedule.beo-schedule.automatic-turns-it-on-at" values={{ threshold: runOfShow.threshold }}>{"Automatic turns it on at {threshold} guests or more (set in Company settings)."}</T>
+                <T id="beo-schedule.beo-schedule.automatic-turns-it-on-at" values={{ threshold: runOfShow.threshold }}>{"Automatic turns it on at {threshold} guests or more (set in Company Settings)."}</T>
               </p>
               {draft.rows.map((row, i) => (
                 <div className="beo-run-row" key={i}>
                   <TimeInput
-                    aria-label={`Time for cue ${i + 1}`}
+                    aria-label={`Time for Cue ${i + 1}`}
                     value={row.time}
                     onChange={(e) => setRow(i, { time: e.target.value })}
                     required
@@ -122,13 +122,13 @@ export function BeoRunOfShow({
                     required
                   />
                   <input
-                    aria-label={`Owner of cue ${i + 1}`}
+                    aria-label={`Owner of Cue ${i + 1}`}
                     placeholder={ownerPlaceholder} data-copy-id="beo-schedule.beo-schedule.owner.placeholder"
                     value={row.owner}
                     onChange={(e) => setRow(i, { owner: e.target.value })}
                   />
                   <input
-                    aria-label={`Notes for cue ${i + 1}`}
+                    aria-label={`Notes for Cue ${i + 1}`}
                     placeholder={notesPlaceholder} data-copy-id="beo-schedule.beo-schedule.notes.placeholder"
                     value={row.notes}
                     onChange={(e) => setRow(i, { notes: e.target.value })}
@@ -137,7 +137,7 @@ export function BeoRunOfShow({
                     type="button"
                     variant="destructive-ghost"
                     size="icon"
-                    aria-label={`Remove cue ${i + 1}`}
+                    aria-label={`Remove Cue ${i + 1}`}
                     onClick={() => setDraft({ ...draft, rows: draft.rows.filter((_, j) => j !== i) })}
                   >
                     <Trash2 size={14} />

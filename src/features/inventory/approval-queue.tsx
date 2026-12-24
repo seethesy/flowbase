@@ -26,7 +26,7 @@ export function ApprovalQueue() {
     if (decision === "reject") {
       const asked = await promptDialog({
         title: <T id="approval-queue.reject.title" values={{ summary: approval.summary }}>{"Reject {summary}?"}</T>,
-        input: { label: <T id="approval-queue.reject.reason">Reason</T>, ariaLabel: `Rejection reason for ${approval.summary}`, maxLength: 2000 },
+        input: { label: <T id="approval-queue.reject.reason">Reason</T>, ariaLabel: `Rejection Reason for ${approval.summary}`, maxLength: 2000 },
         confirmLabel: <T id="approval-queue.approval-queue.reject">Reject</T>,
         cancelLabel: <T id="approval-queue.reject.cancel">Cancel</T>,
       });

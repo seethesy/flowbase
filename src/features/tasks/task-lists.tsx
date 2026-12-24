@@ -146,11 +146,11 @@ export function TaskList() {
       </PageHeader>
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.all">
-      <Block id="list" name="Task list" h={24}>
+      <Block id="list" name="Task List" h={24}>
       {/* the filters sit in the task table; its server-kept saved
           views are on the right of the filter row. */}
       <FilterBar table="tasks.all.table" state={filters} views={false} actions={savedViews}>
-        <FilterItem id="mine" name="Whose tasks">
+        <FilterItem id="mine" name="Whose Tasks">
           <Dropdown
             aria-label="Whose Tasks"
             value={filter.mine ?? ""}
@@ -202,7 +202,7 @@ export function TaskList() {
             options={taskStatuses.map((option) => ({ value: option, label: taskStatusLabels[option] }))} />
         </FilterItem>
         {!filter.status && (
-          <FilterItem id="include-done" name="Include done" keys={["includeDone"]}>
+          <FilterItem id="include-done" name="Include Done" keys={["includeDone"]}>
             <label className="checkbox-filter">
               <RoundCheck checked={Boolean(filter.includeDone)} onChange={(e) => change("includeDone", e.target.checked ? "true" : "")} />
               <T id="task-lists.task-list.include-done">Include Done</T>

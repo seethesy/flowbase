@@ -277,7 +277,7 @@ export function CountMode() {
         )}
       </PageHeader>
       <PageGrid pageKey="inventory.count">
-      <Block id="progress" name="Count progress" h={5}>
+      <Block id="progress" name="Count Progress" h={5}>
       <div className="count-controls">
         <Dropdown
           aria-label="Location"
@@ -302,7 +302,7 @@ export function CountMode() {
         <T id="stock-counts.count-mode.of-counted" values={{ counted, count: current.lines.length }}>{"{counted} of {count} counted"}</T>
       </p>
       </Block>
-      <Block id="lines" name="Count lines" h={20}>
+      <Block id="lines" name="Count Lines" h={20}>
       {current.lines.length ? (
         shown.length ? (
           <ol className="count-lines">

@@ -127,10 +127,10 @@ export function NotesCard({ place }: { place: NotePlace }) {
   );
   return (<>
     <Section title={title} action={<>
-      {addButton && <LayoutItem id="notes.card.new" name="New note">{addButton}</LayoutItem>}
-      <LayoutItem id="notes.card.expand" name="Expand notes"><ExpandButton expansion={expansion} /></LayoutItem>
+      {addButton && <LayoutItem id="notes.card.new" name="New Note">{addButton}</LayoutItem>}
+      <LayoutItem id="notes.card.expand" name="Expand Notes"><ExpandButton expansion={expansion} /></LayoutItem>
     </>}>
-      <LayoutItem id="notes.card.body" name="Notes body"><CardPlace expansion={expansion} /></LayoutItem>
+      <LayoutItem id="notes.card.body" name="Notes Body"><CardPlace expansion={expansion} /></LayoutItem>
     </Section>
     <ExpandingBody expansion={expansion} title={title} actions={addButton} over={deleted.toast}>
       <div className="notes-card">

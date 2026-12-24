@@ -60,8 +60,8 @@ export function CompanySettingsPage() {
   }
   if (!opens(view))
     return <NoAccess backTo={mySettingsLink} title={view === "analytics"
-      ? <T id="settings.analytics.no-access">You don't have access to App analytics.</T>
-      : <T id="settings.company-settings.no-access">You don't have access to this part of Company settings.</T>} />;
+      ? <T id="settings.analytics.no-access">You don't have access to App Analytics.</T>
+      : <T id="settings.company-settings.no-access">You don't have access to this part of Company Settings.</T>} />;
   return <>
     <PageHeader pageKey={`settings.${view}`} title={titles[view]}
       // App analytics always says, under its title, who sees it and what is collected.

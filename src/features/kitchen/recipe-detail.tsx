@@ -126,15 +126,15 @@ function IngredientsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: Re
             <tfoot>
               <tr>
                 <th colSpan={3}><T id="recipes.ingredients-section.batch-cost">Batch Cost</T></th>
-                <th colSpan={2}>{notCosted ? <T id="recipes.ingredients-section.not-costed">Not Costed</T> : centsLabel(recipe.cost.batchCents)}</th>
+                <th colSpan={2}>{notCosted ? <T id="recipes.ingredients-section.not-costed">Not costed</T> : centsLabel(recipe.cost.batchCents)}</th>
               </tr>
               <tr>
                 <th colSpan={3}><T id="recipes.ingredients-section.per-serving">Per Serving</T></th>
                 <th colSpan={2}>
                   {notCosted
-                    ? <T id="recipes.ingredients-section.not-costed">Not Costed</T>
+                    ? <T id="recipes.ingredients-section.not-costed">Not costed</T>
                     : recipe.cost.perServingCents === null
-                    ? <T id="recipes.ingredients-section.needs-a-yield">Needs a Yield</T>
+                    ? <T id="recipes.ingredients-section.needs-a-yield">Needs a yield</T>
                     : centsLabel(recipe.cost.perServingCents)}
                 </th>
               </tr>
@@ -354,7 +354,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
         <RecordHeaderActions
           edit={edit.canEdit && <LayoutItem id="recipes.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
           more={[
-          { id: "kitchen-card", text: "Kitchen card", label: <T id="recipes.recipe-detail.kitchen-card">Kitchen Card</T>,
+          { id: "kitchen-card", text: "Kitchen Card", label: <T id="recipes.recipe-detail.kitchen-card">Kitchen Card</T>,
             onSelect: () => navigate(`/print/recipes/${r.id}`) },
           can("recipes.write") && (r.archivedAt
             ? { id: "restore", kind: "restore", text: "Restore", label: <T id="recipes.recipe-detail.restore">Restore</T>,
@@ -384,7 +384,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
       <RecordPageLayout pageKey="recipes.detail">
       <PageGrid pageKey="recipes.detail"
         columns={recipeColumns}>
-      <Block id="at-a-glance" name="At a glance" h={4}>
+      <Block id="at-a-glance" name="At a Glance" h={4}>
         <AtAGlance source="recipes" row={r as unknown as Record<string, unknown>}
           labels={{ category: <T id="recipes.glance.course">Course</T> }}
           values={{
@@ -422,11 +422,11 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
           </>}
         </Section>
       </Block>
-      <Block id="tags" name="Allergens and dietary tags" w={6} h={10}><TagsSection recipe={r} form={parts && form(<RecipeTagFields edit={parts} />)} /></Block>
+      <Block id="tags" name="Allergens and Dietary Tags" w={6} h={10}><TagsSection recipe={r} form={parts && form(<RecipeTagFields edit={parts} />)} /></Block>
       <Block id="ingredients" name="Ingredients" h={16}>
         <IngredientsSection recipe={r} onAdd={onAdd} form={parts && form(<RecipeIngredientFields edit={parts} recipe={r} showCost={!r.costHidden} />)} />
       </Block>
-      <Block id="associated-items" name="Associated items" h={18}>
+      <Block id="associated-items" name="Associated Items" h={18}>
         <JumpTarget id={sectionIds.associated}>
         <AssociatedItemsSection source="recipe" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
           onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field}

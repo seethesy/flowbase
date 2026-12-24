@@ -170,7 +170,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
         <PhoneTotal label={<T id="structured-editor.phone.drinks-total">Drinks Total</T>} name="Drinks total" cents={drinksTotalCents(document.drinks)} />
         {open && (
           <RowSheet title={open.name}
-            description={open.alcoholic ? <T id="structured-editor.drinks.type.alcoholic">Alcoholic</T> : <T id="structured-editor.drinks.type.non-alcoholic">Non-alcoholic</T>}
+            description={open.alcoholic ? <T id="structured-editor.drinks.type.alcoholic">Alcoholic</T> : <T id="structured-editor.drinks.type.non-alcoholic">Non-Alcoholic</T>}
             onClose={close}
             actions={<SheetActions editable={editable && !syncing} onDone={close} onRemove={() => { close(); removePackage(open); }} />}>
             {pricing && (
@@ -200,7 +200,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
                   <li key={open.lineRefs[index] ?? `${index}:${line}`}>
                     <span>{line}</span>
                     {open.lineRefs[index] && (
-                      <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${line} from ${open.name}`} disabled={!editable || syncing}
+                      <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${line} From ${open.name}`} disabled={!editable || syncing}
                         onClick={() => removeLine(open, open.lineRefs[index])}><X size={14} aria-hidden /></Button>
                     )}
                   </li>
@@ -233,7 +233,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
     <div className="priced-section drinks-section">
       {document.drinks.length === 0
         ? <p className="doc-card-hint"><T id="structured-editor.drinks.none">No drink packages yet.</T></p>
-        : <p className="doc-card-hint"><T id="structured-editor.drinks.hint">One list for you. The client version splits it into Non-alcoholic drinks and Alcohol package by each package's type.</T></p>}
+        : <p className="doc-card-hint"><T id="structured-editor.drinks.hint">One list for you. The client version splits it into Non-Alcoholic Drinks and Alcohol Package by each package's type.</T></p>}
       {summaryInline && <DrinksSummary document={document} inline />}
       <ol className="drink-cards">
         {document.drinks.map((pack) => (
@@ -259,7 +259,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
                   <li key={pack.lineRefs[index] ?? `${index}:${line}`}>
                     <span>{line}</span>
                     {pack.lineRefs[index] && (
-                      <Button variant="ghost" size="icon" aria-label={`Remove ${line} from ${pack.name}`} disabled={!editable || syncing}
+                      <Button variant="ghost" size="icon" aria-label={`Remove ${line} From ${pack.name}`} disabled={!editable || syncing}
                         onClick={() => removeLine(pack, pack.lineRefs[index])}><X size={12} aria-hidden /></Button>
                     )}
                   </li>

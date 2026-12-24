@@ -52,7 +52,7 @@ export function RenameForm({ name, busy, onSave, onCancel, children }: {
       event.preventDefault();
       onSave(draft);
     }}>
-      <input aria-label={`New name for ${name}`} value={draft} maxLength={100} autoFocus onChange={(event) => setDraft(event.target.value)} />
+      <input aria-label={`New Name for ${name}`} value={draft} maxLength={100} autoFocus onChange={(event) => setDraft(event.target.value)} />
       {children}
       <Button shortcut="save" type="submit" disabled={busy}><T id="settings.list-settings.save">Save</T></Button>
       <Button type="button" variant="outline" onClick={onCancel}><T id="settings.list-settings.cancel">Cancel</T></Button>

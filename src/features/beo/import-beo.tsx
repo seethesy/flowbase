@@ -67,13 +67,13 @@ export type Review = {
 function ReplacesBeo() {
   return (
     <p role="status" className="warning beo-import-replaces">
-      <T id="beo.import.replaces">This event already has a BEO. Importing replaces it. The current one moves to Deleted records.</T>
+      <T id="beo.import.replaces">This event already has a BEO. Importing replaces it. The current one moves to Deleted Records.</T>
     </p>
   );
 }
 
 const DELETED_RECORDS = "/settings?view=history";
-const FormerBeo = () => <T id="beo.import.replaced-moved">The former one moved to Deleted records.</T>;
+const FormerBeo = () => <T id="beo.import.replaced-moved">The former one moved to Deleted Records.</T>;
 
 const joined = (values: string[]) => values.join("\n");
 const split = (value: string) => value.split("\n").map((line) => line.trim()).filter(Boolean);
@@ -199,7 +199,7 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
           check: true,
           lead: <T id="beo.import.replaced">BEO replaced</T>,
           text: <FormerBeo />,
-          ...(can("settings.manage") ? { href: DELETED_RECORDS, open: <T id="beo.import.deleted-records">Deleted records</T> } : {}),
+          ...(can("settings.manage") ? { href: DELETED_RECORDS, open: <T id="beo.import.deleted-records">Deleted Records</T> } : {}),
         });
     } catch (cause) {
       setSaved(result);

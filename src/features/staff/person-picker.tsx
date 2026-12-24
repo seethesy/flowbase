@@ -153,7 +153,7 @@ export function PersonPicker({ value, people, availability, date, time = "", lab
             onChange={(event) => setQuery(event.target.value)} onKeyDown={onKeyDown} />
           <div className="person-picker-skills" role="group" aria-label="Skill Filter">
             {filter.map((each) => (
-              <SkillChip key={each} skill={{ name: filterLabel(each) }} removeLabel={`Remove ${filterLabel(each)} from the filter`}
+              <SkillChip key={each} skill={{ name: filterLabel(each) }} removeLabel={`Remove ${filterLabel(each)} From the Filter`}
                 onRemove={() => setFilter(filter.filter((other) => other !== each))} />
             ))}
             <Dropdown variant="filter" searchable aria-label="Filter By Skill" value="" placeholder={addSkillLabel} summary={addSkillLabel}

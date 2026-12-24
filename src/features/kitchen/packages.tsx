@@ -23,8 +23,8 @@ export function PackagesPage() {
   return <>
     <PageHeader pageKey="kitchen.packages" title={<T id="kitchen.packages.title">Packages</T>} />
     <PageGrid pageKey="kitchen.packages">
-      <Block id="food-packages" name="Food packages" h={16}><FoodPackagesCard /></Block>
-      <Block id="drink-packages" name="Drink packages" h={16}><DrinkPackagesCard /></Block>
+      <Block id="food-packages" name="Food Packages" h={16}><FoodPackagesCard /></Block>
+      <Block id="drink-packages" name="Drink Packages" h={16}><DrinkPackagesCard /></Block>
     </PageGrid>
   </>;
 }

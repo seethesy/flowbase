@@ -195,7 +195,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
       <FilterItem id="linked" name="Linked to">
         <MultiFilter label="Linked to" options={linkTypes} value={linked} onChange={setLinked} />
       </FilterItem>
-      <FilterItem id="uploader" name="Uploaded by">
+      <FilterItem id="uploader" name="Uploaded By">
         <MultiFilter label="Uploaded By" options={uploaders} value={uploader} onChange={setUploader} />
       </FilterItem>
       <FilterItem id="updated" name="Updated">

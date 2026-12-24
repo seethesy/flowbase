@@ -74,7 +74,7 @@ function NoteRow({ note, onDelete }: { note: NoteDocSummary; onDelete: () => Pro
               void act(() => notesApi.rename(note.id, renaming.trim())).then(() => setRenaming(null));
             }}
           >
-            <input aria-label={`New title for ${note.title}`} value={renaming} maxLength={200} autoFocus onChange={(event) => setRenaming(event.target.value)} />
+            <input aria-label={`New Title for ${note.title}`} value={renaming} maxLength={200} autoFocus onChange={(event) => setRenaming(event.target.value)} />
             <Button shortcut="save" type="submit" disabled={!renaming.trim()}><T id="notes.list.save-title">Save</T></Button>
             <Button type="button" variant="ghost" onClick={() => setRenaming(null)}><T id="notes.list.cancel">Cancel</T></Button>
           </form>
@@ -154,7 +154,7 @@ function NotesTab({ heading }: { heading: NoteHeading }) {
       {/* One layout for the three tabs. Marketing's adds its tabs' notes above
           the list. */}
       <PageGrid pageKey="notes.list">
-        {heading === "marketing" && can("marketing.read") && <Block id="tab-notes" name="Tab notes" h={12}><TabNotes /></Block>}
+        {heading === "marketing" && can("marketing.read") && <Block id="tab-notes" name="Tab Notes" h={12}><TabNotes /></Block>}
         <Block id="notes-list" name="Notes" h={20}>
           <section className="panel notes-list">
             {notes.data && (
@@ -237,7 +237,7 @@ function NotePageFrame({ title, aside, note, links }: { title: ReactNode; aside?
       <RecordPageLayout pageKey="notes.doc">
       <PageGrid pageKey="notes.doc" columns={{ columns: [["note"], ["linked-records"]], weights: [2, 1] }}>
         <Block id="note" name="Note" h={24}><section className="panel note-doc-page">{note}</section></Block>
-        <Block id="linked-records" name="Linked records" h={6}>
+        <Block id="linked-records" name="Linked Records" h={6}>
           <Section title={<T id="notes.doc.linked-records">Linked Records</T>}>{links}</Section>
         </Block>
       </PageGrid>

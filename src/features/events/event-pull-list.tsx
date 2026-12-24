@@ -113,7 +113,7 @@ export function PullAddRow({
   return (
     <form
       className="pull-add pull-add-line"
-      aria-label={`Add a line to the ${pullListLabels[list]}`}
+      aria-label={`Add a Line to the ${pullListLabels[list]}`}
       onSubmit={(e) => {
         e.preventDefault();
         void submit();
@@ -197,7 +197,7 @@ function PullLineRow({
         type="button"
         className="pull-check"
         aria-pressed={checked}
-        aria-label={`Cross off ${line.name}`}
+        aria-label={`Cross Off ${line.name}`}
         title={checkedBy}
         disabled={!list.can.check}
         onClick={() => setStatus(toggledPullStatus(line.status))}
@@ -282,7 +282,7 @@ function PullLineRow({
           {/* where it is unloaded on site, the BEO pull list's Unload. */}
           <SaveOnBlur
             className="pull-unload"
-            aria-label={`Unload ${line.name} at`}
+            aria-label={`Unload ${line.name} At`}
             maxLength={100}
             placeholder={unloadPlaceholder} data-copy-id="event-preparation.event-pull-list-section.unload.placeholder"
             value={line.unload}
@@ -290,7 +290,7 @@ function PullLineRow({
           />
           <label className="pull-setup-day">
             <RoundCheck
-              aria-label={`Setup day for ${line.name}`}
+              aria-label={`Setup Day for ${line.name}`}
               checked={line.setupDay}
               onChange={(e) => update({ setupDay: e.target.checked })}
             />
@@ -320,7 +320,7 @@ function PullLineRow({
           )}
           {/* move the line to another list. */}
           <Dropdown
-            aria-label={`Move ${line.name} to list`}
+            aria-label={`Move ${line.name} to List`}
             value={line.list}
             onChange={(e) => update({ list: e.target.value as PullListKey })}
           >
@@ -659,13 +659,13 @@ export function EventPullListCard({ event, tabs, onTabs }: {
   return (
     <Section title={<T id="event-pull-list.title">Pull List</T>}
       action={<>
-        <LayoutItem id="events.pull-list-card.actions" name="Pull List buttons">{actions.slot}</LayoutItem>
+        <LayoutItem id="events.pull-list-card.actions" name="Pull List Buttons">{actions.slot}</LayoutItem>
         {list.data?.can.edit && <LayoutItem id="events.pull-list-card.generate" name="Generate">
           <GeneratePullLists eventId={event.id} data={list.data} onGenerated={(next) => list.replace(next)} />
         </LayoutItem>}
       </>}>
-      <LayoutItem id="events.pull-list-card.tabs" name="Pull List tabs"><EventTabsRow card={card} label="Pull List" /></LayoutItem>
-      <LayoutItem id="events.pull-list-card.body" name="Pull List body">
+      <LayoutItem id="events.pull-list-card.tabs" name="Pull List Tabs"><EventTabsRow card={card} label="Pull List" /></LayoutItem>
+      <LayoutItem id="events.pull-list-card.body" name="Pull List Body">
         <PullListPanel event={event} list={list} card={card} actions={actions.element} />
       </LayoutItem>
     </Section>

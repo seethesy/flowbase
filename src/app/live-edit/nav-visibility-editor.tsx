@@ -79,7 +79,7 @@ export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
       <button
         type="button"
         className="nav-who-sees-toggle"
-        aria-label={`Who sees ${name}`}
+        aria-label={`Who Sees ${name}`}
         title="Who Sees This"
         aria-expanded={open}
         onClick={(event) => {
@@ -99,7 +99,7 @@ export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
         <div
           className="nav-who-sees-popover"
           role="dialog"
-          aria-label={`Who sees ${name}`}
+          aria-label={`Who Sees ${name}`}
           style={position}
           onClick={(event) => event.stopPropagation()}
           onKeyDown={(event) => {

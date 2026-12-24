@@ -216,10 +216,10 @@ export function InventoryDetail() {
         <RecordEditing source="inventory" editor={editor}>
         <PageGrid pageKey="inventory.detail" record={{ source: "inventory", id: i.id, row }}
           columns={itemColumns}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <ItemGlance item={i} />
         </Block>
-        <Block id="item-facts" name="Item facts" w={6} h={16}>
+        <Block id="item-facts" name="Item Facts" w={6} h={16}>
         <FieldCard cardKey="item-facts" source="inventory" row={row}
           title={<T id="inventory-detail.inventory-detail.item-details">Item Facts</T>}
           fields={["name", "item", "subitem", "code", "category", "group", "unit", "description"]}>
@@ -290,7 +290,7 @@ export function InventoryDetail() {
           {i.service && (
             <Fact wide label={<T id="inventory-detail.inventory-detail.price">Price</T>}>
               <span className="item-fact-line">{i.service.pricedByQuote
-                ? <T id="inventory-detail.inventory-detail.priced-by-quote">Priced by quote</T>
+                ? <T id="inventory-detail.inventory-detail.priced-by-quote">Priced By Quote</T>
                 : <>{centsLabel(i.service.priceCents)} <LabelT id="labels.ratio-basis" value={i.service.priceBasis}>{ratioBasisLabels[i.service.priceBasis]}</LabelT></>}</span>
               {i.service.addons.map((addon, index) => (
                 <span className="item-fact-line" key={index}>
@@ -359,16 +359,16 @@ export function InventoryDetail() {
           </Block>
         )}
         {(i.rental?.components.length || i.service?.includes.length) ? (
-          <Block id="included-items" name="Included items" w={12} h={10}>
+          <Block id="included-items" name="Included Items" w={12} h={10}>
             <IncludedItems item={i} />
           </Block>
         ) : null}
         {i.kind === "service" && can("tasks.read") && (
-          <Block id="task-templates" name="Task templates" w={12} h={10}>
+          <Block id="task-templates" name="Task Templates" w={12} h={10}>
             <ServiceTaskTemplates itemId={i.id} />
           </Block>
         )}
-        {i.list === "bar" && <Block id="associated-items" name="Associated items" w={12} h={18}>
+        {i.list === "bar" && <Block id="associated-items" name="Associated Items" w={12} h={18}>
           <AssociatedItemsSection source="bar" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
             onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field} />
         </Block>}
@@ -455,7 +455,7 @@ export function InventoryDetail() {
           <ItemPlanning item={i} />
         </Block>
         {i.kind !== "service" && (
-          <Block id="movement-history" name="Movement history" w={12} h={12}>
+          <Block id="movement-history" name="Movement History" w={12} h={12}>
             <MovementHistory
               item={i}
               version={version}
@@ -467,7 +467,7 @@ export function InventoryDetail() {
           </Block>
         )}
         {c && !c.costHidden && (
-          <Block id="cost-history" name="Cost history" w={12} h={10}>
+          <Block id="cost-history" name="Cost History" w={12} h={10}>
             <CostHistory item={i} version={version} />
           </Block>
         )}

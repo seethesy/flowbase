@@ -149,10 +149,10 @@ function Editor({ draft, saving, dirty, onChange, onSave, onCancel }: {
     listOptions(settings.lists[list]).map((option) => option.label).filter((label) => !chosen.includes(label));
   return (
     <div className="guest-restrictions guest-restrictions--editing">
-      <TagRow tone="allergy" title={<T id="events.guest-restrictions.allergies">Allergies</T>} addLabel="Add an allergy"
+      <TagRow tone="allergy" title={<T id="events.guest-restrictions.allergies">Allergies</T>} addLabel="Add an Allergy"
         sheetTitle={<T id="events.guest-restrictions.add-allergy">Add an Allergy</T>}
         labels={draft.allergies} remaining={remaining("allergen", draft.allergies)} onChange={(allergies) => setTags({ allergies })} />
-      <TagRow tone="dietary" title={<T id="events.guest-restrictions.dietary">Dietary</T>} addLabel="Add a dietary need"
+      <TagRow tone="dietary" title={<T id="events.guest-restrictions.dietary">Dietary</T>} addLabel="Add a Dietary Need"
         sheetTitle={<T id="events.guest-restrictions.add-dietary">Add a Dietary Need</T>}
         labels={draft.dietary} remaining={remaining("dietary_tag", draft.dietary)} onChange={(dietary) => setTags({ dietary })} />
       <FormField label={<T id="events.guest-restrictions.detail">Detail for the Kitchen (Optional)</T>}>

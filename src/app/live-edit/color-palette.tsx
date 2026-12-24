@@ -142,13 +142,13 @@ export function ColorPalette({ label, value, onChange }: ColorProps) {
         ))}
         <span className="layout-palette-name" aria-hidden="true">{shown ? swatchLabel(shown) : "\u00a0"}</span>
       </div>
-      <div className="layout-palette-custom" role="group" aria-label={`${label}: Your colors`}>
+      <div className="layout-palette-custom" role="group" aria-label={`${label}: Your Colors`}>
         <span className="layout-palette-heading">Your Colors</span>
         <div className="layout-swatches">
           {custom.colors.map((hex) => (
             <span key={hex} className="layout-swatch-custom">
               <Swatch label={label} color={{ name: "Your Color", hex }} selected={value === hex} onPick={() => pick(hex)} />
-              <button type="button" className="layout-swatch-remove" aria-label={`Remove ${hex} from Your colors`} title={`Remove ${hex}`} onClick={() => custom.stage(custom.colors.filter((color) => color !== hex))}>✕</button>
+              <button type="button" className="layout-swatch-remove" aria-label={`Remove ${hex} From Your Colors`} title={`Remove ${hex}`} onClick={() => custom.stage(custom.colors.filter((color) => color !== hex))}>✕</button>
             </span>
           ))}
         </div>

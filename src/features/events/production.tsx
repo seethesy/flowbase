@@ -1,4 +1,5 @@
 import { EVENT_STOCK_CARDS_ON } from "../../../shared/event-hub";
+import { startCase } from "../../../shared/start-case";
 import { ReadinessQuestions } from "./readiness-questions";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
@@ -38,8 +39,8 @@ const typeLabels: Record<Exclude<ProductionItem["type"], "readiness">, string> =
 };
 // Truck work is listed only while events have their stock cards.
 const workTypes = (Object.keys(typeLabels) as (keyof typeof typeLabels)[]).filter((type) => type !== "truck" || EVENT_STOCK_CARDS_ON);
-// Departments read in sentence case ("hot line" → "Hot line").
-const teamLabel = (team: string) => team.charAt(0).toUpperCase() + team.slice(1);
+// Departments read as labels ("hot line" → "Hot Line").
+const teamLabel = startCase;
 const clockOf = (instant: string) => {
   const [hours, minutes] = utcToBusinessTime(new Date(instant)).time.split(":").map(Number);
   return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${hours < 12 ? "AM" : "PM"}`;
@@ -120,7 +121,7 @@ export function ProductionOverviewPage() {
   return <>
     <EventsHeading tab="production" />
     <PageGrid pageKey="production.overview">
-    <Block id="readiness" name="Readiness questions" h={6}>
+    <Block id="readiness" name="Readiness Questions" h={6}>
     <ErrorText message={error} />
     <ErrorText message={overview.error} />
     {!overview.data && !overview.error && <LoadingSkeleton />}
@@ -130,7 +131,7 @@ export function ProductionOverviewPage() {
     <FilterBar state={{ ...filters, also: done }} actionsOf="production.days">
       <FilterItem id="production.days" name="Days" keys={["days"]}><Dropdown variant="filter" aria-label="Days" value={String(days)}
         options={productionWindows.map((value) => ({ value: String(value),
-          label: <T id="production.overview.next-days" values={{ days: value }}>{"Next {days} Days"}</T>, text: `Next ${value} days` }))}
+          label: <T id="production.overview.next-days" values={{ days: value }}>{"Next {days} Days"}</T>, text: `Next ${value} Days` }))}
         onValueChange={(next) => setDays(Number(next) as ProductionWindow)} /></FilterItem>
       <FilterItem id="production.team" name="Team" keys={["team"]}><MultiFilter label="Team" value={team}
         options={teams.map((value) => ({ value, label: teamLabel(value), text: teamLabel(value) }))} onChange={setTeam} /></FilterItem>
@@ -139,7 +140,7 @@ export function ProductionOverviewPage() {
         onChange={setType} /></FilterItem>
       <FilterItem id="production.event" name="Event" keys={["eventId"]}><MultiFilter label="Event" value={eventId}
         options={events.map(([id, title]) => ({ value: id, label: title }))} onChange={setEventId} /></FilterItem>
-      {doneCount > 0 && <FilterItem id="production.show-done" name="Show done" keys={["showDone"]}><Button variant="ghost" aria-pressed={showDone} onClick={() => setShowDone(!showDone)}>
+      {doneCount > 0 && <FilterItem id="production.show-done" name="Show Done" keys={["showDone"]}><Button variant="ghost" aria-pressed={showDone} onClick={() => setShowDone(!showDone)}>
         {showDone ? <T id="production.overview.hide-done" values={{ count: doneCount }}>{"Hide Done ({count})"}</T>
           : <T id="production.overview.show-done" values={{ count: doneCount }}>{"Show Done ({count})"}</T>}
       </Button></FilterItem>}

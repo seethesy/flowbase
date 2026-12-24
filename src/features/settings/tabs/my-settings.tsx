@@ -28,15 +28,15 @@ export function MySettingsPage() {
   const google = useGoogleCalendarStatus();
   const { can } = usePermissions();
   return <PageGrid pageKey="settings.notifications">
-    <Block id="email-settings" name="My notifications" h={14}>
+    <Block id="email-settings" name="My Notifications" h={14}>
       <EmailSettings guard collapsible title={<T id="settings.settings-page.email-settings">My Notifications</T>} />
     </Block>
     {google.data?.configured && <Block id="google-calendar" name="Google Calendar" h={6}><GoogleCalendarCard /></Block>}
-    {can("events.read") && <Block id="calendar-feed" name="Calendar feed" h={7}><CalendarFeedCard /></Block>}
+    {can("events.read") && <Block id="calendar-feed" name="Calendar Feed" h={7}><CalendarFeedCard /></Block>}
     <Block id="appearance" name="Appearance" h={5}><AppearanceCard /></Block>
     <Block id="sounds" name="Sounds" h={6}><SoundsCard /></Block>
     <Block id="animations" name="Animations" h={4}><AnimationsCard /></Block>
-    <Block id="keyboard-shortcuts" name="Keyboard shortcuts" h={18}><KeyboardShortcutsCard /></Block>
+    <Block id="keyboard-shortcuts" name="Keyboard Shortcuts" h={18}><KeyboardShortcutsCard /></Block>
   </PageGrid>;
 }
 

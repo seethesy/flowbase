@@ -71,8 +71,8 @@ export function LocationsCard() {
       };
       return <span className="settings-actions"><Allowed action="inventory.sections">
         {archived ? <Button variant="ghost" onClick={() => void run(() => sectionsApi.setArchived(location.id, false))}><T id="inventory-sections.locations-page.restore" values={{ name: location.name }}>{"Restore {name}"}</T></Button> : <>
-          <Button variant="ghost" disabled={index === 0} aria-label={`Move ${location.name} up`} onClick={() => moveRow(-1)}><ArrowUp size={14} /></Button>
-          <Button variant="ghost" disabled={index === peers.length - 1} aria-label={`Move ${location.name} down`} onClick={() => moveRow(1)}><ArrowDown size={14} /></Button>
+          <Button variant="ghost" disabled={index === 0} aria-label={`Move ${location.name} Up`} onClick={() => moveRow(-1)}><ArrowUp size={14} /></Button>
+          <Button variant="ghost" disabled={index === peers.length - 1} aria-label={`Move ${location.name} Down`} onClick={() => moveRow(1)}><ArrowDown size={14} /></Button>
           <Button variant="ghost" onClick={() => setRenaming({ id: location.id, name: location.name })}><T id="inventory-sections.locations-page.rename" values={{ name: location.name }}>{"Rename {name}"}</T></Button>
           <Button variant="ghost" onClick={() => void run(() => sectionsApi.setArchived(location.id, true))}><T id="inventory-sections.locations-page.archive" values={{ name: location.name }}>{"Archive {name}"}</T></Button>
         </>}
@@ -123,7 +123,7 @@ export function LocationsCard() {
         </Allowed>
       )}
       <FilterBar table="settings.locations" state={filters} clear={false}>
-        <FilterItem id="locations-show-archived" name="Show archived" keys={["archived"]}><label className="checkbox-filter">
+        <FilterItem id="locations-show-archived" name="Show Archived" keys={["archived"]}><label className="checkbox-filter">
           <RoundCheck
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}
@@ -207,11 +207,11 @@ export function LocationsCard() {
                         ) : (
                           <>
                             <Allowed action="inventory.sections">
-                              <Button variant="ghost" disabled={index === 0} aria-label={`Move ${section.name} up`}
+                              <Button variant="ghost" disabled={index === 0} aria-label={`Move ${section.name} Up`}
                                 onClick={() => move(index, -1)}>
                                 <ArrowUp size={14} />
                               </Button>
-                              <Button variant="ghost" disabled={index === rows.length - 1} aria-label={`Move ${section.name} down`}
+                              <Button variant="ghost" disabled={index === rows.length - 1} aria-label={`Move ${section.name} Down`}
                                 onClick={() => move(index, 1)}>
                                 <ArrowDown size={14} />
                               </Button>

@@ -41,7 +41,7 @@ export function MakeActiveButton({ proposal, onChanged, header = false }: {
   return <span className="proposal-make-active-wrap" data-row-control>
     <Button variant="outline" disabled={busy}
       className={header ? "proposal-make-active proposal-make-active--header" : "proposal-make-active"}
-      aria-label={`Make ${proposal.title} the active proposal`} onClick={() => void activate()}>
+      aria-label={`Make ${proposal.title} the Active Proposal`} onClick={() => void activate()}>
       <T id="proposals.active.make-active">Make Active</T>
     </Button>
     <ErrorText message={error} />

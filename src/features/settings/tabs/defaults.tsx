@@ -187,7 +187,7 @@ export function SmsSettingsCard() {
         <SaveMessages error={save.error} notice={save.notice} />
         <SettingsFields cardKey="sms-settings"><SettingsFieldBox id="urgent-types"><fieldset className="settings-urgent">
           <legend><T id="settings.default-settings.urgent-notification-types-sms">Urgent Notification Types (SMS)</T></legend>
-          <p className="settings-hint"><T id="settings.default-settings.recorded-in-the-sms-outbox">Recorded in the SMS outbox for staff who opted in. No text is sent by the stub provider.</T></p>
+          <p className="settings-hint"><T id="settings.default-settings.recorded-in-the-sms-outbox">Recorded in the SMS Outbox for staff who opted in. No text is sent by the stub provider.</T></p>
           {notificationTypes.map((type) => (
             <label key={type}>
               <RoundCheck
@@ -256,14 +256,14 @@ export function RatioDefaultsCard() {
         <SettingsFields cardKey="ratio-defaults"><SettingsFieldBox id="ratio-rows">{draft.ratioDefaults.map((row, index) => (
           <div className="settings-inline" key={index}>
             <input
-              aria-label={`Ratio ${index + 1} category`}
+              aria-label={`Ratio ${index + 1} Category`}
               list="ratio-categories"
               placeholder={categoryPlaceholder} data-copy-id="settings.default-settings.category.placeholder"
               value={row.category}
               onChange={(e) => setRatio(index, "category", e.target.value)}
             />
             <input
-              aria-label={`Ratio ${index + 1} quantity`}
+              aria-label={`Ratio ${index + 1} Quantity`}
               type="number"
               min={0}
               step="any"
@@ -272,7 +272,7 @@ export function RatioDefaultsCard() {
               onChange={(e) => setRatio(index, "quantity", e.target.value)}
             />
             <Dropdown
-              aria-label={`Ratio ${index + 1} basis`}
+              aria-label={`Ratio ${index + 1} Basis`}
               value={row.basis}
               onChange={(e) => setRatio(index, "basis", e.target.value)}
             >

@@ -107,13 +107,13 @@ export function EmailTemplatesSection() {
                     </div>
                     <div className="email-templates-actions">
                       {group === "company" && (
-                        <Button variant="ghost" aria-label={`Make my copy of ${one.name}`}
+                        <Button variant="ghost" aria-label={`Make My Copy of ${one.name}`}
                           onClick={() => setEditing({ start: { name: one.name, audience: one.audience, subject: one.subject, body: one.body, shared: false } })}>
                           <T id="email-templates.make-copy">Make My Copy</T>
                         </Button>
                       )}
                       {group === "others" && (
-                        <Button variant="ghost" aria-label={`Make company template from ${one.name}`} disabled={busy === one.id} onClick={() => void promote(one)}>
+                        <Button variant="ghost" aria-label={`Make Company Template From ${one.name}`} disabled={busy === one.id} onClick={() => void promote(one)}>
                           <T id="email-templates.make-company">Make Company Template</T>
                         </Button>
                       )}

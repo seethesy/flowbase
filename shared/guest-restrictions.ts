@@ -51,7 +51,7 @@ export function restrictionState(value: Pick<GuestRestrictions, "allergies" | "d
 
 // The words every screen and document uses for the block.
 export const restrictionText = {
-  title: "Guest Restrictions",
+  title: "Guest restrictions",
   allergies: "Allergies",
   dietary: "Dietary",
   none: "None",

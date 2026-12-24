@@ -376,7 +376,7 @@ export function InventoryList() {
   return (
     <>
       <InventoryHeading tab="inventory">
-        <LayoutItem id="inventory-lists.start-count" name="Start count"><Allowed action="inventory.count">
+        <LayoutItem id="inventory-lists.start-count" name="Start Count"><Allowed action="inventory.count">
           <StartCount />
         </Allowed></LayoutItem>
         {actor && (can("inventory.write") || can("inventory.changes.request")) && (
@@ -389,10 +389,10 @@ export function InventoryList() {
       <PageGrid pageKey="inventory.list">
         <Block id="list" name="List" h={24}>
           <FilterBar table="inventory-lists.inventory-list" state={filters}>
-            <FilterItem id="inventory-category" name="Inventory category" keys={["categoryId"]}>
+            <FilterItem id="inventory-category" name="Inventory Category" keys={["categoryId"]}>
               <InventoryCategoryFilter kind="master" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
             </FilterItem>
-            <FilterItem id="inventory-type" name="Inventory type" keys={["typeId"]}>
+            <FilterItem id="inventory-type" name="Inventory Type" keys={["typeId"]}>
               <InventoryTypeFilter kind="master" categoryId={categoryId} typeId={typeId} onType={setTypeId} />
             </FilterItem>
             <FilterItem id="vendor" name="Vendor">
@@ -402,13 +402,13 @@ export function InventoryList() {
             <FilterItem id="location" name="Location" keys={["sectionId"]}>
               <SectionFilter value={sectionId} onChange={setSectionId} kind="location" />
             </FilterItem>
-            <FilterItem id="below-par" name="Below par only" keys={["belowPar"]}>
+            <FilterItem id="below-par" name="Below Par Only" keys={["belowPar"]}>
               <label className="checkbox-filter">
                 <RoundCheck checked={belowPar} onChange={(e) => setBelowPar(e.target.checked)} />
                 <T id="inventory-lists.inventory-list.below-par-only">Below Par Only</T>
               </label>
             </FilterItem>
-            <FilterItem id="archived" name="Show archived">
+            <FilterItem id="archived" name="Show Archived">
               <label className="checkbox-filter">
                 <RoundCheck checked={archived} onChange={(e) => setArchived(e.target.checked)} />
                 <T id="inventory-lists.inventory-list.show-archived">Show Archived</T>
@@ -435,7 +435,7 @@ export function InventoryList() {
                 exportAll={items.loadAll}
                 paging={items}
                 search={search}
-                tip={<T id="inventory-lists.inventory-list.click-a-cell-to-edit">{"Click a cell to edit it (On hand changes through a stock count; Unit cost comes from receiving). Category and Type dropdowns let Admins add new ones. Drag, Shift+click or Ctrl/Cmd+click to select; Delete or Ctrl+Z."}</T>}
+                tip={<T id="inventory-lists.inventory-list.click-a-cell-to-edit">{"Click a cell to edit it (On hand changes through a stock count; Unit Cost comes from receiving). Category and Type dropdowns let Admins add new ones. Drag, Shift+click or Ctrl/Cmd+click to select; Delete or Ctrl+Z."}</T>}
               />
             </>
           )}
@@ -604,7 +604,7 @@ export function IngredientList() {
         <Button variant="outline" asChild>
           <Link to="/inventory/order#kitchen"><T id="inventory-lists.ingredient-list.order">Order</T></Link>
         </Button>
-        <LayoutItem id="inventory-lists.start-storage-count" name="Start count"><Allowed action="inventory.count">
+        <LayoutItem id="inventory-lists.start-storage-count" name="Start Count"><Allowed action="inventory.count">
           <StartCount kind="storage" />
         </Allowed></LayoutItem>
         <Allowed action="recipes.write">
@@ -629,10 +629,10 @@ export function IngredientList() {
             <FilterItem id="category" name="Category">
               <MultiFilter label="Category" options={categories.map((option) => ({ value: option, label: option }))} value={category} onChange={setCategory} />
             </FilterItem>
-            <FilterItem id="inventory-category" name="Inventory category" keys={["categoryId"]}>
+            <FilterItem id="inventory-category" name="Inventory Category" keys={["categoryId"]}>
               <InventoryCategoryFilter kind="ingredient" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
             </FilterItem>
-            <FilterItem id="inventory-type" name="Inventory type" keys={["typeId"]}>
+            <FilterItem id="inventory-type" name="Inventory Type" keys={["typeId"]}>
               <InventoryTypeFilter kind="ingredient" categoryId={categoryId} typeId={typeId} onType={setTypeId} />
             </FilterItem>
             {/* a text filter is a fixed-width search pill. */}
@@ -640,7 +640,7 @@ export function IngredientList() {
               <SearchInput className="filter-search-pill" value={vendor} onChange={setVendor}
                 placeholder={vendorPlaceholder} copyId="inventory-lists.ingredient-list.vendor.placeholder" />
             </FilterItem>
-            <FilterItem id="storage-area" name="Storage area" keys={["sectionId"]}>
+            <FilterItem id="storage-area" name="Storage Area" keys={["sectionId"]}>
               <SectionFilter
                 value={sectionId}
                 onChange={setSectionId}
@@ -648,7 +648,7 @@ export function IngredientList() {
                 label="Storage Area"
               />
             </FilterItem>
-            <FilterItem id="below-par" name="Below par only" keys={["belowPar"]}>
+            <FilterItem id="below-par" name="Below Par Only" keys={["belowPar"]}>
               <label className="checkbox-filter">
                 <RoundCheck
                   checked={belowPar}
@@ -880,7 +880,7 @@ export function BarList() {
   return (
     <>
       <InventoryHeading tab="bar">
-        <LayoutItem id="inventory-lists.start-count" name="Start count"><Allowed action="inventory.count">
+        <LayoutItem id="inventory-lists.start-count" name="Start Count"><Allowed action="inventory.count">
           <StartCount />
         </Allowed></LayoutItem>
         <Allowed action="inventory.write">
@@ -903,10 +903,10 @@ export function BarList() {
                 placeholder={searchNameOrBrandPlaceholder} copyId="inventory-lists.bar-list.search-name-or-brand.placeholder"
               />
             </FilterItem>
-            <FilterItem id="inventory-category" name="Inventory category" keys={["categoryId"]}>
+            <FilterItem id="inventory-category" name="Inventory Category" keys={["categoryId"]}>
               <InventoryCategoryFilter kind="bar" categoryId={categoryId} typeId={typeId} onCategory={setCategoryId} onType={setTypeId} />
             </FilterItem>
-            <FilterItem id="inventory-type" name="Inventory type" keys={["typeId"]}>
+            <FilterItem id="inventory-type" name="Inventory Type" keys={["typeId"]}>
               <InventoryTypeFilter kind="bar" categoryId={categoryId} typeId={typeId} onType={setTypeId} />
             </FilterItem>
             <FilterItem id="category" name="Category">
@@ -928,7 +928,7 @@ export function BarList() {
               <SearchInput className="filter-search-pill" value={distributor} onChange={setDistributor}
                 placeholder={distributorPlaceholder} copyId="inventory-lists.bar-list.distributor.placeholder" />
             </FilterItem>
-            <FilterItem id="below-par" name="Below par only" keys={["belowPar"]}>
+            <FilterItem id="below-par" name="Below Par Only" keys={["belowPar"]}>
               <label className="checkbox-filter">
                 <RoundCheck
                   checked={belowPar}

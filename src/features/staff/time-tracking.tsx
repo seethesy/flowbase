@@ -321,7 +321,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
           : <T id="time-tracking.time-reports.active-time-in-flowbase-per">{"Active time in {crmName} per booking and per person."}</T>}</p></div>}
       <PageGrid pageKey="reports.time">
       {view === "people" && (
-      <Block id="people" name="Time by person" h={16}>
+      <Block id="people" name="Time By Person" h={16}>
           <Section title={<T id="time-tracking.time-reports.time-by-person">Time By Person</T>}>
             {filterRow}
             {state ?? (people.length ? (
@@ -355,7 +355,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       </Block>
       )}
       {view === "by-date" && (
-      <Block id="by-date" name="Time by date" h={16}>
+      <Block id="by-date" name="Time By Date" h={16}>
           <Section title={<T id="time-tracking.time-reports.by-date">Time By Date</T>}>
             {filterRow}
             {report.error ? (
@@ -376,7 +376,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
       </Block>
       )}
       {view === "by-event" && (
-      <Block id="effort" name="Time by event" h={16}>
+      <Block id="effort" name="Time By Event" h={16}>
           <Section title={<T id="time-tracking.time-reports.time-by-event">Time By Event</T>}>
             {filterRow}
             {report.error ? (
@@ -662,7 +662,7 @@ function EventLines({ row, titles }: { row: EventRow; titles: Map<string, string
           <Plural id="time-tracking.time-reports.line.proposals" count={count} one="Proposals · {count} version" other="Proposals · {count} versions" />
         </RecordBubble>;
       case "event":
-        return <RecordBubble kind="event" id={only}><T id="time-tracking.time-reports.line.event-page">Event page</T></RecordBubble>;
+        return <RecordBubble kind="event" id={only}><T id="time-tracking.time-reports.line.event-page">Event Page</T></RecordBubble>;
       case "beo":
         return <RecordBubble kind="beo" to={!many && row.job ? `/events/${row.job.id}/beo/${only}` : jobPath ?? "/"}>
           <T id="time-tracking.time-reports.line.beo">BEO</T>

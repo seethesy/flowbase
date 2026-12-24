@@ -102,15 +102,15 @@ export function AppAnalyticsTab() {
         )}
         {data?.status === "few_people" && <p className="analytics-note" role="status">{fewPeople}</p>}
       </Block>
-      <Block id="headline" name="Headline figures" h={6}>
+      <Block id="headline" name="Headline Figures" h={6}>
         {loading ? <CardPlaceholder variant="stat" /> : <Headline report={data} />}
       </Block>
-      <Block id="journey" name="From inquiry to booked" h={6}>
+      <Block id="journey" name="From Inquiry to Booked" h={6}>
         <Section title={<T id="settings.analytics.journey.title">From Inquiry to Booked</T>}>
           {loading ? <CardPlaceholder lines={2} /> : <Journey report={data} />}
         </Section>
       </Block>
-      <Block id="automation" name="Repeated by hand" h={8}>
+      <Block id="automation" name="Repeated By Hand" h={8}>
         <Section title={<T id="settings.analytics.automation.title">Repeated By Hand: Automation Candidates</T>}>
           {loading ? <CardPlaceholder lines={4} /> : <Automation report={data} />}
         </Section>

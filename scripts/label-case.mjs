@@ -8,7 +8,7 @@
 // labels from where each one sits, and rewrites a label that is not in Start
 // Case. tests/core/label-case.test.ts fails on one.
 //
-// List the labels to fix:  node scripts/label-case.mjs      (npm run label-case)
+// List the labels to fix:  node scripts/label-case.mjs
 // Fix them in place:       node scripts/label-case.mjs --fix
 //
 // The rules (which tags, props and names hold a label or a sentence), the
@@ -37,9 +37,28 @@ const ADDRESS = /@|:\/\/|^www\./;
 // A text in Start Case: every word capitalised but the small ones, which are
 // capitalised only when they come first or follow a hyphen (Add-On). The rest
 // of a word keeps its spelling (BEO, DocuSign, iCal).
-export function startCase(text) {
+export function startCase(source) {
+  // A template's values (${…}) are code: set aside, then put back.
+  const values = [];
+  let text = "";
+  for (let at = 0; at < source.length; ) {
+    if (source.startsWith("${", at)) {
+      let depth = 0;
+      let end = at + 1;
+      for (; end < source.length; end += 1) {
+        if (source[end] === "{") depth += 1;
+        else if (source[end] === "}" && (depth -= 1) === 0) break;
+      }
+      values.push(source.slice(at, end + 1));
+      text += `{__${values.length - 1}}`;
+      at = end + 1;
+    } else {
+      text += source[at];
+      at += 1;
+    }
+  }
   let first = true;
-  return text.replace(/\S+/g, (chunk) => {
+  const cased = text.replace(/\S+/g, (chunk) => {
     if (ADDRESS.test(chunk)) {
       first = false;
       return chunk;
@@ -61,6 +80,7 @@ export function startCase(text) {
       return word[0].toUpperCase() + word.slice(1);
     });
   });
+  return cased.replace(/\{__(\d+)\}/g, (_, index) => values[Number(index)]);
 }
 
 const rules = config.rules;
@@ -98,7 +118,7 @@ const literal = (node) => {
   return isString(inner) ? inner.text : null;
 };
 const tagName = (node) =>
-  ts.isJsxElement(node) ? node.openingElement.tagName.getText() : ts.isJsxSelfClosingElement(node) ? node.tagName.getText() : null;
+  ts.isJsxElement(node) ? node.openingElement.tagName.getText() : ts.isJsxSelfClosingElement(node) || ts.isJsxOpeningElement(node) ? node.tagName.getText() : null;
 const attributesOf = (node) =>
   ts.isJsxElement(node) ? node.openingElement.attributes : ts.isJsxSelfClosingElement(node) ? node.attributes : null;
 const attribute = (node, name) =>
@@ -133,7 +153,10 @@ function position(node, file) {
       let call = parent.parent?.parent;
       while (call && (ts.isParenthesizedExpression(call) || ts.isAsExpression(call))) call = call.parent;
       const callee = call && ts.isCallExpression(call) ? `${call.expression.getText().split(".").pop()}:${name}` : null;
-      if (callee && SENTENCE_PROPS.has(callee)) decide("sentence", callee);
+      // An option's or menu item's plain `text` is its label again, for typing ahead.
+      const twin = name === "text" && parent.parent.properties.some((other) => other.name && propertyName(other) === "label");
+      if (twin) decide("label", ":text beside :label");
+      else if (callee && SENTENCE_PROPS.has(callee)) decide("sentence", callee);
       else if (callee && LABEL_PROPS.has(callee)) decide("label", callee);
       else if (SENTENCE_PROPS.has(name)) decide("sentence", `:${name}`);
       else if (LABEL_PROPS.has(name) || extra.labelProps?.includes(name)) decide("label", `:${name}`);
@@ -245,13 +268,17 @@ export function scanSource(file, text) {
     }
     if (ts.isJsxText(node) && node.text.trim()) {
       if (!["style", "script", "title"].includes(tagName(node.parent) ?? "")) add("text", "", ...trimmed(node), node);
-    } else if (isString(node)) {
-      // A string a screen can show: an attribute's or a property's value, a JSX
-      // child, what an arrow or a function returns, an item of a list, a
-      // constant or an argument; also as a ?: branch or the right of && || ??.
+    } else if (isString(node) || ts.isTemplateExpression(node)) place(node);
+    ts.forEachChild(node, visit);
+  };
+  // A string (or a template with values in it) a screen can show: an
+  // attribute's or a property's value, a JSX child, what an arrow or a function
+  // returns, an item of a list, a constant or an argument; also as a ?: branch,
+  // the right of && || ?? or a value inside a template.
+  const place = (node) => {
       let via = node;
       let holder = node.parent;
-      while (holder && (ts.isParenthesizedExpression(holder) || ts.isConditionalExpression(holder) || ts.isBinaryExpression(holder))) {
+      while (holder && (ts.isParenthesizedExpression(holder) || ts.isConditionalExpression(holder) || ts.isBinaryExpression(holder) || ts.isTemplateSpan(holder) || ts.isTemplateExpression(holder))) {
         if (ts.isConditionalExpression(holder) && holder.condition === via) return;
         if (ts.isBinaryExpression(holder)) {
           const operator = holder.operatorToken.kind;
@@ -274,8 +301,6 @@ export function scanSource(file, text) {
       else if (ts.isArrayLiteralExpression(holder)) add("array", "", ...inside(node), node);
       else if (ts.isVariableDeclaration(holder)) add("const", "", ...inside(node), node);
       else if (ts.isCallExpression(holder) && holder.arguments.includes(via)) add(`arg ${holder.expression.getText().split(".").pop()}`, "", ...inside(node), node);
-    }
-    ts.forEachChild(node, visit);
   };
   visit(source);
   return sites;
@@ -298,8 +323,17 @@ export function labelFiles(root = ".") {
   return ["src", "shared"].flatMap((dir) => sourceFiles(join(root, dir)).map((path) => posix(relative(root, path)))).filter((file) => !skipped(file));
 }
 
+// Every text site. A wording key has one default, so a text that shares its
+// key with a label is a label too, wherever it sits.
 export function scanLabels(root = ".") {
-  return labelFiles(root).flatMap((file) => scanSource(file, readFileSync(join(root, file), "utf8")));
+  const sites = labelFiles(root).flatMap((file) => scanSource(file, readFileSync(join(root, file), "utf8")));
+  const labelIds = new Set(sites.filter((site) => site.id && site.role === "label").map((site) => site.id));
+  for (const site of sites) {
+    if (site.role === "label" || !labelIds.has(site.id) || SENTENCES.has(site.text) || sentenceShape(site.text)) continue;
+    site.role = "label";
+    site.why = "a label's wording key";
+  }
+  return sites;
 }
 
 // The labels that are not in Start Case.
@@ -309,19 +343,25 @@ export const labelProblems = (root = ".") => scanLabels(root).filter((site) => s
 // other text `also` says is one. Returns what changed.
 export function fixLabels(root = ".", also = () => false) {
   const changed = [];
-  for (const file of labelFiles(root)) {
-    const path = join(root, file);
-    let text = readFileSync(path, "utf8");
-    const sites = scanSource(file, text)
-      .filter((site) => (site.role === "label" || also(site)) && startCase(site.raw) !== site.raw)
-      .sort((a, b) => b.start - a.start);
-    if (!sites.length) continue;
-    for (const site of sites) {
-      const next = startCase(site.raw);
-      text = text.slice(0, site.start) + next + text.slice(site.end);
-      changed.push({ ...site, next: next.replace(/\s+/g, " ").trim() });
+  // A text inside another (a value of a template) goes first; the outer one follows in the next pass.
+  for (let pass = 0; pass < 4; pass += 1) {
+    const byFile = new Map();
+    for (const site of scanLabels(root)) {
+      if ((site.role !== "label" && !also(site)) || startCase(site.raw) === site.raw) continue;
+      byFile.set(site.file, [...(byFile.get(site.file) ?? []), site]);
     }
-    writeFileSync(path, text);
+    if (!byFile.size) break;
+    for (const [file, all] of byFile) {
+      const sites = all.filter((site) => !all.some((other) => other !== site && other.start >= site.start && other.end <= site.end));
+      const path = join(root, file);
+      let text = readFileSync(path, "utf8");
+      for (const site of sites.sort((a, b) => b.start - a.start)) {
+        const next = startCase(site.raw);
+        text = text.slice(0, site.start) + next + text.slice(site.end);
+        changed.push({ ...site, next: next.replace(/\s+/g, " ").trim() });
+      }
+      writeFileSync(path, text);
+    }
   }
   return changed.reverse();
 }
@@ -336,7 +376,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     for (const site of problems) console.log(`${site.file}:${site.line}  "${site.text}" → "${startCase(site.raw).replace(/\s+/g, " ").trim()}"  (${site.why})`);
     if (problems.length) {
       console.error(
-        `${problems.length} labels are not in Start Case. Run \`npm run label-case -- --fix\`, or list a text that is a sentence under "sentences" in scripts/label-case.json.`,
+        `${problems.length} labels are not in Start Case. Run \`node scripts/label-case.mjs --fix\`, or list a text that is a sentence under "sentences" in scripts/label-case.json.`,
       );
       process.exit(1);
     }

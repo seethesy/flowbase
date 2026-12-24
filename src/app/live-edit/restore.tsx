@@ -17,7 +17,7 @@ export async function restoreRecords(entityType: DeletableEntity, ids: string[])
   }
   const swap = await confirmDialog({
     title: <T id="shared.restore-beo.title">Swap the two BEOs?</T>,
-    body: <T id="shared.restore-beo.body">This event already has a BEO. Restoring this one puts it back as the event's BEO, and the current one moves to Deleted records.</T>,
+    body: <T id="shared.restore-beo.body">This event already has a BEO. Restoring this one puts it back as the event's BEO, and the current one moves to Deleted Records.</T>,
     confirmLabel: <T id="shared.restore-beo.confirm">Swap BEOs</T>,
   });
   if (swap) await deletionsApi.restore(entityType, ids, true);

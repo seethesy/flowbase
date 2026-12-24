@@ -28,7 +28,7 @@ export function RowDeleteButton({ name, onDelete }: { name: string; onDelete: ()
             await onDelete();
           }}
         >
-          <T id="shared.row-delete.restore-hint">You can restore it from Company settings › History.</T>
+          <T id="shared.row-delete.restore-hint">You can restore it from Company Settings › History.</T>
         </ConfirmationDialog>
       )}
     </span>

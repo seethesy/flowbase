@@ -56,7 +56,7 @@ export function InvoicesPage() {
     {!allowed ? <p><T id="invoices.no-permission">Payments permission is required.</T></p> : <>
       {/* the pill filter bar every list uses. */}
       <FilterBar state={filters} actionsOf="invoices.table" views={false}>
-        <FilterItem id="invoices.search" name="Search box" keys={["search"]}>
+        <FilterItem id="invoices.search" name="Search Box" keys={["search"]}>
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="invoices.search" />
         </FilterItem>
         <FilterItem id="invoices.status-filter" name="Status" keys={["status"]}><Dropdown variant="filter" aria-label={statusLabel} value={status} className={status !== "all" ? "is-filtering" : undefined}
@@ -194,7 +194,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
     <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
     <PageHeader pageKey="sales.invoice" eyebrowAside={<EditingMark edit={edit} />} title={invoice.number} titleAside={<InvoiceStatus status={invoice.status} />}>
       <RecordHeaderActions
-        main={invoice.status !== "paid" && <LayoutItem id="sales.invoice.mark-paid" name="Mark paid">
+        main={invoice.status !== "paid" && <LayoutItem id="sales.invoice.mark-paid" name="Mark Paid">
           <Button disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => setPaying(true)}>
             <Check size={14} /><T id="invoices.mark-paid">Mark Paid</T></Button>
         </LayoutItem>}
@@ -213,7 +213,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
     <RecordPageLayout pageKey="sales.invoice">
     <PageGrid pageKey="sales.invoice"
       columns={{ above: ["at-a-glance"], columns: [["document", "adjustments", "payment-instructions"], ["client", "event", "payments", "history"]], weights: [2, 1] }}>
-      <Block id="at-a-glance" name="At a glance" h={4}>
+      <Block id="at-a-glance" name="At a Glance" h={4}>
         <GlanceTiles tiles={[
           { key: "client", label: <T id="invoices.glance.client">Client</T>, value: linkToClient, subline: kind },
           { key: "event", label: <T id="invoices.glance.event">Event</T>, value: linkToEvent, subline: venue },
@@ -229,7 +229,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
         ]} />
       </Block>
       {/* The block keeps its id ("document") so a saved arrangement keeps its place. */}
-      <Block id="document" name="Line items" h={12}>
+      <Block id="document" name="Line Items" h={12}>
         <Section title={<T id="invoices.line-items">Line Items</T>} action={addLine || undefined}>
           {invoice.needsLines && !draft && <p className="muted"><T id="invoices.needs-lines">Needs lines</T></p>}
           <div className="table-card"><div className="table-scroll"><table className="invoice-lines" aria-label="Line Items">
@@ -247,7 +247,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
                     {...edit.field(`lines.${line.id}.description`, true)} /></td>
                   <td className="numeric"><input aria-label="Amount" type="number" step="0.01" min="0" placeholder="0.00" value={line.amount} onChange={(e) => setLine(line.id, { amount: e.target.value })}
                     {...edit.field(`lines.${line.id}.amount`, true)} /></td>
-                  <td><Button type="button" variant="destructive-ghost" aria-label={`Remove line ${index + 1}`}
+                  <td><Button type="button" variant="destructive-ghost" aria-label={`Remove Line ${index + 1}`}
                     onClick={() => edit.update("lines", (lines) => lines.filter((one) => one.id !== line.id))}><Trash2 size={14} /></Button></td>
                 </tr>)
                 : invoice.content.lines.map((line) => <tr key={line.id}><td>{line.section}</td><td className="invoice-line-description">{line.description}</td><td className="numeric">{formatCents(line.amountCents)}</td></tr>)}
@@ -261,7 +261,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
           {draft && <p className="invoice-pdf-note"><T id="invoices.pdf-refresh">The stored PDF refreshes after saving.</T></p>}
         </Section>
       </Block>
-      <Block id="adjustments" name="Fees, discounts and taxes" h={8}>
+      <Block id="adjustments" name="Fees, Discounts and Taxes" h={8}>
         <Section title={<T id="invoices.adjustments">Fees, Discounts and Taxes</T>} action={addAdjustment || undefined}>
           <div className="table-card"><div className="table-scroll"><table className="invoice-adjustments" aria-label="Fees, Discounts and Taxes">
             <thead><tr>
@@ -289,7 +289,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
           </table></div></div>
         </Section>
       </Block>
-      <Block id="payment-instructions" name="Payment instructions" h={6}>
+      <Block id="payment-instructions" name="Payment Instructions" h={6}>
         <Section title={<T id="invoices.payment-instructions">Payment Instructions</T>}>
           {draft
             ? <textarea className="invoice-payment-input" aria-label="Payment Instructions" rows={4} maxLength={4000} value={draft.paymentText}
@@ -319,7 +319,7 @@ function InvoiceRecord({ invoice, replace, reload }: { invoice: Invoice; replace
           </dl>
         </Section>
       </Block>
-      <Block id="payments" name="Payments recorded" h={6}>
+      <Block id="payments" name="Payments Recorded" h={6}>
         <Section title={<T id="invoices.payments-recorded">Payments Recorded</T>}>
           <ErrorText message={payments.error} />
           <div className="table-card"><div className="table-scroll"><table className="invoice-payments" aria-label="Payments Recorded">

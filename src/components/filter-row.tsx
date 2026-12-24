@@ -277,7 +277,7 @@ export function SavedViewsMenu({ views, current, onPick, onSave, onDelete }: {
         onValueChange={onPick}
       />
       {shown && (
-        <Button variant="destructive-ghost" size="icon" className="saved-views__delete" aria-label={`Delete view ${shown.name}`} title={`Delete view ${shown.name}`}
+        <Button variant="destructive-ghost" size="icon" className="saved-views__delete" aria-label={`Delete View ${shown.name}`} title={`Delete View ${shown.name}`}
           onClick={() => onDelete(shown.id)}>
           <Trash2 size={14} aria-hidden="true" />
         </Button>

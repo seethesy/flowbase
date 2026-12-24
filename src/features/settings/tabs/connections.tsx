@@ -148,8 +148,8 @@ function SystemStatusPage() {
   const status = useSystemStatus();
   const receipts = useResource(["operations-receipts"], () => request(receiptSchema.array(), "/api/admin/ingest-receipts?status=failed"));
   return <PageGrid pageKey="settings.operations">
-    <Block id="system-status" name="System status" h={22}><SystemStatusCard resource={status} /></Block>
-    <Block id="receipts" name="Failed ingest receipts" h={10}>
+    <Block id="system-status" name="System Status" h={22}><SystemStatusCard resource={status} /></Block>
+    <Block id="receipts" name="Failed Ingest Receipts" h={10}>
       <Section title={<T id="operations.operations-page.failed-ingest-receipts">Failed Ingest Receipts</T>}>
         <ErrorText message={receipts.error} />
         {!receipts.data && !receipts.error && <LoadingSkeleton />}

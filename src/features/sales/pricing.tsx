@@ -75,9 +75,9 @@ export function PricingPage() {
       {manage && <Button onClick={() => setEditing("new")}><T id="sales.pricing.new-price">New Price</T></Button>}
     </PageHeader>
     <PageGrid pageKey="sales.pricing">
-      <Block id="price-list" name="Price list" h={24}>
+      <Block id="price-list" name="Price List" h={24}>
         <FilterBar state={filters} actionsOf="sales.pricing.price-list">
-          <FilterItem id="sales.pricing.search-placeholder" name="Search box" keys={["search"]}>
+          <FilterItem id="sales.pricing.search-placeholder" name="Search Box" keys={["search"]}>
             <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sales.pricing.search-placeholder" />
           </FilterItem>
           <FilterItem id="pricing.categories" name="Categories" keys={["category"]}><MultiFilter label="Categories" value={category} onChange={setCategory}

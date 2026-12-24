@@ -239,9 +239,9 @@ export function SectionsRail({ items, sections, editable, onSections, footer }: 
                     }}>
                     <GripVertical size={12} aria-hidden className="structured-rail-grip" />
                     <a href={`#custom-${section.id}`} draggable={false}>{section.title || <T id="structured-editor.rail.untitled">Untitled Section</T>}</a>
-                    <Button variant="ghost" size="icon" aria-label={`Move ${section.title || "section"} up`} disabled={!editable || index === 0}
+                    <Button variant="ghost" size="icon" aria-label={`Move ${section.title || "section"} Up`} disabled={!editable || index === 0}
                       onClick={() => onSections(move(sections, index, -1))}><ArrowUp size={12} aria-hidden /></Button>
-                    <Button variant="ghost" size="icon" aria-label={`Move ${section.title || "section"} down`} disabled={!editable || index === sections.length - 1}
+                    <Button variant="ghost" size="icon" aria-label={`Move ${section.title || "section"} Down`} disabled={!editable || index === sections.length - 1}
                       onClick={() => onSections(move(sections, index, 1))}><ArrowDown size={12} aria-hidden /></Button>
                   </li>
                 ))}

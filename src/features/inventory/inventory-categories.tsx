@@ -51,7 +51,7 @@ export function CategoriesCard() {
       <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateCategory(row.original.id, { sortOrder: Math.max(0, row.original.sortOrder - 1) }))}><T id="inventory-categories.move-up">Move Up</T></Button>
       <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateCategory(row.original.id, { sortOrder: row.original.sortOrder + 1 }))}><T id="inventory-categories.move-down">Move Down</T></Button>
       <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateCategory(row.original.id, { archived: true }))}><T id="inventory-categories.archive">Archive</T></Button>
-      <input aria-label={`New type for ${row.original.name}`} value={typeNames[row.original.id] ?? ""}
+      <input aria-label={`New Type for ${row.original.name}`} value={typeNames[row.original.id] ?? ""}
         onChange={(event) => setTypeNames((current) => ({ ...current, [row.original.id]: event.target.value }))} />
       <Button disabled={!typeNames[row.original.id]?.trim()} onClick={() => void run(async () => {
         await inventoryCategoriesApi.createType(row.original.id, typeNames[row.original.id].trim());
@@ -67,8 +67,8 @@ export function CategoriesCard() {
       <LayoutItem id="settings.categories.kind" name="Kind"><Dropdown aria-label="Kind" value={kind} onValueChange={setKind}>
         {kinds.map((entry) => <option key={entry} value={entry}>{entry}</option>)}
       </Dropdown></LayoutItem>
-      <LayoutItem id="settings.categories.new-name" name="New category name"><input aria-label="New Category Name" value={name} onChange={(event) => setName(event.target.value)} /></LayoutItem>
-      <LayoutItem id="inventory-categories.create" name="Add category"><Button disabled={!name.trim()} onClick={() => void run(async () => { await inventoryCategoriesApi.createCategory(kind, name.trim()); setName(""); })}>
+      <LayoutItem id="settings.categories.new-name" name="New Category Name"><input aria-label="New Category Name" value={name} onChange={(event) => setName(event.target.value)} /></LayoutItem>
+      <LayoutItem id="inventory-categories.create" name="Add Category"><Button disabled={!name.trim()} onClick={() => void run(async () => { await inventoryCategoriesApi.createCategory(kind, name.trim()); setName(""); })}>
         <T id="inventory-categories.create">Add Category</T>
       </Button></LayoutItem></LayoutRow>
     </div>
@@ -144,7 +144,7 @@ function CategoryRow({ category, index, count, types, dragging, setDragging, run
             onClick={() => void run(() => inventoryCategoriesApi.updateType(type.id, { archived: true }))}><X size={12} aria-hidden /></button>
         </li>)}
         <li className="category-row__add">
-          <input aria-label={`New type for ${category.name}`} placeholder={addTypePlaceholder} data-copy-id="inventory-categories.new-type.placeholder" value={typeName}
+          <input aria-label={`New Type for ${category.name}`} placeholder={addTypePlaceholder} data-copy-id="inventory-categories.new-type.placeholder" value={typeName}
             onChange={(event) => setTypeName(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter" && typeName.trim()) { event.preventDefault(); addType(); } }} />
           <Button variant="outline" disabled={!typeName.trim()} onClick={addType}><T id="inventory-categories.add-type">Add Type</T></Button>

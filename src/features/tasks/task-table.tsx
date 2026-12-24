@@ -79,7 +79,7 @@ export function ClaimButton({ task, onDone, onGone, onError, busy = false }: {
   return kind === "drop"
     ? <Button className="task-drop" disabled={busy || running} aria-label={`Drop ${task.title}`} onClick={() => void run()}>
       <T id="task-lists.task-actions.drop">Drop</T></Button>
-    : <Button className="task-pick-up" disabled={busy || running} aria-label={`Pick up ${task.title}`} onClick={() => void run()}>
+    : <Button className="task-pick-up" disabled={busy || running} aria-label={`Pick Up ${task.title}`} onClick={() => void run()}>
       <T id="task-lists.task-actions.pick-up">Pick Up</T></Button>;
 }
 

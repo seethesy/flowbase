@@ -37,7 +37,7 @@ const sameFilter = (a: SalesFilter, b: SalesFilter) => JSON.stringify(salesFilte
 const path = (row: SalesRow) => row.kind === "lead" ? leadPath(row.id, row.eventId) : row.kind === "client" ? `/clients/${row.id}` : row.kind === "proposal" ? proposalPath(row.id) : `/events/${row.eventId}`;
 // The record a row opens, as a bubble of its kind.
 const bubbleKind = (row: SalesRow) => row.kind === "lead" ? "lead" : row.kind === "client" ? "client" : row.kind === "proposal" ? "proposal" : "event";
-// The Type values in sentence case.
+// The Type values by name.
 const salesKinds = ["all", "lead", "client", "event", "proposal"] as const;
 const salesKindLabels: Record<(typeof salesKinds)[number], string> = { all: "All", lead: "Lead", client: "Client", event: "Event", proposal: "Proposal" };
 const stageLabel = (stage: string) => {
@@ -95,7 +95,7 @@ export function SalesTracker() {
           catch (cause) { setError((cause as Error).message); }
         }}
         onDelete={async (id) => { try { await salesApi.deleteView(id); views.reload(); } catch (cause) { setError((cause as Error).message); } }} />}>
-      <FilterItem id="sales.sales-tracker.search" name="Search box" keys={["search"]}>
+      <FilterItem id="sales.sales-tracker.search" name="Search Box" keys={["search"]}>
         <SearchInput value={filter.search} onChange={(search) => patch({ search })} placeholder={searchPlaceholder} copyId="sales.sales-tracker.search" />
       </FilterItem>
       <FilterItem id="sales.sales-tracker.type-filter" name="Type" keys={["kind"]}><Dropdown variant="filter" aria-label="Type" value={filter.kind} className={filter.kind !== "all" ? "is-filtering" : undefined}
@@ -113,12 +113,12 @@ export function SalesTracker() {
           { value: "client", label: <T id="sales.sales-tracker.sort-client">Sort: Client</T> }, { value: "total", label: <T id="sales.sales-tracker.sort-total">Sort: Total</T> }]}
         onValueChange={(sort) => patch({ sort: sort as SalesFilter["sort"] })} /></FilterItem>
       {/* a checkbox with its label beside it. */}
-      <FilterItem id="sales.sales-tracker.include-finished-and-lost-events" name="Include finished and lost events" keys={["history"]}>
+      <FilterItem id="sales.sales-tracker.include-finished-and-lost-events" name="Include Finished and Lost Events" keys={["history"]}>
         <label className="checkbox-filter"><RoundCheck checked={filter.history} onChange={(event) => patch({ history: event.target.checked })} /><T id="sales.sales-tracker.include-finished-and-lost-events">{" Include Finished and Lost Events"}</T></label>
       </FilterItem>
     </FilterBar>
     </Block>
-    <Block id="table" name="Sales table" h={24}>
+    <Block id="table" name="Sales Table" h={24}>
     {/* the Data table look, sorting and the pager. */}
     <Section title={<T id="sales.sales-tracker.rows" values={{ rowsCount: rows.length }}>{"{rowsCount} rows"}</T>}>
       {/* Export CSV in the table's toolbar (the filter row's right end). */}
@@ -169,18 +169,18 @@ export function SalesReports() {
   }).join(",")).join("\r\n");
   return <><PageHeader pageKey="sales.reports" title={<T id="sales.sales-reports.sales-reports">Sales Reports</T>} subtitle={<T id="sales.sales-reports.pipeline-booked-events-and-win">Pipeline, booked events and win rates</T>} />
     <PageGrid pageKey="sales.reports">
-    <Block id="actions" name="Dates and export" h={4}>
+    <Block id="actions" name="Dates and Export" h={4}>
     <p><Link to="/sales/analytics"><T id="sales.sales-reports.sales-tracker">← Sales Tracker</T></Link></p>
     {/* date pills, as on every list page. */}
     <div className="sales-actions"><DateFilter label={<T id="sales.sales-reports.from">{"From "}</T>} aria-label="Report From" value={from} onChange={(event) => { setFrom(event.target.value); if (to && event.target.value > to) setTo(""); }} /><DateFilter label={<T id="sales.sales-reports.to">{"To "}</T>} aria-label="Report to" value={to} onChange={(event) => { setTo(event.target.value); if (from && event.target.value < from) setFrom(""); }} /><Button onClick={() => download("sales-reports.csv", csv)}><T id="sales.sales-reports.export-csv">Export CSV</T></Button></div>
     </Block>
-    <Block id="pipeline" name="Pipeline by lead status" h={10} w={6}>
+    <Block id="pipeline" name="Pipeline By Lead Status" h={10} w={6}>
     <Section title={<T id="sales.sales-reports.pipeline-by-lead-status">Pipeline By Lead Status</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.lead-status">Lead Status</T></th><th><T id="sales.sales-reports.count">Count</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.pipeline.map((row) => <tr key={row.status}><td><StatusPill status={row.status} /></td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
     </Block>
-    <Block id="booked-by-month" name="Booked total by event month" h={10} w={6}>
+    <Block id="booked-by-month" name="Booked Total By Event Month" h={10} w={6}>
     <Section title={<T id="sales.sales-reports.booked-total-by-event-month">Booked Total By Event Month</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.month">Month</T></th><th><T id="sales.sales-reports.events">Events</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.bookedByMonth.map((row) => <tr key={row.month}><td>{row.month}</td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
     </Block>
-    <Block id="win-rates" name="Win rates" h={14}>
+    <Block id="win-rates" name="Win Rates" h={14}>
     {(["winBySalesperson", "winBySource"] as const).map((key) => <Section key={key} title={key === "winBySource" ? <T id="sales.sales-reports.win-rate-by-lead-source">Win Rate By Lead Source</T> : <T id="sales.sales-reports.win-rate-by-salesperson">Win Rate By Salesperson</T>}><table className="sales-table"><thead><tr><th>{key === "winBySource" ? <T id="sales.sales-reports.source">Source</T> : <T id="sales.sales-reports.salesperson">Salesperson</T>}</th><th><T id="sales.sales-reports.wins">Wins</T></th><th><T id="sales.sales-reports.decided">Decided</T></th><th><T id="sales.sales-reports.win-rate">Win Rate</T></th></tr></thead><tbody>{report[key].map((row) => <tr key={"source" in row ? row.source : row.owner}><td>{"source" in row ? row.source : row.owner}</td><td>{row.wins}</td><td>{row.decided}</td><td>{row.rate === null ? "—" : `${Math.round(row.rate * 100)}%`}</td></tr>)}</tbody></table></Section>)}
     </Block>
     </PageGrid>
@@ -192,7 +192,7 @@ export function SalesReports() {
 // edits its title in place; Salesperson assigns a proposal in place.
 function salesColumns(edits: ReturnType<typeof useProposalEdits>): ColumnDef<SalesRow, unknown>[] {
   return [
-    // sentence-case types; the client once, and no leading "· ".
+    // named types; the client once, and no leading "· ".
     { id: "kind", header: "Type", accessorFn: (row) => salesKindLabels[row.kind], cell: ({ row }) => <T id={`sales.sales-tracker.kind.${row.original.kind}`}>{salesKindLabels[row.original.kind]}</T> },
     {
       id: "client", header: "Client / Record", accessorFn: (row) => clientRecord(row),

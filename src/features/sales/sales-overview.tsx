@@ -35,10 +35,10 @@ function SalesReport() {
   const overview = useResource(["sales-overview"], salesApi.overview);
   return (
     <PageGrid pageKey="sales.overview">
-      <Block id="sales-tiles" name="Sales tiles" h={6}>
+      <Block id="sales-tiles" name="Sales Tiles" h={6}>
         {overview.error ? <ErrorText message={overview.error} /> : !overview.data ? <LoadingSkeleton /> : <SalesTiles data={overview.data} />}
       </Block>
-      <Block id="needs-action" name="Needs action" h={10}>
+      <Block id="needs-action" name="Needs Action" h={10}>
         <Section title={<T id="sales.overview.needs-action">Needs Action</T>}
           action={<Link to="/leads"><T id="sales.overview.see-all-leads">See All Leads</T></Link>}>
           {overview.data && <NeedsAction items={overview.data.needsAction} />}

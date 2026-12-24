@@ -81,7 +81,7 @@ export function HeaderChrome({
   // The page subtitle is a subheading; S/M/L on the toolbar.
   const textKind = text ? "subheading" : "heading";
   const actions: MiniAction[] = [
-    { id: "words", label: "Edit Words", name: `Edit words: ${label}`, icon: <Type {...icon} />, onClick: words },
+    { id: "words", label: "Edit Words", name: `Edit Words: ${label}`, icon: <Type {...icon} />, onClick: words },
     ...(text ? [] : [{ id: "style", label: "Style", name: `Style ${label}`, icon: <Palette {...icon} />, onClick: () => editor?.showInspector("style") }]),
     ...textSizeActions(textKind, label, style, (next) => change({ style: next })),
   ];
@@ -97,9 +97,9 @@ export function HeaderChrome({
               <Button variant="outline" onClick={words}>
                 Edit Words
               </Button>
-              <p className="muted layout-inspector-hint">Live values show as chips; Insert value puts one back.</p>
+              <p className="muted layout-inspector-hint">Live values show as chips; Insert Value puts one back.</p>
               <TextStyleControls kind={textKind} style={style} onChange={(next) => change({ style: next })} />
-              <DeleteLayoutButton name={name} onDelete={remove} label={`Delete this ${noun}`} />
+              <DeleteLayoutButton name={name} onDelete={remove} label={`Delete This ${noun}`} />
             </>
           ),
           ...(text ? {} : { style: <StylePanel kind="inline" style={style} onChange={(next) => change({ style: next })} /> }),
@@ -195,10 +195,10 @@ export function RowItemChrome({
     editor?.announce(intoCard ? `${item.name} moved into the card.` : `${item.name} moved back to the card's heading.`);
   };
   const across: MiniAction[] = inParts && !part && rowKey.endsWith(".actions")
-    ? [{ id: "into-card", label: "Move Into Card", name: `Move ${item.name} into the card`, icon: <ArrowDown {...icon} />, onClick: () => moveAcross(true) }]
-    : fromHeading ? [{ id: "to-heading", label: "Move to Heading", name: `Move ${item.name} to the card's heading`, icon: <PanelTop {...icon} />, onClick: () => moveAcross(false) }]
+    ? [{ id: "into-card", label: "Move Into Card", name: `Move ${item.name} Into the Card`, icon: <ArrowDown {...icon} />, onClick: () => moveAcross(true) }]
+    : fromHeading ? [{ id: "to-heading", label: "Move to Heading", name: `Move ${item.name} to the Card's Heading`, icon: <PanelTop {...icon} />, onClick: () => moveAcross(false) }]
     : [];
-  const [back, forward] = part ? ["up", "down"] : ["left", "right"];
+  const [back, forward] = part ? ["Up", "Down"] : ["Left", "Right"];
   const where = part ? "card" : "row";
   // Deleting a part that acts says what stops working.
   const warning = part?.acts ? `This removes ${item.name} from this card: what it does stops working here until you restore it.` : undefined;
@@ -303,10 +303,10 @@ export function FilterBarChrome({
                   <li key={id} className={hidden ? "is-hidden" : undefined}>
                     <span>{item.name}</span>
                     <span className="table-filters-actions">
-                      <button type="button" aria-label={`Move ${item.name} up`} disabled={index === 0} onClick={() => moveItem(id, -1)}>
+                      <button type="button" aria-label={`Move ${item.name} Up`} disabled={index === 0} onClick={() => moveItem(id, -1)}>
                         <ArrowUp size={13} />
                       </button>
-                      <button type="button" aria-label={`Move ${item.name} down`} disabled={index === live.length - 1} onClick={() => moveItem(id, 1)}>
+                      <button type="button" aria-label={`Move ${item.name} Down`} disabled={index === live.length - 1} onClick={() => moveItem(id, 1)}>
                         <ArrowDown size={13} />
                       </button>
                       <button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${item.name}`} onClick={() => setItem(id, { hidden: hidden ? undefined : true })}>

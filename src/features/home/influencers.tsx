@@ -152,9 +152,9 @@ export function MarketingInfluencers() {
     <>
       <PageHeader pageKey="marketing.influencers" foldAll={false} title={<T id="marketing-area.influencers.title">Influencers</T>} eyebrow={marketingEyebrow}>
         {/* The tab's Canva designs on Overview. */}
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="influencers" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="influencers" /></LayoutItem>
         {/* a quiet switch: it changes the list, it isn't a filter. */}
-        <LayoutItem id="marketing.influencers.view" name="Influencers or Social leads">
+        <LayoutItem id="marketing.influencers.view" name="Influencers or Social Leads">
           <SegmentedControl quiet label="View" value={view} onChange={setView}
             options={[{ value: "influencers", label: influencersLabel }, { value: "social-leads", label: socialLeadsLabel }]} />
         </LayoutItem>
@@ -398,28 +398,28 @@ export function ChannelRows({ channels, onChange, field }: {
       {channels.map((row, index) => (
         <div className={needsLink(row.platform) ? "channel-row channel-row--link" : "channel-row"} key={row.key} role="group" aria-label={`Channel ${index + 1}`}>
           <FormField label={<T id="influencer-form.platform">Platform</T>}>
-            <Dropdown aria-label={`Channel ${index + 1} platform`} value={row.platform}
+            <Dropdown aria-label={`Channel ${index + 1} Platform`} value={row.platform}
               options={influencerPlatforms.map((platform) => ({ value: platform, label: influencerPlatformLabels[platform] }))}
               onValueChange={(value) => setChannel(row.key, { platform: influencerPlatformSchema.parse(value) })} />
           </FormField>
           <FormField label={<T id="influencer-form.handle">Handle</T>}>
-            <input aria-label={`Channel ${index + 1} handle`} placeholder={handlePlaceholder} data-copy-id="influencer-form.handle.placeholder" value={row.handle} maxLength={120}
+            <input aria-label={`Channel ${index + 1} Handle`} placeholder={handlePlaceholder} data-copy-id="influencer-form.handle.placeholder" value={row.handle} maxLength={120}
               {...field?.(`channels.${row.key}.handle`, true)}
               onChange={(event) => setChannel(row.key, { handle: event.target.value })} />
           </FormField>
           <FormField label={<T id="influencer-form.followers">Followers</T>}>
-            <input aria-label={`Channel ${index + 1} followers`} type="number" min={0} inputMode="numeric" value={row.followers ?? ""}
+            <input aria-label={`Channel ${index + 1} Followers`} type="number" min={0} inputMode="numeric" value={row.followers ?? ""}
               onChange={(event) => setChannel(row.key, { followers: event.target.value === "" ? null : Math.max(0, Math.floor(Number(event.target.value))) })} />
           </FormField>
           <FormField label={<T id="influencer-form.read-on">Read on</T>}>
-            <input aria-label={`Channel ${index + 1} read on`} type="date" value={row.followersReadOn ?? ""} onChange={(event) => setChannel(row.key, { followersReadOn: event.target.value || null })} />
+            <input aria-label={`Channel ${index + 1} Read on`} type="date" value={row.followersReadOn ?? ""} onChange={(event) => setChannel(row.key, { followersReadOn: event.target.value || null })} />
           </FormField>
           {needsLink(row.platform) && (
             <FormField label={<T id="influencer-form.link">Profile Link</T>}>
-              <input aria-label={`Channel ${index + 1} link`} type="url" value={row.link} onChange={(event) => setChannel(row.key, { link: event.target.value })} />
+              <input aria-label={`Channel ${index + 1} Link`} type="url" value={row.link} onChange={(event) => setChannel(row.key, { link: event.target.value })} />
             </FormField>
           )}
-          <Button type="button" variant="ghost" aria-label={`Remove channel ${index + 1}`} onClick={() => onChange(channels.filter((other) => other.key !== row.key))}>
+          <Button type="button" variant="ghost" aria-label={`Remove Channel ${index + 1}`} onClick={() => onChange(channels.filter((other) => other.key !== row.key))}>
             <T id="influencer-form.remove-channel">Remove</T>
           </Button>
         </div>

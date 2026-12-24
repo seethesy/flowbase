@@ -259,7 +259,7 @@ export function ContentLibraryPage() {
   const statusFilter = useFilterSet({ status: [status, (next: string) => setParam("status", next), ""] });
   const filters = (
     <FilterBar state={statusFilter} clear={false}>
-      <FilterItem id="content.status" name="Status filters" keys={["status"]}>
+      <FilterItem id="content.status" name="Status Filters" keys={["status"]}>
         <div className="content-status-filters" role="group" aria-label="Status">
           <button type="button" className={clsx("pill content-filter", !status && "is-on")} aria-pressed={!status} onClick={() => setParam("status", "")}>
             <T id="content.filter.all">All</T>
@@ -277,13 +277,13 @@ export function ContentLibraryPage() {
         </div>
       </FilterItem>
       {inAlbum && shown.length > 0 && (
-        <LayoutItem id="content.select-all" name="Select all">
+        <LayoutItem id="content.select-all" name="Select All">
           <Button variant="outline" onClick={() => setSelected(picked.length === shown.length ? [] : shown.map((item) => item.id))}>
             {picked.length === shown.length ? <T id="content.select.none">Clear Selection</T> : <T id="content.select.all">Select All</T>}
           </Button>
         </LayoutItem>
       )}
-      <LayoutItem id="content.count" name="Item count">
+      <LayoutItem id="content.count" name="Item Count">
         <span className="content-count">
           {inAlbum ? items.data && <ItemCount total={items.data.length} matching={status ? shown.length : undefined} /> : albums.data && (
             <>
@@ -361,7 +361,7 @@ export function ContentLibraryPage() {
       )}
       <PageHeader pageKey="marketing.photos" title={title} eyebrow={marketingEyebrow} foldAll={false}>
         {/* The tab's note on Marketing › Notes, its designs on Overview. */}
-        <LayoutItem id="marketing-tab.links" name="Notes and designs links"><MarketingTabLinks tab="content" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Notes and Designs Links"><MarketingTabLinks tab="content" /></LayoutItem>
         {canUpload && !inAlbum && (
           <Button variant="outline" onClick={() => setCreating(true)}><FolderPlus size={16} /><T id="content.page.new-album">New Album</T></Button>
         )}
@@ -369,9 +369,9 @@ export function ContentLibraryPage() {
         {canUpload && folderId && album && (
           <LayoutItem id="record-header.more" name="More">
             <MoreMenu items={[
-              { id: "rename", text: "Rename album", label: <T id="content.album.rename">Rename Album</T>, onSelect: () => setRenaming(true) },
+              { id: "rename", text: "Rename Album", label: <T id="content.album.rename">Rename Album</T>, onSelect: () => setRenaming(true) },
               {
-                id: "delete", kind: "destructive", text: "Delete album", label: <T id="content.album.delete">Delete Album</T>,
+                id: "delete", kind: "destructive", text: "Delete Album", label: <T id="content.album.delete">Delete Album</T>,
                 disabled: album.count > 0, hint: "Only an empty album can be deleted.", onSelect: () => removeAlbum(folderId, album.name),
               },
             ]} />
@@ -383,7 +383,7 @@ export function ContentLibraryPage() {
       <ErrorText message={albums.error} />
       <ErrorText message={items.error} />
       <PageGrid pageKey="marketing.photos">
-        <Block id="gallery" name="Photos and videos" h={20} fold={false} fit>
+        <Block id="gallery" name="Photos and Videos" h={20} fold={false} fit>
           <section className="panel content-card">
             {filters}
             {inAlbum ? grid : albumCards}

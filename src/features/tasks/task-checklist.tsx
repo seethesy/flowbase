@@ -108,11 +108,11 @@ function DueChips({ name, due, overdue = false, adding = false, onSet }: {
       </button>
       {(time || adding) && (
         <button type="button" className={`task-check-chip${time ? tone : " task-check-chip--empty"}`} aria-haspopup="dialog" aria-expanded={editing !== null}
-          aria-label={time ? `Due at ${time}${late}, ${name}` : `Time, ${name}`} onClick={() => toggle("time")}>
+          aria-label={time ? `Due At ${time}${late}, ${name}` : `Time, ${name}`} onClick={() => toggle("time")}>
           <Clock size={13} aria-hidden="true" />{time ?? <T id="tasks.checklist.time">Time</T>}
         </button>
       )}
-      {editing && <DueEditor label={`Due date and time, ${name}`} due={due} start={editing} onClose={() => setEditing(null)} onSet={onSet} />}
+      {editing && <DueEditor label={`Due Date and Time, ${name}`} due={due} start={editing} onClose={() => setEditing(null)} onSet={onSet} />}
     </span>
   );
 }

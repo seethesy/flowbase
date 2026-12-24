@@ -259,7 +259,7 @@ function KitchenEventDocument({ data, toolbar }: { data: KitchenEventMenu; toolb
         )}
         {hasDrinks(data) && (
           <>
-            <h2><T id="kitchen-event-menu.drinks.title">Drinks (non-alcoholic)</T></h2>
+            <h2><T id="kitchen-event-menu.drinks.title">Drinks (Non-Alcoholic)</T></h2>
             <DrinkTable drinks={data.drinks} />
           </>
         )}
@@ -293,13 +293,13 @@ export function KitchenEventMenuPage() {
             <T id="kitchen-event-menu.print">Print</T>
           </Button>}
           more={[
-            { id: "print-preview", kind: "navigate", text: "Print preview", label: <T id="kitchen-event-menu.print-preview">Print Preview</T>,
+            { id: "print-preview", kind: "navigate", text: "Print Preview", label: <T id="kitchen-event-menu.print-preview">Print Preview</T>,
               onSelect: () => navigate(kitchenEventPrintPath(data.eventId)) },
           ]}
         />
       </PageHeader>
       <PageGrid pageKey="kitchen.event-menu">
-        <Block id="guest-restrictions" name="Guest restrictions" h={4}>
+        <Block id="guest-restrictions" name="Guest Restrictions" h={4}>
           <GuestRestrictionsBlock value={data.restrictions} />
         </Block>
         {hasMenu(data) && <Block id="menu" name="Menu" h={12}>
@@ -314,7 +314,7 @@ export function KitchenEventMenuPage() {
             <DrinkTable drinks={data.drinks} />
           </section>
         </Block>}
-        {hasNotes(data) && <Block id="event-notes" name="Event notes" h={4}>
+        {hasNotes(data) && <Block id="event-notes" name="Event Notes" h={4}>
           <EventNotes data={data} folds />
         </Block>}
       </PageGrid>

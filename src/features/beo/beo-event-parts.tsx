@@ -122,7 +122,7 @@ export function EventPullLists({ content }: { content: BeoContent }) {
       {content.pullLists.map((list) => (
         <div key={list.location} className="structured-beo-group table-scroll">
           <h4 className="doc-label">{list.location}</h4>
-          <table className="doc-table" aria-label={`Pull list: ${list.location}`}>
+          <table className="doc-table" aria-label={`Pull List: ${list.location}`}>
             <thead>
               <tr>
                 <th><T id="event-beo.event-beo-section.left">Left</T></th>

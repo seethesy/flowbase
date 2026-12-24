@@ -584,7 +584,7 @@ export function StaffingSheet({ editing = false, focusEventId, folds }: { editin
     const ok = await confirmDialog({
       title: <Plural id="staffing-sheet.delete.title" count={chosen.length} one="Delete {count} row?" other="Delete {count} rows?" />,
       body: <>
-        <p><T id="staffing-sheet.delete.body">These events move to Deleted records, where an Admin can restore them.</T></p>
+        <p><T id="staffing-sheet.delete.body">These events move to Deleted Records, where an Admin can restore them.</T></p>
         <ul className="sheet-delete-list">{chosen.map((event) => <li key={event.id}>{formatBusinessDate(event.date)} · {event.title}</li>)}</ul>
       </>,
       confirmLabel: <T id="staffing-sheet.delete.confirm">Delete</T>,

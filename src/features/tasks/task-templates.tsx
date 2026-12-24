@@ -243,7 +243,7 @@ function TemplateEditor({
               </FormField>
             )}
             <FormField label={<T id="task-templates.template-editor.time">Time</T>} hint={<T id="task-templates.template-editor.blank-the-event-s-start">{"Blank = the event's start time."}</T>}>
-              <TimeInput aria-label={`Time for step ${index + 1}`}
+              <TimeInput aria-label={`Time for Step ${index + 1}`}
                 value={item.time}
                 onChange={(e) => edit(index, { time: e.target.value })}
               />

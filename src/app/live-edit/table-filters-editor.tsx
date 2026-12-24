@@ -60,7 +60,7 @@ export function FiltersList({
                 <li key={item.id} className={item.hidden ? "is-hidden" : undefined}>
                   {item.field ? (
                     <input
-                      aria-label={`Label of ${name} filter`}
+                      aria-label={`Label of ${name} Filter`}
                       defaultValue={name}
                       maxLength={60}
                       onBlur={(event) => {
@@ -73,22 +73,22 @@ export function FiltersList({
                     <span>{name}</span>
                   )}
                   <span className="table-filters-actions">
-                    <button type="button" aria-label={`Move ${name} filter up`} disabled={position <= 0}
+                    <button type="button" aria-label={`Move ${name} Filter Up`} disabled={position <= 0}
                       onClick={() => set(moved(items, index, items.indexOf(live[position - 1]) - index))}>
                       <ArrowUp size={13} />
                     </button>
-                    <button type="button" aria-label={`Move ${name} filter down`} disabled={position >= live.length - 1}
+                    <button type="button" aria-label={`Move ${name} Filter Down`} disabled={position >= live.length - 1}
                       onClick={() => set(moved(items, index, items.indexOf(live[position + 1]) - index))}>
                       <ArrowDown size={13} />
                     </button>
                     {item.field ? (
-                      <button type="button" className="layout-delete layout-delete--neutral" aria-label={`Remove ${name} filter`} onClick={() => patch(index, { removed: true })}>
+                      <button type="button" className="layout-delete layout-delete--neutral" aria-label={`Remove ${name} Filter`} onClick={() => patch(index, { removed: true })}>
                         <Trash2 size={13} />
                       </button>
                     ) : <>
-                      {item.hidden ? <button type="button" aria-label={`Show ${name} filter`} onClick={() => patch(index, { hidden: undefined })}><Eye size={13} /></button>
-                        : <button type="button" className="layout-action-hide" aria-label={`Hide ${name} filter`} onClick={() => patch(index, { hidden: true })}><EyeOff size={13} /></button>}
-                      <DeleteLayoutButton name={`${name} filter`} onDelete={() => patch(index, { deleted: deleted(`${name} filter`) })} />
+                      {item.hidden ? <button type="button" aria-label={`Show ${name} Filter`} onClick={() => patch(index, { hidden: undefined })}><Eye size={13} /></button>
+                        : <button type="button" className="layout-action-hide" aria-label={`Hide ${name} Filter`} onClick={() => patch(index, { hidden: true })}><EyeOff size={13} /></button>}
+                      <DeleteLayoutButton name={`${name} Filter`} onDelete={() => patch(index, { deleted: deleted(`${name} Filter`) })} />
                     </>}
                   </span>
                 </li>

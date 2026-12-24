@@ -149,7 +149,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
   return (
     <div className={clsx("event-content", dragging && "is-dragging")} {...drop}>
       <Section title={<T id="events.content.title">Content and Files</T>} action={<>
-        <LayoutItem id="event-content.view" name="Gallery or list">
+        <LayoutItem id="event-content.view" name="Gallery or List">
           <SegmentedControl quiet label={viewLabel} value={view} onChange={(next) => { setView(next); writeView(actor?.userId, next); }}
             options={[{ value: "gallery", label: galleryLabel, icon: <LayoutGrid size={14} /> }, { value: "list", label: listLabel, icon: <List size={14} /> }]} />
         </LayoutItem>
@@ -158,10 +158,10 @@ export function EventContentCard({ eventId }: { eventId: string }) {
         </LayoutItem>}
       </>}>
         <ErrorText message={content.error || error} />
-        {mayAdd && <LayoutItem id="event-content.drop" name="Drop area">
+        {mayAdd && <LayoutItem id="event-content.drop" name="Drop Area">
           <AddFiles files={Boolean(content.data?.mayAddFiles)} accept={accept} uploads={uploads} />
         </LayoutItem>}
-        {!content.error && <LayoutItem id="event-content.items" name="Files, photos and videos">
+        {!content.error && <LayoutItem id="event-content.items" name="Files, Photos and Videos">
           {!content.data ? <LinesPlaceholder />
             : !items.length ? <p className="muted event-content__empty">
               {!mayAdd ? <T id="events.content.none">No files, photos or videos yet.</T>
@@ -171,7 +171,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
             : view === "gallery" ? <Gallery items={items} actions={actions} />
             : <FileTable items={items} actions={actions} />}
         </LayoutItem>}
-        <LayoutItem id="event-content.album" name="Album link">
+        <LayoutItem id="event-content.album" name="Album Link">
           <p className="event-content__album">
             <Link className="card-link" to={`/marketing?album=${encodeURIComponent(eventAlbumId(eventId))}`}><T id="events.content.album">Open the Album in Marketing</T></Link>
           </p>

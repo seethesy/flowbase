@@ -351,8 +351,8 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
 function GalleryBlocks({ area, gallery }: { area: GalleryArea; gallery: ReactNode }) {
   // An empty fragment, not nothing: a block with nothing in it draws the empty card.
   const noFilterCard = <></>;
-  if (area === "kitchen") return <PageGrid pageKey="kitchen.photos"><Block id="filters" name="Photo filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;
-  return <PageGrid pageKey="inventory.photos"><Block id="filters" name="Photo filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo gallery" h={20}>{gallery}</Block></PageGrid>;
+  if (area === "kitchen") return <PageGrid pageKey="kitchen.photos"><Block id="filters" name="Photo Filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo Gallery" h={20}>{gallery}</Block></PageGrid>;
+  return <PageGrid pageKey="inventory.photos"><Block id="filters" name="Photo Filters" h={4}>{noFilterCard}</Block><Block id="gallery" name="Photo Gallery" h={20}>{gallery}</Block></PageGrid>;
 }
 
 export function KitchenPhotosPage() {

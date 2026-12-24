@@ -395,7 +395,7 @@ export function LeadInbox() {
       <Button variant="outline" asChild><Link to="/leads/dashboard"><T id="leads.inbox.lead-dashboard">Lead Dashboard</T></Link></Button>
     </PageHeader>
     <PageGrid pageKey="leads.inbox">
-      <Block id="lead-table" name="Leads table" h={24}>{leads.table}</Block>
+      <Block id="lead-table" name="Leads Table" h={24}>{leads.table}</Block>
     </PageGrid>
     {entering && <NewLeadForm onClose={() => setEntering(false)} onCreated={() => leads.reload()} />}
     {leads.overlays}

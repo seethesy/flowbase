@@ -17,9 +17,9 @@ import { usePageLayoutContext } from "../../../app/live-edit/layout-state";
 export function HistoryTab() {
   const manage = usePermissions().can("settings.manage");
   return <PageGrid pageKey="settings.history">
-    {manage && <Block id="deleted-records" name="Deleted records" h={16}><DeletedRecordsCard /></Block>}
-    {manage && <Block id="roles" name="Archived roles" h={8}><ArchivedRolesCard /></Block>}
-    <Block id="history" name="Recent changes" h={14}><SettingsHistory /></Block>
+    {manage && <Block id="deleted-records" name="Deleted Records" h={16}><DeletedRecordsCard /></Block>}
+    {manage && <Block id="roles" name="Archived Roles" h={8}><ArchivedRolesCard /></Block>}
+    <Block id="history" name="Recent Changes" h={14}><SettingsHistory /></Block>
   </PageGrid>;
 }
 

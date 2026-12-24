@@ -179,7 +179,7 @@ export function FieldPicker({
   return (
     <div className="layout-field-picker">
       {picked.length > 0 && (
-        <ol className="layout-field-picked" aria-label={`Shown ${noun}, in order`}>
+        <ol className="layout-field-picked" aria-label={`Shown ${noun}, in Order`}>
           {picked.map((key, index) => (
             <li
               key={key}
@@ -209,15 +209,15 @@ export function FieldPicker({
               {labels && (
                 // "Show label", not a bare "Label".
                 <label className="layout-field-label-toggle" title="Show this field's label">
-                  <RoundCheck checked={labels.shown(key)} aria-label={`Show the label of ${label(key)}`} onChange={(event) => labels.set(key, event.target.checked)} />
+                  <RoundCheck checked={labels.shown(key)} aria-label={`Show the Label of ${label(key)}`} onChange={(event) => labels.set(key, event.target.checked)} />
                   Show Label
                 </label>
               )}
               <span className="layout-column-moves">
-                <button type="button" aria-label={`Move ${label(key)} up`} disabled={index === 0} onClick={() => move(index, index - 1)}>
+                <button type="button" aria-label={`Move ${label(key)} Up`} disabled={index === 0} onClick={() => move(index, index - 1)}>
                   <ArrowUp size={12} />
                 </button>
-                <button type="button" aria-label={`Move ${label(key)} down`} disabled={index === picked.length - 1} onClick={() => move(index, index + 1)}>
+                <button type="button" aria-label={`Move ${label(key)} Down`} disabled={index === picked.length - 1} onClick={() => move(index, index + 1)}>
                   <ArrowDown size={12} />
                 </button>
               </span>

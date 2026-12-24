@@ -62,7 +62,7 @@ export function EventTruckSection({ event }: { event: FlowEvent }) {
     <ErrorText message={error} />
     {data.missingDriverWarning && <p role="alert" className="warning-message">{data.missingDriverWarning}</p>}
     <PageGrid pageKey="events.trucks">
-    <Block id="assignments" name="Truck assignments" h={12}>
+    <Block id="assignments" name="Truck Assignments" h={12}>
     <ul className="planning-list">
       {data.trucks.map((truck) => <li key={truck.id} className="planning-row">
         <strong>{truck.name}</strong>
@@ -81,7 +81,7 @@ export function EventTruckSection({ event }: { event: FlowEvent }) {
         onClick={() => void update(() => preparationApi.removeTruckAssignment(event.id, assignment.id))}><T id="event-trucks.event-truck-section.remove">Remove</T></Button>}
     </div>)}
     </Block>
-    {data.canEdit && <Block id="add-truck" name="Add truck" h={12}>
+    {data.canEdit && <Block id="add-truck" name="Add Truck" h={12}>
       <div className="form-grid">
         <FormField label={<T id="event-trucks.event-truck-section.truck">Truck</T>}><Dropdown value={truckId} onChange={(e) => { setTruckId(e.target.value); setConflict(""); }}>
           <option value="">Choose a truck</option>
@@ -107,7 +107,7 @@ export function EventTruckSection({ event }: { event: FlowEvent }) {
           const next = await preparationApi.addTruck(event.id, name.trim()); setName(""); return next;
         })}><T id="event-trucks.event-truck-section.add-truck">Add Truck</T></Button></div>
     </Block>}
-    <Block id="pull-lines" name="Pull-list lines by truck" h={12}>
+    <Block id="pull-lines" name="Pull-List Lines By Truck" h={12}>
     <ErrorText message={pull.error} />
     {pull.loading && !pull.data && <LoadingSkeleton />}
     {pull.data && pull.data.lists.flatMap((each) => each.lines).length > 0 && <div>

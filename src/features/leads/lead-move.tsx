@@ -202,7 +202,7 @@ function SentForm({ proposal, onCancel, onSave }: FormProps) {
   const [busy, setBusy] = useState(false);
   return (
     <Dialog open onClose={onCancel} size="md" title={<T id="proposal-status.sent.title">Record the Proposal As Sent</T>}
-      description={<T id="lead-move.sent.proposal" values={{ title: proposal.title }}>{"Saved on {title}, the lead's Active proposal."}</T>}
+      description={<T id="lead-move.sent.proposal" values={{ title: proposal.title }}>{"Saved on {title}, the lead's Active Proposal."}</T>}
       actions={<>
         <Button variant="outline" type="button" onClick={onCancel}><T id="proposal-status.cancel">Cancel</T></Button>
         <Button shortcut="save" type="submit" form="lead-sent-form" disabled={busy} data-usage="proposal.send"><T id="proposal-status.sent.save">Save</T></Button>
@@ -261,7 +261,7 @@ function ContractForm({ proposal, leadId, onCancel, onSave }: FormProps & { lead
   };
   return (
     <Dialog open onClose={onCancel} size="md" title={<T id="event-proposals.proposal-drawer.record-signed-contract">Record Signed Contract</T>}
-      description={<T id="lead-move.contract.proposal" values={{ title: proposal.title }}>{"Saved with {title}, the lead's Active proposal."}</T>}
+      description={<T id="lead-move.contract.proposal" values={{ title: proposal.title }}>{"Saved with {title}, the lead's Active Proposal."}</T>}
       actions={<>
         <Button variant="outline" type="button" onClick={onCancel}><T id="proposal-status.cancel">Cancel</T></Button>
         <Button type="submit" form="lead-contract-form" disabled={busy || Boolean(file && !noFullCard)}>

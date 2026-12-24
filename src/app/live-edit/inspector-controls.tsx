@@ -148,7 +148,7 @@ export function SpacingField({
           type="button"
           key={option}
           aria-pressed={!open && preset === option}
-          title={option === "fit" ? "No spacing of its own: lined up with the page's cards" : `Margin ${spacingPresets[option].margin} px, padding ${spacingPresets[option].padding} px`}
+          title={option === "fit" ? "No spacing of its own: lined up with the page's cards" : `Margin ${spacingPresets[option].margin} px, Padding ${spacingPresets[option].padding} px`}
           onClick={() => {
             change(spacingPresetStyle(option));
             setOpen(false);
@@ -274,7 +274,7 @@ export function TextStyleControls({ kind, style, onChange }: { kind: TextKind; s
           </button>
         ))}
       </fieldset>
-      <p className="muted layout-inspector-hint">Exact sizes, bold, italic and the rest are set for each kind of text in Page defaults.</p>
+      <p className="muted layout-inspector-hint">Exact sizes, bold, italic and the rest are set for each kind of text in Page Defaults.</p>
       <button type="button" className="layout-px-sides-toggle" disabled={!style?.font && !(kind === "heading" && style?.titleSize)} onClick={() => onChange(withFont(style, undefined))}>
         Default Text
       </button>

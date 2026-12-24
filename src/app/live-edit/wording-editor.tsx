@@ -173,7 +173,7 @@ export function WordingEditor({
             className="live-copy-insert-toggle"
             aria-haspopup="menu"
             aria-expanded={menu}
-            aria-label={`Insert value into ${label}`}
+            aria-label={`Insert Value Into ${label}`}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setMenu(!menu)}
           >

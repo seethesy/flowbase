@@ -59,7 +59,7 @@ export const typesName = (draft: { kind: InventoryItem["kind"]; subtype: string 
 // page's title, or a Master item's Item in Item facts).
 export const itemChecks: EditCheck<ItemDraft>[] = [
   (draft) => typesName(draft) && !draft.fields.name.trim() && { field: "name", message: "Name is required." },
-  (draft) => !typesName(draft) && !draft.fields.item.trim() && { field: "item", message: "Item facts › Item: Name is required; enter the item." },
+  (draft) => !typesName(draft) && !draft.fields.item.trim() && { field: "item", message: "Item Facts › Item: Name is required; enter the item." },
 ];
 
 // Who may change the item, as the API decides it: Kitchen ingredients with

@@ -110,7 +110,7 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
     <Section title={<T id="event-closeout.event-closeout-section.closeout-and-returns">Closeout and Returns</T>}>
       <ErrorText message={error} />
       <PageGrid pageKey="events.closeout">
-      <Block id="pull-list" name="Pull list" h={12}>
+      <Block id="pull-list" name="Pull List" h={12}>
 {!data.lines.length && <p><T id="event-closeout.event-closeout-section.the-pull-list-is-empty">The pull list is empty; there is nothing to check in.</T></p>}
       {data.lines.map((line) => {
         const entry = entryOf(line);
@@ -139,7 +139,7 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
       })}
 
       </Block>
-      {open.length > 0 && <Block id="sub-rentals" name="Sub-rental returns" h={6}>
+      {open.length > 0 && <Block id="sub-rentals" name="Sub-Rental Returns" h={6}>
 {open.map((rental) => (
         <fieldset key={rental.vendorId} className="planning-row">
           <legend><T id="event-closeout.event-closeout-section.sub-rental" values={{ vendorName: rental.vendorName }}>{"Sub-Rental: {vendorName}"}</T></legend>
@@ -160,7 +160,7 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
       ))}
 
       </Block>}
-      <Block id="finish" name="Final notes" h={5}>
+      <Block id="finish" name="Final Notes" h={5}>
 <FormField label={<T id="event-closeout.event-closeout-section.final-notes">Final Notes</T>}>
         <textarea value={notes} maxLength={4000} onChange={(e) => setNotes(e.target.value)} />
       </FormField>

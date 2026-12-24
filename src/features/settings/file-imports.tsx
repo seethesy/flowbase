@@ -92,8 +92,8 @@ function EventChoice({ label, events, eventId, skip, createNew, onChange }: {
       value={skip ? SKIP : createNew ? NEW : (eventId ?? "")}
       options={[
         { value: "", label: <T id="imports.files.choose-event">Choose an event</T>, text: "Choose an event" },
-        { value: NEW, label: <T id="imports.files.create-new-lead">Create New Lead</T>, text: "Create new lead" },
-        { value: SKIP, label: <T id="imports.files.skip">Skip This File</T>, text: "Skip this file" },
+        { value: NEW, label: <T id="imports.files.create-new-lead">Create New Lead</T>, text: "Create New Lead" },
+        { value: SKIP, label: <T id="imports.files.skip">Skip This File</T>, text: "Skip This File" },
         ...events.map((event) => ({ value: event.id, label: eventText(event), text: eventText(event) })),
       ]}
       onValueChange={(value) => onChange(value === SKIP ? { eventId, skip: true, createNew: false }
@@ -114,12 +114,12 @@ function ReadNote({ status, found, expected }: { status: ReadStatus; found: numb
 // A new lead's details, read from the file and editable before Confirm.
 const leadFields: [keyof NewLeadDraft, string][] = [
   ["title", "Title"], ["client", "Client"], ["phone", "Phone"], ["email", "Email"], ["date", "Date"],
-  ["startTime", "Start time"], ["endTime", "End time"], ["guests", "Guests"], ["address", "Location"], ["eventType", "Event type"],
+  ["startTime", "Start Time"], ["endTime", "End Time"], ["guests", "Guests"], ["address", "Location"], ["eventType", "Event Type"],
 ];
 function NewLeadFields({ label, lead, onChange }: { label: string; lead: NewLeadDraft; onChange: (lead: NewLeadDraft) => void }) {
   const problem = newLeadProblem(lead);
   return (
-    <div className="file-import-new-lead" aria-label={`New lead for ${label}`} role="group">
+    <div className="file-import-new-lead" aria-label={`New Lead for ${label}`} role="group">
       {leadFields.map(([key, name]) => {
         const aria = `${name} for ${label}`;
         const set = (value: string) => onChange({ ...lead, [key]: value });
@@ -484,7 +484,7 @@ function ProposalFileImportPage() {
                           <td>
                             {/* A new lead starts in the chosen status; a matched one keeps its own. */}
                             {row.createNew && !row.skip
-                              ? <Dropdown aria-label={`Lead status for ${row.label}`} value={row.leadStatus}
+                              ? <Dropdown aria-label={`Lead Status for ${row.label}`} value={row.leadStatus}
                                   options={newLeadStatuses.map(({ value, label }) => ({ value, label, text: label }))}
                                   onValueChange={(value) => change(index, { leadStatus: value as PipelineStatus })} />
                               : event && <StatusPill status={event.status as PipelineStatus} />}
@@ -492,8 +492,8 @@ function ProposalFileImportPage() {
                           <td>
                             <Dropdown aria-label={`Goes on for ${row.label}`} value={row.mode}
                               options={[
-                                { value: "add", label: <T id="imports.files.mode-add">{"The Event's Proposal (New Version)"}</T>, text: "The event's proposal (new version)" },
-                                { value: "new", label: <T id="imports.files.mode-new">A New Proposal</T>, text: "A new proposal" },
+                                { value: "add", label: <T id="imports.files.mode-add">{"The Event's Proposal (New Version)"}</T>, text: "The Event's Proposal (New Version)" },
+                                { value: "new", label: <T id="imports.files.mode-new">A New Proposal</T>, text: "A New Proposal" },
                               ]}
                               onValueChange={(value) => change(index, { mode: value as "add" | "new" })} />
                           </td>
@@ -519,7 +519,7 @@ function ProposalFileImportPage() {
             </Section>
           )}
           </Block>
-          <Block id="summary" name="Import summary" h={10}>
+          <Block id="summary" name="Import Summary" h={10}>
           {outcomes && <OutcomeSummary outcomes={outcomes} name="Proposals" />}
           </Block>
           </PageGrid>
@@ -746,8 +746,8 @@ function BeoFileImportPage() {
                           {!row.skip && !row.createNew && hasBeo(row.eventId) ? (
                             <Dropdown aria-label={`Existing BEO for ${row.file.name}`} value={row.replace ? "replace" : "skip"}
                               options={[
-                                { value: "skip", label: <T id="imports.files.existing-skip">Has a BEO: Skip</T>, text: "Has a BEO: skip" },
-                                { value: "replace", label: <T id="imports.files.existing-replace">Has a BEO: Replace</T>, text: "Has a BEO: replace" },
+                                { value: "skip", label: <T id="imports.files.existing-skip">Has a BEO: Skip</T>, text: "Has a BEO: Skip" },
+                                { value: "replace", label: <T id="imports.files.existing-replace">Has a BEO: Replace</T>, text: "Has a BEO: Replace" },
                               ]}
                               onValueChange={(value) => change(index, { replace: value === "replace" })} />
                           ) : <span className="muted">—</span>}
@@ -773,7 +773,7 @@ function BeoFileImportPage() {
             </Section>
           )}
           </Block>
-          <Block id="summary" name="Import summary" h={10}>
+          <Block id="summary" name="Import Summary" h={10}>
           {outcomes && <OutcomeSummary outcomes={outcomes} name="BEOs" />}
           </Block>
           </PageGrid>

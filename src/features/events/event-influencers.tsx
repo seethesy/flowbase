@@ -86,7 +86,7 @@ export function EventInfluencersCard({ eventId }: { eventId: string }) {
                     <Dropdown variant="button" className="event-influencer__menu" aria-label={`More for ${tag.name}`} value=""
                       summary={<MoreHorizontal size={16} aria-hidden="true" />}
                       options={[
-                        { value: "add-post", label: <T id="event-influencers.add-post">Add Post</T>, text: "Add post" },
+                        { value: "add-post", label: <T id="event-influencers.add-post">Add Post</T>, text: "Add Post" },
                         { value: "edit", label: <T id="event-influencers.edit">Edit</T>, text: "Edit" },
                         { value: "remove", label: <T id="event-influencers.remove">Remove</T>, text: "Remove", danger: true },
                       ]}
@@ -117,7 +117,7 @@ function PostList({ tag, writer, onRemove }: { tag: EventInfluencer; writer: boo
   ].filter(Boolean);
   return (
     <>
-      <ul className="event-influencer__posts" aria-label={`Posts by ${tag.name}`}>
+      <ul className="event-influencer__posts" aria-label={`Posts By ${tag.name}`}>
         {tag.posts.map((post) => (
           <li key={post.id}>
             <PlatformIcon platform={post.platform} />

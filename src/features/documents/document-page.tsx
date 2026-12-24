@@ -85,7 +85,7 @@ export function DocumentPage() {
         )}
         {writable && !document.protected && <>
           {/* the button and its hidden file input move together. */}
-          <LayoutItem id="documents.page.new-version" name="Upload new version">
+          <LayoutItem id="documents.page.new-version" name="Upload New Version">
           <Button variant="outline" disabled={busy} onClick={() => uploadInput.current?.click()}>
             <Upload size={14} aria-hidden /><T id="documents.page.new-version">Upload New Version</T>
           </Button>
@@ -109,7 +109,7 @@ export function DocumentPage() {
               <T id="documents.page.version" values={{ number: version.number, name: version.fileName }}>{"Version {number}: {name}"}</T>
               {" · "}{sizeText(version.size)}{" · "}{formatBusinessDate(version.createdAt)}
               {version.uploaderName && <> · {version.uploaderName}</>}
-              {version.downloadUrl && <>{" · "}<a href={version.downloadUrl} aria-label={`Download version ${version.number}`}><T id="documents.page.version-download">Download</T></a></>}
+              {version.downloadUrl && <>{" · "}<a href={version.downloadUrl} aria-label={`Download Version ${version.number}`}><T id="documents.page.version-download">Download</T></a></>}
             </li>)}</ul>
           </details>
         </Block>

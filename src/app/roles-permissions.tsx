@@ -349,7 +349,7 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
   };
   return (
     <Section title={<T id="roles-permissions.navigation.navigation">Navigation</T>} collapsible>
-      <LayoutRow rowKey="navigation.hint"><p className="muted"><T id="roles-permissions.navigation.hint">Choose which roles see each sidebar heading and tab. A role sees a tab only if it is checked here and the role can open it. This only hides navigation: it isn't a security boundary, and what a role can read or write still follows the areas above. Hiding something from Admin hides it in Admin's normal view only: live edit always shows everything to Admin, and Settings, Company settings and its Navigation tab can't be hidden.</T></p></LayoutRow>
+      <LayoutRow rowKey="navigation.hint"><p className="muted"><T id="roles-permissions.navigation.hint">Choose which roles see each sidebar heading and tab. A role sees a tab only if it is checked here and the role can open it. This only hides navigation: it isn't a security boundary, and what a role can read or write still follows the areas above. Hiding something from Admin hides it in Admin's normal view only: live edit always shows everything to Admin, and Settings, Company Settings and its Navigation tab can't be hidden.</T></p></LayoutRow>
       {!hidden ? <LoadingSkeleton /> : <div className="table-scroll">
         <table className="perm-grid perm-nav-grid table-sticky-first" aria-label="Navigation By Role">
           <thead>

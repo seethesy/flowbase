@@ -24,7 +24,7 @@ export function navHiddenProblem(hidden: NavHidden, known: ReadonlySet<string>):
   for (const role of Object.keys(hidden))
     for (const key of hidden[role] ?? []) {
       if (!known.has(key)) return `There is no heading or tab "${key}".`;
-      if (adminAlwaysSees(role, key)) return "Company settings and its Navigation tab always show to Admin.";
+      if (adminAlwaysSees(role, key)) return "Company Settings and its Navigation tab always show to Admin.";
     }
   return null;
 }

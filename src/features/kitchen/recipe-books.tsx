@@ -76,7 +76,7 @@ export function ClientRecipeBook() {
       </Button></LayoutItem>
       {can("attachments.write") && <Button variant="outline" disabled={saving} onClick={() => void saveBook()}><T id="recipe-books.client-recipe-book.save-to-menus">Save PDF to Menus</T></Button>}
     </PageHeader>
-    {saved && <p role="status"><T id="recipe-books.client-recipe-book.saved-to-menus">Saved. The PDF is on Kitchen › Menus under Recipe books.</T> <Link to="/kitchen/menus"><T id="recipe-books.client-recipe-book.open-menus">Open Menus</T></Link></p>}
+    {saved && <p role="status"><T id="recipe-books.client-recipe-book.saved-to-menus">Saved. The PDF is on Kitchen › Menus under Recipe Books.</T> <Link to="/kitchen/menus"><T id="recipe-books.client-recipe-book.open-menus">Open Menus</T></Link></p>}
     <ErrorText message={saveError} />
     <PageGrid pageKey="recipes.client-book">
     <Block id="dishes" name="Dishes" h={30}>

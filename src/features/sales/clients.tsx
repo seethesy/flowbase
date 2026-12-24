@@ -273,7 +273,7 @@ export function ClientList() {
                 placeholder={searchClientsOrContactsPlaceholder} copyId="clients.client-list.search-clients-or-contacts.placeholder"
               />
             </FilterItem>
-            <FilterItem id="archived" name="Show archived">
+            <FilterItem id="archived" name="Show Archived">
               <label className="checkbox-filter">
                 <RoundCheck
                   checked={archived}
@@ -831,7 +831,7 @@ export function ClientDetail() {
         <RecordEditing source="clients" editor={editor}>
         <PageGrid pageKey="clients.detail" record={{ source: "clients", id: c.id, row }}
           columns={clientColumns}>
-          <Block id="at-a-glance" name="At a glance" h={4}>
+          <Block id="at-a-glance" name="At a Glance" h={4}>
             <AtAGlance source="clients" row={row} values={{
               assignedSalespersonId: <SalespeopleNames people={c.salespeople} empty={<T id="clients.client-detail.none">None</T>} />,
               eventCount: events.data ? events.data.length : "—",
@@ -840,7 +840,7 @@ export function ClientDetail() {
               lastContactAt: lastContact.data && <LabelT id="labels.communication-kind" value={lastContact.data.kind}>{communicationKindLabels[lastContact.data.kind]}</LabelT>,
             }} />
           </Block>
-          <Block id="client-facts" name="Client facts" w={6} h={12}>
+          <Block id="client-facts" name="Client Facts" w={6} h={12}>
             <FieldCard cardKey="client-facts" source="clients" row={row}
               title={<T id="clients.client-detail.account-info">Client Facts</T>}
               fields={["name", "kind", "salespeople", "notes", "createdAt"]}>
@@ -904,7 +904,7 @@ export function ClientDetail() {
           navigate("/sales/network");
         }}
       >
-        <T id="clients.client-detail.will-be-hidden-from-the" values={{ name: c.name }}>{"{name} will be hidden from the client list. You can restore it from Show archived."}</T>
+        <T id="clients.client-detail.will-be-hidden-from-the" values={{ name: c.name }}>{"{name} will be hidden from the client list. You can restore it from Show Archived."}</T>
       </ConfirmationDialog>
     </>
   );

@@ -83,7 +83,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
           <Dropdown
             aria-label="Add Package"
             value=""
-            placeholder={<><Plus size={14} /> <T id="event-drinks.add-package">Add package</T></>}
+            placeholder={<><Plus size={14} /> <T id="event-drinks.add-package">Add Package</T></>}
             options={offered.map((each) => ({ value: each.id, label: each.name }))}
             onValueChange={(packageId) => {
               if (packageId) void save({ ...value, packages: [...value.packages, { packageId, quantities: {}, removed: [] }] });
@@ -129,7 +129,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
                   {" · "}
                   <label>
                     <T id="event-drinks.event-price">Price on This Event</T>{" "}
-                    <input className="drinks-qty" aria-label={`Event price of ${each.name}`} inputMode="decimal"
+                    <input className="drinks-qty" aria-label={`Event Price of ${each.name}`} inputMode="decimal"
                       key={`${each.pricing.priceCents}`}
                       defaultValue={each.pricing.priceCents === null ? "" : (each.pricing.priceCents / 100).toFixed(2)}
                       onBlur={(e) => override(each.packageId, "priceCents", e.target.value, each.pricing.priceCents)} />
@@ -139,13 +139,13 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
                       {" "}
                       <label>
                         <T id="event-drinks.servings-hour">Servings Per Guest Per Hour</T>{" "}
-                        <input className="drinks-qty" aria-label={`Servings per guest per hour of ${each.name}`} inputMode="decimal"
+                        <input className="drinks-qty" aria-label={`Servings Per Guest Per Hour of ${each.name}`} inputMode="decimal"
                           key={`s${each.pricing.servingsPerGuestPerHour}`} defaultValue={each.pricing.servingsPerGuestPerHour}
                           onBlur={(e) => override(each.packageId, "servingsPerGuestPerHour", e.target.value, each.pricing.mode === "per_serving_hourly" ? each.pricing.servingsPerGuestPerHour : null)} />
                       </label>{" "}
                       <label>
                         <T id="event-drinks.bar-hours">Bar Hours</T>{" "}
-                        <input className="drinks-qty" aria-label={`Bar hours of ${each.name}`} inputMode="decimal"
+                        <input className="drinks-qty" aria-label={`Bar Hours of ${each.name}`} inputMode="decimal"
                           key={`h${each.barHours}`} defaultValue={each.barHours}
                           onBlur={(e) => override(each.packageId, "barHours", e.target.value, each.barHours)} />
                       </label>
@@ -155,7 +155,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
               )}
             </p>
             {(each.menuItems.length > 0 || each.customDrinks.length > 0) && (
-              <ul className="drinks-names" aria-label={`Other drinks in ${each.name}`}>
+              <ul className="drinks-names" aria-label={`Other Drinks in ${each.name}`}>
                 {each.menuItems.map((item) => <li key={item.recipeId}>{item.name} <small className="muted"><T id="event-drinks.menu-item">(menu item)</T></small></li>)}
                 {each.customDrinks.map((name, i) => <li key={`${name}${i}`}>{name} <small className="muted"><T id="event-drinks.custom-drink">(custom drink)</T></small></li>)}
               </ul>
@@ -210,7 +210,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
                         {row.backupNumber === null && (
                           <Button
                             variant="destructive-ghost"
-                            aria-label={`Remove ${row.itemName} from this event`}
+                            aria-label={`Remove ${row.itemName} From This Event`}
                             onClick={() => void withPackage(each.packageId, (entry) => {
                               const quantities = { ...entry.quantities };
                               delete quantities[row.itemId];
@@ -236,7 +236,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
                     {canEdit && (
                       <Button
                         variant="ghost"
-                        aria-label={`Put back ${removed.itemName}`}
+                        aria-label={`Put Back ${removed.itemName}`}
                         onClick={() => void withPackage(each.packageId, (entry) => ({ ...entry, removed: entry.removed.filter((id) => id !== removed.itemId) }))}
                       >
                         <RotateCcw size={14} />

@@ -249,7 +249,7 @@ export function NewTaskDrawer({
                 { value: "tomorrow", label: <span className="task-chip-option"><T id="task-lists.new-task-drawer.due-tomorrow">Tomorrow</T><small>{formatBusinessDate(tomorrow)}</small></span>, text: "Tomorrow" },
                 { value: "date", label: <T id="task-lists.new-task-drawer.pick-a-date">Pick a date…</T>, text: "Pick a date…" },
                 { value: "none", label: <span className="task-chip-option"><T id="task-lists.new-task-drawer.due-none">None</T><small><T id="task-lists.new-task-drawer.no-due-date">No due date</T></small></span>, text: "None" },
-                { value: "time", label: <span className="task-chip-option"><Clock size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-a-time">Add a Time</T></span>, text: "Add a time", disabled: due.kind === "none" },
+                { value: "time", label: <span className="task-chip-option"><Clock size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-a-time">Add a Time</T></span>, text: "Add a Time", disabled: due.kind === "none" },
               ]}
               onValueChange={(value) => {
                 if (value === "time") return setTimeShown(true);

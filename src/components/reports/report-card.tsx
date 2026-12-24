@@ -77,7 +77,7 @@ export function ReportCard({
   const drawn = hasNumber(status) && data && !(status.state === "zero" && isFlat(data)) ? data : null;
   return (
     <Section title={title} action={drawn && (
-      <LayoutItem id="shared.report-card.view" name="Chart or table">
+      <LayoutItem id="shared.report-card.view" name="Chart or Table">
         <span className="report-view"><SegmentedControl quiet label={showAs} value={view} options={views} onChange={setView} /></span>
       </LayoutItem>
     )}>

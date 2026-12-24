@@ -169,7 +169,7 @@ export function MenuItemPage({ item, back }: { item: RecipeResource; back: React
             }} />)} />
           </Block>
           <Block id="photos" name="Photos" h={8}><PhotosSection recipe={m} /></Block>
-          <Block id="associated-items" name="Associated items" h={14}>
+          <Block id="associated-items" name="Associated Items" h={14}>
             <JumpTarget id={sectionIds.associated}>
               <AssociatedItemsSection source="recipe" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
                 onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field}

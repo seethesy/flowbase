@@ -159,7 +159,7 @@ export function LeadDashboardPage() {
   const unknownSource = useCopy("lead-dashboard.lead-dashboard-page.unknown-source", "Unknown");
   const closedValueTip = useCopy(
     "lead-dashboard.lead-dashboard-page.closed-value-is-proposal-totals",
-    "Closed value adds up the totals of each closed record's proposals (their current versions). A proposal with no priced lines counts as $0.",
+    "Closed Value adds up the totals of each closed record's proposals (their current versions). A proposal with no priced lines counts as $0.",
   );
   const sourceChart = data?.bySource.map((row) => ({ ...row, source: row.source || unknownSource }));
   return (
@@ -230,7 +230,7 @@ export function LeadDashboardPage() {
       )}
       </Block>
       {data && (
-        <Block id="by-source" name="By source" h={18}>
+        <Block id="by-source" name="By Source" h={18}>
           <Section title={<T id="lead-dashboard.lead-dashboard-page.by-source">By Source</T>}>
             {data.bySource.length > 0 && (
               <div className="lead-source-chart" aria-hidden="true">
@@ -259,21 +259,21 @@ export function LeadDashboardPage() {
       {data && (
         // By channel has the full width so no column is cut; By
         // status is its own table below it.
-        <Block id="by-channel" name="By channel" h={12}>
+        <Block id="by-channel" name="By Channel" h={12}>
           <Section title={<T id="lead-dashboard.lead-dashboard-page.by-channel">By Channel</T>}>
             <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-channel" data={data.byChannel} columns={channelColumns} label={<T id="lead-dashboard.lead-dashboard-page.channels">channels</T>} />
           </Section>
         </Block>
       )}
       {data && (
-        <Block id="by-status" name="By status" h={12}>
+        <Block id="by-status" name="By Status" h={12}>
           <Section title={<T id="lead-dashboard.lead-dashboard-page.by-status">By Status</T>}>
             <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-status" data={data.byStatus} columns={statusColumns} label={<T id="lead-dashboard.lead-dashboard-page.statuses">statuses</T>} />
           </Section>
         </Block>
       )}
           {data?.scope === "all" && (
-            <Block id="by-salesperson" name="By salesperson" h={12}>
+            <Block id="by-salesperson" name="By Salesperson" h={12}>
             <Section title={<T id="lead-dashboard.lead-dashboard-page.by-salesperson">By Salesperson</T>}>
               <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-salesperson"
                 data={data.bySalesperson}

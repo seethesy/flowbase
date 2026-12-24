@@ -102,7 +102,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
           header: "",
           enableSorting: false,
           cell: ({ row }: { row: { original: InventoryItem } }) => (
-            <Button variant="outline" aria-label={`Add ${row.original.name} to order list`}
+            <Button variant="outline" aria-label={`Add ${row.original.name} to Order List`}
               onClick={(event) => { event.stopPropagation(); void add([row.original.id]); }}>
               <T id="inventory-order.reorder.add-to-order-list">Add to Order List</T>
             </Button>
@@ -187,27 +187,27 @@ export function OrderTab() {
           </Button>
         </Allowed>
         <Allowed action="order_lists.write">
-          <LayoutItem id="inventory-order.new-order-list" name="New order list"><NewOrderListButton /></LayoutItem>
+          <LayoutItem id="inventory-order.new-order-list" name="New Order List"><NewOrderListButton /></LayoutItem>
         </Allowed>
       </InventoryHeading>
       <OrderTabs current="lists" />
       <PageGrid pageKey="inventory.order">
-        <Block id="order-lists" name="Order lists" h={24}>
+        <Block id="order-lists" name="Order Lists" h={24}>
           <OrderListsTable />
         </Block>
         {can("inventory.read") && (
-          <Block id="reorder-master" name="Inventory to reorder" h={16}>
+          <Block id="reorder-master" name="Inventory to Reorder" h={16}>
             <ReorderTable list="master" />
           </Block>
         )}
         {can("inventory.read") && (
-          <Block id="reorder-bar" name="Bar Inventory to reorder" h={16}>
+          <Block id="reorder-bar" name="Bar Inventory to Reorder" h={16}>
             <ReorderTable list="bar" />
           </Block>
         )}
         {/* Kitchen ingredients are the kitchen's list. */}
         {can("recipes.read") && (
-          <Block id="reorder-kitchen" name="Kitchen ingredients to reorder" h={16}>
+          <Block id="reorder-kitchen" name="Kitchen Ingredients to Reorder" h={16}>
             <ReorderTable list="kitchen" />
           </Block>
         )}

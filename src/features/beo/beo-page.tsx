@@ -126,18 +126,18 @@ export function BeoPage() {
       <ErrorText message={error} />
       <PageGrid pageKey="beo.detail" columns={{ above: ["at-a-glance"], columns: [["document"]], below: ["change-log"] }}
         blockIds={["at-a-glance", "document", "change-log"]}>
-        <Block id="at-a-glance" name="At a glance" h={4}><GlanceTiles tiles={tiles} /></Block>
+        <Block id="at-a-glance" name="At a Glance" h={4}><GlanceTiles tiles={tiles} /></Block>
         <Block id="document" name="Document" h={30}>
           <DocumentCard file={pdf} pages={layout?.pages.length ?? 0} onSeen={show}
             edit={data.id && data.canEdit && <LayoutItem id="beo-page.open-editor" name="Edit">
               <Button shortcut="edit-record" variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)} data-usage="beo.edit"><FilePenLine size={14} aria-hidden /><T id="beo-page.document.edit">Edit</T></Link></Button>
             </LayoutItem>}
-            actions={<LayoutItem id="beo-page.offline" name="Make available offline"><OfflineCopyButton eventId={e.id} beoId={data.id!} onError={setError} /></LayoutItem>}>
+            actions={<LayoutItem id="beo-page.offline" name="Make Available Offline"><OfflineCopyButton eventId={e.id} beoId={data.id!} onError={setError} /></LayoutItem>}>
             {problem ? <DocumentFailed message={problem} onRetry={doc.reload} />
               : layout ? <LayoutPages layout={layout} /> : <DocumentLoading />}
           </DocumentCard>
         </Block>
-        <Block id="change-log" name="Change log" h={8}>
+        <Block id="change-log" name="Change Log" h={8}>
           <ChangeLogCard entries={data.changes.map((change) => ({
             id: change.id, at: change.changedAt, who: change.changedBy?.name ?? null,
             text: <><strong>{change.fieldLabel}</strong>: {change.from || <T id="event-beo.event-beo-section.empty">(empty)</T>} → {change.to || <T id="event-beo.event-beo-section.empty">(empty)</T>}</>,

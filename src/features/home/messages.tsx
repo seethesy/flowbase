@@ -58,7 +58,7 @@ export function MessagesPage() {
   return (
     <>
       <PageHeader pageKey="messages.page" title={<T id="messages.page.title">Messages</T>}>
-        <LayoutItem id="messages.page.new" name="New message">
+        <LayoutItem id="messages.page.new" name="New Message">
           <Button onClick={() => setCompose(true)}><T id="messages.page.new-message">New Message</T></Button>
         </LayoutItem>
       </PageHeader>

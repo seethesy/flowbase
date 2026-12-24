@@ -127,7 +127,7 @@ function Section({ id, title, preview, colors = [], open, onToggle, children }: 
 // Every change applies at once (Undo takes it back).
 // The inspector's names for style options, for the "Mixed" note.
 const styleOptionNames: Record<string, string> = {
-  text: "Text color", background: "Background Color", border: "Border", accent: "Accent Color",
+  text: "Text Color", background: "Background Color", border: "Border", accent: "Accent Color",
   radius: "Corners", radiusPx: "Corners", shadow: "Shadow", titleSize: "Title Size", titleHidden: "Title Bar", titleColor: "Title Color",
   padding: "Spacing", paddingPx: "Spacing", margin: "Spacing", borderWidth: "Border Width", borderStyle: "Spacing",
   buttonFill: "Button Color", buttonText: "Button Text Color", buttonBorder: "Button Border",

@@ -275,7 +275,7 @@ function StaffAddRow({ date, day, positions, people, availability, onAdd }: {
     }
   };
   return (
-    <form className="event-staffing-add" aria-label={day ? `Add a role on ${day}` : "Add a Role"} onSubmit={(event) => { event.preventDefault(); void add(); }}>
+    <form className="event-staffing-add" aria-label={day ? `Add a Role on ${day}` : "Add a Role"} onSubmit={(event) => { event.preventDefault(); void add(); }}>
       <Dropdown searchable variant="field" aria-label="Role" value={position} placeholder={rolePlaceholder}
         options={positions} onValueChange={setPosition} />
       <PersonPicker bubble className="event-staffing-add-person" label="Person (Optional)" value={person} placeholder={personPlaceholder}

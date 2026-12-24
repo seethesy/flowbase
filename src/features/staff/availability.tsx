@@ -73,7 +73,7 @@ export function UnavailableDialog({ people, userId, date, entry, onClose, onSave
   const noSignIn = useCopy("availability.dialog.no-sign-in", "No Sign-In");
   const save = async () => {
     setError("");
-    if (part === "part" && !start && !end) { setError("Enter when they can't work, or choose All day."); return; }
+    if (part === "part" && !start && !end) { setError("Enter when they can't work, or choose All Day."); return; }
     setSaving(true);
     const times = part === "part" ? { startTime: start || null, endTime: end || null } : { startTime: null, endTime: null };
     const fields = { from, to: to < from ? from : to, ...times, note: note.trim() };

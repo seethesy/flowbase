@@ -47,7 +47,7 @@ export function SuggestedFor({ template }: { template: Pick<TaskTemplate, "autoA
   return (
     <p className="auto-added-to">
       <T id="settings.automatic-tasks.suggested-for" values={{ value }}>{"Suggested for: {value}"}</T>
-      {" "}<Link to={suggestedTasksLink}><T id="settings.automatic-tasks.change-suggested">Change in Suggested tasks</T></Link>
+      {" "}<Link to={suggestedTasksLink}><T id="settings.automatic-tasks.change-suggested">Change in Suggested Tasks</T></Link>
     </p>
   );
 }
@@ -59,7 +59,7 @@ export function SuggestedTasksCard() {
     <Section title={<T id="settings.automatic-tasks.suggested-title">Suggested Tasks</T>}
       action={manage && <Link className="btn btn-outline" to={newTemplateLink}><T id="settings.automatic-tasks.new-template">New Template</T></Link>}>
       <LayoutRow rowKey="automatic-tasks.hint"><p className="settings-hint">
-        <T id="settings.automatic-tasks.suggest-hint">{"Task templates suggest their tasks on an event. Choose which events each one is suggested for and who gets each task. Nothing is created until someone presses Generate tasks."}</T>
+        <T id="settings.automatic-tasks.suggest-hint">{"Task templates suggest their tasks on an event. Choose which events each one is suggested for and who gets each task. Nothing is created until someone presses Generate Tasks."}</T>
       </p></LayoutRow>
       {templates.error ? <ErrorText message={templates.error} />
         : !templates.data ? <LoadingSkeleton />

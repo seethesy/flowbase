@@ -80,12 +80,12 @@ export function GuestRestrictionsBlock({ value }: { value: GuestRestrictions }) 
           <div>
             {state === "none_reported" ? (
               <>
-                <h3><T id="guest-restrictions.block.none-reported">No Guest Restrictions Reported</T></h3>
+                <h3><T id="guest-restrictions.block.none-reported">No guest restrictions reported</T></h3>
                 {value.noneReported && <p>{confirmedText(value.noneReported)}</p>}
               </>
             ) : (
               <>
-                <h3><T id="guest-restrictions.block.not-reviewed">Guest Restrictions Not Reviewed</T></h3>
+                <h3><T id="guest-restrictions.block.not-reviewed">Guest restrictions not reviewed</T></h3>
                 <p><T id="guest-restrictions.block.not-reviewed-detail">Nobody has entered allergies or dietary needs for this event. Check the event notes below and ask the salesperson.</T></p>
               </>
             )}

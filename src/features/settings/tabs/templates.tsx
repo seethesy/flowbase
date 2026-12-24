@@ -161,26 +161,26 @@ export function TemplatesTab() {
             {can("attachments.read") && <Link className="template-list-files" to="/documents/templates"><T id="templates.list.files-link">Uploaded Template Files</T></Link>}
           </section>
         </Block>}
-        {documents && <Block id="builder" name="Template builder" h={40}>
+        {documents && <Block id="builder" name="Template Builder" h={40}>
           {builder ?? <EmptyState icon={FileText} title={<T id="templates.builder.none">Pick a template</T>} />}
         </Block>}
-        {personal && <Block id="my-proposal-templates" name="My proposal templates" h={10}>
+        {personal && <Block id="my-proposal-templates" name="My Proposal Templates" h={10}>
           <section className="template-list" aria-label="My Proposal Templates">
             <div className="template-list-head">
               <h2><T id="templates.mine.title">My Proposal Templates</T></h2>
               {copyable.length > 0 && opener(<T id="templates.copy.open">Make My Copy</T>, <Copy size={14} aria-hidden />)}
             </div>
-            <p className="muted template-list-hint"><T id="templates.mine.hint">Your own wording for proposals, in the company's style. New from template offers them under My templates.</T></p>
+            <p className="muted template-list-hint"><T id="templates.mine.hint">Your own wording for proposals, in the company's style. New from template offers them under My Templates.</T></p>
             {adding && <MakeMyCopy templates={copyable} onClose={() => setAdding(false)} onCreated={(id) => { setAdding(false); picked(id); }} />}
             {list.data && !list.error && !owned.length
               ? <p className="muted"><T id="templates.mine.none">No proposal templates of your own yet. Make your copy of a company template to start one.</T></p>
               : pick}
           </section>
         </Block>}
-        {personal && builder && <Block id="my-template-builder" name="My template builder" h={40}>
+        {personal && builder && <Block id="my-template-builder" name="My Template Builder" h={40}>
           {builder}
         </Block>}
-        <Block id="email-templates" name="Email templates" h={18}>
+        <Block id="email-templates" name="Email Templates" h={18}>
           <EmailTemplatesSection />
         </Block>
       </PageGrid>
@@ -295,7 +295,7 @@ function NewTemplate({ onCreated, onClose, templates }: { onCreated: (id: string
       </Dropdown>
       <Dropdown aria-label="Start From" value={copyFrom} onChange={(event) => setCopyFrom(event.target.value)}>
         <option value="">The Base Default</option>
-        {templates.filter((one) => one.documentType === type).map((one) => <option key={one.id} value={one.id}>{`A copy of ${one.name}`}</option>)}
+        {templates.filter((one) => one.documentType === type).map((one) => <option key={one.id} value={one.id}>{`A Copy of ${one.name}`}</option>)}
       </Dropdown>
       <Button type="submit" disabled={save.busy || !name.trim()}><T id="templates.new.create">Create</T></Button>
       <Button type="button" variant="ghost" onClick={onClose}><T id="templates.new.cancel">Cancel</T></Button>
@@ -399,7 +399,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
   const remove = async () => {
     const sure = await confirmDialog({
       title: <T id="templates.builder.delete.title">Delete this template?</T>,
-      body: <T id="templates.builder.delete.body">New from template won't offer it after this. Proposal versions already made from it don't change.</T>,
+      body: <T id="templates.builder.delete.body">New From Template won't offer it after this. Proposal versions already made from it don't change.</T>,
       confirmLabel: <T id="templates.builder.delete.confirm">Delete</T>,
       tone: "danger",
     });
@@ -477,8 +477,8 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
                         <small className="muted template-block-kind">{kindLabel(one.kind)}</small>
                       </span>
                       {mine && <span className="template-block-tools">
-                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); reorder(index, index - 1); }}><ArrowUp size={14} aria-hidden /></Button>
-                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); reorder(index, index + 1); }}><ArrowDown size={14} aria-hidden /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} Up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); reorder(index, index - 1); }}><ArrowUp size={14} aria-hidden /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} Down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); reorder(index, index + 1); }}><ArrowDown size={14} aria-hidden /></Button>
                         <Button variant="ghost" size="icon" aria-label={`Duplicate ${nameOf(one)}`} disabled={one.kind === "custom"}
                           onClick={(event) => { event.stopPropagation(); setBlocks([...blocks.slice(0, index + 1), { ...structuredClone(one), id: newId(one.kind) }, ...blocks.slice(index + 1)]); }}><Copy size={14} aria-hidden /></Button>
                         <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${nameOf(one)}`} disabled={blocks.length === 1}
@@ -625,11 +625,11 @@ function Adjustments({ rows, onChange }: { rows: Adjustment[]; onChange: (rows: 
       <h4><T id="templates.settings.adjustments">Default Fees, Discounts and Taxes</T></h4>
       {rows.map((row, index) => (
         <div key={row.id} className="template-adjustment">
-          <input aria-label={`Name of fee, discount or tax ${index + 1}`} value={row.label} maxLength={100} onChange={(event) => update(index, { label: event.target.value })} />
+          <input aria-label={`Name of Fee, Discount or Tax ${index + 1}`} value={row.label} maxLength={100} onChange={(event) => update(index, { label: event.target.value })} />
           <Dropdown aria-label={`Kind of ${row.label || `row ${index + 1}`}`} value={row.type} onChange={(event) => update(index, { type: event.target.value as Adjustment["type"] })}>
             {adjustmentTypes.map((type) => <option key={type} value={type}>{type === "fee" ? "Fee" : type === "discount" ? "Discount" : "Tax"}</option>)}
           </Dropdown>
-          <Dropdown aria-label={`Percent or amount for ${row.label || `row ${index + 1}`}`} value={row.mode}
+          <Dropdown aria-label={`Percent or Amount for ${row.label || `row ${index + 1}`}`} value={row.mode}
             onChange={(event) => update(index, { mode: event.target.value as Adjustment["mode"], amount: 0 })}>
             <option value="percent">Percent</option>
             <option value="fixed">Fixed Amount ($)</option>

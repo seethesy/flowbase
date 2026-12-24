@@ -25,7 +25,7 @@ export function CompanyTab() {
       <Block id="defaults" name="Defaults" h={16}><DefaultsCard /></Block>
     </PageGrid> },
     { tab: "sms", name: "SMS", page: <PageGrid pageKey="settings.sms">
-      <Block id="sms-settings" name="SMS settings" h={10}><SmsSettingsCard /></Block>
+      <Block id="sms-settings" name="SMS Settings" h={10}><SmsSettingsCard /></Block>
     </PageGrid> },
   ]} />;
 }

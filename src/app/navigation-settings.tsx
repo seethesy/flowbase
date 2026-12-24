@@ -511,10 +511,10 @@ export function NavigationSettings() {
             ))}
           </Dropdown>
         )}
-        <button type="button" className="nav-settings-step" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => (tab ? stepTab(group.id, tabKey(tab), -1) : moveGroup(group.id, -1))}>
+        <button type="button" className="nav-settings-step" aria-label={`Move ${label} Up`} disabled={index === 0} onClick={() => (tab ? stepTab(group.id, tabKey(tab), -1) : moveGroup(group.id, -1))}>
           <ArrowUp size={13} aria-hidden="true" />
         </button>
-        <button type="button" className="nav-settings-step" aria-label={`Move ${label} down`} disabled={index === count - 1} onClick={() => (tab ? stepTab(group.id, tabKey(tab), 1) : moveGroup(group.id, 1))}>
+        <button type="button" className="nav-settings-step" aria-label={`Move ${label} Down`} disabled={index === count - 1} onClick={() => (tab ? stepTab(group.id, tabKey(tab), 1) : moveGroup(group.id, 1))}>
           <ArrowDown size={13} aria-hidden="true" />
         </button>
         {canChooseRoles && (
@@ -555,7 +555,7 @@ export function NavigationSettings() {
           </Button>
         )}
         {tab && codeTab(group.id, tab)?.untabbed && !tab.removed && (
-          <Button variant="ghost" aria-label={`Remove the tab ${label}`} title="Take the tab away. The page still opens from search and from links." onClick={() => removePageTab(group, tab)}>
+          <Button variant="ghost" aria-label={`Remove the Tab ${label}`} title="Take the tab away. The page still opens from search and from links." onClick={() => removePageTab(group, tab)}>
             <X size={14} aria-hidden="true" /> Remove Tab
           </Button>
         )}
@@ -573,7 +573,7 @@ export function NavigationSettings() {
         {open === id && canChooseRoles && (
           <fieldset className="nav-settings-who" aria-label={`Visible to ${label}`}>
             <legend>Visible to</legend>
-            <p className="muted">Hides it from the sidebar, tabs, breadcrumb and the editor's Page menu. The role's permissions still apply.</p>
+            <p className="muted">Hides it from the sidebar, tabs, breadcrumb and the editor's Page Menu. The role's permissions still apply.</p>
             <ul>
               {activeRoleKeys().map((role) => {
                 const key = keyOf(nav, navTab);
@@ -614,7 +614,7 @@ export function NavigationSettings() {
       <div className="nav-settings-main">
         <p className="muted">
           Drag headings and tabs into order, or use the arrows. Choose a tab's heading to move it under another one. A blank name goes back to the default.
-          Settings, the Dashboard and Company settings are always shown to Admin. Built-in tabs can be hidden, not deleted. A page without a tab opens from search and from links; Add a page gives it a tab.
+          Settings, the Dashboard and Company Settings are always shown to Admin. Built-in tabs can be hidden, not deleted. A page without a tab opens from search and from links; Add a Page gives it a tab.
         </p>
         <ol className="nav-settings-tree" aria-label="Sidebar Headings">
           {shownGroups.map((group, index) => {
@@ -622,7 +622,7 @@ export function NavigationSettings() {
             return (
               <li key={group.id} className="nav-settings-heading" aria-label={name} {...dragProps({ group: group.id })}>
                 {row(group, undefined, index, shownGroups.length)}
-                <ol className="nav-settings-tabs" aria-label={`Tabs under ${name}`}>
+                <ol className="nav-settings-tabs" aria-label={`Tabs Under ${name}`}>
                   {group.tabs.filter(listed).map((tab, tabIndex, shown) => (
                     <li key={tabKey(tab)} {...dragProps({ group: group.id, tab: tabKey(tab) })}>
                       {row(group, tab, tabIndex, shown.length)}
@@ -631,7 +631,7 @@ export function NavigationSettings() {
                 </ol>
                 {adding === group.id ? (
                   <NewName
-                    label={`New tab under ${name}`}
+                    label={`New Tab Under ${name}`}
                     check={(text) => tabNameProblem(group, text)}
                     onAdd={(tabName) => {
                       setAdding(null);
@@ -643,14 +643,14 @@ export function NavigationSettings() {
                   />
                 ) : (
                   <div className="nav-settings-adds">
-                    <button type="button" className="nav-settings-add" aria-label={`Add tab under ${name}`} onClick={() => setAdding(group.id)}>
+                    <button type="button" className="nav-settings-add" aria-label={`Add Tab Under ${name}`} onClick={() => setAdding(group.id)}>
                       <Plus size={13} aria-hidden="true" /> Tab
                     </button>
                     {pagesOf(group).length > 0 && (
                       <Dropdown
-                        aria-label={`Add a page of ${name} as a tab`}
+                        aria-label={`Add a Page of ${name} As a Tab`}
                         value=""
-                        placeholder="Add a page"
+                        placeholder="Add a Page"
                         options={pagesOf(group).map((page) => ({ value: page.id, label: page.name }))}
                         onValueChange={(id) => addPage(group, id)}
                       />

@@ -321,7 +321,7 @@ function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose
   const archive = async () => {
     const sure = await confirmDialog({
       title: <T id="marketing-orders.archive.title">Archive this order?</T>,
-      body: <T id="marketing-orders.archive.body">It leaves the list; Show archived finds it again.</T>,
+      body: <T id="marketing-orders.archive.body">It leaves the list; Show Archived finds it again.</T>,
       confirmLabel: <T id="marketing-orders.archive.confirm">Archive</T>,
       tone: "danger",
     });

@@ -93,12 +93,12 @@ export function ColumnPicker({
               </label>
               {!fixed && (
                 <span className="layout-column-moves">
-                  <button type="button" aria-label={`Move ${row.label} left`} disabled={index === 0} onClick={() => move(row.key, index - 1)}>
+                  <button type="button" aria-label={`Move ${row.label} Left`} disabled={index === 0} onClick={() => move(row.key, index - 1)}>
                     <ArrowUp size={12} />
                   </button>
                   <button
                     type="button"
-                    aria-label={`Move ${row.label} right`}
+                    aria-label={`Move ${row.label} Right`}
                     disabled={index === columns.length - 1}
                     onClick={() => move(row.key, index + 1)}
                   >

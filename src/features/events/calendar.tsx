@@ -324,7 +324,7 @@ export function CalendarPage() {
             aria-label="Saved Views"
             data-testid="calendar-role-default"
             value=""
-            placeholder={<T id="calendar.calendar-page.saved-views">Saved views</T>}
+            placeholder={<T id="calendar.calendar-page.saved-views">Saved Views</T>}
             options={roles.map((role) => ({
               value: role,
               label: (
@@ -333,7 +333,7 @@ export function CalendarPage() {
                   {roleDefaults[role] && <small> <T id="calendar.calendar-page.role-has-default">(has a default)</T></small>}
                 </>
               ),
-              text: `Save as default for ${roleLabel(role)}`,
+              text: `Save As Default for ${roleLabel(role)}`,
             }))}
             onValueChange={(role) => {
               if (!role) return;
@@ -348,7 +348,7 @@ export function CalendarPage() {
 
   return (
     <>
-      <EventsHeading tab="overview"><LayoutItem id="events-screen.calendar.new-event" name="New event"><NewEventButton /></LayoutItem></EventsHeading>
+      <EventsHeading tab="overview"><LayoutItem id="events-screen.calendar.new-event" name="New Event"><NewEventButton /></LayoutItem></EventsHeading>
       <PageGrid pageKey="calendar.page" columns={pageColumns}>
       {/* the filters and layers head the Calendar
           organizer, above the month toolbar; the Admin's role defaults sit on
@@ -366,7 +366,7 @@ export function CalendarPage() {
             value={filter.status}
             className={filter.status.length ? "is-filtering" : undefined}
             summary={filterCount("Status", filter.status)}
-            placeholder={<T id="calendar.calendar-page.all-statuses">All statuses</T>}
+            placeholder={<T id="calendar.calendar-page.all-statuses">All Statuses</T>}
             options={calendarStatusGroups.map((value) => ({
               value,
               label: <EventStatusName status={calendarGroupStatuses[value][0]} />,
@@ -375,7 +375,7 @@ export function CalendarPage() {
             onValueChange={(next) => setFilter("status", next)}
           />
         </FilterItem>
-        <FilterItem id="type" name="Event type">
+        <FilterItem id="type" name="Event Type">
           <Dropdown
             multiple
             checkboxes
@@ -386,7 +386,7 @@ export function CalendarPage() {
             value={filter.type}
             className={filter.type.length ? "is-filtering" : undefined}
             summary={filterCount("Event Type", filter.type)}
-            placeholder={<T id="calendar.calendar-page.all-event-types">All event types</T>}
+            placeholder={<T id="calendar.calendar-page.all-event-types">All Event Types</T>}
             options={typeOptions}
             onValueChange={(next) => setFilter("type", next)}
           />
@@ -402,7 +402,7 @@ export function CalendarPage() {
             value={filter.owner}
             className={filter.owner.length ? "is-filtering" : undefined}
             summary={filterCount("Owner", filter.owner)}
-            placeholder={<T id="calendar.calendar-page.all-owners">All owners</T>}
+            placeholder={<T id="calendar.calendar-page.all-owners">All Owners</T>}
             options={[meOption, ...owners.filter((person) => person.id !== userId).map((person) => ({ value: person.id, label: person.name }))]}
             onValueChange={(next) => setFilter("owner", next)}
           />
@@ -445,7 +445,7 @@ export function CalendarPage() {
       <div className="calendar-toolbar">
         {/* the date controls and the view switch swap sides in live edit. */}
         <LayoutRow rowKey="calendar.toolbar">
-        <LayoutItem id="calendar.toolbar.nav" name="Date navigation">
+        <LayoutItem id="calendar.toolbar.nav" name="Date Navigation">
         <div className="calendar-toolbar-nav">
           <Button variant="outline" size="icon" aria-label={`Previous ${step}`} onClick={() => set({ date: range.previous, day: "" })}>‹</Button>
           <Button variant="outline" onClick={() => set({ date: "", day: "" })}><T id="calendar.calendar-page.today">Today</T></Button>
@@ -533,10 +533,10 @@ export function CalendarPage() {
       )}
       {tooltip.element}
       </Block>
-      <Block id="this-week" name="This week" h={10}>
+      <Block id="this-week" name="This Week" h={10}>
         <WeekCard which="this-week" today={today} filter={filter} userId={userId} />
       </Block>
-      <Block id="next-week" name="Next week" h={10}>
+      <Block id="next-week" name="Next Week" h={10}>
         <WeekCard which="next-week" today={today} filter={filter} userId={userId} />
       </Block>
       <Block id="events" name="Events" h={20}>

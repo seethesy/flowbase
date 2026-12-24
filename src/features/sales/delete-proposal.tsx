@@ -55,7 +55,7 @@ export function DeleteProposalDialog({ proposal, onClose, onDeleted }: {
     }}
   >
     <T id="proposals.delete.body" values={{ title: proposal.title }}>
-      {"\"{title}\" and all its versions will be deleted. An Admin can restore it from Company settings › History."}
+      {"\"{title}\" and all its versions will be deleted. An Admin can restore it from Company Settings › History."}
     </T>
   </ConfirmationDialog>;
 }
