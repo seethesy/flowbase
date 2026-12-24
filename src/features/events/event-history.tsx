@@ -44,6 +44,11 @@ const fieldLabels: Record<string, string> = {
   assistantLeadIds: "Assistant Leads",
   dressCode: "Dress code",
   timeNote: "Time note",
+  // The Guest restrictions card.
+  guestAllergies: "Guest allergies",
+  guestDietary: "Guest dietary needs",
+  guestDetail: "Detail for the kitchen",
+  noRestrictionsReported: "No guest restrictions reported",
   // Fields only older entries hold.
   guestRestrictions: "Guest allergies & dietary restrictions",
   arrivalTime: "Arrival at venue",
@@ -68,6 +73,9 @@ const fieldLabels: Record<string, string> = {
   // The Financials card.
   revenueCents: "Revenue",
   costLine: "Cost",
+  costsComplete: "Costs complete",
+  // Each time the invoice went to the client, and where.
+  invoiceSent: "Invoice sent",
   // A menu item.
   recipe: "Menu item",
   course: "Course",
@@ -261,7 +269,7 @@ export function DayName({ date, today = businessToday() }: { date: string; today
 
 export function EventHistoryEntry({ entry }: { entry: EventActivity }) {
   const who = entry.automatic
-    ? <T id="event-history.flowbase">Flowbase</T>
+    ? <T id="event-history.flowbase">{"{crmName}"}</T>
     : entry.actorName || <T id="event-history.someone">Someone</T>;
   return (
     <li className="event-history-entry">

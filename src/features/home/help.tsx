@@ -7,6 +7,8 @@ import { Button, ErrorText, LoadingSkeleton, PageHeader, Section } from "../../c
 import { useBusinessSettings } from "../../services/settings";
 import { helpGuidesApi } from "../../services/help-guides";
 import { trackingNoticeText } from "../../components/TrackingNotice";
+import { ShortcutTable } from "../../components/shortcut-table";
+import { useCrmName } from "../../app/crm-name";
 import { WhatsNewCard } from "./whats-new";
 import { appVersion } from "./changelog-data";
 import "./help.css";
@@ -18,6 +20,7 @@ import "./help.css";
 export function HelpPage() {
   const permissions = usePermissions();
   const { company, defaults } = useBusinessSettings();
+  const crmName = useCrmName();
   const idleMinutes = defaults.idleCutoffMinutes;
   const reach = [company.email, company.phone].filter(Boolean).join(" · ");
   const guides = useResource(["help-guides"], () => helpGuidesApi.list());
@@ -59,26 +62,21 @@ export function HelpPage() {
             </p>
           </Section>
         </Block>
-        {/* what Flowbase records about how it is used: the tracking notice's words. */}
+        {/* what the app records about how it is used: the tracking notice's words. */}
         <Block id="tracking" name="Time tracking and usage" h={5}>
           <Section title={<T id="help.tracking.title">Time tracking and usage</T>}>
-            <p className="muted">{trackingNoticeText(idleMinutes)}</p>
+            <p className="muted">{trackingNoticeText(idleMinutes, crmName)}</p>
           </Section>
         </Block>
-        <Block id="shortcuts" name="Shortcuts" h={5}>
+        <Block id="shortcuts" name="Shortcuts" h={14}>
           <Section title={<T id="help.shortcuts.title">Shortcuts</T>}>
-            <ul className="help-shortcuts">
-              {/* eslint-disable-next-line live-copy/no-literal-text -- key names on the keyboard, never edited */}
-              <li><kbd>Ctrl</kbd> <kbd>K</kbd> <T id="help.shortcuts.search">search anything</T></li>
-              {/* eslint-disable-next-line live-copy/no-literal-text -- a key name on the keyboard, never edited */}
-              <li><kbd>Esc</kbd> <T id="help.shortcuts.close">close a drawer</T></li>
-            </ul>
+            <ShortcutTable />
           </Section>
         </Block>
       </PageGrid>
       {/* the version this site runs. */}
       <p className="help-version muted">
-        <T id="help.page.version" values={{ version: appVersion }}>{"Flowbase version {version}"}</T>
+        <T id="help.page.version" values={{ version: appVersion }}>{"{crmName} version {version}"}</T>
       </p>
     </>
   );

@@ -1,7 +1,8 @@
 name: Release
 # Production updates only when someone runs this (GitHub › Actions ›
-# Release › Run workflow, on `main`). It checks that main's latest commit passed
-# the full suite, bumps the version, moves changelog/unreleased/ under it
+# Release › Run workflow, on `main`). It checks that the newest database backup
+# is under 24 hours old and that main's latest commit passed the full suite,
+# bumps the version, moves changelog/unreleased/ under it
 # (scripts/release.mjs), and commits that as "Release vX.Y.Z" on a
 # `release/vX.Y.Z` branch. The main and production rulesets require `ci-ok` on
 # a commit before either branch may point at it, so the workflow starts CI's
@@ -40,8 +41,14 @@ jobs:
         with:
           node-version-file: .node-version
           cache: npm
+      # First, and with no way to skip it: a Release applies migrations to
+      # production, and the backup is the way back (scripts/check-backup-age.mjs).
+      - name: Check the database backup is under 24 hours old
+        env:
+          OPS_ACTIONS_READ_TOKEN: ${{ secrets.OPS_ACTIONS_READ_TOKEN }}
+        run: node scripts/check-backup-age.mjs
       - run: npm ci
-      # Refused first when there is nothing to release, so that message wins.
+      # Before the CI check, so "nothing to release" is said without waiting on main.
       - name: Stamp the version and the changelog
         id: stamp
         run: node scripts/release.mjs "${{ inputs.bump }}"

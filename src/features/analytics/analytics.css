@@ -1,0 +1,52 @@
+/* The row above every Analytics tab's reports: each filter with its name before
+   it, what is chosen in words, then Clear Filters. It wraps on narrow widths. */
+.report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+}
+.report-filters__field {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.report-filters__name { color: var(--muted); font-size: 12px; font-weight: 500; }
+.report-filters__dates { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.report-filters__shown { margin: 0; font-size: 13px; font-weight: 600; }
+/* Under its control: a report that can't use the filter, or a date to fix. */
+.report-filters__notes,
+.report-filters__error { flex-basis: 100%; font-size: 12px; }
+.report-filters__notes { display: grid; gap: 2px; color: var(--muted); }
+.report-filters__error { color: var(--error); }
+
+/* A salesperson's line: these are their own leads only. */
+.report-scope {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  margin: 0 0 var(--space-4);
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--tone-info-bg);
+  color: var(--info);
+  font-size: 12px;
+  font-weight: 500;
+}
+.report-scope svg { flex: none; }
+
+/* On a phone the controls stack, each the width of the page and big enough to tap. */
+@media (max-width: 640px) {
+  .report-filters { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+  .report-filters__field { flex-direction: column; align-items: stretch; gap: 4px; }
+  .report-filters__field .fb-select,
+  .report-filters .filter-date-pill { width: 100%; min-height: 44px; }
+  .report-filters__field .fb-select { justify-content: space-between; }
+  .report-filters__dates { flex-direction: column; align-items: stretch; }
+  .report-filters .filter-date-pill input { flex: 1; min-width: 0; }
+  .report-filters > .btn { align-self: flex-start; min-height: 44px; padding-inline: 0; }
+}

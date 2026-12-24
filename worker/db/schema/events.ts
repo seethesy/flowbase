@@ -64,6 +64,16 @@ export const events = pgTable(
     cardTabs: jsonb("card_tabs").$type<EventTabChoices>().notNull().default({}),
     marketing: boolean("marketing").notNull().default(false),
     posterAttachmentId: uuid("poster_attachment_id"),
+    // Guest restrictions: tags picked from the Settings lists `allergen` and
+    // `dietary_tag` (by label, as a recipe's are), one line for the kitchen, and
+    // who confirmed that the client reported none. restrictions_saved_at is their
+    // last save, apart from the event's own updated_at.
+    guestAllergies: jsonb("guest_allergies").$type<string[]>().notNull().default([]),
+    guestDietary: jsonb("guest_dietary").$type<string[]>().notNull().default([]),
+    restrictionsDetail: text("restrictions_detail").notNull().default(""),
+    noRestrictionsAt: timestamptz("no_restrictions_at"),
+    noRestrictionsBy: uuid("no_restrictions_by"),
+    restrictionsSavedAt: timestamptz("restrictions_saved_at"),
     staffingPhases: jsonb("staffing_phases").$type<string[]>().notNull().default([]),
     staffingNotes: text("staffing_notes").notNull().default(""),
     // A free-text note beside the start and end times, e.g. "guests 6:30, band
@@ -140,6 +150,9 @@ export const events = pgTable(
     index("events_salesperson_idx").on(table.assignedSalespersonId),
     trigram("events_title_trgm_idx", table.title),
     oneOf("events_status_check", table.status, eventStatuses),
+    // "None reported" is never set while the event has tags.
+    check("events_no_restrictions_check",
+      sql`${table.noRestrictionsAt} is null or (${table.guestAllergies} = '[]'::jsonb and ${table.guestDietary} = '[]'::jsonb)`),
     oneOf("events_payment_method_check", table.paymentMethod, paymentMethods),
   ],
 ).enableRLS();
@@ -560,8 +573,9 @@ export const closeoutLines = pgTable(
   ],
 ).enableRLS();
 // What a Finished event made and cost, for the Financials card. One row per
-// event once someone types its revenue; null means the card shows the invoice's
-// (or the proposal's) total.
+// event once someone types its revenue or marks its costs complete; null revenue
+// means the card shows the invoice's (or the proposal's) total. `costs_complete`
+// is someone saying every cost is in: reports count the event's profit only then.
 export const eventFinancials = pgTable(
   "event_financials",
   {
@@ -571,6 +585,7 @@ export const eventFinancials = pgTable(
       .unique()
       .references(() => events.id),
     revenueCents: moneyCents("revenue_cents"),
+    costsComplete: boolean("costs_complete").notNull().default(false),
   },
   (table) => [check("event_financials_revenue_not_negative", sql`${table.revenueCents} >= 0`)],
 ).enableRLS();
@@ -606,6 +621,8 @@ export const googleCalendarConnections = pgTable(
     userId: uuid("user_id").notNull(),
     refreshTokenCipher: text("refresh_token_cipher"),
     calendarId: text("calendar_id"),
+    // The name the calendar was last given, so a new CRM name renames it once.
+    calendarName: text("calendar_name"),
     // Set when Google refused the refresh token: the user must reconnect.
     needsReconnectAt: timestamptz("needs_reconnect_at"),
     lastSyncedAt: timestamptz("last_synced_at"),

@@ -11,8 +11,9 @@ import {
 } from "../../shared/realtime";
 import { MESSAGE_EVENT, messagesTopic } from "../../shared/messages";
 import { queryClient } from "./queryClient";
+import { refetchOwnSave } from "./own-saves";
 import { affectedBy, markStale } from "./queryAreas";
-import { noteRefetch, refetchInBackground, type RefetchCause } from "./refetch-causes";
+import { refetchInBackground, type RefetchCause } from "./refetch-causes";
 import { CLIENT_ID } from "../services/auth";
 
 // Shared freshness (ADR-11): an open screen shows another user's
@@ -138,12 +139,7 @@ function createLiveUpdates(transport: ChangeTransport, options: Options = {}) {
     if (mine !== undefined && !hidden()) {
       const own = mine === null ? null : [...mine];
       mine = undefined;
-      const predicate = (query: { queryKey: readonly unknown[]; queryHash: string; state: { isInvalidated: boolean; fetchStatus: string } }) =>
-        query.state.isInvalidated && query.state.fetchStatus !== "fetching" && affectedBy(query.queryKey, own);
-      for (const query of client.getQueryCache().findAll({ type: "active", predicate }))
-        noteRefetch(query.queryHash, "own-save", own);
-      // Joins a load already under way instead of starting it again.
-      void client.refetchQueries({ type: "active", predicate }, { cancelRefetch: false });
+      refetchOwnSave(client, own);
       for (const listener of changeListeners) listener(own);
     }
     if (missed === undefined) return;

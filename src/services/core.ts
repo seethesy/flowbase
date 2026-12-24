@@ -3,6 +3,7 @@ import { eventCardStateSchema } from "../../shared/event-cards";
 import { eventTabStateSchema, type EventTab } from "../../shared/event-tabs";
 import type { z } from "zod";
 import { queryClient } from "../app/queryClient";
+import { noteOwnSave } from "../app/own-saves";
 import { markStale } from "../app/queryAreas";
 import { noteRequest } from "../app/refetch-causes";
 import { CHANGED_AREAS_HEADER, parseAreas } from "../../shared/realtime";
@@ -27,6 +28,7 @@ import {
   type VenueInput,
 } from "../../shared/core-records";
 import type { PaymentMethod } from "../../shared/payments";
+import type { GuestRestrictionsInput } from "../../shared/guest-restrictions";
 import { eventDocLinkSchema, eventDocsSchema, eventHubSchema, type CreatableEventDocType } from "../../shared/event-hub";
 import { eventActivitySchema, type EventActivityFilter } from "../../shared/event-activity";
 import { CALENDAR_FEED_PATH, calendarFeedSchema, calendarSchema, calendarViewsSchema, type CalendarFilter } from "../../shared/calendar";
@@ -46,6 +48,8 @@ import {
   type MovementInput,
   type SectionKind,
   type TransferInput,
+  locationChangeResultSchema,
+  type LocationChange,
   type InventoryList,
 } from "../../shared/inventory";
 import {
@@ -122,7 +126,9 @@ async function send(path: string, method = "GET", body?: unknown) {
   // area covers) everything is marked stale. Screens on view reload what they
   // show themselves, as before.
   if (method !== "GET") {
-    markStale(queryClient, parseAreas(response.headers.get(CHANGED_AREAS_HEADER)));
+    const areas = parseAreas(response.headers.get(CHANGED_AREAS_HEADER));
+    markStale(queryClient, areas);
+    noteOwnSave(areas);
   }
   return { json, response };
 }
@@ -290,6 +296,8 @@ export const eventsApi = {
   // How the client prefers to pay (null: not set).
   setPaymentMethod: (id: string, paymentMethod: PaymentMethod | null) =>
     request(eventSchema, at("events", id, "payment-method"), "PUT", { paymentMethod }),
+  setGuestRestrictions: (id: string, input: GuestRestrictionsInput) =>
+    request(eventSchema, at("events", id, "guest-restrictions"), "PUT", input),
   // The event page's History, newest first.
   activity: (id: string, filter: EventActivityFilter, cursor?: string) =>
     requestPage(
@@ -356,6 +364,9 @@ export const inventoryApi = {
     ),
   transfer: (id: string, input: TransferInput) =>
     request(itemSchema, at("inventory/items", id, "transfers"), "POST", input),
+  // Several items' stock to one location, whatever places it is in.
+  changeLocation: (itemIds: string[], sectionId: string) =>
+    request(locationChangeResultSchema, "/api/inventory/items/location", "POST", { itemIds, sectionId } satisfies LocationChange),
   count: (id: string, input: CountInput) =>
     request(itemSchema, at("inventory/items", id, "counts"), "POST", input),
   movements: (id: string, cursor?: string) =>

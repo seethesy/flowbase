@@ -26,17 +26,18 @@ export function placePopover(
   size: { width: number; height: number },
   viewport: { width: number; height: number },
   place: Place,
+  gap = GAP,
 ): Position {
   const left = Math.max(
     MARGIN,
     Math.min(place === "below" ? anchor.left : anchor.right - MARGIN - size.width, viewport.width - MARGIN - size.width),
   );
-  const start = place === "below" ? anchor.bottom + GAP : anchor.top + 32;
+  const start = place === "below" ? anchor.bottom + gap : anchor.top + 32;
   const below = viewport.height - MARGIN - start;
-  const above = (place === "below" ? anchor.top - GAP : anchor.top) - MARGIN;
+  const above = (place === "below" ? anchor.top - gap : anchor.top) - MARGIN;
   // Below when it fits there, or when there's at least as much room below.
   if (size.height <= below || below >= above) return { left, top: Math.max(MARGIN, start), maxHeight: Math.max(120, below) };
-  return { left, bottom: viewport.height - (place === "below" ? anchor.top - GAP : anchor.top), maxHeight: above };
+  return { left, bottom: viewport.height - (place === "below" ? anchor.top - gap : anchor.top), maxHeight: above };
 }
 
 export function FloatingPopover({
@@ -44,6 +45,7 @@ export function FloatingPopover({
   label,
   place = "below",
   focus = "inside",
+  gap,
   onClose,
   onClick,
   children,
@@ -55,6 +57,8 @@ export function FloatingPopover({
   // closes. "keep": it stays where it is (a search box the popover
   // lists results under).
   focus?: "inside" | "keep";
+  // The space between the marker's parent and the popover.
+  gap?: number;
   onClose: () => void;
   onClick?: (event: MouseEvent) => void;
   children: ReactNode;
@@ -88,6 +92,7 @@ export function FloatingPopover({
           { width: element.offsetWidth, height },
           { width: window.innerWidth, height: window.innerHeight },
           place,
+          gap,
         ),
       );
     };
@@ -102,7 +107,7 @@ export function FloatingPopover({
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", onScroll, true);
     };
-  }, [place, host]);
+  }, [place, gap, host]);
 
   useEffect(() => {
     // Focus goes back to where it was when the popover closes (it moves in
@@ -114,19 +119,36 @@ export function FloatingPopover({
       if (target instanceof Element && target.closest(".fb-select-list")) return;
       close.current();
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape" && !event.defaultPrevented) close.current();
-    };
     document.addEventListener("pointerdown", onPointerDown);
-    document.addEventListener("keydown", onKeyDown);
     return () => {
       document.removeEventListener("pointerdown", onPointerDown);
-      document.removeEventListener("keydown", onKeyDown);
       const focused = document.activeElement;
       const element = drawn.current;
       if (focus === "inside" && previous?.isConnected && (!focused || focused === document.body || element?.contains(focused))) previous.focus({ preventScroll: true });
     };
   }, [previous, focus]);
+
+  // Escape closes the popover alone. A dialog around it takes Escape on the
+  // document, so inside one the popover takes it first, unless a dropdown list
+  // of its own is open.
+  useEffect(() => {
+    if (!host) return;
+    if (host === document.body) {
+      const onKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape" && !event.defaultPrevented) close.current();
+      };
+      document.addEventListener("keydown", onKeyDown);
+      return () => document.removeEventListener("keydown", onKeyDown);
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector(".fb-select-list")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      close.current();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [host]);
 
   // Focus moves into the popover (it sits at the end of the page) once it is
   // placed: a hidden element can't take focus. A box marked data-autofocus

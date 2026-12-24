@@ -78,7 +78,7 @@ export function LocationsCard() {
         </>}
         {renaming?.id === location.id && <form onSubmit={(event) => { event.preventDefault(); void run(async () => { await sectionsApi.rename(location.id, renaming.name); setRenaming(null); }); }}>
           <input aria-label={`Rename ${location.name}`} value={renaming.name} onChange={(event) => setRenaming({ id: location.id, name: event.target.value })} />
-          <Button type="submit"><T id="inventory-sections.locations-page.save-name">Save name</T></Button>
+          <Button shortcut="save" type="submit"><T id="inventory-sections.locations-page.save-name">Save name</T></Button>
         </form>}
       </Allowed></span>;
     } },
@@ -181,7 +181,7 @@ export function LocationsCard() {
                                 }
                               />
                             </FormField>
-                            <Button type="submit"><T id="inventory-sections.locations-page.save-name">Save name</T></Button>
+                            <Button shortcut="save" type="submit"><T id="inventory-sections.locations-page.save-name">Save name</T></Button>
                           </form>
                         ) : (
                           section.name

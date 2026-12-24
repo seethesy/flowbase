@@ -87,7 +87,7 @@ describe("stored links to removed addresses", () => {
     // A notification's email links to the same, current page.
     for (const link of expected.filter((one): one is string => one !== null)) {
       expect(isRemovedAddress(link), link).toBe(false);
-      expect(notificationEmail({ title: "T", body: "", link }, "https://flowbase.example").text).toContain(`https://flowbase.example/#${link}`);
+      expect(notificationEmail({ title: "T", body: "", link }, "https://flowbase.example", "Harbor CRM").text).toContain(`https://flowbase.example/#${link}`);
     }
   });
 });

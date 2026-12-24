@@ -13,9 +13,10 @@ export const RoundCheck = React.forwardRef<HTMLInputElement, RoundCheckProps>(
   ({ indeterminate = false, className, ...props }, ref) => {
     const inner = React.useRef<HTMLInputElement>(null);
     React.useImperativeHandle(ref, () => inner.current as HTMLInputElement);
+    // After every render: the browser clears it on a press, also one that changes nothing.
     React.useEffect(() => {
       if (inner.current) inner.current.indeterminate = indeterminate;
-    }, [indeterminate]);
+    });
     return <input {...props} ref={inner} type="checkbox" className={clsx("round-check", className)} />;
   },
 );

@@ -105,6 +105,13 @@
   --time-group-planning: #2f6f54;
   --time-group-operations: #c07a1c;
   --time-group-other: #9aa6a0;
+  /* A chart's series, in the order a report names them, and the neutral one
+     for "Other". Three hues that stay apart for colour-blind readers, each at
+     least 3:1 on a card; Dark has its own steps. */
+  --chart-1: #2a8f62;
+  --chart-2: #3f6fb5;
+  --chart-3: #c07a1c;
+  --chart-other: #7f8c85;
   /* app-wide visual defaults. Saved Admin styles (live edit) still
      win: they sit on the card's wrapper and switch these off (globals.css). */
   --hairline: 1px solid var(--border);
@@ -127,6 +134,13 @@
   --tone-neutral-fg: #475569;
   --tone-success-bg: #dcfce7;
   --tone-warning-bg: #fef3c7;
+  /* Allergy tags (amber) and dietary tags (green), wherever tags show. */
+  --tag-allergy-bg: #fdecc8;
+  --tag-allergy-border: #e3bd74;
+  --tag-allergy-fg: #7a4708;
+  --tag-dietary-bg: #e0f3e5;
+  --tag-dietary-border: #9ccfad;
+  --tag-dietary-fg: #1f5a36;
   /* Shared surfaces, text on fills, focus rings, scrims and shadows. */
   --border-strong: #9ca3af;
   --danger-bg: #fde8e8;
@@ -215,8 +229,6 @@
   --notification-dot: #b87b47;
   --on-dark-error: #fecaca;
   --on-dark-muted: #c9d4cd;
-  --select-dark-bg: #2e3b35;
-  --select-dark-border: #46564e;
   --sidebar-accent: #a8c4ad;
   --sidebar-count-bg: #ffffff18;
   --sidebar-divider: #3b4940;
@@ -342,7 +354,6 @@
   --item-placeholder-bg: #eaf0e4;
   --item-placeholder-border: #dde7d6;
   --item-placeholder-fg: #77926a;
-  --kitchen-fact-label: #444;
   --kpi-bottom-alt-fg: #956b29;
   --kpi-bottom-border: #f0f2ed;
   --kpi-bottom-fg: #657b64;
@@ -457,6 +468,9 @@
   /* The action bar: above drawers and dialogs, so its actions work on a field
      inside a form, and below menus and toasts: */
   --z-action-bar: 92;
+  /* The selection bar: over the action bar, for when both are at the top of the
+     page; an open dialog or drawer puts it under its scrim: */
+  --z-selection-bar: 93;
   /* Portaled menus that open from inside a dialog (select lists, the wording
      editor), so they sit above it: */
   --z-menu: 95;
@@ -468,8 +482,8 @@
    data-theme="dark" on <html> (public/theme.js before the first paint,
    src/app/appearance.ts after). Every colour token has its Dark value here;
    tokens not listed (paper, the colour picker's spectrum, chrome that is
-   already dark, chart colours) keep their value. The page, cards, tables and
-   text are a neutral graphite and the sidebar a deep green that stands apart
+   already dark, time tracking's groups) keep their value. The page, cards,
+   tables and text are a neutral graphite and the sidebar a deep green that stands apart
    from them; record links and skill chips are grey, so green marks only the
    main button, the sidebar and what is selected. Text and status colours are
    at least 4.5:1 on the page, on cards, on the sidebar and on their own
@@ -481,6 +495,10 @@
     --primary: #2f7d5d;
     --primary-hover: #256349;
     --background: #101214;
+    --chart-1: #3aa776;
+    --chart-2: #6491dd;
+    --chart-3: #cf8e33;
+    --chart-other: #8b9a91;
     --surface: #1a1d20;
     --text: #e6e9ec;
     --muted: #a4adb6;
@@ -572,6 +590,12 @@
     --tone-neutral-fg: #b5c5dd;
     --tone-success-bg: #132d1e;
     --tone-warning-bg: #2f2705;
+    --tag-allergy-bg: #3a2c10;
+    --tag-allergy-border: #6d5320;
+    --tag-allergy-fg: #f6c77d;
+    --tag-dietary-bg: #17301f;
+    --tag-dietary-border: #2f5d40;
+    --tag-dietary-fg: #9ddcb4;
     --border-strong: #505661;
     --danger-bg: #342525;
     --danger-disabled-bg: #3b2829;
@@ -703,7 +727,6 @@
     --item-placeholder-bg: #272b22;
     --item-placeholder-border: #363e30;
     --item-placeholder-fg: #abc89e;
-    --kitchen-fact-label: #c4c4c4;
     --kpi-bottom-alt-fg: #e3b575;
     --kpi-bottom-border: #353632;
     --kpi-bottom-fg: #aec5ac;

@@ -20,7 +20,7 @@ function Card({ start, first }: { start: EventTabState[]; first?: EventTab }) {
       <header aria-label="Heading">{actions.slot}</header>
       <EventTabsRow card={card} label="Menu" />
       {card.active ? (
-        <EventTabPanel tab={card.active} actions={actions.element}>
+        <EventTabPanel card={card} actions={actions.element}>
           <CardActions><button>{`Print ${card.active}`}</button></CardActions>
           {`${card.active} rows`}
         </EventTabPanel>

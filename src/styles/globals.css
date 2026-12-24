@@ -73,8 +73,6 @@ button.pill[aria-pressed="true"], .pill.is-on { --pill-bg: var(--sidebar); --pil
 .filter-bar .fb-select--filter { font-size: 11px; min-height: 39px; }
 .fb-select--pill { min-height: 0; padding: 0; gap: 4px; border: 0; background: transparent; border-radius: 999px; }
 .fb-select--pill .fb-select__value { overflow: visible; }
-.fb-select--dark { background: var(--select-dark-bg); border-color: var(--select-dark-border); color: var(--on-fill); }
-.fb-select--dark .fb-select__chevron { color: var(--on-dark-muted); }
 /* A menu that is a page's main action (Kitchen › Recipes' New): a filled
    button with a chevron. */
 .fb-select--primary { border-color: var(--primary); border-radius: 8px; background: var(--primary); color: var(--on-fill); box-shadow: var(--shadow-button); font-weight: 500; }
@@ -269,7 +267,7 @@ strong {
   white-space: nowrap;
   line-height: 1.4;
 }
-/* A card's main action is filled Flowbase green; secondary actions
+/* A card's main action is filled Brand green; secondary actions
    are outlined; red only deletes. */
 .btn-primary {
   background: var(--primary);
@@ -386,6 +384,8 @@ strong {
 .logo-text {
   min-width: 0;
   overflow: hidden;
+  /* A long CRM name; its tooltip has all of it. */
+  text-overflow: ellipsis;
   font-weight: 600;
   font-size: 26px;
   letter-spacing: -1.3px;
@@ -626,7 +626,7 @@ strong {
 .sidebar-motion .sidebar-tool {
   transition: transform 220ms ease-in-out, background-color 0.16s, color 0.16s, border-color 0.16s;
 }
-.sidebar-motion .action-bar-host {
+.sidebar-motion .action-bar-host:not([data-placed]) {
   transition: left 220ms ease-in-out;
 }
 .sidebar-motion .logo,
@@ -1947,6 +1947,23 @@ tbody tr.table-row-openable {
   font-size: 17px;
   line-height: 1.4;
 }
+.app-dialog-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-items);
+}
+.app-dialog-title-row > .app-dialog-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-dialog-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-items);
+}
 .app-dialog-description {
   margin: var(--space-1) 0 0;
   color: var(--muted);
@@ -3158,7 +3175,16 @@ input.round-check:disabled {
   margin: 0;
 }
 .print-body {
+  position: relative;
   overflow-wrap: anywhere;
+}
+/* The line under the header of each following page: on paper only. */
+.print-running-line { display: none; }
+@media print {
+  /* No cell padding, so the cover sits exactly over the line. */
+  .print-page--running > thead > tr > td, .print-page--running > tbody > tr > .print-body { padding: 0; border: 0; }
+  .print-running-line { display: block; margin: 0; padding: 0 2px 10px; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+  .print-running-line--cover { position: absolute; right: 0; bottom: 100%; left: 0; background: var(--paper); color: transparent; }
 }
 @page {
   size: letter;
@@ -3225,6 +3251,21 @@ input.round-check:disabled {
 }
 .auth-card p {
   margin-bottom: 20px;
+}
+.auth-card .auth-back {
+  margin: 16px 0 0;
+}
+.auth-back a,
+.home-links a {
+  font-size: 13px;
+  text-decoration: underline;
+}
+/* The public home page (index.html). */
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 24px;
 }
 .user-invite-form {
   display: flex;
@@ -3521,16 +3562,12 @@ input.round-check:disabled {
   border-radius: var(--radius);
   box-shadow: 0 20px 50px var(--float-shadow);
 }
-/* Table selection, bulk bar and Undo toast. */
+/* Table selection and Undo toast (the bar: selection-bar.css). */
 .table-card:focus { outline: none; }
 .table-card:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
 .table-card.is-selecting, .table-card.is-selecting * { user-select: none; }
 tbody tr.is-selected td { background: var(--row-selected-bg); }
 tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
-.bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 10px; padding: 8px 12px; border-radius: 12px; background: var(--sidebar); color: var(--on-fill); font-size: 12px; }
-.bulk-bar > strong { margin-right: 6px; font-weight: 600; }
-.bulk-bar .button.ghost, .bulk-bar button[class*="ghost"] { color: var(--on-fill); }
-.bulk-bar__error { flex-basis: 100%; margin: 0; color: var(--on-dark-error); }
 .undo-toast { display: flex; align-items: center; gap: 14px; }
 .undo-toast__undo { display: inline-flex; align-items: center; gap: 5px; color: var(--toast-action); font-weight: 600; }
 .undo-toast__close { display: inline-flex; color: var(--on-dark-muted); }

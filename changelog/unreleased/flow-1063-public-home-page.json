@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "Opening the site without being signed in shows a short home page that says what the app is for, with Sign In, Privacy Policy and Terms of Service.", "area": "Other", "keys": ["FLOW-1063"] },
+  { "kind": "Improved", "text": "The sign-in page, the privacy policy and the terms of service call the app by the same name.", "area": "Other", "keys": ["FLOW-1063"] }
+]

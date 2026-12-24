@@ -19,7 +19,7 @@ export function RouteError() {
   // Nothing covers the message: not the first-load dark screen.
   useEffect(() => dismissSplash(), []);
   if (reloading) {
-    return <p role="status"><T id="app-update.route-error.loading-new-version">Loading the new version of Flowbase…</T></p>;
+    return <p role="status"><T id="app-update.route-error.loading-new-version">{"Loading the new version of {crmName}…"}</T></p>;
   }
   return (
     <p role="alert">

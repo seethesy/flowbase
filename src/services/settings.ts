@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
+import { z } from "zod";
 import {
   businessDefaultsSchema,
   businessSettingsSchema,
   companyProfileSchema,
   fallbackSettings,
+  listDeleteResultSchema,
   listValueSchema,
   settingsHistoryEntrySchema,
   type BusinessDefaults,
@@ -11,6 +13,7 @@ import {
   type CompanyProfile,
   type ListKey,
 } from "../../shared/settings";
+import { setCrmName } from "../app/crm-name";
 import { request } from "./core";
 
 // Business settings and lists. Loaded once per page and shared by every
@@ -62,8 +65,13 @@ export const settingsApi = {
   load: () => loadSettings(true),
   history: () =>
     request(settingsHistoryEntrySchema.array(), "/api/settings/history"),
+  // A new CRM name shows at once for the Admin who saved it, and for everyone
+  // else from their next page load.
   saveCompany: (input: CompanyProfile) =>
-    refresh(request(companyProfileSchema, "/api/settings/company", "PUT", input)),
+    refresh(request(companyProfileSchema, "/api/settings/company", "PUT", input).then((saved) => {
+      setCrmName(saved.crmName);
+      return saved;
+    })),
   saveDefaults: (input: BusinessDefaults) =>
     refresh(
       request(businessDefaultsSchema, "/api/settings/defaults", "PUT", input),
@@ -83,6 +91,10 @@ export const settingsApi = {
         {},
       ),
     ),
+  // For good, archived values only.
+  deleteValue: (id: string) => refresh(request(z.null(), value(id), "DELETE")),
+  deleteArchived: (key: ListKey) =>
+    refresh(request(listDeleteResultSchema, `/api/settings/lists/${key}/archived`, "DELETE")),
   order: (key: ListKey, ids: string[]) =>
     refresh(
       request(

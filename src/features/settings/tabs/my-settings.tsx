@@ -18,6 +18,7 @@ import type { GoogleConnectResult } from "../../../../shared/google-calendar";
 import { EmailSettings } from "../../home/notifications";
 import { dateTimeLabel } from "../../inventory/inventory-labels";
 import { CalendarFeedCard } from "./calendar-feed";
+import { KeyboardShortcutsCard } from "./keyboard-shortcuts";
 
 // Settings: each person's own settings, the Admin's included.
 // Whoever sees the calendar also gets a Calendar feed card (calendar-feed.tsx).
@@ -35,6 +36,7 @@ export function MySettingsPage() {
     <Block id="appearance" name="Appearance" h={5}><AppearanceCard /></Block>
     <Block id="sounds" name="Sounds" h={6}><SoundsCard /></Block>
     <Block id="animations" name="Animations" h={4}><AnimationsCard /></Block>
+    <Block id="keyboard-shortcuts" name="Keyboard shortcuts" h={18}><KeyboardShortcutsCard /></Block>
   </PageGrid>;
 }
 
@@ -46,7 +48,7 @@ function useGoogleCalendarStatus() {
 
 // What Google's OAuth callback reports when it sends the browser back here.
 const connectResults: Record<GoogleConnectResult, ReactNode> = {
-  connected: <T id="settings.google-calendar.result-connected">Google Calendar connected. Your Flowbase events are being copied to the "Flowbase events" calendar in Google.</T>,
+  connected: <T id="settings.google-calendar.result-connected">{'Google Calendar connected. Your {crmName} events are being copied to the "{crmName} events" calendar in Google.'}</T>,
   cancelled: <T id="settings.google-calendar.result-cancelled">Google Calendar wasn't connected.</T>,
   failed: <T id="settings.google-calendar.result-failed">Google Calendar couldn't be connected. Try again.</T>,
 };
@@ -99,9 +101,9 @@ function GoogleCalendarCard() {
     <Section title={<T id="settings.google-calendar.title">Google Calendar</T>} collapsible>
       {result && connectResults[result] && <p role={result === "connected" ? "status" : "alert"} className={result === "connected" ? "settings-hint" : "error-message"}>{connectResults[result]}</p>}
       <p className="settings-hint" data-google-calendar-state={!data.connected ? "not-connected" : data.needsReconnect ? "needs-reconnect" : "connected"}>
-        {!data.connected && <T id="settings.google-calendar.not-connected">Not connected. Connect to see your own Google events on the Flowbase calendar and copy your Flowbase events to Google.</T>}
-        {data.connected && data.needsReconnect && <T id="settings.google-calendar.needs-reconnect">Google stopped accepting Flowbase's access. Reconnect to keep your calendars in step.</T>}
-        {data.connected && !data.needsReconnect && <T id="settings.google-calendar.connected">Connected. Your Flowbase events are copied to the "Flowbase events" calendar in Google.</T>}
+        {!data.connected && <T id="settings.google-calendar.not-connected">{"Not connected. Connect to see your own Google events on the {crmName} calendar and copy your {crmName} events to Google."}</T>}
+        {data.connected && data.needsReconnect && <T id="settings.google-calendar.needs-reconnect">{"Google stopped accepting {crmName}'s access. Reconnect to keep your calendars in step."}</T>}
+        {data.connected && !data.needsReconnect && <T id="settings.google-calendar.connected">{'Connected. Your {crmName} events are copied to the "{crmName} events" calendar in Google.'}</T>}
         {data.connected && data.lastSyncedAt && <> <T id="settings.google-calendar.last-synced">Last copied</T> {dateTimeLabel(data.lastSyncedAt)}.</>}
       </p>
       <ErrorText message={error} />
@@ -144,7 +146,7 @@ function AppearanceCard() {
   };
   return (
     <Section title={<T id="settings.appearance.title">Appearance</T>} collapsible>
-      <p className="settings-hint"><T id="settings.appearance.hint">How Flowbase looks for you, on every device you sign in on. Match my device follows your device's light or dark setting. Printouts, PDFs and client previews always stay light.</T></p>
+      <p className="settings-hint"><T id="settings.appearance.hint">{"How {crmName} looks for you, on every device you sign in on. Match my device follows your device's light or dark setting. Printouts, PDFs and client previews always stay light."}</T></p>
       <SegmentedControl label={label} value={appearance} options={options} onChange={(next) => void pick(next)} />
       <ErrorText message={error} />
     </Section>

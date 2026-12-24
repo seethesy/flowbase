@@ -135,9 +135,12 @@ test.describe("on a desktop", () => {
     const sidebar = page.locator("aside.sidebar");
     await expect(sidebar).not.toHaveClass(/collapsed/);
     await expect(tools(page)).toHaveCount(3);
-    // In this order, each an icon with a border and no words, named for hover and a screen reader.
-    const named = async () => tools(page).evaluateAll((all) => all.map((tool) => [tool.getAttribute("aria-label"), tool.getAttribute("title"), (tool.textContent ?? "").trim()]));
+    // In this order, each an icon with a border and no words, named for hover
+    // (Collapse with its shortcut's keys after its name) and a screen reader.
+    const named = async () => tools(page).evaluateAll((all) => all.map((tool) =>
+      [tool.getAttribute("aria-label"), (tool.getAttribute("title") ?? "").replace(/ \([^)]+\)$/, ""), (tool.textContent ?? "").trim()]));
     expect(await named()).toEqual([["Collapse sidebar", "Collapse sidebar", ""], ["Settings", "Settings", ""], ["Help", "Help", ""]]);
+    await expect(tools(page).first()).toHaveAttribute("title", /^Collapse sidebar \(.+\)$/);
     for (const tool of await tools(page).all()) {
       await expect(tool).toBeVisible();
       await expect(tool.locator("svg")).toBeVisible();
@@ -288,8 +291,8 @@ test.describe("on a desktop", () => {
     for (const [index, name] of ["Collapse sidebar", "Settings", "Help"].entries()) {
       const tool = tools(page).nth(index);
       await tool.hover();
-      // The browser shows a hovered control's title as its name.
-      await expect(tool).toHaveAttribute("title", name);
+      // The browser shows a hovered control's title: its name, and for Collapse its shortcut's keys.
+      await expect(tool).toHaveAttribute("title", index === 0 ? /^Collapse sidebar \(.+\)$/ : name);
       await expect(tool).toHaveAccessibleName(name);
       // Lit under the pointer.
       await expect.poll(() => tool.evaluate((element) => getComputedStyle(element).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");

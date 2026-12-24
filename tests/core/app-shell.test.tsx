@@ -38,14 +38,17 @@ it("shows the headings, then Collapse, Settings and Help as named icon buttons, 
   window.localStorage.setItem("flowbase.sidebar.collapsed", "false");
   mount();
   expect(within(mainNav()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Company settings",
+    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company settings",
   ]);
   const foot = screen.getByRole("navigation", { name: "Settings and help" });
-  // Three buttons in this order, each an icon with no words, named for hover and a screen reader.
+  // Three buttons in this order, each an icon with no words, named for hover
+  // (Collapse with its shortcut's keys) and a screen reader.
   const tools = [...foot.querySelectorAll(".sidebar-tool")];
   expect(tools.map((tool) => [tool.tagName, tool.getAttribute("aria-label"), tool.getAttribute("title"), tool.textContent])).toEqual([
-    ["BUTTON", "Collapse sidebar", "Collapse sidebar", ""], ["A", "Settings", "Settings", ""], ["A", "Help", "Help", ""],
+    ["BUTTON", "Collapse sidebar", "Collapse sidebar (Ctrl+B)", ""], ["A", "Settings", "Settings", ""], ["A", "Help", "Help", ""],
   ]);
+  // The shortcut presses this button.
+  expect(tools[0]).toHaveAttribute("data-shortcut", "sidebar");
   for (const tool of tools) expect(tool.querySelector("svg")).not.toBeNull();
   expect(within(foot).getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
   expect(within(foot).getByRole("link", { name: "Help" })).toHaveAttribute("href", "/help");
@@ -132,7 +135,7 @@ it("collapses and expands from its button, by mouse and keyboard, and remembers 
   mount();
   // Collapsed, the button is named for what it does next, and the three keep their order.
   const expand = screen.getByRole("button", { name: "Expand sidebar" });
-  expect(expand).toHaveAttribute("title", "Expand sidebar");
+  expect(expand).toHaveAttribute("title", "Expand sidebar (Ctrl+B)");
   expect(screen.queryByRole("button", { name: "Collapse sidebar" })).not.toBeInTheDocument();
   expect([...document.querySelectorAll(".sidebar-tool")].map((tool) => tool.getAttribute("aria-label"))).toEqual(["Expand sidebar", "Settings", "Help"]);
   expect(document.querySelector("aside.sidebar")).toHaveClass("collapsed");

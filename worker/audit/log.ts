@@ -43,6 +43,20 @@ export function diffSnapshots(
   return changes;
 }
 
+// A row deleted for good: one audit row holding its last values and
+// `deletedPermanently`, which the history screens read as a delete.
+export const writePermanentDelete = (
+  tx: DbLike,
+  actor: Pick<Actor, "userId">,
+  entry: { entityType: AuditEntity; entityId: string; last: Snapshot },
+) => writeAudit(tx, actor, {
+  entityType: entry.entityType,
+  entityId: entry.entityId,
+  action: "update",
+  before: { ...entry.last, deletedPermanently: false },
+  after: { deletedPermanently: true },
+});
+
 // Writes one audit row through the caller's transaction. An update that changed
 // nothing writes no row. actor is null for changes the system makes on its own.
 export async function writeAudit(

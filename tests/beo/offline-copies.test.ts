@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it } from "vitest";
+import { noGuestRestrictions, type GuestRestrictions } from "../../shared/guest-restrictions";
 import type { OfflineBeo, OfflineBeos } from "../../shared/offline-beos";
 import { CopyError, copyIsOver, pictureKey, removeEndedCopies, saveCopy, savedPdfKey, syncCopies, type CopySource, type CopyStore, type SavedBeo } from "../../src/offline/copies";
 
@@ -12,10 +13,10 @@ const beoId = (n: number) => `b1000000-0000-4000-8000-00000000000${n}`;
 const eventId = (n: number) => `e1000000-0000-4000-8000-00000000000${n}`;
 
 // Only the parts the copies read.
-const offlineBeo = (n: number, change: { notes?: string; pictures?: string[]; startsAt?: string; endsAt?: string | null } = {}) => ({
+const offlineBeo = (n: number, change: { restrictions?: GuestRestrictions | null; notes?: string; pictures?: string[]; startsAt?: string; endsAt?: string | null } = {}) => ({
   event: { id: eventId(n), title: `Synthetic event ${n}`, startsAt: change.startsAt ?? "2026-12-05T23:00:00.000Z", endsAt: change.endsAt === undefined ? "2026-12-06T03:00:00.000Z" : change.endsAt },
   beo: { id: beoId(n), eventId: eventId(n) },
-  document: { beoId: beoId(n), context: { document: { notes: change.notes ?? "First" }, pictures: Object.fromEntries((change.pictures ?? ["p1", "p2"]).map((id) => [id, `https://files.example/${id}?signed=${Math.random()}`])) } },
+  document: { beoId: beoId(n), context: { document: { notes: change.notes ?? "First", ...(change.restrictions !== undefined && { beo: { restrictions: change.restrictions } }) }, pictures: Object.fromEntries((change.pictures ?? ["p1", "p2"]).map((id) => [id, `https://files.example/${id}?signed=${Math.random()}`])) } },
 }) as unknown as OfflineBeo;
 
 let rows: Map<string, SavedBeo>;
@@ -194,6 +195,53 @@ describe("opening Flowbase online", () => {
     await syncCopies(copies, ME, before);
     expect(rows.get(eventId(1))).toMatchObject({ document: { beoId: beoId(1) }, syncedAt: at });
     expect(files.has(savedPdfKey(eventId(1)))).toBe(true);
+  });
+});
+
+describe("a copy's guest restrictions", () => {
+  const peanuts: GuestRestrictions = { ...noGuestRestrictions, allergies: ["Peanuts"], updatedAt: "2026-12-04T10:00:00.000Z" };
+  const both: GuestRestrictions = { ...peanuts, allergies: ["Peanuts", "Milk"], updatedAt: "2026-12-05T10:00:00.000Z" };
+  const row = () => rows.get(eventId(1))!;
+  const sync = async (restrictions: GuestRestrictions) => {
+    live = [offlineBeo(1, { restrictions })];
+    await syncCopies(copies, ME, before);
+  };
+
+  it("are marked as updated when they changed, with the new ones and a new PDF, until the copy is opened", async () => {
+    live = [offlineBeo(1, { restrictions: peanuts })];
+    await saveCopy(copies, ME, beoId(1));
+    await sync(peanuts);
+    expect(row().restrictionsUpdated).toBeUndefined();
+    await sync(both);
+    expect(row()).toMatchObject({ restrictionsUpdated: true, document: { context: { document: { beo: { restrictions: both } } } } });
+    expect(await files.get(savedPdfKey(eventId(1)))!.text()).toContain("Milk");
+    // Still news at the next sync, though nothing changed since.
+    await sync(both);
+    expect(row().restrictionsUpdated).toBe(true);
+    // Opened.
+    rows.set(eventId(1), { ...row(), restrictionsUpdated: false });
+    await sync(both);
+    expect(row().restrictionsUpdated).toBeUndefined();
+  });
+
+  it("are marked by Update now too", async () => {
+    live = [offlineBeo(1, { restrictions: peanuts })];
+    await saveCopy(copies, ME, beoId(1));
+    live = [offlineBeo(1, { restrictions: both })];
+    await saveCopy(copies, ME, beoId(1));
+    expect(row().restrictionsUpdated).toBe(true);
+  });
+
+  it("aren't marked by a save that changed none of them, another change, or a copy from before BEOs had them", async () => {
+    live = [offlineBeo(1)];
+    await saveCopy(copies, ME, beoId(1));
+    await sync(peanuts);
+    expect(row().restrictionsUpdated).toBeUndefined();
+    await sync({ ...peanuts, updatedAt: "2026-12-05T10:00:00.000Z" });
+    expect(row().restrictionsUpdated).toBeUndefined();
+    live = [offlineBeo(1, { restrictions: peanuts, notes: "Second" })];
+    await syncCopies(copies, ME, before);
+    expect(row().restrictionsUpdated).toBeUndefined();
   });
 });
 

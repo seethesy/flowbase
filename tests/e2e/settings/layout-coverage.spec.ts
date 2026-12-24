@@ -79,7 +79,7 @@ test("an Admin colors a custom card and a field box, everyone sees them, Default
   await boxStyle.getByRole("button", { name: "Background color: Soft green" }).dispatchEvent("click");
   await styleSection(boxStyle, "Text");
   await boxStyle.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await boxStyle.getByRole("button", { name: "Text color: Flowbase green" }).dispatchEvent("click");
+  await boxStyle.getByRole("button", { name: "Text color: Brand green" }).dispatchEvent("click");
 
   // A custom card, with its own background.
   // A Fields organizer (no more "Display as").

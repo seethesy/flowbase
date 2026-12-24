@@ -1,0 +1,55 @@
+/* The selection bar's Salespeople panel (lead-selection.tsx), inside the
+   bar's .selection-panel. */
+.selected-salespeople {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+}
+.selected-salespeople .search-input { min-width: 0; }
+.selected-salespeople .search-input:focus-within { outline: 2px solid var(--primary); }
+.selected-salespeople .search-input input:focus-visible { outline: none; }
+.selected-salespeople ul {
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.selected-salespeople label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.selected-salespeople label:hover { background: var(--soft); }
+.selected-salespeople__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selected-salespeople label:has(:checked) .selected-salespeople__name { font-weight: 600; }
+.selected-salespeople small { flex: none; color: var(--muted); font-size: 11px; }
+.selected-salespeople p { margin: 0; padding: var(--space-1) var(--space-2); }
+.selected-salespeople footer {
+  padding: var(--space-2) var(--space-2) 2px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 11.5px;
+}
+.selected-salespeople footer p { padding: 0; }
+.selected-salespeople__saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--success);
+  font-weight: 600;
+}
+@media (max-width: 760px) {
+  .selected-salespeople label { min-height: 44px; }
+}

@@ -1,0 +1,5 @@
+[
+  { "kind": "Fixed", "text": "Company settings › Company: the Defaults and SMS tabs show their settings again instead of a blank page. Every value is as you left it.", "area": "Settings", "link": "/company-settings/company?tab=defaults", "keys": ["FLOW-1097"] },
+  { "kind": "Improved", "text": "A page whose cards are all hidden says so and offers Show All Cards. While editing a page, its last card can't be hidden or deleted.", "area": "Settings", "keys": ["FLOW-1097"] },
+  { "kind": "Fixed", "text": "While editing a page, clicking a card selects it and never starts dragging it by itself.", "area": "Settings", "keys": ["FLOW-1097"] }
+]

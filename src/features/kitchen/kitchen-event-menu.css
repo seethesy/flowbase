@@ -1,26 +1,5 @@
 /* The kitchen menu page of one event. */
-.kitchen-allergies {
-  padding: 12px 16px;
-  border: 2px solid var(--progress-not_started-fg);
-  border-radius: var(--radius);
-  background: var(--progress-not_started-bg);
-}
-/* No notes, no red box. */
-.kitchen-allergies--empty {
-  border: 1px solid var(--border);
-  background: transparent;
-}
-.kitchen-allergies h2 {
-  margin: 0 0 6px;
-  font-size: 15px;
-}
-/* The event's notes, formatted as written. */
-.kitchen-allergies-text {
-  margin: 0;
-  font-size: 15px;
-}
-.kitchen-allergies-text > :first-child { margin-top: 0; }
-.kitchen-allergies-text > :last-child { margin-bottom: 0; }
+.kitchen-event-line { display: block; color: var(--muted); }
 .kitchen-event-section h2 { margin: 0 0 8px; font-size: 15px; }
 .kitchen-event-table {
   width: 100%;
@@ -37,15 +16,38 @@
   display: block;
   color: var(--muted);
 }
-.kitchen-event-facts {
+.kitchen-event-dish-note { display: block; white-space: pre-wrap; }
+.kitchen-event-dish-tags { display: grid; gap: 4px; }
+.kitchen-event-table .kitchen-event-number { text-align: right; }
+.kitchen-event-cell-label { display: none; }
+/* The event's notes, formatted as written, folded to about four lines. */
+.kitchen-event-notes__head {
   display: flex;
-  gap: 24px;
-  margin: 12px 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-bottom: var(--space-2);
 }
-.kitchen-event-facts dt { font-size: 10pt; color: var(--kitchen-fact-label); }
-.kitchen-event-facts dd { margin: 0; font-weight: 700; }
+.kitchen-event-notes__head h2 { margin: 0; }
+.kitchen-event-notes__head > .btn { margin-left: auto; }
+.kitchen-event-notes__text--folded { max-height: 6em; overflow: hidden; }
+.kitchen-event-notes__text .rich-text > :first-child { margin-top: 0; }
+.kitchen-event-notes__text .rich-text > :last-child { margin-bottom: 0; }
+/* On a phone each dish is a block: its name, then one line per column. */
+@media screen and (max-width: 599px) {
+  .kitchen-event-table[aria-label="Menu"],
+  .kitchen-event-table[aria-label="Menu"] tbody,
+  .kitchen-event-table[aria-label="Menu"] tr,
+  .kitchen-event-table[aria-label="Menu"] td { display: block; }
+  .kitchen-event-table[aria-label="Menu"] thead { display: none; }
+  .kitchen-event-table[aria-label="Menu"] tr { padding: var(--space-2) 0; border-bottom: 1px solid var(--border); }
+  .kitchen-event-table[aria-label="Menu"] td { padding: 3px 0; border-bottom: 0; text-align: left; }
+  .kitchen-event-group-note td { padding: 6px 8px; }
+  .kitchen-event-cell-label { display: inline-block; min-width: 110px; color: var(--muted); }
+  .kitchen-event-dish-tags { margin-top: 4px; }
+}
 .kitchen-event-document h2 { margin: 16px 0 6px; font-size: 13pt; }
-.kitchen-event-document .kitchen-allergies { break-inside: avoid; }
+.kitchen-event-document .kitchen-event-notes { margin-top: 16px; }
 /* Print from the page: only the printout, drawn beside the app on <body>
    (print-document.css). */
 @media print {
@@ -53,7 +55,6 @@
   .kitchen-event-document .kitchen-event-table tr { break-inside: avoid; }
   .kitchen-event-document .kitchen-event-table thead { display: table-header-group; }
   .kitchen-event-document a::after { content: none !important; }
-  .kitchen-allergies:not(.kitchen-allergies--empty) { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
 /* The BEO's notes: a dish's or drink's in italics under its name, a
    menu group's kitchen note in a row of its own after the group's last dish. */

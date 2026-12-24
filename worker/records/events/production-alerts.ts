@@ -26,7 +26,7 @@ type Emission = { key: string; name: string; entityId: string; data: Record<stri
 // quiet scan costs a fixed number of queries per batch.
 export async function scanProductionAlerts(db: DbLike, now = new Date(), onlyEventId?: string) {
   const today = utcToBusinessTime(now).date;
-  const { defaults } = await getSettings(db);
+  const settings = await getSettings(db);
   const end = businessTimeToUtc(addLocalDays(today, 30), "00:00");
   const candidates = onlyEventId ? await db.select().from(events).where(and(eq(events.id, onlyEventId), isNull(events.archivedAt)))
     // Only events the Events heading shows.
@@ -36,7 +36,7 @@ export async function scanProductionAlerts(db: DbLike, now = new Date(), onlyEve
   const managers = await db.select({ id: users.id }).from(users).where(and(eq(users.role, "sales_manager"), eq(users.status, "active"), isNull(users.archivedAt)));
   let count = 0;
   for (let index = 0; index < active.length; index += SCAN_BATCH_SIZE)
-    count += await scanBatch(db, now, today, defaults, managers.map((row) => row.id), active.slice(index, index + SCAN_BATCH_SIZE));
+    count += await scanBatch(db, now, today, settings, managers.map((row) => row.id), active.slice(index, index + SCAN_BATCH_SIZE));
   return count;
 }
 
@@ -54,7 +54,7 @@ async function needingAttention(db: DbLike, rows: (typeof events.$inferSelect)[]
 }
 
 async function scanBatch(db: DbLike, now: Date, today: string,
-  defaults: Awaited<ReturnType<typeof getSettings>>["defaults"], managerIds: string[],
+  { defaults, company: { crmName } }: Awaited<ReturnType<typeof getSettings>>, managerIds: string[],
   batch: (typeof events.$inferSelect)[]) {
   const ids = batch.map((event) => event.id);
   const tomorrow = batch.filter((event) => utcToBusinessTime(event.startsAt).date === addLocalDays(today, 1)).map((event) => event.id);
@@ -126,7 +126,7 @@ async function scanBatch(db: DbLike, now: Date, today: string,
         .filter((id): id is string => Boolean(id)))];
       for (const userId of staff)
         emissions.push({ key: `offline:${event.id}:${eventDate}:${userId}`, name: "event.offline_reminder", entityId: event.id,
-          data: { recipientIds: [userId], title: `Open ${event.title} in Flowbase today`,
+          data: { recipientIds: [userId], title: `Open ${event.title} in ${crmName} today`,
             body: "On its BEO, choose Make available offline to read it without a signal.", link: `/events/${event.id}` } });
     }
   }

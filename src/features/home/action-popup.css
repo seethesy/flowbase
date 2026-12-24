@@ -1,0 +1,40 @@
+/* The action bar's popups (action-popup.tsx). They end above the bar, which
+   stays usable under them. */
+.app-dialog.action-popup {
+  --dialog-width: 640px;
+  max-height: min(85vh, calc(100vh - 160px));
+}
+.app-dialog.pull-lists-popup { --dialog-width: 880px; }
+.action-popup .app-dialog-body { min-height: 160px; }
+.action-popup .app-dialog-actions { align-items: center; }
+.action-popup .action-popup__hint { flex: 1 1 200px; margin: 0; color: var(--muted); font-size: 12px; }
+/* A line's warning opens from the start of the line's name, so its text never
+   widens the popup. */
+.action-popup .pull-name { position: relative; }
+.action-popup .pull-warn { position: static; }
+
+/* Phone: the popup fills the screen and its lines scroll inside it. The bar
+   sits just above the popup's foot, with room for it under the last line. */
+@media (max-width: 640px) {
+  .app-dialog.action-popup {
+    width: 100vw;
+    height: 100%;
+    max-height: 100%;
+    border-radius: 0;
+  }
+  .action-popup .app-dialog-head { padding: var(--space-4) var(--space-4) var(--space-2); }
+  .action-popup .app-dialog-body { padding: var(--space-2) var(--space-4) calc(var(--space-4) + 64px); }
+  .action-popup .app-dialog-actions {
+    padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
+    border-top: var(--hairline);
+  }
+  .action-popup .action-popup__hint { flex-basis: 100%; }
+  .action-popup :is(.app-dialog-actions, .app-dialog-aside) .btn { min-height: 44px; min-width: 44px; }
+  /* × stays at the end of the name's line; the other controls have their own. */
+  .action-popup .app-dialog-title-row > .app-dialog-title { flex: 1 1 0; }
+  .action-popup .app-dialog-aside { display: contents; }
+  .action-popup .app-dialog-aside :is(.segmented-control, .event-tab-actions:has(.btn)) { order: 1; flex: 1 0 100%; }
+  .action-popup .segmented-control button { flex: 1 1 0; justify-content: center; min-height: 44px; }
+  /* A toast is at the top, clear of the foot's buttons. */
+  body:has(.action-popup) .toast.app-toast { top: calc(var(--space-4) + env(safe-area-inset-top)); bottom: auto; }
+}

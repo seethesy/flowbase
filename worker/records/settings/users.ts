@@ -11,6 +11,8 @@ import type { Db } from "../../db/client";
 import { toAppearance, type Appearance, type AppearanceSetting } from "../../../shared/appearance";
 import { DEFAULT_SOUNDS, type SoundsChange, type SoundsSetting } from "../../../shared/sounds";
 import { DEFAULT_ANIMATIONS, type AnimationsSetting } from "../../../shared/animations";
+import type { ShortcutChanges, ShortcutsSetting } from "../../../shared/shortcuts";
+import { allowedShortcuts } from "../../../shared/shortcut-rules";
 import { roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -269,6 +271,20 @@ export async function saveAnimations(db: Db, actor: Actor, animations: boolean):
     .set({ animations, updatedAt: sql`${users.updatedAt}` })
     .where(eq(users.id, actor.userId));
   return { animations };
+}
+
+// The keyboard shortcuts the signed-in person changed, kept like Sounds.
+export async function userShortcuts(db: Db, actor: Actor): Promise<ShortcutsSetting> {
+  const [row] = await db.select({ shortcuts: users.shortcuts }).from(users).where(eq(users.id, actor.userId));
+  return { shortcuts: allowedShortcuts(row?.shortcuts ?? {}) };
+}
+
+export async function saveShortcuts(db: Db, actor: Actor, shortcuts: ShortcutChanges): Promise<ShortcutsSetting> {
+  await db
+    .update(users)
+    .set({ shortcuts, updatedAt: sql`${users.updatedAt}` })
+    .where(eq(users.id, actor.userId));
+  return { shortcuts };
 }
 
 export async function dismissTrackingNotice(db: Db, actor: Actor): Promise<{ seen: boolean }> {

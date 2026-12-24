@@ -106,6 +106,18 @@
 }
 .financials-category { display: flex; width: 100%; }
 .financials-add { margin-top: var(--space-2); }
+.financials-complete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-3);
+}
+.financials-complete p { margin: 0; font-size: 12px; }
+.financials-complete small {
+  color: var(--muted);
+  font-size: 11px;
+}
 .financials-new-category {
   display: inline-flex;
   align-items: center;
@@ -142,5 +154,6 @@
 @media (max-width: 640px) {
   .financials-lines input,
   .financials-lines .fb-select,
+  .financials-complete label,
   .financials-amount { min-height: 44px; }
 }

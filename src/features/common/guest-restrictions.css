@@ -1,0 +1,94 @@
+/* Allergy and dietary tags, and the guest restrictions block. */
+.guest-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.guest-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.guest-tag--allergy {
+  border-color: var(--tag-allergy-border);
+  background: var(--tag-allergy-bg);
+  color: var(--tag-allergy-fg);
+}
+.guest-tag--dietary {
+  border-color: var(--tag-dietary-border);
+  background: var(--tag-dietary-bg);
+  color: var(--tag-dietary-fg);
+}
+.guest-tag--large { gap: 7px; padding: 5px 13px; font-size: 15px; }
+.guest-tag__icon { flex: none; }
+.guest-tag__remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin: 0 -4px 0 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.guest-tag__remove:hover { background: var(--surface); }
+
+.guest-block {
+  padding: 14px 16px;
+  border: 1px solid var(--warning-panel-border);
+  border-radius: var(--radius);
+  background: var(--warning-panel-bg);
+  break-inside: avoid;
+}
+.guest-block--not_reviewed { border: 1px dashed var(--warning-triangle-border); }
+.guest-block--none_reported { border-color: var(--tag-dietary-border); background: var(--tag-dietary-bg); }
+.guest-block__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4) var(--space-5);
+}
+.guest-block__heading {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-control);
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.guest-block__heading--allergy { color: var(--tag-allergy-fg); }
+.guest-block__heading--dietary { color: var(--tag-dietary-fg); }
+.guest-block__none { margin: 0; color: var(--muted); font-size: 15px; }
+.guest-block__detail { margin: var(--space-3) 0 0; font-size: 15px; overflow-wrap: anywhere; }
+.guest-block__state { display: flex; align-items: flex-start; gap: var(--space-3); }
+.guest-block__state > svg { flex: none; margin-top: 2px; }
+.guest-block__state h3 { margin: 0; font-size: 15px; }
+.guest-block__state p { margin: var(--space-1) 0 0; }
+.guest-block--not_reviewed .guest-block__state { color: var(--warning); }
+.guest-block--none_reported .guest-block__state { color: var(--tag-dietary-fg); }
+@media screen and (max-width: 599px) {
+  .guest-block__columns { grid-template-columns: minmax(0, 1fr); }
+}
+/* On paper every tag has a dark outline, so it reads without colour. */
+@media print {
+  .guest-tag { border: 1.25px solid #000; color: #000; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .guest-block { border: 1.25px solid #000; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .guest-block--not_reviewed { border-style: dashed; }
+  .guest-block__heading, .guest-block__state, .guest-block--not_reviewed .guest-block__state, .guest-block--none_reported .guest-block__state { color: #000; }
+}
