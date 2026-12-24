@@ -7,13 +7,16 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { seededEmailTemplates } from "../../../shared/email-templates";
 
-// The starter Clients emails sign off with the Your fields: the migration
-// rewrites a seeded row only while it is still exactly as seeded.
+// The starter Clients emails sign off with the Your fields, and "Proposal sent"
+// says the proposal is attached: each migration rewrites a seeded row only
+// while it is still exactly as seeded.
 
 type Sql = ReturnType<typeof postgres>;
 const seed = (key: string) => seededEmailTemplates.find((one) => one.key === key)!;
+// The body as seeded while the proposal went out as a link.
+const linkedBody = (key: string) => JSON.parse(JSON.stringify(seed(key).body).replaceAll("is attached.", "is ready: {{proposal_link}}"));
 // The body as seeded before the Your fields: the event's salesperson signed off.
-const oldBody = (key: string) => JSON.parse(JSON.stringify(seed(key).body)
+const oldBody = (key: string) => JSON.parse(JSON.stringify(linkedBody(key))
   .replaceAll("{{your_name}}", "{{salesperson_name}}")
   .replaceAll("{{your_email}}", "{{salesperson_email}}")
   .replaceAll("{{your_phone}}", "{{salesperson_phone}}"));
@@ -69,4 +72,20 @@ it("unedited seeded templates sign off with the Your fields; edited ones are unc
   expect(rows["proposal-sent"]).toEqual(seed("proposal-sent").body);
   expect(JSON.stringify(rows["proposal-sent"])).toContain("{{your_email}} · {{your_phone}}");
   expect(rows["deposit-reminder"]).toEqual(edited);
+}, 60_000);
+
+it("an unedited Proposal sent says the proposal is attached; an edited one is unchanged", async () => {
+  const insert = (client: Sql, key: string, body: unknown) =>
+    client`insert into email_templates (name, audience, subject, body, shared, seed_key) values (${seed("proposal-sent").name}, 'clients', ${seed("proposal-sent").subject}, ${JSON.stringify(body)}::jsonb, true, ${key})`;
+  const read = async (client: Sql) => {
+    const found = await client<{ seed_key: string; body: unknown }[]>`select seed_key, body from email_templates`;
+    return Object.fromEntries(found.map((row) => [row.seed_key, row.body]));
+  };
+  const unedited = await upgradeFrom("_client_emails", (client) => insert(client, "proposal-sent", linkedBody("proposal-sent")), read);
+  expect(unedited["proposal-sent"]).toEqual(seed("proposal-sent").body);
+  expect(JSON.stringify(unedited["proposal-sent"])).not.toContain("proposal_link");
+  const body = linkedBody("proposal-sent");
+  const edited = { ...body, content: [...body.content, { type: "paragraph", content: [{ type: "text", text: "P.S. Thank you!" }] }] };
+  const kept = await upgradeFrom("_client_emails", (client) => insert(client, "proposal-sent", edited), read);
+  expect(kept["proposal-sent"]).toEqual(edited);
 }, 60_000);

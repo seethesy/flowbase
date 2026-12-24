@@ -17,11 +17,11 @@ export type PageDefault = {
 export const leadPage = {
   columns: {
     above: ["at-a-glance"],
-    columns: [["notes", "communication-log"], ["details", "proposal", "duplicates"]],
+    columns: [["notes", "communication-log", "emails"], ["details", "proposal", "duplicates"]],
     below: ["history", "payload"],
     weights: [2, 1],
   },
-  heights: { "at-a-glance": 4, notes: 6, "communication-log": 10, details: 8, proposal: 6, duplicates: 6, history: 2, payload: 2 },
+  heights: { "at-a-glance": 4, notes: 6, "communication-log": 10, emails: 6, details: 8, proposal: 6, duplicates: 6, history: 2, payload: 2 },
 } satisfies PageDefault;
 
 // Two equal columns that end level, then the marketing cards of an event that

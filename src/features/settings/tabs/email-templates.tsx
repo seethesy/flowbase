@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Plus } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   emailAudienceLabels,
   emailAudiences,
@@ -15,7 +15,7 @@ import {
 import { T, useCopy } from "../../../app/copy";
 import { usePermissions } from "../../../app/permissions";
 import type { Action } from "../../../../shared/policy";
-import { myTemplatesLink } from "../../../../shared/settings-tabs";
+import { companySettingsLink, myTemplatesLink } from "../../../../shared/settings-tabs";
 import { keepsOwnTemplates } from "../../../../shared/visibility";
 import { useResource } from "../../../app/useResource";
 import { Button, DetailDrawer, ErrorText, LoadingSkeleton, confirmDialog } from "../../../components/shared";
@@ -62,12 +62,30 @@ export const sureToDeleteEmailTemplate = () =>
     tone: "danger",
   });
 
+// The address that opens one template's editor here (Automated Emails links
+// each email to its template this way).
+const EDIT_PARAM = "email-template";
+export const emailTemplateEditLink = (id: string) => `${companySettingsLink("templates")}?${EDIT_PARAM}=${encodeURIComponent(id)}`;
+
 export function EmailTemplatesSection() {
   const { actor, can } = usePermissions();
   const audiences = emailTemplateAudiences(can);
   const company = companyEmailAudiences(can);
   const list = useResource(["email-templates"], () => emailTemplatesApi.list());
-  const [editing, setEditing] = useState<EmailTemplateEditing | null>(null);
+  const [editingState, setEditingState] = useState<EmailTemplateEditing | null>(null);
+  // ?email-template=<id> opens that template's editor, over one already open,
+  // when the person may edit it; closing the editor clears it.
+  const [params, setParams] = useSearchParams();
+  const asked = list.data?.find((one) => one.id === params.get(EDIT_PARAM) && one.canEdit);
+  const editing: EmailTemplateEditing | null = asked ? { template: asked } : editingState;
+  const setEditing = (next: EmailTemplateEditing | null) => {
+    setEditingState(next);
+    if (!next && params.has(EDIT_PARAM)) setParams((now) => {
+      const updated = new URLSearchParams(now);
+      updated.delete(EDIT_PARAM);
+      return updated;
+    }, { replace: true });
+  };
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
   if (!audiences.length) return null;

@@ -2,10 +2,10 @@ import { senderAddress } from "../../shared/crm-name";
 import type { Bindings } from "../bindings";
 
 // Outbound email behind a provider interface (ADR-12), so the provider can
-// change without touching the code that sends. Notifications and invitations go
-// through Resend's free transactional tier: EMAIL_API_KEY is the Worker secret,
-// EMAIL_FROM the verified sender, of which only the address is used. Invoices go
-// through the business Gmail (worker/notifications/gmail.ts).
+// change without touching the code that sends. Notifications, invitations and
+// the emails the app sends to clients go through Resend: EMAIL_API_KEY is the
+// Worker secret, EMAIL_FROM the verified sender, of which only the address is
+// used. Invoices go through the business Gmail (worker/notifications/gmail.ts).
 
 export type EmailAttachment = { fileName: string; contentType: string; data: Uint8Array };
 export type EmailMessage = {
@@ -19,9 +19,14 @@ export type EmailMessage = {
   html: string;
   // Repeating a send with the same key sends nothing new (a retried job).
   idempotencyKey: string;
-  // Gmail only: copies and files.
+  // Copies and files.
   cc?: string[];
   attachments?: EmailAttachment[];
+  // Resend only: blind copies, where replies go, and labels the provider hands
+  // back with its delivery reports.
+  bcc?: string[];
+  replyTo?: string;
+  tags?: Record<string, string>;
 };
 
 export type EmailProvider = {
@@ -44,6 +49,18 @@ const oneLine = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ")
 
 const RESEND_URL = "https://api.resend.com/emails";
 
+// "Name <address>" as its two parts; a bare address has no name.
+export function splitSender(from: string): { name: string; address: string } {
+  const match = /^\s*(.*?)\s*<([^<>]+)>\s*$/.exec(from);
+  return match ? { name: match[1].replace(/^"|"$/g, ""), address: match[2].trim() } : { name: "", address: from.trim() };
+}
+
+function base64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(binary);
+}
+
 // Resend's send-email API. Within 24 hours a request with the same
 // Idempotency-Key returns the first result instead of sending again, so a job
 // retried after the send succeeded doesn't email anyone twice.
@@ -61,16 +78,34 @@ export function resendProvider(
           "Content-Type": "application/json",
           // Resend accepts 1–256 characters.
           "Idempotency-Key": message.idempotencyKey.slice(0, 256),
+          // Resend refuses a request that names no client.
+          "User-Agent": "flowbase-worker",
         },
         body: JSON.stringify({
           from: senderAddress(config.from, message.senderName),
           to: [message.to],
+          ...(message.cc?.length ? { cc: message.cc } : {}),
+          ...(message.bcc?.length ? { bcc: message.bcc } : {}),
+          ...(message.replyTo ? { reply_to: message.replyTo } : {}),
           subject: oneLine(message.subject),
           text: message.text,
           html: message.html,
+          ...(message.attachments?.length
+            ? {
+              attachments: message.attachments.map((file) => ({
+                filename: file.fileName,
+                content_type: file.contentType,
+                content: base64(file.data),
+              })),
+            }
+            : {}),
+          ...(message.tags ? { tags: Object.entries(message.tags).map(([name, value]) => ({ name, value })) } : {}),
         }),
       });
-      if (response.ok) return;
+      if (response.ok) {
+        const answer = (await response.json().catch(() => null)) as { id?: unknown } | null;
+        return typeof answer?.id === "string" ? { id: answer.id } : undefined;
+      }
       // The error body names the problem (e.g. an unverified domain); it never
       // contains the recipient, so it is safe to log.
       const detail = await response.text().catch(() => "");

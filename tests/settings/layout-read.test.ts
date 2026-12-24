@@ -138,7 +138,7 @@ describe("a saved BEO or proposal page layout with the cards the page had before
 // The lead page's cards were arranged anew as a whole, so an old layout doesn't
 // close up around the cards that are gone: it opens as the page's default.
 describe("a saved lead page layout from before At a glance and Details", () => {
-  const standard = ["at-a-glance", "notes", "communication-log", "details", "proposal", "duplicates", "history", "payload"];
+  const standard = ["at-a-glance", "notes", "communication-log", "emails", "details", "proposal", "duplicates", "history", "payload"];
   const old = (): LayoutDoc => {
     const columns = [["inquiry", "proposal", "communication-log", "history"], ["contact", "source", "salesperson", "notes", "duplicates", "payload"]];
     const doc: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(columns.flat()), { columns, weights: [2, 1] }) };

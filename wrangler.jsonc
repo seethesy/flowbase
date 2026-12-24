@@ -51,6 +51,8 @@
       // Usage figures: with the CF_ANALYTICS_TOKEN Worker secret, the
       // hourly cron reads today's requests and Hyperdrive queries from Cloudflare.
       "vars": {
+        // Client emails reach real clients only where this says production.
+        "APP_ENV": "production",
         "STORAGE_BUCKET": "files",
         "SUPABASE_S3_ENDPOINT": "https://lfsznrmrzxiohzydetbd.storage.supabase.co/storage/v1/s3",
         "SUPABASE_S3_REGION": "us-east-1",

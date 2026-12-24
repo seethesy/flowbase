@@ -1,0 +1,19 @@
+/* Send Proposal (proposal-send.tsx): the header's Sent mark and the dialog. */
+.proposal-sent {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 38px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--success);
+  white-space: nowrap;
+}
+.proposal-send { display: grid; gap: var(--space-3); }
+.proposal-send p { margin: 0; }
+.proposal-send .form-field { margin-bottom: 0; }
+.proposal-send__what { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--gap-items); font-size: 13px; }
+.proposal-send__attached { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--muted); }
+.proposal-send__field { display: grid; gap: var(--space-1); }
+.proposal-send__problem { color: var(--error); font-size: 12px; }
+.proposal-send__note { color: var(--muted); font-size: 12px; }

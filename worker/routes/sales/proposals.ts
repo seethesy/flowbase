@@ -45,6 +45,9 @@ import { listContracts, listEventContracts, listEventAddendums, listOpenAddendum
 import { signatureStartSchema } from "../../../shared/signatures";
 import { sendForSignature, startSignature } from "../../records/sales/signatures";
 import { deleteRecord } from "../../records/settings/deletions";
+import { proposalSendInputSchema, proposalSendPdfSchema } from "../../../shared/client-emails";
+import { touches, unchanged } from "../../realtime";
+import { proposalSend, sendProposal, startProposalSendPdf } from "../../records/sales/proposal-send";
 
 // /api/proposals. Proposals on events the user can't open answer
 // 404. Versions are created by uploading and are never changed or deleted: there is
@@ -252,6 +255,24 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
     const id = proposalId(c);
     const signatureId = idParam(c, "Signature request", "signatureId");
     return c.json(await record(c, (db, actor) => sendForSignature(db, actor, env(c), id, signatureId)));
+  });
+  // Send Proposal: the current version emailed to the client from the app.
+  // What the dialog opens with, where a browser-made PDF goes first, and the send.
+  routes.get("/:id/send", requirePermission("proposals.write"), async (c) => {
+    const id = proposalId(c);
+    return c.json(await record(c, (db, actor) => proposalSend(db, actor, env(c), id)));
+  });
+  routes.post("/:id/send/pdf", requirePermission("proposals.write"), async (c) => {
+    const id = proposalId(c);
+    const input = await parseBody(c, proposalSendPdfSchema);
+    // A ticket changes nothing anyone else sees.
+    unchanged(c);
+    return c.json(await record(c, (db, actor) => startProposalSendPdf(db, actor, env(c), id, input)), 201);
+  });
+  routes.post("/:id/send", requirePermission("proposals.write"), async (c) => {
+    const id = proposalId(c);
+    const input = await parseBody(c, proposalSendInputSchema);
+    return c.json(await record(c, (db, actor) => sendProposal(db, actor, env(c), id, input, (...areas) => touches(c, ...areas))));
   });
   // A pending version whose files never reached storage.
   routes.post(

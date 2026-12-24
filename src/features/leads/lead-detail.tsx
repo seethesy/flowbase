@@ -28,6 +28,7 @@ import { BAD_LOST_BUDGET, badLostBudget, leadDraft, leadSave, lostDraft } from "
 import { LeadHistorySection } from "./lead-history";
 import { CreateProposalButton, CreateProposalDialog } from "../sales/create-proposal";
 import { LeadGlance } from "./lead-glance";
+import { LeadEmailsSection } from "./lead-emails";
 import { asksForLeadPage } from "./lead-page-state";
 import { LeadProposalsSection } from "./lead-proposals";
 import { leadEventTitle } from "./lead-shared";
@@ -35,8 +36,8 @@ import { useLeadStatusChange } from "./lead-status-change";
 import "./leads.css";
 
 // The lead page, /leads/:id, titled with the lead's Event Name: At a glance,
-// then Notes and Communication Log beside Details and Proposals, then the
-// folded History and Source payload. The lead's status changes beside its name.
+// then Notes, Communication Log and Emails beside Details and Proposals, then
+// the folded History and Source payload. The lead's status changes beside its name.
 // A lead that has an event opens the event instead, except from that event's
 // Lead chip (lead-page-state.ts); the back link above the title then leads back
 // to it. A lead that gets its event while its page is open stays on it.
@@ -201,6 +202,12 @@ export function LeadDetail() {
               <FoldableSections defaultOpen><CommunicationLog target={{ leadId: l.id }} salesperson={followUpPerson(l)} /></FoldableSections>
             </Block>
           )}
+          {/* Everyone who can open the lead reads its emails. */}
+          <Block id="emails" name="Emails" h={heights.emails}>
+            <FoldableSections defaultOpen>
+              <LeadEmailsSection key={l.id} leadId={l.id} onAddressSaved={() => { lead.reload(); refreshRecords({ clientId: l.clientId, eventId: l.event?.id }); }} />
+            </FoldableSections>
+          </Block>
           <Block id="details" name="Details" h={heights.details}><FoldableSections defaultOpen>{cards.details}</FoldableSections></Block>
           {can("proposals.read") && (
             <Block id="proposal" name="Proposals" h={heights.proposal}>

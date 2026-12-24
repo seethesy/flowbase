@@ -18,7 +18,7 @@ export const emailAudienceLabels: Record<EmailAudience, string> = { clients: "Cl
 // the event's salesperson; Your fields are whoever is signed in and drafting.
 export const yourEmailFields = ["your_name", "your_email", "your_phone", "your_title"] as const;
 export const clientEmailFields = [
-  "client_first_name", "client_name", "event_name", "event_date", "event_time", "venue", "guest_count",
+  "client_first_name", "client_name", "event_name", "event_type", "event_date", "event_time", "venue", "guest_count",
   "salesperson_name", "salesperson_email", "salesperson_phone", ...yourEmailFields, "company_name", "proposal_link",
 ] as const;
 export const influencerEmailFields = [
@@ -33,6 +33,7 @@ export const emailFieldLabels: Record<EmailField, string> = {
   client_first_name: "Client First Name",
   client_name: "Client Name",
   event_name: "Event Name",
+  event_type: "Event Type",
   event_date: "Event Date",
   event_time: "Event Time",
   venue: "Venue",
@@ -157,6 +158,45 @@ export function previewParts(filled: string): { text: string; missing: boolean }
   return parts;
 }
 
+// ---- Filling an automatic email ---------------------------------------------------
+
+// An email nobody reads before it goes out can't show "[Event date]": a field
+// with no value gets wording that reads well wherever a template puts it. A
+// field with no wording here is left out.
+const automaticWording: Partial<Record<EmailField, string>> = {
+  client_first_name: "there",
+  client_name: "there",
+  event_name: "your event",
+  event_type: "your event",
+  event_date: "the date you have in mind",
+  event_time: "the time you have in mind",
+  venue: "your venue",
+  salesperson_name: "a member of our team",
+  your_name: "our team",
+  company_name: "our team",
+};
+
+// Fills a subject or body with no person to check it: every field becomes its
+// value or its safe wording, capitalised where it opens a sentence, and no
+// token, marker or gap is left behind.
+export function fillAutomatically(source: string, values: Record<string, string>): string {
+  const filled = source.replace(tokenPattern, (_whole, key: string, offset: number) => {
+    const alias = emailFieldAliases[key as keyof typeof emailFieldAliases];
+    const value = (values[key] ?? (alias && values[alias]))?.trim();
+    if (value) return value;
+    const wording = automaticWording[(alias ?? key) as EmailField] ?? "";
+    const before = source.slice(0, offset).replace(/[ \t]+$/, "");
+    const opensSentence = before === "" || /[.!?\n]$/.test(before);
+    return opensSentence ? wording.charAt(0).toUpperCase() + wording.slice(1) : wording;
+  });
+  return filled
+    .replace(/[ \t]{2,}/g, " ")
+    .replace(/ +([,.;:!?])/g, "$1")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 // The body as email text: paragraphs apart by a blank line, list items as
 // "• " (numbered lists "1. "), and a link as "text (address)".
 export function bodyText(doc: JSONContent | null | undefined): string {
@@ -233,10 +273,25 @@ export const seededEmailTemplates: { key: string; name: string; audience: EmailA
     subject: "Your proposal for {{event_name}}",
     body: doc(
       p("Hi {{client_first_name}},"),
-      p("Your proposal for {{event_name}} on {{event_date}} is ready: {{proposal_link}}"),
+      p("Your proposal for {{event_name}} on {{event_date}} is attached."),
       p("Have a look and let me know about any changes. I'm happy to walk you through it."),
       p("Best,"),
       p("{{your_name}}\n{{your_email}} · {{your_phone}}"),
+    ),
+  },
+  // Sent by the app itself when a new inquiry arrives (Company Settings ›
+  // Templates › Automated Emails).
+  {
+    key: "inquiry-received",
+    name: "We got your inquiry",
+    audience: "clients",
+    subject: "We got your inquiry",
+    body: doc(
+      p("Hi {{client_first_name}},"),
+      p("Thank you for reaching out to {{company_name}}. We got your inquiry about {{event_type}} on {{event_date}}."),
+      p("{{salesperson_name}} will be in touch with you shortly. If anything changes in the meantime, just reply to this email."),
+      p("Best,"),
+      p("{{company_name}}"),
     ),
   },
   {
