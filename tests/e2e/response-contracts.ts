@@ -168,6 +168,8 @@ import {
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
+import { clientsReportSchema } from "../../shared/analytics-clients";
+import { partnersReportSchema } from "../../shared/analytics-partners";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -273,8 +275,10 @@ export function responseSchema(
         : productionListSchema;
     }
   }
-  // The business figures behind the Analytics reports.
-  if (resource === "analytics") return figuresReportSchema;
+  // Analytics: Client Lifetime Value, Venues and Referral Partners, and the
+  // business figures behind the other reports.
+  if (resource === "analytics")
+    return id === "clients" ? clientsReportSchema : id === "partners" ? partnersReportSchema : figuresReportSchema;
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;

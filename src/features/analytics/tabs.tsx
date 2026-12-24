@@ -3,6 +3,8 @@ import { ChartNoAxesCombined } from "lucide-react";
 import { T } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { EmptyState, Section } from "../../components/shared";
+import { ClientValueReport } from "./client-value";
+import { PartnersReport } from "./partners";
 
 // Each Analytics tab's reports: a page layout of its own whose blocks are the
 // reports, so an Admin moves, hides and limits them by role in live edit. A
@@ -40,9 +42,8 @@ export const ProfitabilityTab = () => (
 
 export const ClientsVenuesTab = () => (
   <PageGrid pageKey="analytics.clients-venues">
-    <Block id="reports" name="Reports" h={10}>
-      <ComingReports><T id="analytics.clients-venues.coming">Client value, venues, referral partners and vendor prices will appear here.</T></ComingReports>
-    </Block>
+    <Block id="client-value" name="Client Lifetime Value" h={20}><ClientValueReport /></Block>
+    <Block id="partners" name="Venues and Referral Partners" h={20}><PartnersReport /></Block>
   </PageGrid>
 );
 

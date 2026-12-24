@@ -58,7 +58,7 @@ export const answerStates = ["value", "zero", "no_records", "not_enough_data", "
 export type AnswerState = (typeof answerStates)[number];
 
 // Records in the period the figure leaves out, and why.
-export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date"] as const;
+export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date", "no_client"] as const;
 export type LeftOutReason = (typeof leftOutReasons)[number];
 export const leftOutSchema = z.object({ reason: z.enum(leftOutReasons), count: z.number().int().positive() });
 export type LeftOut = z.infer<typeof leftOutSchema>;
@@ -71,7 +71,7 @@ export type MissingReason = (typeof missingReasons)[number];
 
 const counted = { records: z.number().int().nonnegative(), leftOut: leftOutSchema.array() };
 export const answerSchema = z.discriminatedUnion("state", [
-  // `of` is what a percentage is a share of, in cents.
+  // `of` is what a percentage is a share of: cents, or a count of records.
   z.object({ state: z.literal("value"), value: z.number(), of: z.number().int().optional(), ...counted }),
   z.object({ state: z.literal("zero"), value: z.literal(0), of: z.number().int().optional(), ...counted }),
   z.object({ state: z.literal("no_records"), ...counted }),
@@ -85,16 +85,22 @@ export const notAllowed: Answer = { state: "not_allowed", records: 0, leftOut: [
 // The number an answer carries, or null when it has none.
 export const answerValue = (answer: Answer): number | null => ("value" in answer ? answer.value : null);
 
-const leaves = (reason: LeftOutReason, count: number): LeftOut[] => (count ? [{ reason, count }] : []);
-function total(value: number, records: number, leftOut: LeftOut[] = []): Answer {
+export const leaves = (reason: LeftOutReason, count: number): LeftOut[] => (count ? [{ reason, count }] : []);
+// A total of the records counted: none of them is no answer, never a zero.
+export function total(value: number, records: number, leftOut: LeftOut[] = []): Answer {
   if (!records) return { state: "no_records", records, leftOut };
   return value === 0 ? { state: "zero", value: 0, records, leftOut } : { state: "value", value, records, leftOut };
 }
 // One number as a share of another, in percent, unrounded.
-function share(part: number, whole: number, records: number, leftOut: LeftOut[]): Answer {
+export function share(part: number, whole: number, records: number, leftOut: LeftOut[]): Answer {
   if (whole <= 0) return { state: "not_enough_data", reason: "zero_base", records, leftOut };
   return { ...(total((part * 100) / whole, records, leftOut) as Extract<Answer, { value: number }>), of: whole };
 }
+
+// A report with a row to a client or a venue: how many rows it has, over the
+// records counted in it. It can have rows and none counted: bookings alone.
+export const rowsAnswer = (rows: number, records: number, leftOut: LeftOut[]): Answer =>
+  rows ? { state: "value", value: rows, records, leftOut } : { state: "no_records", records: 0, leftOut };
 
 // How a figure moved from one period to another: by how much (cents, a count, or
 // percentage points for a percentage), and in percent of the earlier one. A
@@ -142,6 +148,17 @@ export type Facts = {
   undatedBookings: readonly { eventType: string }[];
 };
 export const noFacts: Facts = { events: [], bookings: [], undated: [], undatedBookings: [] };
+
+// Records by what a report has a row for, in the order they come.
+export function groupedBy<T>(rows: readonly T[], keyOf: (row: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const group = groups.get(keyOf(row));
+    if (group) group.push(row);
+    else groups.set(keyOf(row), [row]);
+  }
+  return groups;
+}
 
 const sum = <T>(rows: readonly T[], cents: (row: T) => number) => rows.reduce((all, row) => all + cents(row), 0);
 type Priced<T, K extends keyof T> = T & { [key in K]: number };
@@ -191,11 +208,17 @@ export function figuresOf(facts: Facts, keys: readonly FigureKey[]): Partial<Rec
 
 // Event types match whatever their capitals; "" is a record with none.
 export const eventTypeKey = (label: string) => label.trim().toLowerCase();
+export function ofEventTypes<T extends { eventType: string }>(rows: readonly T[], types: readonly string[]): readonly T[] {
+  if (!types.length) return rows;
+  const wanted = new Set(types.map(eventTypeKey));
+  return rows.filter((row) => wanted.has(eventTypeKey(row.eventType)));
+}
 export function ofTypes(facts: Facts, types: readonly string[]): Facts {
   if (!types.length) return facts;
-  const wanted = new Set(types.map(eventTypeKey));
-  const keep = <T extends { eventType: string }>(rows: readonly T[]) => rows.filter((row) => wanted.has(eventTypeKey(row.eventType)));
-  return { events: keep(facts.events), bookings: keep(facts.bookings), undated: keep(facts.undated), undatedBookings: keep(facts.undatedBookings) };
+  return {
+    events: ofEventTypes(facts.events, types), bookings: ofEventTypes(facts.bookings, types),
+    undated: ofEventTypes(facts.undated, types), undatedBookings: ofEventTypes(facts.undatedBookings, types),
+  };
 }
 
 export const groupings = [...periodUnits, "event_type"] as const;
@@ -225,22 +248,28 @@ export function groupFigures(facts: Facts, keys: readonly FigureKey[], by: Group
 
 // ---- The API ----------------------------------------------------------------
 
-export const figuresQuerySchema = z.object({
+const periodFields = {
   from: localDate,
   to: localDate,
-  // The figures wanted.
-  figures: figureKeySchema.array().min(1),
   // Event types; none is every type, and "" is the records with no type.
   types: z.string().trim().max(200).array().default([]),
+};
+const checkRange = (range: DateRange, context: z.RefinementCtx) => {
+  const problem = rangeProblem(range);
+  if (problem) context.addIssue({ code: "custom", message: rangeProblemText[problem], path: ["to"] });
+};
+// What every report is asked for: the page's Period and Event Type.
+export const reportQuerySchema = z.object(periodFields).superRefine(checkRange);
+export type ReportQuery = z.input<typeof reportQuerySchema>;
+export const figuresQuerySchema = z.object({
+  ...periodFields,
+  // The figures wanted.
+  figures: figureKeySchema.array().min(1),
   by: z.enum(groupings).optional(),
-})
-  .superRefine((range, context) => {
-    const problem = rangeProblem(range);
-    if (problem) context.addIssue({ code: "custom", message: rangeProblemText[problem], path: ["to"] });
-  });
+}).superRefine(checkRange);
 export type FiguresQuery = z.input<typeof figuresQuerySchema>;
 
-const figuresSchema = z.partialRecord(figureKeySchema, answerSchema);
+export const figuresSchema = z.partialRecord(figureKeySchema, answerSchema);
 export const figuresReportSchema = z.object({
   from: localDate,
   to: localDate,

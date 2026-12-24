@@ -28,15 +28,20 @@ const noFilters: readonly ReportFilter[] = [];
 // The one card every business report is. It says what it covers, states its main
 // number in a sentence, draws its chart or the same numbers as a table, counts
 // its records, and explains itself. With no number to show it says why instead
-// (ReportState). Give it one `data`: the chart and the table both read it.
+// (ReportState). Give it one `data`: the chart and the table both read it. A
+// report with a row to a client or a venue has no chart: its `table` (a
+// RecordTable) is what it draws.
 export function ReportCard({
   title,
   period,
   filters = [],
   basis,
   status: given,
-  data,
+  data = null,
   chart,
+  table,
+  action,
+  figure,
   summary,
   words,
   calculation,
@@ -46,13 +51,19 @@ export function ReportCard({
   // A <T>: its words also name the chart and the table to a screen reader.
   title: ReactNode;
   // What the numbers cover, in words: "April 2026", and the filters it follows.
-  period: string;
+  period: ReactNode;
   filters?: readonly ReactNode[];
-  basis: DateBasis;
+  // Left out by a table whose columns each say their own.
+  basis?: DateBasis;
   status: ReportStatus;
   // Null until the report has loaded.
-  data: ReportData | null;
-  chart: ChartForm | { form: "funnel" };
+  data?: ReportData | null;
+  chart?: ChartForm | { form: "funnel" };
+  table?: ReactNode;
+  // The switch between a table report's views, where a chart has Chart / Table.
+  action?: ReactNode;
+  // A second figure, shown whether or not the report itself has a number.
+  figure?: ReactNode;
   // The main number in plain words, written from the data: "Revenue is $12,000,
   // up $2,000 (20%) on the same period last year."
   summary: ReactNode;
@@ -74,22 +85,23 @@ export function ReportCard({
   ] as const;
   useIgnoredFilters(title, ignores);
   // A true zero is its number; only values that cancel out have something to draw.
-  const drawn = hasNumber(status) && data && !(status.state === "zero" && isFlat(data)) ? data : null;
+  const drawn = hasNumber(status) && data && chart && !(status.state === "zero" && isFlat(data)) ? data : null;
   return (
-    <Section title={title} action={drawn && (
+    <Section title={title} action={action ?? (drawn && (
       <LayoutItem id="shared.report-card.view" name="Chart or table">
         <span className="report-view"><SegmentedControl quiet label={showAs} value={view} options={views} onChange={setView} /></span>
       </LayoutItem>
-    )}>
+    ))}>
       <div className="report">
-        <p className="report-covers">{joined([period, ...filters, bases[basis]])}</p>
+        <p className="report-covers">{joined([period, ...filters, basis && bases[basis]])}</p>
         {more && (
           <Disclosure icon={<SlidersHorizontal size={14} aria-hidden="true" />} name={<T id="shared.report-card.more-filters">More Filters</T>} count={more.set}>
             <div className="report-more">{more.controls}</div>
           </Disclosure>
         )}
+        {isCounted(status) && figure}
         {hasNumber(status) && <p className="report-summary">{summary}</p>}
-        {drawn ? (
+        {hasNumber(status) && table ? table : drawn && chart ? (
           view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} />
             : chart.form === "funnel" ? <Funnel data={drawn} label={name} />
               : <Suspense fallback={<CardPlaceholder variant="chart" />}><ReportChart data={drawn} label={name} {...chart} /></Suspense>

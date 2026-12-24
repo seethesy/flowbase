@@ -211,6 +211,8 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Clients & Venues shows its reports.
+      "analytics.clients-venues.coming",
       // The test-data bar of a site that no longer exists.
       "app.dev-site-banner",
       // Company settings › Lists' picker names each list on its chip.
@@ -2161,6 +2163,8 @@ export const liveEditRenames: LiveEditRenames = {
       // (staffing.my-schedule); the Schedule page is the crew planner's.
       "staffing.schedule/my-shifts",
       "staffing.schedule/time-off",
+      // Clients & Venues shows a block to each report.
+      "analytics.clients-venues/reports",
     ],
   },
 };
