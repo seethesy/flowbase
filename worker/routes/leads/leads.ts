@@ -41,6 +41,8 @@ import {
 import { leadDashboard } from "../../records/leads/lead-dashboard";
 import { assignedIds, leadAssignChange } from "../../../shared/leads";
 import { touches } from "../../realtime";
+import { clientEmailResendSchema } from "../../../shared/client-emails";
+import { listLeadEmails, resendClientEmail } from "../../records/sales/client-emails";
 import {
   dismissLeadDuplicate,
   linkDuplicateClient,
@@ -214,6 +216,22 @@ export function leadRoutes(options: {
   routes.get("/:id/status-changes", requirePermission("leads.read"), async (c) => {
     const id = idParam(c, "Lead");
     return sendPage(c, await record(c, (db, actor) => leadStatusChanges(db, actor, id, pageRequest(c))));
+  });
+  // The emails the app sent this lead's client, newest first, and Fix and
+  // resend for one that bounced or failed.
+  routes.get("/:id/emails", requirePermission("leads.read"), async (c) => {
+    const id = idParam(c, "Lead");
+    return c.json(await record(c, (db, actor) => listLeadEmails(db, actor, id)));
+  });
+  routes.post("/:id/emails/:emailId/resend", requirePermission("leads.update"), async (c) => {
+    const id = idParam(c, "Lead");
+    const emailId = idParam(c, "Email", "emailId");
+    const input = await parseBody(c, clientEmailResendSchema);
+    touches(c, "communications");
+    return c.json(
+      await record(c, (db, actor) => resendClientEmail(db, c.env ?? {}, actor, id, emailId, input, (...areas) => touches(c, ...areas))),
+      201,
+    );
   });
   routes.get("/:id/beos", requirePermission("leads.read"), async (c) => {
     const id = idParam(c, "Lead");

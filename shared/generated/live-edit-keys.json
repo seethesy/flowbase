@@ -3982,6 +3982,30 @@
     "lead-detail.proposal.open": [],
     "lead-detail.source-boxes.link": [],
     "lead-detail.source-boxes.source": [],
+    "lead-emails.card.none": [],
+    "lead-emails.card.title": [],
+    "lead-emails.detail.message": [],
+    "lead-emails.detail.reason": [
+      "reason",
+      "status"
+    ],
+    "lead-emails.detail.subject": [],
+    "lead-emails.resend.address": [],
+    "lead-emails.resend.cancel": [],
+    "lead-emails.resend.done": [],
+    "lead-emails.resend.resend": [],
+    "lead-emails.resend.save-to-client": [],
+    "lead-emails.resend.sending": [],
+    "lead-emails.resend.title": [],
+    "lead-emails.row.automatic": [],
+    "lead-emails.row.fix-and-resend": [],
+    "lead-emails.row.not-sent": [
+      "reason"
+    ],
+    "lead-emails.row.test": [],
+    "lead-emails.row.to": [
+      "to"
+    ],
     "lead-entry.new-lead-form.banner": [
       "fields"
     ],
@@ -4961,6 +4985,42 @@
     "proposal-review.proposal-review.section-for-example-mains.placeholder": [],
     "proposal-review.proposal-review.staffing": [],
     "proposal-review.source-select.view-source": [],
+    "proposal-send.again": [],
+    "proposal-send.again-note": [
+      "date"
+    ],
+    "proposal-send.button": [],
+    "proposal-send.cancel": [],
+    "proposal-send.done": [
+      "email"
+    ],
+    "proposal-send.download": [],
+    "proposal-send.message": [],
+    "proposal-send.no-template": [],
+    "proposal-send.no-version": [],
+    "proposal-send.not-set-up": [],
+    "proposal-send.pdf-attached": [],
+    "proposal-send.send": [],
+    "proposal-send.sending": [],
+    "proposal-send.sends-once": [],
+    "proposal-send.sent-on": [
+      "date"
+    ],
+    "proposal-send.subject": [],
+    "proposal-send.switched-off": [],
+    "proposal-send.template": [
+      "name"
+    ],
+    "proposal-send.test-mode": [],
+    "proposal-send.title": [],
+    "proposal-send.to": [],
+    "proposal-send.unfilled": [
+      "fields"
+    ],
+    "proposal-send.version": [
+      "date",
+      "number"
+    ],
     "proposal-status.cancel": [],
     "proposal-status.sent.date": [],
     "proposal-status.sent.method": [],
@@ -5577,6 +5637,31 @@
     "settings.appearance.light": [],
     "settings.appearance.system": [],
     "settings.appearance.title": [],
+    "settings.automated-emails.inquiry.sources": [],
+    "settings.automated-emails.inquiry.switch": [],
+    "settings.automated-emails.inquiry.title": [],
+    "settings.automated-emails.inquiry.when": [],
+    "settings.automated-emails.proposal.switch": [],
+    "settings.automated-emails.proposal.title": [],
+    "settings.automated-emails.proposal.when": [],
+    "settings.automated-emails.saved": [],
+    "settings.automated-emails.send-test": [],
+    "settings.automated-emails.status.live": [
+      "copyTo",
+      "from"
+    ],
+    "settings.automated-emails.status.not-set-up": [],
+    "settings.automated-emails.status.nothing-sent": [],
+    "settings.automated-emails.status.setup-steps": [],
+    "settings.automated-emails.status.test": [],
+    "settings.automated-emails.template": [
+      "name"
+    ],
+    "settings.automated-emails.template-missing": [],
+    "settings.automated-emails.test-needs-setup": [],
+    "settings.automated-emails.test-sent": [
+      "to"
+    ],
     "settings.automatic-tasks.all-events": [],
     "settings.automatic-tasks.all-events-hint": [],
     "settings.automatic-tasks.assignee": [],
@@ -7649,6 +7734,7 @@
     "labels.beo-import-summary.",
     "labels.beo-list-when.",
     "labels.calendar-layer.",
+    "labels.client-email-status.",
     "labels.client-kind.",
     "labels.communication-kind.",
     "labels.conflict-state.",
@@ -7743,6 +7829,7 @@
     "settings.settings-history.",
     "settings.staff-access.",
     "settings.staff.",
+    "settings.templates.",
     "shortcuts.action.",
     "shortcuts.group.",
     "sops.library.",
@@ -8135,6 +8222,7 @@
         "communication-log",
         "details",
         "duplicates",
+        "emails",
         "history",
         "notes",
         "payload",
@@ -8400,6 +8488,14 @@
         "headline",
         "journey",
         "workflows"
+      ],
+      "fieldCards": []
+    },
+    "settings.automated-emails": {
+      "blocks": [
+        "inquiry-received",
+        "proposal-delivery",
+        "status"
       ],
       "fieldCards": []
     },

@@ -12,11 +12,14 @@ import { DeleteProposalDialog } from "./delete-proposal";
 import { ProposalHistoryDialog } from "./proposal-history";
 
 // The proposal page's More menu: Upload new version, greyed out with the reason
-// while the lead is Lost, Send for signature, greyed out with the reason while it
-// can't go, History, and Delete. One the viewer may never use is left out.
+// while the lead is Lost, Send Again… once the current version was sent, Send
+// for signature, greyed out with the reason while it can't go, History, and
+// Delete. One the viewer may never use is left out.
 type ProposalMoreContext = {
   run: (change: () => Promise<ProposalDetail>) => Promise<boolean>;
   onDeleted: () => void;
+  // Opens the Send Proposal dialog for a deliberate second email.
+  onSendAgain?: () => void;
 };
 
 const askToSend = (p: ProposalDetail, signer: Signing["signer"]) => {
@@ -51,12 +54,14 @@ export function useProposalMore() {
   const [deleting, setDeleting] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [sending, setSending] = useState(false);
-  return (p: ProposalDetail, { run, onDeleted }: ProposalMoreContext): { items: MoreItem[]; extra: ReactNode; upload: () => void; sending: boolean } => {
+  return (p: ProposalDetail, { run, onDeleted, onSendAgain }: ProposalMoreContext): { items: MoreItem[]; extra: ReactNode; upload: () => void; sending: boolean } => {
     const upload = () => fileInput.current?.click();
     const items: MoreItem[] = [];
     if (can("proposals.write"))
       items.push({ id: "upload", text: "Upload New Version", disabled: !takesNewVersions(p.leadStatus), hint: lostLeadRefusal,
         label: <T id="proposal-page.toolbar.upload-new-version">Upload New Version</T>, onSelect: upload });
+    if (onSendAgain && can("proposals.write") && p.sentAt && p.currentVersion)
+      items.push({ id: "send-again", text: "Send Again…", label: <T id="proposal-send.again">Send Again…</T>, onSelect: onSendAgain });
     const signing = p.signing;
     const send = async () => {
       if (!signing || !(await askToSend(p, signing.signer))) return;

@@ -1,0 +1,51 @@
+/* Company Settings › Templates › Automated Emails. */
+
+/* How sending is set up: an icon and one line, with a note under it while
+   client email isn't set up. */
+.automated-emails-status {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.automated-emails-status p { margin: 0; }
+.automated-emails-status__line {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-control);
+  overflow-wrap: anywhere;
+}
+.automated-emails-status__line > svg { flex: none; color: var(--muted); }
+.automated-emails-status[data-setup="live"] .automated-emails-status__line > svg { color: var(--success); }
+.automated-emails-status[data-setup="test"] .automated-emails-status__line > svg { color: var(--info); }
+.automated-emails-status[data-setup="not_set_up"] .automated-emails-status__line > svg { color: var(--warning); }
+.automated-emails-status__note { color: var(--muted); }
+
+/* One email's card: the switch, when it is sent, its template, the test. */
+.automated-email-when { margin: var(--space-2) 0; }
+.automated-email-template { margin: 0 0 var(--space-3); overflow-wrap: anywhere; }
+.automated-email-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--gap-items);
+}
+.automated-email-test .error-message { margin: 0; flex-basis: 100%; }
+
+/* Inquiry Received's sources: a switch each, side by side while there is room. */
+.automated-email-sources {
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--hairline);
+}
+.automated-email-sources h3 { margin: 0 0 var(--space-2); font-size: 0.95rem; }
+.automated-email-sources ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--space-2) var(--gap-items);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

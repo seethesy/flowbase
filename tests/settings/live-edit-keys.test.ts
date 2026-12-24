@@ -60,7 +60,7 @@ describe("live-edit key manifest", () => {
     expect(manifest.layout["events.detail"].blocks).toEqual(Object.keys(eventPage.heights).sort());
     expect(manifest.layout["events.operations"].blocks).toEqual(Object.keys(operationsPage.heights).sort());
     expect(manifest.layout["leads.detail"].blocks).toEqual([
-      "at-a-glance", "communication-log", "details", "duplicates", "history", "notes", "payload", "proposal",
+      "at-a-glance", "communication-log", "details", "duplicates", "emails", "history", "notes", "payload", "proposal",
     ]);
   });
 

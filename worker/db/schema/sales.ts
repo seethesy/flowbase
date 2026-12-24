@@ -6,6 +6,7 @@ import { pipelineStatuses } from "../../../shared/pipeline";
 import { type ProposalMapping } from "../../../shared/proposal-mapping";
 import { communicationKinds } from "../../../shared/communications";
 import { emailAudiences } from "../../../shared/email-templates";
+import { clientEmailKinds, clientEmailStatuses } from "../../../shared/client-emails";
 import type { JSONContent } from "@tiptap/core";
 import { priceBases, priceCategories } from "../../../shared/pricing";
 import { documentTypes, type TemplateContent } from "../../../shared/document-template";
@@ -478,6 +479,53 @@ export const emailTemplates = pgTable(
     index("email_templates_audience_idx").on(table.audience),
     uniqueIndex("email_templates_seed_key_idx").on(table.seedKey),
     oneOf("email_templates_audience_check", table.audience, emailAudiences),
+  ],
+).enableRLS();
+// Emails the app sends to a client itself: one row per email, stored before it
+// is sent. `identity` names the one thing the email is about (an inquiry, a
+// proposal version), so the same thing is never emailed twice. created_by is
+// who started it; null means it was automatic. `body` is the message as sent;
+// `attachments` point at stored files, which are never copied.
+export type ClientEmailAttachment = { key: string; fileName: string; contentType: string; size: number };
+export const clientEmails = pgTable(
+  "client_emails",
+  {
+    ...baseColumns(),
+    kind: text("kind", { enum: clientEmailKinds }).notNull(),
+    identity: text("identity").notNull(),
+    // Plain ids, like a communication's links: no foreign keys, so records stay clearable.
+    leadId: uuid("lead_id").notNull(),
+    proposalVersionId: uuid("proposal_version_id"),
+    toEmail: text("to_email").notNull().default(""),
+    replyTo: text("reply_to").notNull().default(""),
+    subject: text("subject").notNull().default(""),
+    body: text("body").notNull().default(""),
+    templateId: uuid("template_id"),
+    templateName: text("template_name").notNull().default(""),
+    label: text("label").notNull(),
+    attachments: jsonb("attachments").$type<ClientEmailAttachment[]>().notNull().default([]),
+    status: text("status", { enum: clientEmailStatuses }).notNull().default("queued"),
+    reason: text("reason").notNull().default(""),
+    // Sent while test mode was on: it went to the shared inbox only.
+    testMode: boolean("test_mode").notNull().default(false),
+    providerMessageId: text("provider_message_id"),
+    // When the provider last reported on it; set means the status is the provider's.
+    providerEventAt: timestamptz("provider_event_at"),
+    // A hard bounce or a complaint: the address gets nothing more until it changes.
+    blocksAddress: boolean("blocks_address").notNull().default(false),
+    attempts: integer("attempts").notNull().default(0),
+    // Set while one attempt is talking to the provider, so two never overlap.
+    sendingAt: timestamptz("sending_at"),
+    sentAt: timestamptz("sent_at"),
+    resendOfId: uuid("resend_of_id"),
+  },
+  (table) => [
+    uniqueIndex("client_emails_identity_idx").on(table.identity),
+    uniqueIndex("client_emails_provider_message_idx").on(table.providerMessageId),
+    index("client_emails_lead_idx").on(table.leadId, table.createdAt),
+    index("client_emails_to_idx").on(sql`lower(${table.toEmail})`, table.createdAt),
+    oneOf("client_emails_kind_check", table.kind, clientEmailKinds),
+    oneOf("client_emails_status_check", table.status, clientEmailStatuses),
   ],
 ).enableRLS();
 // Saved sales tracker filters belong to the person who created them.

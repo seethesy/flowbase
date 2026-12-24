@@ -41,7 +41,7 @@ const owns: Record<string, Link[]> = {
   // is a record of its own and stays.
   leads: [
     ...["lead_salespeople", "lead_status_history", "lead_warning_dismissals", "proposals", "communications", "tasks",
-      "lead_duplicates"].map((table) => ({ table, column: "lead_id" })),
+      "lead_duplicates", "client_emails"].map((table) => ({ table, column: "lead_id" })),
     { table: "lead_duplicates", column: "matched_lead_id" },
     { table: "notes_docs", column: "lead_id" },
   ],
