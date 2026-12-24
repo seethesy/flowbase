@@ -6,13 +6,13 @@ import { openLeadPage } from "../event-page";
 import { startEditing } from "../live-edit";
 import { actionBarPins, beos } from "../../../worker/db/schema";
 
-// The action bar at the bottom of every signed-in page: collapse to the
-// Actions tab, kept after a reload, usable over a form, never taking the
+// The action bar at the bottom of every signed-in page: minimized to its
+// round icon, kept after a reload, usable over a form, never taking the
 // selection, absent in print, on sign-in and in the editor; and the pinned
 // lead or event with the menu of its pages. Invented records.
 const bar = (page: Page) => page.getByRole("toolbar", { name: "Quick actions" });
 const host = (page: Page) => page.locator("[data-action-bar]");
-const tab = (page: Page) => page.getByRole("button", { name: "Actions", exact: true });
+const icon = (page: Page) => page.getByRole("button", { name: /^Open the Actions bar/ });
 const pinButton = (page: Page) => bar(page).locator("[data-bar-slot='pin']");
 const pinMenu = (page: Page) => page.getByRole("menu");
 const menuRow = (page: Page, key: string) => pinMenu(page).locator(`[data-row='${key}']`);
@@ -26,7 +26,7 @@ async function seedGala({ beo = false } = {}) {
   if (beo) await browserDb((db) => db.insert(beos).values({ id: galaBeo, eventId: gala.id }));
 }
 
-test("the bar sits centred at the bottom; Collapse leaves the Actions tab, which brings it back, and a reload keeps the choice", async ({ page }) => {
+test("the bar sits centred at the bottom; Minimize leaves a round icon, which brings it back, and a reload keeps the choice", async ({ page }) => {
   await page.goto("/#/tasks/all");
   await expect(bar(page)).toBeVisible();
   const box = (await bar(page).boundingBox())!;
@@ -35,13 +35,13 @@ test("the bar sits centred at the bottom; Collapse leaves the Actions tab, which
   expect(viewport.height - (box.y + box.height)).toBeLessThan(80);
   const main = (await page.locator("#main-content").boundingBox())!;
   expect(Math.abs(box.x + box.width / 2 - (main.x + main.width / 2))).toBeLessThan(24);
-  await bar(page).getByRole("button", { name: "Collapse action bar" }).click();
+  await bar(page).getByRole("button", { name: "Minimize" }).click();
   await expect(bar(page)).toHaveCount(0);
-  await expect(tab(page)).toBeVisible();
+  await expect(icon(page)).toBeVisible();
   await page.reload();
-  await expect(tab(page)).toBeVisible();
+  await expect(icon(page)).toBeVisible();
   await expect(bar(page)).toHaveCount(0);
-  await tab(page).click();
+  await icon(page).click();
   await expect(bar(page)).toBeVisible();
   await page.reload();
   await expect(bar(page)).toBeVisible();
@@ -52,9 +52,9 @@ test("the bar is a toolbar the arrow keys move through, and each button names it
   await page.goto(`/#/events/${gala.id}`);
   await pinButton(page).focus();
   await page.keyboard.press("ArrowRight");
-  const collapse = bar(page).getByRole("button", { name: "Collapse action bar" });
-  await expect(collapse).toBeFocused();
-  await expect(collapse.locator(".action-bar__label")).toHaveText("Collapse action bar");
+  const minimize = bar(page).getByRole("button", { name: "Minimize" });
+  await expect(minimize).toBeFocused();
+  await expect(minimize.locator(".action-bar__label")).toHaveText("Minimize");
   // From the last button the arrows wrap round to the first.
   await page.keyboard.press("ArrowRight");
   await expect(bar(page).locator("[data-bar-button]").first()).toBeFocused();
@@ -74,7 +74,7 @@ test("with a form open the bar is still there and works, and doesn't cover the f
   }
   // Pressing a bar button works and leaves the form open, with what was typed.
   await host(page).locator("[data-bar-slot='collapse']").click();
-  await expect(host(page).locator(".action-bar-tab")).toBeVisible();
+  await expect(host(page).locator(".action-bar-icon")).toBeVisible();
   await expect(dialog).toBeVisible();
   await expect(dialog.getByLabel("Name", { exact: true })).toHaveValue("Synthetic linens");
 });
