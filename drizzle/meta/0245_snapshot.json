@@ -1,6 +1,6 @@
 {
-  "id": "39c49671-3a94-4791-822f-c1c45cf496fa",
-  "prevId": "11c4416f-72d2-48eb-a085-c1c4e6e8dbb0",
+  "id": "f4e21b9d-cd6d-421d-932e-6f80b3fce30a",
+  "prevId": "39c49671-3a94-4791-822f-c1c45cf496fa",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1363,64 +1363,6 @@
           "value": "\"backup_runs\".\"restore\" in ('passed', 'failed', 'skipped')"
         }
       },
-      "isRLSEnabled": true
-    },
-    "public.connection_checks": {
-      "name": "connection_checks",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "note": {
-          "name": "note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
       "isRLSEnabled": true
     },
     "public.deletions": {

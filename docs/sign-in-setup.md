@@ -11,7 +11,7 @@ Live configuration and completion checks are a manual task for the developer.
 
 Only `GET /api/health`, public Auth configuration, and machine ingestion are
 outside staff authentication. Ingestion retains its service-token/webhook
-authentication. The dev database-check route requires staff authentication too. Health and configuration contain no staff data.
+authentication. Health and configuration contain no staff data.
 
 ## Public home page
 
@@ -36,12 +36,14 @@ home page.
 
 ## Developer setup
 
-Perform these steps separately for each enabled environment. Never add real
+These steps are for production. A run on your own machine needs none of them: it
+uses the test sign-in with the development seed ([Run it locally](development.md#run-it-locally)).
+Never add real
 credentials to this repo or its GitHub Actions. Keep non-production branch builds
 disabled.
 
-1. Apply the committed Drizzle migrations to the intended database. Production
-   Workers Builds does this before deployment; dev migrations remain manual.
+1. Apply the committed Drizzle migrations. Workers Builds does this before each
+   deployment.
    `0017` adds the RLS-protected `users` table; the custom Drizzle migration `0018`
    installs `public.flowbase_before_user_created(jsonb)`; `0143` leaves
    EXECUTE on it to `supabase_auth_admin` only, so `anon` and `authenticated` can't
@@ -60,8 +62,8 @@ disabled.
    Keep email auto-confirm disabled. The Worker requires a Google OAuth session,
    so invitation-confirmation email sessions cannot access the app.
 4. Configure Supabase's Site URL and Redirect URLs for the exact app origin
-   (production: Site URL `https://acecrm.cloud` and Redirect URL
-   `https://acecrm.cloud/**`; localhost for dev). Google consent and provider
+   (Site URL `https://acecrm.cloud` and Redirect URL
+   `https://acecrm.cloud/**`). Google consent and provider
    credentials are configured. No Google client secret is consumed
    by this app. Configure an asymmetric JWT signing key for cached JWKS
    verification; legacy HS256 keys are verified through Supabase's Auth server.
@@ -72,11 +74,10 @@ disabled.
    | `SUPABASE_URL` | Text | Project URL for the same database bound by Hyperdrive |
    | `SUPABASE_PUBLISHABLE_KEY` | Text | Supabase publishable key (legacy anon key also works) |
    | `SUPABASE_SECRET_KEY` | Secret | Supabase secret key (legacy service-role key also works); server only, used to send Admin invitations and the Realtime "changed" pings |
-   | `APP_URL` | Secret | This environment's app origin, with no route/query or trailing slash (production: `https://acecrm.cloud`). A secret, because a deploy removes plain dashboard variables that `wrangler.jsonc` doesn't list. In production it also decides which host the app lives at: pages on the other hosts redirect there ([Custom domain](development.md#custom-domain)) |
+   | `APP_URL` | Secret | The app's origin, with no route/query or trailing slash (`https://acecrm.cloud`). A secret, because a deploy removes plain dashboard variables that `wrangler.jsonc` doesn't list. It also decides which host the app lives at: pages on the other hosts redirect there ([Custom domain](development.md#custom-domain)) |
 
-   The production Supabase project is `lfsznrmrzxiohzydetbd`; dev is
-   `qlnjdckcrawrcgcoecpl`. Keep the URL, keys and Hyperdrive database from the same
-   project. For local development, use ignored `.dev.vars`.
+   The Supabase project is `lfsznrmrzxiohzydetbd`. Keep the URL, keys and
+   Hyperdrive database from the same project.
 6. Invitations go through the notification email provider
    (`EMAIL_API_KEY`/`EMAIL_FROM`) when it is set up: the Worker asks Supabase for
    the invitation link (`generateLink`) and sends its own email, which names the

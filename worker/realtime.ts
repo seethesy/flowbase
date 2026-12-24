@@ -13,11 +13,11 @@ import {
 import { MESSAGE_EVENT, messagesTopic, type MessagePing } from "../shared/messages";
 
 const READS = ["GET", "HEAD", "OPTIONS"];
-// Writes that change no shared record: the dev check, sign-in,
+// Writes that change no shared record: sign-in,
 // a person's own notification read state and email preferences, and
 // messages, whose pings go only to each conversation's members on
 // their own topics (publishMessagePings), never to everyone.
-const UNSHARED = /^\/api\/(dev|auth|notifications|messages)\//;
+const UNSHARED = /^\/api\/(auth|notifications|messages)\//;
 // Writes that change nothing anyone else sees: the activity
 // tracker's minute-by-minute session posts, a person's own Dashboard
 // arrangement and action bar pin, the read-only regeneration previews, which

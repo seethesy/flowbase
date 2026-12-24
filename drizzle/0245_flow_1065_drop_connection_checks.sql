@@ -1,0 +1,1 @@
+DROP TABLE "connection_checks" CASCADE;

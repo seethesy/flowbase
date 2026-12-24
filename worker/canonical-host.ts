@@ -8,7 +8,7 @@
 // APP_URL, together with every link and callback that APP_URL builds (email
 // links, the Google Calendar callback whose binding cookie belongs to the host
 // the app runs on). Putting APP_URL back undoes it. Hosts outside this
-// list (dev, local, tests) and an unset APP_URL redirect nothing.
+// list (local, tests) and an unset APP_URL redirect nothing.
 export const PRODUCTION_HOSTS = [
   "acecrm.cloud",
   "www.acecrm.cloud",

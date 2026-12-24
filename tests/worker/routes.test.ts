@@ -20,6 +20,13 @@ it("serves health", async () => {
 it("does not return the SPA for an unknown API route", async () => {
   expect((await app.request("/api/missing")).status).toBe(404);
 });
+it("has no development-only API: /api/dev answers not found, whatever the environment says", async () => {
+  for (const method of ["GET", "POST"]) {
+    const response = await app.request("/api/dev/db-check", { method }, { ASSETS: { fetch }, DB_CHECK_ROUTE: "enabled" });
+    expect(response.status).toBe(404);
+    expect((await response.json()).error.code).toBe("NOT_FOUND");
+  }
+});
 it("delegates SPA requests to the static asset binding", async () => {
   const response = await app.request(
     "/",

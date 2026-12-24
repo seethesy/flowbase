@@ -8,10 +8,6 @@ export type Bindings = {
   SUPABASE_SECRET_KEY?: string;
   APP_URL?: string;
   HYPERDRIVE?: { connectionString: string };
-  // "enabled" only in the dev environment; exposes /api/dev/db-check.
-  DB_CHECK_ROUTE?: string;
-  // "true" only on the dev site: the app shows a "Dev site" bar.
-  DEV_SITE?: string;
   // Ingestion secrets (Worker secrets). Comma-separate several to rotate.
   INGEST_TOKEN_LEADS?: string;
   INGEST_TOKEN_COLLECTOR?: string;

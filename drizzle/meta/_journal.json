@@ -1716,6 +1716,13 @@
       "when": 1798059956593,
       "tag": "0244_flow_1096_crm_name",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1798072668011,
+      "tag": "0245_flow_1065_drop_connection_checks",
+      "breakpoints": true
     }
   ]
 }
