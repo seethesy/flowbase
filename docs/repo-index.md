@@ -43,8 +43,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### home
 
 - `src/features/home/`: action-bar-button, action-bar-place, action-bar, action-popup, add-cards-dialog, bottom-bars, changelog-data, collector-health, content-library, content-upload, dashboard-columns, dashboard, dictate-switch, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, library-card-pages, library-card, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, page-location, pin-event-tabs, pinned-record, pull-lists-popup, search, selected-text, tab-notes, taskify, tasks-popup, use-bar-place, voice-capture, voice-panel, whats-new
-- `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
-- `worker/records/home/`: action-bar-pin, area-notes, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
+- `worker/routes/home/`: help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
+- `worker/records/home/`: action-bar-pin, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
 - Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `shared/dashboard-cards.ts`, `shared/dashboard-library.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
 - Tests: `tests/home/` (13), `tests/db/home/` (12), `tests/e2e/home/` (15)
 
@@ -184,7 +184,6 @@ Routers mounted in `worker/app.ts`, in mount order (the first match wins). Each 
 | `/api/operational-reports` | `operationalReportRoutes` | `worker/routes/home/operational-reports.ts` | home |
 | `/api/analytics` | `analyticsRoutes` | `worker/routes/analytics/analytics.ts` | analytics |
 | `/api/home` | `homeRoutes` | `worker/routes/home/home.ts` | home |
-| `/api/area-notes` | `areaNoteRoutes` | `worker/routes/home/area-notes.ts` | home |
 | `/api/help-guides` | `helpGuideRoutes` | `worker/routes/home/help-guides.ts` | home |
 | `/api/marketing` | `marketingRoutes` | `worker/routes/home/marketing.ts` | home |
 | `/api/influencers` | `influencerRoutes` | `worker/routes/home/influencers.ts` | home |
