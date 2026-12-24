@@ -9,9 +9,6 @@ export type Area = { left: number; top: number; right: number; bottom: number };
 
 // The bar keeps this far from the page area's edges and from a bottom bar.
 export const EDGE = 8;
-// Closer to a side than this, the buttons' labels line up with their button
-// instead of centring on it, so none is cut off.
-const NEAR = 80;
 
 const placeKey = (userId: string) => `flowbase.action-bar.place.${userId}`;
 const isShare = (value: unknown): value is number => typeof value === "number" && value >= 0 && value <= 1;
@@ -42,6 +39,10 @@ const inside = (area: Area, size: BarSize, { left, top }: Corner): Corner => ({
 const share = (value: number, from: number, to: number) =>
   to > from ? Math.round(between((value - from) / (to - from), 0, 1) * 10_000) / 10_000 : 0.5;
 
+// How far a label moves sideways to be inside the area.
+export const labelShift = (area: Area, label: { left: number; right: number }) =>
+  Math.round(between(label.left, area.left, area.right - (label.right - label.left)) - label.left);
+
 // The place of a bar whose top left corner was dragged or stepped to `corner`.
 export function placeAt(area: Area, size: BarSize, corner: Corner): BarPlace {
   const { left, top } = inside(area, size, corner);
@@ -67,16 +68,12 @@ export function cornerOf(area: Area, size: BarSize, place: BarPlace, bottomBars:
   return corner;
 }
 
-// Which way the bar's labels, menus and panel open, so nothing is cut off:
-// down from a bar in the upper half (`room` is the space there), and lined up
-// with the side the bar is near.
-export function opening(area: Area, size: BarSize, { left, top }: Corner) {
+// Which way the bar's labels, menus and panel open: down from a bar in the
+// upper half, else up. `room` is the space there.
+export function opening(area: Area, size: BarSize, { top }: Corner) {
   const down = top + size.height / 2 < (area.top + area.bottom) / 2;
-  const start = left - area.left;
-  const end = area.right - left - size.width;
   return {
     down,
     room: Math.max(0, Math.floor(down ? area.bottom - top - size.height : top - area.top)),
-    near: Math.min(start, end) >= NEAR ? undefined : start <= end ? "start" as const : "end" as const,
   };
 }

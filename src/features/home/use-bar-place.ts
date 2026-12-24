@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from "react";
 import { keepFocus } from "./action-bar-button";
-import { cornerOf, EDGE, opening, placeAt, storedPlace, storePlace, type Area, type BarPlace, type Corner } from "./action-bar-place";
-import { bottomBarRects, watchBottomBars } from "./bottom-bars";
+import { cornerOf, EDGE, labelShift, opening, placeAt, storedPlace, storePlace, type Area, type BarPlace, type Corner } from "./action-bar-place";
+import { bottomBarRects, liftAbove, watchBottomBars } from "./bottom-bars";
 
 // Moves the action bar (action-bar.tsx): by its handle or its closed icon, with
 // the pointer or the arrow keys, anywhere in the page area.
@@ -32,7 +32,8 @@ type Spot = Corner & {
   height: number;
   down: boolean;
   room: number;
-  near?: "start" | "end";
+  // Clears the page's bottom bars from the bottom of the screen (a phone's transcript panel).
+  lift: number;
   taskifyEnd: boolean;
   pinEnd: boolean;
   panel?: "start" | "end";
@@ -59,10 +60,23 @@ function spotFor(bar: HTMLElement, place: BarPlace, dragging: boolean): Spot {
     top: Math.round(corner.top),
     height: size.height,
     ...opening(area, size, corner),
+    lift: liftAbove(),
     taskifyEnd: pastEnd(".taskify"),
     pinEnd: pastEnd(".pinned-record"),
     panel: middle - PANEL_WIDTH / 2 < area.left ? "start" : middle + PANEL_WIDTH / 2 > area.right ? "end" : undefined,
   };
+}
+
+// Each label is centred on its button; one that would be cut off at a side of
+// the page area moves in. Its text can change at any time, so this also runs
+// when a button is about to show it.
+export function fitLabels(host: HTMLElement | null) {
+  const area = pageArea();
+  for (const label of host?.querySelectorAll<HTMLElement>(".action-bar__label") ?? []) {
+    label.style.translate = "";
+    const shift = labelShift(area, label.getBoundingClientRect());
+    if (shift) label.style.translate = `${shift}px`;
+  }
 }
 
 // The click the browser sends after a drag's release isn't a press.
@@ -92,6 +106,8 @@ export function useBarPlace(userId: string, host: RefObject<HTMLElement | null>,
   latest.current = measure;
   // Before the browser paints, so the bar never shows anywhere else first.
   useLayoutEffect(() => latest.current(), [place, dragging, closed]);
+  // Once the bar is drawn at its new spot.
+  useLayoutEffect(() => fitLabels(host.current), [host, spot, closed]);
   const moved = place !== null;
   useEffect(() => {
     if (!moved) return;
@@ -137,7 +153,8 @@ export function useBarPlace(userId: string, host: RefObject<HTMLElement | null>,
     onPointerDown: (event: PointerEvent<HTMLElement>) => {
       keepFocus(event);
       const element = bar();
-      if (!element || press.current || event.button !== 0) return;
+      // Ctrl and a press is a Mac's right click.
+      if (!element || press.current?.to || event.button !== 0 || event.ctrlKey) return;
       const { left, top } = element.getBoundingClientRect();
       press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, corner: { left, top }, before: place, to: null };
       event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -146,6 +163,8 @@ export function useBarPlace(userId: string, host: RefObject<HTMLElement | null>,
       const from = press.current;
       const element = bar();
       if (!from || !element || from.id !== event.pointerId) return;
+      // The release went somewhere else, such as a context menu.
+      if (!event.buttons) return release(event, false);
       const x = event.clientX - from.x;
       const y = event.clientY - from.y;
       if (!from.to && Math.hypot(x, y) < (event.pointerType === "touch" ? DRAG_FROM.touch : DRAG_FROM.mouse)) return;

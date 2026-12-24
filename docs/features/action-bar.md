@@ -4,8 +4,8 @@ The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a
 
 ## The bar
 
-- Each button is an icon with its name in a small label above it on hover, on keyboard focus and on a long press (touch). The name is also its accessible name (`BarButton`, `src/features/home/action-bar-button.tsx`).
-- **Minimize** turns the bar into a round icon (a lightning bolt, labelled Actions) at the same place; pressing the icon opens the bar there again. The choice is kept per person on this device (local storage, `flowbase.action-bar.collapsed.<user id>`). The bar and the icon fade and slide in over 150 ms, with no motion when reduce motion is on. Keyboard focus on Minimize or the icon goes to the other one.
+- Each button is an icon with its name in a small label above it on hover, on keyboard focus and on a long press (touch). The name is also its accessible name (`BarButton`, `src/features/home/action-bar-button.tsx`). The drag handle and the round icon have no long press, since a press there drags, and their accessible names also say how to move them.
+- **Minimize** turns the bar into a round icon (a lightning bolt, labelled Actions) at the same place; pressing the icon opens the bar there again. The choice is kept per person on this device (local storage, `flowbase.action-bar.collapsed.<user id>`). The bar and the icon fade and slide in over 150 ms, with no motion when reduce motion is on. Keyboard focus goes with it: to the icon, and back to the bar's first button.
 - **Moving it** ([below](#moving-the-bar)): by the handle at the bar's left end, or by the round icon.
 - **Sizes:** the open bar is about 40px tall, a tenth smaller than the selection bar and the editor's Quick Actions, which share its styles (`--action-bar-scale`, `src/features/home/action-bar.css`). The round icon is 33px across; on a touch screen its tap area is 44px.
 - Pressing a bar button never takes focus or the text selection from the page (the press's default is prevented), so an action can work on the focused field or the selected text.
@@ -24,7 +24,7 @@ The handle ("Move the Actions bar. Drag, or use the arrow keys. Home puts it bac
 - **Keyboard:** the arrow keys move it 16px, with Shift 64px; Home puts it back at the bottom centre.
 - **Page area:** the whole bar stays 8px inside the area beside the sidebar and under the top bar, whatever it is dragged to. It moves back in when the window or the area gets smaller, and returns when there is room again. The top bar's room stays free after the page has scrolled, so the bar never moves as the page scrolls.
 - **Remembered** per person on this device (local storage, `flowbase.action-bar.place.<user id>`): the bar's centre as a share of the page area (`src/features/home/action-bar-place.ts`). With none saved the bar sits at the bottom centre.
-- **What it opens:** from the upper half of the page area the labels, menus and transcript panel open downward and the Taskify arrow points down; from the lower half they open upward. Near a side they line up with it, and a long menu scrolls, so nothing is cut off. On a phone the menus stay bottom sheets.
+- **What it opens:** from the upper half of the page area the labels, menus and transcript panel open downward and the Taskify arrow points down; from the lower half they open upward. Near a side the menus and the panel line up with it, a label moves in from the edge, and a long menu scrolls, so nothing is cut off. On a phone the menus stay bottom sheets.
 
 ## Taskify
 

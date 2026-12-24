@@ -48,6 +48,8 @@ const expectTopRight = async (page: Page) => {
 const open = async (page: Page) => {
   await page.goto("/#/tasks/all");
   await expect(bar(page)).toBeVisible();
+  // Where it rests once it has slid in.
+  await bar(page).evaluate((element) => Promise.all(element.getAnimations().map((animation) => animation.finished)));
 };
 
 test("the handle drags the bar to the top right, and a reload shows it there", async ({ page }) => {
@@ -176,6 +178,8 @@ test.describe("by touch", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await expectInPageArea(page);
 
+    // The click a browser may send after a drag is ignored for a moment.
+    await page.waitForTimeout(100);
     await minimize(page).click();
     await expect.poll(async () => Math.round((await box(page, icon)).width)).toBe(33);
     const closed = await box(page, icon);

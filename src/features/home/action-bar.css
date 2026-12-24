@@ -140,11 +140,9 @@
 }
 .action-bar-host[data-dragging] :is(.action-bar__grip, .action-bar-icon) { cursor: grabbing; }
 .action-bar-host[data-dragging] .action-bar__button .action-bar__label { visibility: hidden; }
-/* Near the top the labels open downward; near a side they line up with it. */
+/* Near the top the labels open downward. */
 .action-bar-host[data-opens="down"] .action-bar__label { top: calc(100% + 8px); bottom: auto; }
-.action-bar-host[data-near] .action-bar__label { transform: none; }
-.action-bar-host[data-near="start"] .action-bar__label { left: 0; }
-.action-bar-host[data-near="end"] .action-bar__label { left: auto; right: 0; }
+.action-bar-host .action-bar__label { max-width: calc(100vw - 2 * var(--space-2)); overflow: hidden; text-overflow: ellipsis; }
 /* backwards, not both: a finished animation that kept its transform would
    make the bar the frame of the phone's fixed bottom sheet. */
 @keyframes action-bar-in {
@@ -444,7 +442,7 @@ body:has(.fb-select-list) .action-bar-host { visibility: hidden; }
     border-radius: 16px;
   }
   .action-bar-host[data-placed] .voice-panel { bottom: calc(100% - var(--bar-top) + 10px); }
-  .action-bar-host[data-opens="down"] .voice-panel { bottom: calc(var(--space-4) + env(safe-area-inset-bottom)); }
+  .action-bar-host[data-opens="down"] .voice-panel { bottom: calc(var(--space-4) + env(safe-area-inset-bottom) + var(--action-bar-lift)); }
   .voice-panel .btn { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {

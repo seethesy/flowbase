@@ -17,7 +17,7 @@ import { playSound } from "../../app/sounds";
 // The action bar (src/features/home/action-bar.tsx) works while a dialog or
 // drawer is open: a press or focus on it doesn't count as outside, so the
 // dialog stays open. Radix reports a press outside after its click, when the
-// pressed bar button may already be gone (Collapse swaps the bar for its tab),
+// pressed bar button may already be gone (Minimize swaps the bar for its icon),
 // so the last press on the bar is remembered too. A press on a toast (its Undo)
 // isn't outside either.
 let pressedBar: EventTarget | null = null;

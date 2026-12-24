@@ -13,7 +13,7 @@ import { useVoiceCapture } from "./voice-capture";
 import { useDictate } from "./dictate";
 import { useTaskify } from "./taskify";
 import { RecordingStrip, VoiceAnnouncer } from "./voice-panel";
-import { useBarPlace } from "./use-bar-place";
+import { fitLabels, useBarPlace } from "./use-bar-place";
 import "./action-bar.css";
 
 // The action bar: a small dark pill on every signed-in page that holds quick
@@ -74,7 +74,8 @@ function Bar({ userId }: { userId: string }) {
   const moveLabel = useCopy("home.action-bar.move-label", "Drag to move");
   const iconName = useCopy("home.action-bar.open", "Open the Actions bar. Drag, or use the arrow keys, to move it. Home puts it back.");
   const iconLabel = useShortcutTitle("quick-actions", useCopy("home.action-bar.tab", "Actions"));
-  // Focus on the bar or its icon goes to what takes its place.
+  // Focus on the bar or its icon goes to what takes its place: the icon, or the
+  // open bar's first button.
   const handOver = useRef(false);
   const setCollapsed = (value: boolean) => {
     handOver.current = Boolean(host.current?.contains(document.activeElement));
@@ -84,7 +85,7 @@ function Bar({ userId }: { userId: string }) {
   useLayoutEffect(() => {
     if (!handOver.current) return;
     handOver.current = false;
-    host.current?.querySelector<HTMLElement>("[data-bar-slot='collapse'], .action-bar-icon")?.focus({ preventScroll: true });
+    host.current?.querySelector<HTMLElement>("[data-bar-button], .action-bar-icon")?.focus({ preventScroll: true });
   }, [collapsed]);
   const voice = useVoiceCapture();
   const dictate = useDictate(voice);
@@ -105,7 +106,7 @@ function Bar({ userId }: { userId: string }) {
     host.current?.querySelector<HTMLElement>("[data-bar-slot='pin'], .action-bar-icon")?.focus({ preventScroll: true });
   }, [popup]);
   const barStyle: Record<string, string> = spot
-    ? { "--bar-left": `${spot.left}px`, "--bar-top": `${spot.top}px`, "--bar-height": `${spot.height}px`, "--bar-room": `${spot.room}px` }
+    ? { "--bar-left": `${spot.left}px`, "--bar-top": `${spot.top}px`, "--bar-height": `${spot.height}px`, "--bar-room": `${spot.room}px`, "--action-bar-lift": `${spot.lift}px` }
     : { "--action-bar-lift": `${lift}px` };
   const Popup = popup?.kind === "tasks" ? TasksPopup : PullListsPopup;
   const recording = voice.phase === "starting" || voice.phase === "recording" || voice.phase === "transcribing";
@@ -114,9 +115,10 @@ function Bar({ userId }: { userId: string }) {
     // dialog hides the rest of the page from it.
     <>
       <div ref={host} className="action-bar-host" data-action-bar="" aria-live="polite"
-        data-placed={spot ? "" : undefined} data-dragging={dragging ? "" : undefined} data-near={spot?.near}
+        data-placed={spot ? "" : undefined} data-dragging={dragging ? "" : undefined}
         data-opens={spot?.down ? "down" : undefined} data-panel={spot?.panel}
         data-taskify-end={spot?.taskifyEnd ? "" : undefined} data-pin-end={spot?.pinEnd ? "" : undefined}
+        onPointerOver={() => fitLabels(host.current)} onFocus={() => fitLabels(host.current)}
         style={barStyle as React.CSSProperties}>
         {collapsed ? (
           <button type="button" className="action-bar__button action-bar-icon" aria-label={iconName} data-shortcut="quick-actions"

@@ -1,9 +1,10 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "../../src/app/auth";
 import { ActionBar } from "../../src/features/home/action-bar";
-import { cornerOf, opening, placeAt, storedPlace, storePlace, type Area } from "../../src/features/home/action-bar-place";
+import { cornerOf, labelShift, opening, placeAt, storedPlace, storePlace, type Area } from "../../src/features/home/action-bar-place";
+import { focusBar, pressShortcut } from "../../src/app/shortcut-press";
 import { userSchema } from "../../shared/users";
 import { seedUsers } from "../../worker/db/seed";
 
@@ -57,10 +58,15 @@ describe("the bar's place", () => {
     expect(Math.round(cornerOf(area, bar, place, [{ ...foot, left: 900, right: 1200 }]).top)).toBe(700);
   });
 
-  it("opens labels and menus down from the upper half and up from the lower, lined up with a near side", () => {
-    expect(opening(area, bar, { left: 1072, top: 80 })).toEqual({ down: true, room: 672, near: "end" });
-    expect(opening(area, bar, { left: 248, top: 752 })).toEqual({ down: false, room: 672, near: "start" });
-    expect(opening(area, bar, { left: 600, top: 400 }).near).toBeUndefined();
+  it("opens labels and menus down from the upper half and up from the lower", () => {
+    expect(opening(area, bar, { left: 1072, top: 80 })).toEqual({ down: true, room: 672 });
+    expect(opening(area, bar, { left: 248, top: 752 })).toEqual({ down: false, room: 672 });
+  });
+
+  it("moves a label in from a side only as far as it needs", () => {
+    expect(labelShift(area, { left: 600, right: 700 })).toBe(0);
+    expect(labelShift(area, { left: 230, right: 330 })).toBe(18);
+    expect(labelShift(area, { left: 1200, right: 1300 })).toBe(-28);
   });
 
   it("is kept apart for each person, and anything else saved there is ignored", () => {
@@ -111,6 +117,17 @@ describe("the bar on a page", () => {
     expect(icon()).toBeInTheDocument();
   });
 
+  it("gives focus to the icon and back to the first button, also when the shortcut opens the bar", () => {
+    render(as(0));
+    const minimize = screen.getByRole("button", { name: "Minimize" });
+    minimize.focus();
+    fireEvent.click(minimize);
+    expect(icon()).toHaveFocus();
+    act(() => void pressShortcut("quick-actions"));
+    focusBar();
+    expect(document.querySelector("[data-bar-button]")).toHaveFocus();
+  });
+
   it("moves from the handle's arrow keys without moving between the buttons, and Home puts it back", () => {
     render(as(0));
     handle().focus();
@@ -126,10 +143,14 @@ describe("the bar on a page", () => {
 
   it("a press that doesn't travel is no drag, and one the browser takes away puts the bar back", () => {
     render(as(0));
-    const at = (x: number, y: number) => ({ pointerId: 1, button: 0, clientX: x, clientY: y, pointerType: "mouse" });
+    const at = (x: number, y: number) => ({ pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: y, pointerType: "mouse" });
     fireEvent.pointerDown(handle(), at(10, 10));
     fireEvent.pointerMove(handle(), at(12, 12));
     fireEvent.pointerUp(handle(), at(12, 12));
+    expect(host()).not.toHaveAttribute("data-placed");
+    // A press whose release never came drags nothing once no button is down.
+    fireEvent.pointerDown(handle(), at(10, 10));
+    fireEvent.pointerMove(handle(), { ...at(200, 300), buttons: 0 });
     expect(host()).not.toHaveAttribute("data-placed");
     fireEvent.pointerDown(handle(), at(10, 10));
     fireEvent.pointerMove(handle(), at(200, 300));
