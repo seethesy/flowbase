@@ -544,8 +544,8 @@ export function VendorForm({
     }
   };
   // New vendor is an add form: Name in the Required box, then Type, the
-  // ordering facts, Delivery days, Ordering instructions and Notes, and
-  // Contacts last. A partner type has no ordering, so those fields stay out.
+  // ordering facts, Delivery days and Ordering instructions, and Contacts
+  // last. Notes are written on the vendor's page. A partner type has no ordering, so those fields stay out.
   return (
     <FormDrawer
       add={!vendor}
