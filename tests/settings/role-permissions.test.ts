@@ -88,8 +88,8 @@ describe("a changed matrix", () => {
 
   it("Analytics starts as everything for Admin and Sales Manager and a salesperson's own leads, and an Admin can change it", () => {
     expect(levelsFor(areas.find((area) => area.key === "analytics")!)).toEqual(["none", "read", "own"]);
-    expect(roles.filter((role) => defaultMatrix[role].analytics !== "none")).toEqual(["admin", "sales_manager", "salesperson"]);
-    expect(roles.filter((role) => analyticsScope(actor(role)) === "all")).toEqual(["admin", "sales_manager"]);
+    expect(roles.filter((role) => defaultMatrix[role].analytics !== "none")).toEqual(["admin", "sales_manager", "salesperson", "software_engineer"]);
+    expect(roles.filter((role) => analyticsScope(actor(role)) === "all")).toEqual(["admin", "sales_manager", "software_engineer"]);
     expect(analyticsScope(actor("salesperson"))).toBe("own");
     setPolicyMatrix(edited("salesperson", "analytics", "read"));
     expect(analyticsScope(actor("salesperson"))).toBe("all");
