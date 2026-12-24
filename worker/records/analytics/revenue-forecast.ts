@@ -3,7 +3,7 @@ import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import { noFacts, type Facts } from "../../../shared/analytics";
 import { bookedEventStatuses } from "../../../shared/core-records";
-import { openLeadStatuses, pastImportLostReason } from "../../../shared/leads";
+import { openLeadStatuses } from "../../../shared/leads";
 import { pipelineStatuses } from "../../../shared/pipeline";
 import { samePeriodLastYear, type DateRange } from "../../../shared/report-periods";
 import { forecastOf, forecastRange, type DecidedLeads, type forecastQuerySchema, type OpenLead, type RevenueForecast } from "../../../shared/revenue-forecast";
@@ -75,10 +75,9 @@ async function forecastLeads(db: DbLike, actor: Actor, { from, to }: DateRange):
 
 // The leads decided in the twelve months up to today, counted by the furthest
 // stage they reached and whether they booked. A Closed lead was decided when it
-// first moved to Closed, a Lost one when it last moved to Lost. One an import
-// made has no moves of its own: its history is dated the day it was imported.
-// Neither is a past lead's move to Lost as it came in, though what happens to
-// that lead afterwards counts.
+// first moved to Closed, a Lost one when it last moved to Lost. A status set as
+// the lead came in (an imported record, a past lead brought in as Lost) carries
+// the instant it arrived and decides nothing; what happens to it afterwards does.
 async function decidedLeads(db: DbLike, today: string): Promise<DecidedLeads[]> {
   const stages = pipelineStatuses.filter((status) => status !== "lost");
   const place = (status: "from_status" | "to_status") =>
@@ -89,11 +88,11 @@ async function decidedLeads(db: DbLike, today: string): Promise<DecidedLeads[]> 
     with moves as (
       select l.status = 'closed' as booked,
              case when l.status = 'closed'
-               then min(h.created_at) filter (where h.to_status = 'closed' and h.from_status is not null)
-               else max(h.created_at) filter (where h.to_status = 'lost' and h.from_status is not null and h.reason <> ${pastImportLostReason}) end as decided_at,
+               then min(h.created_at) filter (where h.to_status = 'closed' and h.created_at > h.arrived)
+               else max(h.created_at) filter (where h.to_status = 'lost' and h.created_at > h.arrived) end as decided_at,
              max(greatest(${place("from_status")}, ${place("to_status")})) as reached
-        from ${leads} l join ${leadStatusHistory} h on h.lead_id = l.id
-       where l.status in ('closed', 'lost') and l.archived_at is null and l.channel <> 'import'
+        from ${leads} l join (select *, min(created_at) over (partition by lead_id) as arrived from ${leadStatusHistory}) h on h.lead_id = l.id
+       where l.status in ('closed', 'lost') and l.archived_at is null
        group by l.id
     )
     select reached, booked, count(*)::int as leads from moves

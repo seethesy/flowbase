@@ -87,15 +87,16 @@ async function booked(revenueCents: number | null, values: Partial<EventRow> = {
   if (revenueCents !== null) await db.insert(s.eventFinancials).values({ eventId: event.id, revenueCents });
   return event.id;
 }
-// Leads that moved through these statuses, a day apart, the last move at `at`.
+// Leads that moved through these statuses, a day apart unless `days` is 0, the
+// last move at `at`.
 // Their events are over, so they are in no month themselves.
-async function decided(count: number, moves: LeadStatus[], { at = "2026-10-05T16:00:00Z", ...values }: Partial<LeadRow> & { at?: string } = {}) {
+async function decided(count: number, moves: LeadStatus[], { at = "2026-10-05T16:00:00Z", days = 1, ...values }: Partial<LeadRow> & { at?: string; days?: number } = {}) {
   const rows = await db.insert(s.leads).values(Array.from({ length: count }, () => ({
     name: "Decided person", eventType: "Wedding", eventDate: "2026-06-01", status: moves[moves.length - 1], ...values,
   }))).returning({ id: s.leads.id });
   await db.insert(s.leadStatusHistory).values(rows.flatMap(({ id }) => moves.map((to, index) => ({
     leadId: id, fromStatus: index ? moves[index - 1] : null, toStatus: to, reason: to === "lost" ? values.lostReason : "",
-    createdAt: new Date(Date.parse(at) - (moves.length - 1 - index) * 86_400_000),
+    createdAt: new Date(Date.parse(at) - (moves.length - 1 - index) * days * 86_400_000),
   }))));
 }
 // 40 decided leads reached P Sent, and 10 of them booked: 25%.
@@ -276,20 +277,25 @@ describe("what the weights are worked out from", () => {
     expect(weight(report, "closing")).toEqual({ stage: "closing", decided: 10, booked: 10 });
   });
 
-  it("isn't moved by imported or archived leads, or by one that arrived Closed", async () => {
+  it("isn't moved by archived leads, or by the status one arrived with", async () => {
     await quarter();
     const { weights } = await read();
     await decided(20, ["closed"], { channel: "import" });
-    await decided(20, ["inquiry", "p_sent", "lost"], { channel: "import" });
+    await decided(20, ["inquiry", "closed"], { channel: "import", days: 0 });
+    await decided(20, ["p_sent", "lost"], { channel: "import", days: 0 });
     await decided(20, ["inquiry", "p_sent", "lost"], { archivedAt: new Date() });
     await decided(20, ["closed"], { channel: "app" });
     expect((await read()).weights).toEqual(weights);
+    // An imported lead someone decided since counts, from the stage it came in at.
+    await decided(3, ["p_sent", "closed"], { channel: "import" });
+    await decided(7, ["p_sent", "lost"], { channel: "import" });
+    expect(weight(await read(), "p_sent")).toEqual({ stage: "p_sent", decided: 50, booked: 13 });
   });
 
   it("isn't moved by a past lead brought in as Lost", async () => {
     await quarter();
     const { weights } = await read();
-    await decided(20, ["inquiry", "lost"], { channel: "collector", lostReason: pastImportLostReason });
+    await decided(20, ["inquiry", "lost"], { channel: "collector", lostReason: pastImportLostReason, days: 0 });
     expect((await read()).weights).toEqual(weights);
     // Any other lost lead counts.
     await decided(20, ["inquiry", "lost"], { channel: "collector", lostReason: "Went elsewhere" });
@@ -297,7 +303,7 @@ describe("what the weights are worked out from", () => {
     // So does a past one that was opened again and booked.
     const [past] = await db.select({ id: s.leads.id }).from(s.leads).where(eq(s.leads.lostReason, pastImportLostReason)).limit(1);
     await db.update(s.leads).set({ status: "closed" }).where(eq(s.leads.id, past.id));
-    await db.insert(s.leadStatusHistory).values({ leadId: past.id, fromStatus: "lost", toStatus: "closed", createdAt: new Date("2026-09-02T16:00:00Z") });
+    await db.insert(s.leadStatusHistory).values({ leadId: past.id, fromStatus: "lost", toStatus: "closed", createdAt: new Date("2026-11-02T16:00:00Z") });
     expect(weight(await read(), "inquiry")).toEqual({ stage: "inquiry", decided: 61, booked: 11 });
   });
 
