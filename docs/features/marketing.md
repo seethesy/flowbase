@@ -20,7 +20,7 @@ The Marketing heading: Overview, Socials, Influencers, Content, Partners, Events
 
 **Tabs and rules**
 
-- **Headers and folding**: no Marketing page offers Collapse / Expand (`PageHeader foldAll={false}`). The one table on Influencers, Partners, Events and Orders never folds (`<Block fold={false}>`); Overview's cards keep their fold arrows. Overview's social row shows only while a channel has a link.
+- **Headers and folding**: no Marketing page offers Collapse / Expand (`PageHeader foldAll={false}`) unless an Admin turns on the header's Show collapse all in live editing. The one table on Influencers, Partners, Events and Orders never folds (`<Block fold={false}>`); Overview's cards keep their fold arrows. Overview's social row shows only while a channel has a link.
 - **Tables**: Influencers, Social leads, Partners, Events and Orders each have one row above the table: a search box on the left and the add button on the right; no filters, counts, saved views or Export CSV. Archived records aren't listed. A search with no match shows the shared filtered-empty look, whose button clears it.
 - **Tab visibility** (`shared/nav-visibility.ts`): Socials, SEO and Website start hidden for every role (`marketingTabsHiddenByDefault`); Events starts visible. Movies and Other Events were merged into Events; their old addresses redirect.
 - **Socials**: one link per built-in channel (`socialChannels` in `shared/marketing.ts`), https only, saved together in the `settings` row `socials` (`GET`/`PUT /api/marketing/socials`). The first saved link takes the Socials tab off every role's hidden list.
