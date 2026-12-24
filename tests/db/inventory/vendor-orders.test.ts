@@ -206,6 +206,19 @@ it("keeps a second vendor's first price at the same cost, and not the same price
   expect(await costEvents()).toHaveLength(1);
 });
 
+it("records a received price that was typed by hand first, once", async () => {
+  const { itemId } = await approvedList();
+  const harbor = await directoryVendor(directoryVendors[0]);
+  await db.update(schema.inventoryConsumableDetails).set({ unitCostCents: 12600 }).where(eq(schema.inventoryConsumableDetails.itemId, itemId));
+  await db.insert(schema.inventoryCostHistory).values({ itemId, previousCents: 12000, unitCostCents: 12600, source: "manual",
+    vendorId: harbor.id, vendorName: harbor.name, purchaseUnit: "case", packCount: 12, createdAt: new Date("2026-01-05T15:00:00Z") });
+  await receiveFrom(itemId, harbor, 12600);
+  await receiveFrom(itemId, harbor, 12600);
+  expect((await pricesOf(itemId)).map((price) => [price.source, price.unitCostCents])).toEqual([["manual", 12600], ["receiving", 12600]]);
+  // The item cost that already, so no recipe is worked out again.
+  expect(await costEvents()).toHaveLength(0);
+});
+
 it("keeps the same cost from the same vendor when it buys another pack", async () => {
   const { itemId } = await approvedList();
   const harbor = await directoryVendor(directoryVendors[0]);

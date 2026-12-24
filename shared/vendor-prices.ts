@@ -50,13 +50,15 @@ export const vendorPricesSchema = z.object({
     ...pack,
   }),
   prices: vendorPriceSchema.array(),
+  // Null for someone who may not see the Recipe Book.
   recipes: z.object({
     id, name: z.string(), servings: z.number().nullable(),
     lines: z.object({ quantity: z.number().nullable(), unit: unitSchema.nullable() }).array(),
-  }).array(),
+  }).array().nullable(),
 });
 export type VendorPrices = z.infer<typeof vendorPricesSchema>;
 type Item = VendorPrices["item"];
+export type PricedRecipe = NonNullable<VendorPrices["recipes"]>[number];
 
 // ---- One common unit --------------------------------------------------------
 
@@ -82,12 +84,17 @@ const tidy = (cents: number) => Number(cents.toFixed(9));
 // A price per common unit, by the pack it was priced in and never the item's
 // present one: $24 for a case of 12 and $30 for a case of 15 are both $2.00.
 // Null when it can't be compared. A price with no pack recorded is compared only
-// where the item is bought by the common unit itself.
-export function pricePerUnit(price: Pick<VendorPrice, "costCents" | "purchaseUnit" | "packCount" | "eachSize">, item: Pick<Item, "unit" | "purchaseUnit">): number | null {
-  if (!price.purchaseUnit) return item.purchaseUnit === item.unit ? price.costCents : null;
-  const holds = inUnit(1, price.purchaseUnit, item.unit, price);
+// where the item is known to have always been bought by the common unit itself.
+export function pricePerUnit(price: Pick<VendorPrice, "costCents" | "purchaseUnit" | "packCount" | "eachSize">, { unit, boughtByUnit }: { unit: Unit; boughtByUnit: boolean }): number | null {
+  if (!price.purchaseUnit) return boughtByUnit ? price.costCents : null;
+  const holds = inUnit(1, price.purchaseUnit, unit, price);
   return holds ? tidy(price.costCents / holds) : null;
 }
+// Whether the item, and every price of it with a pack, is bought by the common
+// unit. One bought by the case at any time leaves in doubt what a price with no
+// pack was for.
+const alwaysBoughtByUnit = ({ item, prices }: Pick<VendorPrices, "item" | "prices">) =>
+  [item, ...prices].every(({ purchaseUnit }) => !purchaseUnit || purchaseUnit === item.unit);
 
 // ---- Suppliers and the chart ------------------------------------------------
 
@@ -98,6 +105,18 @@ const supplierOf = ({ vendorId, vendorName }: Pick<VendorPrice, "vendorId" | "ve
   const name = vendorName?.trim() || null;
   return { key: vendorId ? `id:${vendorId}` : name ? `name:${name.toLowerCase()}` : UNKNOWN, name };
 };
+// Each price's supplier. A price with only a name belongs to the vendor on
+// record with that name, so one vendor is never two lines; not when two records
+// share the name.
+function suppliersOf(prices: readonly VendorPrice[]): Supplier[] {
+  const own = prices.map(supplierOf);
+  const onRecord = new Map(own.filter(({ key }) => key.startsWith("id:")).map((supplier) => [supplier.key, supplier]));
+  return own.map((supplier) => {
+    if (!supplier.key.startsWith("name:")) return supplier;
+    const named = [...onRecord.values()].filter(({ name }) => `name:${name?.toLowerCase()}` === supplier.key);
+    return named.length === 1 ? named[0] : supplier;
+  });
+}
 
 export const priceSources = ["all", ...costSourceSchema.options] as const;
 export type PriceSource = (typeof priceSources)[number];
@@ -132,7 +151,9 @@ const answerOf = (cents: number, records: number, leftOut: LeftOut[] = []): Answ
   cents ? { state: "value", value: cents, records, leftOut } : { state: "zero", value: 0, records, leftOut };
 
 export function priceReport({ item, prices: recorded }: VendorPrices, source: PriceSource): PriceReport {
-  const all = recorded.map((price): ComparedPrice => ({ ...price, supplier: supplierOf(price), perUnitCents: pricePerUnit(price, item) }));
+  const suppliers = suppliersOf(recorded);
+  const bought = { unit: item.unit, boughtByUnit: alwaysBoughtByUnit({ item, prices: recorded }) };
+  const all = recorded.map((price, i): ComparedPrice => ({ ...price, supplier: suppliers[i], perUnitCents: pricePerUnit(price, bought) }));
   const prices = source === "all" ? all : all.filter((price) => price.source === source);
   const comparable = prices.filter(isComparable);
 
@@ -175,7 +196,7 @@ export type RecipeChange = {
 // What a change in the item's price per common unit does to each recipe with it:
 // the change times the amount in its lines, by the item's present pack. A line
 // with no amount ("as needed") has no cost to change.
-export function recipeChanges({ item, recipes }: Pick<VendorPrices, "item" | "recipes">, changeCents: number): RecipeChange[] {
+export function recipeChanges({ item, recipes }: { item: Item; recipes: readonly PricedRecipe[] }, changeCents: number): RecipeChange[] {
   return recipes.map(({ id, name, servings, lines }) => {
     const amounts = lines.flatMap(({ quantity, unit }) => (quantity === null || !unit ? [] : [inUnit(quantity, unit, item.unit, item)]));
     const problem = !amounts.length ? "amount" : amounts.includes(null) ? "unit" : null;

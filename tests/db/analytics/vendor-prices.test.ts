@@ -122,6 +122,19 @@ it("answers the lines of each recipe that uses the item, archived recipes and li
   ]);
 });
 
+it("keeps the recipes from someone who may not see the Recipe Book", async () => {
+  const prosecco = await item("Prosecco");
+  await entry(prosecco, "2026-03-01", 2400);
+  await recipe("Bellini", [{ quantity: 4, unit: "each" }], prosecco);
+  setPolicyMatrix({ ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, recipes_menus: "none" } });
+  try {
+    // The policy is set in this process, so ask the records, not the API that loads its own.
+    expect(await vendorPrices(db, actor("sales_manager"), prosecco)).toMatchObject({ prices: [{ costCents: 2400 }], recipes: null });
+  } finally {
+    setPolicyMatrix(null);
+  }
+});
+
 it("refuses a request it can't read, and an item there isn't", async () => {
   expect((await call("")).status).toBe(400);
   expect((await call("?item=prosecco")).status).toBe(400);

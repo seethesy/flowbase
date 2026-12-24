@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { answerValue } from "../../shared/analytics";
-import { commonUnit, pricePerUnit, priceReport, recipeChanges, unitName, type VendorPrice, type VendorPrices } from "../../shared/vendor-prices";
+import { commonUnit, pricePerUnit, priceReport, recipeChanges, unitName, type PricedRecipe, type VendorPrice, type VendorPrices } from "../../shared/vendor-prices";
 import { describeChange } from "../../src/components/reports/format";
 
 // The arithmetic of Vendor Price History: a common unit, suppliers in a fixed
@@ -31,7 +31,7 @@ describe("one common unit", () => {
   });
 
   it("converts weights and volumes, and a pack by what one of it holds", () => {
-    const flour = { unit: "lb" as const, purchaseUnit: "lb" as const };
+    const flour = { unit: "lb" as const, boughtByUnit: false };
     expect(pricePerUnit({ costCents: 100, purchaseUnit: "oz", packCount: null, eachSize: null }, flour)).toBeCloseTo(1600, 6);
     // Six decimals of a pound to the gram would make this 453.51.
     expect(pricePerUnit({ costCents: 1, purchaseUnit: "g", packCount: null, eachSize: null }, flour)).toBeCloseTo(453.592, 3);
@@ -58,7 +58,11 @@ describe("one common unit", () => {
   it("takes a price with no pack at its recorded cost only where the item is bought by the common unit", () => {
     const old = price(1, 2400, { purchaseUnit: null, packCount: null, vendorId: null, vendorName: null });
     expect(perUnit(of([old]))).toEqual([null]);
-    expect(perUnit(of([old], { ...prosecco, purchaseUnit: "each" }))).toEqual([2400]);
+    const byTheEach = { ...prosecco, purchaseUnit: "each" as const, packCount: null };
+    expect(perUnit(of([old], byTheEach))).toEqual([2400]);
+    expect(perUnit(of([old, price(2, 250, { purchaseUnit: "each", packCount: null })], byTheEach))).toEqual([2400, 250]);
+    // Once bought by the case, so it may have been a case's price.
+    expect(perUnit(of([old, price(2, 2400), price(3, 250, { purchaseUnit: "each", packCount: null })], byTheEach))).toEqual([null, 200, 250]);
     expect(priceReport(of([old]), "all").answer).toEqual({ state: "not_enough_data", reason: "no_comparable_units", records: 0, leftOut: [{ reason: "unit_not_comparable", count: 1 }] });
   });
 
@@ -107,6 +111,16 @@ describe("suppliers", () => {
     expect(report.unlined).toBe(0);
   });
 
+  it("puts a price with only a vendor's name under the vendor on record with that name", () => {
+    const named = { vendorId: null, vendorName: " harbor wine" };
+    const report = priceReport(of([price(1, 2400, named), price(2, 2500), price(3, 2600, summit), price(4, 2700, named)]), "all");
+    expect(report.lines).toEqual([{ key: `id:${harbor.vendorId}`, name: "Harbor Wine" }, { key: `id:${summit.vendorId}`, name: "Summit Beverage" }]);
+    expect(report.rows.map(({ values }) => Object.keys(values)[0])).toEqual([harbor, harbor, summit, harbor].map(({ vendorId }) => `id:${vendorId}`));
+    // Two vendors on record by that name: it could be either's.
+    const twice = priceReport(of([price(1, 2400, named), price(2, 2500), price(3, 2600, { ...harbor, vendorId: summit.vendorId })]), "all");
+    expect(twice.lines).toHaveLength(3);
+  });
+
   it("puts the supplier of the latest price first, and keeps the order under the filter", () => {
     const history = of([price(1, 2400), price(2, 2500, summit), price(3, 2600, { source: "manual" })]);
     expect(names(history)).toEqual(["Harbor Wine", "Summit Beverage"]);
@@ -138,8 +152,8 @@ describe("suppliers", () => {
 });
 
 describe("the recipes it changes", () => {
-  const recipe = (lines: VendorPrices["recipes"][number]["lines"], servings: number | null = 8) => ({ id: id(501), name: "Bellini", servings, lines });
-  const change = (lines: VendorPrices["recipes"][number]["lines"], servings?: number | null) => recipeChanges({ item: prosecco, recipes: [recipe(lines, servings)] }, 50)[0];
+  const recipe = (lines: PricedRecipe["lines"], servings: number | null = 8) => ({ id: id(501), name: "Bellini", servings, lines });
+  const change = (lines: PricedRecipe["lines"], servings?: number | null) => recipeChanges({ item: prosecco, recipes: [recipe(lines, servings)] }, 50)[0];
 
   it("is $2.00 for a recipe of four, and $0.25 for each of its eight servings", () => {
     expect(change([{ quantity: 4, unit: "each" }])).toEqual({ id: id(501), name: "Bellini", fullCents: 200, servingCents: 25, problem: null });

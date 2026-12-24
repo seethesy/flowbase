@@ -63,7 +63,7 @@ import {
   requireLockedItem,
   round,
 } from "./inventory-common";
-import { recordCostChange } from "./inventory-costs";
+import { keepPackOfLatestPrice, recordCostChange } from "./inventory-costs";
 import { requireStockSection } from "./inventory-sections";
 import { findVendor, requireLiveVendor } from "./vendors";
 import {
@@ -737,20 +737,22 @@ async function saveDetails(
         target: inventoryConsumableDetails.itemId,
         set: values,
       });
-    // A price is another cost, or the same cost for another pack: $24 a case is
-    // a new price per bottle once a case holds 15. The second is logged for
-    // everyone who may edit the item, whether or not they see its cost.
+    const pack = { purchaseUnit: c.purchaseUnit, packCount: c.packCount, eachSize: c.eachSize };
+    if (stored) {
+      const storedPack = {
+        purchaseUnit: stored.purchaseUnit,
+        packCount: stored.packCount,
+        eachSize: stored.eachSizeQuantity !== null && stored.eachSizeUnit
+          ? { quantity: stored.eachSizeQuantity, unit: stored.eachSizeUnit }
+          : null,
+      };
+      if (!samePack(pack, storedPack)) await keepPackOfLatestPrice(tx, { itemId, unitCostCents: stored.unitCostCents, ...storedPack });
+    }
+    // Another cost is a price, for the pack the item now buys. Another pack on
+    // its own isn't: nobody has said what the new one costs.
     const previousCents = stored?.unitCostCents ?? null;
     const unitCostCents = c.unitCostCents === undefined ? previousCents : c.unitCostCents;
-    const pack = { purchaseUnit: c.purchaseUnit, packCount: c.packCount, eachSize: c.eachSize };
-    const packChanged = stored !== undefined && unitCostCents !== null && !samePack(pack, {
-      purchaseUnit: stored.purchaseUnit,
-      packCount: stored.packCount,
-      eachSize: stored.eachSizeQuantity !== null && stored.eachSizeUnit
-        ? { quantity: stored.eachSizeQuantity, unit: stored.eachSizeUnit }
-        : null,
-    });
-    if (unitCostCents !== previousCents || packChanged) {
+    if (unitCostCents !== previousCents) {
       // Only a vendor chosen for this price is recorded, never the preferred one.
       const vendor = c.costVendorId ? await requireLiveVendor(tx, c.costVendorId) : null;
       await recordCostChange(tx, actor, {
@@ -760,7 +762,6 @@ async function saveDetails(
         unitCostCents,
         source: "manual",
         vendor: vendor && { id: vendor.id, name: vendor.name },
-        packChanged,
       });
     }
   }

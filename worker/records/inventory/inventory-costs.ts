@@ -18,19 +18,17 @@ export type PriceVendor = { id: string | null; name: string };
 // cost, who it is from (null when nobody said) and the pack it buys, all as they
 // are now, so a later change to the item or its vendor leaves it alone. Emits
 // inventory_item.cost_changed, on which recipe costing recalculates every recipe
-// using the item, only when the item's own cost moved: another cost, or
-// (packChanged) the same cost for another pack. The same cost from another
-// vendor is a price of its own but changes no recipe.
+// using the item, only when the item's own cost moved: the same cost from
+// another vendor is a price of its own but changes no recipe.
 export async function recordCostChange(
   tx: DbLike,
   actor: Actor,
-  { vendor, eachSize, packChanged = false, ...change }: PricePack & {
+  { vendor, eachSize, ...change }: PricePack & {
     itemId: string;
     previousCents: number | null;
     unitCostCents: number | null;
     source: CostChange["source"];
     vendor: PriceVendor | null;
-    packChanged?: boolean;
   },
 ) {
   const [row] = await tx
@@ -45,7 +43,7 @@ export async function recordCostChange(
       updatedBy: actor.userId,
     })
     .returning({ id: inventoryCostHistory.id });
-  if (change.previousCents === change.unitCostCents && !packChanged) return;
+  if (change.previousCents === change.unitCostCents) return;
   await emitDomainEvent(tx, {
     name: "inventory_item.cost_changed",
     entityId: change.itemId,
@@ -79,14 +77,31 @@ export async function latestPrices(tx: DbLike, itemIds: string[]) {
   return new Map(rows.map((row) => [row.itemId, row]));
 }
 
-// Whether a price says nothing the item's latest one doesn't: the same cost, for
-// the same pack, from the same vendor. Two vendors of the directory are the same
-// by their record (a rename doesn't matter), others by name.
+// A price logged without a pack was for the item's pack of the time. When the
+// item is given another pack, its latest price, which is the item's cost, keeps
+// the pack it is leaving, while that is still known.
+export async function keepPackOfLatestPrice(
+  tx: DbLike,
+  { itemId, unitCostCents, eachSize, ...pack }: PricePack & { itemId: string; unitCostCents: number | null },
+) {
+  if (unitCostCents === null) return;
+  const latest = (await latestPrices(tx, [itemId])).get(itemId);
+  if (latest?.unitCostCents !== unitCostCents || latest.purchaseUnit) return;
+  await tx
+    .update(inventoryCostHistory)
+    .set({ ...pack, eachSizeQuantity: eachSize?.quantity ?? null, eachSizeUnit: eachSize?.unit ?? null })
+    .where(eq(inventoryCostHistory.id, latest.id));
+}
+
+// Whether a received price says nothing the item's latest one doesn't: that one
+// was received too, at the same cost, for the same pack, from the same vendor. A
+// price typed by hand is never the vendor's own. Two vendors of the directory
+// are the same by their record (a rename doesn't matter), others by name.
 export function repeatsPrice(
   last: CostRow | undefined,
   price: PricePack & { unitCostCents: number | null; vendor: PriceVendor | null },
 ) {
-  if (!last || last.unitCostCents !== price.unitCostCents || !samePack(packOf(last), price)) return false;
+  if (last?.source !== "receiving" || last.unitCostCents !== price.unitCostCents || !samePack(packOf(last), price)) return false;
   if (last.vendorId && price.vendor?.id) return last.vendorId === price.vendor.id;
   const named = (name: string | null | undefined) => name?.trim().toLowerCase() ?? null;
   return named(last.vendorName) === named(price.vendor?.name);

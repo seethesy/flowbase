@@ -166,7 +166,7 @@ const Calculation = () => (
   <>
     <T id="analytics.vendor-prices.how-unit">Each price is what was paid divided by how much its own pack held, in the unit the item is stocked in; an item stocked by the case is compared by what one of it costs. That way a case of 12 and a case of 15 can be compared.</T>{" "}
     <T id="analytics.vendor-prices.how-source">Received prices came in with a vendor's order; the others were edited by hand on the item.</T>{" "}
-    <T id="analytics.vendor-prices.how-flagged">A price whose pack can't be converted to that unit, or wasn't recorded for an item bought in packs, says "Unit not comparable" and is left off the line.</T>{" "}
+    <T id="analytics.vendor-prices.how-flagged">A price whose pack can't be converted to that unit, or wasn't recorded for an item that has been bought in packs, says "Unit not comparable" and is left off the line.</T>{" "}
     <T id="analytics.vendor-prices.how-change">The change is from the comparable price before the latest one shown, whichever vendor each is from.</T>{" "}
     <T id="analytics.vendor-prices.how-recipes">A recipe's change is that change times what the recipe uses of the item, and divided by its servings. Only recipes with the item as an ingredient are listed.</T>
   </>

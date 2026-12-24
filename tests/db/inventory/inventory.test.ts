@@ -1544,24 +1544,33 @@ describe("cost history vendors and packs", () => {
     expect(await historyOf(item.id)).toHaveLength(1);
   });
 
-  it("records the same cost again, and recosts recipes, when it now buys another pack", async () => {
+  it("records no price for another pack on its own, then the next cost for that pack", async () => {
     const item = await createItem(cream());
     await save(item.id, { packCount: 8 });
-    await save(item.id, { packCount: 8, eachSize: { quantity: 2, unit: "qt" } });
-    // Something else on the item isn't a price.
-    await save(item.id, { packCount: 8, eachSize: { quantity: 2, unit: "qt" }, parLevel: 9 });
+    expect(await historyOf(item.id)).toMatchObject([{ previousCents: null, unitCostCents: 2400, packCount: 6 }]);
+    expect(await costEvents()).toHaveLength(1);
+    await save(item.id, { packCount: 8, unitCostCents: 3200 });
     expect(await historyOf(item.id)).toMatchObject([
-      { previousCents: 2400, unitCostCents: 2400, source: "manual", packCount: 8, eachSize: { quantity: 2, unit: "qt" } },
-      { previousCents: 2400, unitCostCents: 2400, source: "manual", packCount: 8, eachSize: { quantity: 1, unit: "qt" } },
+      { previousCents: 2400, unitCostCents: 3200, source: "manual", packCount: 8 },
       { previousCents: null, unitCostCents: 2400, packCount: 6 },
     ]);
-    expect(await costEvents()).toHaveLength(3);
   });
 
-  it("records no price for a new pack while the item has no cost", async () => {
-    const item = await createItem(cream({ consumable: { ...cream().consumable!, unitCostCents: null } }));
-    await save(item.id, { unitCostCents: null, packCount: 8 });
-    expect(await historyOf(item.id)).toEqual([]);
+  it("gives the latest price, logged without a pack, the one the item had when that pack changes", async () => {
+    const item = await createItem(cream());
+    const none = { purchaseUnit: null, packCount: null, eachSizeQuantity: null, eachSizeUnit: null };
+    await db.update(schema.inventoryCostHistory).set(none).where(eq(schema.inventoryCostHistory.itemId, item.id));
+    await db.insert(schema.inventoryCostHistory).values({ itemId: item.id, unitCostCents: 2300, source: "manual", createdAt: new Date("2026-01-05T15:00:00Z") });
+    const packs = async () => (await historyOf(item.id)).map(({ unitCostCents, purchaseUnit, packCount }) => [unitCostCents, purchaseUnit, packCount]);
+    // Something else on the item says nothing about its pack.
+    await save(item.id, { parLevel: 9 });
+    expect(await packs()).toEqual([[2400, null, null], [2300, null, null]]);
+    await save(item.id, { parLevel: 9, purchaseUnit: "qt", packCount: null, eachSize: null, unitCostCents: 400 });
+    // The price before it may have been for another pack again: it stays unknown.
+    expect(await packs()).toEqual([[400, "qt", null], [2400, "case", 6], [2300, null, null]]);
+    // Kept once: the pack it was priced in never follows the item's next one.
+    await save(item.id, { parLevel: 9, purchaseUnit: "gal", packCount: null, eachSize: null, unitCostCents: 400 });
+    expect(await packs()).toEqual([[400, "qt", null], [2400, "case", 6], [2300, null, null]]);
   });
 
   it("keeps earlier prices under their own vendor when the preferred vendor changes", async () => {
@@ -1583,7 +1592,7 @@ describe("cost history vendors and packs", () => {
     }]);
   });
 
-  it("keeps prices and their vendor from a role that can't see costs, but logs its pack change", async () => {
+  it("keeps prices and their vendor from a role that can't see costs, whose pack change is no price", async () => {
     const dairy = await vendor(vendorNames[0]);
     const item = await createItem(cream());
     setPolicyMatrix({ ...defaultMatrix, technical: { ...defaultMatrix.technical, costs: "none" } });
@@ -1599,11 +1608,7 @@ describe("cost history vendors and packs", () => {
     expect(inline.status).toBe(200);
     expect((await inline.json()).consumable).toMatchObject({ packCount: 10, unitCostCents: null });
     setPolicyMatrix(null);
-    expect((await historyOf(item.id)).map((change) => [change.unitCostCents, change.packCount, change.vendorName])).toEqual([
-      [2400, 10, null],
-      [2400, 8, null],
-      [2400, 6, null],
-    ]);
+    expect((await historyOf(item.id)).map((change) => [change.unitCostCents, change.packCount, change.vendorName])).toEqual([[2400, 6, null]]);
   });
 });
 

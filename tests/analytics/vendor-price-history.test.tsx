@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
+import { defaultMatrix, setPolicyMatrix } from "../../shared/role-permissions";
 import type { VendorPrice, VendorPrices } from "../../shared/vendor-prices";
 import { queryClient } from "../../src/app/queryClient";
 import { FilterNotes, useFilterNotes } from "../../src/components/reports/filter-notes";
@@ -129,6 +130,19 @@ describe("Vendor Price History", () => {
     get.mockResolvedValue({ ...history, recipes: [] });
     open();
     expect(await screen.findByText("No recipe uses Prosecco.")).toBeVisible();
+  });
+
+  it("shows the prices and nothing about recipes to someone who may not see the Recipe Book", async () => {
+    setPolicyMatrix({ ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, recipes_menus: "none" } });
+    try {
+      get.mockResolvedValue({ ...history, recipes: null });
+      open("sales_manager");
+      expect(await screen.findByText(/^Based on/)).toBeVisible();
+      expect(summary()).toContain("Prosecco is $2.50 per bottle");
+      expect(screen.queryByRole("region", { name: "Recipes This Changes" })).toBeNull();
+    } finally {
+      setPolicyMatrix(null);
+    }
   });
 
   it("says how many vendors are in the table only", async () => {

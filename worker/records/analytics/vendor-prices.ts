@@ -2,7 +2,7 @@ import { and, asc, desc, eq, isNotNull, isNull, max, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { BarContainer } from "../../../shared/inventory";
 import type { Unit } from "../../../shared/units";
-import { commonUnit, type VendorPriceItem, type VendorPrices } from "../../../shared/vendor-prices";
+import { commonUnit, type PricedRecipe, type VendorPriceItem, type VendorPrices } from "../../../shared/vendor-prices";
 import { canSeeField } from "../../../shared/visibility";
 import type { DbLike } from "../../db/client";
 import {
@@ -15,12 +15,12 @@ import {
   vendors,
 } from "../../db/schema";
 import { forbidden, notFound } from "../../hono";
-import { analyticsScope } from "../../policy";
+import { analyticsScope, can } from "../../policy";
 
 // Vendor Price History (Analytics › Operations): what the inventory recorded of
 // an item's prices. The common unit, the suppliers and the changes are worked
 // out in shared/vendor-prices.ts. For people who read all of Analytics and may
-// see inventory costs.
+// see inventory costs; the recipes are for those who may also read the Recipe Book.
 function requireReader(actor: Actor) {
   if (analyticsScope(actor) !== "all" || !canSeeField(actor, "internal_cost")) throw forbidden();
 }
@@ -68,15 +68,17 @@ export async function vendorPrices(db: DbLike, actor: Actor, id: string): Promis
       .where(and(eq(itemId, id), isPrice))
       .orderBy(desc(createdAt), desc(inventoryCostHistory.id))
       .limit(PRICES),
-    db.select({ id: recipes.id, name: recipes.name, servings: recipes.yieldServings, quantity: recipeLines.quantity, unit: recipeLines.unit })
-      .from(recipeLines)
-      .innerJoin(recipes, eq(recipes.id, recipeLines.recipeId))
-      .where(and(eq(recipeLines.itemId, id), isNull(recipeLines.archivedAt), isNull(recipes.archivedAt)))
-      .orderBy(asc(sql`lower(${recipes.name})`), asc(recipes.id), asc(recipeLines.sortOrder))
-      .limit(LINES),
+    can(actor, "recipes.read")
+      ? db.select({ id: recipes.id, name: recipes.name, servings: recipes.yieldServings, quantity: recipeLines.quantity, unit: recipeLines.unit })
+        .from(recipeLines)
+        .innerJoin(recipes, eq(recipes.id, recipeLines.recipeId))
+        .where(and(eq(recipeLines.itemId, id), isNull(recipeLines.archivedAt), isNull(recipes.archivedAt)))
+        .orderBy(asc(sql`lower(${recipes.name})`), asc(recipes.id), asc(recipeLines.sortOrder))
+        .limit(LINES)
+      : null,
   ]);
-  const inRecipes = new Map<string, VendorPrices["recipes"][number]>();
-  for (const { quantity, unit, ...recipe } of lines) {
+  const inRecipes = new Map<string, PricedRecipe>();
+  for (const { quantity, unit, ...recipe } of lines ?? []) {
     const known = inRecipes.get(recipe.id) ?? { ...recipe, lines: [] };
     known.lines.push({ quantity, unit: unit as Unit | null });
     inRecipes.set(recipe.id, known);
@@ -91,6 +93,6 @@ export async function vendorPrices(db: DbLike, actor: Actor, id: string): Promis
       vendorId: price.vendorId, vendorName: vendorName ?? price.vendorName,
       purchaseUnit: price.purchaseUnit as Unit | null, ...packOf(price),
     })),
-    recipes: [...inRecipes.values()],
+    recipes: lines && [...inRecipes.values()],
   };
 }

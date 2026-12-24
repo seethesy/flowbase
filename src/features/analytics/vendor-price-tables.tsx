@@ -8,7 +8,7 @@ import { TableScroll } from "../../components/shared/table-scroll";
 import { answerValue } from "../../../shared/analytics";
 import { packLabel, type CostChange } from "../../../shared/inventory";
 import { formatBusinessDate } from "../../../shared/time";
-import { recipeChanges, unitName, type ComparedPrice, type PriceReport, type RecipeChange, type VendorPrices } from "../../../shared/vendor-prices";
+import { recipeChanges, unitName, type ComparedPrice, type PricedRecipe, type PriceReport, type RecipeChange, type VendorPrices } from "../../../shared/vendor-prices";
 
 // The two tables of Vendor Price History: every price, and the recipes the
 // latest change reaches.
@@ -74,22 +74,24 @@ export function PriceTable({ item, prices }: { item: VendorPrices["item"]; price
 }
 
 // What the latest change does to each recipe that uses the item. Without a
-// `history` it is still on its way.
+// `history` it is still on its way. Someone who may not see recipes has none of it.
 export function RecipesChanged({ history, report }: { history?: VendorPrices; report?: PriceReport }) {
   const heading = useId();
+  const { can } = usePermissions();
+  if (!can("recipes.read")) return null;
   return (
     <section className="vendor-prices__recipes" aria-labelledby={heading}>
       <h3 id={heading}><T id="analytics.vendor-prices.recipes">Recipes This Changes</T></h3>
-      {history && report ? <RecipeTable history={history} change={report.change} compared={report.latest !== null} heading={heading} /> : <CardPlaceholder lines={3} />}
+      {history?.recipes && report ? <RecipeTable item={history.item} recipes={history.recipes} change={report.change} compared={report.latest !== null} heading={heading} /> : <CardPlaceholder lines={3} />}
     </section>
   );
 }
 
-function RecipeTable({ history, change, compared, heading }: { history: VendorPrices; change: PriceReport["change"]; compared: boolean; heading: string }) {
-  const { can } = usePermissions();
-  const { item } = history;
+function RecipeTable({ item, recipes, change, compared, heading }: {
+  item: VendorPrices["item"]; recipes: readonly PricedRecipe[]; change: PriceReport["change"]; compared: boolean; heading: string;
+}) {
   const cents = change && answerValue(change.amount);
-  const instead = !history.recipes.length ? <T id="analytics.vendor-prices.no-recipes" values={{ item: item.name }}>{"No recipe uses {item}."}</T>
+  const instead = !recipes.length ? <T id="analytics.vendor-prices.no-recipes" values={{ item: item.name }}>{"No recipe uses {item}."}</T>
     : cents === 0 ? <T id="analytics.vendor-prices.no-difference">The latest price is the same as the one before it, so no recipe's cost changes.</T>
       : cents !== null ? null
         : compared ? <T id="analytics.vendor-prices.one-price">There is only one price to go by, so there is no change to work out.</T>
@@ -113,9 +115,9 @@ function RecipeTable({ history, change, compared, heading }: { history: VendorPr
             </tr>
           </thead>
           <tbody>
-            {recipeChanges(history, cents).map((recipe) => (
+            {recipeChanges({ item, recipes }, cents).map((recipe) => (
               <tr key={recipe.id}>
-                <th scope="row">{can("recipes.read") ? <RecordBubble kind="recipe" id={recipe.id}>{recipe.name}</RecordBubble> : recipe.name}</th>
+                <th scope="row"><RecordBubble kind="recipe" id={recipe.id}>{recipe.name}</RecordBubble></th>
                 <td data-numeric="true">{full(recipe)}</td>
                 <td data-numeric="true">{amount(recipe.servingCents)}</td>
               </tr>
