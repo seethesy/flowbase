@@ -1,4 +1,4 @@
 [
-  { "kind": "New", "text": "A small quick actions bar sits at the bottom of every page. Collapse tucks it into an Actions tab, and it stays the way you left it.", "area": "Other", "keys": ["FLOW-924"] },
+  { "kind": "New", "text": "A small quick actions bar sits at the bottom of every page. Minimize it when you want it out of the way, and it stays the way you left it.", "area": "Other", "keys": ["FLOW-924"] },
   { "kind": "New", "text": "Pin a lead or event to the quick actions bar, then jump to its lead, proposal, event, BEO, tasks, pull lists or kitchen menu from any page. Your pin follows you to other devices.", "area": "Other", "keys": ["FLOW-927"] }
 ]

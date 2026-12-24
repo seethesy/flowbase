@@ -121,7 +121,7 @@ test("a value is dragged to its place by its handle, and dropping it outside the
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/lists?list=vehicle");
   await expect(rowsOf(page, "Vehicles")).toHaveText(["Truck 1", "Truck 2", "Truck 3"]);
-  await expect(page.getByRole("button", { name: /^Move / })).toHaveCount(0);
+  await expect(page.locator("#main-content").getByRole("button", { name: /^Move / })).toHaveCount(0);
 
   // Held over the first row: lifted, with a line where it lands.
   await dragAbove(page, page, "Truck 3", "Truck 1");
