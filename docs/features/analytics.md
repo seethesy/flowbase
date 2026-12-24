@@ -79,7 +79,7 @@ Five figures for the page's period and event types: revenue, profit, margin, boo
 
 - **The sentence over it** states the figure on show and how it moved: "April revenue was $12,000, up $2,000 (20%) from last April." A month of the current year goes by its name; any other period by its dates ("April 2025", "2025"). With event types chosen it ends "Event types: Wedding."
 - **A tile** has the figure, its move, last year's number, the target and what is missing to it, the date basis and the records behind it. Pressing one shows its figure in the chart.
-- **The chart** runs over the calendar year the period is in, by month, or over the period's own dates when it is in more than one year. The page's period is marked on it, unless it is the whole chart.
+- **The chart** runs over the calendar year the period is in, by month, or over the whole months of the period when it is in more than one year; the card says which. The page's period is marked on it, unless every row is in it.
 - **Its controls**: Show picks the figure. Compare Revenue and Profit draws both, without targets or last year. Group By is time or Event Type. Compare With Last Year draws last year beside it and adds the table's change columns. Compare By (Month, Quarter, Season) is there while that is on and the chart is over time.
 - **By event type**, the rows are the period's types and last year's, largest first, records with no type last. Pressing a type sets the page's Event Type to it and shows it by month; **Back to Overview** brings back what was there before.
 - **Which rows have a value**: a month still to come has a target and nothing else, for this year or last. A month that has begun with no records is zero for revenue, profit and bookings, and unknown ("—") for margin and average event value, which have nothing to divide.
@@ -92,11 +92,11 @@ Five figures for the page's period and event types: revenue, profit, margin, boo
 What a year's target asks of a period (`targetOver`), all of it, also while the period is still running:
 
 - **Revenue, profit and bookings** are shared out over the months. A month's share is the part it brought of last year's total of the same figure: with 10% of last year's revenue in April, April's target is 10% of the year's. A month that lost money, or had nothing, gets no share.
-- **With nothing last year to follow**, the year is spread evenly by days, so a month of 31 days gets 31 parts of 365. A target for a year whose last year isn't over follows what that year has brought so far.
+- **With nothing last year to follow**, the year is spread evenly by days, so a month of 31 days gets 31 parts of 365. A target for a year to come follows the last year that is over: set in 2026, the target for 2027 follows 2025.
 - **Part of a month** gets its share by days: ten days of April get a third of April's.
 - **Margin and average event value** are the same for any part of the year. A period in two years weighs each year's target by its days in it.
 - **A period in two years** needs the target of both. With one missing it has none.
-- **Rounding**: whole cents and whole bookings. Less than one booking keeps one decimal ("0.4"), so it never reads as a target of none. A margin keeps one decimal.
+- **Rounding**: whole cents. Bookings and a margin keep one decimal: a target of 40 bookings a year is "3.4" in a month of 31 days, so the months add up to the year.
 
 ### Compared with last year
 
@@ -115,7 +115,7 @@ What each of the next twelve months is expected to bring, by event date: this mo
 - **Confirmed** is the `booked_revenue` figure: Confirmed and Finished events at what they are worth. A Closed lead with no event counts too, on the lead's own date at its proposal's total. A month whose booked events have no total is unknown, not zero.
 - **Open proposals** are the leads from Inquiry to Closing that have no booked event, each once, at the total of its deciding proposal. The table shows them whole, whether or not they are weighted.
 - **Open proposals, weighted** is that total times the weight of the lead's stage, rounded for each lead. **Forecast** is Confirmed and this added up.
-- **A stage's weight** is the share of decided leads that booked, of those that reached the stage. A lead that reached a stage reached the ones before it. It counts the leads that are Closed or Lost now and were decided in the twelve months up to today: a Closed one on the day it first moved to Closed, a Lost one on the day it last moved to Lost. Imported and archived leads are left out. The weights are the company's, over every event type.
+- **A stage's weight** is the share of decided leads that booked, of those that reached the stage. A lead that reached a stage reached the ones before it. It counts the leads that are Closed or Lost now and were decided in the twelve months up to today: a Closed one on the day it first moved to Closed, a Lost one on the day it last moved to Lost. A status a lead came in with (an imported record, a past lead brought in as Lost) decides nothing, and archived leads are left out. The weights are the company's, over every event type.
 - **Fewer than ten decided leads** give a stage no weight (`MIN_DECIDED`). Its proposals stay out of the forecast, and a line under the chart says what they are worth.
 - **Open leads in no month** are counted under the chart: the ones with no price, with no event date, and with a date that has passed. A lead can be in two of the lists. Each list opens to the leads the person may open; the others are only counted.
 

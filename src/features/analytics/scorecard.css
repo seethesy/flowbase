@@ -16,6 +16,7 @@
 .scorecard__notes:empty { display: none; }
 @container scorecard (min-width: 880px) {
   .scorecard__body { grid-template-columns: 264px minmax(0, 1fr); }
+  .scorecard__body > :only-child { grid-column: 1 / -1; }
   .scorecard__tiles { flex-direction: column; flex-wrap: nowrap; }
   .scorecard__tiles > * { flex: none; }
 }

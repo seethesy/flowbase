@@ -45,11 +45,11 @@ export const daysIn = ({ from, to }: DateRange) => Math.round((Date.parse(to) - 
 const sum = (values: readonly number[]) => values.reduce((all, value) => all + value, 0);
 const monthsOf = (year: number) => periodsIn("month", periodOf("year", `${year}-01-01`).range);
 
-// The part of a yearly total each month is to bring: the part it brought of
-// last year's. A month that lost money brought none of it. With nothing last
-// year to follow, the year is spread evenly by days.
-export function monthShares(year: number, lastYear: readonly number[]): number[] {
-  const brought = lastYear.map((value) => Math.max(0, value));
+// The part of a yearly total each month is to bring: the part it brought of the
+// year before (`followed`). A month that lost money brought none of it. With
+// nothing to follow, the year is spread evenly by days.
+export function monthShares(year: number, followed: readonly number[]): number[] {
+  const brought = followed.map((value) => Math.max(0, value));
   const whole = sum(brought);
   if (whole > 0) return brought.map((value) => value / whole);
   const days = monthsOf(year).map(({ range }) => daysIn(range));
@@ -69,10 +69,9 @@ export function targetOver(figure: TargetFigure, range: DateRange, years: Stored
     const days = daysIn({ from: month.from > range.from ? month.from : range.from, to: month.to < range.to ? month.to : range.to });
     asked += target * (yearlyTotals.includes(figure) ? (shares(year)[number - 1] * days) / daysIn(month) : days / daysIn(range));
   }
-  // Whole cents and whole bookings. Less than one booking keeps a decimal, so it
-  // never reads as a target of none.
-  const kind = figureKinds[figure];
-  return kind === "percent" || (kind === "count" && asked < 1) ? Math.round(asked * 10) / 10 : Math.round(asked);
+  // Whole cents. Bookings keep a decimal: rounded to whole ones, a year's months
+  // would add up to far more or less than the year.
+  return figureKinds[figure] === "money" ? Math.round(asked) : Math.round(asked * 10) / 10;
 }
 
 // ---- History -----------------------------------------------------------------

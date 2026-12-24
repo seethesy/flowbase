@@ -151,6 +151,8 @@
    and the button covers the tile. */
 .report-stat__pick { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .report-stat__pick::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+/* In the page editor a double-click on the name edits it. */
+.live-editing .report-stat__pick::after { pointer-events: none; }
 .report-stat__pick:hover::after { box-shadow: inset 0 0 0 1px var(--border-dark); }
 .report-stat__pick:focus-visible { outline: none; }
 .report-stat__pick:focus-visible::after { outline: 3px solid var(--focus-ring); outline-offset: 2px; }

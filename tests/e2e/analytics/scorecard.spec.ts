@@ -363,7 +363,7 @@ test("an Admin sets a year's revenue target from Set Targets", async ({ page }) 
   await expect(form.getByRole("combobox", { name: "Year" })).toHaveText(businessToday().slice(0, 4));
   for (const name of ["Profit for the Year ($)", "Bookings for the Year", "Margin (%)", "Average Event Value ($)"]) await expect(form.getByLabel(name)).toHaveValue("");
   await form.getByLabel("Revenue for the Year ($)").fill("120000");
-  await form.getByRole("button", { name: "Save Targets" }).click();
+  await form.getByRole("button", { name: "Save targets" }).click();
   await expect(form).toBeHidden();
   await expect(tile(page, "Revenue")).toContainText("Target $120,000");
   await expect(tile(page, "Profit")).toContainText("No target set.");

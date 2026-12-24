@@ -58,8 +58,10 @@ describe("a period's target", () => {
     expect(targetOver("revenue", across, { 2026: targets({ revenue: 36_500_000 }), 2027: targets({ revenue: 73_000_000 }) }, even)).toBe(3_100_000 + 6_200_000);
   });
 
-  it("is whole bookings, and keeps a decimal under one", () => {
-    expect(targetOver("bookings", april, { 2026: targets({ bookings: 60 }) }, even)).toBe(5);
+  it("keeps a decimal of a booking, so the months add up to the year", () => {
+    expect(targetOver("bookings", april, { 2026: targets({ bookings: 73 }) }, even)).toBe(6);
+    expect(targetOver("bookings", april, { 2026: targets({ bookings: 40 }) }, even)).toBe(3.3);
+    expect(targetOver("bookings", year, { 2026: targets({ bookings: 40 }) }, even)).toBe(40);
     expect(targetOver("bookings", april, { 2026: targets({ bookings: 5 }) }, even)).toBe(0.4);
   });
 

@@ -314,6 +314,10 @@
     "analytics.scorecard.summary-no-events": [
       "period"
     ],
+    "analytics.scorecard.summary-no-profit": [
+      "period",
+      "revenue"
+    ],
     "analytics.scorecard.summary-same": [
       "before",
       "figure",

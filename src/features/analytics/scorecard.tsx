@@ -132,7 +132,8 @@ export function ScorecardReport() {
         )}
       </div>
       <div className="scorecard__body">
-        <div className="scorecard__tiles">
+        {/* What couldn't be loaded says so once, in the card. */}
+        {(report || !load.error) && <div className="scorecard__tiles">
           {shown.map((each) => {
             const answers = report?.figures[each];
             return (
@@ -149,13 +150,13 @@ export function ScorecardReport() {
                 pick={{ chosen: view.both ? each === "revenue" || each === "profit" : each === figure, onPick: () => change({ figure: each, both: false }) }} />
             );
           })}
-        </div>
+        </div>}
         <ReportCard
           title={view.both
             ? <><T id="analytics.scorecard.revenue-and-profit">Revenue and Profit</T> {byRows[view.byType ? "type" : unit]}</>
             : <>{names[figure]} {byRows[view.byType ? "type" : unit]}</>}
           period={covers}
-          filters={types}
+          filters={report?.chosen ?? types}
           basis={figureDateBasis(figure)}
           status={reportStatus(load, (loaded) => scorecardSpans(loaded, view).total.figures[figure].now)}
           data={report ? scorecardData(report, view, { ...words, category: view.byType ? labels.type : units[unit] }) : null}
@@ -190,7 +191,7 @@ export function ScorecardReport() {
               <span className="report-controls__field">
                 <span aria-hidden="true">{labels.group}</span>
                 <SegmentedControl quiet label={labels.group} value={view.byType ? "type" : "time"} onChange={(next) => change({ byType: next === "type" })}
-                  options={[{ value: "time", label: units[unit] }, { value: "type", label: labels.type }]} />
+                  options={[{ value: "time", label: units[compared ? view.unit : "month"] }, { value: "type", label: labels.type }]} />
               </span>
               {!view.both && (
                 <label className="report-controls__switch">
@@ -218,21 +219,24 @@ export function ScorecardReport() {
 
 // The figure on show in a sentence, and how it moved: "April revenue was
 // $12,000, up $2,000 (20%) from last April."
-function Summary({ report, view: { figure, both } }: { report: Scorecard; view: ScorecardView }) {
+function Summary({ report, view }: { report: Scorecard; view: ScorecardView }) {
+  const figure = view.both ? "revenue" : view.figure;
   const { now: period, before: earlier } = periodNames(report, report.today);
   const { now, before } = report.figures[figure];
   const write = (answer: Answer) => (hasNumber(answer) ? formatFigure(answer.value, figureKinds[figure]) : null);
   const value = write(now);
   const only = report.chosen.length > 0 && <> <T id="analytics.scorecard.only" values={{ types: report.chosen.join(", ") }}>{"Event types: {types}."}</T></>;
   const { revenue, profit } = report.figures;
-  if (both && hasNumber(revenue.now) && hasNumber(profit.now))
+  if (view.both && hasNumber(revenue.now)) {
+    const amount = formatFigure(revenue.now.value, "money");
     return (
       <p>
-        <T id="analytics.scorecard.summary-both" values={{ period, revenue: formatFigure(revenue.now.value, "money"), profit: formatFigure(profit.now.value, "money") }}>
-          {"{period} revenue was {revenue} and profit was {profit}."}
-        </T>{only}
+        {hasNumber(profit.now)
+          ? <T id="analytics.scorecard.summary-both" values={{ period, revenue: amount, profit: formatFigure(profit.now.value, "money") }}>{"{period} revenue was {revenue} and profit was {profit}."}</T>
+          : <T id="analytics.scorecard.summary-no-profit" values={{ period, revenue: amount }}>{"{period} revenue was {revenue}. There is not enough data to calculate profit."}</T>}{only}
       </p>
     );
+  }
   if (value === null)
     return (
       <p>

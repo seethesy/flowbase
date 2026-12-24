@@ -14,7 +14,7 @@ import { readTargets } from "./targets";
 export async function scorecard(db: DbLike, actor: Actor, { from, to, types }: z.output<typeof periodQuerySchema>, today = businessToday()): Promise<Scorecard> {
   const { hidden } = figureAccess(actor, scorecardFigures);
   const range = { from, to };
-  const reach = scorecardReach(range);
+  const reach = scorecardReach(range, today);
   const [ofEvents, ofLeads, targets] = await Promise.all([eventFacts(db, reach), bookingFacts(db, reach), readTargets(db)]);
   return scorecardOf({
     range, today, types, targets,

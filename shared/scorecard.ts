@@ -85,12 +85,16 @@ export type Scorecard = z.infer<typeof scorecardSchema>;
 export const trendRange = (range: DateRange): DateRange =>
   range.from.slice(0, 4) === range.to.slice(0, 4) ? periodOf("year", range.from).range : range;
 
+// The year whose months a year's target follows: the one before it, or the last
+// one that is over. A year still running would ask nothing of its later months.
+const shapeOf = (year: number, today: string) => Math.min(year, Number(today.slice(0, 4))) - 1;
+
 // Every date the scorecard reads records of: the periods, the same ones last
-// year, and the year before each target's, whose shape its months follow.
-export function scorecardReach(range: DateRange): DateRange {
+// year, and the year each target's months follow.
+export function scorecardReach(range: DateRange, today: string): DateRange {
   const rows = compareUnits.flatMap((unit) => periodsIn(unit, trendRange(range)).map((period) => period.range));
   const [first] = rows.map((row) => row.from).sort();
-  return { from: `${Number(first.slice(0, 4)) - 1}-01-01`, to: rows.map((row) => row.to).sort().at(-1)! };
+  return { from: `${shapeOf(Number(first.slice(0, 4)), today)}-01-01`, to: rows.map((row) => row.to).sort().at(-1)! };
 }
 
 // `facts` holds the records of `scorecardReach`. `hidden` figures are the ones
@@ -111,13 +115,13 @@ export function scorecardOf({ range, today, facts: all, types: chosen, targets, 
       ? { now: notAllowed, before: notAllowed, target: null }
       : { now: is[figure]!, before: was[figure]!, target: target(figure) }])) as ScorecardFigures;
   };
-  // The months of the year before a target's, one set of parts to a figure.
+  // The parts of a year's target its months ask for, one set to a figure.
   const parts = new Map<string, number[]>();
   const sharesOf = (figure: ScorecardFigure) => (year: number) => {
     const key = `${figure} ${year}`;
     const known = parts.get(key);
     if (known) return known;
-    const before = periodOf("year", `${year - 1}-01-01`).range;
+    const before = periodOf("year", `${shapeOf(year, today)}-01-01`).range;
     const shares = monthShares(year, groupFigures(during(before), [figure], "month", before).map(({ figures }) => answerValue(figures[figure]!) ?? 0));
     parts.set(key, shares);
     return shares;

@@ -87,6 +87,15 @@ describe("the scorecard", () => {
     expect(of(facts, { targets, types: ["wedding"] }).figures.revenue.target).toBeNull();
   });
 
+  it("shares a target for next year as the last year that is over was, not the one still running", () => {
+    const events = [event("2025-04-11", 1_000_000), event("2025-09-01", 3_000_000), event("2026-01-10", 9_000_000)];
+    const targets: StoredTargets = { years: { 2027: { ...noTargets, revenue: 12_000_000 } } };
+    const next = { range: { from: "2027-04-01", to: "2027-04-30" }, targets };
+    expect(of({ events }, { ...next, today: "2026-04-10" }).figures.revenue.target).toBe(3_000_000);
+    // Once 2026 is over, it is the one to follow.
+    expect(of({ events }, { ...next, today: "2027-01-01" }).figures.revenue.target).toBe(0);
+  });
+
   it("keeps a winter together across the year end, against the winter before", () => {
     const report = of({
       events: [
@@ -140,6 +149,8 @@ describe("the scorecard", () => {
     expect(trendRange(across)).toEqual(across);
     expect(of({}, { range: across }).trend.month.rows).toHaveLength(12);
     // Its records reach back over the winters and the year each target follows.
-    expect(scorecardReach(april)).toEqual({ from: "2024-01-01", to: "2027-02-28" });
+    expect(scorecardReach(april, "2026-04-30")).toEqual({ from: "2024-01-01", to: "2027-02-28" });
+    // Next year's target follows the year before this one.
+    expect(scorecardReach({ from: "2028-01-01", to: "2028-01-31" }, "2026-04-30")).toEqual({ from: "2025-01-01", to: "2029-02-28" });
   });
 });
