@@ -7,7 +7,7 @@ import { settings, uiLayout } from "../../../worker/db/schema";
 import type { LayoutDoc } from "../../../shared/layout";
 import { browserDb } from "../database";
 import { blockTab, cancelEditing, saveAndExit, startEditing } from "../live-edit";
-import { boxOf, builtin, editBlock, editGrid, measure, openGridPanel, viewBlock, viewGrid } from "./page-grid-helpers";
+import { boxOf, builtin, editBlock, editGrid, gridRow, measure, openGridPanel, viewBlock, viewGrid } from "./page-grid-helpers";
 import { expectNoCrowding } from "../no-crowding";
 import { generalCard } from "./general-card";
 import { shortcutIds } from "../../../shared/shortcuts";
@@ -507,7 +507,8 @@ test("Settings with an older stored layout opens with General on top and no empt
   const panel = await openGridPanel(page);
   await expectNoCrowding(page.locator(".editor-top-bar"));
   await expectNoCrowding(panel);
-  await panel.getByRole("button", { name: "Remove row 2", exact: true }).click();
+  // The panel's actions are for the row picked in its map.
+  await (await gridRow(page, 2)).getByRole("button", { name: "Remove row 2", exact: true }).click();
   await saveAndExit(page);
   await page.reload();
   await expect(viewBlock(page, KEY, "email-settings")).toBeVisible();
