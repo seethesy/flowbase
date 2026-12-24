@@ -101,8 +101,12 @@
 .report-table__marked { margin-left: 8px; color: var(--muted); font-size: 11px; font-weight: 500; }
 .report-table__open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; text-decoration: underline; text-decoration-color: var(--border-dark); text-underline-offset: 3px; cursor: pointer; }
 .report-table__name { display: none; }
-@container report (max-width: 479px) {
+/* In a card half a page wide four numbers fit side by side once their names wrap. */
+@container report (max-width: 639px) {
   .report-table thead :is(th, button) { white-space: normal; text-align: inherit; }
+  .report-table :is(th, td) { padding-inline: 8px; }
+}
+@container report (max-width: 479px) {
   .report-table--wide :is(table, thead, tbody, tfoot) { display: block; }
   .report-table--wide thead tr { display: flex; flex-wrap: wrap; background: var(--table-head-bg); }
   .report-table--wide thead th { padding: 6px 8px; border: 0; }

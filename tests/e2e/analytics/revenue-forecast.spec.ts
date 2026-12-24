@@ -70,7 +70,8 @@ test("the table shows each month's four numbers, the same as the chart's", async
   const table = card(page).getByRole("table", { name: "Revenue Forecast" });
   await expect(table.getByRole("columnheader")).toHaveText(["Month", "Confirmed", "Open proposals", "Open proposals, weighted", "Forecast"]);
   const numbers = (name: string) => table.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) }).getByRole("cell");
-  for (const row of [month, "Total"]) await expect(numbers(row)).toHaveText(["$10,000", "$4,000", "$1,000", "$11,000"], { useInnerText: true });
+  // In a narrow card each number follows its column's name.
+  for (const row of [month, "Total"]) await expect(numbers(row)).toHaveText([/(^|\s)\$10,000$/, /(^|\s)\$4,000$/, /(^|\s)\$1,000$/, /(^|\s)\$11,000$/], { useInnerText: true });
   await expect(table.getByRole("rowheader")).toHaveCount(13);
 });
 
