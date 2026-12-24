@@ -11,7 +11,7 @@ import { baseInvoiceContent } from "../../../shared/document-template";
 import { cancelEditing, editorBar, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
-// Sidebar headings, tabs and collapse edge, and the breadcrumb, header and
+// Sidebar headings, tabs and collapse button, and the breadcrumb, header and
 // profile menu. seedUsers: each role full-time then part-time.
 const salesperson = seedUsers.find((u) => u.role === "salesperson")!;
 const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
@@ -32,7 +32,8 @@ test("admin sees every heading and tab, and tabs deep-link", async ({ page, isMo
   await expect(tabs(page, "Sales").filter({ hasText: "Time Tracking" })).toHaveAttribute("aria-current", "page");
   expect(await headings(page, isMobile)).toEqual(withCompanySettings);
   await expect(page.getByRole("link", { name: "Settings", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Help & Resources", exact: true })).toBeVisible();
+  // An icon button named Help on a computer; a link with its words in the phone drawer.
+  await expect(page.getByRole("link", { name: isMobile ? "Help & resources" : "Help", exact: true })).toBeVisible();
 });
 
 test("a heading opens its first tab", async ({ page, isMobile }) => {
@@ -148,22 +149,29 @@ databaseTest("part-time staff only see the tabs they can open", async ({ page, i
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales", exact: true })).toHaveAttribute("href", "#/sales/time-tracking");
 });
 
-test("the right edge collapses and expands the sidebar, and it is remembered", async ({ page, isMobile }) => {
+test("the button at the sidebar's foot collapses and expands it, by mouse and keyboard, and it is remembered", async ({ page, isMobile }) => {
   test.skip(isMobile, "Phones open the sidebar as a drawer instead.");
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto("/");
   const sidebar = page.locator("aside.sidebar");
   await expect(sidebar).not.toHaveClass(/collapsed/);
-  const box = (await sidebar.boundingBox())!;
-  // Hovering the right eighth shows the bar.
-  await page.mouse.move(box.x + box.width - 5, box.y + box.height / 2);
-  const edge = page.getByRole("button", { name: "Collapse Sidebar" });
-  await expect(edge.locator(".sidebar-edge-bar")).toHaveCSS("opacity", "1");
-  await edge.click();
+  // No strip along the sidebar's edge: the button is the one control (its keyboard shortcut presses it).
+  await expect(page.locator(".sidebar-edge")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveCount(1);
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
   await expect(sidebar).toHaveClass(/collapsed/);
   await page.reload();
   await expect(page.locator("aside.sidebar")).toHaveClass(/collapsed/);
-  await page.getByRole("button", { name: "Expand Sidebar" }).click();
+  // By keyboard: Enter expands it, and the button keeps the focus, so Space collapses it again.
+  await page.getByRole("button", { name: "Expand sidebar" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
+  await expect(page.getByRole("button", { name: "Collapse sidebar" })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(page.locator("aside.sidebar")).toHaveClass(/collapsed/);
+  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
+  await page.reload();
   await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
 });
 

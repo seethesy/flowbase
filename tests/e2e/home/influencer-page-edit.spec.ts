@@ -1,7 +1,8 @@
 import { and, eq, isNull } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
-import { browserDb, seedRecords } from "../database";
+import { browserDb, insertNote, seedRecords } from "../database";
+import { noteText, space } from "../notes-card";
 import { answerDialog } from "../dialog";
 import { choose } from "../dropdown";
 import { fallGala, juniper } from "../fixtures";
@@ -30,9 +31,10 @@ async function seedInfluencers() {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
     await db.insert(s.influencers).values([
-      { id: sunnyId, name: "Synthetic Sunny Eats", niche: "Food", area: "Brooklyn", bio: "Street food.", email: "sunny@example.com", notes: "Met at the market." },
+      { id: sunnyId, name: "Synthetic Sunny Eats", niche: "Food", area: "Brooklyn", bio: "Street food.", email: "sunny@example.com" },
       { id: quietId, name: "Synthetic Quiet Creator" },
     ]);
+    await insertNote(db, { title: "Influencer notes", text: "Met at the market.", influencerId: sunnyId, source: `influencer:${sunnyId}` });
     await db.insert(s.influencerChannels).values([
       { influencerId: sunnyId, platform: "instagram", handle: "sunny.eats", followers: 48_200, sortOrder: 0 },
       { influencerId: sunnyId, platform: "tiktok", handle: "sunny.eats", followers: 12_000, sortOrder: 1 },
@@ -107,7 +109,9 @@ test("Edit turns the profile fields and channels into inputs on the page; a new 
   await expect(channel(page, 2).getByRole("spinbutton", { name: "Channel 2 Followers" })).toHaveValue("12000");
   await expect(block(page, "facts").getByRole("textbox", { name: "Email", exact: true })).toHaveValue("sunny@example.com");
   await expect(block(page, "facts").getByRole("textbox", { name: "Phone", exact: true })).toHaveValue("");
-  await expect(block(page, "notes").getByRole("textbox", { name: "Notes", exact: true })).toHaveValue("Met at the market.");
+  // The Notes card is no part of Edit: its Company note saves by itself.
+  await expect(space(block(page, "notes"), "Company", 1)).toBeChecked();
+  await expect(noteText(block(page, "notes"), "Influencer notes")).toHaveText("Met at the market.");
   // Events, posts and Activity stay as they are (the Events card's only
   // boxes are its From and To filters); More stays while editing.
   await expect(block(page, "events").getByRole("textbox")).toHaveCount(2);
@@ -138,19 +142,19 @@ test("Save changes names the first field that stops it and keeps every typed val
   await openInfluencer(page);
   const writes = influencerWrites(page);
   await editRecord(page, pageKey);
-  await block(page, "notes").getByRole("textbox", { name: "Notes", exact: true }).fill("Kept as typed");
-  await block(page, "profile").getByRole("button", { name: "Add Channel" }).click();
-  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
+  await block(page, "profile").getByRole("textbox", { name: "Bio", exact: true }).fill("Kept as typed");
+  await block(page, "profile").getByRole("button", { name: "Add channel" }).click();
+  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Profile › Channel 3: enter the handle." })).toBeVisible();
   const handle = channel(page, 3).getByRole("textbox", { name: "Channel 3 Handle" });
   await expect(handle).toHaveAttribute("aria-invalid", "true");
   await expect(handle).toBeFocused();
   await expectEditing(page, pageKey);
-  await expect(block(page, "notes").getByRole("textbox", { name: "Notes", exact: true })).toHaveValue("Kept as typed");
+  await expect(block(page, "profile").getByRole("textbox", { name: "Bio", exact: true })).toHaveValue("Kept as typed");
   expect(writes).toHaveLength(0);
   await channel(page, 3).getByRole("button", { name: "Remove Channel 3" }).click();
   await saveRecord(page, pageKey);
-  await expect.poll(async () => (await influencerRow()).notes).toBe("Kept as typed");
+  await expect.poll(async () => (await influencerRow()).bio).toBe("Kept as typed");
   expect(await channelRows()).toHaveLength(2);
 });
 

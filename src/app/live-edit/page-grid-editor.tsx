@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { EyeOff, Lock, Pencil, Unlock } from "lucide-react";
 import { useLiveEdit } from "../copy";
 import { Button } from "../../components/ui/button";
-import { builtinCard, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
+import { builtinCard, isSingleRowPage, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
 import { changeDeletedItem, layoutItems } from "../../../shared/layout-deletion";
 import { labelFromKey } from "../../../shared/start-case";
 import {
@@ -57,7 +57,7 @@ import { presetStyle } from "../../../shared/card-presets";
 import { BlockContent, blockLook, blockName, blockTextKind, contentHeightBlocks, GridNesting, HiddenHere, pageGap, PageDefaultsStyle, useBlockFolds, useGridFrame } from "./page-grid";
 import { blockVisible } from "../../../shared/block-visibility";
 import { usePageDefaults } from "./app-defaults";
-import { GridCanvas, lineCrumb, MiniToolbar, slotCrumbs, type ItemFrame } from "./grid-canvas";
+import { GridCanvas, lineCrumb, MiniToolbar, rowContent, slotCrumbs, type ItemFrame } from "./grid-canvas";
 import { ADD_MIME, EditorOwner, useEditor, type AddTarget, type AddWhat, type DeletedEntry, type HiddenEntry, type MiniAction, type PageTools, type Selection, type TreeNode } from "./editor-context";
 import { FoldSettings, InspectorCheck, InspectorPortal, VisibilityPanel, VisibleToChecks } from "./inspector-tabs";
 import { applyStyleChange, lockedText, sharedStyle, sharedValue } from "../../../shared/multi-select";
@@ -666,6 +666,7 @@ export default function PageGridEditor({
                 doc={doc}
                 slot={slotOf(block)}
                 run={run}
+                rowContent={() => rowContent(gridKey, slotOf(block))}
                 spacing={looseText ? undefined : {
                   style: block.style,
                   onChange: (style) => patch(block.id, { style }),
@@ -682,7 +683,7 @@ export default function PageGridEditor({
                   ? "It still shows on phones while no other card on the page does." : undefined}
               />
               {/* can people collapse the card, and how it starts (not text; a Note can; At a glance never folds). */}
-              {(block.kind !== "text" || block.variant === "note") && !isGlance(block) && <FoldSettings fold={block.fold} onChange={(fold) => patch(block.id, { fold })} />}
+              {(block.kind !== "text" || block.variant === "note") && !isGlance(block) && <FoldSettings fold={block.fold} pageFolds={!isSingleRowPage(layout.pageKey)} onChange={(fold) => patch(block.id, { fold })} />}
             </>
           ),
           // The organizer's inner grid has its own Grid tab.
@@ -953,6 +954,7 @@ export default function PageGridEditor({
         fillDefault={(_, slot, grid) => fillDefaultOf(slot, grid)}
         levelStacks={recordColumns === "level"}
         folded={contentHeightBlocks(doc.blocks, folds.folded, builtins)}
+        fixedRows
         gridKey={gridKey}
         page={pageTools}
         rootProps={{ "data-page-defaults": layout.pageKey, onDragOver: (event) => dropAdd(event, false), onDrop: (event) => dropAdd(event, true), onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInsertLine(null); } }}

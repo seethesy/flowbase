@@ -10,11 +10,12 @@ import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { seedUsers } from "../../../worker/db/seed";
 import { and, eq, isNull } from "drizzle-orm";
-import { taskAssignees, tasks as taskRows, users } from "../../../worker/db/schema";
+import { notesDocs, taskAssignees, tasks as taskRows, users } from "../../../worker/db/schema";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
 import { addLocalDays, businessTimeToUtc, formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
 import { businessDay } from "../business-day";
+import { newNote, notesCard, noteText, openAs, space, typeNote } from "../notes-card";
 
 // Task lists, delegation, the dashboard and templates on the
 // real Worker and database. seedUsers: each role full-time then part-time.
@@ -343,8 +344,10 @@ test("a new task saves its notes and type none", async ({ page }) => {
   await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   await page.getByRole("link", { name: "Count the chairs" }).click();
-  // The Notes card shows the notes; its own Edit makes them a textarea.
-  await expect(page.locator('[data-block-id="notes"]')).toContainText("Folding chairs only.");
+  // They are the task's first Company note, open in its Notes card.
+  const card = notesCard(page);
+  await expect(space(card, "Company", 1)).toBeChecked();
+  await expect(noteText(card, "Task notes")).toHaveText("Folding chairs only.");
   const [row] = await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.title, "Count the chairs")));
   expect(row.type).toBe("none");
 });
@@ -557,10 +560,9 @@ test("assignees edit inline with the searchable multi-select, staff without acco
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: "Robin Driver" })).toContainText(fullTimeStaff.name);
 });
 
-// The task page saves people and notes, lists history newest first,
-// and More › Delete task asks first and offers Undo. The
-// page's one Edit saves Details and Notes together.
-test("the task page saves assignees, managers and notes, and deletes with a confirm and Undo", async ({ page }) => {
+// The task page saves people, lists history newest first, and More › Delete
+// task asks first and offers Undo.
+test("the task page saves assignees and managers, and deletes with a confirm and Undo", async ({ page }) => {
   const [taskId] = await seedTasks([{ title: "Print menus", assigneeIds: [fullTimeStaff.id] }]);
   await page.goto(`/#/tasks/${taskId}`);
   // The Task page has no page-wide forms and fields: Reassign, Save notes,
@@ -574,14 +576,10 @@ test("the task page saves assignees, managers and notes, and deletes with a conf
   const details = block(page, "details");
   await choose(details.getByRole("combobox", { name: "Assignee", exact: true }), [fullTimeStaff.id, kitchenLead.id]);
   await choose(details.getByRole("combobox", { name: "Manager", exact: true }), [admin.id]);
-  const notes = block(page, "notes");
-  await notes.getByLabel("Task Notes").fill("Use the cream card stock.");
   await saveRecord(page, pageKey);
-  await expect(notes.getByLabel("Task Notes")).toHaveCount(0);
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: kitchenLead.name })).toContainText(fullTimeStaff.name);
   await page.reload();
-  await expect(notes).toContainText("Use the cream card stock.");
-  await expect(page.getByRole("list", { name: "Assignment History" }).getByRole("listitem").first()).toContainText(kitchenLead.name);
+  await expect(page.getByRole("list", { name: "Assignment history" }).getByRole("listitem").first()).toContainText(kitchenLead.name);
 
   // Delete task sits in More (no footer button); it asks first, then offers Undo.
   await expect(page.locator(".task-delete-footer")).toHaveCount(0);
@@ -600,9 +598,9 @@ test("the task page saves assignees, managers and notes, and deletes with a conf
 });
 
 // The task page's one Edit (page-wide, as on the client page). The
-// header's Edit makes Details and Notes editable at once and one Save changes
-// saves them together; the status and Pick up work without it; no card has its
-// own Edit, Save or Cancel. Invented data only.
+// header's Edit makes Details editable and one Save changes saves it; the
+// status, Pick up and the Notes card work without it; no card has its own
+// Edit, Save or Cancel. Invented data only.
 const taskRow = async (taskId: string) => (await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.id, taskId))))[0];
 // Counts the task's PATCHes from here on.
 const taskWrites = (page: Page, taskId: string) => {
@@ -613,7 +611,7 @@ const taskWrites = (page: Page, taskId: string) => {
   return writes;
 };
 
-test("Edit makes Details and Notes editable at once; one Save changes saves a new due date and note together", async ({ page }) => {
+test("Edit makes Details editable; one Save changes saves a new due date and time together", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const [taskId] = await seedTasks([{ title: "Set the head table", assigneeIds: [fullTimeStaff.id], dueAt: inDays(2, "10:00") }]);
   await page.goto(`/#/tasks/${taskId}`);
@@ -634,22 +632,17 @@ test("Edit makes Details and Notes editable at once; one Save changes saves a ne
     await expect(details.getByRole("combobox", { name, exact: true })).toBeVisible();
   await expect(details.getByLabel("Due Date", { exact: true })).toBeVisible();
   await expect(details.getByRole("textbox", { name: "Description", exact: true })).toBeVisible();
-  const notes = block(page, "notes").getByRole("textbox", { name: "Task Notes" });
-  await expect(notes).toBeVisible();
   // The status stays the header's, outside Edit.
   await expect(details.getByRole("combobox", { name: "Status" })).toHaveCount(0);
   await expectNoCardEdit(page, taskCards);
 
   const due = addLocalDays(today(), 4);
-  await details.getByLabel("Due Date", { exact: true }).fill(due);
-  await setTime(details, "Due Time", "15:30");
-  await notes.fill("Use the long tablecloths.");
+  await details.getByLabel("Due date", { exact: true }).fill(due);
+  await setTime(details, "Due time", "15:30");
   await saveRecord(page, pageKey);
-  await expect(notes).toHaveCount(0);
-  await expect(block(page, "notes")).toContainText("Use the long tablecloths.");
+  await expect(details.getByLabel("Due date", { exact: true })).toHaveCount(0);
   expect(writes).toHaveLength(1);
   const row = await taskRow(taskId);
-  expect(row.notes).toBe("Use the long tablecloths.");
   expect(row.dueAt?.toISOString()).toBe(businessTimeToUtc(due, "15:30").toISOString());
   expect(row.title).toBe("Set the head table");
 });
@@ -665,28 +658,60 @@ test("the status and Pick up work without Edit", async ({ page }) => {
   await expect(header.getByRole("button", { name: "Drop Stack the crates", exact: true })).toBeVisible();
   await expect(page.locator('[data-glance="assignees"] .field-value')).toContainText("Test Admin");
   // Neither started Edit.
-  await expect(header.getByRole("button", { name: "Save Changes", exact: true })).toHaveCount(0);
-  await expect(block(page, "notes").getByRole("textbox", { name: "Task Notes" })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
 });
 
-databaseTest("someone who can see a task but not edit it sees no Edit; an assignee edits only Notes", async ({ page }) => {
+databaseTest("someone who can see a task but not edit it sees no Edit and adds no company note; an assignee writes company notes", async ({ page, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
   await mockBrowserAuth(page, { userId: partTimeStaff.id });
-  const [taskId] = await seedTasks([{ title: "Wipe the bar", managerIds: [admin.id] }]);
+  const [taskId] = await seedTasks([{ title: "Wipe the bar", managerIds: [admin.id], notes: "Use the blue cloths." }]);
   await page.goto(`/#/tasks/${taskId}`);
   const header = recordHeader(page, pageKey);
   await expect(header.getByRole("heading", { name: "Wipe the bar", level: 1 })).toBeVisible();
-  // An open task they don't manage or hold: no Edit, and no card edits.
+  // An open task they don't manage or hold: no Edit, no card edits, and the
+  // Company notes only read. Their own notes are theirs to add.
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await expectNoCardEdit(page, taskCards);
-  // Picking it up makes it theirs: Edit then turns Notes into its input,
-  // while Details (the managers') stays as it reads.
-  await header.getByRole("button", { name: "Pick Up Wipe the bar", exact: true }).click();
-  await editRecord(page, pageKey);
-  await expect(header.getByRole("textbox", { name: "Task Title" })).toHaveCount(0);
-  await expect(block(page, "details").getByRole("combobox")).toHaveCount(0);
-  await block(page, "notes").getByRole("textbox", { name: "Task Notes" }).fill("Done before close.");
-  await saveRecord(page, pageKey);
-  await expect.poll(async () => (await taskRow(taskId)).notes).toBe("Done before close.");
+  const card = notesCard(page);
+  await expect(space(card, "Company", 1)).toBeChecked();
+  await expect(card.locator(".note-doc-view")).toHaveText("Use the blue cloths.");
+  await expect(card.getByRole("textbox")).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "New note" })).toHaveCount(0);
+  // Picking it up makes it theirs: the Company notes are theirs to write,
+  // while Details (the managers') still has no Edit.
+  await header.getByRole("button", { name: "Pick up Wipe the bar", exact: true }).click();
+  await expect(header.getByRole("button", { name: "Drop Wipe the bar", exact: true })).toBeVisible();
+  await expect(header.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await page.reload();
+  await newNote(page, notesCard(page), "After close");
+  await typeNote(page, notesCard(page), "After close", "Done before close.");
+  const notes = await browserDb((db) => db.select().from(notesDocs).where(and(eq(notesDocs.taskId, taskId), eq(notesDocs.space, "company"))));
+  expect(notes.map((note) => note.title).sort()).toEqual(["After close", "Task notes"]);
+});
+
+// Company notes show to whoever opens the task; a person's own notes show to
+// nobody else.
+test("a task's company note shows to another person, and a personal note to nobody else", async ({ page, browser, isMobile }) => {
+  test.skip(isMobile, "One viewport is enough.");
+  const [taskId] = await seedTasks([{ title: "Confirm the venue", assigneeIds: [admin.id] }]);
+  await page.goto(`/#/tasks/${taskId}`);
+  const card = notesCard(page);
+  await expect(card.getByText("No company notes yet")).toBeVisible();
+  await newNote(page, card, "Venue");
+  await typeNote(page, card, "Venue", "Call the venue Friday");
+  await space(card, "My notes", 0).click();
+  await newNote(page, card, "Price ceiling");
+  await typeNote(page, card, "Price ceiling", "Do not go over the quote");
+
+  const manager = await openAs(browser, "sales_manager");
+  await manager.goto(`/#/tasks/${taskId}`);
+  const theirs = notesCard(manager);
+  await expect(space(theirs, "Company", 1)).toBeChecked();
+  await expect(theirs.getByRole("tabpanel", { name: "Venue" })).toContainText("Call the venue Friday");
+  await space(theirs, "My notes", 0).click();
+  await expect(theirs.getByText("No personal notes yet")).toBeVisible();
+  await expect(manager.getByText("Price ceiling")).toHaveCount(0);
+  await manager.context().close();
 });
 
 test("the task page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {

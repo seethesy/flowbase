@@ -5,7 +5,7 @@ import type { Vendor } from "../../../shared/vendors";
 import { numberText } from "./inventory-item-input";
 import { FieldInput, type ItemFieldsProps } from "./inventory-item-form-parts";
 
-// A rental's price, costs, sub-rental vendor, buffers, notes and colors
+// A rental's price, costs, sub-rental vendor, buffers, assembly notes and colors
 export function ItemRentalSection({
   form,
   priceNeedsApproval,
@@ -95,7 +95,6 @@ export function ItemRentalSection({
         <FormField label={<T id="inventory-item-form.item-form-fields.assembly-notes">Assembly Notes</T>}>
           <FieldInput form={form} name="assemblyNotes" />
         </FormField>
-        <FormField label={<T id="inventory-item-form.item-form-fields.notes">Notes</T>}><FieldInput form={form} name="notes" /></FormField>
         <FormField
           label={<T id="inventory-item-form.item-form-fields.colors">Colors</T>}
           hint={<T id="inventory-item-form.item-form-fields.one-color-per-line-stock">One color per line. Stock is tracked separately for each color.</T>}

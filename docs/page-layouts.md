@@ -190,6 +190,18 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   columns: shares of the content width in basis points, exactly 10000, each at
   least 1%. Changing one row never changes another. A new row is 180 px; the
   empty grid's one row is 900 px.
+- **A fixed row** (`fixed: true` on a page's row): its height is exact, not a
+  minimum, and what doesn't fit scrolls inside its cards. An Admin makes one by
+  setting a row's height below what its content needs (dragging its lower
+  edge, the arrow keys on it, or an exact px); a height at or over its
+  content's, or Fit content, lets the row grow again (`setLineHeight` and
+  `resizeLine` with the content's measured height, `shared/page-grid-edit.ts`).
+  Only a row with no stack can be fixed (`rowFixed`); a row that holds a stack,
+  a stack's row and a card's own grid always grow. A row drawn at its
+  content's height whatever height it is set to (all its cards folded, At a
+  glance, the code's `fit` blocks) has nothing to scroll: a height set on it
+  leaves its rule as it was (`rowContent`, `grid-canvas.tsx`). Layouts saved
+  without the mark, and every code default, are unchanged.
 - **Merges** join cells next to each other in one row (`{ x, w }`). A cell (or
   merged area) can be split into a **stack** (`{ x, w, rows }`), 2 to 40
   sub-rows each with its own height and columns, never split again.
@@ -265,6 +277,13 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   included: phones keep every row's arrangement), each row
   `minmax(<px>, auto)`, so it grows to fit its tallest element and
   pushes the rows below down. A stack's sub-rows share the row's height.
+  A fixed row (`data-fixed`) is exactly its height instead: every open card
+  in it is as tall as the row, "Fill the whole space" off included, and a
+  card that is its cell's whole content keeps its border and background and
+  scrolls inside itself; any other content scrolls with its cell. With
+  all its cards folded, or drawn at their content's height, it shrinks to
+  them like any other row, and on a
+  narrow record page whose cells go one under another it grows.
 - **Fill**: every element stretches to its cell and the
   card inside fills it, so backgrounds, borders and corners cover the cell;
   content stays at the top. A wrapper with no look of its own (a plain `<div>`
@@ -291,8 +310,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `shared/page-grid.ts`); only edit mode draws it. "Hide on phone"
   (`hidePhone`) drops an element below 900 px and leaves its cell empty, unless
   no other card on the page shows there.
-- **Every organizer folds**: on a page grid a block's outermost
-  card (a `Section`, a custom organizer) always has the fold arrow; a block
+- **Organizers fold**: on a page grid a block's outermost
+  card (a `Section`, a custom organizer) has the fold arrow; a block
   with no card that folds (a table under its filter row, a Note)
   folds as a whole (`OrganizerFold`, `notes-fold.tsx`): open, its arrow
   sits in the top right corner over the first row, which keeps room for it;
@@ -301,9 +320,22 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   (`textSummary`). Any other card shows its title alone. A card that mounts later (after its
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
-  starts. Off the page grid the screen decides. A block the code marks
+  starts. A block whose saved **Can collapse** is off has no arrow and always
+  shows open; one with no saved setting follows its page (`cardCanFold` in
+  `shared/layout.ts`). Off the page grid the screen decides. A block the code marks
   `<Block fold={false}>` (a page's only table) never folds: no arrow on it or
   on a card in it. Nor does At a glance, whatever its saved fold says.
+- **Single-row pages**: a page whose cards sit in a single row (one table,
+  or one row of cards) offers no Collapse / Expand and its cards don't fold,
+  since collapsing there would only hide the whole page. These are Staffing ›
+  Schedule, Staff directory and My schedule, Sales › Time Tracking (with the
+  report grids in its two sub-tabs), Leads and Proposals, and Events › BEOs
+  (`singleRowPages` in `shared/layout.ts`; a new single-row page adds its key
+  there). An Admin turns either back on in live editing: the header's **Show
+  collapse all** and a card's **Can collapse**. A card someone had left
+  collapsed on such a page shows open. A card of such a page pinned to a
+  dashboard folds there like the dashboard's other cards. The staffing sheet's
+  own Collapse all and Expand all, which fold its rows, are not part of this.
 - **Content height**: a block the code marks `<Block fit>` (Marketing › Content's
   albums) ends right after its content: like At a glance and a folded card, its
   line ignores the height set for its row, in view and while editing.
@@ -313,9 +345,16 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   left draws the empty look under its title, so an empty card stays put
   open, folded and after a reload.
 - **Collapse / Expand**: the fold-all control shows while a card on the page
-  folds, at the right end of the page's top row. A page whose `PageHeader`
-  has `foldAll={false}` offers none (`NoFoldAll` in `card-fold.tsx`); its cards
-  keep their own arrows.
+  can fold, at the right end of the page's top row. The header's **Show
+  collapse all** switch (Header inspector › Content, saved as
+  `pageHeader.foldAll` with the page's layout, so it applies to everyone and
+  is undone and redone like any layout edit) turns it off or on for a page.
+  Never changed, the page's default applies (`pageFoldAllShown`): on, except
+  on a single-row page and on a page whose `PageHeader` has `foldAll={false}`
+  (the Marketing pages). Off, the page offers none (`NoFoldAll` in
+  `card-fold.tsx`) and its cards keep their own arrows. While no card on the
+  page can fold the control is hidden whatever the switch says, and the
+  switch carries a note saying so.
 - **Folded cards**: a block whose foldable cards are all
   folded is header height (`data-folded`). A row whose present blocks are all
   folded drops its minimum. A block moves up into space freed by folded cards
@@ -362,8 +401,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   presets and saved looks don't reach it), and its line is as tall as its
   tiles, so the space under it is the grid's gap. In the editor its name shows
   on its selection outline; it moves and hides like any block and has no Style
-  tab or Starts setting. It is a row of tiles (section
-  "At a Glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
+  tab and no Can collapse or Starts setting. It is a row of tiles (section
+  "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
   a field source (`recordPages`, or `glancePages` in `shared/glance.ts` for
   the lead, task, recipe and SOP pages) the tiles are `AtAGlance`: the Admin picks
@@ -782,7 +821,8 @@ Applies to page blocks and to boxes in cards.
 The fixed page header sits above the grid, with an 84 px
 minimum band, a page name, title, optional subheading, and page buttons. It cannot
 be moved, deleted, or styled per page. Selecting it opens the Header inspector:
-Content edits wording and enables the subheading (off by default), Layout orders
+Content edits wording, enables the subheading (off by default) and holds **Show
+collapse all** (the page's Collapse / Expand, above), Layout orders
 buttons and chooses Left/Right and Primary/Outline/Ghost, and Visibility hides the
 whole header. Left buttons follow the title by 24 px; buttons have 8 px gaps and
 wrap below the title on narrow screens. A hidden header occupies no space in view
@@ -1046,7 +1086,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Note's title and edit roles; a button's link; a table's Header, Columns,
   Filters and Rows), **Layout** (width and row height, Fill the whole
   space, Show on phones, Locked, spacing, an organizer's inner grid, and
-  Starts: Open / Collapsed), **Style** (above) and
+  Can collapse with Starts: Open / Collapsed), **Style** (above) and
   **Visibility** (roles, "Not a security setting", Show only when…, Hide,
   Delete). Settings that aren't complete say "Not applied yet: …".
 - **Select several**: Shift-click adds or removes a block on the same
@@ -1061,17 +1101,24 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   cells), on the page and in the Grid tab's map alike. A drag that starts on a
   card, or on its Move handle, moves the card. Esc clears.
 - **Card folding**: `fold: { allowed, start, stamp? }` on
-  a block sets how it starts (`allowed` is always saved true and no longer
-  stops a card folding); a person's remembered choice counts only while its
-  stamp matches, so a changed Starts shows once to everyone.
+  a block says whether people can collapse it (**Can collapse**, `allowed`)
+  and how it starts (**Starts**, shown while it can collapse). A block with
+  no `fold` follows its page: it folds, except on a single-row page. Every
+  change gets a new `stamp`; a person's remembered choice counts only while
+  its stamp matches, so a changed setting shows once to everyone. **Use the
+  page's setting** removes the saved `fold`.
 
 ### The canvas and the Grid panel
 
 - Over each row (in the gap above it) its columns' percentages with draggable
   dividers (arrow keys 1%, Shift 5%); in the gutter its height ("Row 1 ·
   360"), resized by dragging its lower edge in px at any zoom (arrow keys
-  10 px, Shift 50). Each value is one click from an exact entry; these size
-  labels are 11 px. Empty cells show "+".
+  10 px, Shift 50). The drag starts where the edge is drawn, so a row its
+  content keeps taller than its set height follows the pointer. On a page's
+  grid a row made shorter than its content keeps that height (a fixed row,
+  above): its cards scroll in the editor as on the page, the gutter reads
+  "Row 1 · 200 · scrolls" and the editor says so. Each value is one click
+  from an exact entry; these size labels are 11 px. Empty cells show "+".
 - **Active row**: the row under the pointer or holding the selection
   is tinted and its **quick actions** bar (`row-actions.tsx`) offers **Add
   Row** (Above, Below), **Add Column** (Left, Right), **Delete Column**, Equal
@@ -1316,7 +1363,10 @@ Each page grid registers its `PageTools` (nested grids too).
 - **Nothing runs past a card**: a card's head wraps, its actions
   going under the title (`.section-heading`, `.section-heading-actions`);
   a list row wraps its pills, amount and actions onto a second line (a
-  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`).
+  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`). The scroll
+  box is its table's positioning container, so a column heading only screen
+  readers get (`.sr-only`: Actions, Remove) scrolls with its column and never
+  widens the page.
 - **Field labels and values**: every field label (field boxes,
   At a glance tiles, edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
   and Settings, `dl` key-value lists) is small caps: 10.5 px, weight 600,

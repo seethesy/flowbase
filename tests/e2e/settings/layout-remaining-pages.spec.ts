@@ -2,6 +2,7 @@ import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { editGrid, halfWidthAndMove } from "./page-grid-helpers";
 import { startEditing, saveAndExit, tool } from "../live-edit";
+import { newNote, noteText, typeNote } from "../notes-card";
 
 for (const entry of [
   { path: "/#/documents", key: "documents.library", block: "documents-table", name: "Documents" },
@@ -80,13 +81,12 @@ for (const entry of [
       await expect(page.locator(selector)).toHaveCSS("grid-column-end", "span 1");
     }
     if (entry.path === "task") {
-      // The header's Edit still saves the Notes card (there is no checklist).
-      const taskHeader = page.locator('[data-page-header="tasks.detail"]');
-      const notes = page.locator('[data-block-id="notes"]');
-      await taskHeader.getByRole("button", { name: "Edit", exact: true }).click();
-      await notes.getByLabel("Task Notes").fill("Check sample crate");
-      await taskHeader.getByRole("button", { name: "Save Changes", exact: true }).click();
-      await expect(notes.getByText("Check sample crate", { exact: true })).toBeVisible();
+      // The Notes card still writes the task's notes (there is no checklist).
+      const notes = page.locator('[data-block-id="notes"]').first();
+      await newNote(page, notes, "Crate");
+      await typeNote(page, notes, "Crate", "Check sample crate");
+      await page.reload();
+      await expect(noteText(page.locator('[data-block-id="notes"]').first(), "Crate")).toHaveText("Check sample crate");
     }
   });
 }

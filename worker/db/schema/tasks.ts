@@ -41,6 +41,8 @@ export const tasks = pgTable(
     ...baseColumns(),
     title: text("title").notNull(),
     description: text("description").notNull().default(""),
+    // Not read or written: the task's notes are rows of notes_docs. Holds the
+    // text they were made from.
     notes: text("notes").notNull().default(""),
     type: text("type", { enum: taskTypes }).notNull().default("none"),
     status: text("status", { enum: taskStatuses }).notNull().default("todo"),

@@ -108,7 +108,6 @@ export const taskUpdateSchema = z
   .object({
     title: text(200).min(1, "Enter a title."),
     description: text(5000),
-    notes: text(5000),
     type: taskTypeSchema,
     status: taskStatusSchema,
     priority: taskPrioritySchema,

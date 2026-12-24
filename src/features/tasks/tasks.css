@@ -21,10 +21,6 @@
   margin: 0;
   white-space: pre-wrap;
 }
-/* The Notes card's input in the page's Edit. */
-.task-notes-input {
-  width: 100%;
-}
 .task-comments {
   list-style: none;
   margin: 0 0 12px;

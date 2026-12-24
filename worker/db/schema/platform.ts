@@ -384,8 +384,8 @@ export const uiLayout = pgTable("ui_layout", {
   pageKey: text("page_key").notNull().unique(),
   layout: jsonb("layout").$type<StoredLayoutDoc>().notNull(),
 }).enableRLS();
-// Shared area notes: one text per key in shared/area-notes.ts,
-// typed by anyone who sees that tab. No row means nothing saved yet.
+// Not read or written: a Marketing tab's notes are rows of notes_docs. Holds
+// the text they were made from, one per key in shared/area-notes.ts.
 export const areaNotes = pgTable(
   "area_notes",
   {

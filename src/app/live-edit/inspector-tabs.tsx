@@ -199,36 +199,49 @@ export function VisibilityPanel({
   );
 }
 
-// How an organizer starts, in its Layout tab. Every
-// organizer folds, so the only choice is Open or Collapsed for a person who
-// never folded or unfolded it. Every change gets a new stamp, so everyone's
-// remembered fold for the card is reset once. Not set: the page decides.
+// Whether people can collapse an organizer and how it starts, in its Layout
+// tab. Not set, the page decides: its cards collapse, except on a single-row
+// page (`pageFolds` false). "Starts" is Open or Collapsed for a person who
+// never folded or unfolded the card. Every change gets a new stamp, so
+// everyone's remembered fold for the card is reset once.
 export const newFoldStamp = () => Date.now().toString(36);
-export function FoldSettings({ fold, onChange }: { fold: CardFoldConfig | undefined; onChange: (fold: CardFoldConfig | undefined) => void }) {
+export function FoldSettings({ fold, pageFolds = true, onChange }: {
+  fold: CardFoldConfig | undefined;
+  // Whether cards on this page collapse when nothing is set.
+  pageFolds?: boolean;
+  onChange: (fold: CardFoldConfig | undefined) => void;
+}) {
+  const allowed = fold ? fold.allowed : pageFolds;
   const start = fold?.start ?? "open";
   return (
-    <>
-      <fieldset className="layout-style-choice">
-        <legend>Starts</legend>
-        {(["open", "collapsed"] as const).map((choice) => (
-          <button
-            key={choice}
-            type="button"
-            aria-pressed={Boolean(fold) && start === choice}
-            onClick={() => (!fold || start !== choice) && onChange({ allowed: true, start: choice, stamp: newFoldStamp() })}
-          >
-            {choice === "open" ? "Open" : "Collapsed"}
-          </button>
-        ))}
-      </fieldset>
+    <div className="layout-fold-settings">
+      <InspectorCheck label="Can collapse" checked={allowed} onChange={(next) => onChange({ allowed: next, start, stamp: newFoldStamp() })} />
+      {allowed && (
+        <fieldset className="layout-style-choice">
+          <legend>Starts</legend>
+          {(["open", "collapsed"] as const).map((choice) => (
+            <button
+              key={choice}
+              type="button"
+              aria-pressed={Boolean(fold) && start === choice}
+              onClick={() => (!fold || start !== choice) && onChange({ allowed: true, start: choice, stamp: newFoldStamp() })}
+            >
+              {choice === "open" ? "Open" : "Collapsed"}
+            </button>
+          ))}
+        </fieldset>
+      )}
       <p className="layout-inspector-hint">
-        {fold ? "Everyone sees a fold arrow; each person's own choice is remembered on their device." : "Not set: the page decides how it starts."}
+        {!fold
+          ? pageFolds ? "Not set: the page decides how it starts." : "Not set: cards on this page don't collapse."
+          : fold.allowed ? "Everyone sees a fold arrow; each person's own choice is remembered on their device."
+          : "It has no fold arrow and always shows open."}
       </p>
       {fold && (
         <button type="button" className="layout-inspector-action" onClick={() => onChange(undefined)}>
           Use the Page's Setting
         </button>
       )}
-    </>
+    </div>
   );
 }

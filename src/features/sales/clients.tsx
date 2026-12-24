@@ -6,7 +6,7 @@ import { formatPhone } from "../../../shared/phone";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
+import { FieldCard } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router-dom";
@@ -62,6 +62,7 @@ import { communicationKindLabels } from "../../../shared/communications";
 import { formatBusinessDate } from "../../../shared/time";
 import { EventTable } from "../events/event-list";
 import { Attachments } from "../common/attachments";
+import { NotesCard } from "../notes/notes-card";
 import { CommunicationLog, followUpPerson } from "../common/communications";
 import { StaleReload, isStale } from "../../components/stale-reload";
 import "./clients.css";
@@ -82,7 +83,7 @@ const primaryContact = (client: Client) =>
 
 // One field of a client saved from a table or the Account info card: the rest is
 // read back first so the save never undoes someone else's change.
-type ClientChange = { name?: string; kind?: Client["kind"]; tags?: string[]; notes?: string;
+type ClientChange = { name?: string; kind?: Client["kind"]; tags?: string[];
   salespeopleIds?: string[]; contactName?: string; contactEmail?: string; contactPhone?: string };
 async function saveClientChange(client: Client, change: ClientChange): Promise<Client> {
   const current = await clientsApi.get(client.id);
@@ -90,7 +91,7 @@ async function saveClientChange(client: Client, change: ClientChange): Promise<C
     name: change.name ?? current.name, kind: change.kind ?? current.kind,
     // Omitted keeps the saved salespeople.
     ...(change.salespeopleIds && { salespeopleIds: change.salespeopleIds }),
-    notes: change.notes ?? current.notes, tags: change.tags ?? current.tags,
+    tags: change.tags ?? current.tags,
     contacts: current.contacts.map((contact) => ({ id: contact.id,
       name: contact.id === primaryContact(current)?.id ? change.contactName ?? contact.name : contact.name,
       role: contact.role, notes: contact.notes,
@@ -103,9 +104,10 @@ async function saveClientChange(client: Client, change: ClientChange): Promise<C
 const splitTags = (value: string) => value.split(",").map((tag) => tag.trim()).filter(Boolean);
 
 // The client page's Client facts card: Name, Type, Salespeople
-// (several, the first the lead one), Tags, the contact count and
-// Notes. The page's Edit turns each stored one into its input where the value
-// was (`inputs`; null or missing: read-only, as the contact count always is).
+// (several, the first the lead one), Tags and the contact count. The page's
+// Edit turns each stored one into its input where the value was (`inputs`;
+// null or missing: read-only, as the contact count always is). Notes are on
+// the page's Notes card.
 // The name is edited in the page's title; a Person client's name is its
 // Primary POC's, edited in Contacts.
 function AccountInfo({ client, draft, inputs }: { client: Client; draft: ClientDraft | null; inputs: ClientInputs }) {
@@ -113,7 +115,6 @@ function AccountInfo({ client, draft, inputs }: { client: Client; draft: ClientD
   const input = (key: string) => inputs[key] ?? undefined;
   const none = <T id="clients.client-detail.none">None</T>;
   return (
-    <>
       <div className="info-grid account-info">
         <InfoItem label={<T id="clients.client-detail.name">Name</T>} editing={editing}>
           {(draft ? clientNameFor(draft) : client.name) || "—"}
@@ -133,13 +134,6 @@ function AccountInfo({ client, draft, inputs }: { client: Client; draft: ClientD
         </InfoItem>
         <InfoItem label={<T id="clients.client-detail.contacts">Contacts</T>} editing={editing}>{(draft ?? client).contacts.length}</InfoItem>
       </div>
-      {/* Company settings › Fields can make Notes unavailable for Clients. */}
-      {fieldAvailable("clients", "notes") && (
-        <InfoItem wide label={<T id="clients.client-detail.notes">Notes</T>} editing={editing} input={input("notes")}>
-          {client.notes || <T id="clients.client-detail.no-notes-yet">No notes yet.</T>}
-        </InfoItem>
-      )}
-    </>
   );
 }
 
@@ -363,14 +357,11 @@ function ClientFormFields({
   conflict,
   onStale,
 }: ClientFormProps & { conflict: string; onStale: () => Promise<void> }) {
-  const shownFacts = useShownFields("clients.detail", "client-facts");
-  const shows = (field: string) => !client || shownFacts(field);
   const [name, setName] = useState(client?.name ?? "");
   const [kind, setKind] = useState<Client["kind"]>(
     client?.kind ?? "organization",
   );
   const [tags, setTags] = useState(client?.tags.join(", ") ?? "");
-  const [notes, setNotes] = useState(client?.notes ?? "");
   // A manager picks a new client's salespeople; someone who sees only
   // their own clients is the new client's salesperson.
   const { actor } = usePermissions();
@@ -419,7 +410,6 @@ function ClientFormFields({
     const input: ClientInput = {
       name: clientNameFor({ name, kind, contacts }),
       kind,
-      notes,
       tags: tags
         .split(",")
         .map((tag) => tag.trim())
@@ -546,16 +536,6 @@ function ClientFormFields({
           hint={<T id="clients.client-form-fields.separate-tags-with-commas">Separate tags with commas.</T>}>
           <input id={`${nameId}-tags`} value={tags} onChange={(e) => setTags(e.target.value)} />
         </AddField>
-        {shows("notes") && (
-          <AddField label={<T id="clients.client-form-fields.notes">Notes</T>} htmlFor={`${nameId}-notes`}>
-            <textarea
-              id={`${nameId}-notes`}
-              rows={3}
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-            />
-          </AddField>
-        )}
         <h3 className="form-subheading"><T id="clients.client-form-fields.contacts">Contacts</T></h3>
         <ContactRows contacts={contactRows} setContacts={setContacts} />
       </OptionalGroup>
@@ -570,7 +550,6 @@ type ClientDraft = {
   kind: Client["kind"];
   salespeopleIds: string[];
   tags: string;
-  notes: string;
   contacts: ContactDraft[];
 };
 // Each field's input by its key; null: shown as its value.
@@ -580,7 +559,6 @@ const clientDraftOf = (client: Client): ClientDraft => ({
   kind: client.kind,
   salespeopleIds: salespersonIds(client),
   tags: client.tags.join(", "),
-  notes: client.notes,
   contacts: client.contacts.map(draftOf),
 });
 // What stops Save changes, in the page's reading order: the name in the
@@ -597,7 +575,6 @@ const saveClientDraft = (client: Client, draft: ClientDraft) =>
     name: clientNameFor(draft),
     kind: draft.kind,
     salespeopleIds: draft.salespeopleIds,
-    notes: draft.notes,
     tags: splitTags(draft.tags),
     contacts: draft.contacts.map((contact) => ({
       id: contact.id,
@@ -721,7 +698,7 @@ function ContactRows({ contacts, setContacts, field }: {
 }
 
 // The page's code-default columns, for its grid and its placeholder.
-const clientColumns = { above: ["at-a-glance", "events"], columns: [["contacts", "communications"], ["client-facts", "files"]], weights: [2, 1] };
+const clientColumns = { above: ["at-a-glance", "events"], columns: [["contacts", "notes", "communications"], ["client-facts", "files"]], weights: [2, 1] };
 
 export function ClientDetail() {
   const { id = "" } = useParams();
@@ -782,7 +759,6 @@ export function ClientDetail() {
         salespeople: salespeoplePicker,
         assignedSalespersonId: salespeoplePicker,
         tags: <input aria-label="Tags" value={draft.tags} onChange={(event) => set("tags", event.target.value)} {...edit.field("tags")} />,
-        notes: <textarea aria-label="Notes" rows={3} value={draft.notes} onChange={(event) => set("notes", event.target.value)} {...edit.field("notes")} />,
         createdAt: null,
       }
     : {};
@@ -842,9 +818,9 @@ export function ClientDetail() {
           </Block>
           <Block id="client-facts" name="Client Facts" w={6} h={12}>
             <FieldCard cardKey="client-facts" source="clients" row={row}
-              title={<T id="clients.client-detail.account-info">Client Facts</T>}
-              fields={["name", "kind", "salespeople", "notes", "createdAt"]}>
-              <Section title={<T id="clients.client-detail.account-info">Client Facts</T>}>
+              title={<T id="clients.client-detail.account-info">Client facts</T>}
+              fields={["name", "kind", "salespeople", "createdAt"]}>
+              <Section title={<T id="clients.client-detail.account-info">Client facts</T>}>
                 <div className="contact-profile client-facts-avatar">
                   <span className="company-avatar large">{initials(c.name)}</span>
                   <strong>{draft ? clientNameFor(draft) || c.name : c.name}</strong>
@@ -880,6 +856,8 @@ export function ClientDetail() {
               )}
             </Section>
           </Block>
+          {/* Its notes save by themselves, apart from the page's Edit. */}
+          <Block id="notes" name="Notes" w={12} h={8}><NotesCard place={{ kind: "client", key: c.id }} /></Block>
           <Block id="events" name="Events" w={12} h={12}>
             <Section title={<T id="clients.client-detail.events">Events</T>}>
               <EventTable events={events.data ?? []} error={events.error} onSaved={() => events.reload()} allRows />

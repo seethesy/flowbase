@@ -13,17 +13,18 @@ import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recor
 // The client page's one Edit (page-wide, as on the event page): the header's
 // Edit turns the name, Client facts and every contact into inputs at once;
 // Save changes saves them in one press; no card has its own Edit, Save or
-// Cancel. Invented data only.
+// Cancel. The client's notes are its Notes card, outside Edit. Invented data
+// only.
 const pageKey = "clients.detail";
 const header = (page: import("@playwright/test").Page) => recordHeader(page, pageKey);
-const cards = ["at-a-glance", "events", "contacts", "communications", "client-facts", "files"];
+const cards = ["at-a-glance", "notes", "events", "contacts", "communications", "client-facts", "files"];
 const second = { id: "c0000000-0000-4000-8000-0000000008a2", name: "Quinn Spencer", role: "event_coordinator" as const, email: "quinn@juniper.example", phone: "202-555-0102", notes: "" };
 const seed = (client = juniper()) => seedRecords({ clients: [{ ...client, contacts: [...client.contacts, second] }] });
 const clientRow = async () => (await browserDb((db) => db.select().from(s.clients).where(eq(s.clients.id, juniper().id))))[0];
 const contactRows = () => browserDb((db) => db.select().from(s.clientContacts).where(eq(s.clientContacts.clientId, juniper().id)).orderBy(asc(s.clientContacts.sortOrder)));
 const contact = (page: import("@playwright/test").Page, n: number) => block(page, "contacts").getByRole("group", { name: `Contact ${n}`, exact: true });
 
-test("Edit makes the name, type, salespeople, notes and every contact editable at once; no card has its own Edit", async ({ page }) => {
+test("Edit makes the name, type, salespeople and every contact editable at once; no card has its own Edit or a Notes field", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await page.goto(`/#/clients/${juniper().id}`);
@@ -42,7 +43,9 @@ test("Edit makes the name, type, salespeople, notes and every contact editable a
   const facts = block(page, "client-facts");
   await expect(facts.getByRole("combobox", { name: "Type" })).toBeVisible();
   await expect(facts.getByRole("combobox", { name: /Salespeople/ }).first()).toBeVisible();
-  await expect(facts.getByRole("textbox", { name: "Notes" })).toBeVisible();
+  // Notes are no field of the form: the Notes card keeps them.
+  await expect(facts.getByRole("textbox")).toHaveCount(0);
+  await expect(facts.getByText("Notes", { exact: true })).toHaveCount(0);
   for (const n of [1, 2]) {
     await expect(contact(page, n).getByLabel("Contact Name *", { exact: true })).toBeVisible();
     await expect(contact(page, n).getByLabel("Email", { exact: true })).toBeVisible();
@@ -85,8 +88,7 @@ test("an invalid contact email saves nothing, names the field and keeps every ty
     if (/\/api\/clients\/[^/]+$/.test(request.url()) && request.method() === "PUT") writes.push(request.url());
   });
   await editRecord(page, pageKey);
-  await header(page).getByRole("textbox", { name: "Client Name" }).fill("Juniper Holdings");
-  await block(page, "client-facts").getByRole("textbox", { name: "Notes" }).fill("Prefers email");
+  await header(page).getByRole("textbox", { name: "Client name" }).fill("Juniper Holdings");
   const email = contact(page, 2).getByLabel("Email", { exact: true });
   await email.fill("quinn-at-juniper");
   await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
@@ -95,15 +97,14 @@ test("an invalid contact email saves nothing, names the field and keeps every ty
   await expect(email).toBeFocused();
   // Still in Edit, every value as typed, nothing sent.
   await expectEditing(page, pageKey);
-  await expect(header(page).getByRole("textbox", { name: "Client Name" })).toHaveValue("Juniper Holdings");
-  await expect(block(page, "client-facts").getByRole("textbox", { name: "Notes" })).toHaveValue("Prefers email");
+  await expect(header(page).getByRole("textbox", { name: "Client name" })).toHaveValue("Juniper Holdings");
   await expect(email).toHaveValue("quinn-at-juniper");
   expect(writes).toHaveLength(0);
   expect((await clientRow()).name).toBe("Juniper & Co.");
   // Fixed, it saves.
   await email.fill("quinn@juniper.example");
   await saveRecord(page, pageKey);
-  await expect.poll(async () => (await clientRow()).notes).toBe("Prefers email");
+  await expect.poll(async () => (await clientRow()).name).toBe("Juniper Holdings");
 });
 
 test("with unsaved changes, a sidebar link or Cancel asks before discarding", async ({ page }) => {

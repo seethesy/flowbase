@@ -221,7 +221,7 @@ function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: L
     <div className="editor-line" role="group" aria-label={name}>
       <span className="editor-line-title">{title}</span>
       <label className="editor-line-height">
-        {field(`${name} height (px)`, line.height, (px) => grid.run(setLineHeight(grid.doc, refAt, px)), true)}
+        {field(`${name} height (px)`, line.height, (px) => grid.run(setLineHeight(grid.doc, refAt, px, grid.rowContent?.(refAt))), true)}
         <span>px</span>
       </label>
       <span className="editor-line-cols">

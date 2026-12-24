@@ -65,7 +65,6 @@
 /* The influencer page's Edit: the channels under the profile's
    fields, and Notes as one box. */
 .influencer-channels-edit { display: grid; gap: 6px; margin: 0 0 12px; }
-.influencer-notes-input { width: 100%; }
 
 /* The event page's Influencers card. */
 /* One row per person, its ⋯ menu on the right; the note and the

@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "Tasks, influencers and each Marketing tab keep their notes in the Notes card, with Company notes and My notes. Their earlier notes are now Company notes.", "area": "Other", "link": "/tasks", "keys": ["FLOW-1073"] },
+  { "kind": "Improved", "text": "Clients, vendors and inventory items have the Notes card, with Company notes and My notes. What was in the Notes field is now a Company note.", "area": "Other", "link": "/clients", "keys": ["FLOW-1074"] }
+]

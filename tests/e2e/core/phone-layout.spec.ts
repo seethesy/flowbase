@@ -4,6 +4,7 @@ import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
 import { businessDay } from "../business-day";
 import * as s from "../../../worker/db/schema";
 import { baseInvoiceContent } from "../../../shared/document-template";
@@ -13,32 +14,14 @@ import { createTask } from "../../../worker/records/tasks/tasks";
 // The phone layout batch, at 390×844 unless a step says
 // otherwise: At a glance as a label/value list, lists as cards, a back arrow
 // and the page name in the top bar, bigger back arrows, and the calendar's
-// week cards stacked. Desktop keeps its layout; 1280×800 with the editor open
+// week cards stacked, and the Proposals list's table scrolling inside its own
+// box. Desktop keeps its layout; 1280×800 with the editor open
 // checks the changed controls for crowding.
 
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 800 };
 const glance = (page: Page) => page.locator('section[aria-label="At a Glance"]').first();
 const box = async (locator: Locator) => (await locator.boundingBox())!;
-
-// No sideways scroll: the page is exactly the screen's width. A failure names
-// the elements that stick out past the right edge (outside any scroll box).
-async function expectScreenWide(page: Page) {
-  const { width, wider } = await page.evaluate(() => {
-    const screen = document.documentElement.clientWidth;
-    const clipped = (element: Element) => {
-      for (let parent = element.parentElement; parent; parent = parent.parentElement)
-        if (getComputedStyle(parent).overflowX !== "visible") return true;
-      return false;
-    };
-    const wider = [...document.querySelectorAll("body *")]
-      .filter((element) => element.getBoundingClientRect().right > screen + 1 && !clipped(element))
-      .slice(0, 8)
-      .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join(".")} (${Math.round(element.getBoundingClientRect().right)}px)`);
-    return { width: document.documentElement.scrollWidth, wider };
-  });
-  expect(width, `wider than the screen: ${wider.join(", ")}`).toBe(phone.width);
-}
 
 // No value breaks inside a word. A word split over two lines
 // has two boxes.
@@ -310,4 +293,29 @@ test("Marketing › Events shows each event as a card on a phone, with no sidewa
   // A tap on the card opens the event.
   await card(tasting.title).locator(".phone-card-meta").first().click();
   await expect(page).toHaveURL(new RegExp(`#/events/${tasting.id}$`));
+});
+
+// The Proposals list stays a table on a phone. Its hidden Actions heading
+// scrolls with its column, so the page is never wider than the screen.
+test("the Proposals list fits a phone: its table scrolls inside its own box to the last column, and the page never scrolls sideways", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await browserDb(async (db) => {
+    await db.insert(s.proposals).values(["Gala dinner proposal", "Gala brunch proposal", "Gala cocktail proposal"].map((title, index) => (
+      { id: `c3000000-0000-4000-8000-00000000072${index}`, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title })));
+  });
+  await page.setViewportSize(phone);
+  await page.goto("/#/proposals");
+  const table = page.getByRole("table", { name: "Proposal files" });
+  await expect(table.getByRole("row")).toHaveCount(4);
+  await expectScreenWide(page);
+  // Five columns are wider than a phone: the box scrolls, to the row's buttons.
+  expect(await expectLastColumnInside(page, table)).toBe(true);
+  await expect(table.getByRole("row", { name: /Gala brunch proposal/ }).getByRole("button", { name: "Delete Gala brunch proposal" })).toBeInViewport();
+  await expectHiddenHeading(table, "Actions");
+  // Desktop: the same table, with the editor open too.
+  await page.setViewportSize(desktop);
+  await expectLastColumnInside(page, table);
+  await expectHiddenHeading(table, "Actions");
+  await startEditing(page);
+  await expectNoCrowding(page.locator('[data-block-id="files"]').first());
 });

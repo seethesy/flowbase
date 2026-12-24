@@ -66,10 +66,10 @@ test("a field box deletes and restores, and the record still saves without it", 
   await expect(card.getByText("Account Number", { exact: true })).toHaveCount(0);
   // Edit mode has no Account number input; saving keeps the value.
   await editRecord(page, "vendors.detail");
-  await expect(card.getByRole("textbox", { name: "Account Number", exact: true })).toHaveCount(0);
-  await card.getByRole("textbox", { name: "Notes", exact: true }).fill("Synthetic loading dock");
+  await expect(card.getByRole("textbox", { name: "Account number", exact: true })).toHaveCount(0);
+  await card.getByRole("textbox", { name: "Order cutoff", exact: true }).fill("Synthetic Tuesday noon");
   await saveRecord(page, "vendors.detail");
-  await expect(card.getByText("Synthetic loading dock", { exact: true })).toBeVisible();
+  await expect(card.getByText("Synthetic Tuesday noon", { exact: true })).toBeVisible();
   // Restore puts it back.
   await edit(page);
   await restoreOnly(page);

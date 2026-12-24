@@ -59,6 +59,7 @@ import { effectiveRatio } from "../../../shared/inventory-requirements";
 import { useBusinessSettings } from "../../services/settings";
 import { canSeeRentalCosts } from "../../../shared/visibility";
 import { Plural, T, LabelT } from "../../app/copy";
+import { NotesCard } from "../notes/notes-card";
 
 // The record the page's Edit starts from: the item, with a bar item's
 // associated items (null for other items), and the draft of both.
@@ -72,7 +73,7 @@ function Fact({ label, wide = false, children }: { label: ReactNode; wide?: bool
 }
 
 // The page's code-default columns, for its grid and its placeholder.
-const itemColumns = { above: ["at-a-glance"], columns: [["item-facts", "stock", "planning", "movement-history"], ["purchasing", "cost-history", "included-items", "associated-items", "task-templates", "photos"]], weights: [2, 1] };
+const itemColumns = { above: ["at-a-glance"], columns: [["item-facts", "notes", "stock", "planning", "movement-history"], ["purchasing", "cost-history", "included-items", "associated-items", "task-templates", "photos"]], weights: [2, 1] };
 
 export function InventoryDetail() {
   const { id = "" } = useParams();
@@ -283,8 +284,7 @@ export function InventoryDetail() {
               {i.rental.colors.length > 0 && (
                 <Fact label={<T id="inventory-detail.inventory-detail.colors">Colors</T>}>{i.rental.colors.join(", ")}</Fact>
               )}
-              <Fact wide label={<T id="inventory-detail.inventory-detail.assembly-notes">Assembly Notes</T>}>{i.rental.assemblyNotes || "—"}</Fact>
-              <Fact wide label={<T id="inventory-detail.inventory-detail.notes">Notes</T>}>{i.rental.notes || "—"}</Fact>
+              <Fact wide label={<T id="inventory-detail.inventory-detail.assembly-notes">Assembly notes</T>}>{i.rental.assemblyNotes || "—"}</Fact>
             </>
           )}
           {i.service && (
@@ -305,6 +305,8 @@ export function InventoryDetail() {
         </FieldCard>
         {draft && <ItemEditDetails item={i} draft={draft} setDraft={setItemDraft} />}
         </Block>
+        {/* Its notes save by themselves, apart from the page's Edit. */}
+        <Block id="notes" name="Notes" w={12} h={8}><NotesCard place={{ kind: "item", key: i.id }} /></Block>
         {c && (
           <Block id="purchasing" name="Purchasing" w={6} h={14}>
           {draft ? <ItemPurchasingEdit item={i} draft={draft} setDraft={setItemDraft} /> : (

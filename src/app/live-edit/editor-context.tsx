@@ -14,7 +14,7 @@ import {
   type SetStateAction,
 } from "react";
 import { useLiveEdit } from "../copy";
-import type { CellRef, GridDoc, GridResult, Names, Slot } from "../../../shared/page-grid";
+import type { CellRef, GridDoc, GridResult, LineRef, Names, Slot } from "../../../shared/page-grid";
 import type { pageTextVariants } from "../../../shared/layout";
 
 // The Workspace Builder's editor state, shared by the editor shell
@@ -82,6 +82,9 @@ export type GridHandle = {
   // Applies a result at once (Undo takes it back) or says why not.
   run: (result: GridResult<GridDoc>) => boolean;
   commit: (doc: GridDoc) => void;
+  // A page's grid: the height a row's content needs now, so a row set shorter
+  // than it keeps that height and scrolls (setLineHeight's `content`).
+  rowContent?: (ref: LineRef) => number | undefined;
   // A page's own grid: its tools for the Add, Structure and Deleted panels.
   page?: PageTools;
   // An organizer's own grid (a card's boxes): content goes into it.

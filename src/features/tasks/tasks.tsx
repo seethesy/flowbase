@@ -1,4 +1,4 @@
-import { FileText, StickyNote, Users } from "lucide-react";
+import { FileText, Users } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -18,7 +18,6 @@ import {
 } from "../../../shared/tasks";
 import { businessToday, formatBusinessDate, formatBusinessTime, formatBusinessWeekdayDate, isBusinessTime, utcToBusinessTime } from "../../../shared/time";
 import { daysBetween } from "../../../shared/sub-rentals";
-import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { optimistic } from "../../app/optimistic";
 import { RecordPlaceholder, Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble, EmptyState } from "../../components/shared";
@@ -28,6 +27,7 @@ import { confirmDialog } from "../../components/shared/dialog";
 import { staffApi } from "../../services/staff";
 import { tasksApi } from "../../services/tasks";
 import { Attachments } from "../common/attachments";
+import { NotesCard } from "../notes/notes-card";
 import { TaskStatusPill, taskStatusPillClass } from "./task-status";
 import { ClaimButton } from "./task-table";
 import { useUpcomingEvents } from "./task-form";
@@ -46,7 +46,8 @@ import { T, useCopy, LabelT, Plural } from "../../app/copy";
 // edits its details, reassigns it and changes its managers. The lists
 // and dashboard are in task-lists.tsx. The Option A record page, with
 // At a glance and no Priority or Checklist (both stay stored). One
-// Edit in the header for Details and Notes together.
+// Edit in the header for Details; Notes is the Notes card, which saves by
+// itself.
 
 const names = (people: { name: string }[]) =>
   people.map((person) => person.name).join(", ") || "—";
@@ -95,7 +96,7 @@ function managersGlance(people: { name: string }[]): { value: ReactNode; sub: Re
   };
 }
 
-// The task page's Edit: Details and Notes in one draft. The status
+// The task page's Edit: Details in one draft. The status
 // isn't in it: the header's Status dropdown changes it at any time.
 export type TaskDraft = {
   title: string;
@@ -106,7 +107,6 @@ export type TaskDraft = {
   managerIds: string[];
   eventId: string;
   description: string;
-  notes: string;
 };
 export const taskDraftOf = (task: Task): TaskDraft => {
   const due = task.dueAt ? utcToBusinessTime(new Date(task.dueAt)) : null;
@@ -120,16 +120,14 @@ export const taskDraftOf = (task: Task): TaskDraft => {
     managerIds: task.managers.map((person) => person.id),
     eventId: task.eventId ?? "",
     description: task.description,
-    notes: task.notes,
   };
 };
 // An empty time saves a date-only due (the end of that day).
 const dueAtOf = (draft: TaskDraft): Pick<TaskUpdate, "dueAt" | "dueHasTime"> =>
   draft.dueDate ? dueOf(draft.dueDate, draft.dueTime) : { dueAt: null };
 const sameIds = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
-// Only what changed is sent: an assignee's save carries only the notes (the
-// rest needs whoever manages the task), and a status changed in the header
-// meanwhile is left alone.
+// Only what changed is sent, and a status changed in the header meanwhile is
+// left alone.
 export function taskPatch(task: Task, draft: TaskDraft): TaskUpdate {
   const before = taskDraftOf(task);
   const patch: TaskUpdate = {};
@@ -140,7 +138,6 @@ export function taskPatch(task: Task, draft: TaskDraft): TaskUpdate {
   if (!sameIds(draft.managerIds, before.managerIds)) patch.managerIds = draft.managerIds;
   if (draft.eventId !== before.eventId) patch.eventId = draft.eventId || null;
   if (draft.description !== before.description) patch.description = draft.description;
-  if (draft.notes !== before.notes) patch.notes = draft.notes;
   return patch;
 }
 // What Save changes checks, in reading order: the title, then Details.
@@ -205,21 +202,20 @@ export function TaskDetail() {
   const deleteQuestion = useCopy("tasks.task-detail.delete-confirm", "Delete this task?");
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const { actor } = usePermissions();
   const task = useResource(["tasks", id], () => tasksApi.get(id));
   const history = useResource(["tasks", id, "assignments"], () => tasksApi.assignments(id));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [comment, setComment] = useState("");
   const [archived, setArchived] = useState(false);
-  // Whoever manages the task edits Details and Notes; an assignee edits Notes.
+  // Whoever manages the task edits Details. Notes are written on the Notes
+  // card, by whoever manages the task and by its assignees.
   const managing = Boolean(task.data?.canManage);
-  const assigned = Boolean(task.data?.assignees.some((person) => person.id === actor?.userId));
-  // One Edit for the page: Details and Notes in one draft, saved
-  // through the task's own update.
+  // One Edit for the page: Details in one draft, saved through the task's
+  // own update.
   const edit = usePageEdit<Task, TaskDraft>({
     record: task.data,
-    canEdit: managing || assigned,
+    canEdit: managing,
     draftOf: taskDraftOf,
     checks: taskChecks,
     save: async (record, draft) => {
@@ -385,16 +381,9 @@ export function TaskDetail() {
       <Block id="details" name="Task Details" h={10}>
         <TaskDetailsCard task={data} inputs={inputs} />
       </Block>
-      <Block id="notes" name="Notes" h={8}>
-        <Section title={<T id="tasks.task-detail.notes">Notes</T>}>
-          {draft
-            ? <textarea className="task-notes-input" aria-label="Task Notes" rows={5} maxLength={5000} value={draft.notes}
-              onChange={(event) => set("notes", event.target.value)} {...edit.field("notes")} />
-            : data.notes ? <p className="task-notes">{data.notes}</p>
-              : <EmptyState compact icon={StickyNote} title={<T id="tasks.task-detail.no-notes">No notes yet.</T>} />}
-        </Section>
-      </Block>
-      <Block id="assignments" name="Assignment History" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment History</T>}>
+      {/* Its notes save by themselves, apart from the page's Edit. */}
+      <Block id="notes" name="Notes" h={8}><NotesCard place={{ kind: "task", key: data.id }} /></Block>
+      <Block id="assignments" name="Assignment history" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment history</T>}>
         <AssignmentHistory history={history} />
       </Section></Block>
       <Block id="comments" name="Comments" h={10}>

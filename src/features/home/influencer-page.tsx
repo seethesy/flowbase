@@ -36,6 +36,7 @@ import { EditingMark, PageEditActions, RecordTitleInput, usePageEdit } from "../
 import { RoundCheck } from "../../components/ui/round-check";
 import { influencerChecks, influencerDraftOf, influencerPatchOf, type InfluencerDraft } from "./influencer-draft";
 import { ChannelChip, ChannelRows, FavoriteStar } from "./influencers";
+import { NotesCard } from "../notes/notes-card";
 import "./influencers.css";
 
 // An influencer's page: who they are, their channels, the events
@@ -45,8 +46,9 @@ import "./influencers.css";
 // templates. The standard record page ("Influencer" above the name,
 // At a glance) with one page-wide Edit in the header for the name, the
 // Profile card (niche, area, photo link, bio, channels), the Facts card's
-// email, phone and Worked with us, and Notes. Events, posts and Activity stay
-// as they are; the star and tagging work without Edit.
+// email, phone and Worked with us. Notes is the Notes card, which saves by
+// itself. Events, posts and Activity stay as they are; the star and tagging
+// work without Edit.
 
 const activityIcons = { email: Mail, event: CalendarDays, note: StickyNote } as const;
 
@@ -268,14 +270,7 @@ export function InfluencerPage() {
             </>)}
           </Section>
         </Block>
-        <Block id="notes" name="Notes" h={6}>
-          <Section title={<T id="influencer-page.notes">Notes</T>}>
-            {draft
-              ? <textarea className="influencer-notes-input" aria-label="Notes" rows={4} maxLength={10_000} value={draft.notes}
-                  onChange={(event) => set("notes", event.target.value)} {...edit.field("notes")} />
-              : <p className="influencer-text">{one.notes || dash}</p>}
-          </Section>
-        </Block>
+        <Block id="notes" name="Notes" h={8}><NotesCard place={{ kind: "influencer", key: one.id }} /></Block>
         <Block id="events" name="Events" h={12}>
           <Section title={<T id="influencer-page.events">Events</T>}>
             {events.error ? <ErrorText message={events.error} />

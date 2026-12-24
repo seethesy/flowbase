@@ -1,10 +1,11 @@
-import { isValidElement, type ReactNode } from "react";
+import { isValidElement, useContext, type ReactNode } from "react";
 import { T, useCopy, useLiveEdit } from "../copy";
 import { placeholderNames } from "../../../shared/copy";
 import type { PageLayout } from "./layout-context";
 import { headerText } from "./page-header";
 import { InspectorCheck, InspectorPortal } from "./inspector-tabs";
 import { Choice } from "./inspector-controls";
+import { FoldAllContext } from "../../components/shared/card-fold";
 
 function Words({ label, node }: { label: string; node: ReactNode }) {
   const live = useLiveEdit();
@@ -15,10 +16,12 @@ function Words({ label, node }: { label: string; node: ReactNode }) {
   return <label className="form-field">{label}<input value={value} disabled={!text} onChange={(event) => live.stage(id, event.target.value, fallback, placeholderNames(fallback))} />
     {!text && <span className="muted">Edit this value in the record.</span>}</label>;
 }
-export default function HeaderInspector({ layout, title, pageName, nameShown, subtitle, entries }: {
-  layout: PageLayout; title: ReactNode; pageName: ReactNode; nameShown: boolean; subtitle?: ReactNode; entries: { id: string; name: string }[];
+export default function HeaderInspector({ layout, title, pageName, nameShown, foldAllShown, subtitle, entries }: {
+  layout: PageLayout; title: ReactNode; pageName: ReactNode; nameShown: boolean; foldAllShown: boolean; subtitle?: ReactNode; entries: { id: string; name: string }[];
 }) {
   const state = layout.doc?.pageHeader;
+  // The page's Collapse / Expand shows only while a card on it can collapse.
+  const noCardFolds = !useContext(FoldAllContext)?.cards.size;
   const change = (values: Partial<NonNullable<typeof state>>) => layout.update((doc) => ({ ...doc, pageHeader: { ...doc.pageHeader, ...values } }));
   return <InspectorPortal kind="header" name="Header" tabs={{
     // A page name that repeats the title starts hidden.
@@ -26,7 +29,9 @@ export default function HeaderInspector({ layout, title, pageName, nameShown, su
       <InspectorCheck label="Show Page Name" checked={nameShown} onChange={(pageNameShown) => change({ pageNameShown })} />
       <Words label="Title" node={title} />
       <Words label="Subheading" node={subtitle ?? <T id={`page-header.${layout.pageKey}.subheading`}>{""}</T>} />
-      <InspectorCheck label="Show Subheading" checked={Boolean(state?.subheadingShown)} onChange={(subheadingShown) => change({ subheadingShown })} /></>,
+      <InspectorCheck label="Show subheading" checked={Boolean(state?.subheadingShown)} onChange={(subheadingShown) => change({ subheadingShown })} />
+      <InspectorCheck label="Show collapse all" checked={foldAllShown} onChange={(foldAll) => change({ foldAll })}
+        hint={noCardFolds ? "No card on this page can collapse, so the button is hidden." : undefined} /></>,
     layout: <>{entries.map((entry, index) => {
       const settings = state?.buttons?.[entry.id];
       const update = (value: NonNullable<NonNullable<typeof state>["buttons"]>[string]) => change({ buttons: { ...state?.buttons, [entry.id]: { ...settings, ...value } } });
