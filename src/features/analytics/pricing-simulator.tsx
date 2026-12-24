@@ -7,6 +7,7 @@ import { formatBusinessDate } from "../../../shared/time";
 import { joined, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
+import { useIgnoredFilters } from "../../components/reports/filter-notes";
 import { ReportState, reportStatus, useSettled } from "../../components/reports/report-state";
 import "../../components/reports/reports.css";
 import { EmptyState, Section } from "../../components/shared";
@@ -22,11 +23,14 @@ import { SimulatorResults } from "./simulator-results";
 // makes now. A sandbox: it reads an event or a proposal to start from, keeps
 // everything in this component, and has no request that writes.
 const words = { none: null, counted: () => null };
+const title = <T id="analytics.pricing-simulator.title">Pricing Simulator</T>;
 
 export function PricingSimulator() {
   const { actor } = usePermissions();
+  // It is about one event or proposal, whenever it is and whatever its type.
+  useIgnoredFilters(title, ["period", "event_type"]);
   return (
-    <Section title={<T id="analytics.pricing-simulator.title">Pricing Simulator</T>}>
+    <Section title={title}>
       <div className="report">
         {actor && maySimulatePricing(actor) ? <Simulator /> : <ReportState status={notAllowed} words={words} />}
       </div>

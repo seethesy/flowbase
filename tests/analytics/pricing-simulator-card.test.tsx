@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
 import type { PricingBaseline, SimulatorProposal } from "../../shared/pricing-simulator";
 import { defaultMatrix, setPolicyMatrix } from "../../shared/role-permissions";
+import { FilterNotes, useFilterNotes } from "../../src/components/reports/filter-notes";
 import { PricingSimulator } from "../../src/features/analytics/pricing-simulator";
 import { TestAuth } from "../auth-provider";
 
@@ -110,6 +111,21 @@ describe("the Pricing Simulator card", () => {
     expect(row("Revenue")).toEqual(["$5,000", "$5,000"]);
   });
 
+  it("keeps the last whole number while a decimal is half typed", async () => {
+    open();
+    await typeTheQuote();
+    const cost = box("What If", "Variable Cost per Guest");
+    await type(cost, "22");
+    // A browser gives "22." as no value and bad input.
+    const typed = vi.spyOn(cost as HTMLInputElement, "validity", "get").mockReturnValue({ badInput: true } as ValidityState);
+    fireEvent.change(cost, { target: { value: "" } });
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(row("Variable Cost")).toEqual(["$2,000", "$2,200 +$200 (+10%)"]);
+    typed.mockRestore();
+    fireEvent.blur(cost);
+    expect(cost).toHaveValue(22);
+  });
+
   it("starts from a proposal, says which cost it couldn't fill and takes a typed one, and only ever reads", async () => {
     open();
     await pickGala();
@@ -134,6 +150,12 @@ describe("the Pricing Simulator card", () => {
     expect(row("Revenue")).toEqual(["$10,000", "$10,000"]);
     await type(box("What If", "Price per Guest"), "333.33");
     expect(reset()).toBeEnabled();
+  });
+
+  it("tells the page that its Period and Event Type don't apply", () => {
+    const Notes = () => <>{useFilterNotes().map(({ id, report, ignores }) => <p key={id} data-testid="note">{report}: {ignores.join()}</p>)}</>;
+    render(<TestAuth role="admin"><MemoryRouter><FilterNotes><Notes /><PricingSimulator /></FilterNotes></MemoryRouter></TestAuth>);
+    expect(screen.getByTestId("note")).toHaveTextContent("Pricing Simulator: period,event_type");
   });
 
   it("shows someone who may not see costs that they have no access, and asks the server for nothing", async () => {

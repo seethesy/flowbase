@@ -14,6 +14,9 @@ Analytics, the last sidebar heading before Company settings, holds the reports a
 | Filters in the address | `shared/report-filters.ts` |
 | Vendor Price History: schemas, the common unit, suppliers, changes | `shared/vendor-prices.ts` |
 | Its records, routes and card | `worker/records/analytics/vendor-prices.ts`, `worker/routes/analytics/vendor-prices.ts`, `src/features/analytics/vendor-price-history.tsx`, `vendor-price-tables.tsx` |
+| The Pricing Simulator: its arithmetic, who may use it, its API schemas | `shared/pricing-simulator.ts` |
+| What it starts from | `worker/records/analytics/pricing-baseline.ts`, `worker/routes/analytics/pricing-simulator.ts` |
+| Its card | `src/features/analytics/pricing-simulator.tsx`, `proposal-picker.tsx`, `simulator-inputs.tsx`, `simulator-results.tsx` |
 | Report cards, charts, tables, tiles | `src/components/reports/` ([Charts and Reports](../design-standards.md#charts-and-reports)) |
 
 ### The figures
@@ -72,6 +75,27 @@ A card on Operations: what one consumable cost, supplier by supplier, and what i
 - **Table** lists every price, newest first, with the pack it was for.
 
 `GET /api/analytics/vendor-prices/items` answers the items with a price, the latest first, archived ones left out; `GET /api/analytics/vendor-prices?item=<id>` answers one item with its latest 1,000 prices and its recipe lines. Both need Read on Analytics and the right to see inventory costs (`costs.read`), and answer 403 otherwise; a person without that right sees the card say so.
+
+### Pricing Simulator
+
+A card on Operations that shows what a job would make at another price, guest count or cost, beside what it makes now. It is a sandbox: it only reads, keeps its numbers in the open card, and forgets them when the page is left or another record is picked. Period and Event Type don't apply to it.
+
+- **Start From** an event, a proposal, or Typed Values. The four numbers it starts from are the **Original**. One the record gives is text with where it comes from under it; one it can't give is a box to type it in, with the reason beside it. With Typed Values all four are boxes.
+- **What If** has a slider and a number box for each of the four. They follow the original until they are moved, and **Reset to the Quote** makes them follow it again. A slider runs from zero to about twice the original, or to a number typed past that.
+- **Results**: revenue is price × guests, variable cost is cost per guest × guests, profit is revenue less both costs, margin is profit as a percentage of revenue. Original and What If stand side by side with the change beside each What If number. An input that is empty or can't be used is named beside its box, and only the results that need it say so ("Needs a guest count"); the rest still show.
+
+| It starts from | An event | A proposal |
+| --- | --- | --- |
+| Guests | Its guest count | Its event's guest count, else its lead's |
+| Price per Guest | Its revenue as Analytics counts it ÷ guests. A $0 nobody typed is no price yet, not a free event | The current version's total ÷ guests |
+| Variable Cost per Guest | Costs marked complete: its Food and Drinks lines ÷ guests. Otherwise the recipe cost per serving of each dish on its kitchen menu × its planned servings ÷ guests | The same recorded costs, for the proposal its event was made from. Otherwise the recipe cost per serving of each dish its menu lines are matched to, a serving a guest (or the event's servings count) |
+| Fixed Cost | Costs marked complete: every other cost line | The same recorded costs, for the proposal its event was made from |
+
+A number that isn't known is left for the person to type, never guessed and never $0: one dish with no recipe cost, no planned servings or no match leaves the whole variable cost unknown. Recipe costs cover food only, and the card says so.
+
+`GET /api/analytics/pricing-simulator/baseline?event=<id>` (or `?proposal=<id>`, exactly one) answers `pricingBaselineSchema`: each input with its value and source, or with why it is missing. `GET /api/analytics/pricing-simulator/proposals?search=` lists the 20 newest live proposals that match by lead, client or title, leaving out Lost leads'. There is no route that writes.
+
+It is for whoever reads all of Analytics and may see both costs and payments (`maySimulatePricing`): Admin and the Sales Manager to begin with. Anyone else who can open the tab sees that they have no access, and both routes answer 403.
 
 ### Adding a report
 

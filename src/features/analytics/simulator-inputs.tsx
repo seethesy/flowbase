@@ -90,13 +90,20 @@ type BoxProps = {
   id?: string; "aria-labelledby"?: string; "aria-describedby"?: string; "aria-invalid"?: boolean;
 };
 function NumberBox({ input, value, onChange, ...names }: BoxProps) {
-  // What is being typed stays as typed ("22.50") while it is still the value.
-  const [draft, setDraft] = useState<string | null>(null);
+  // What is being typed stays as typed ("22.50") while it is still the value. A
+  // number typed only as far as its point ("22.") reads as empty and bad input:
+  // the last whole one counts until the next digit.
+  const [draft, setDraft] = useState<{ text: string; unfinished: boolean } | null>(null);
+  const kept = draft && (draft.unfinished || read(input, draft.text) === value);
   return (
     <span className="simulator-box">
       <input {...names} type="number" inputMode={input === "guests" ? "numeric" : "decimal"} min={0} step={input === "guests" ? 1 : "any"}
-        value={draft !== null && read(input, draft) === value ? draft : written(input, value)}
-        onChange={({ target }) => { setDraft(target.value); onChange(read(input, target.value)); }} onBlur={() => setDraft(null)} />
+        value={kept ? draft.text : written(input, value)} onBlur={() => setDraft(null)}
+        onChange={({ target }) => {
+          const unfinished = target.validity.badInput;
+          setDraft({ text: target.value, unfinished });
+          if (!unfinished) onChange(read(input, target.value));
+        }} />
       {input !== "guests" && <span className="simulator-box__unit" aria-hidden="true">$</span>}
     </span>
   );
