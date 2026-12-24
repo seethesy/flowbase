@@ -25,6 +25,7 @@ export function LayoutPanel<D extends GridDoc>({
   onPhone,
   phoneHint,
   spacing,
+  rowContent,
 }: {
   // The element's spacing, with the canvas overlay while it's in use.
   spacing?: { style: BlockStyle | undefined; onChange: (style: BlockStyle | undefined) => void; defaults: SpacingDefaults; target: () => HTMLElement | null };
@@ -37,6 +38,9 @@ export function LayoutPanel<D extends GridDoc>({
   onFill: (fill: boolean) => void;
   locked: boolean;
   onLock: (locked: boolean) => void;
+  // A page's grid: the height the row's content needs now, so a row set
+  // shorter than it keeps that height and scrolls.
+  rowContent?: () => number | undefined;
   // Page blocks only: shown on phones.
   phone?: boolean;
   onPhone?: (shown: boolean) => void;
@@ -52,7 +56,7 @@ export function LayoutPanel<D extends GridDoc>({
         ) : (
           <p className="muted layout-inspector-hint">{`Width in this row: ${pct(width)}% (merged across ${slot.w} columns; set each column in the Grid panel).`}</p>
         ))}
-      {line && <SizePick percent px label="Row height" value={line.height} suffix="px" onApply={(height) => run(setLineHeight(doc, slot, height))} />}
+      {line && <SizePick percent px label="Row height" value={line.height} suffix="px" onApply={(height) => run(setLineHeight(doc, slot, height, rowContent?.()))} />}
       <InspectorCheck
         label="Fill the whole space"
         checked={fill}
