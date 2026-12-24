@@ -168,6 +168,7 @@ import {
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
+import { vendorPriceItemSchema, vendorPricesSchema } from "../../shared/vendor-prices";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -273,6 +274,8 @@ export function responseSchema(
         : productionListSchema;
     }
   }
+  // Vendor Price History: the items to pick from, otherwise one item's prices.
+  if (resource === "analytics" && id === "vendor-prices") return action === "items" ? vendorPriceItemSchema.array() : vendorPricesSchema;
   // The business figures behind the Analytics reports.
   if (resource === "analytics") return figuresReportSchema;
   if (resource === "sales") {
