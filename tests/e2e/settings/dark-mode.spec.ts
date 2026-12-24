@@ -278,7 +278,7 @@ test("an event page in Dark has a deep green sidebar apart from a graphite page,
   expect(await style(page.locator("#main-content .btn-primary").first(), "backgroundColor")).toBe("#2f7d5d");
 
   // Cards and the page's text are graphite, with nothing of the old green cast.
-  expect(await style(page.locator("#main-content .panel").first(), "backgroundColor")).toBe("#1a1d20");
+  expect(await style(page.locator("#main-content section.panel").first(), "backgroundColor")).toBe("#1a1d20");
   expect(await style(page.locator("#main-content h1").first(), "color")).toBe("#e6e9ec");
 
   await startEditing(page);
@@ -298,7 +298,7 @@ test("Light looks as it did: the pale green page, white cards, the dark sidebar 
   expect(await style(page.locator("body"), "backgroundColor")).toBe("#f7faf6");
   expect(await style(page.locator("aside.sidebar"), "backgroundColor")).toBe("#202c27");
   expect(await style(page.locator(".primary-nav a").first(), "color")).toBe("#bfcac3");
-  expect(await style(page.locator("#main-content .panel").first(), "backgroundColor")).toBe("#ffffff");
+  expect(await style(page.locator("#main-content section.panel").first(), "backgroundColor")).toBe("#ffffff");
   expect(await style(page.locator("#main-content h1").first(), "color")).toBe("#202c27");
   const link = page.locator('#main-content .record-bubble[data-record-kind="client"]').first();
   await expect(link).toBeVisible();
