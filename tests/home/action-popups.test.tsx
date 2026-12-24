@@ -188,7 +188,7 @@ describe("the Tasks popup", () => {
     await screen.findByRole("dialog", { name: "Tasks · Fall gala" });
     await user.click(bar().querySelector<HTMLElement>("[data-bar-slot='collapse']")!);
     await user.click(screen.getByRole("button", { name: "Done" }));
-    await waitFor(() => expect(screen.getByRole("button", { name: "Actions" })).toHaveFocus());
+    await waitFor(() => expect(screen.getByRole("button", { name: /^Open the Actions bar/ })).toHaveFocus());
     localStorage.clear();
   });
 
