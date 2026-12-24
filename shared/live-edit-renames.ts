@@ -215,6 +215,8 @@ export const liveEditRenames: LiveEditRenames = {
       "app.dev-site-banner",
       // Analytics › Operations has reports in place of what it said without any.
       "analytics.operations.coming",
+      // Each price in an item's Cost history names its own pack, so the heading doesn't name one unit.
+      "inventory-histories.cost-history.cost-per",
       // Company settings › Lists' picker names each list on its chip.
       "settings.list-settings.skills",
       // A list's rows have icon buttons, one set for every list and the skills.
