@@ -17,10 +17,12 @@ import { responseSchema } from "../e2e/response-contracts";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
 import { animationsSchema } from "../../shared/animations";
+import { shortcutsSchema } from "../../shared/shortcuts";
 import { juniper } from "../e2e/fixtures";
 import { productionListSchema, productionOverviewSchema } from "../../shared/production";
 import { readinessCheckSchema } from "../../shared/readiness";
-import { skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
+import { listDeleteResultSchema } from "../../shared/settings";
+import { deletedSkillsSchema, skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
 import {
   googleCalendarStatusSchema,
   googleConnectSchema,
@@ -110,12 +112,19 @@ it("maps the skills responses to their shared contracts", () => {
   expect(responseSchema("/api/skills/categories", "POST", 201)).toBe(skillCategorySchema);
   expect(responseSchema(`/api/skills/categories/${someId}/archive`, "POST", 200)).toBe(skillCategorySchema);
   expect(responseSchema("/api/skills/categories/order", "POST", 200)).toBe(skillCatalogSchema);
-  expect(responseSchema(`/api/skills/positions/${someId}`, "PUT", 200)).toBe(skillCatalogSchema);
   expect(responseSchema("/api/skills/order", "POST", 200)).toBe(skillCatalogSchema);
   expect(responseSchema("/api/skills/bulk", "POST", 200).parse({ changed: 2 })).toEqual({ changed: 2 });
   expect(responseSchema(`/api/skills/${someId}`, "PATCH", 200).parse({ id: someId, categoryId: someId, name: "Bartending", sortOrder: 0, archived: false }))
     .toMatchObject({ name: "Bartending" });
+  expect(responseSchema("/api/skills/archived", "DELETE", 200)).toBe(deletedSkillsSchema);
+  for (const path of [`/api/skills/${someId}`, `/api/skills/categories/${someId}`])
+    expect(responseSchema(path, "DELETE", 200).parse(null)).toBeNull();
   expect(responseSchema(`/api/staff/${someId}/skills`, "PUT", 200)).toEqual(staffSkillSchema.array());
+});
+
+it("maps a deleted list value, and a list's deleted archived values, to their contracts", () => {
+  expect(responseSchema("/api/settings/lists/event_type/archived", "DELETE", 200)).toBe(listDeleteResultSchema);
+  expect(responseSchema("/api/settings/values/e0000000-0000-4000-8000-000000000001", "DELETE", 200).parse(null)).toBeNull();
 });
 
 it("maps the email template responses to their shared contracts", async () => {
@@ -150,6 +159,12 @@ it("maps the Sounds setting to its shared contract", () => {
 it("maps the Animations setting to its shared contract", () => {
   expect(responseSchema("/api/auth/animations", "GET", 200)).toBe(animationsSchema);
   expect(responseSchema("/api/auth/animations", "PUT", 200)).toBe(animationsSchema);
+});
+
+// Settings › Keyboard shortcuts.
+it("maps the Keyboard shortcuts setting to its shared contract", () => {
+  expect(responseSchema("/api/auth/shortcuts", "GET", 200)).toBe(shortcutsSchema);
+  expect(responseSchema("/api/auth/shortcuts", "PUT", 200)).toBe(shortcutsSchema);
 });
 
 // The order list page's Add items answers with the lines to add.

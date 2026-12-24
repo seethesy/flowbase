@@ -63,6 +63,15 @@ function mount(view: BeoView, { holder = null, structured = olderBeo(view) }: { 
 }
 const section = (name: string) => screen.findByRole("region", { name });
 
+it("shows the event's guest restrictions first, to read and not to change", async () => {
+  mount(beoView({ content: { guestRestrictions: { allergies: ["Peanuts"], dietary: [], detail: "Synthetic: plate theirs first", noneReported: null, updatedAt: now } } }));
+  const page = await section("BEO document");
+  const [card] = await within(page).findAllByRole("region", { name: "Guest restrictions" });
+  for (const text of ["Peanuts", "Synthetic: plate theirs first", "From the event"]) expect(within(card).getByText(text)).toBeInTheDocument();
+  expect(within(card).queryByRole("textbox")).toBeNull();
+  expect(within(card).queryByText("Not printing")).toBeNull();
+});
+
 it("holds every section, line and note of an older BEO, with no version, status or approval", async () => {
   mount(beoView());
   const page = await section("BEO document");

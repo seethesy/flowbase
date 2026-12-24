@@ -44,6 +44,8 @@ export const clients = pgTable(
     possibleDuplicateOfId: uuid("possible_duplicate_of_id").references(
       (): AnyPgColumn => clients.id,
     ),
+    // The client in Square's customer directory, once an invoice went out there.
+    squareCustomerId: text("square_customer_id"),
   },
   (table) => [
     index("clients_salesperson_idx").on(table.assignedSalespersonId),
@@ -561,7 +563,16 @@ export const invoices = pgTable("invoices", {
   balanceDue: moneyCents("balance_due").notNull(),
   method: text("method", { enum: paymentMethods }),
   sentAt: timestamptz("sent_at"), paidAt: timestamptz("paid_at"),
+  // The Square invoice the client can pay now, and its page. Square's link is
+  // temporary: an old one lets the client ask Square for a new one.
   squareInvoiceId: text("square_invoice_id"),
+  squareInvoiceUrl: text("square_invoice_url"),
+  // How many invoice numbers this invoice has used up in Square.
+  squareSends: integer("square_sends").notNull().default(0),
+  // Gmail's id of the last email that carried the invoice.
+  gmailMessageId: text("gmail_message_id"),
+  // Set while a send is running, so two presses can't send it twice.
+  sendingAt: timestamptz("sending_at"),
   documentId: uuid("document_id").notNull(),
   needsLines: boolean("needs_lines").notNull().default(false),
   content: jsonb("content").$type<import("../../../shared/invoices").InvoiceContent>().notNull(),
@@ -573,4 +584,19 @@ export const invoices = pgTable("invoices", {
   oneOf("invoices_status_check", table.status, ["pending", "sent", "paid"]),
   oneOf("invoices_method_check", table.method, paymentMethods),
   check("invoices_amount_nonnegative", sql`${table.amountTotal} >= 0 and ${table.balanceDue} >= 0`),
+]).enableRLS();
+// Every invoice made in Square for one of ours, kept after it is canceled: a
+// payment made on an old one still finds its way here. At most one is open.
+export const squareInvoices = pgTable("square_invoices", {
+  ...baseColumns(),
+  invoiceId: uuid("invoice_id").notNull(),
+  squareInvoiceId: text("square_invoice_id").notNull(),
+  amountCents: moneyCents("amount_cents").notNull(),
+  // What of Square's payments is already in the payment log.
+  paidCents: moneyCents("paid_cents").notNull().default(0),
+  canceledAt: timestamptz("canceled_at"),
+}, (table) => [
+  uniqueIndex("square_invoices_square_id_idx").on(table.squareInvoiceId),
+  uniqueIndex("square_invoices_open_idx").on(table.invoiceId).where(sql`${table.canceledAt} is null`),
+  index("square_invoices_invoice_idx").on(table.invoiceId),
 ]).enableRLS();

@@ -1,0 +1,3 @@
+[
+  { "kind": "New", "text": "Customize on your Dashboard has Add cards: pick cards from other pages, such as Marketing's open orders or Vendors, and see them on your Dashboard with live data.", "area": "Other", "link": "/", "keys": ["FLOW-932", "FLOW-933"] }
+]

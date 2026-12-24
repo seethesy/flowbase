@@ -10,11 +10,12 @@ describe("the Event page's cards", () => {
   const grid = (ids = Object.keys(eventPage.heights)) => codeColumnsGrid(ids.map((id) => ({ id, h: 8 })), eventPage.columns);
   const at = (id: string, blocks = grid().blocks) => blocks.find((block) => block.id === id);
 
-  it("places Notes and Menu left, Staffing and the pull list right, in columns of one width", () => {
+  it("places Notes, Guest restrictions and Menu left, Staffing and the pull list right, in columns of one width", () => {
     const { grid: { rows } } = grid();
     expect(rows[1].cols).toEqual([5000, 5000]);
     expect(at("event-notes")).toMatchObject({ y: 1, at: 0, sub: 0 });
-    expect(at("kitchen-menu")).toMatchObject({ y: 1, at: 0, sub: 1 });
+    expect(at("guest-restrictions")).toMatchObject({ y: 1, at: 0, sub: 1 });
+    expect(at("kitchen-menu")).toMatchObject({ y: 1, at: 0, sub: 2 });
     expect(at("staff")).toMatchObject({ y: 1, at: 1, sub: 0 });
   });
 

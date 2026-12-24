@@ -20,7 +20,7 @@ import { can } from "../../policy";
 import { publishPing } from "../../realtime";
 import { findVisibleLead, updateLead, type Touched } from "../leads/leads";
 import { getCachedSettings } from "../settings/settings";
-import { clientEmailProvider, clientEmailSetup, emailCaps, emailNotSetUp, senderHasName } from "./client-email-setup";
+import { clientEmailProvider, clientEmailSetup, clientSenderName, emailCaps, emailNotSetUp } from "./client-email-setup";
 
 // The emails the app sends to a client. Each is a row stored before anything is
 // sent, under an identity that names the one thing it is about; a second
@@ -192,9 +192,10 @@ const paragraphs = (text: string) =>
 
 // The message as the provider gets it. In test mode it goes to the shared inbox
 // only, marked as a test and naming who it would have gone to.
-function messageOf(row: Row, test: boolean, copyTo: string, companyName: string, attachments: EmailAttachment[]) {
+function messageOf(row: Row, test: boolean, copyTo: string, senderName: string, attachments: EmailAttachment[]) {
   const body = test ? `Test mode: this email would have gone to ${row.toEmail}.\n\n${row.body}` : row.body;
   return {
+    senderName,
     to: test ? copyTo : row.toEmail,
     ...(!test && copyTo.toLowerCase() !== row.toEmail.toLowerCase() ? { bcc: [copyTo] } : {}),
     replyTo: row.replyTo || copyTo,
@@ -202,7 +203,6 @@ function messageOf(row: Row, test: boolean, copyTo: string, companyName: string,
     text: body,
     html: paragraphs(body),
     idempotencyKey: row.identity,
-    ...(companyName ? { fromName: companyName } : {}),
     ...(attachments.length ? { attachments } : {}),
     // The delivery reports carry it back, so a report finds its row even when
     // the provider's own id was never stored.
@@ -268,8 +268,8 @@ export async function deliverClientEmail(db: Db, env: Env, id: string, options: 
   try {
     // The stand-in provider sends nothing, so it reads no file.
     const attachments = provider.name === "test" ? [] : await loadAttachments(env, row.attachments);
-    const companyName = senderHasName(env) ? "" : (await getCachedSettings(db)).company.name;
-    const sent = await provider.send(messageOf(row, test, setup.copyTo, companyName, attachments));
+    const senderName = clientSenderName(env, (await getCachedSettings(db)).company.name);
+    const sent = await provider.send(messageOf(row, test, setup.copyTo, senderName, attachments));
     await settle(db, row, { status: "sent", testMode: test, sentAt: now, providerMessageId: sent?.id ?? null });
     return "sent";
   } catch (error) {

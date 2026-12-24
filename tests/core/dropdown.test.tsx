@@ -57,6 +57,33 @@ describe("Dropdown", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("focuses the search box once the list shows, and Tab moves on from the trigger", async () => {
+    const user = userEvent.setup();
+    render(<>
+      <Dropdown searchable aria-label="Type" value="" options={[{ value: "a", label: "Alpha" }]} />
+      <button type="button">Next</button>
+    </>);
+    // A browser gives no focus to a hidden box; jsdom does, so it is looked at here.
+    const focus = HTMLElement.prototype.focus;
+    const hidden: boolean[] = [];
+    const spy = vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement) {
+      const list = this.closest<HTMLElement>(".fb-select-list");
+      if (list) hidden.push(list.style.visibility === "hidden");
+      focus.call(this);
+    });
+    try {
+      await user.tab();
+      await user.keyboard("{Enter}");
+      expect(hidden).toEqual([false]);
+      expect(screen.getByRole("searchbox", { name: "Search options" })).toHaveFocus();
+    } finally {
+      spy.mockRestore();
+    }
+    await user.tab();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next" })).toHaveFocus();
+  });
+
   it("offers all active assignees but only active Admin accounts as managers", () => {
     const staff = [
       { id: "a", name: "Admin", active: true, hasAccount: true, role: "admin" as const },

@@ -106,7 +106,7 @@ it("is in test mode unless test mode is off and this is production", () => {
 it("the stand-in service takes every email and calls nobody", async () => {
   const provider = clientEmailProvider({ EMAIL_ENGINE: "test", EMAIL_FROM: "hello@maple.example", EMAIL_COPY_TO: "inbox@maple.example" });
   expect(provider?.name).toBe("test");
-  expect(await provider?.send({ to: "a@b.example", subject: "s", text: "t", html: "<p>t</p>", idempotencyKey: "k" })).toMatchObject({ id: expect.stringMatching(/^test-/) });
+  expect(await provider?.send({ senderName: "Maple Catering", to: "a@b.example", subject: "s", text: "t", html: "<p>t</p>", idempotencyKey: "k" })).toMatchObject({ id: expect.stringMatching(/^test-/) });
 });
 
 it("reads the caps from the configuration, with defaults", () => {
@@ -120,13 +120,13 @@ it("sends copies, the reply address, files and tags, and names the sender", asyn
   const send = (async (_url: unknown, init?: RequestInit) => { calls.push(init!); return Response.json({ id: "re_9" }); }) as typeof fetch;
   const sent = await resendProvider({ apiKey: "re_test", from: "hello@maple.example" }, send).send({
     to: "olivia@juniper.example", subject: "Your proposal", text: "Hi", html: "<p>Hi</p>", idempotencyKey: "proposal_sent:1",
-    bcc: ["inbox@maple.example"], replyTo: "sam@maple.example", fromName: 'Maple "Catering" <x>', tags: { client_email: emailId },
+    bcc: ["inbox@maple.example"], replyTo: "sam@maple.example", senderName: "Maple Catering", tags: { client_email: emailId },
     attachments: [{ fileName: "Proposal.pdf", contentType: "application/pdf", data: new Uint8Array([37, 80, 68, 70]) }],
   });
   expect(sent).toEqual({ id: "re_9" });
   expect(calls[0].headers).toMatchObject({ "User-Agent": "flowbase-worker", "Idempotency-Key": "proposal_sent:1" });
   expect(JSON.parse(String(calls[0].body))).toEqual({
-    from: "Maple Catering x <hello@maple.example>",
+    from: "Maple Catering <hello@maple.example>",
     to: ["olivia@juniper.example"],
     bcc: ["inbox@maple.example"],
     reply_to: "sam@maple.example",

@@ -7,7 +7,6 @@ import { eq } from "drizzle-orm";
 import { leads, listValues } from "../../../worker/db/schema";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { pickSalespeople } from "../salespeople-picker";
 
 const maya = () => lead({ name: "Maya Ortiz", source: "Bark" });
 const noah = () => lead({ name: "Noah Kim", source: "Thumbtack", channel: "collector", eventDate: null, needsReview: true });
@@ -138,21 +137,80 @@ test("the owner filter has the same shape as Statuses and Sources and no label t
   await expect(leadRow(page, "Maya Ortiz")).toBeVisible();
 });
 
-test("bulk assigns selected unassigned leads", async ({ page }) => {
+const selectionBar = (page: import("@playwright/test").Page) => page.getByRole("toolbar", { name: "Selected rows" });
+const salespeoplePanel = async (page: import("@playwright/test").Page) => {
+  await selectionBar(page).getByRole("button", { name: "Salespeople" }).click();
+  return page.getByRole("dialog", { name: "Salespeople" });
+};
+// Owners are active sales users.
+const [firstSeller, secondSeller] = seedUsers.filter((user) => user.role === "salesperson");
+
+test("a pick in the selection's Salespeople panel is saved to every selected lead", async ({ page }) => {
+  const names = ["Maya Ortiz", "Noah Kim", "Priya Shah"];
+  await seedLeads([lead({ name: names[0], assignedSalespersonId: firstSeller.id }), lead({ name: names[1] }), lead({ name: names[2] })]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/leads");
+  for (const name of names) await ctrlSelect(page, name);
+  await expect(selectionBar(page).getByRole("button", { name: /Assign/ })).toHaveCount(0);
+  const panel = await salespeoplePanel(page);
+  await expect(panel).toContainText("Changes save as you pick");
+  await expect(panel.getByRole("button", { name: /Assign/ })).toHaveCount(0);
+  const tick = (seller: { name: string }) => panel.getByRole("checkbox", { name: seller.name });
+  // On one of the three: partly ticked.
+  await expect(tick(firstSeller)).toHaveJSProperty("indeterminate", true);
+  await expect(tick(secondSeller)).not.toBeChecked();
+  await expect(tick(secondSeller)).toHaveJSProperty("indeterminate", false);
+  await expectNoCrowding(panel);
+
+  await tick(secondSeller).click();
+  await expect(panel).toContainText("Saved to 3 leads");
+  await expect(tick(secondSeller)).toBeChecked();
+  for (const name of names) await expect(leadRow(page, name)).toContainText(secondSeller.name);
+  await expect(leadRow(page, names[0])).toContainText(firstSeller.name);
+  await expect(selectionBar(page)).toContainText("3 Selected");
+
+  // Taken off all three; who was on the first lead before stays.
+  await tick(secondSeller).click();
+  for (const name of names) await expect(leadRow(page, name)).not.toContainText(secondSeller.name);
+  await expect(tick(secondSeller)).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(selectionBar(page)).toContainText("3 Selected");
+  await page.reload();
+  await expect(leadRow(page, names[0])).toContainText(firstSeller.name);
+  for (const name of names) await expect(leadRow(page, name)).not.toContainText(secondSeller.name);
+});
+
+test("leads picked from the Unassigned filter stay listed until the Salespeople panel closes", async ({ page }) => {
   await seedLeads([maya(), noah(), priya()]);
   await page.goto("/#/leads");
   await choose(page.getByLabel("Owners", { exact: true }), "unassigned");
   await ctrlSelect(page, "Maya Ortiz");
   await ctrlSelect(page, "Noah Kim");
   await expect(page).toHaveURL(/#\/leads\?owners=unassigned$/);
-  await expect(page.getByText("2 selected")).toBeVisible();
-  // Owners are active sales users.
-  const owner = seedUsers.find((user) => user.role === "salesperson")!;
-  // The Salespeople picker.
-  await pickSalespeople(page.locator("form", { has: page.getByRole("button", { name: "Assign selected" }) }), [owner.name]);
-  await page.getByRole("button", { name: "Assign selected" }).click();
+  await expect(selectionBar(page)).toContainText("2 Selected");
+  const panel = await salespeoplePanel(page);
+  for (const seller of [firstSeller, secondSeller]) {
+    await panel.getByRole("checkbox", { name: seller.name }).click();
+    await expect(panel).toContainText("Saved to 2 leads");
+    await expect(leadRow(page, "Noah Kim")).toContainText(seller.name);
+  }
+  await page.keyboard.press("Escape");
   await expect(leadRow(page, "Maya Ortiz")).toHaveCount(0);
   await expect(leadRow(page, "Noah Kim")).toHaveCount(0);
+});
+
+test("a refused salesperson change puts the tick back and says it was not saved", async ({ page }) => {
+  await seedLeads([lead({ name: "Maya Ortiz", status: "negotiation" }), lead({ name: "Lou Lost", status: "lost", lostReason: "Booked elsewhere" })]);
+  await page.goto("/#/sales/pipeline?status=negotiation%2Clost");
+  for (const name of ["Maya Ortiz", "Lou Lost"])
+    await leadRow(page, name).getByRole("cell").nth(3).click({ modifiers: ["ControlOrMeta"] });
+  const panel = await salespeoplePanel(page);
+  const tick = panel.getByRole("checkbox", { name: secondSeller.name });
+  await tick.click();
+  await expect(panel.getByRole("alert")).toContainText("The change was not saved. A lost lead can't be assigned.");
+  await expect(tick).not.toBeChecked();
+  await expect(leadRow(page, "Maya Ortiz")).not.toContainText(secondSeller.name);
 });
 
 test("a row click opens the lead, only Status edits in the table, and selecting doesn't navigate", async ({ page }) => {
@@ -174,11 +232,11 @@ test("a row click opens the lead, only Status edits in the table, and selecting 
   await page.mouse.down();
   await cell("Noah Kim").hover();
   await page.mouse.up();
-  await expect(page.getByText("2 selected")).toBeVisible();
+  await expect(selectionBar(page)).toContainText("2 Selected");
   await expect(page).toHaveURL(/#\/leads$/);
   await cell("Priya Shah").click({ modifiers: ["Shift"] });
   await expect(page).toHaveURL(/#\/leads$/);
-  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await selectionBar(page).getByRole("button", { name: "Clear Selection" }).click();
 
   // Opening the Status dropdown doesn't open the lead.
   await leadRow(page, "Maya Ortiz").getByRole("combobox").click();

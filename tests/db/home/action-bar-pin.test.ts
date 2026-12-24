@@ -106,7 +106,7 @@ it("a lead at Negotiation with no event greys the event's rows with No event yet
   const response = await sue.pin("lead", ids.negotiationLead);
   expect(response.status).toBe(200);
   const pin = await sue.get();
-  expect(pin).toMatchObject({ name: "Example garden party", leadId: ids.negotiationLead, eventId: null });
+  expect(pin).toMatchObject({ name: "Example garden party", leadId: ids.negotiationLead, eventId: null, eventTitle: null });
   expect(keys(pin)).toEqual(["lead", "proposal", "event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
   expect(row(pin, "lead")).toMatchObject({ to: `/leads/${ids.negotiationLead}`, status: "negotiation", missing: null });
   expect(row(pin, "proposal")).toMatchObject({ to: null, missing: "no_proposal" });
@@ -122,7 +122,7 @@ it("pinning the lead or its event gives the same rows, with each page's address 
   expect(byEvent?.rows).toEqual(byLead?.rows);
   // The lead opens its event, so it has no row of its own.
   expect(keys(byEvent)).toEqual(["proposal", "event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
-  expect(byEvent).toMatchObject({ name: "Example harbor gala", leadId: ids.closedLead, eventId: ids.gala, proposalIds: [ids.proposal] });
+  expect(byEvent).toMatchObject({ name: "Example harbor gala", leadId: ids.closedLead, eventId: ids.gala, eventTitle: "Example harbor gala", proposalIds: [ids.proposal] });
   expect(row(byEvent, "proposal")).toMatchObject({ to: `/proposals/${ids.proposal}`, version: 2, sent: true });
   expect(row(byEvent, "event")).toMatchObject({ to: `/events/${ids.gala}`, status: "preparation" });
   expect(row(byEvent, "beo")).toMatchObject({ to: `/events/${ids.gala}/beo/${ids.beo}`, status: null });
@@ -163,8 +163,22 @@ it("an event made without a lead has no Lead or Proposal row", async () => {
   expect(pin).toMatchObject({ name: "Example prep day", internal: true, leadId: null });
   expect(keys(pin)).toEqual(["event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
   expect(row(pin, "beo")).toMatchObject({ missing: "no_beo" });
-  expect(row(pin, "pull_lists")).toMatchObject({ missing: "no_pull_list" });
+  // Whoever edits pull lists can open them before the first line is on one.
+  expect(row(pin, "pull_lists")).toMatchObject({ to: `/events/${ids.prepDay}?tab=pull-list`, missing: null });
   expect(row(pin, "kitchen_menu")).toMatchObject({ missing: "no_kitchen_menu" });
+});
+
+it("a person who can't edit pull lists has the row while a list is theirs to pull", async () => {
+  await sam.pin("event", ids.gala);
+  expect(row(await sam.get(), "pull_lists")).toBeUndefined();
+  const [list] = await db.select().from(schema.pullLists).where(eq(schema.pullLists.eventId, ids.gala));
+  await db.insert(schema.pullListPullers).values({ pullListId: list.id, list: "bar", userId: people.sue.id });
+  expect(row(await sam.get(), "pull_lists")).toBeUndefined();
+  await db.insert(schema.pullListPullers).values({ pullListId: list.id, list: "bar", userId: people.sam.id });
+  expect(row(await sam.get(), "pull_lists")).toMatchObject({ to: `/events/${ids.gala}?tab=pull-list`, missing: null });
+  // The event has no pull list at all: greyed, and why.
+  await db.delete(schema.pullLists);
+  expect(row(await sam.get(), "pull_lists")).toMatchObject({ to: null, missing: "no_pull_list" });
 });
 
 it("each person sees only their own pin", async () => {
@@ -184,7 +198,7 @@ it("a person without permission to see proposals or leads gets no Lead or Propos
   const pinned = await sam.pin("event", ids.gala);
   expect(pinned.status).toBe(200);
   const pin = await sam.get();
-  expect(keys(pin)).toEqual(["event", "beo", "tasks", "pull_lists", "kitchen_menu"]);
+  expect(keys(pin)).toEqual(["event", "beo", "tasks", "kitchen_menu"]);
   expect(pin?.proposalIds).toEqual([]);
 });
 
@@ -218,6 +232,7 @@ it("a pinned lead whose event was archived shows No event yet", async () => {
   await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, ids.gala));
   const pin = await sue.get();
   expect(pin?.eventId).toBeNull();
+  expect(pin?.eventTitle).toBeNull();
   expect(row(pin, "event")).toMatchObject({ missing: "no_event" });
   expect(row(pin, "lead")).toMatchObject({ to: `/leads/${ids.closedLead}` });
 });

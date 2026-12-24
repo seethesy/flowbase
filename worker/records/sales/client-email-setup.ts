@@ -24,8 +24,9 @@ export function clientEmailSetup(env: Env): ClientEmailSetup {
 export const emailNotSetUp = () =>
   new ApiError(409, "EMAIL_NOT_SET_UP", "Client email is not set up yet.");
 
-// The sender as configured: its own display name wins over the company's.
-export const senderHasName = (env: Env) => Boolean(splitSender(env?.EMAIL_FROM ?? "").name);
+// The name beside the sender's address on what goes to clients: the
+// company's, else the one EMAIL_FROM carries.
+export const clientSenderName = (env: Env, companyName: string) => companyName.trim() || splitSender(env?.EMAIL_FROM ?? "").name;
 
 // Stands in for Resend where nothing may leave (browser tests): it accepts
 // every email and sends none.

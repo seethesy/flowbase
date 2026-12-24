@@ -1,4 +1,4 @@
-import { PackageCheck } from "lucide-react";
+import { ClipboardPlus, PackageCheck } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -8,10 +8,11 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { usePagedList, usePagedSearch } from "../../app/paging";
 import { T } from "../../app/copy";
-import { Button, DataTable, EmptyState, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
+import { Button, DataTable, EmptyState, LoadingSkeleton, ErrorText, RecordBubble, SelectionAction } from "../../components/shared";
 import { inventoryApi } from "../../services/core";
 import { queryClient } from "../../app/queryClient";
 import { orderListsApi } from "../../services/order-lists";
+import { ChangeLocation } from "./inventory-bulk";
 import { centsLabel, purchaseLabel, quantityLabel } from "./inventory-labels";
 import { InventoryHeading, OrderTabs } from "./inventory-screen";
 import { NewOrderListButton, OrderListsTable } from "./purchasing";
@@ -32,8 +33,8 @@ const titles: Record<InventoryList, ReactNode> = {
 };
 
 // One list's reorder table: its items at or below par (the shared rule),
-// never services. Row and bulk "Add to order list" put items on the
-// newest draft order list with what they need. An order list's Add items
+// never services. Each row's and the selection bar's Add to order list put items on the
+// newest draft order list with what they need; the bar also has Change Location. An order list's Add items
 // shows these tables with `onPick`: the lines go to that
 // page's unsaved Edit instead, saved with its Save changes.
 export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (lines: OrderLine[]) => void }) {
@@ -45,8 +46,9 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
   );
   const [error, setError] = useState("");
   const [added, setAdded] = useState("");
-  const add = async (ids: string[], clear?: () => void) => {
+  const add = async (ids: string[], clear?: () => void, fail: (reason: string) => void = setError) => {
     setError("");
+    fail("");
     setAdded("");
     try {
       if (onPick) {
@@ -61,10 +63,12 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
       // The order lists table above shows the change.
       void queryClient.invalidateQueries({ queryKey: ["order-lists"] });
     } catch (cause) {
-      setError((cause as Error).message);
+      fail((cause as Error).message);
     }
   };
   const canOrder = can("order_lists.write");
+  // Not while picking lines for an order list.
+  const canMove = !onPick && can(list === "kitchen" ? "recipes.write" : "inventory.write");
   const columns: ColumnDef<InventoryItem, unknown>[] = [
     {
       accessorKey: "name",
@@ -134,13 +138,19 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
         <>
           <DataTable
             copyKey={`inventory-order.reorder-${list}`}
-            selection={canOrder ? {
+            selection={canOrder || canMove ? {
               rowId: (row) => row.id,
-              actions: (ids, clear) => (
-                <Button variant="outline" onClick={() => void add(ids, clear)}>
-                  <T id="inventory-order.reorder.add-to-order-list">Add to order list</T>
-                </Button>
-              ),
+              actions: (ids, clear, fail) => <>
+                {canOrder && (
+                  <SelectionAction icon={ClipboardPlus} onClick={() => void add(ids, clear, fail)}>
+                    <T id="inventory-order.reorder.add-selected">Add to Order List</T>
+                  </SelectionAction>
+                )}
+                {canMove && (
+                  <ChangeLocation kind={list === "kitchen" ? "storage" : "location"} items={data} ids={ids} fail={fail}
+                    onMoved={(skipped) => { setError(skipped); clear(); items.reload(); }} />
+                )}
+              </>,
             } : undefined}
             data={data}
             columns={columns}

@@ -14,6 +14,7 @@ import { unchanged } from "../../realtime";
 import {
   INGEST_MAX_BYTES,
   ingestSources,
+  webhookSources,
   type IngestSource,
 } from "../../ingest/sources";
 
@@ -57,22 +58,12 @@ async function readBody(c: AppContext): Promise<Uint8Array | null> {
   return rawBody;
 }
 
-// POST /api/ingest/<source>. Nothing is stored unless the sender
+// Takes one message from an outside system. Nothing is stored unless the sender
 // authenticates, the payload fits the size limit, and it names its record.
-export function ingestRoutes(options: {
-  withDb?: RunWithDb;
-  sources?: Map<string, IngestSource>;
-}) {
-  const ingest = new Hono<AppEnv>();
-  ingest.get("/website/config", (c) => c.json({
-    enabled: Boolean(c.env?.TURNSTILE_SECRET_KEY),
-    siteKey: c.env?.TURNSTILE_SECRET_KEY ? c.env.TURNSTILE_SITE_KEY ?? null : null,
-  }));
-  // POST /api/ingest/<source>/<token> carries the token in the path, for senders
-  // that can't set headers; only sources that accept it (Thumbtack) do.
-  const handle = async (c: AppContext) => {
+const receiver = (withDb: RunWithDb | undefined, sources: Map<string, IngestSource>) =>
+  async (c: AppContext) => {
     const name = c.req.param("source") ?? "";
-    const source = (options.sources ?? ingestSources).get(name);
+    const source = sources.get(name);
     if (!source) return fail(c, 404, "NOT_FOUND", "API route not found.");
     const tooLarge = () =>
       fail(c, 413, "PAYLOAD_TOO_LARGE", "The payload is too large.");
@@ -81,6 +72,7 @@ export function ingestRoutes(options: {
     const credentials = {
       body: "",
       rawBody: new Uint8Array(),
+      url: c.req.url,
       headers: c.req.raw.headers,
       pathToken: c.req.param("token"),
     };
@@ -134,12 +126,23 @@ export function ingestRoutes(options: {
       clientKey = await clientKeyOf(c.req.raw.headers);
       body = JSON.stringify({ ...(json as object), clientKey });
     }
-    const stored = await runDb(options.withDb, c, (db) =>
+    const stored = await runDb(withDb, c, (db) =>
       storeReceipt(db, { source: name, sourceRecordId, body }, limit ? { ...limit, clientKey } : undefined));
     if (!stored)
       return fail(c, 429, "RATE_LIMITED", "Too many submissions. Try again later.");
     return c.json(stored, stored.duplicate ? 200 : 202);
   };
+
+// POST /api/ingest/<source>.
+export function ingestRoutes(options: {
+  withDb?: RunWithDb;
+  sources?: Map<string, IngestSource>;
+}) {
+  const ingest = new Hono<AppEnv>();
+  ingest.get("/website/config", (c) => c.json({
+    enabled: Boolean(c.env?.TURNSTILE_SECRET_KEY),
+    siteKey: c.env?.TURNSTILE_SECRET_KEY ? c.env.TURNSTILE_SITE_KEY ?? null : null,
+  }));
   // Resend's delivery reports for the emails the app sent to clients. An
   // unsigned or wrongly signed call is refused; a report about an email the
   // app doesn't hold, or one that changes nothing, is answered and ignored.
@@ -162,7 +165,17 @@ export function ingestRoutes(options: {
     if (!changed) unchanged(c);
     return c.json({ received: true, changed });
   });
+  const handle = receiver(options.withDb, options.sources ?? ingestSources);
   ingest.post("/:source", handle);
+  // POST /api/ingest/<source>/<token> carries the token in the path, for senders
+  // that can't set headers; only sources that accept it (Thumbtack) do.
   ingest.post("/:source/:token", handle);
   return ingest;
+}
+
+// POST /api/webhooks/<source>, for the services Flowbase itself calls.
+export function webhookRoutes(options: { withDb?: RunWithDb }) {
+  const webhooks = new Hono<AppEnv>();
+  webhooks.post("/:source", receiver(options.withDb, webhookSources));
+  return webhooks;
 }

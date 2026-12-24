@@ -9,6 +9,7 @@ import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, events, type beos } from "../../db/schema";
 import { pdfFonts } from "../sales/invoice-documents";
+import { loadCrmName } from "../settings/crm-name";
 import { composeBeo } from "./beo-document";
 
 // Assembly reads as an Admin; the document is composed without contact details.
@@ -44,7 +45,7 @@ export async function savedBeoInput(db: DbLike, env: Partial<Bindings>, beo: typ
 export async function renderSavedBeo(db: Db, env: Partial<Bindings>, beo: typeof beos.$inferSelect) {
   const input = await savedBeoInput(db, env, beo);
   if (!input) return null;
-  const { bytes } = await renderPdf(buildProposalModel(input), pdfFonts, input.title);
+  const { bytes } = await renderPdf(buildProposalModel(input), pdfFonts, await loadCrmName(db), input.title);
   return { bytes, name: `BEO - ${input.title}`.slice(0, 200), fileName: generatedFileName(input.title, "BEO", "application/pdf") };
 }
 

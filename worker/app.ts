@@ -5,9 +5,7 @@ import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { ZodError } from "zod";
 import {
-  connectionCheckInputSchema,
   healthSchema,
-  type ConnectionCheck,
   type DatabaseStatus,
 } from "../shared/api";
 import {
@@ -28,7 +26,7 @@ import { transcribeRoutes } from "./routes/home/transcribe";
 import { appUsageRoutes } from "./routes/settings/app-usage";
 import type { ImportModule } from "./records/settings/imports";
 import { adminRoutes } from "./routes/settings/admin";
-import { ingestRoutes } from "./routes/leads/ingest";
+import { ingestRoutes, webhookRoutes } from "./routes/leads/ingest";
 import { importRoutes } from "./routes/settings/imports";
 import { inventoryRoutes } from "./routes/inventory/inventory";
 import { leadRoutes } from "./routes/leads/leads";
@@ -85,6 +83,7 @@ import { drinkPackageRoutes } from "./routes/inventory/drink-packages";
 import { foodPackageRoutes } from "./routes/inventory/food-packages";
 import { operationalReportRoutes } from "./routes/home/operational-reports";
 import { homeRoutes } from "./routes/home/home";
+import { analyticsRoutes } from "./routes/analytics/analytics";
 import { areaNoteRoutes } from "./routes/home/area-notes";
 import { helpGuideRoutes } from "./routes/home/help-guides";
 import { marketingRoutes } from "./routes/home/marketing";
@@ -97,14 +96,9 @@ import { countUsage, flushUsage, providerMetricsConfigured, usageFlushDue } from
 import { requestDb } from "./db/request";
 import { productionScanJob } from "./jobs/production-scan";
 
-type DbCheck = {
-  list: (env: Bindings) => Promise<ConnectionCheck[]>;
-  create: (env: Bindings, note: string) => Promise<ConnectionCheck>;
-};
 type Options = {
   checkJobs?: (env: Bindings) => Promise<"ok" | "stalled">;
   checkDatabase?: (env: Bindings) => Promise<DatabaseStatus>;
-  dbCheck?: DbCheck;
   captureError?: (error: Error, requestId: string) => void;
   withDb?: RunWithDb;
   resolveActor?: ResolveActor;
@@ -241,6 +235,7 @@ export function createApp(options: Options = {}) {
     if (
       ["/api/health", "/api/auth/config", "/api/google-calendar/callback"].includes(c.req.path) ||
       c.req.path.startsWith("/api/ingest/") ||
+      c.req.path.startsWith("/api/webhooks/") ||
       c.req.path.startsWith("/api/calendar/feed/")
     ) {
       await next();
@@ -307,53 +302,6 @@ export function createApp(options: Options = {}) {
       }),
     );
   });
-  const errorBody = (requestId: string, code: string, message: string) => ({
-    error: { code, message, requestId },
-  });
-  // Hyperdrive read/write proof for dev. It answers 404 unless
-  // DB_CHECK_ROUTE is "enabled"; staff authentication also applies.
-  app.use("/api/dev/*", async (c, next) => {
-    if (c.env?.DB_CHECK_ROUTE !== "enabled")
-      return c.json(
-        errorBody(c.get("requestId"), "NOT_FOUND", "API route not found."),
-        404,
-      );
-    await next();
-  });
-  const dbUnavailable = (requestId: string) =>
-    errorBody(
-      requestId,
-      "DATABASE_NOT_CONFIGURED",
-      "The database is not configured.",
-    );
-  app.get("/api/dev/db-check", async (c) => {
-    if (!options.dbCheck) return c.json(dbUnavailable(c.get("requestId")), 503);
-    try {
-      return c.json(await options.dbCheck.list(c.env));
-    } catch (error) {
-      if (error instanceof DatabaseNotConfiguredError)
-        return c.json(dbUnavailable(c.get("requestId")), 503);
-      throw error;
-    }
-  });
-  app.post("/api/dev/db-check", async (c) => {
-    const parsed = connectionCheckInputSchema.safeParse(
-      await c.req.json().catch(() => null),
-    );
-    if (!parsed.success)
-      return c.json(
-        errorBody(c.get("requestId"), "INVALID_REQUEST", "Invalid request."),
-        400,
-      );
-    if (!options.dbCheck) return c.json(dbUnavailable(c.get("requestId")), 503);
-    try {
-      return c.json(await options.dbCheck.create(c.env, parsed.data.note), 201);
-    } catch (error) {
-      if (error instanceof DatabaseNotConfiguredError)
-        return c.json(dbUnavailable(c.get("requestId")), 503);
-      throw error;
-    }
-  });
   app.route("/api/admin", adminRoutes(options));
   app.route("/api/inventory", inventoryRoutes(options));
   app.route(
@@ -418,6 +366,8 @@ export function createApp(options: Options = {}) {
   app.route("/api/drink-packages", drinkPackageRoutes(options));
   app.route("/api/food-packages", foodPackageRoutes(options));
   app.route("/api/operational-reports", operationalReportRoutes(options));
+  // Analytics: the business figures.
+  app.route("/api/analytics", analyticsRoutes(options));
   app.route("/api/home", homeRoutes(options));
   app.route("/api/area-notes", areaNoteRoutes(options));
   // Help guides.
@@ -438,6 +388,7 @@ export function createApp(options: Options = {}) {
     "/api/ingest",
     ingestRoutes({ withDb: options.withDb, sources: options.ingestSources }),
   );
+  app.route("/api/webhooks", webhookRoutes(options));
   app.all("/api/*", (c) =>
     c.json(
       {

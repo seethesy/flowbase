@@ -1,0 +1,6 @@
+[
+  { "kind": "Improved", "text": "Settings lists are picked from a searchable panel, grouped by section with the number of values in each, and each list shows where its values are used.", "area": "Settings", "link": "/company-settings/lists", "keys": ["FLOW-1090"] },
+  { "kind": "Improved", "text": "Values in Settings lists are put in order by dragging a handle or with the arrow keys, and archived values can be deleted for good, one at a time or all at once. Records that use them keep the text.", "area": "Settings", "link": "/company-settings/lists", "keys": ["FLOW-1091"] },
+  { "kind": "Improved", "text": "The Skills list opens and closes by category, with Expand All, a count of each category's skills and a field to add a skill where it belongs.", "area": "Settings", "link": "/company-settings/lists?list=skills", "keys": ["FLOW-1092"] },
+  { "kind": "Improved", "text": "Staff positions no longer suggest skills, so picking who works a role starts from everyone, and people keep the skills they have.", "area": "Settings", "link": "/company-settings/lists", "keys": ["FLOW-1092"] }
+]

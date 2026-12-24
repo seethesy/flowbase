@@ -41,6 +41,7 @@ const fieldLabels: Record<string, string> = {
   status: "Status",
   lostReason: "Lost reason",
   firstRespondedAt: "First response",
+  salespeople: "Salespeople",
   assignedSalespersonId: "Salesperson",
   clientId: "Client",
   mergedIntoLeadId: "Merged into",
@@ -111,12 +112,13 @@ export function LeadHistorySection({ leadId, version }: {
       {list.data.length ? (
         <ul aria-label="Lead history" className="lead-history-list">
           {list.data.map((entry) => {
-            const changes = Object.entries(entry.changes);
+            // The names say more than the lead salesperson's own column.
+            const changes = Object.entries(entry.changes).filter(([field]) => field !== "assignedSalespersonId" || !entry.changes.salespeople);
             return (
               <li key={entry.id}>
                 <strong><LabelT id="lead-detail.history.action" value={entry.action}>{actionLabels[entry.action]}</LabelT></strong>{" "}
                 <small>
-                  {entry.actorName || (entry.actorId ? <T id="lead-detail.history.someone">Someone</T> : <T id="lead-detail.history.flowbase">Flowbase</T>)} ·{" "}
+                  {entry.actorName || (entry.actorId ? <T id="lead-detail.history.someone">Someone</T> : <T id="lead-detail.history.flowbase">{"{crmName}"}</T>)} ·{" "}
                   {stamp(entry.at)}
                 </small>
                 {entry.action === "update" && changes.length > 0 && (

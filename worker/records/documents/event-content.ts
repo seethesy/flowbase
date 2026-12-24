@@ -116,7 +116,7 @@ export async function renameEventContent(db: Db, actor: Actor, env: Partial<Bind
 // the event and its album; /restore puts back what that delete took.
 export async function archiveEventContent(db: Db, actor: Actor, eventId: string, id: string, restore = false) {
   const row = await findForChange(db, actor, eventId, id, restore);
-  if (row.protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "Flowbase makes this file, so it can't be changed or deleted here.");
+  if (row.protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "This file is made automatically, so it can't be changed or deleted here.");
   let versions = isNull(attachments.archivedAt);
   if (restore) {
     const [last] = await db.select({ at: attachments.archivedAt }).from(attachments)

@@ -13,11 +13,11 @@ import {
 import { MESSAGE_EVENT, messagesTopic, type MessagePing } from "../shared/messages";
 
 const READS = ["GET", "HEAD", "OPTIONS"];
-// Writes that change no shared record: the dev check, sign-in,
+// Writes that change no shared record: sign-in,
 // a person's own notification read state and email preferences, and
 // messages, whose pings go only to each conversation's members on
 // their own topics (publishMessagePings), never to everyone.
-const UNSHARED = /^\/api\/(dev|auth|notifications|messages)\//;
+const UNSHARED = /^\/api\/(auth|notifications|messages)\//;
 // Writes that change nothing anyone else sees: the activity
 // tracker's minute-by-minute session posts, a person's own Dashboard
 // arrangement and action bar pin, the read-only regeneration previews, which
@@ -60,6 +60,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/leads\/[^/]+\/status(\/|$)/, ["leads", "clients", "events", "proposals", "sales", "tasks", "inventory", "production"]],
   [/^\/api\/leads(\/|$)/, ["leads", "events", "proposals", "sales"]],
   [/^\/api\/ingest(\/|$)/, ["leads", "communications"]],
+  // Square's message is only stored here; its job tells the open pages.
+  [/^\/api\/webhooks(\/|$)/, ["settings"]],
   [/^\/api\/communications(\/|$)/, ["communications"]],
   [/^\/api\/(clients|venues)(\/|$)/, ["clients"]],
   // Checking a pull list line or editing its details changes only the
@@ -70,6 +72,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/events\/[^/]+\/(kitchen-menu|recipes|drinks)(\/|$)/, ["events", "kitchen", "inventory", "tasks", "production"]],
   // Adding or removing a Menu or Pull List tab changes everything read from it.
   [/^\/api\/events\/[^/]+\/tabs(\/|$)/, ["events", "kitchen", "pull-lists", "inventory", "tasks", "production"]],
+  // Guest restrictions show on the event, its kitchen menu and its BEO.
+  [/^\/api\/events\/[^/]+\/guest-restrictions(\/|$)/, ["events", "kitchen"]],
   // An event's payment method, and a Finished one's revenue and costs, feed only
   // its own page; whether Marketing lists it feeds that list too.
   [/^\/api\/events\/[^/]+\/(financials|payment-method|marketing)(\/|$)/, ["events"]],

@@ -105,6 +105,8 @@ it("allows only Admin to assign, before touching the database", async () => {
         )
       ).status,
     ).toBe(403);
+    for (const change of [{ addSalespersonId: id }, { removeSalespersonId: id }])
+      expect((await app.request("/api/leads/assign", post({ leadIds: [id], ...change }), env)).status).toBe(403);
   }
   expect(mock).not.toHaveBeenCalled();
 });
@@ -153,6 +155,9 @@ it("validates assign bodies before touching the database", async () => {
       )
     ).status,
   ).toBe(400);
+  // One change at a time: a whole list, someone added or someone taken off.
+  for (const change of [{}, { addSalespersonId: id, removeSalespersonId: id }, { salespeopleIds: [id], addSalespersonId: id }, { addSalespersonId: "x" }])
+    expect((await app.request("/api/leads/assign", post({ leadIds: [id], ...change }), env)).status).toBe(400);
   expect(mock).not.toHaveBeenCalled();
 });
 

@@ -1,8 +1,9 @@
-import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { can } from "../../../shared/policy";
 import type {
   BulkSkillInput,
+  DeletedSkills,
   Skill,
   SkillCatalog,
   SkillCategory,
@@ -10,9 +11,9 @@ import type {
   StaffSkillsInput,
 } from "../../../shared/skills";
 import { staffSkillsInputSchema } from "../../../shared/skills";
-import { writeAudit } from "../../audit/log";
+import { writeAudit, writePermanentDelete } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { listValues, positionSkills, skillCategories, skills, staffSkills, users } from "../../db/schema";
+import { skillCategories, skills, staffSkills, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { setArchived } from "../settings/archive";
 
@@ -39,6 +40,14 @@ const toCategory = (row: typeof skillCategories.$inferSelect): SkillCategory => 
   archived: row.archivedAt !== null,
 });
 
+const toSkill = (row: typeof skills.$inferSelect): Skill => ({
+  id: row.id,
+  categoryId: row.categoryId,
+  name: row.name,
+  sortOrder: row.sortOrder,
+  archived: row.archivedAt !== null,
+});
+
 async function categorySnapshot(tx: DbLike, id: string) {
   const [row] = await tx.select().from(skillCategories).where(eq(skillCategories.id, id));
   if (!row) throw notFound("Skill category");
@@ -47,40 +56,16 @@ async function categorySnapshot(tx: DbLike, id: string) {
 async function skillSnapshot(tx: DbLike, id: string) {
   const [row] = await tx.select().from(skills).where(eq(skills.id, id));
   if (!row) throw notFound("Skill");
-  return { id: row.id, categoryId: row.categoryId, name: row.name, sortOrder: row.sortOrder, archived: row.archivedAt !== null };
+  return toSkill(row);
 }
 
 // GET /api/skills.
 export async function getSkillCatalog(db: DbLike): Promise<SkillCatalog> {
   const categoryRows = await db.select().from(skillCategories).orderBy(asc(skillCategories.sortOrder), asc(skillCategories.name));
   const skillRows = await db.select().from(skills).orderBy(asc(skills.sortOrder), asc(skills.name));
-  const counts = await db
-    .select({ skillId: staffSkills.skillId, people: sql<number>`count(*)::int` })
-    .from(staffSkills)
-    .innerJoin(users, eq(users.id, staffSkills.userId))
-    .where(and(isNull(staffSkills.archivedAt), listedUser))
-    .groupBy(staffSkills.skillId);
-  const people = new Map(counts.map((row) => [row.skillId, row.people]));
-  const suggested = await db
-    .select({ position: listValues.label, skillId: positionSkills.skillId })
-    .from(positionSkills)
-    .innerJoin(listValues, eq(listValues.id, positionSkills.positionId))
-    .innerJoin(skills, eq(skills.id, positionSkills.skillId))
-    .where(and(isNull(positionSkills.archivedAt), isNull(listValues.archivedAt), isNull(skills.archivedAt)))
-    .orderBy(asc(skills.sortOrder), asc(skills.name));
-  const positionSkillIds: Record<string, string[]> = {};
-  for (const row of suggested) (positionSkillIds[row.position] ??= []).push(row.skillId);
   return {
     categories: categoryRows.map(toCategory),
-    skills: skillRows.map((row): Skill => ({
-      id: row.id,
-      categoryId: row.categoryId,
-      name: row.name,
-      sortOrder: row.sortOrder,
-      archived: row.archivedAt !== null,
-      people: people.get(row.id) ?? 0,
-    })),
-    positionSkills: positionSkillIds,
+    skills: skillRows.map(toSkill),
   };
 }
 
@@ -179,7 +164,7 @@ export async function addSkill(db: Db, actor: Actor, input: { name: string; cate
     }).returning();
     const after = await skillSnapshot(tx, row.id);
     await writeAudit(tx, actor, { entityType: "skill", entityId: row.id, action: "create", before: null, after });
-    return { ...after, people: 0 } satisfies Skill;
+    return after;
   });
 }
 
@@ -219,6 +204,83 @@ export async function setSkillArchived(db: Db, actor: Actor, id: string, archive
   return skillSnapshot(db, id);
 }
 
+// How many listed people have each of these skills.
+async function peopleWith(tx: DbLike, skillIds: string[]): Promise<Map<string, number>> {
+  if (!skillIds.length) return new Map();
+  const rows = await tx.select({ skillId: staffSkills.skillId, people: sql<number>`count(*)::int` })
+    .from(staffSkills)
+    .innerJoin(users, eq(users.id, staffSkills.userId))
+    .where(and(inArray(staffSkills.skillId, skillIds), isNull(staffSkills.archivedAt), listedUser))
+    .groupBy(staffSkills.skillId);
+  return new Map(rows.map((row) => [row.skillId, row.people]));
+}
+
+// Takes archived skills nobody listed has out for good, with the rows of people
+// they were taken off or who left the directory.
+async function dropSkills(tx: DbLike, actor: Actor, rows: (typeof skills.$inferSelect)[]) {
+  if (!rows.length) return;
+  const ids = rows.map((row) => row.id);
+  await tx.delete(staffSkills).where(inArray(staffSkills.skillId, ids));
+  await tx.delete(skills).where(inArray(skills.id, ids));
+  for (const row of rows) await writePermanentDelete(tx, actor, { entityType: "skill", entityId: row.id, last: toSkill(row) });
+}
+async function dropCategories(tx: DbLike, actor: Actor, rows: (typeof skillCategories.$inferSelect)[]) {
+  if (!rows.length) return;
+  await tx.delete(skillCategories).where(inArray(skillCategories.id, rows.map((row) => row.id)));
+  for (const row of rows)
+    await writePermanentDelete(tx, actor, { entityType: "skill_category", entityId: row.id, last: toCategory(row) });
+}
+const notArchived = (name: string) => new ApiError(409, "NOT_ARCHIVED", `Archive "${name}" before deleting it.`);
+
+// Deletes one archived skill for good. People hold a skill by its id, so
+// deleting one somebody still has would lose who has it: that is refused.
+export async function deleteSkill(db: Db, actor: Actor, id: string): Promise<void> {
+  managesList(actor);
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(skills).where(eq(skills.id, id)).for("update");
+    if (!row) throw notFound("Skill");
+    if (!row.archivedAt) throw notArchived(row.name);
+    const people = (await peopleWith(tx, [id])).get(id) ?? 0;
+    if (people)
+      throw new ApiError(409, "IN_USE", `${people === 1 ? "1 person still has" : `${people} people still have`} ${row.name}. Take it off them before deleting it.`);
+    await dropSkills(tx, actor, [row]);
+  });
+}
+
+// Deletes one archived category for good, once no archived skill is left in it.
+export async function deleteSkillCategory(db: Db, actor: Actor, id: string): Promise<void> {
+  managesList(actor);
+  await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(skillCategories).where(eq(skillCategories.id, id)).for("update");
+    if (!row) throw notFound("Skill category");
+    if (!row.archivedAt) throw notArchived(row.name);
+    const [left] = await tx.select({ id: skills.id }).from(skills).where(eq(skills.categoryId, id)).limit(1);
+    if (left) throw new ApiError(409, "IN_USE", `Delete the archived skills in ${row.name} first.`);
+    await dropCategories(tx, actor, [row]);
+  });
+}
+
+// Deletes every archived skill nobody has, then every archived category left
+// empty. `kept` names the skills people still have.
+export async function deleteArchivedSkills(db: Db, actor: Actor): Promise<DeletedSkills> {
+  managesList(actor);
+  return db.transaction(async (tx) => {
+    const archived = await tx.select().from(skills).where(isNotNull(skills.archivedAt))
+      .orderBy(asc(skills.sortOrder), asc(skills.name)).for("update");
+    const people = await peopleWith(tx, archived.map((row) => row.id));
+    const going = archived.filter((row) => !people.get(row.id));
+    await dropSkills(tx, actor, going);
+    const filled = new Set((await tx.selectDistinct({ id: skills.categoryId }).from(skills)).map((row) => row.id));
+    const categories = (await tx.select().from(skillCategories).where(isNotNull(skillCategories.archivedAt))
+      .orderBy(asc(skillCategories.sortOrder), asc(skillCategories.name)).for("update")).filter((row) => !filled.has(row.id));
+    await dropCategories(tx, actor, categories);
+    return {
+      deleted: going.length + categories.length,
+      kept: archived.filter((row) => people.get(row.id)).map((row) => row.name),
+    };
+  });
+}
+
 // The order of the skills in one category: ids first, the rest after them.
 export async function orderSkills(db: Db, actor: Actor, categoryId: string, ids: string[]) {
   managesList(actor);
@@ -235,32 +297,6 @@ export async function orderSkills(db: Db, actor: Actor, categoryId: string, ids:
       await writeAudit(tx, actor, { entityType: "skill", entityId: each, action: "update",
         before: { sortOrder: row.sortOrder }, after: { sortOrder } });
     }
-    return getSkillCatalog(tx);
-  });
-}
-
-// A position's suggested skills (Company settings › Lists › Staff positions).
-export async function setPositionSkills(db: Db, actor: Actor, positionId: string, skillIds: string[]) {
-  managesList(actor);
-  return db.transaction(async (tx) => {
-    const [position] = await tx.select().from(listValues)
-      .where(and(eq(listValues.id, positionId), eq(listValues.listKey, "staff_position")));
-    if (!position) throw notFound("Position");
-    const current = await tx.select().from(positionSkills)
-      .where(and(eq(positionSkills.positionId, positionId), isNull(positionSkills.archivedAt))).for("update");
-    const before = current.map((row) => row.skillId);
-    const added = skillIds.filter((skillId) => !before.includes(skillId));
-    if (added.length) {
-      const active = await tx.select({ id: skills.id }).from(skills).where(and(inArray(skills.id, added), isNull(skills.archivedAt)));
-      if (active.length !== added.length) throw new ApiError(400, "INVALID_VALUE", "Pick active skills.");
-      await tx.insert(positionSkills).values(added.map((skillId) => ({ positionId, skillId, createdBy: actor.userId, updatedBy: actor.userId })));
-    }
-    const removed = current.filter((row) => !skillIds.includes(row.skillId)).map((row) => row.id);
-    if (removed.length)
-      await tx.update(positionSkills).set({ archivedAt: new Date(), updatedBy: actor.userId }).where(inArray(positionSkills.id, removed));
-    if (added.length || removed.length)
-      await writeAudit(tx, actor, { entityType: "position_skills", entityId: positionId, action: "update",
-        before: { position: position.label, skillIds: before }, after: { position: position.label, skillIds } });
     return getSkillCatalog(tx);
   });
 }

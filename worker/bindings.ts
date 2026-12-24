@@ -8,10 +8,6 @@ export type Bindings = {
   SUPABASE_SECRET_KEY?: string;
   APP_URL?: string;
   HYPERDRIVE?: { connectionString: string };
-  // "enabled" only in the dev environment; exposes /api/dev/db-check.
-  DB_CHECK_ROUTE?: string;
-  // "true" only on the dev site: the app shows a "Dev site" bar.
-  DEV_SITE?: string;
   // Ingestion secrets (Worker secrets). Comma-separate several to rotate.
   INGEST_TOKEN_LEADS?: string;
   INGEST_TOKEN_COLLECTOR?: string;
@@ -93,6 +89,24 @@ export type Bindings = {
   DOCUSIGN_PRIVATE_KEY?: string;
   DOCUSIGN_CONNECT_HMAC_KEY?: string;
   DOCUSIGN_ENGINE?: string;
+  // Invoices emailed from the business Gmail (worker/notifications/gmail.ts):
+  // the OAuth client, the refresh token of the account that sends, and the
+  // address they come from (Worker secrets). Without all four, invoices can't
+  // be emailed.
+  GMAIL_CLIENT_ID?: string;
+  GMAIL_CLIENT_SECRET?: string;
+  GMAIL_REFRESH_TOKEN?: string;
+  GMAIL_SENDER?: string;
+  // Card invoices (worker/payments/square.ts): the access token, the location
+  // that bills, the key(s) that sign Square's webhooks (Worker secrets), and
+  // SQUARE_ENV, "production" or "sandbox", which picks Square's host. Without
+  // all four, card invoices can't be sent.
+  SQUARE_ACCESS_TOKEN?: string;
+  SQUARE_LOCATION_ID?: string;
+  SQUARE_WEBHOOK_SIGNATURE_KEY?: string;
+  SQUARE_ENV?: string;
+  // "test" stands in for Gmail and Square: nothing leaves the machine.
+  INVOICE_DELIVERY_ENGINE?: string;
   // The file store (withFileStorage, worker/attachments/s3.ts): confirms uploads
   // arrived and removes abandoned or long-archived files. Absent when
   // Supabase Storage isn't configured, and in tests that don't need it.

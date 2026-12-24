@@ -19,7 +19,9 @@ export type PinMissingReason = (typeof pinMissingReasons)[number];
 
 export const pinRowSchema = z.object({
   key: z.enum(pinRowKeys),
-  // The app path the row opens; null when the row is greyed.
+  // The app path the row opens; null when the row is greyed. Tasks and Pull
+  // Lists open a popup over the page instead, so theirs says where the same
+  // list is on the event.
   to: z.string().nullable(),
   missing: z.enum(pinMissingReasons).nullable(),
   // The lead's or event's status.
@@ -36,6 +38,8 @@ export const pinnedRecordSchema = z.object({
   name: z.string(),
   leadId: z.string().nullable(),
   eventId: z.string().nullable(),
+  // The event's own name (a lead's pin is named by the lead).
+  eventTitle: z.string().nullable(),
   // The event is internal (its type is Internal).
   internal: z.boolean(),
   // The lead's proposals the person can open, so a proposal page counts as
@@ -74,8 +78,8 @@ export function isPinnedPage(pin: Pick<PinnedRecord, "leadId" | "eventId" | "pro
   return pin.proposalIds.includes(page.id);
 }
 
-// The row for the page being viewed: the BEO, kitchen menu and operations
-// pages have their own rows; the event page is the Event row.
+// The row for the page being viewed: the BEO and kitchen menu pages have their
+// own rows; the event page is the Event row. No row opens the operations page.
 export function activeRow(pin: Pick<PinnedRecord, "leadId" | "eventId" | "proposalIds">, pathname: string): PinRowKey | null {
   const page = pageRecord(pathname);
   if (!page || !isPinnedPage(pin, page)) return null;
@@ -84,7 +88,7 @@ export function activeRow(pin: Pick<PinnedRecord, "leadId" | "eventId" | "propos
   if (pathname.startsWith("/kitchen/")) return "kitchen_menu";
   const rest = pathname.split("/").slice(3);
   if (rest[0] === "beo") return "beo";
-  if (rest[0] === "operations") return "tasks";
+  if (rest[0] === "operations") return null;
   return "event";
 }
 

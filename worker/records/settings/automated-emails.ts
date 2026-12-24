@@ -22,7 +22,7 @@ import { emailTemplates, settings, users } from "../../db/schema";
 import { ApiError, forbidden } from "../../hono";
 import { EmailSendError, escapeHtml } from "../../notifications/email";
 import { can } from "../../policy";
-import { clientEmailProvider, clientEmailSetup, emailNotSetUp, senderHasName } from "../sales/client-email-setup";
+import { clientEmailProvider, clientEmailSetup, clientSenderName, emailNotSetUp } from "../sales/client-email-setup";
 import { validAddress } from "../sales/client-emails";
 import { ensureSeededEmailTemplates } from "./email-templates";
 import { getCachedSettings } from "./settings";
@@ -139,12 +139,12 @@ export async function sendTestEmail(db: Db, env: Env, actor: Actor, kind: Client
   const text = `${note}\n\n${fillAutomatically(template.body, sample)}`;
   try {
     await provider.send({
+      senderName: clientSenderName(env, company),
       to,
       subject: `${TEST_SUBJECT_PREFIX}${fillAutomatically(template.subject, sample)}`,
       text,
       html: text.split(/\n{2,}/).map((part) => `<p>${escapeHtml(part).replaceAll("\n", "<br>")}</p>`).join(""),
       idempotencyKey: `client_email.test:${actor.userId}:${crypto.randomUUID()}`,
-      ...(senderHasName(env) || !company ? {} : { fromName: company }),
     });
   } catch (error) {
     console.error(JSON.stringify({

@@ -1,25 +1,31 @@
+import { senderAddress } from "../../shared/crm-name";
 import type { Bindings } from "../bindings";
 
 // Outbound email behind a provider interface (ADR-12), so the provider can
-// change without touching the code that sends. Notifications and the emails
-// the app sends to clients go through Resend: EMAIL_API_KEY is the Worker
-// secret, EMAIL_FROM the verified sender.
+// change without touching the code that sends. Notifications, invitations and
+// the emails the app sends to clients go through Resend: EMAIL_API_KEY is the
+// Worker secret, EMAIL_FROM the verified sender, of which only the address is
+// used. Invoices go through the business Gmail (worker/notifications/gmail.ts).
 
 export type EmailAttachment = { fileName: string; contentType: string; data: Uint8Array };
 export type EmailMessage = {
+  // The name shown beside the sender's address: the CRM's for its own emails,
+  // the company's for what goes to clients.
+  senderName: string;
+  // One address; Gmail also takes several, separated by commas.
   to: string;
   subject: string;
   text: string;
   html: string;
   // Repeating a send with the same key sends nothing new (a retried job).
   idempotencyKey: string;
-  // Copies, files, and the name shown beside the sender's address.
+  // Copies and files.
   cc?: string[];
+  attachments?: EmailAttachment[];
+  // Resend only: blind copies, where replies go, and labels the provider hands
+  // back with its delivery reports.
   bcc?: string[];
   replyTo?: string;
-  attachments?: EmailAttachment[];
-  fromName?: string;
-  // Labels the provider hands back with its delivery reports.
   tags?: Record<string, string>;
 };
 
@@ -38,6 +44,9 @@ export class EmailSendError extends Error {
   }
 }
 
+// A header holds one line: a line break in it could start another header.
+const oneLine = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").trim();
+
 const RESEND_URL = "https://api.resend.com/emails";
 
 // "Name <address>" as its two parts; a bare address has no name.
@@ -45,9 +54,6 @@ export function splitSender(from: string): { name: string; address: string } {
   const match = /^\s*(.*?)\s*<([^<>]+)>\s*$/.exec(from);
   return match ? { name: match[1].replace(/^"|"$/g, ""), address: match[2].trim() } : { name: "", address: from.trim() };
 }
-
-// A display name safe inside "Name <address>".
-const displayName = (name: string) => name.replace(/[<>"\r\n]/g, "").trim();
 
 function base64(bytes: Uint8Array): string {
   let binary = "";
@@ -65,25 +71,23 @@ export function resendProvider(
   return {
     name: "resend",
     async send(message) {
-      const sender = splitSender(config.from);
-      const name = message.fromName ? displayName(message.fromName) : "";
       const response = await send(RESEND_URL, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${config.apiKey}`,
           "Content-Type": "application/json",
-          // Resend refuses a request that names no client.
-          "User-Agent": "flowbase-worker",
           // Resend accepts 1–256 characters.
           "Idempotency-Key": message.idempotencyKey.slice(0, 256),
+          // Resend refuses a request that names no client.
+          "User-Agent": "flowbase-worker",
         },
         body: JSON.stringify({
-          from: name ? `${name} <${sender.address}>` : config.from,
+          from: senderAddress(config.from, message.senderName),
           to: [message.to],
           ...(message.cc?.length ? { cc: message.cc } : {}),
           ...(message.bcc?.length ? { bcc: message.bcc } : {}),
           ...(message.replyTo ? { reply_to: message.replyTo } : {}),
-          subject: message.subject,
+          subject: oneLine(message.subject),
           text: message.text,
           html: message.html,
           ...(message.attachments?.length
@@ -134,17 +138,18 @@ export const escapeHtml = (value: string) =>
 export function notificationEmail(
   notification: { title: string; body: string; link: string | null },
   appUrl: string | undefined,
+  crmName: string,
 ) {
   const base = appUrl?.replace(/\/$/, "");
   const url = base ? `${base}/#${notification.link ?? "/"}` : null;
   const footer =
-    "You can turn off emails for this kind of notification on your profile in Flowbase.";
-  const lines = [notification.body, url ? `Open in Flowbase: ${url}` : ""];
+    `You can turn off emails for this kind of notification on your profile in ${crmName}.`;
+  const lines = [notification.body, url ? `Open in ${crmName}: ${url}` : ""];
   const text = [...lines.filter(Boolean), "", footer].join("\n");
   const html = [
     `<p><strong>${escapeHtml(notification.title)}</strong></p>`,
     notification.body ? `<p>${escapeHtml(notification.body)}</p>` : "",
-    url ? `<p><a href="${escapeHtml(url)}">Open in Flowbase</a></p>` : "",
+    url ? `<p><a href="${escapeHtml(url)}">Open in ${escapeHtml(crmName)}</a></p>` : "",
     `<p style="color:#666;font-size:12px">${escapeHtml(footer)}</p>`,
   ].join("");
   return { subject: notification.title, text, html };

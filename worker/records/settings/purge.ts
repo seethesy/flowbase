@@ -7,9 +7,10 @@ import { ApiError } from "../../hono";
 // every file stored for them. A record another record still points to (a live
 // task, a client's events, a recipe on a menu) is refused with the reason.
 //
-// This is the one place rows are hard-deleted (ADR-04's soft delete otherwise
-// holds). The database's own foreign keys are the safety net: no key cascades,
-// so a reference this map doesn't own makes the delete fail and the record is
+// This is the one place records are hard-deleted; archived list values and
+// skills are too, in their own modules (ADR-04's soft delete otherwise holds).
+// The database's own foreign keys are the safety net: no key cascades, so a
+// reference this map doesn't own makes the delete fail and the record is
 // skipped, never orphaned. The audit log and the deletions row are kept.
 
 type Link = { table: string; column: string };
@@ -57,6 +58,7 @@ const owns: Record<string, Link[]> = {
   reservations: [{ table: "reservation_conflicts", column: "reservation_id" }],
   kitchen_menus: [{ table: "kitchen_menu_lines", column: "menu_id" }],
   kitchen_menu_lines: [{ table: "kitchen_menu_line_assignees", column: "line_id" }],
+  invoices: [{ table: "square_invoices", column: "invoice_id" }],
   proposals: [
     ...["proposal_versions", "proposal_mappings", "proposal_stage_history", "proposal_change_log", "addendums",
       "contracts", "payment_schedule_items", "proposal_edit_locks", "proposal_signatures"].map((table) => ({ table, column: "proposal_id" })),

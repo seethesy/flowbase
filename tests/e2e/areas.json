@@ -94,6 +94,8 @@
         "src/services/invoices.ts",
         "shared/invoices.ts",
         "shared/invoice-model.ts",
+        "shared/invoice-email.ts",
+        "shared/qr-image.ts",
         "shared/tiptap-doc.ts",
         "src/services/pricing.ts",
         "shared/communications.ts",
@@ -115,6 +117,21 @@
       ],
       "specs": [
         "tests/e2e/sales/**/*.spec.ts"
+      ]
+    },
+    "analytics": {
+      "paths": [
+        "src/features/analytics/**",
+        "worker/records/analytics/**",
+        "worker/routes/analytics/**",
+        "shared/analytics.ts",
+        "shared/analytics-tabs.ts",
+        "shared/report-filters.ts",
+        "shared/report-periods.ts",
+        "tests/e2e/gallery/**"
+      ],
+      "specs": [
+        "tests/e2e/analytics/**/*.spec.ts"
       ]
     },
     "events": {
@@ -139,6 +156,10 @@
         "shared/event-staff.ts",
         "shared/event-timeline.ts",
         "shared/google-calendar.ts",
+        "shared/guest-restrictions.ts",
+        "shared/restriction-icons.ts",
+        "src/features/common/guest-restrictions.tsx",
+        "src/features/common/guest-restrictions.css",
         "shared/places.ts",
         "shared/linked-inventory.ts",
         "shared/planning.ts",
@@ -159,6 +180,10 @@
         "worker/records/beo/**",
         "worker/routes/beo/**",
         "src/services/beo.ts",
+        "shared/guest-restrictions.ts",
+        "shared/restriction-icons.ts",
+        "src/features/common/guest-restrictions.tsx",
+        "src/features/common/guest-restrictions.css",
         "shared/beo-list.ts",
         "shared/beo.ts",
         "shared/structured-beo.ts"
@@ -201,6 +226,10 @@
         "shared/kitchen-menu.ts",
         "shared/food-packages.ts",
         "shared/kitchen-overview.ts",
+        "shared/guest-restrictions.ts",
+        "shared/restriction-icons.ts",
+        "src/features/common/guest-restrictions.tsx",
+        "src/features/common/guest-restrictions.css",
         "shared/recipes.ts"
       ],
       "specs": [
@@ -296,6 +325,7 @@
         "shared/layout-deletion.ts",
         "shared/layout-editability.ts",
         "shared/settings-tabs.ts",
+        "shared/crm-name.ts",
         "shared/connections.ts",
         "shared/system-health.ts",
         "shared/backup-runs.ts",
@@ -351,6 +381,8 @@
         "shared/changelog.json",
         "shared/home-dashboard.ts",
         "shared/dashboard-layout.ts",
+        "shared/dashboard-cards.ts",
+        "shared/dashboard-library.ts",
         "src/services/dashboard-layout.ts",
         "shared/action-bar-pin.ts",
         "src/services/action-bar-pin.ts",
@@ -371,6 +403,7 @@
       ],
       "specs": [
         "tests/e2e/home/**/*.spec.ts",
+        "tests/e2e/core/action-bar*.spec.ts",
         "tests/e2e/tasks/taskify.spec.ts"
       ]
     }

@@ -6,7 +6,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { TestAuth } from "../auth-provider";
 import { DataTable, type DeleteResult } from "../../src/components/shared";
 
-// Selection, bulk bar, Delete + Undo on the shared DataTable.
+// Selection, selection bar, Delete + Undo on the shared DataTable.
 type Row = { id: string; name: string };
 const all: Row[] = ["Alpha", "Bravo", "Charlie", "Delta", "Echo"].map((name, i) => ({ id: `r${i}`, name }));
 const columns: ColumnDef<Row, unknown>[] = [{ accessorKey: "name", header: "Name" }];
@@ -48,6 +48,7 @@ function Harness({
   );
 }
 const row = (name: string) => screen.getByRole("cell", { name }).closest("tr")!;
+const bar = () => screen.getByRole("toolbar", { name: "Selected rows" });
 const names = () => screen.getAllByRole("row").filter((tr) => tr.getAttribute("aria-selected") === "true").map((tr) => tr.textContent);
 
 it("drag, Shift+click and Ctrl+click select like Excel; a plain click opens the row instead", async () => {
@@ -62,7 +63,7 @@ it("drag, Shift+click and Ctrl+click select like Excel; a plain click opens the 
   expect(names()).toEqual(["Alpha", "Bravo", "Charlie"]);
   // The click that ends a drag doesn't open the row.
   expect(onRow).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole("region", { name: "Selected rows" })).toHaveTextContent("3 selected");
+  expect(bar()).toHaveTextContent("3 Selected");
 
   await user.keyboard("{Control>}");
   await user.click(row("Echo"));
@@ -75,8 +76,11 @@ it("drag, Shift+click and Ctrl+click select like Excel; a plain click opens the 
   expect(names()).toEqual(["Delta", "Echo"]);
   expect(onRow).toHaveBeenCalledTimes(1);
 
-  await user.click(screen.getByRole("button", { name: "Clear" }));
+  await user.click(screen.getByRole("button", { name: "Clear Selection" }));
   expect(names()).toEqual([]);
+  expect(screen.queryByRole("toolbar", { name: "Selected rows" })).not.toBeInTheDocument();
+  // The button that had the focus is gone: the keyboard goes on from the table.
+  expect(row("Alpha").closest(".table-card")).toHaveFocus();
 });
 
 it("deletes the selection, skips blocked rows with their reason, and Undo or Ctrl+Z restores", async () => {
@@ -89,7 +93,7 @@ it("deletes the selection, skips blocked rows with their reason, and Undo or Ctr
   const onRestore = vi.fn(async () => {});
   render(<Harness onDelete={onDelete} onRestore={onRestore} />);
   await user.pointer([{ keys: "[MouseLeft>]", target: row("Alpha") }, { target: row("Bravo") }, { target: row("Charlie") }, { keys: "[/MouseLeft]" }]);
-  await user.click(within(screen.getByRole("region", { name: "Selected rows" })).getByRole("button", { name: "Delete" }));
+  await user.click(within(bar()).getByRole("button", { name: "Delete" }));
   expect(onDelete).toHaveBeenCalledWith(["r0", "r1", "r2"]);
   const toast = screen.getByRole("status");
   expect(toast).toHaveTextContent("2 deleted.");
@@ -124,6 +128,33 @@ it("shows no Delete to someone who can't edit", async () => {
   const user = userEvent.setup();
   render(<Harness />);
   await user.pointer([{ keys: "[MouseLeft>]", target: row("Alpha") }, { target: row("Bravo") }, { keys: "[/MouseLeft]" }]);
-  expect(screen.getByRole("region", { name: "Selected rows" })).toBeInTheDocument();
+  expect(bar()).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
+});
+
+it("takes one selection at a time when a page has several tables", async () => {
+  const user = userEvent.setup();
+  render(<><Harness /><Harness /></>);
+  const rows = (name: string) => screen.getAllByRole("cell", { name }).map((cell) => cell.closest("tr")!);
+  await user.keyboard("{Control>}");
+  await user.click(rows("Alpha")[0]);
+  await user.click(rows("Bravo")[0]);
+  expect(bar()).toHaveTextContent("2 Selected");
+  await user.click(rows("Echo")[1]);
+  await user.keyboard("{/Control}");
+  expect(bar()).toHaveTextContent("1 Selected");
+  expect(rows("Alpha")[0]).toHaveAttribute("aria-selected", "false");
+  expect(rows("Echo")[1]).toHaveAttribute("aria-selected", "true");
+});
+
+it("leaves a key pressed in the bar to the bar", async () => {
+  const user = userEvent.setup();
+  const onDelete = vi.fn(async (ids: string[]) => ({ deleted: ids, skipped: [] }));
+  render(<Harness onDelete={onDelete} />);
+  await user.pointer([{ keys: "[MouseLeft>]", target: row("Alpha") }, { target: row("Bravo") }, { keys: "[/MouseLeft]" }]);
+  screen.getByRole("button", { name: "Clear Selection" }).focus();
+  await user.keyboard("{Backspace}");
+  expect(onDelete).not.toHaveBeenCalled();
+  await user.keyboard("{Escape}");
+  expect(names()).toEqual([]);
 });

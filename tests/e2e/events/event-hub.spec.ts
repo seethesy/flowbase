@@ -21,7 +21,7 @@ test("the event hub opens from the client page and the event list", async ({
   await expect(
     page.getByRole("heading", { name: "Fall gala", level: 1 }),
   ).toBeVisible();
-  for (const section of ["Notes", "Menu", "Staffing", "Pull List", "Financials"])
+  for (const section of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"])
     await expect(
       page.getByRole("heading", { name: section, exact: true }),
     ).toBeVisible();

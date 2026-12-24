@@ -36,9 +36,9 @@ const trail = (path: string, who: Actor | null = admin, from?: string) =>
 describe("navigation groups", () => {
   it("lists the headings and moved tabs in order", () => {
     expect(navigationGroups.map((group) => group.name)).toEqual([
-      "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Company settings",
+      "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company settings",
     ]);
-    expect(headings(admin)).toHaveLength(10);
+    expect(headings(admin)).toHaveLength(11);
     // No Approvals tab.
     expect(tabs(admin, "Dashboard")).toEqual(["Overview", "Tasks"]);
     // The leads table past Pitching, then the early stages; its other pages have no tab.
@@ -54,6 +54,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     // Templates after Documents.
     expect(tabs(admin, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
+    expect(tabs(admin, "Analytics")).toEqual(["Overview", "Sales", "Profitability", "Clients & Venues", "Operations"]);
     // How the business works, last.
     expect(tabs(admin, "Company settings")).toEqual([
       "Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App analytics",
@@ -122,6 +123,7 @@ describe("navigation groups", () => {
     expect(at("/sales/past-events")).toBe("Sales › Past Events");
     expect(at("/sales/network")).toBe("Sales › Network");
     expect(at("/sales/analytics")).toBe("Sales › Analytics");
+    expect(at("/analytics/sales")).toBe("Analytics › Sales");
     for (const area of ["socials", "influencers", "partners", "events", "orders", "seo", "website"])
       expect(at(`/marketing/${area}`)).toMatch(/^Marketing › /);
     // Movies and Other Events are one Events tab; Photos is Content.

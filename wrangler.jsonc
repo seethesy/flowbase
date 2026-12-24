@@ -23,37 +23,11 @@
     // the old hosts can redirect to the app's address (worker/canonical-host.ts).
     "run_worker_first": true,
   },
-  // No top-level Hyperdrive or AI binding: plain `wrangler dev` and CI run without a
-  // database and report "not_configured", and dictation answers 503 there.
-  // Bindings are per environment.
+  // No top-level Hyperdrive or AI binding: plain `wrangler dev` runs without a
+  // database and reports "not_configured", and dictation answers 503 there. A local
+  // run with a database uses tests/e2e/wrangler.jsonc (docs/development.md, Run it
+  // locally). Production is the only environment.
   "env": {
-    // Dev database. Use: npx wrangler dev --remote --env dev (see README, Database).
-    // Also the dev site, its own Worker `flowbase-dev` at
-    // dev.acecrm.cloud, deployed by CI after every green full run on main, with
-    // dev-only secrets. Never a version of the production Worker
-    "dev": {
-      "name": "flowbase-dev",
-      "routes": [{ "pattern": "dev.acecrm.cloud", "custom_domain": true }],
-      "workers_dev": false,
-      "hyperdrive": [
-        { "binding": "HYPERDRIVE", "id": "925a83ae72554fdd8e25e630cc7060d8" },
-      ],
-      // Workers AI: speech to text for Dictate (Whisper, /api/transcribe).
-      "ai": { "binding": "AI" },
-      // File storage: Supabase Storage in flowbase-dev once
-      // the SUPABASE_S3_ACCESS_KEY_ID and SUPABASE_S3_SECRET_ACCESS_KEY dev
-      // secrets are set; without them the attachment routes answer 503.
-      // DEV_SITE shows the "Dev site, test data only" bar. APP_URL is
-      // a var here, not a secret: it is the dev site's public address.
-      "vars": {
-        "DEV_SITE": "true",
-        "APP_URL": "https://dev.acecrm.cloud",
-        "DB_CHECK_ROUTE": "enabled",
-        "STORAGE_BUCKET": "files",
-        "SUPABASE_S3_ENDPOINT": "https://qlnjdckcrawrcgcoecpl.storage.supabase.co/storage/v1/s3",
-        "SUPABASE_S3_REGION": "us-east-2",
-      },
-    },
     // Production. Workers Builds deploys it from the `production` branch (npm run
     // deploy), which only the Release workflow moves (.github/workflows/release.yml).
     "production": {

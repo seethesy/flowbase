@@ -24,8 +24,8 @@ export type AuditEntity =
   // Staff availability: Unavailable entries and the usual week.
   | "staff_time_off"
   | "staff_usual_week"
-  // Staff skills: categories, skills, a person's skills, and a
-  // position's suggested skills.
+  // Staff skills: categories, skills, a person's skills, and the skills once
+  // suggested for a position (old entries only).
   | "skill_category"
   | "skill"
   | "staff_skill"
@@ -114,6 +114,10 @@ export type AuditEntity =
   | "influencer_post"
   // A person's private calendar feed address: made and turned off.
   | "calendar_feed";
+// A row deleted for good is an update holding `deletedPermanently`
+// (writePermanentDelete in worker/audit/log.ts).
+export const isPermanentDelete = (entry: Pick<HistoryEntry, "changes">) =>
+  entry.changes.deletedPermanently?.after === true;
 export type HistoryEntry = {
   id: string;
   action: "create" | "update" | "archive" | "restore";

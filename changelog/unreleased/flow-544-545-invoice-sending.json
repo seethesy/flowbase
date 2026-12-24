@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "Send on an invoice emails it to the client from the business Gmail with its PDF attached, after you check who gets it and what it says.", "area": "Documents", "link": "/sales/invoices", "keys": ["FLOW-544"] },
+  { "kind": "New", "text": "The invoice email's wording, an address that always gets a copy and the days to pay a card invoice are in Company settings, under Invoices.", "area": "Settings", "link": "/company-settings/company", "keys": ["FLOW-544"] },
+  { "kind": "New", "text": "Card invoices go out through Square: the client pays online, and the invoice turns Paid by itself within a few minutes.", "area": "Documents", "link": "/sales/invoices", "keys": ["FLOW-545"] }
+]

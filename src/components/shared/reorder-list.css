@@ -1,0 +1,46 @@
+/* A list put in order by a drag handle at each row's left edge. */
+.reorder-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.reorder-list__row { position: relative; }
+.reorder-list__handle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  color: var(--muted);
+  cursor: grab;
+  touch-action: none;
+}
+.reorder-list__handle:hover { background: var(--soft); color: var(--text); }
+.reorder-list__handle:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 0; color: var(--primary-text); }
+/* The dragged row, lifted off the list under the pointer. */
+.reorder-list__row.is-lifted {
+  z-index: var(--z-page-highlight);
+  border-color: transparent;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--primary), 0 10px 30px var(--popover-shadow);
+}
+.reorder-list__row.is-lifted .reorder-list__handle { cursor: grabbing; color: var(--primary-text); }
+/* Where it lands. */
+.reorder-list__row[data-landing]::after {
+  content: "";
+  position: absolute;
+  z-index: var(--z-page-guide);
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--primary);
+}
+.reorder-list__row[data-landing="before"]::after { top: -2px; }
+.reorder-list__row[data-landing="after"]::after { bottom: -2px; }
+@media (max-width: 640px) {
+  .reorder-list__handle { width: 44px; height: 44px; }
+}

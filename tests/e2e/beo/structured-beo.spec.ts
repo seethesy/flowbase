@@ -147,7 +147,7 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await expect(page.getByRole("list", { name: "Colour key" }).getByRole("listitem"))
     .toHaveText(["Locked text", "Field", "Section from the event", "Overridden", "Custom section", "Photos"]);
   const rail = page.getByRole("navigation", { name: "Sections" });
-  await expect(rail.getByRole("link")).toHaveText(["Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Timeline", "Photos", "Custom sections", "Synthetic parking note"]);
+  await expect(rail.getByRole("link")).toHaveText(["Guest restrictions", "Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Timeline", "Photos", "Custom sections", "Synthetic parking note"]);
   await expect(page.getByRole("region", { name: "BEO document" }).getByRole("region", { name: "Event summary" })).toContainText("Field");
   const download = toolbar.getByLabel("Download Fall gala BEO");
   await download.click();
@@ -217,7 +217,7 @@ test("a staff line added to an empty Staff prints it between the sections either
   const beo = `/#/events/${fallGala().id}/beo/${ids.beo}`;
   const documentCard = page.locator('[data-block-id="document"]');
   await page.goto(beo);
-  expect(await drawnHeadings(documentCard)).toEqual(["EVENT SUMMARY", "MENU", "TIMELINE"]);
+  expect(await drawnHeadings(documentCard)).toEqual(["GUEST RESTRICTIONS", "EVENT SUMMARY", "MENU", "TIMELINE"]);
 
   await page.goto(beoPage());
   const staff = section(page, "Staff");
@@ -232,7 +232,7 @@ test("a staff line added to an empty Staff prints it between the sections either
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
 
   await page.goto(beo);
-  await expect.poll(() => drawnHeadings(documentCard)).toEqual(["EVENT SUMMARY", "MENU", "STAFF", "TIMELINE"]);
+  await expect.poll(() => drawnHeadings(documentCard)).toEqual(["GUEST RESTRICTIONS", "EVENT SUMMARY", "MENU", "STAFF", "TIMELINE"]);
   expect((await drawnLines(documentCard)).join(" ")).toContain("Synthetic server");
 });
 
@@ -681,7 +681,7 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   // The editor's own header in place of the page's header and toolbar; no colour key or Sections rail.
   await expect(page.locator(".page-heading, .structured-editor-head, .structured-key, .structured-editor-rail")).toHaveCount(0);
   const chips = page.getByRole("navigation", { name: "Sections" });
-  await expect(chips.getByRole("button")).toHaveText(["Summary", "Menu", "Drinks", "Staff", "Setup", "Timeline", "Photos", "Synthetic parking note"]);
+  await expect(chips.getByRole("button")).toHaveText(["Restrictions", "Summary", "Menu", "Drinks", "Staff", "Setup", "Timeline", "Photos", "Synthetic parking note"]);
   // Proposal changed: one card, Review changes a full-width button in it.
   const changed = page.getByRole("status").filter({ hasText: "Proposal changed" });
   const [card, review] = [(await changed.boundingBox())!, (await changed.getByRole("button", { name: "Review changes" }).boundingBox())!];

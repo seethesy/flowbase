@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Button } from "../../components/ui/button";
 import { partKinds, type PartKind } from "../../../shared/layout-editability";
 import { elementKinds, elementName, isCopyKey, type ElementKind } from "./element-kinds";
+import { useCrmName } from "../crm-name";
 
 // A built-in card's Content tab: what the card does is set
 // by Flowbase, and every part of it that the Admin can select (its heading,
@@ -31,6 +32,7 @@ function partsOf(blockId: string): Part[] {
 }
 
 export function CardPartsList({ blockId, name, kind }: { blockId: string; name: string; kind: PartKind }) {
+  const crmName = useCrmName();
   const [parts, setParts] = useState<Part[]>(() => partsOf(blockId));
   useEffect(() => {
     const block = document.querySelector(`[data-block-id="${CSS.escape(blockId)}"]`);
@@ -46,7 +48,7 @@ export function CardPartsList({ blockId, name, kind }: { blockId: string; name: 
   }, [blockId]);
   return (
     <div className="layout-card-parts">
-      <p className="muted">What {name} does is set by Flowbase. {partKinds[kind]}</p>
+      <p className="muted">What {name} does is set by {crmName}. {partKinds[kind]}</p>
       <h4 className="layout-inspector-subhead">Parts</h4>
       {parts.length ? (
         <ul className="layout-parts-list" aria-label={`${name} parts`}>

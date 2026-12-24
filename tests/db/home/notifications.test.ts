@@ -16,6 +16,8 @@ import type {
 } from "../../../shared/notifications";
 import { notificationTypes } from "../../../shared/notifications";
 import type { Task } from "../../../shared/tasks";
+import { defaultCompanyProfile } from "../../../shared/settings";
+import { updateSetting } from "../../../worker/records/settings/settings";
 import { createJobRegistry } from "../../../worker/jobs/cron";
 import { sendScheduleNotices } from "../../../worker/records/staff/schedule";
 import { emitDomainEvent, runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
@@ -191,6 +193,20 @@ describe("fan-out", () => {
     const [job] = await emailJobs();
     expect(job).toMatchObject({ status: "succeeded", idempotencyKey: `${EMAIL_JOB}:${row.id}` });
     expect(sent[0].idempotencyKey).toBe(job.idempotencyKey);
+  });
+
+  it("names the CRM in the next email after its name changes, as the sender and in the text", async () => {
+    await newTask({ title: "Order ice", assigneeIds: [people.casey] });
+    await drain();
+    expect(sent[0].senderName).toBe("Flowbase");
+    await updateSetting(db, { userId: people.admin, role: "admin" }, "company", { ...defaultCompanyProfile, crmName: "Harbor CRM" });
+    await newTask({ title: "Order lemons", assigneeIds: [people.casey] });
+    await drain();
+    expect(sent).toHaveLength(2);
+    const { senderName, subject, text, html } = sent[1];
+    expect(senderName).toBe("Harbor CRM");
+    for (const body of [text, html]) expect(body).toContain("Open in Harbor CRM");
+    expect([subject, text, html].join("\n").replaceAll(cronEnv.APP_URL!, "")).not.toMatch(/flowbase|ace crm/i);
   });
 
   it("tells a task's assignees and overseer when it comes due", async () => {
