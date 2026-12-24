@@ -1,10 +1,10 @@
 import { test, expect, type Page } from "../auth-fixture";
 import { browserDb, insertNote, seedInventory, seedRecords } from "../database";
 import { chairs, juniper } from "../fixtures";
-import { cancelEditing, editorBar, saveAndExit, startEditing } from "../live-edit";
+import { cancelEditing, saveAndExit, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { newNote, noteText, openAs, space, typeNote } from "../notes-card";
-import { builtin, editBlock, namedBlock, putLayout, row, rowsDoc, viewBlock } from "../settings/page-grid-helpers";
+import { builtin, editBlock, halfWidthAndMove, putLayout, row, rowsDoc, viewBlock } from "../settings/page-grid-helpers";
 import * as s from "../../../worker/db/schema";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
@@ -54,22 +54,20 @@ for (const entry of pages)
     await expect(space(notes(page), "Company", 1)).toBeChecked();
     await expect(noteText(notes(page), entry.note)).toHaveText(entry.text);
 
-    // A saved layout with room beside the card.
-    const saved = await putLayout(page, entry.pageKey, rowsDoc([row([5000, 5000], 4000)], [builtin("notes", 0, 0)]));
+    // A saved layout with the card alone in the first row; the page's other
+    // cards take rows of their own under it.
+    const saved = await putLayout(page, entry.pageKey, rowsDoc([row([10000], 4000)], [builtin("notes", 0, 0)]));
     expect(saved.status, JSON.stringify(saved.body)).toBe(200);
     await page.reload();
     await expect(noteText(viewBlock(page, entry.pageKey, "notes"), entry.note)).toHaveText(entry.text);
 
     await startEditing(page);
     await expectNoCrowding(editBlock(page, entry.pageKey, "notes"));
-    // Space picks the card up, an arrow key moves it, Enter drops it.
-    const card = namedBlock(page, entry.pageKey, "Notes");
-    await card.focus();
-    await card.press("Space");
-    await expect(editorBar(page).getByRole("status")).toContainText("Picked up Notes");
-    await card.press("ArrowRight");
-    await card.press("Enter");
+    // Its row gets a second column; Space picks the card up, an arrow key
+    // moves it there, Enter drops it.
+    await halfWidthAndMove(page, entry.pageKey, "Notes");
     await expect(editBlock(page, entry.pageKey, "notes")).toHaveAttribute("aria-label", /^Notes, row 1, column 2/);
+    await expectNoCrowding(editBlock(page, entry.pageKey, "notes"));
     await saveAndExit(page);
 
     // It stays there, with its notes, for the next person too.
