@@ -14,6 +14,14 @@ const ticked = (page: Page, channel: "Email" | "Text") =>
   column(page, channel).evaluateAll((boxes) => boxes.map((each) => (each as HTMLInputElement).checked));
 const saved = (page: Page) => page.waitForResponse((response) =>
   response.url().endsWith("/api/notifications/preferences") && response.request().method() === "PUT" && response.ok());
+// A press shows on the box a tick later, so it is clicked and then read, not `setChecked`.
+const tick = async (page: Page, name: string, on: boolean) => {
+  await expect(box(page, name)).toBeChecked({ checked: !on });
+  const done = saved(page);
+  await box(page, name).click();
+  await expect(box(page, name)).toBeChecked({ checked: on });
+  await done;
+};
 const press = async (page: Page, name: string) => {
   const done = saved(page);
   await card(page).getByRole("button", { name, exact: true }).click();
@@ -26,9 +34,7 @@ test("a box saves as it is ticked and is still so after a reload, with no Save b
   await expect(headings(page)).toHaveText(["Tasks", "My Schedule", "Sales", "Operations", "Messages"]);
   await expect(card(page).getByRole("button", { name: /save/i })).toHaveCount(0);
   for (const on of [true, false]) {
-    const done = saved(page);
-    await box(page, "Task Assigned Email").setChecked(on);
-    await done;
+    await tick(page, "Task Assigned Email", on);
     await expect(page.locator(".app-toast")).toContainText("Saved · Task Assigned");
     await page.reload();
     await expect(box(page, "Task Assigned Email")).toBeChecked({ checked: on });
@@ -40,9 +46,7 @@ test("Unselect All Text clears every Text box and leaves Email alone, also after
   await expect(headings(page).first()).toBeVisible();
   await press(page, "Select All Text");
   await press(page, "Select All Email");
-  const emailOff = saved(page);
-  await box(page, "Announcement Email").uncheck();
-  await emailOff;
+  await tick(page, "Announcement Email", false);
   const email = await ticked(page, "Email");
   expect(email.filter((on) => !on)).toHaveLength(1);
   expect(await ticked(page, "Text")).not.toContain(false);
@@ -105,7 +109,5 @@ test("the card fits a phone, one column of sections and no sideways scrolling", 
   const lefts = await card(page).locator(".notification-settings section").evaluateAll((sections) => sections.map((section) => Math.round(section.getBoundingClientRect().left)));
   expect(new Set(lefts).size).toBe(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-  const done = saved(page);
-  await box(page, "Task Overdue Text").setChecked(!(await box(page, "Task Overdue Text").isChecked()));
-  await done;
+  await tick(page, "Task Overdue Text", !(await box(page, "Task Overdue Text").isChecked()));
 });

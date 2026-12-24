@@ -1,7 +1,7 @@
 .profile-picture { width: 56px; height: 56px; font-size: 18px; }
 /* The picture as its own menu: the circle is the button, with a camera on its
    edge in place of the arrow. */
-.profile-picture-menu { position: relative; border-radius: 50%; }
+.profile-picture-menu { position: relative; }
 .profile-picture-menu .fb-select__chevron { display: none; }
 .profile-picture-menu__badge {
   position: absolute;

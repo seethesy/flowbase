@@ -45,10 +45,14 @@ export function placeHint(
 // The tip itself, for whatever shows it: `anchor` is the element it hangs under
 // and `press` its events, `hover` the events of the element that shows it to a
 // mouse, `id` what describes that element or another control (aria-describedby),
-// and `tip` goes beside it, in the page for screen readers while closed.
+// and `tip` goes beside it, in the page for screen readers while closed. It
+// stays while the mouse is over it or the anchor was focused or pressed: after a
+// tap, browsers may report the mouse leaving. A press anywhere else closes it.
 export function useHintTip<E extends HTMLElement>(children: ReactNode) {
   const id = useId();
-  const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [held, setHeld] = useState(false);
+  const open = hovered || held;
   const anchor = useRef<E>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
@@ -72,23 +76,30 @@ export function useHintTip<E extends HTMLElement>(children: ReactNode) {
   // document, so the open tip takes it first, on the window.
   useEffect(() => {
     if (!open) return;
+    const close = () => { setHovered(false); setHeld(false); };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
-      setOpen(false);
+      close();
+    };
+    const elsewhere = (event: PointerEvent) => {
+      if (!anchor.current?.contains(event.target as Node)) close();
     };
     window.addEventListener("keydown", escape, true);
-    return () => window.removeEventListener("keydown", escape, true);
+    window.addEventListener("pointerdown", elsewhere, true);
+    return () => {
+      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("pointerdown", elsewhere, true);
+    };
   }, [open]);
   const tipStyle: CSSProperties = position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: "hidden" };
-  const show = () => setOpen(true);
-  const hide = () => setOpen(false);
+  const hold = () => setHeld(true);
   return {
     id,
     anchor,
-    hover: { onMouseEnter: show, onMouseLeave: hide },
-    press: { onFocus: show, onBlur: hide, onClick: show },
+    hover: { onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false) },
+    press: { onFocus: hold, onBlur: () => setHeld(false), onClick: hold },
     tip: open
       ? createPortal(<span ref={tip} role="tooltip" id={id} className="hint-tip__text" data-open style={tipStyle}>{children}</span>,
         portalHost(anchor.current))

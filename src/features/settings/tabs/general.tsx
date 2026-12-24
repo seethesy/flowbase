@@ -150,20 +150,21 @@ function GoogleCalendarRow() {
   // or Back doesn't show it again. The status is read again with it, since
   // the page may not have loaded afresh on the way back.
   const [result, setResult] = useState<GoogleConnectResult | null>(null);
+  const [busy, setBusy] = useState(false);
   const reloadStatus = status.reload;
   useEffect(() => {
     if (!params.has("google")) return;
     setResult(params.get("google") as GoogleConnectResult);
+    setBusy(false);
     reloadStatus();
     const next = new URLSearchParams(params);
     next.delete("google");
     setParams(next, { replace: true });
   }, [params, setParams, reloadStatus]);
-  const [busy, setBusy] = useState(false);
   const { error, save } = useSaving();
   const data = status.data;
   if (!data?.configured) return null;
-  // The page leaves for Google, so the button stays off until it does.
+  // The page leaves for Google, so the button stays off until the way back.
   const connect = () => save(async () => {
     setBusy(true);
     try {

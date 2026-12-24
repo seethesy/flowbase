@@ -34,7 +34,7 @@ test("a salesperson copies the default proposal template, publishes it and start
   await expect(page).toHaveURL(/#\/settings\?tab=templates&template=[0-9a-f-]{36}$/);
   const name = page.getByRole("textbox", { name: "Template name" });
   await expect(name).toHaveValue("Copy of Base default proposal");
-  await expect(page.getByText("Not published yet")).toBeVisible();
+  await expect(page.locator(".template-builder-state")).toContainText("Not published yet");
   await name.fill("Sam's proposal");
 
   // The copy's builder has no style settings; the style follows the company's.

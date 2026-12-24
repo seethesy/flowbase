@@ -123,11 +123,11 @@ test("on a phone the tabs fit their strip and the page doesn't scroll sideways",
   }
 });
 
-test("the Settings tab is one General card, its title not showing, above My notifications", async ({ page }) => {
+test("the Settings tab is one General card, its title not showing, above the other cards", async ({ page }) => {
   await stubGoogle(page, () => notConnected);
   await page.goto("/#/settings");
   await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
-  await expect(cards(page)).toHaveText(["General", "My notifications"]);
+  await expect(cards(page)).toHaveText(["General", "My notifications", "Keyboard shortcuts"]);
   await expect(cards(page).first()).toBeHidden();
   const top = async (card: Locator) => (await card.boundingBox())!.y;
   expect(await top(generalCard(page))).toBeLessThan(await top(page.locator("#record-panel section.panel").last()));
@@ -500,9 +500,9 @@ test("Settings with an older stored layout opens with General on top and no empt
   };
   expect(await gap()).toBeGreaterThanOrEqual(0);
   expect(await gap()).toBeLessThanOrEqual(24);
-  await expect(cards(page)).toHaveText(["General", "My notifications"]);
+  await expect(cards(page)).toHaveText(["General", "My notifications", "Keyboard shortcuts"]);
 
-  // The editor shows General's row, the empty one and Notifications'.
+  // The editor shows General's row, the empty one, Notifications' and the shortcuts'.
   await startEditing(page);
   const panel = await openGridPanel(page);
   await expectNoCrowding(page.locator(".editor-top-bar"));
@@ -512,7 +512,7 @@ test("Settings with an older stored layout opens with General on top and no empt
   await page.reload();
   await expect(viewBlock(page, KEY, "email-settings")).toBeVisible();
   const kept = await rows();
-  expect(kept).toBe(2);
+  expect(kept).toBe(3);
   expect(await gap()).toBeLessThanOrEqual(24);
 
   // A row added and left empty is kept for the editor and never drawn outside it.

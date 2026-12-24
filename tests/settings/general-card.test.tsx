@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { Link, MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { GoogleCalendarStatus } from "../../shared/google-calendar";
 
@@ -83,6 +83,12 @@ describe("the General card", () => {
     expect(shown()).toBeNull();
     fireEvent.click(name);
     expect(shown()).toBe(soundHint);
+    // A phone may report the mouse leaving right after the tap: the hint stays
+    // until a press somewhere else.
+    fireEvent.mouseLeave(name.parentElement!);
+    expect(shown()).toBe(soundHint);
+    fireEvent.pointerDown(document.body);
+    expect(shown()).toBeNull();
     expect(app.chooseSound).not.toHaveBeenCalled();
   });
 
@@ -124,6 +130,18 @@ describe("the General card", () => {
     expect(screen.queryByRole("button", { name: "Connect" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
     await waitFor(() => expect(app.replace).toHaveBeenCalledWith(google));
+  });
+
+  it("has its Google Calendar buttons back when Google returns to the same page", async () => {
+    app.connect.mockResolvedValue({ url: "#google" });
+    render(<MemoryRouter initialEntries={["/settings"]}><GeneralCard /><Link to="/settings?google=connected">Back from Google</Link></MemoryRouter>);
+    const connect = screen.getByRole("button", { name: "Connect" });
+    fireEvent.click(connect);
+    await waitFor(() => expect(app.connect).toHaveBeenCalled());
+    expect(connect).toBeDisabled();
+    app.google = { ...google, connected: true };
+    fireEvent.click(screen.getByRole("link", { name: "Back from Google" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Disconnect" })).toBeEnabled());
   });
 
   it("offers Reconnect when Google refused the access, and says why connecting failed", async () => {
