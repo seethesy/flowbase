@@ -172,7 +172,7 @@ describe("House format: preview, PDF and Word agree", () => {
   ];
 
   it("the PDF's pages carry the preview's Menu line, custom item and numbered packages", async () => {
-    const { layout } = await renderPdf(modelOf("centred"), nodeFonts);
+    const { layout } = await renderPdf(modelOf("centred"), nodeFonts, "Example CRM");
     const squash = (value: string) => value.replace(/\s+/g, "");
     const all = squash(layoutText(layout).flat().join(""));
     for (const line of wanted) expect(all).toContain(squash(line));

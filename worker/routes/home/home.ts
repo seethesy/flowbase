@@ -6,7 +6,7 @@ import { eventShifts, eventStaffSlots, events, orderLists, kitchenMenus } from "
 import { visibleEvents } from "../../records/events/events";
 import { dashboardPartLoaders, homeDashboard } from "../../records/home/home-dashboard";
 import { isDashboardPart } from "../../../shared/home-dashboard";
-import { getDashboardLayout, resetDashboardLayout, saveDashboardLayout } from "../../records/home/dashboard-layout";
+import { getDashboardLayout, listDashboardCards, resetDashboardLayout, saveDashboardLayout } from "../../records/home/dashboard-layout";
 import { dashboardLayoutSchema } from "../../../shared/dashboard-layout";
 import { getPin, removePin, savePin } from "../../records/home/action-bar-pin";
 import { pinTargetSchema } from "../../../shared/action-bar-pin";
@@ -39,6 +39,9 @@ export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolve
     if (!(await record(c, (db, actor) => resetDashboardLayout(db, actor)))) unchanged(c);
     return c.body(null, 204);
   });
+  // Every card this person can put on their Dashboard, from the pages they may open.
+  routes.get("/dashboard-cards", requirePermission("auth.read"), async (c) =>
+    c.json(await record(c, (db, actor) => listDashboardCards(db, actor))));
   // The lead or event the signed-in person pinned to the action bar.
   // Everyone signed in has one; nobody reads or changes anyone else's.
   routes.get("/action-bar-pin", requirePermission("auth.read"), async (c) =>

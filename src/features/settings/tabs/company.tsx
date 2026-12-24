@@ -1,5 +1,6 @@
 import { paymentMethods, paymentMethodLabels } from "../../../../shared/payments";
 import { useEffect, useState, type FormEvent } from "react";
+import { invoiceEmailFields } from "../../../../shared/invoice-email";
 import { companyProfileSchema, MAX_LOGO_LENGTH, type CompanyProfile } from "../../../../shared/settings";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
@@ -7,7 +8,7 @@ import { Button, FormField, Section, UnsavedLeaveGuard, UploadField } from "../.
 import { T } from "../../../app/copy";
 import { DefaultsCard, SmsSettingsCard } from "./defaults";
 import { messageOf, SaveMessages, useSaveState } from "./common";
-import { SettingsFields } from "../settings-fields";
+import { SettingsFields, type SettingsField } from "../settings-fields";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
 import { SubTabs } from "./sub-tabs";
 
@@ -57,19 +58,32 @@ function CompanySettings() {
   const [draft, setDraft] = useState<CompanyProfile>(settings.company);
   useEffect(() => setDraft(settings.company), [settings.company]);
   const save = useSaveState();
+  // Shown under the CRM Name field, not at the top of the form.
+  const [crmNameError, setCrmNameError] = useState("");
   const dirty = JSON.stringify(draft) !== JSON.stringify(settings.company);
   const set = <K extends keyof CompanyProfile>(key: K, value: CompanyProfile[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     const parsed = companyProfileSchema.safeParse(draft);
-    if (!parsed.success) return save.fail(parsed.error.issues[0].message);
+    const issues = parsed.error?.issues ?? [];
+    setCrmNameError(issues.find((issue) => issue.path[0] === "crmName")?.message ?? "");
+    if (!parsed.success) return save.fail(issues.find((issue) => issue.path[0] !== "crmName")?.message ?? "");
     await save.run(() => settingsApi.saveCompany(parsed.data), "Company profile saved.");
   };
-  const fields = [
+  const fields: SettingsField[] = [
     { id: "company-name", content: <FormField label={<T id="settings.company-settings.company-name">Company name *</T>}>
       <input value={draft.name} maxLength={200} onChange={(e) => set("name", e.target.value)} />
     </FormField> },
+    // What the CRM calls itself. A saved field grid made without it still shows it.
+    { id: "crm-name", always: true, content: <div>
+      <FormField label={<T id="settings.company-settings.crm-name">CRM Name *</T>}>
+        <input value={draft.crmName} aria-required="true" aria-invalid={crmNameError ? true : undefined}
+          aria-describedby={crmNameError ? "crm-name-error" : undefined}
+          onChange={(e) => { set("crmName", e.target.value); setCrmNameError(""); }} />
+      </FormField>
+      {crmNameError && <p className="add-field__error" id="crm-name-error" role="alert">{crmNameError}</p>}
+    </div> },
     { id: "website", content: <FormField label={<T id="settings.company-settings.website">Website</T>}>
       <input value={draft.website} maxLength={200} onChange={(e) => set("website", e.target.value)} />
     </FormField> },
@@ -86,6 +100,23 @@ function CompanySettings() {
     { id: "invoice-payment-text", content: <div className="invoice-payment-settings"><h3><T id="settings.company-settings.invoices">Invoices</T></h3>
       {paymentMethods.map((method) => <FormField key={method} label={paymentMethodLabels[method]}><textarea value={draft.invoicePaymentText[method]} onChange={(e) => set("invoicePaymentText", { ...draft.invoicePaymentText, [method]: e.target.value })} maxLength={4000} /></FormField>)}
     </div> },
+    { id: "invoice-email", content: <div className="invoice-email-settings">
+      <FormField label={<T id="settings.company-settings.invoice-email-subject">Invoice email subject</T>}>
+        <input value={draft.invoiceEmail.subject} maxLength={200} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, subject: e.target.value })} />
+      </FormField>
+      <FormField label={<T id="settings.company-settings.invoice-email-message">Invoice email message</T>}
+        hint={<T id="settings.company-settings.invoice-email-fields" values={{ fields: invoiceEmailFields.map((field) => `{${field}}`).join(", ") }}>{"Filled in from the invoice: {fields}"}</T>}>
+        <textarea rows={7} value={draft.invoiceEmail.body} maxLength={8000} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, body: e.target.value })} />
+      </FormField>
+      <FormField label={<T id="settings.company-settings.invoice-email-cc">Copy every emailed invoice to</T>}
+        hint={<T id="settings.company-settings.invoice-email-cc-hint">The event's salesperson always gets a copy.</T>}>
+        <input type="email" value={draft.invoiceEmail.cc} maxLength={254} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, cc: e.target.value })} />
+      </FormField>
+    </div> },
+    { id: "invoice-due-days", content: <FormField label={<T id="settings.company-settings.invoice-due-days">Days to pay a card invoice</T>}
+      hint={<T id="settings.company-settings.invoice-due-days-hint">Square shows this due date to the client.</T>}>
+      <input type="number" min={0} max={365} step={1} value={Number.isNaN(draft.invoiceDueDays) ? "" : draft.invoiceDueDays} onChange={(e) => set("invoiceDueDays", e.target.valueAsNumber)} />
+    </FormField> },
     { id: "logo", content: <><UploadField heading={<T id="settings.company-settings.logo">Logo</T>} label="Logo"
       hint={<T id="settings.company-settings.png-jpeg-or-webp-resized">PNG, JPEG or WebP; resized before saving.</T>}
       accept="image/png,image/jpeg,image/webp" onFiles={([file]) => {
@@ -110,7 +141,7 @@ function CompanySettings() {
           {fields.slice(2).map((field) => <div key={field.id}>{field.content}</div>)}
         </SettingsFields>
         <div className="form-actions">
-          <LayoutRow rowKey="company.actions"><Button type="submit" disabled={save.busy}>
+          <LayoutRow rowKey="company.actions"><Button shortcut="save" type="submit" disabled={save.busy}>
             <T id="settings.company-settings.save-company-profile">Save company profile</T>
           </Button></LayoutRow>
         </div>

@@ -28,7 +28,7 @@ import { transcribeRoutes } from "./routes/home/transcribe";
 import { appUsageRoutes } from "./routes/settings/app-usage";
 import type { ImportModule } from "./records/settings/imports";
 import { adminRoutes } from "./routes/settings/admin";
-import { ingestRoutes } from "./routes/leads/ingest";
+import { ingestRoutes, webhookRoutes } from "./routes/leads/ingest";
 import { importRoutes } from "./routes/settings/imports";
 import { inventoryRoutes } from "./routes/inventory/inventory";
 import { leadRoutes } from "./routes/leads/leads";
@@ -240,6 +240,7 @@ export function createApp(options: Options = {}) {
     if (
       ["/api/health", "/api/auth/config", "/api/google-calendar/callback"].includes(c.req.path) ||
       c.req.path.startsWith("/api/ingest/") ||
+      c.req.path.startsWith("/api/webhooks/") ||
       c.req.path.startsWith("/api/calendar/feed/")
     ) {
       await next();
@@ -436,6 +437,7 @@ export function createApp(options: Options = {}) {
     "/api/ingest",
     ingestRoutes({ withDb: options.withDb, sources: options.ingestSources }),
   );
+  app.route("/api/webhooks", webhookRoutes(options));
   app.all("/api/*", (c) =>
     c.json(
       {

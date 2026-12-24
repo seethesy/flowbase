@@ -35,14 +35,14 @@ export function SettingsPage() {
       tab: "settings",
       name: "Settings",
       header: <PageHeader pageKey="settings.notifications" title={<T id="settings.my-settings.title">Settings</T>}
-        subtitle={<T id="settings.settings-page.how-flowbase-works-for-you">How Flowbase works for you.</T>} />,
+        subtitle={<T id="settings.settings-page.how-flowbase-works-for-you">{"How {crmName} works for you."}</T>} />,
       page: <MySettingsPage />,
     },
     {
       tab: "profile",
       name: "Profile",
       header: <PageHeader pageKey="notifications.settings" title={user?.name ?? <T id="settings.my-profile.title">Profile</T>}
-        subtitle={<T id="settings.my-profile.subtitle">Your profile and how Flowbase reaches you</T>} />,
+        subtitle={<T id="settings.my-profile.subtitle">{"Your profile and how {crmName} reaches you"}</T>} />,
       page: <MyProfile />,
     },
     ...(ownTemplates ? [{

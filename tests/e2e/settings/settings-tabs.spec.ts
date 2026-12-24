@@ -3,10 +3,10 @@ import { seedUsers } from "../../../worker/db/seed";
 import { eq } from "drizzle-orm";
 import { browserDb } from "../database";
 import { uiLayout } from "../../../worker/db/schema";
-import { halfWidthAndMove } from "./page-grid-helpers";
-import { saveAndExit, startEditing, phoneToggle } from "../live-edit";
+import { builtin, halfWidthAndMove, putLayout, row, rowsDoc } from "./page-grid-helpers";
+import { saveAndExit, startEditing, phoneToggle, tool } from "../live-edit";
 import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
-import { choose } from "../dropdown";
+import { chooseList, dragHandle } from "../lists";
 
 // Company settings: a sidebar heading with one page per tab.
 const companyTabs = ["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation"];
@@ -95,13 +95,13 @@ test("old Records links open Lists, or the tab holding the card they name", asyn
   await expect(page).toHaveURL(/#\/company-settings\/inventory$/);
 });
 
-// Event types' built-in Internal: last, with a lock and an ⓘ hint, and no
-// Rename, Archive or move buttons.
-test("Lists shows Event types' Internal last and locked, with no rename, archive or move", async ({ page }) => {
+// Event Types' built-in Internal: last, with a lock and an ⓘ hint, and no
+// handle, Rename or Archive.
+test("Lists shows Event Types' Internal last and locked, with no handle, rename or archive", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/lists");
-  await choose(page.getByLabel(/^List/), { label: "Event types" });
-  const list = page.getByRole("list", { name: "Event types" });
+  await chooseList(page, "Event Types");
+  const list = page.getByRole("list", { name: "Event Types" });
   const rows = list.getByRole("listitem");
   await expect(rows.last()).toContainText("Internal");
   const internal = rows.filter({ hasText: "Internal" });
@@ -109,12 +109,12 @@ test("Lists shows Event types' Internal last and locked, with no rename, archive
   await expect(internal.getByRole("button", { name: "About Internal" })).toBeVisible();
   await internal.getByRole("button", { name: "About Internal" }).focus();
   await expect(page.getByRole("tooltip")).toHaveText("Built in. Choosing it makes an event internal.");
-  for (const name of ["Rename", "Archive", "Move Internal up", "Move Internal down"])
-    await expect(internal.getByRole("button", { name, exact: true })).toHaveCount(0);
+  await expect(internal.getByRole("button", { name: /^(Reorder|Rename|Archive|Delete) / })).toHaveCount(0);
   // The value above it can't move below it.
-  await expect(rows.filter({ hasText: "Private" }).getByRole("button", { name: "Move Private down" })).toBeDisabled();
-  // Opening the editor would remount the card on its first list, so the
-  // crowding check runs at 1280×800 in view mode.
+  await dragHandle(page, "Private").press("ArrowDown");
+  await expect(rows.last()).toContainText("Internal");
+  await expect(rows.nth(-2)).toContainText("Private");
+  await startEditing(page);
   await expectNoCrowding(internal);
 });
 
@@ -265,5 +265,58 @@ test("Staff's sub-tabs stay compact and every Company and Staff sub-tab fits wit
     for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
     await expectNoCrowding(page.getByRole("tablist", { name: "Sections" }));
     await page.getByRole("toolbar", { name: "Page editor" }).getByRole("button", { name: "Cancel", exact: true }).click();
+  }
+});
+
+// ---- A saved layout never leaves a page blank ---------------------------------
+
+test("a page whose saved layout hides every card offers Show All Cards, and the cards stay after a reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/company-settings/company?tab=defaults");
+  const hidden = rowsDoc([row([10000], 3000)], [builtin("defaults", 0, 0, 1, 1, { hidden: true })]);
+  expect((await putLayout(page, "settings.defaults", hidden)).status).toBe(200);
+  await page.reload();
+  const panel = page.locator("#sub-panel");
+  await expect(panel.getByRole("heading", { name: "Every card on this page is hidden." })).toBeVisible();
+  await expectNoCrowding(panel.locator(".empty-state"));
+  await panel.getByRole("button", { name: "Show All Cards" }).click();
+  await expect(panel.getByRole("heading", { name: "Defaults", exact: true })).toBeVisible();
+  await page.reload();
+  await expect(panel.getByLabel("Rental buffer days before")).toBeVisible();
+  await expect(page.getByText("Every card on this page is hidden.")).toHaveCount(0);
+});
+
+test("someone who can't edit layouts is told to ask an Admin when every card is hidden", async ({ page, browser }) => {
+  await page.goto("/#/inventory/photos");
+  const hidden = rowsDoc([row([5000, 5000], 3000)], ["filters", "gallery"].map((id, x) => builtin(id, x, 0, 1, 1, { hidden: true })));
+  expect((await putLayout(page, "inventory.photos", hidden)).status).toBe(200);
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  try {
+    await mockBrowserAuth(other, { userId: seedUsers.find((user) => user.role === "salesperson")!.id });
+    await other.goto("/#/inventory/photos");
+    await expect(other.getByRole("heading", { name: "Nothing to show here. Ask an Admin to check this page's layout." })).toBeVisible();
+    await expect(other.getByRole("button", { name: "Show All Cards" })).toHaveCount(0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Defaults fits at 1280×800 with the editor open, and its only card can't be hidden or deleted", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/company-settings/company?tab=defaults");
+  await expect(page.getByRole("button", { name: "Save defaults" })).toBeVisible();
+  await startEditing(page);
+  const card = page.locator('[data-field-card="defaults"]');
+  for (const label of ["Rental buffer days before", "Payment reminder days", "Run of show guest threshold"]) {
+    const field = card.getByRole("spinbutton", { name: label });
+    await field.scrollIntoViewIfNeeded();
+    await expectNoCrowding(field.locator("xpath=ancestor::*[contains(@class,'form-field')][1]"));
+  }
+  const reason = "A page always shows at least one card, so its last one can't be hidden or deleted.";
+  for (const action of ["Hide", "Delete"]) {
+    const control = await tool(page, "Defaults", `${action} Defaults`);
+    await expect(control).toBeDisabled();
+    await expect(control).toHaveAttribute("title", reason);
   }
 });

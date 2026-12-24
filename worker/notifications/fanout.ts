@@ -33,6 +33,7 @@ import {
 } from "./email";
 import { liveType } from "../records/home/notifications";
 import { toldInAppAnyway, withAudience } from "./audience";
+import { loadCrmName } from "../records/settings/crm-name";
 import { routeSms } from "./sms";
 
 // Notification fan-out. Each notification type subscribes to its domain
@@ -430,9 +431,11 @@ export async function sendNotificationEmail(
     return;
   }
   try {
+    const crmName = await loadCrmName(db);
     await provider.send({
+      senderName: crmName,
       to: copyTo ?? row.email,
-      ...notificationEmail(row.notification, env?.APP_URL, { optional: notificationCatalog[type].section !== null }),
+      ...notificationEmail(row.notification, env?.APP_URL, crmName, { optional: notificationCatalog[type].section !== null }),
       idempotencyKey: job.idempotencyKey,
     });
   } catch (error) {

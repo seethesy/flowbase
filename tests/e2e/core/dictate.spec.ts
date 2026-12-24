@@ -73,7 +73,7 @@ test("no key or menu starts a dictation, and Taskify and the pin menu work as be
 
 test("Help has no Dictate entry", async ({ page }) => {
   await page.goto("/#/help");
-  await expect(page.locator("#main-content .help-shortcuts")).toBeVisible();
+  await expect(page.locator("#main-content .shortcut-table")).toBeVisible();
   await expect(page.locator("#main-content").getByText(/\bdictat/i)).toHaveCount(0);
 });
 

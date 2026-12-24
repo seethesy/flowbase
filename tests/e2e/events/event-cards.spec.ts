@@ -65,7 +65,7 @@ test("Company settings › Records › Event cards sets which cards an event sho
   const settings = page.locator("section.panel", { has: heading(page, "Event cards") });
   await settings.scrollIntoViewIfNeeded();
   // Defaults: every card on. The Menu and Pull List cards' tabs aren't cards.
-  for (const name of ["Notes", "Menu", "Pull List", "Staffing", "Financials"])
+  for (const name of ["Notes", "Guest restrictions", "Menu", "Pull List", "Staffing", "Financials"])
     await expect(settings.getByRole("checkbox", { name, exact: true })).toBeChecked();
   for (const gone of ["Drinks", "Bar Pull List", "Misc Pull List", "Rental Pull List"])
     await expect(settings.getByRole("checkbox", { name: gone, exact: true })).toHaveCount(0);

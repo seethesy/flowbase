@@ -1,5 +1,6 @@
 import { recordCronCompletion, scanSystemHealth } from "../records/settings/system-health";
 import { registerInvoiceDocuments } from "../records/sales/invoice-documents";
+import { registerSquareInvoices } from "../records/sales/square-invoices";
 import type { Bindings } from "../bindings";
 import { withDb } from "../db/client";
 import type { RunWithDb } from "../hono";
@@ -35,6 +36,8 @@ export function createJobRegistry(options: NotificationOptions = {}) {
   registerRecipeCostChanges(registry);
   registerBeoDocuments(registry);
   registerInvoiceDocuments(registry);
+  // Cancels Square invoices whose amount is no longer owed.
+  registerSquareInvoices(registry);
   // Reservation conflicts and consumable allocations follow stock.
   registerInventoryPlanning(registry);
   // Start planning: one job per step.

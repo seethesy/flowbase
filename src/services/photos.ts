@@ -15,6 +15,8 @@ export const photosApi = {
   folders: () => request(photoFolderSchema.array(), "/api/photos/folders"),
   createFolder: (name: string) => request(photoFolderSchema, "/api/photos/folders", "POST", { name }),
   renameFolder: (id: string, name: string) => request(photoFolderSchema, `/api/photos/folders/${id}`, "PATCH", { name }),
+  // Refused while the folder holds anything.
+  deleteFolder: (id: string) => request(z.object({ id: z.string() }), `/api/photos/folders/${id}`, "DELETE"),
 };
 
 // Uploads one photo: resized in the browser to a thumbnail and a display size,

@@ -118,7 +118,7 @@ async function checkInput(tx: DbLike, actor: Actor, input: Input): Promise<Input
       .select({ id: users.id })
       .from(users)
       .where(and(eq(users.id, input.pickupById), eq(users.status, "active"), eq(users.hasAccount, true), isNull(users.archivedAt)));
-    if (!person) throw new ApiError(400, "INVALID_REQUEST", "Pick an active staff member with a Flowbase account.");
+    if (!person) throw new ApiError(400, "INVALID_REQUEST", "Pick an active staff member with an account.");
   }
   if (input.eventId) await findVisibleEvent(tx, actor, input.eventId);
   const placed = input.placed || input.placedOn !== null || input.status !== "not_placed";

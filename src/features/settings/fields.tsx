@@ -102,7 +102,7 @@ export function FieldsCard() {
         <LayoutRow rowKey="fields.actions"><Button variant="outline" disabled={!dirty || saving} onClick={() => { setDraft(stored.data ?? null); setError(""); }}>
           <T id="settings-fields.page.discard">Discard</T>
         </Button>
-        <Button disabled={!dirty || saving} onClick={() => void save()}>
+        <Button shortcut="save" disabled={!dirty || saving} onClick={() => void save()}>
           <T id="settings-fields.page.save">Save</T>
         </Button>
         </LayoutRow>

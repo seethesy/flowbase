@@ -8,6 +8,7 @@ import { attachments } from "../../db/schema";
 import { ApiError, forbidden } from "../../hono";
 import { can } from "../../policy";
 import { getDocument } from "../documents/documents";
+import { loadCrmName } from "../settings/crm-name";
 import { listClientRecipes } from "./recipes";
 
 // The client recipe book as a stored PDF: the same dishes and fields
@@ -17,8 +18,11 @@ import { listClientRecipes } from "./recipes";
 // category, or a selection) adds a version to that book's document.
 export const RECIPE_BOOK_GROUP = "recipe_book";
 
-export async function renderClientRecipeBookPdf(title: string, dishes: ClientRecipe[]): Promise<Uint8Array> {
+export async function renderClientRecipeBookPdf(title: string, dishes: ClientRecipe[], crmName: string): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
+  pdf.setTitle(title);
+  pdf.setCreator(crmName);
+  pdf.setProducer(crmName);
   const regular = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const width = 612;
@@ -81,7 +85,7 @@ export async function saveClientRecipeBook(db: Db, actor: Actor, env: Partial<Bi
   // Rendered and stored before any lock is taken; the transaction below only
   // numbers the version. The file's key is the version's own, because the book's
   // document is known only inside the transaction.
-  const bytes = await renderClientRecipeBookPdf(name, dishes);
+  const bytes = await renderClientRecipeBookPdf(name, dishes, await loadCrmName(db));
   const id = crypto.randomUUID();
   const key = `recipe-books/${id}/recipe-book.pdf`;
   await env.FILES.put(key, Uint8Array.from(bytes).buffer, { httpMetadata: { contentType: "application/pdf" } });

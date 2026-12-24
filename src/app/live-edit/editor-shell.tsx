@@ -13,6 +13,8 @@ import { appendOnOpen, draftKey, EDIT_PAGE_SCOPE, layoutQueryKey, layoutStylePro
 import { EDIT_CHROME } from "./edit-guard";
 import { ELEMENT, ORGANIZER, organizerOf, selectByKeyboard, stepChildren } from "./selection-step";
 import { usePermissions } from "../permissions";
+import { useEditorSave } from "../shortcut-press";
+import { useShortcutTitle } from "../shortcuts";
 import { changesText, draftChanges, navBase, readDraft, writeDraft, type DraftBases, type LiveEditDraft } from "./edit-draft";
 import {
   clampDock,
@@ -280,6 +282,9 @@ export default function EditorShell({ pageName }: { pageName: string }) {
     }
   };
 
+  useEditorSave(count > 0 && !invalid && !saving && !previewing ? () => void save(false) : null);
+  const saveTitle = useShortcutTitle("save");
+
   return (
     <>
       <header ref={topBar} className="editor-top-bar" role="toolbar" aria-label="Page editor">
@@ -376,7 +381,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
               </Button>
               {saveMenu && (
                 <div className="editor-save-menu" role="menu" aria-label="Save changes">
-                  <button type="button" role="menuitem" onClick={() => void save(false)}>
+                  <button type="button" role="menuitem" title={saveTitle} onClick={() => void save(false)}>
                     Save and keep editing
                   </button>
                   <button type="button" role="menuitem" onClick={() => void save(true)}>

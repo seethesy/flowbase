@@ -50,7 +50,9 @@ In-app, email and text notifications (ADR-12; catalog in `shared/notifications.t
 
 **Links:** a notification's `link` is an app path; its email opens `${APP_URL}/#<link>` (`notificationEmail` in `worker/notifications/email.ts`), so no email template stores an address of its own. Migration 0149 moved stored notification and approval links, and saved Button page links in page layouts, off the removed old addresses onto the page each forwarded to.
 
-**Email setup (production):** `npx wrangler secret put EMAIL_API_KEY --env production` (the Resend API key), and set `EMAIL_FROM` (the verified sender, e.g. `Flowbase <notifications@notifications.eventsbydmvcater.com>`) as a production var in `wrangler.jsonc` or a secret. `APP_URL` must be set for emails to link into the app.
+**Email to clients** doesn't go through Resend: invoices are sent from the business Gmail through the same `EmailProvider` interface (`worker/notifications/gmail.ts`; [Sending an invoice](printable-documents.md)).
+
+**Email setup (production):** `npx wrangler secret put EMAIL_API_KEY --env production` (the Resend API key), and set `EMAIL_FROM` (the verified sender, e.g. `notifications@notifications.eventsbydmvcater.com`; a display name in it is ignored) as a production var in `wrangler.jsonc` or a secret. `APP_URL` must be set for emails to link into the app. These emails show the [CRM Name](business-settings.md) as their sender (`senderAddress` in `shared/crm-name.ts`) and name the CRM in their text, read when they are sent.
 - **Bell:** its notifications hide their date and time until **View date & time** (which becomes **Hide date & time**); they are hidden again each time the bell opens. The settings are on Settings, not in the bell.
 
 - **System health:** active Software Engineers receive `system_health` notices for terminal job failures, missed nightly backups and failed restore checks, linked to Developer › Connections. Email is on until they untick it.

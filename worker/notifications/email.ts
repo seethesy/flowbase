@@ -1,22 +1,33 @@
+import { senderAddress } from "../../shared/crm-name";
 import type { Bindings } from "../bindings";
 
-// Outbound email for notifications (ADR-12) behind a provider interface,
-// so the provider can change without touching the notification code. The only
-// implementation is Resend's free transactional tier, set up in
-// EMAIL_API_KEY is the Worker secret, EMAIL_FROM the verified sender.
+// Outbound email behind a provider interface (ADR-12), so the provider can
+// change without touching the code that sends. Notifications and invitations go
+// through Resend's free transactional tier: EMAIL_API_KEY is the Worker secret,
+// EMAIL_FROM the verified sender, of which only the address is used. Invoices go
+// through the business Gmail (worker/notifications/gmail.ts).
 
+export type EmailAttachment = { fileName: string; contentType: string; data: Uint8Array };
 export type EmailMessage = {
+  // The name shown beside the sender's address: the CRM's for its own emails,
+  // the company's for what goes to clients.
+  senderName: string;
+  // One address; Gmail also takes several, separated by commas.
   to: string;
   subject: string;
   text: string;
   html: string;
   // Repeating a send with the same key sends nothing new (a retried job).
   idempotencyKey: string;
+  // Gmail only: copies and files.
+  cc?: string[];
+  attachments?: EmailAttachment[];
 };
 
 export type EmailProvider = {
   name: string;
-  send: (message: EmailMessage) => Promise<void>;
+  // The provider's id of the message, when it gives one.
+  send: (message: EmailMessage) => Promise<{ id: string } | void>;
 };
 
 export class EmailSendError extends Error {
@@ -27,6 +38,9 @@ export class EmailSendError extends Error {
     this.status = status;
   }
 }
+
+// A header holds one line: a line break in it could start another header.
+const oneLine = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ").trim();
 
 const RESEND_URL = "https://api.resend.com/emails";
 
@@ -49,9 +63,9 @@ export function resendProvider(
           "Idempotency-Key": message.idempotencyKey.slice(0, 256),
         },
         body: JSON.stringify({
-          from: config.from,
+          from: senderAddress(config.from, message.senderName),
           to: [message.to],
-          subject: message.subject,
+          subject: oneLine(message.subject),
           text: message.text,
           html: message.html,
         }),
@@ -76,7 +90,7 @@ export function emailProviderFromEnv(
   return resendProvider({ apiKey: env.EMAIL_API_KEY, from: env.EMAIL_FROM });
 }
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
@@ -90,19 +104,20 @@ const escapeHtml = (value: string) =>
 export function notificationEmail(
   notification: { title: string; body: string; link: string | null },
   appUrl: string | undefined,
+  crmName: string,
   { optional = true }: { optional?: boolean } = {},
 ) {
   const base = appUrl?.replace(/\/$/, "");
   const url = base ? `${base}/#${notification.link ?? "/"}` : null;
   const footer = optional
-    ? "You can turn off emails for this kind of notification in Settings in Flowbase."
+    ? `You can turn off emails for this kind of notification in Settings in ${crmName}.`
     : "This email is always sent, to protect your account.";
-  const lines = [notification.body, url ? `Open in Flowbase: ${url}` : ""];
+  const lines = [notification.body, url ? `Open in ${crmName}: ${url}` : ""];
   const text = [...lines.filter(Boolean), "", footer].join("\n");
   const html = [
     `<p><strong>${escapeHtml(notification.title)}</strong></p>`,
     notification.body ? `<p>${escapeHtml(notification.body)}</p>` : "",
-    url ? `<p><a href="${escapeHtml(url)}">Open in Flowbase</a></p>` : "",
+    url ? `<p><a href="${escapeHtml(url)}">Open in ${escapeHtml(crmName)}</a></p>` : "",
     `<p style="color:#666;font-size:12px">${escapeHtml(footer)}</p>`,
   ].join("");
   return { subject: notification.title, text, html };

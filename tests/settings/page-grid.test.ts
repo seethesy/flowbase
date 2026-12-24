@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutDocSaveSchema, layoutDocSchema, layoutProblems, savedLayoutSchema, type LayoutBlock, type LayoutDoc, type LayoutDocV1, type LayoutDocV4 } from "../../shared/layout";
 import { renameLayoutDoc } from "../../shared/live-edit-renames";
 import {
+  allCardsHidden,
   apportion,
   asLatest,
+  blockShown,
   closeUp,
   boxRowsToPx,
   convertV4,
@@ -40,6 +42,8 @@ import {
   equalColumns,
   fitLineHeight,
   insertShare,
+  LAST_CARD,
+  lastCardProblem,
   mergeCells,
   moveBlock,
   placementOf,
@@ -52,6 +56,7 @@ import {
   setColumnShare,
   setLineHeight,
   setShare,
+  showAllCards,
   splitIntoStack,
   trackPixels,
   unmergeRegion,
@@ -508,17 +513,40 @@ describe("a new built-in joins a saved layout at the bottom of the right column"
     expect(next.blocks.at(-1)).toEqual(sub("influencers", 1, 2));
   });
 
-  it("at the row limit the card joins hidden", () => {
-    const doc = rowsDoc(
-      [row([5000, 5000], 300), ...Array.from({ length: MAX_GRID_ROWS - 1 }, () => row([10000], 40))],
-      [builtin("a", 0, 0), builtin("b", 1, 0)],
-    );
-    const next = withCodeBlocks(doc, [{ id: "a", h: 8 }, { id: "b", h: 8 }, { id: "n", h: 4 }]);
-    expect(next.grid).toEqual(doc.grid);
+  it("at the row limit the card still joins the column, or takes the first empty row", () => {
+    const rest = Array.from({ length: MAX_GRID_ROWS - 1 }, () => row([10000], 40));
+    const columns = rowsDoc([row([5000, 5000], 300), ...rest], [builtin("a", 0, 0), builtin("b", 1, 0)]);
+    const joined = withCodeBlocks(columns, [{ id: "a", h: 8 }, { id: "b", h: 8 }, { id: "n", h: 4 }]);
+    expect(joined.grid.rows).toHaveLength(MAX_GRID_ROWS);
+    expect(joined.blocks.at(-1)).toMatchObject({ id: "n", y: 0, at: 1, sub: 1 });
+    expect(joined.blocks.some((block) => !blockShown(block))).toBe(false);
+    const single = rowsDoc([row([10000], 300), ...rest], [builtin("a", 0, 0)]);
+    const own = withCodeBlocks(single, [{ id: "a", h: 8 }, { id: "n", h: 4 }]);
+    expect(own.grid.rows).toHaveLength(MAX_GRID_ROWS);
+    expect(own.grid.rows[1]).toEqual(row([10000], codeRow(4)));
+    expect(own.blocks.at(-1)).toEqual(builtin("n", 0, 1));
+    expect(gridProblems(own)).toEqual([]);
+  });
+
+  it("joins hidden only when every row up to the limit holds a card", () => {
+    const full = rowsDoc(Array.from({ length: MAX_GRID_ROWS }, () => row([10000], 40)),
+      Array.from({ length: MAX_GRID_ROWS }, (_, y) => builtin(`card-${y}`, 0, y)));
+    const next = withCodeBlocks(full, [{ id: "n", h: 4 }]);
+    expect(next.grid).toEqual(full.grid);
     expect(next.blocks.at(-1)).toEqual(builtin("n", 0, MAX_GRID_ROWS - 1, 1, 1, { hidden: true }));
-    // A stack with no room for another sub-row: hidden too.
+  });
+
+  it("a card a full stack has no room for takes its own row", () => {
     const full = rowsDoc([row([5000, 5000], 300, { stacks: [{ x: 1, w: 1, rows: Array.from({ length: MAX_GRID_ROWS }, () => newLine([10000], 40)) }] })], [builtin("a", 0, 0)]);
-    expect(withCodeBlocks(full, [{ id: "a", h: 8 }, { id: "n", h: 4 }]).blocks.at(-1)).toMatchObject({ id: "n", hidden: true });
+    expect(withCodeBlocks(full, [{ id: "a", h: 8 }, { id: "n", h: 4 }]).blocks.at(-1)).toEqual(builtin("n", 0, 1));
+  });
+
+  it("puts a page's cards back in full-width rows when the layout shows none, whatever columns it has", () => {
+    const left = rowsDoc([row([5000, 5000], 300)], [builtin("gone", 0, 0, 1, 1, { hidden: true })]);
+    const next = withCodeBlocks(left, [{ id: "a", h: 8 }, { id: "b", h: 4 }], ["a", "b"]);
+    expect(next.blocks).toEqual([builtin("a", 0, 1), builtin("b", 0, 2)]);
+    expect(next.grid.rows.slice(1)).toEqual([row([10000], codeRow(8)), row([10000], codeRow(4))]);
+    expect(gridProblems(next)).toEqual([]);
   });
 
   it("a page with no saved layout is the code default", () => {
@@ -759,5 +787,65 @@ describe("row heights in px", () => {
       expect(removeRow(doc, {}, 1, (id) => id)).toMatchObject({ ok: false, reason: "Move b out of row 2 first." });
       expect(ok(removeRow(doc, {}, 2)).doc.grid.rows).toHaveLength(2);
     });
+  });
+});
+
+describe("a page always shows a card", () => {
+  const here = (...ids: string[]) => new Set(ids);
+  const hidden = { hidden: true };
+  const deleted = { deleted: { at: "2026-01-05T10:00:00.000Z", by: "u1", name: "Synthetic Admin" } };
+  const removed = { removed: true } as const;
+  const text = (id: string, y: number, extra: Partial<LayoutBlock> = {}) =>
+    ({ kind: "text", id, variant: "text", text: "Synthetic", x: 0, y, w: 1, h: 1, ...extra }) as LayoutBlock;
+  const page = (...blocks: LayoutBlock[]) => grid([10000], blocks.map(() => 200), blocks);
+
+  it("counts every way a layout keeps the page's cards off it", () => {
+    for (const extra of [hidden, deleted, removed])
+      expect(allCardsHidden([builtin("a", 0, 0, 1, 1, extra), builtin("b", 0, 1, 1, 1, hidden)], here("a", "b"))).toBe(true);
+    expect(allCardsHidden([builtin("a", 0, 0, 1, 1, hidden), builtin("b", 0, 1)], here("a", "b"))).toBe(false);
+    // An Admin's own text or card is something to see; a loose Divider isn't.
+    expect(allCardsHidden([builtin("a", 0, 0, 1, 1, hidden), text("t", 1)], here("a"))).toBe(false);
+    expect(allCardsHidden([builtin("a", 0, 0, 1, 1, hidden), text("line", 1, { variant: "divider" } as Partial<LayoutBlock>)], here("a"))).toBe(true);
+  });
+
+  it("is no layout fault while the page has nothing to draw, or draws another part of itself", () => {
+    expect(allCardsHidden([builtin("a", 0, 0, 1, 1, hidden)], here())).toBe(false);
+    expect(allCardsHidden([builtin("a", 0, 0, 1, 1, hidden), builtin("other-tab", 0, 1)], here("a"))).toBe(false);
+  });
+
+  it("keeps the last card from being hidden or deleted, alone or with the rest", () => {
+    const blocks = [builtin("a", 0, 0), builtin("b", 0, 1), builtin("c", 0, 2, 1, 1, hidden)];
+    expect(lastCardProblem(blocks, here("a", "b", "c"), ["a"])).toBeUndefined();
+    expect(lastCardProblem(blocks, here("a", "b", "c"), ["a", "b"])).toBe(LAST_CARD);
+    expect(lastCardProblem([blocks[0], blocks[2]], here("a", "c"), ["a"])).toBe(LAST_CARD);
+    // "b" isn't drawn here, so "a" is the last one people see.
+    expect(lastCardProblem(blocks, here("a"), ["a"])).toBe(LAST_CARD);
+    // A text is a card of the page; a loose Divider isn't, so it can always go.
+    expect(lastCardProblem([blocks[0], text("t", 1)], here("a"), ["a"])).toBeUndefined();
+    const line = text("line", 1, { variant: "divider" } as Partial<LayoutBlock>);
+    expect(lastCardProblem([blocks[0], line], here("a"), ["a"])).toBe(LAST_CARD);
+    expect(lastCardProblem([blocks[0], line], here("a"), ["line"])).toBeUndefined();
+  });
+
+  it("Show All Cards shows the hidden cards where they were and leaves deleted ones deleted", () => {
+    const doc = page(builtin("a", 0, 0, 1, 1, hidden), builtin("b", 0, 1, 1, 1, hidden), builtin("c", 0, 2, 1, 1, deleted));
+    const next = showAllCards(doc, [{ id: "a", h: 8 }, { id: "b", h: 8 }, { id: "c", h: 8 }]);
+    expect(next.blocks.map((block) => [block.id, block.y, blockShown(block)])).toEqual([["a", 0, true], ["b", 1, true], ["c", 2, false]]);
+    expect(gridProblems(next)).toEqual([]);
+  });
+
+  it("Show All Cards brings back deleted cards when the page has no other", () => {
+    for (const extra of [deleted, removed]) {
+      const next = showAllCards(page(builtin("a", 0, 0, 1, 1, extra)), [{ id: "a", h: 8 }]);
+      expect(next.blocks.filter(blockShown).map((block) => block.id)).toEqual(["a"]);
+      expect(gridProblems(next)).toEqual([]);
+    }
+  });
+
+  it("Show All Cards finds each card a place when they share one", () => {
+    const doc = grid([10000], [200], [builtin("a", 0, 0, 1, 1, hidden), builtin("b", 0, 0, 1, 1, hidden)]);
+    const next = showAllCards(doc, [{ id: "a", h: 8 }, { id: "b", h: 8 }]);
+    expect(next.blocks.every(blockShown)).toBe(true);
+    expect(gridProblems(next)).toEqual([]);
   });
 });

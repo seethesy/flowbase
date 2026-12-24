@@ -27,6 +27,7 @@ const beoPage = (beoId: string) => `/#/events/${fallGala().id}/beo/${beoId}`;
 const documentCard = (page: Page) => page.locator('[data-block-id="document"]');
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
 const empty = ["Menu", "Drinks", "Staff", "Setup & decor", "Timeline", "Run of show", "Layout", "Inventory pull lists", "Photos", "Custom sections", "Additional notes"];
+// The guest restrictions print whatever they hold: not reviewed is something to read.
 const filled = ["Event summary", "Cleanup checklist"];
 const mark = (page: Page, name: string) => section(page, name).getByText("Not printing", { exact: true });
 
@@ -35,7 +36,7 @@ test("empty sections are on none of the BEO page, the print view, Print, Open PD
   // Drawing the pages in the browser takes longer than a usual step.
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 800 });
-  const printed = ["EVENT SUMMARY", "CLEANUP CHECKLIST"];
+  const printed = ["GUEST RESTRICTIONS", "EVENT SUMMARY", "CLEANUP CHECKLIST"];
   const beoId = await seedBeo();
   await stubPdfFramePrint(page);
   await keepBlobs(page);
@@ -101,7 +102,7 @@ test("the BEO editor shows every section, the empty ones marked as not printing 
 
   // Each prints in its own place.
   await page.goto(beoPage(beoId));
-  await expect.poll(() => drawnHeadings(documentCard(page))).toEqual(["EVENT SUMMARY", "SETUP / DECOR", "CLEANUP CHECKLIST", "ADDITIONAL NOTES"]);
+  await expect.poll(() => drawnHeadings(documentCard(page))).toEqual(["GUEST RESTRICTIONS", "EVENT SUMMARY", "SETUP / DECOR", "CLEANUP CHECKLIST", "ADDITIONAL NOTES"]);
 });
 
 test("the editor's marked cards are not crowded at 1280×800 with the page editor open", async ({ page, isMobile }) => {

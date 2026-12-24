@@ -10,11 +10,13 @@ const routePaths = [...router.matchAll(/\bpath: "([^"]+)"/g)].map((match) => mat
 describe("removed old addresses", () => {
   it("has no forwarding route left in the router", () => {
     expect(router).not.toMatch(/\bLegacyRoute\b/);
+    // The signed-out sign-in page's address opens the first page once signed in.
     // Two old Marketing addresses: Marketing's Movies and Other Events open its
     // Events tab. A person's own profile is a tab of their Settings. Three old
     // Settings addresses: the former Collector health, Usage and Operations
     // pages open their Developer › Connections sub-tab.
     expect([...router.matchAll(/<Navigate\b[^>]*to="([^"]+)"/g)].map((match) => match[1])).toEqual([
+      "/",
       "/marketing/events",
       "/marketing/events",
       "/settings?tab=profile",
@@ -22,7 +24,7 @@ describe("removed old addresses", () => {
       "/developer/connections?tab=usage",
       "/developer/connections?tab=status",
     ]);
-    expect(router.match(/<Navigate\b/g)).toHaveLength(6);
+    expect(router.match(/<Navigate\b/g)).toHaveLength(7);
     for (const path of removedAddresses)
       expect(routePaths, path).not.toContain(path.replace(/\/(cus-1|master_inventory)$/, "/:id"));
   });

@@ -304,7 +304,7 @@ export const contentBoxKinds = pageTextVariants;
 // or a web link. Built-in actions stay on built-in buttons.
 export const LINK_MAX = 2000;
 export const buttonLinkSchema = z.union([
-  z.object({ page: z.string().max(LINK_MAX).regex(/^\/(?!\/)[^\s]*$/, "Pick a Flowbase page.") }).strict(),
+  z.object({ page: z.string().max(LINK_MAX).regex(/^\/(?!\/)[^\s]*$/, "Pick a page.") }).strict(),
   z.object({ url: z.string().max(LINK_MAX).regex(/^https?:\/\/[^\s]+$/i, "Use a web link starting with https://.") }).strict(),
 ]);
 export type ButtonLink = z.infer<typeof buttonLinkSchema>;

@@ -2,16 +2,20 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { z } from "zod";
 import { authConfigSchema } from "../../shared/users";
 import { CLIENT_HEADER } from "../../shared/realtime";
+import { setCrmName } from "../app/crm-name";
 
 let config: Promise<z.infer<typeof authConfigSchema>> | undefined;
-// The Worker's public sign-in config, read once (and again after a failure).
+// The Worker's public sign-in config, read once (and again after a failure). It
+// brings what the CRM calls itself, so the sign-in page can say it.
 export function authConfig() {
   if (!config)
     config = fetch("/api/auth/config")
       .then(async (response) => {
         if (!response.ok)
           throw new Error("Sign-in is not configured. Contact your Admin.");
-        return authConfigSchema.parse(await response.json());
+        const parsed = authConfigSchema.parse(await response.json());
+        setCrmName(parsed.crmName);
+        return parsed;
       })
       .catch((error) => {
         config = undefined;

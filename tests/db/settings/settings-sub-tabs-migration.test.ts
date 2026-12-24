@@ -2,11 +2,13 @@ import { readFileSync } from "node:fs";
 import { afterAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 import { layoutDocSchema } from "../../../shared/layout";
+import { blockShown, withCodeBlocks } from "../../../shared/page-grid";
 
 // The sub-tabs migration copies saved Company, Staff and Collector
 // health layouts to their new sub-tab pages and takes the moved cards off the
 // old page; the repair migration completes those copies and drops the rows they
-// left empty. Their statements run against a scratch schema holding a synthetic
+// left empty; the last one shows the Defaults and SMS cards again where a saved
+// layout keeps them off their page. Their statements run against a scratch schema holding a synthetic
 // ui_layout table, so the real, already-migrated table is untouched.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
@@ -19,6 +21,7 @@ const statementsOf = (name: string) => readFileSync(new URL(`../../../drizzle/${
   .filter(Boolean);
 const statements = statementsOf("0166_flow_745_748_settings_sub_tabs");
 const repair = statementsOf("0224_flow_973_repair_sub_tab_layouts");
+const showCards = statementsOf("0243_flow_1097_show_sub_tab_cards");
 const json = (doc: unknown) => `'${JSON.stringify(doc).replace(/'/g, "''")}'::jsonb`;
 type Stored = Record<string, unknown>;
 // Runs `work` against a scratch schema with an empty ui_layout; returns its layouts by page.
@@ -128,5 +131,87 @@ describe("Settings sub-tabs migration", () => {
       navigation: { version: 1, items: [] },
     };
     expect(await migrated("sub_tabs_repair_complete", rows, repair)).toEqual(rows);
+  });
+});
+
+describe("Defaults and SMS cards repair migration", () => {
+  const line = (height: number, extra: Stored = {}) => ({ height, cols: [10000], merges: [], stacks: [], ...extra });
+  const doc = (blocks: unknown[], extra: Stored = {}) => ({ version: 8, grid: { rows: [line(400)] }, blocks, tables: {}, fieldBoxes: {}, ...extra });
+  const own = (extra: Stored = {}, id = "defaults") => ({ ...block(id, 0, 0), ...extra });
+  const tombstone = { at: "2026-01-05T10:00:00.000Z", by: "11111111-1111-4111-8111-111111111111", name: "Synthetic Admin" };
+  const note = { kind: "text", id: "note-1", x: 0, y: 0, w: 1, h: 1, variant: "text", text: "Synthetic text" };
+  const fields = (box: Stored = {}) => ({ grid: { rows: [line(54)] },
+    boxes: [{ id: "field-1", kind: "field", field: "time-interval", x: 0, y: 0, w: 1, h: 1, ...box }] });
+  const halves = { cols: [5000, 5000] };
+  const subRow = { height: 200, cols: [10000], merges: [] };
+  const stack = { rows: [line(400, { ...halves, stacks: [{ x: 1, w: 1, rows: [subRow, subRow] }] })] };
+  const merge = { rows: [line(400, { ...halves, merges: [{ x: 0, w: 2 }] })] };
+  // Runs the repair twice on one page's layout: the second run changes nothing.
+  let run = 0;
+  const repaired = async (layout: unknown, page = "settings.defaults") => {
+    const once = await migrated(`cards_repair_${++run}`, { [page]: layout }, showCards);
+    expect(await migrated(`cards_repair_${++run}`, { [page]: layout }, [...showCards, ...showCards])).toEqual(once);
+    return once[page];
+  };
+  // The page as the app reads it: its card on the grid, in its default place.
+  const shows = (layout: Stored, id = "defaults") => {
+    const read = layoutDocSchema.safeParse(layout);
+    expect(read.error?.issues ?? []).toEqual([]);
+    const card = withCodeBlocks(read.data!, [{ id, h: 16 }]).blocks.filter((one) => one.kind === "builtin" && one.id === id);
+    expect(card.map(blockShown)).toEqual([true]);
+  };
+
+  it.each([
+    ["hidden", doc([own({ hidden: true })])],
+    ["waiting in Deleted", doc([own({ deleted: tombstone })])],
+    ["deleted for good", doc([own({ removed: true })])],
+    ["listed twice", doc([own(), own()])],
+    ["below the last row", doc([own({ y: 7 })])],
+    ["beside the last column", doc([own({ x: 3 })])],
+    ["on a cell split into a stack", doc([own({ x: 1 })], { grid: stack })],
+    ["in a stack row that isn't there", doc([own({ at: 1, sub: 4 })], { grid: stack })],
+    ["on part of a merged area", doc([own({ x: 1 })], { grid: merge })],
+    ["hidden in a version 1 layout", { version: 1, blocks: [own({ w: 12, h: 16, hidden: true })], tables: {}, fieldBoxes: {} }],
+  ])("a card %s shows again with every setting", async (_name, layout) => {
+    const page = await repaired({ ...layout, fieldBoxes: { defaults: fields() } });
+    expect(page.blocks).toEqual([]);
+    expect(page.fieldBoxes).toEqual({});
+    shows(page);
+  });
+
+  it("does the same for the SMS card, and keeps the page's other blocks", async () => {
+    const page = await repaired(doc([own({ hidden: true }, "sms-settings"), note]), "settings.sms");
+    expect(page.blocks).toEqual([note]);
+    shows(page, "sms-settings");
+  });
+
+  it("drops a field grid that shows no field", async () => {
+    const page = await repaired(doc([own()], { fieldBoxes: { defaults: fields({ removed: true }) } }));
+    expect(page).toEqual(doc([own()]));
+  });
+
+  const malformed: unknown[] = [null, [], "text", {}, { version: 9, blocks: [] }, { version: "eight", blocks: [] }, { version: 8, grid: { rows: [] } },
+    doc([null]), doc([own({ x: "left" })]), doc([own()], { grid: { rows: ["row"] } }), doc([own()], { grid: "grid" })];
+  it.each(malformed.map((layout) => ({ layout })))("deletes a layout no version can be read from (%#)", async ({ layout }) => {
+    expect(await repaired(layout)).toBeUndefined();
+  });
+
+  it.each([
+    doc([own({ style: { background: "#fff7e6" } }), note], { fieldBoxes: { defaults: fields() } }),
+    doc([own({ at: 1, sub: 1 })], { grid: stack }),
+    doc([own({ w: 2 })], { grid: merge }),
+    doc([]),
+    { version: 4, grid: { cols: [100], rows: [40], regions: [] }, blocks: [own()], tables: {}, fieldBoxes: {} },
+  ])("leaves a layout alone that shows its card, or lacks it (%#)", async (layout) => {
+    expect(await repaired(layout)).toEqual(layout);
+  });
+
+  it("touches no other page, whatever its layout hides", async () => {
+    const rows = {
+      "settings.company": doc([own({ hidden: true }, "company")]),
+      "settings.notifications": doc([own({ hidden: true }, "email-settings")]),
+      "events.list": doc([own({ hidden: true }, "calendar"), own({ hidden: true }, "map")]),
+    };
+    expect(await migrated("cards_repair_others", rows, showCards)).toEqual(rows);
   });
 });

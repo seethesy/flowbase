@@ -168,7 +168,7 @@ export function DefaultsCard() {
           />
         </FormField></SettingsFieldBox></SettingsFields>
         <div className="form-actions">
-          <LayoutRow rowKey="defaults.actions"><Button type="submit" disabled={save.busy}>
+          <LayoutRow rowKey="defaults.actions"><Button shortcut="save" type="submit" disabled={save.busy}>
             <T id="settings.default-settings.save-defaults">Save defaults</T>
           </Button></LayoutRow>
         </div>
@@ -214,7 +214,7 @@ export function SmsSettingsCard() {
           label={<T id="settings.default-settings.monthly-sms-cap">Monthly SMS cap</T>}
           hint={<T id="settings.default-settings.monthly-sms-cap-hint">Texts sent per calendar month; 0 sends none.</T>} /></SettingsFieldBox></SettingsFields>
         <div className="form-actions">
-          <LayoutRow rowKey="sms-settings.actions"><Button type="submit" disabled={save.busy}>
+          <LayoutRow rowKey="sms-settings.actions"><Button shortcut="save" type="submit" disabled={save.busy}>
             <T id="settings.sms-settings.save">Save SMS settings</T>
           </Button></LayoutRow>
         </div>
@@ -314,7 +314,7 @@ export function RatioDefaultsCard() {
           >
             <T id="settings.default-settings.add-ratio-default">Add ratio default</T>
           </Button>
-          <Button type="submit" disabled={save.busy}>
+          <Button shortcut="save" type="submit" disabled={save.busy}>
             <T id="settings.ratio-defaults.save">Save ratio defaults</T>
           </Button>
           </LayoutRow>

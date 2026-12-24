@@ -1,4 +1,4 @@
 [
   { "kind": "Improved", "text": "Company settings is now its own heading at the bottom of the sidebar, and the gear opens your own settings. Old links still work.", "area": "Settings", "link": "/settings", "keys": ["FLOW-980"] },
-  { "kind": "New", "text": "Turn off Flowbase's animations with Animations in Settings. It follows you to every device.", "area": "Settings", "link": "/settings", "keys": ["FLOW-981"] }
+  { "kind": "New", "text": "Turn off {crmName}'s animations with Animations in Settings. It follows you to every device.", "area": "Settings", "link": "/settings", "keys": ["FLOW-981"] }
 ]

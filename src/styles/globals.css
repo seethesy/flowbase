@@ -269,7 +269,7 @@ strong {
   white-space: nowrap;
   line-height: 1.4;
 }
-/* A card's main action is filled Flowbase green; secondary actions
+/* A card's main action is filled Brand green; secondary actions
    are outlined; red only deletes. */
 .btn-primary {
   background: var(--primary);
@@ -386,6 +386,8 @@ strong {
 .logo-text {
   min-width: 0;
   overflow: hidden;
+  /* A long CRM name; its tooltip has all of it. */
+  text-overflow: ellipsis;
   font-weight: 600;
   font-size: 26px;
   letter-spacing: -1.3px;
@@ -3126,7 +3128,16 @@ input.round-check:disabled {
   margin: 0;
 }
 .print-body {
+  position: relative;
   overflow-wrap: anywhere;
+}
+/* The line under the header of each following page: on paper only. */
+.print-running-line { display: none; }
+@media print {
+  /* No cell padding, so the cover sits exactly over the line. */
+  .print-page--running > thead > tr > td, .print-page--running > tbody > tr > .print-body { padding: 0; border: 0; }
+  .print-running-line { display: block; margin: 0; padding: 0 2px 10px; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+  .print-running-line--cover { position: absolute; right: 0; bottom: 100%; left: 0; background: var(--paper); color: transparent; }
 }
 @page {
   size: letter;
@@ -3193,6 +3204,21 @@ input.round-check:disabled {
 }
 .auth-card p {
   margin-bottom: 20px;
+}
+.auth-card .auth-back {
+  margin: 16px 0 0;
+}
+.auth-back a,
+.home-links a {
+  font-size: 13px;
+  text-decoration: underline;
+}
+/* The public home page (index.html). */
+.home-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 24px;
 }
 .user-invite-form {
   display: flex;

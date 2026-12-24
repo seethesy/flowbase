@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrastRatio, MIN_CONTRAST } from "../../shared/contrast";
 import { DARK_SURFACE, DARK_TEXT } from "../../shared/dark-colors";
+import { listSections } from "../../src/features/settings/lists/list-registry";
 
 // Text and status colours in Dark meet WCAG AA (4.5:1) on the
 // page, on cards and on their own fills. Read from tokens.css, so a new or
@@ -64,6 +65,15 @@ describe("Dark palette", () => {
     expect(pairs.length).toBeGreaterThan(40);
     const low = pairs.filter(([text, on]) => ratio(text, on) < MIN_CONTRAST).map(([text, on]) => `${text} on ${on}: ${ratio(text, on).toFixed(2)}`);
     expect(low).toEqual([]);
+  });
+
+  it("keeps the Lists picker's section chips readable, in Light and Dark", () => {
+    const low = [light, dark].flatMap((mode) => listSections
+      .map(({ name, text, fill }) => ({ name, ratio: contrastRatio(hex(text, mode)!, hex(fill, mode)!) }))
+      .filter(({ ratio }) => ratio < MIN_CONTRAST));
+    expect(low).toEqual([]);
+    // Each section has a colour of its own.
+    for (const mode of [light, dark]) expect(new Set(listSections.map(({ fill }) => hex(fill, mode))).size).toBe(listSections.length);
   });
 
   it("keeps white words readable on the solid fills (buttons, Closed, banners)", () => {
