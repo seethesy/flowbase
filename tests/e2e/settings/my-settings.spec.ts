@@ -124,8 +124,8 @@ test("Calendar feed gives a private address, explains Google's refresh, and stop
   await expect(address).toHaveValue(second);
 
   // Turn off: the address goes, and stops working.
-  await card.getByRole("button", { name: "Turn off" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Turn off" }).click();
+  await card.getByRole("button", { name: "Turn Off" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Turn Off" }).click();
   await expect(card.getByRole("status")).toHaveText("Your calendar feed is off.");
   await expect(address).toHaveCount(0);
   expect((await page.request.get(second)).status()).toBe(404);
@@ -149,7 +149,7 @@ test("Settings fits at 1280×800 with the editor open", async ({ page }) => {
   // The Calendar feed card with its address, Copy and both buttons.
   await expect(feed.getByRole("textbox", { name: "Calendar Feed Address" })).toBeVisible();
   await expect(feed.getByRole("button", { name: "Copy Address" })).toBeVisible();
-  await expect(feed.getByRole("button", { name: "Turn off" })).toBeVisible();
+  await expect(feed.getByRole("button", { name: "Turn Off" })).toBeVisible();
   await expectNoCrowding(feed);
 });
 
@@ -167,7 +167,7 @@ test("a changed shortcut works at once, shows everywhere and follows the person 
   await expect(card.locator("[data-shortcut-row]")).toHaveCount(shortcutIds.length);
 
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.request().method() === "PUT" && response.ok());
-  await card.getByRole("button", { name: "Change New task (Windows), Now N" }).click();
+  await card.getByRole("button", { name: "Change New Task (Windows), Now N" }).click();
   await page.keyboard.press("t");
   await saved;
   await expect(card.getByRole("button", { name: "Change New task (Mac), Now T" })).toBeVisible();

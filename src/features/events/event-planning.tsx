@@ -235,15 +235,15 @@ function RentalRequestsSection({ requests, canEdit, onSave }: {
           <p><strong><T id="event-planning.rental-requests-section.event">Event:</T></strong> {request.eventTitle} · {date(request.eventDate)}</p>
           {canEdit ? (
             <div className="rental-request-controls">
-              <label><T id="event-planning.rental-requests-section.status">{"Status "}</T><Dropdown aria-label={`${request.vendorName} request status`} value={request.status}
+              <label><T id="event-planning.rental-requests-section.status">{"Status "}</T><Dropdown aria-label={`${request.vendorName} Request Status`} value={request.status}
                 onChange={(event) => void save(request, { status: event.target.value as RentalRequest["status"] })}>
                 {rentalRequestStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
               </Dropdown></label>
-              <label><T id="event-planning.rental-requests-section.fulfillment">{"Fulfillment "}</T><Dropdown aria-label={`${request.vendorName} fulfillment`} value={request.method}
+              <label><T id="event-planning.rental-requests-section.fulfillment">{"Fulfillment "}</T><Dropdown aria-label={`${request.vendorName} Fulfillment`} value={request.method}
                 onChange={(event) => void save(request, { method: event.target.value as RentalRequest["method"] })}>
                 <option value="delivery">Delivery</option><option value="pickup">Pickup</option>
               </Dropdown></label>
-              <label><T id="event-planning.rental-requests-section.delivery-or-pickup-details">{"Delivery or Pickup Details "}</T><input aria-label={`${request.vendorName} delivery details`}
+              <label><T id="event-planning.rental-requests-section.delivery-or-pickup-details">{"Delivery or Pickup Details "}</T><input aria-label={`${request.vendorName} Delivery Details`}
                 defaultValue={request.details} onBlur={(event) => {
                   if (event.target.value !== request.details) void save(request, { details: event.target.value });
                 }} /></label>
@@ -438,7 +438,7 @@ function ConflictCard({
     else onResolve({ method, itemId, note });
   };
   return (
-    <div className={`planning-conflict ${conflict.kind}`} role="group" aria-label={`${conflict.itemName} conflict`}>
+    <div className={`planning-conflict ${conflict.kind}`} role="group" aria-label={`${conflict.itemName} Conflict`}>
       <p>
         <strong>{conflict.kind === "conflict" ? <T id="event-planning.conflict-card.conflict">Conflict:</T> : <T id="event-planning.conflict-card.warning">Warning:</T>}</strong> {conflict.itemName}
         {conflict.kitName ? <T id="event-planning.conflict-card.in" values={{ kitName: conflict.kitName }}>{" (in {kitName})"}</T> : ""}{conflict.state === "accepted" ? <T id="event-planning.conflict-card.is-short-of-risk-accepted" values={{ number: number(conflict.shortfall), number2: number(conflict.allocated), number3: number(conflict.quantity) }}>{" is {number} short ({number2} of {number3}, risk accepted)."}</T> : <T id="event-planning.conflict-card.is-short-of" values={{ number: number(conflict.shortfall), number2: number(conflict.allocated), number3: number(conflict.quantity) }}>{" is {number} short ({number2} of {number3})."}</T>}

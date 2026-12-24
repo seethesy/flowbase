@@ -401,7 +401,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   presets and saved looks don't reach it), and its line is as tall as its
   tiles, so the space under it is the grid's gap. In the editor its name shows
   on its selection outline; it moves and hides like any block and has no Style
-  tab and no Can collapse or Starts setting. It is a row of tiles (section
+  tab and no Can Collapse or Starts setting. It is a row of tiles (section
   "At a Glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
   a field source (`recordPages`, or `glancePages` in `shared/glance.ts` for
@@ -955,7 +955,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
 - **Colors** come only from `ColorField`: a swatch that
   opens the picker with a spectrum and hue, the app's own colors (`flowbaseColors`,
   values unchanged) in named groups (`flowbaseColorGroups`: Brand,
-  Neutrals and text, Accents with Red #a91e34, Status backgrounds, Pastels), each
+  Neutrals and Text, Accents with Red #a91e34, Status Backgrounds, Pastels), each
   swatch named on hover and focus and by screen readers, the groups one Tab stop
   moved through with the arrow keys (Up/Down change group, Home/End), **Your Colors** (the Admin's saved colors, shared by all Admins, up
   to 24, "+ Add Color (Hex)", ✕ to remove; staged and saved with Save Changes
@@ -1086,7 +1086,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Note's title and edit roles; a button's link; a table's Header, Columns,
   Filters and Rows), **Layout** (width and row height, Fill the whole
   space, Show on Phones, Locked, spacing, an organizer's inner grid, and
-  Can collapse with Starts: Open / Collapsed), **Style** (above) and
+  Can Collapse with Starts: Open / Collapsed), **Style** (above) and
   **Visibility** (roles, "Not a security setting", Show Only When…, Hide,
   Delete). Settings that aren't complete say "Not applied yet: …".
 - **Select several**: Shift-click adds or removes a block on the same
@@ -1181,8 +1181,8 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Outline, Stripe, Oreo), Colors (Accent, Organizer Titles, Text, Field
   labels), Spacing and Corners (Between and Inside Organizers Tight / Normal /
   Roomy; Corners 0 / 6 / 10 / 16), Text Sizes (S / M / L per kind with the
-  px: Page Title 24, Organizer Titles 13, Body text 13, Field Labels 10.5,
-  Table text 12), Field Labels (Small Caps, the default, or Plain, with a
+  px: Page Title 24, Organizer Titles 13, Body Text 13, Field Labels 10.5,
+  Table Text 12), Field Labels (Small Caps, the default, or Plain, with a
   sample), Tables (header fill, striped rows, Compact / Normal rows,
   for every table on the page), Buttons (shape, size,
   style) and, folded, **Advanced** per kind of text. The canvas updates live;

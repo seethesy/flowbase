@@ -275,11 +275,11 @@ test("a skill is added in its category and dragged into place there, and categor
   await bar.getByRole("button", { name: "Add to Bar", exact: true }).click();
   await saved(page, "Coffee added.");
   await expect(categoryToggle(page, "Bar")).toHaveText("Bar · 4 skills");
-  await expect(rowsOf(page, "Bar skills")).toHaveText(["Bartending", "Barback", "Mixology", "Coffee"]);
+  await expect(rowsOf(page, "Bar Skills")).toHaveText(["Bartending", "Barback", "Mixology", "Coffee"]);
 
   await dragAbove(page, bar, "Coffee", "Bartending");
   await page.mouse.up();
-  await expect(rowsOf(page, "Bar skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
+  await expect(rowsOf(page, "Bar Skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
   await saved(page, "Order saved.");
 
   await page.getByRole("button", { name: "Expand All", exact: true }).click();
@@ -291,7 +291,7 @@ test("a skill is added in its category and dragged into place there, and categor
   await page.reload();
   await expect(page.getByRole("list", { name: "Skill Categories" }).getByRole("region").first()).toHaveAccessibleName("Kitchen");
   await categoryToggle(page, "Bar").click();
-  await expect(rowsOf(page, "Bar skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
+  await expect(rowsOf(page, "Bar Skills")).toHaveText(["Coffee", "Bartending", "Barback", "Mixology"]);
 });
 
 test("Skills fits at 1280×800 with the editor open, and on a phone", async ({ page }) => {

@@ -105,7 +105,7 @@ test("Inventory › Photos: a card added in a new row below Photo gallery starts
   await panel.getByRole("button", { name: "+ Add Row" }).click();
   // The Add panel's Table tile, then a cell.
   await (await openPanel(page, "Add")).getByRole("button", { name: "Table", exact: true }).click();
-  const cell = editGrid(page, KEY).getByRole("button", { name: "Place here: Empty cell, row 3, column 1" });
+  const cell = editGrid(page, KEY).getByRole("button", { name: "Place Here: Empty cell, row 3, column 1" });
   const previewed = await boxOf(cell);
   await cell.click();
   // The card is placed at once and its Content tab opens.
@@ -211,9 +211,9 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
   // The Deleted panel's Hidden and Deleted lists.
   const trash = await openPanel(page, "Deleted");
   await expect(trash.getByRole("heading", { name: "Hidden (1)", exact: true })).toBeVisible();
-  await trash.getByRole("list", { name: "Deleted on this page" }).getByRole("button", { name: /^Restore / }).click();
+  await trash.getByRole("list", { name: "Deleted on This Page" }).getByRole("button", { name: /^Restore / }).click();
   await expect(trash.getByRole("heading", { name: "Deleted (0)", exact: true })).toBeVisible();
-  await trash.getByRole("list", { name: "Hidden on this page" }).getByRole("button", { name: /^Show / }).click();
+  await trash.getByRole("list", { name: "Hidden on This Page" }).getByRole("button", { name: /^Show / }).click();
   await save(page);
   m = await measure(dash);
   expectSameBox(await boxOf(viewBlock(page, "dashboard.home", "my-tasks")), cellBox(m, { x: 1, y: 0, w: 1 }), "my tasks restored");

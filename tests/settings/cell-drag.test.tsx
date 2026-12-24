@@ -24,7 +24,7 @@ function Canvas({ gridKey, start, main = false, inner }: { gridKey: string; star
   const [doc, setDoc] = useState(start);
   return (
     <GridCanvas<Item>
-      gridKey={gridKey} label={main ? "Page Grid" : "Inside Notes: grid"} main={main} doc={doc} commit={setDoc} names={names}
+      gridKey={gridKey} label={main ? "Page Grid" : "Inside Notes: Grid"} main={main} doc={doc} commit={setDoc} names={names}
       colGap={0} rowGap={0} className="page-grid" crumbs={[]} parentSelection={main ? null : card} multiSelect={main}
       selectionFor={(item, slot, crumbs) => ({ ...card, key: `block:${item.id}`, label: names(item.id), slot, crumbs })}
       renderItem={(item, frame) => (

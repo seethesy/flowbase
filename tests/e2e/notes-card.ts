@@ -8,7 +8,7 @@ import { seedUsers } from "../../worker/db/seed";
 export const notesCard = (page: Page) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: "Notes", exact: true }) }).first();
 // A side of the switch, by how many notes it has.
-export const space = (scope: Locator, name: "Company" | "My notes", count: number) =>
+export const space = (scope: Locator, name: "Company" | "My Notes", count: number) =>
   scope.getByRole("radio", { name: `${name} · ${count}`, exact: true });
 export const noteText = (scope: Locator, title: string) => scope.getByRole("textbox", { name: title, exact: true });
 

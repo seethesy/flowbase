@@ -42,7 +42,7 @@ async function storage(page: Page) {
   });
   return uploads;
 }
-const documentBox = (page: Page) => page.getByRole("textbox", { name: "Proposal document" });
+const documentBox = (page: Page) => page.getByRole("textbox", { name: "Proposal Document" });
 
 test("Edit on a Word version shows it read-only, with no Save as new version", async ({ page }) => {
   await seedProposal();
@@ -133,7 +133,7 @@ async function openSmallProposal(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
   await page.goto(`/#/proposals/${small.proposal}/edit`);
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
-  await expect(catering.getByRole("list", { name: "Menu items" }).getByRole("listitem")).toHaveCount(dishes.length);
+  await expect(catering.getByRole("list", { name: "Menu Items" }).getByRole("listitem")).toHaveCount(dishes.length);
   return { catering, drinks: page.getByRole("region", { name: "DRINKS" }) };
 }
 
@@ -159,12 +159,12 @@ test("sections are soft cards with a kind bar; menu rows are one line; Catering 
   expect(bar("CATERING QUOTE")).not.toBe(bar("Header"));
   expect(bar("Event details")).not.toBe(bar("CATERING QUOTE"));
   // The state chips sit at the card's top right.
-  await expect(catering.getByRole("button", { name: "Unlock Prices in Catering quote" })).toContainText("Prices locked");
+  await expect(catering.getByRole("button", { name: "Unlock Prices in Catering quote" })).toContainText("Prices Locked");
   await expect(page.getByRole("region", { name: "Header", exact: true })).toContainText("Locked Client Text");
 
   // Each dish is one line: handle, name, course, Remove at the right end.
   await expect(catering).toContainText("Menu items · included in the per-guest price · drag to reorder");
-  for (const row of await catering.getByRole("list", { name: "Menu items" }).getByRole("listitem").all()) {
+  for (const row of await catering.getByRole("list", { name: "Menu Items" }).getByRole("listitem").all()) {
     const box = (await row.boundingBox())!;
     const handle = (await row.getByRole("button", { name: /^Move / }).boundingBox())!;
     const remove = (await row.getByRole("button", { name: /^Remove / }).boundingBox())!;
@@ -172,9 +172,9 @@ test("sections are soft cards with a kind bar; menu rows are one line; Catering 
     expect(Math.abs((handle.y + handle.height / 2) - (remove.y + remove.height / 2))).toBeLessThanOrEqual(2);
     expect(box.x + box.width - (remove.x + remove.width)).toBeLessThanOrEqual(8);
   }
-  await expect(catering.getByRole("list", { name: "Menu items" }).getByRole("listitem").first()).toContainText("Appetizers");
+  await expect(catering.getByRole("list", { name: "Menu Items" }).getByRole("listitem").first()).toContainText("Appetizers");
   // Custom items are tinted rows with the Custom chip.
-  const custom = catering.getByRole("list", { name: "Custom items" }).getByRole("listitem");
+  const custom = catering.getByRole("list", { name: "Custom Items" }).getByRole("listitem");
   await expect(custom).toHaveCount(1);
   await expect(custom).toContainText("Custom");
   await expect(custom.getByLabel("Price of Synthetic cocoa bar")).toHaveText("$250.00");
@@ -202,7 +202,7 @@ test("the price summary cards sit at the top of their sections at 1280 and in a 
   await expect(drinksSummary).toContainText("Synthetic mocktail duo · $1,200.00");
   // At the top: over the dishes and the packages.
   const top = async (locator: ReturnType<Page["locator"]>) => (await locator.boundingBox())!.y;
-  expect(await top(food)).toBeLessThan(await top(catering.getByRole("list", { name: "Menu items" })));
+  expect(await top(food)).toBeLessThan(await top(catering.getByRole("list", { name: "Menu Items" })));
   expect(await top(drinksSummary)).toBeLessThan(await top(drinks.getByRole("listitem", { name: "Synthetic mocktail duo" })));
   await expect(page.locator(".structured-summary-rail")).toHaveCount(0);
   await expectNoCrowding(catering);
@@ -287,7 +287,7 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   await expect(page.getByRole("region", { name: "DRINKS" }).getByLabel("Drinks total")).toHaveText("$1,200.00");
   await expect(page.getByRole("region", { name: "STAFFING" }).getByLabel("Staffing total")).toHaveText("$450.00");
   // Rows: the name, then the course or the price; a custom item's details under it.
-  const custom = catering.getByRole("list", { name: "Custom items" }).getByRole("listitem");
+  const custom = catering.getByRole("list", { name: "Custom Items" }).getByRole("listitem");
   await expect(custom.getByLabel("Price of Synthetic cocoa bar")).toHaveText("$250.00");
   await expect(custom.getByText("Synthetic marshmallows")).toHaveCSS("font-style", "italic");
   await expect(page.getByRole("region", { name: "STAFFING" }).getByRole("listitem")).toContainText("3 staff × 5 hours × $30.00");
@@ -380,7 +380,7 @@ test("on a phone a custom item is added with no price, edited and removed in its
   await adding.getByLabel("Custom Item Name").fill("Synthetic tasting");
   await adding.getByRole("button", { name: "Add Custom Item" }).click();
   await expect(adding).toBeHidden();
-  const rows = catering.getByRole("list", { name: "Custom items" }).getByRole("listitem");
+  const rows = catering.getByRole("list", { name: "Custom Items" }).getByRole("listitem");
   await expect(rows).toHaveCount(2);
   await expect(rows.nth(1).getByLabel("Price of Synthetic tasting")).toHaveText("No price");
   await expect(page.getByText("Unsaved changes")).toBeVisible();
@@ -410,7 +410,7 @@ test("on a phone a custom item is added with no price, edited and removed in its
 
 test("on a phone Move down in a dish's sheet changes the order the preview prints", async ({ page }) => {
   const { catering } = await openSmallProposal(page, 390, 844);
-  const menu = catering.getByRole("list", { name: "Menu items" }).getByRole("listitem");
+  const menu = catering.getByRole("list", { name: "Menu Items" }).getByRole("listitem");
   await menu.first().getByRole("button", { name: "More for Synthetic sliders" }).click();
   const dish = sheet(page, "Synthetic sliders");
   await expect(dish.getByRole("button", { name: "Move Up" })).toBeDisabled();
@@ -469,7 +469,7 @@ test("at 1280×800 the editor keeps its desktop layout, with no phone chips or b
   await expect(page.locator(".doc-phone-chips, .doc-phone-bar, .doc-phone-head")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Save As New Version" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Proposal and Version" })).toBeVisible();
-  await expect(catering.getByRole("list", { name: "Menu items" }).getByRole("button", { name: /^Move / })).toHaveCount(dishes.length);
+  await expect(catering.getByRole("list", { name: "Menu Items" }).getByRole("button", { name: /^Move / })).toHaveCount(dishes.length);
   await startEditing(page);
   await expectNoCrowding(page.getByRole("region", { name: "Event details", exact: true }));
   await expectNoCrowding(catering);

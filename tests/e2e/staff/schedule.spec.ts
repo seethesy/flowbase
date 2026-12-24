@@ -78,7 +78,7 @@ test("a staff member opening Schedule lands on My schedule: its tab first, no Sc
   await page.goto("/#/staffing/schedule");
   await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
   const authorization = (await mineRequest).headers().authorization ?? "";
-  const tabs = page.getByRole("navigation", { name: "Staffing pages" });
+  const tabs = page.getByRole("navigation", { name: "Staffing Pages" });
   await expect(tabs.getByRole("link").first()).toHaveText("My Schedule");
   await expect(tabs.getByRole("link", { name: "Schedule", exact: true })).toHaveCount(0);
   // Side by side at 1280 wide: one row, two equal columns.
@@ -124,7 +124,7 @@ test("the Admin sees My schedule then Schedule; Schedule keeps the sheet and Not
   } }));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
-  const tabs = page.getByRole("navigation", { name: "Staffing pages" }).getByRole("link");
+  const tabs = page.getByRole("navigation", { name: "Staffing Pages" }).getByRole("link");
   await expect(tabs.nth(0)).toHaveText("My Schedule");
   await expect(tabs.nth(1)).toHaveText("Schedule");
   await expect(page.getByRole("heading", { name: "Staffing Sheet" })).toBeVisible();

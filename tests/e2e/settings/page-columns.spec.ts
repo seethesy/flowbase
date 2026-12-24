@@ -64,7 +64,7 @@ test("no screen offers depth or free placement, and a piece placed freely before
   await expect(gallery).toBeVisible();
   await select(page, gallery, "Photo Gallery");
   const offered = /Bring .*forward|Send .*back$|Snap to grid|^Free$/i;
-  await expect(page.getByRole("toolbar", { name: "Photo gallery tools" }).getByRole("button", { name: offered })).toHaveCount(0);
+  await expect(page.getByRole("toolbar", { name: "Photo Gallery Tools" }).getByRole("button", { name: offered })).toHaveCount(0);
   const layout = await inspectorTab(page, "Layout");
   await expect(inspector(page).getByRole("button", { name: offered })).toHaveCount(0);
   await layout.getByRole("checkbox", { name: "Locked" }).check();

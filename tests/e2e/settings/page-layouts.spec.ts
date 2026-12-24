@@ -23,15 +23,15 @@ test("saves columns and a text block for everyone, then resets the page", async 
   // A heading block, colored; a low-contrast pair blocks Save.
   await addTile(page, "Heading");
   // A canvas text opens for typing on a double click.
-  await page.getByRole("textbox", { name: "Heading text" }).dblclick();
-  await page.getByRole("textbox", { name: "Heading text" }).fill("Partner venues");
+  await page.getByRole("textbox", { name: "Heading Text" }).dblclick();
+  await page.getByRole("textbox", { name: "Heading Text" }).fill("Partner venues");
   const style = await blockTab(page, "Card", "Style");
   await styleSection(style, "Text");
-  await style.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await style.getByRole("textbox", { name: "Text Color hex" }).fill("#e8e7e7");
+  await style.getByRole("button", { name: "Pick Text Color", exact: true }).click();
+  await style.getByRole("textbox", { name: "Text Color Hex" }).fill("#e8e7e7");
   await expect(style.getByRole("alert")).toContainText("hard to read");
   await expect(saveChanges(page)).toBeDisabled();
-  await style.getByRole("button", { name: "Text Color: Brand green" }).click();
+  await style.getByRole("button", { name: "Text Color: Brand Green" }).click();
   await expect(style.getByRole("alert")).toHaveCount(0);
   await saveAndExit(page);
   await expect(page.getByRole("heading", { name: "Partner venues" })).toBeVisible();

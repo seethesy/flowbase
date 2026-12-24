@@ -81,7 +81,8 @@
       "eyebrow",
       "field-label",
       "card-chip*",
-      "*-badge"
+      "*-badge",
+      "*-pill"
     ],
     "sentenceClasses": [
       "hint",
@@ -242,10 +243,19 @@
         "labelProps": [
           "name"
         ]
+      },
+      "shared/layout-palette.ts": {
+        "labelProps": [
+          "name"
+        ]
       }
     }
   },
   "sentences": [
+    "${area.label} for ${roleLabel(role)}: Write, locked",
+    "${nameOf(one)}, ${kindLabel(one.kind)}, block ${index + 1} of ${blocks.length}",
+    "${row.unread} unread",
+    "${unread} unread messages",
     "Add something here",
     "Added to this page since the layout was saved",
     "Always shown to Admin",
@@ -316,12 +326,14 @@
     "Not tied to an event",
     "Nothing here for your role",
     "Nothing more is coming on this order",
+    "Only Admins post here",
     "Pick a date…",
     "Pick a location",
     "Pick a page",
     "Pick a rental or consumable",
     "Pick a subitem",
     "Pick one",
+    "Points at: {target}",
     "Press keys…",
     "Proposals · {count} version",
     "Proposals · {count} versions",
@@ -339,7 +351,12 @@
     "Update for new ${names.length ? names.map((name) => `{${name}}`).join(\", \") : \"plain text\"}",
     "You're on this",
     "Your role can't see this card",
+    "{crmName} was updated to v{version}",
+    "{from} – {to} · {statusLabel} · {count} lines",
     "{itemName} · {outstanding} {purchaseUnit} to come",
+    "{platform} · {count} followers",
+    "{title} — kitchen sheet",
+    "{title} — pull list",
     "— Choose a sheet —",
     "— Not in file —"
   ]

@@ -42,7 +42,7 @@ async function newEventFromTab(page: Page, title: string) {
   await expect(form.getByRole("switch", { name: "Show on Marketing › Events" })).toBeChecked();
   await form.getByRole("textbox", { name: "Title" }).fill(title);
   await form.getByLabel("Date", { exact: true }).fill("2027-04-02");
-  await form.getByRole("combobox", { name: "Start Time hour" }).click();
+  await form.getByRole("combobox", { name: "Start Time Hour" }).click();
   await page.keyboard.type("7");
   await page.keyboard.press("Tab");
   await page.keyboard.type("00");
@@ -392,10 +392,10 @@ test("New order with a UPS tracking link and a pickup person; the pickup person 
   await theirs.getByText("200 movie night flyers").click();
   const view = other.getByRole("dialog", { name: "200 movie night flyers" });
   await expect(view.getByText("Ready for Pickup")).toBeVisible();
-  await view.getByRole("button", { name: "Picked up" }).click();
-  await expect(view.getByText("Picked up", { exact: true })).toBeVisible();
+  await view.getByRole("button", { name: "Picked Up" }).click();
+  await expect(view.getByText("Picked Up", { exact: true })).toBeVisible();
   await view.getByRole("button", { name: "Close" }).click();
-  await expect(theirs.getByText("Picked up")).toBeVisible();
+  await expect(theirs.getByText("Picked Up")).toBeVisible();
   await context.close();
 });
 
@@ -436,7 +436,7 @@ test("New order has What in the Required box, Create order, and its notes behind
   await expect(tracking).toHaveAccessibleDescription("Tracked by hand: paste the UPS tracking number.");
   await tracking.hover();
   await expect(dialog.getByText("Tracked by hand: paste the UPS tracking number.")).toBeVisible();
-  const pickup = dialog.getByRole("button", { name: "About Pickup by" });
+  const pickup = dialog.getByRole("button", { name: "About Pickup By" });
   await expect(pickup).toHaveAccessibleDescription("They are told when named, and again when it is ready.");
   await pickup.hover();
   await expect(dialog.getByText("They are told when named, and again when it is ready.")).toBeVisible();

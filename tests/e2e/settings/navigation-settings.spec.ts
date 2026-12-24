@@ -12,7 +12,7 @@ import { expectNoCrowding } from "../no-crowding";
 // Admin's own normal view, on the real Worker and database.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const sidebar = (page: Page) => page.getByRole("navigation", { name: "Main" });
-const salesTabs = (page: Page) => page.getByRole("navigation", { name: "Sales pages" });
+const salesTabs = (page: Page) => page.getByRole("navigation", { name: "Sales Pages" });
 const tabNames = async (page: Page) => {
   await expect(salesTabs(page).getByRole("link").first()).toBeVisible();
   return (await salesTabs(page).getByRole("link").allTextContents()).map((text) => text.replace(/Hidden$/, "").trim());
@@ -74,8 +74,8 @@ test("Admin adds a Vendors notes tab under Sales with a note; everyone who sees 
   // The blank page has an empty cell: the note goes there.
   await page.getByRole("button", { name: /^Place Here: Empty/ }).first().click();
   // A canvas text opens for typing on a double click.
-  await page.getByRole("textbox", { name: "Note text" }).last().dblclick();
-  await page.getByRole("textbox", { name: "Note text" }).last().fill("Call the linen vendor by Friday");
+  await page.getByRole("textbox", { name: "Note Text" }).last().dblclick();
+  await page.getByRole("textbox", { name: "Note Text" }).last().fill("Call the linen vendor by Friday");
   await save(page);
   await expect(page.getByText("Call the linen vendor by Friday")).toBeVisible();
 
@@ -134,8 +134,8 @@ test("hiding a tab hides it for everyone and Show brings it back; Discard change
 test("Admin adds and renames a heading of their own, and moves it up", async ({ page }) => {
   await openNavigation(page);
   await page.getByRole("button", { name: "Add Heading" }).click();
-  await page.getByRole("textbox", { name: "New heading" }).fill("Partners");
-  await page.getByRole("textbox", { name: "New heading" }).press("Enter");
+  await page.getByRole("textbox", { name: "New Heading" }).fill("Partners");
+  await page.getByRole("textbox", { name: "New Heading" }).press("Enter");
   await page.getByRole("textbox", { name: "Name of Partners", exact: true }).fill("Vendor partners");
   await page.getByRole("textbox", { name: "Name of Partners", exact: true }).press("Enter");
   await expect(page.getByRole("complementary", { name: "Sidebar Preview" })).toContainText("Vendor partners");
@@ -157,7 +157,7 @@ test("Proposals moves under Events with a receipt icon; its page and wording sta
   await picker.getByRole("button", { name: "Receipt" }).click();
   await saveNavigation(page);
   await page.goto("/#/events/overview");
-  const events = page.getByRole("navigation", { name: "Events pages" });
+  const events = page.getByRole("navigation", { name: "Events Pages" });
   const proposals = events.getByRole("link", { name: "Proposals" });
   await expect(proposals).toBeVisible();
   await expect(proposals.locator(".section-tab-icon")).toBeVisible();
@@ -187,17 +187,17 @@ test("Admin hides Marketing › SEO from Admin: gone in normal view, dimmed with
   await page.getByRole("group", { name: "Visible to Marketing › SEO" }).getByRole("checkbox", { name: /^Admin/ }).uncheck();
   await saveNavigation(page);
   await page.goto("/#/marketing/overview");
-  const marketing = page.getByRole("navigation", { name: "Marketing pages" });
+  const marketing = page.getByRole("navigation", { name: "Marketing Pages" });
   await expect(marketing.getByRole("link", { name: "SEO" })).toHaveCount(0);
   await page.goto("/#/marketing/seo");
   await expect(page.getByRole("heading", { name: "Not available for your role" })).toBeVisible();
   await page.getByRole("button", { name: "Show in Live Edit" }).click();
-  const seo = page.getByRole("navigation", { name: "Marketing pages" }).getByRole("link", { name: /^SEO/ });
+  const seo = page.getByRole("navigation", { name: "Marketing Pages" }).getByRole("link", { name: /^SEO/ });
   await expect(seo).toHaveClass(/nav-is-hidden/);
   await expect(seo).toContainText("Hidden");
   await cancelEditing(page);
   await page.goto("/#/marketing/overview");
-  await expect(page.getByRole("navigation", { name: "Marketing pages" }).getByRole("link", { name: /^SEO/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Marketing Pages" }).getByRole("link", { name: /^SEO/ })).toHaveCount(0);
 
   // Other roles still see it.
   const marketer = seedUsers.find((user) => user.role === "marketing")!;
@@ -205,7 +205,7 @@ test("Admin hides Marketing › SEO from Admin: gone in normal view, dimmed with
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: marketer.id });
   await other.goto("/#/marketing/overview");
-  await expect(other.getByRole("navigation", { name: "Marketing pages" }).getByRole("link", { name: "SEO" })).toBeVisible();
+  await expect(other.getByRole("navigation", { name: "Marketing Pages" }).getByRole("link", { name: "SEO" })).toBeVisible();
   await context.close();
 });
 

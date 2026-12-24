@@ -66,7 +66,7 @@ export function EventTruckSection({ event }: { event: FlowEvent }) {
     <ul className="planning-list">
       {data.trucks.map((truck) => <li key={truck.id} className="planning-row">
         <strong>{truck.name}</strong>
-        {data.canEdit ? <Dropdown aria-label={`${truck.name} status`} value={truck.status}
+        {data.canEdit ? <Dropdown aria-label={`${truck.name} Status`} value={truck.status}
           onChange={(e) => void update(() => preparationApi.setTruckStatus(event.id, truck.id, e.target.value as typeof truck.status))}>
           {truckStatuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
         </Dropdown> : <span>{truck.status.replaceAll("_", " ")}</span>}

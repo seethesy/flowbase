@@ -270,8 +270,8 @@ it("creates a Confirmed event from just a title, date, time and client", async (
 
   await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Fall gala");
   await user.type(within(dialog).getByLabelText("Date"), "2026-11-14");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start Time hour" }), "6");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start Time minute" }), "00");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Hour" }), "6");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Minute" }), "00");
   await user.click(within(within(dialog).getByRole("group", { name: "Start Time" })).getByRole("button", { name: "PM" }));
   expect(within(dialog).getByText("Required fields filled")).toBeInTheDocument();
   await choose(user, within(dialog).getByRole("combobox", { name: "Client" }), client().id);
@@ -314,8 +314,8 @@ it("creates an internal event when Internal is the event type", async () => {
 
   await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Staff training");
   await user.type(within(dialog).getByLabelText("Date"), "2026-11-14");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start Time hour" }), "9");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start Time minute" }), "00");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Hour" }), "9");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Minute" }), "00");
   await user.click(within(within(dialog).getByRole("group", { name: "Start Time" })).getByRole("button", { name: "AM" }));
   await user.click(within(dialog).getByRole("button", { name: "Create Event" }));
   await waitFor(() => expect(sent).toBeDefined());
@@ -339,8 +339,8 @@ it("marks each empty required field, shows the banner, creates nothing and focus
   const user = userEvent.setup();
   mount(<EventForm onClose={() => {}} onSaved={() => {}} />);
   const dialog = screen.getByRole("dialog");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start Time hour" }), "6");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start Time minute" }), "00");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Hour" }), "6");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Minute" }), "00");
   await user.click(within(within(dialog).getByRole("group", { name: "Start Time" })).getByRole("button", { name: "PM" }));
   await user.click(within(dialog).getByRole("button", { name: "Create Event" }));
   expect(within(dialog).getByText("Give the event a title.")).toBeInTheDocument();

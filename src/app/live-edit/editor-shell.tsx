@@ -669,7 +669,7 @@ function EditorPanel({
           key={each.name}
           id={`editor-tabpanel-${each.name}`}
           role="tabpanel"
-          aria-label={each.name === "inspector" ? "Inspector" : `${each.label} panel`}
+          aria-label={each.name === "inspector" ? "Inspector" : `${each.label} Panel`}
           className={`editor-panel-body editor-panel-${each.name}`}
           hidden={tab !== each.name}
         >

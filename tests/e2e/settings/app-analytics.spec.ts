@@ -30,7 +30,7 @@ test.beforeEach(async () => {
 
 test("an Admin sees App analytics with its tag, figures, journey, automation candidates and workflows, and no one's name or code", async ({ page }) => {
   await page.goto("/#/company-settings/company");
-  await page.getByRole("navigation", { name: "Company settings pages" }).getByRole("link", { name: "App Analytics" }).click();
+  await page.getByRole("navigation", { name: "Company Settings Pages" }).getByRole("link", { name: "App Analytics" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/analytics$/);
   await expect(page.getByRole("heading", { name: "App Analytics", level: 1 })).toBeVisible();
   const intro = page.locator(".analytics-intro");
@@ -116,7 +116,7 @@ test("turning collection off asks first, then the page says it is off", async ({
   const saved = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/app-usage/collection" && response.ok());
   await toggle.click();
   await expect(page.getByRole("alertdialog")).toContainText("Turn off collection?");
-  await answerDialog(page, "Turn off");
+  await answerDialog(page, "Turn Off");
   expect(await (await saved).json()).toMatchObject({ enabled: false, collecting: false });
   await expect(toggle).not.toBeChecked();
   await expect(collection).toContainText("Off.");
@@ -151,7 +151,7 @@ test("App analytics fits at 1280×800 with the editor open and at 390 px without
   await expectNoCrowding(page.locator(".analytics-filters"));
   await expectNoCrowding(panel(page).locator(".analytics-tiles"));
   await expectNoCrowding(card(page, "Collection"));
-  await expectNoCrowdingInRow(page.getByRole("navigation", { name: "Company settings pages" }));
+  await expectNoCrowdingInRow(page.getByRole("navigation", { name: "Company Settings Pages" }));
 
   await cancelEditing(page);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -10,7 +10,7 @@ import { chooseList, dragHandle } from "../lists";
 
 // Company settings: a sidebar heading with one page per tab.
 const companyTabs = ["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App Analytics"];
-const tabRow = (page: Page) => page.getByRole("navigation", { name: "Company settings pages" });
+const tabRow = (page: Page) => page.getByRole("navigation", { name: "Company Settings Pages" });
 const tab = (page: Page, name: string) => tabRow(page).getByRole("link", { name, exact: true });
 
 test("an Admin's Company settings tabs are in order, keep their URL and show only their own cards", async ({ page }) => {

@@ -89,8 +89,8 @@ export function addDestination(grids: readonly GridHandle[], selection: { key: s
     placing: page.page.placing,
   };
 }
-// The page's own name in "Adding to:" ("Event page").
-export const pageLabel = (pageName: string) => (/page$/i.test(pageName.trim()) ? pageName.trim() : `${pageName.trim()} page`);
+// The page's own name in "Adding to:" ("Event Page").
+export const pageLabel = (pageName: string) => (/page$/i.test(pageName.trim()) ? pageName.trim() : `${pageName.trim()} Page`);
 
 // Esc resets the Add destination to the page until something else is
 // selected. Kept by the editor shell, so it lasts while the Add
@@ -112,7 +112,7 @@ export function useAddToPage() {
   return toPage;
 }
 
-export function AddPanel({ pageName = "This page", toPage = null }: { pageName?: string; toPage?: string | null }) {
+export function AddPanel({ pageName = "This Page", toPage = null }: { pageName?: string; toPage?: string | null }) {
   const editor = useEditor();
   const [query, setQuery] = useState("");
   const [tab, setTab] = useState<(typeof addTabs)[number]>("All");
@@ -210,7 +210,7 @@ export function DeletedPanel() {
           {page.hidden.length === 0 ? (
             <p className="muted">Nothing is hidden.</p>
           ) : (
-            <ul className="editor-deleted-list" aria-label={`Hidden on ${page.label.toLowerCase()}`}>
+            <ul className="editor-deleted-list" aria-label={`Hidden on ${page.label}`}>
               {page.hidden.map((entry) => (
                 <li key={entry.key}>
                   <span>
@@ -228,7 +228,7 @@ export function DeletedPanel() {
           {page.deleted.length === 0 ? (
             <p className="muted">Nothing is deleted.</p>
           ) : (
-            <ul className="editor-deleted-list" aria-label={`Deleted on ${page.label.toLowerCase()}`}>
+            <ul className="editor-deleted-list" aria-label={`Deleted on ${page.label}`}>
               {page.deleted.map((entry) => (
                 <li key={entry.key}>
                   <span>

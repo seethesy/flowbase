@@ -146,7 +146,7 @@ test("Team tasks are by due date (overdue first, none last) with quiet row actio
 // other page's card name.
 async function expectPartNames(page: Page, pageKey: string, name: string) {
   await (await selectBlock(page, pageKey, name)).getByRole("button", { name: `Edit ${name}`, exact: true }).click();
-  const parts = inspector(page).getByRole("list", { name: `${name} parts` });
+  const parts = inspector(page).getByRole("list", { name: `${name} Parts` });
   await expect(parts.getByRole("button").first()).toBeVisible();
   const names = await parts.getByRole("button").allTextContents();
   for (const part of names) {

@@ -85,7 +85,7 @@ databaseTest("a Sales Manager's Company settings is Templates alone", async ({ p
   await expect(page).toHaveURL(/#\/company-settings\/templates$/);
   await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
   // One tab alone needs no row of tabs.
-  await expect(page.getByRole("navigation", { name: "Company settings pages" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Company Settings Pages" })).toHaveCount(0);
 });
 
 test("an Admin creates, renames, assigns, removes and restores a role", async ({ page }) => {

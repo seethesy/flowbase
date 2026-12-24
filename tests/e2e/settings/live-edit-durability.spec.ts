@@ -34,7 +34,7 @@ test("lists orphaned edits; Delete removes one and Move to key re-keys another",
   await heading.getByRole("button", { name: "Move", exact: true }).click();
   await expect(notice(page).getByText("Saved Edits That No Longer Match a Screen (1)")).toBeVisible();
   // The moved text now names the Proposals tab.
-  await expect(page.getByRole("navigation", { name: "Sales pages" }).getByText("Our venues")).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Sales Pages" }).getByText("Our venues")).toBeVisible();
 
   await notice(page).getByRole("listitem").filter({ hasText: "gone-section" }).getByRole("button", { name: "Delete" }).click();
   await expect(notice(page).getByText("Every saved edit matches a screen.")).toBeVisible();
@@ -46,5 +46,5 @@ test("keeps the saved Tasks label under its fixed key", async ({ page, isMobile 
   test.skip(isMobile, "The section tabs are the same on phones; one viewport is enough.");
   await browserDb((db) => db.insert(s.uiCopy).values({ key: "nav.tasks", text: "Today" }));
   await page.goto("/#/tasks");
-  await expect(page.getByRole("navigation", { name: "Dashboard pages" }).getByText("Today", { exact: true })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Dashboard Pages" }).getByText("Today", { exact: true })).toBeVisible();
 });

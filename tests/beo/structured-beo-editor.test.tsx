@@ -81,8 +81,8 @@ it("holds every section, line and note of an older BEO, with no version, status 
     return card;
   };
   const summary = await holds("Event Summary", "Pat Example", "Vic Example", "Cam Example", "All black", "Sam Sample", "Truck 2", "Full service · Plated", "70");
-  expect(await summary.findByLabelText("Set Up from hour")).toHaveValue("3");
-  expect(summary.getByLabelText("Breakdown to hour")).toHaveValue("11");
+  expect(await summary.findByLabelText("Set Up From Hour")).toHaveValue("3");
+  expect(summary.getByLabelText("Breakdown to Hour")).toHaveValue("11");
   expect(summary.getByLabelText("Components")).toHaveValue("food, drinks");
   expect(summary.getByLabelText("Transportation Notes")).toHaveValue("Load Friday");
   await holds("Menu", "Sample chicken", "64", "Sauce on the side", "nut", "GF");

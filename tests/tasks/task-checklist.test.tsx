@@ -161,7 +161,7 @@ it("changes the date, the time and the people from the chips", async () => {
   show([task(1, "Pack linens", { dueAt: "2099-11-06T15:00:00.000Z", assignees: [ana] })]);
   fireEvent.click(screen.getByRole("button", { name: "Due At 10:00 AM, Pack linens" }));
   const editor = await screen.findByRole("dialog", { name: "Due Date and Time, Pack linens" });
-  await waitFor(() => expect(within(editor).getByLabelText("Due Time hour")).toHaveFocus());
+  await waitFor(() => expect(within(editor).getByLabelText("Due Time Hour")).toHaveFocus());
   fireEvent.change(within(editor).getByLabelText("Due Date"), { target: { value: "2099-11-08" } });
   fireEvent.click(within(editor).getByRole("button", { name: "Clear Due Time" }));
   fireEvent.click(within(editor).getByRole("button", { name: "Set" }));
@@ -224,7 +224,7 @@ it("adds a task to the event with its due and people on Enter, and is ready for 
   fireEvent.click(within(add).getByRole("button", { name: "Time, new task" }));
   const editor = await screen.findByRole("dialog", { name: "Due Date and Time, new task" });
   fireEvent.change(within(editor).getByLabelText("Due Date"), { target: { value: "2099-11-08" } });
-  fireEvent.change(within(editor).getByLabelText("Due Time hour"), { target: { value: "2:30 PM" } });
+  fireEvent.change(within(editor).getByLabelText("Due Time Hour"), { target: { value: "2:30 PM" } });
   fireEvent.click(within(editor).getByRole("button", { name: "Set" }));
   const people = within(add).getByRole("combobox", { name: "Assignee, New Task" });
   fireEvent.click(people);

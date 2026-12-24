@@ -123,7 +123,7 @@ test("creates a bar item without a location", async ({ page }) => {
   await dialog.getByLabel("Name", { exact: true }).fill("Tito's Vodka");
   await choose(dialog.getByRole("combobox", { name: "Bar Category", exact: true }), "Liquor");
   await choose(dialog.getByLabel(/^Subcategory/), "Vodka");
-  await dialog.getByLabel(/^Brand \/ varietal/).fill("Tito's");
+  await dialog.getByLabel(/^Brand \/ Varietal/).fill("Tito's");
   await choose(dialog.getByLabel(/^Tier/), "mid");
   await choose(dialog.getByLabel(/^Container/), "bottle");
   await choose(dialog.getByLabel(/^Purchase Unit/), "case");

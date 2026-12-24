@@ -193,7 +193,7 @@ export function BoxEditorList({
             ) : (
               <>
                 <input
-                  aria-label={`${variantNames[box.kind]} text`}
+                  aria-label={`${variantNames[box.kind]} Text`}
                   value={box.text ?? ""}
                   maxLength={2000}
                   onChange={(event) =>

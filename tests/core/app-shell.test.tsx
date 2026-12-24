@@ -81,7 +81,7 @@ it("opens a heading's first tab and shows its sub-pages as tabs", async () => {
   mount();
   await user.click(within(mainNav()).getByRole("link", { name: "Sales" }));
   expect(screen.getByText("Pipeline screen")).toBeInTheDocument();
-  const tabs = screen.getByRole("navigation", { name: "Sales pages" });
+  const tabs = screen.getByRole("navigation", { name: "Sales Pages" });
   expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
   expect(within(tabs).getByRole("link", { name: "Pipeline" })).toHaveAttribute("aria-current", "page");
   await user.click(within(tabs).getByRole("link", { name: "Leads" }));
@@ -92,14 +92,14 @@ it("opens a heading's first tab and shows its sub-pages as tabs", async () => {
 
 it("marks Leads on a lead's page", () => {
   mount("/leads/0d0c3a4e-1111-4222-8333-944455556666");
-  const tabs = screen.getByRole("navigation", { name: "Sales pages" });
+  const tabs = screen.getByRole("navigation", { name: "Sales Pages" });
   expect(within(tabs).getAllByRole("link").filter((link) => link.hasAttribute("aria-current")).map((link) => link.textContent)).toEqual(["Leads"]);
 });
 
 it("marks the heading and no tab on a page without one", () => {
   mount("/sales/network");
   expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveClass("active");
-  const tabs = screen.getByRole("navigation", { name: "Sales pages" });
+  const tabs = screen.getByRole("navigation", { name: "Sales Pages" });
   expect(within(tabs).getAllByRole("link").filter((link) => link.hasAttribute("aria-current"))).toEqual([]);
 });
 
@@ -108,7 +108,7 @@ it("opens Events on its Overview, with its BEOs tab", async () => {
   mount();
   await user.click(within(mainNav()).getByRole("link", { name: "Events" }));
   expect(screen.getByText("Events overview screen")).toBeInTheDocument();
-  const tabs = screen.getByRole("navigation", { name: "Events pages" });
+  const tabs = screen.getByRole("navigation", { name: "Events Pages" });
   expect(within(tabs).getAllByRole("link").map((link) => link.textContent)).toEqual(["Overview", "Production", "BEOs"]);
   await user.click(within(tabs).getByRole("link", { name: "BEOs" }));
   expect(screen.getByText("BEOs screen")).toBeInTheDocument();
@@ -118,7 +118,7 @@ it("opens Events on its Overview, with its BEOs tab", async () => {
 it("hides tabs the role can't open, and the tab bar when one is left", () => {
   mount("/sales/network", "staff");
   // Time Tracking is staff's only Sales tab: the heading opens it.
-  expect(screen.queryByRole("navigation", { name: "Sales pages" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("navigation", { name: "Sales Pages" })).not.toBeInTheDocument();
   expect(within(mainNav()).getByRole("link", { name: "Sales" })).toHaveAttribute("href", "/sales/time-tracking");
 });
 

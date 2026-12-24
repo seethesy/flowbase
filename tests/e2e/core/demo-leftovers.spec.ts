@@ -7,7 +7,7 @@ import { expectNoCrowding } from "../no-crowding";
 // prototype-era text, and the one-line time tracking notice that is
 // dismissed once per person.
 const demoWords = /\b(demo|prototype|v0\.1|simulated|sample data)\b/i;
-const notice = (page: Page) => page.getByRole("complementary", { name: "Time tracking" });
+const notice = (page: Page) => page.getByRole("complementary", { name: "Time Tracking" });
 const lines = async (page: Page) =>
   notice(page).locator("p").evaluate((p) => Math.round(p.getBoundingClientRect().height / parseFloat(getComputedStyle(p).lineHeight)));
 

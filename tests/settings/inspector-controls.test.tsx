@@ -37,7 +37,7 @@ it("selects and clears a text size with the keyboard and supports exact values",
   expect(screen.getByRole("button", { name: "S" })).toHaveAttribute("aria-pressed", "true");
   await user.keyboard(" ");
   expect(screen.getByRole("button", { name: "S" })).toHaveAttribute("aria-pressed", "false");
-  fireEvent.change(screen.getByRole("spinbutton", { name: "Size exact" }), { target: { value: "18" } });
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Size Exact" }), { target: { value: "18" } });
   expect(exact).toHaveBeenLastCalledWith(18);
 });
 

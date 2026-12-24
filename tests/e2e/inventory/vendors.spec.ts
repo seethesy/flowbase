@@ -42,7 +42,7 @@ test("creates a vendor and finds it in the global search", async ({ page }) => {
     .getByPlaceholder("Search pages, clients, leads, events, venues, items, vendors, recipes…")
     .fill("imperoi");
   const result = page.getByRole("button", { name: /Imperio/ });
-  await expect(result).toContainText("Vendor · Beverage distributor");
+  await expect(result).toContainText("Vendor · Beverage Distributor");
   await result.click();
   await expect(
     page.getByRole("heading", { name: "Imperio", level: 1 }),
@@ -66,7 +66,7 @@ test("New vendor asks for a name under the field and keeps the portal note behin
   await expect(required.getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
   await expect(required.locator(".add-form__tag")).toHaveText(["Required"]);
   expect(await required.textContent()).not.toContain("*");
-  await expect(dialog.getByRole("button", { name: "About Vendor portal URL" }))
+  await expect(dialog.getByRole("button", { name: "About Vendor Portal URL" }))
     .toHaveAccessibleDescription("Portal passwords are never stored here.");
   await expect(dialog.getByText("Portal passwords are never stored here.")).toBeHidden();
   await expect(dialog.locator("small")).toHaveCount(0);

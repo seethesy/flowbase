@@ -913,7 +913,7 @@ export function BreakdownEditor({ block, context, document, editable, onChange }
                     onBlur={() => { delete typed.current[row.id]; redraw((at) => at + 1); }} />
                 </td>
                 <td><AppliesTo name={name} value={row.appliesTo} disabled={!editable} onChange={(appliesTo) => update({ appliesTo })} /></td>
-                <td aria-label={`${name} amount`}>{formatCents(amounts.get(row.id) ?? 0)}</td>
+                <td aria-label={`${name} Amount`}>{formatCents(amounts.get(row.id) ?? 0)}</td>
                 <td><Button variant="destructive-ghost" size="icon" aria-label={`Remove ${name}`} disabled={!editable} onClick={() => set(adjustments.filter((_, at) => at !== index))}><Trash2 size={14} aria-hidden /></Button></td>
               </tr>
             );
@@ -945,7 +945,7 @@ function AppliesTo({ name, value, disabled, onChange }: { name: string; value: A
       <summary aria-label={`Applies to, for ${name}`}>{value === "all" ? <T id="structured-editor.breakdown.applies-all">All Sections</T> : value.map((section) => breakdownLabels[section]).join(", ")}</summary>
       {pricedSections.map((section) => (
         <label key={section}>
-          <RoundCheck checked={picked.includes(section)} disabled={disabled} onChange={() => toggle(section)} aria-label={`${name} applies to ${breakdownLabels[section]}`} />
+          <RoundCheck checked={picked.includes(section)} disabled={disabled} onChange={() => toggle(section)} aria-label={`${name} Applies to ${breakdownLabels[section]}`} />
           {breakdownLabels[section]}
         </label>
       ))}

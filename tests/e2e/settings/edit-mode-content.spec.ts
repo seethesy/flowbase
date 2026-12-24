@@ -81,7 +81,7 @@ test("a double click on a heading edits its words; typing on a selected heading 
   await seedBar(page);
   await startEditing(page);
   await select(page, editBlock(page, KEY, "heading-1"), "Card");
-  const heading = editBlock(page, KEY, "heading-1").getByRole("textbox", { name: "Heading text" });
+  const heading = editBlock(page, KEY, "heading-1").getByRole("textbox", { name: "Heading Text" });
   // One click selects; the words stay read-only.
   await heading.click();
   await expect(heading).toHaveAttribute("readonly", "");
@@ -147,7 +147,7 @@ test("a note can't be typed into after one click or a key; a double click opens 
   await seedBar(page);
   await startEditing(page);
   await select(page, editBlock(page, KEY, "note-1"), "Note");
-  const note = editBlock(page, KEY, "note-1").getByRole("textbox", { name: "Note text" });
+  const note = editBlock(page, KEY, "note-1").getByRole("textbox", { name: "Note Text" });
   await note.click();
   await page.keyboard.type("zz");
   await expect(note).toHaveValue("Bar note");
@@ -190,7 +190,7 @@ test("selecting an organizer adds content into it; Esc goes back to the page", a
   await page.reload();
   await startEditing(page);
   const add = await openPanel(page, "Add");
-  await expect(add.getByText("Adding to:")).toContainText("Event page");
+  await expect(add.getByText("Adding to:")).toContainText("Event Page");
   await select(page, editBlock(page, "events.detail", "card-facts"), "Facts");
   // Selecting brings the Inspector forward; the Add panel keeps the selection.
   await openPanel(page, "Add");
@@ -216,7 +216,7 @@ test("selecting an organizer adds content into it; Esc goes back to the page", a
   await expect(again.getByText("Adding to:")).toContainText("Facts");
   await page.keyboard.press("Escape");
   // Esc clears the card's selection, so Add goes to the page.
-  await expect((await openPanel(page, "Add")).getByText("Adding to:")).toContainText("Event page");
+  await expect((await openPanel(page, "Add")).getByText("Adding to:")).toContainText("Event Page");
   await cancelEditing(page);
 });
 

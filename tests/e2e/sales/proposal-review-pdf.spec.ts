@@ -32,5 +32,5 @@ test("a PDF-only proposal version opens the review with its fields filled", asyn
   await expect(main.getByLabel("Email", { exact: true })).toHaveValue("morgan@example.test");
   await expect(main.getByLabel("Guest Count", { exact: true })).toHaveValue("45");
   await expect(main.getByLabel("Proposal Total (USD) *")).toHaveValue("8770.30");
-  await expect(main.getByRole("region", { name: "Proposal document" })).toContainText("CATERING QUOTE");
+  await expect(main.getByRole("region", { name: "Proposal Document" })).toContainText("CATERING QUOTE");
 });

@@ -77,7 +77,7 @@ it("opens on Company with its newest note, and marks the person's own space", as
 
 it("gives the editor six controls and no Save button", async () => {
   show();
-  const toolbar = await screen.findByRole("toolbar", { name: "Event notes formatting" });
+  const toolbar = await screen.findByRole("toolbar", { name: "Event notes Formatting" });
   expect(within(toolbar).getAllByRole("button").map((button) => button.getAttribute("aria-label")))
     .toEqual(["Bold", "Italic", "Underline", "Bulleted List", "Numbered List", "Link"]);
   expect(screen.queryByRole("button", { name: /^save/i })).toBeNull();

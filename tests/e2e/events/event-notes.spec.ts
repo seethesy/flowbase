@@ -26,17 +26,17 @@ test("the card opens on Company with the event's notes, and a personal note is i
   await expect(noteText(mine, "Event notes")).toHaveText("Gate code 4411");
   await expect(mine.getByText("Personal", { exact: true })).toHaveCount(0);
 
-  await space(mine, "My notes", 0).click();
+  await space(mine, "My Notes", 0).click();
   await expect(mine.getByText("No personal notes yet")).toBeVisible();
   await newNote(manager, mine, "Budget worry");
   await typeNote(manager, mine, "Budget worry", "The client may cut the bar");
-  await expect(space(mine, "My notes", 1)).toBeChecked();
+  await expect(space(mine, "My Notes", 1)).toBeChecked();
   await expect(space(mine, "Company", 1)).toBeVisible();
   await expect(mine.getByText("Personal", { exact: true })).toBeVisible();
   // Nothing moves a note to the other space.
   expect(await optionTexts(mine.getByRole("combobox", { name: "Note Menu" }))).toEqual(["Rename", "Delete"]);
   await manager.reload();
-  await space(mine, "My notes", 1).click();
+  await space(mine, "My Notes", 1).click();
   await expect(noteText(mine, "Budget worry")).toHaveText("The client may cut the bar");
   await manager.context().close();
 
@@ -47,7 +47,7 @@ test("the card opens on Company with the event's notes, and a personal note is i
     const card = notesCard(other);
     await expect(space(card, "Company", 1)).toBeChecked();
     await expect(card).toContainText("Gate code 4411");
-    await space(card, "My notes", 0).click();
+    await space(card, "My Notes", 0).click();
     await expect(card.getByText("No personal notes yet")).toBeVisible();
     await expect(other.getByText("Budget worry")).toHaveCount(0);
   }
@@ -59,7 +59,7 @@ test("the editor has six controls and saves by itself, also when the person leav
   await seed();
   await page.goto(path);
   const card = notesCard(page);
-  const toolbar = card.getByRole("toolbar", { name: "Event notes formatting" });
+  const toolbar = card.getByRole("toolbar", { name: "Event notes Formatting" });
   await expect(toolbar.getByRole("button")).toHaveCount(6);
   for (const name of ["Bold", "Italic", "Underline", "Bulleted List", "Numbered List", "Link"])
     await expect(toolbar.getByRole("button", { name, exact: true })).toBeVisible();
@@ -142,11 +142,11 @@ test("someone who only reads events reads Company without an editor and writes n
   await expect(card.getByRole("toolbar")).toHaveCount(0);
   await expect(card.getByRole("button", { name: "New Note" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "History" })).toBeVisible();
-  await space(card, "My notes", 0).click();
+  await space(card, "My Notes", 0).click();
   await newNote(reader, card, "Photo list");
   await typeNote(reader, card, "Photo list", "The arch before guests arrive");
   await reader.reload();
-  await space(card, "My notes", 1).click();
+  await space(card, "My Notes", 1).click();
   await expect(noteText(card, "Photo list")).toHaveText("The arch before guests arrive");
   await reader.context().close();
 });

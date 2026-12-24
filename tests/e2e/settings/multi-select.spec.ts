@@ -11,7 +11,7 @@ const KEY = "events.detail";
 const status = (page: Page) => editorBar(page).getByRole("status");
 const block = (page: Page, name: string) => namedBlock(page, KEY, name);
 const shiftSelect = (page: Page, name: string) => pressFrame(block(page, name), true);
-const groupTools = (page: Page, count: number) => page.getByRole("toolbar", { name: `${count} selected tools` });
+const groupTools = (page: Page, count: number) => page.getByRole("toolbar", { name: `${count} selected Tools` });
 
 async function open(page: Page) {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
@@ -49,7 +49,7 @@ test("deleting two selected cards asks once, and both go to Deleted items", asyn
   // The Deleted panel lists them.
   const panel = await openPanel(page, "Deleted");
   await expect(panel.getByRole("heading", { name: "Deleted (2)", exact: true })).toBeVisible();
-  const tray = panel.getByRole("list", { name: "Deleted on this page" });
+  const tray = panel.getByRole("list", { name: "Deleted on This Page" });
   await expect(tray).toContainText("Staffing");
   await expect(tray).toContainText("Notes");
 });

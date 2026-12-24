@@ -10,6 +10,11 @@
 //
 // List the labels to fix:  node scripts/label-case.mjs
 // Fix them in place:       node scripts/label-case.mjs --fix
+// List what it can't place: node scripts/label-case.mjs --unplaced
+//
+// A text is judged where it sits. One that opens with a value ("${label} Hour",
+// "{tab} Tab Options") is a label when its position is a label's. A text no
+// rule places is not checked: the run says how many there are.
 //
 // The rules (which tags, props and names hold a label or a sentence), the
 // folders left alone and the texts that keep their own wording are in
@@ -194,17 +199,19 @@ function position(node, file) {
 const SENTENCE_END = /[.!?]["'”’)]?(\s*\*)?\s*$|[.!?]\s+\p{Lu}/u;
 const PROGRESS = /^\p{Lu}\p{Ll}+ing\b.*(…|\.\.\.)(\s|$)/u;
 const COUNT = /^\{[A-Za-z]*[cC]ount\}/;
+const STARTS_WITH_VALUE = /^(\$\{|\{[A-Za-z_][A-Za-z0-9_]*\})/;
 // The first letter a reader sees, values and symbols aside.
 const firstLetter = (text) => text.replace(/\{[A-Za-z_][A-Za-z0-9_]*\}/g, "").match(/\p{L}/u)?.[0] ?? "";
 
 // A text that reads as a sentence or a piece of one wherever it sits: it ends
 // like a sentence, reports progress ("Loading…"), counts ("{count} rows") or
-// starts lowercase ("per guest").
+// starts lowercase with a word of its own ("per guest").
 export function sentenceShape(text) {
   if (SENTENCE_END.test(text)) return "ends like a sentence";
   if (PROGRESS.test(text)) return "reports progress";
   if (COUNT.test(text)) return "starts with a count";
-  if (/^\p{Ll}/u.test(firstLetter(text))) return "starts lowercase";
+  // A text that opens with a value ("${label} hour", "{tab} tab options") is judged by where it sits.
+  if (!STARTS_WITH_VALUE.test(text) && /^\p{Ll}/u.test(firstLetter(text))) return "starts lowercase";
   return null;
 }
 
@@ -340,6 +347,12 @@ export function scanLabels(root = ".") {
 // The labels that are not in Start Case.
 export const labelProblems = (root = ".") => scanLabels(root).filter((site) => site.role === "label" && startCase(site.raw) !== site.raw);
 
+// The texts no rule places (a plain constant, a function's return, a span with
+// no class of its own) that are not in Start Case and do not read as a
+// sentence. The check cannot tell whether one is a label, so it passes them and
+// says how many there are; a person reads the list.
+export const unplacedTexts = (root = ".") => scanLabels(root).filter((site) => site.role === "unknown" && startCase(site.raw) !== site.raw);
+
 // Rewrites, file by file, every label that is not in Start Case, and every
 // other text `also` says is one. Returns what changed.
 export function fixLabels(root = ".", also = () => false) {
@@ -372,6 +385,10 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     const changed = fixLabels(".");
     for (const site of changed) console.log(`${site.file}:${site.line}  "${site.text}" → "${site.next}"`);
     console.log(changed.length ? `Put ${changed.length} labels in Start Case. Update the tests that name them.` : "Every label is in Start Case.");
+  } else if (process.argv.includes("--unplaced")) {
+    const unplaced = unplacedTexts(".");
+    for (const site of unplaced) console.log(`${site.file}:${site.line}  "${site.text}"  (${site.why})`);
+    console.log(`${unplaced.length} texts sit where no rule says label or sentence. Convert a label by hand; a rule in scripts/label-case.json places the rest of its kind.`);
   } else {
     const problems = labelProblems(".");
     for (const site of problems) console.log(`${site.file}:${site.line}  "${site.text}" → "${startCase(site.raw).replace(/\s+/g, " ").trim()}"  (${site.why})`);
@@ -382,5 +399,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
       process.exit(1);
     }
     console.log("Every label is in Start Case.");
+    const unplaced = unplacedTexts(".").length;
+    if (unplaced) console.log(`Not checked: ${unplaced} texts that sit where no rule says label or sentence (\`node scripts/label-case.mjs --unplaced\` lists them).`);
   }
 }

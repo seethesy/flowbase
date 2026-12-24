@@ -1328,8 +1328,8 @@ describe("count mode", () => {
     // A count with no reason is recorded as "Count"; a reason
     // picked from the row's ⋯ menu is recorded as it is.
     expect(recounted.lines[0].counted?.reason).toBe("Count");
-    const withReason = await saveLine(started.id, { itemId: sugar.id, quantity: 17, reason: "Spoiled or expired" });
-    expect(withReason.lines[0].counted).toMatchObject({ quantity: 17, reason: "Spoiled or expired" });
+    const withReason = await saveLine(started.id, { itemId: sugar.id, quantity: 17, reason: "Spoiled or Expired" });
+    expect(withReason.lines[0].counted).toMatchObject({ quantity: 17, reason: "Spoiled or Expired" });
 
     await saveLine(started.id, { itemId: rice.id, quantity: 5 });
     const done = await admin.send<StockCount>(

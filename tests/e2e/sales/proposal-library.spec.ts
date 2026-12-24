@@ -226,7 +226,7 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
   const other = table.getByRole("row", { name: "Open Brunch second proposal", exact: true });
   await expect(first.getByText("Active", { exact: true })).toHaveCSS("background-color", "rgb(220, 252, 231)");
   await expect(other.getByText("Active", { exact: true })).toHaveCount(0);
-  await expect(first.getByRole("button", { name: /Make .* the active proposal/ })).toHaveCount(0);
+  await expect(first.getByRole("button", { name: /Make .* the Active Proposal/ })).toHaveCount(0);
   // Make Active moves the mark, without opening the proposal.
   await other.getByRole("button", { name: "Make Brunch second proposal the Active Proposal" }).click();
   await expect(other.getByText("Active", { exact: true })).toBeVisible();

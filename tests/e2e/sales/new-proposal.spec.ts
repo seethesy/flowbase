@@ -100,7 +100,7 @@ test("New proposal has Event and Title in the Required box, Create proposal, and
   await expect(drawer.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child")).toHaveText(["First Version"]);
   const note = "A Word (.docx) file, a PDF, or one of each.";
   await expect(drawer.getByText(note)).toBeHidden();
-  const tip = drawer.getByRole("button", { name: "About First version" });
+  const tip = drawer.getByRole("button", { name: "About First Version" });
   await expect(tip).toHaveAccessibleDescription(note);
   await tip.hover();
   await expect(drawer.getByText(note)).toBeVisible();

@@ -42,7 +42,7 @@ const uniqueLabels = (labels: string[]) => [...new Set(labels)];
 export const yieldLabel = (recipe: Recipe) =>
   recipe.yield
     ? `${Number(recipe.yield.servings)} servings${recipe.yield.portionSize && ` · ${recipe.yield.portionSize}`}`
-    : "No yield";
+    : "No Yield";
 
 export const lineQuantity = (quantity: number | null, unit: Unit | null) =>
   quantity === null || !unit ? "As needed" : quantityLabel(quantity, unit);

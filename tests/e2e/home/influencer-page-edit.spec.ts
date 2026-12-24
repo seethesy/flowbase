@@ -115,7 +115,7 @@ test("Edit turns the profile fields and channels into inputs on the page; a new 
   // Events, posts and Activity stay as they are (the Events card's only
   // boxes are its From and To filters); More stays while editing.
   await expect(block(page, "events").getByRole("textbox")).toHaveCount(2);
-  await expect(block(page, "events").getByRole("textbox", { name: /^Events (from|to)$/ })).toHaveCount(2);
+  await expect(block(page, "events").getByRole("textbox", { name: /^Events (From|to)$/ })).toHaveCount(2);
   await expect(header(page).getByRole("combobox", { name: "More", exact: true })).toBeVisible();
   await expectNoCardEdit(page, cards);
 

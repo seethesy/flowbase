@@ -9,7 +9,7 @@ import { seedUsers } from "../../../worker/db/seed";
 // chosen across them, in the address, and its reports as blocks of the page.
 const as = (role: (typeof seedUsers)[number]["role"]) => seedUsers.find((user) => user.role === role)!.id;
 const entry = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Analytics", exact: true });
-const tabRow = (page: Page) => page.getByRole("navigation", { name: "Analytics pages" });
+const tabRow = (page: Page) => page.getByRole("navigation", { name: "Analytics Pages" });
 const tabs = (page: Page) => tabRow(page).getByRole("link");
 const filters = (page: Page) => page.getByRole("group", { name: "Filters for Every Report" });
 const period = (page: Page) => filters(page).getByRole("combobox", { name: "Period" });

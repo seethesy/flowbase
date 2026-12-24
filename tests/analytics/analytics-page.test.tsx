@@ -42,7 +42,7 @@ function open(path: string, role: Role = "admin") {
 }
 const address = () => screen.getByTestId("address").textContent;
 const entry = () => within(screen.getByRole("navigation", { name: "Main" })).queryByRole("link", { name: "Analytics" });
-const tabs = () => within(screen.getByRole("navigation", { name: "Analytics pages" })).getAllByRole("link");
+const tabs = () => within(screen.getByRole("navigation", { name: "Analytics Pages" })).getAllByRole("link");
 const tabNames = () => tabs().map((tab) => tab.textContent);
 const period = () => screen.getByRole("combobox", { name: "Period" });
 const eventType = () => screen.getByRole("combobox", { name: "Event Type" });

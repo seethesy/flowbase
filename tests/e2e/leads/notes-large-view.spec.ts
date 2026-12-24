@@ -143,7 +143,7 @@ test("at 390px it fills the screen, with the switch, the list and the editor in 
   const panel = large(page);
   await settled(panel);
   expect(await panel.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 844 });
-  await space(panel, "My notes", 0).click();
+  await space(panel, "My Notes", 0).click();
   await expect(panel.getByText("No personal notes yet")).toBeVisible();
   await space(panel, "Company", 1).click();
   await panel.getByRole("list", { name: "Notes" }).getByRole("button", { name: /^Lead notes/ }).click();

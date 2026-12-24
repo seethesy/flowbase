@@ -40,7 +40,7 @@ export function RichField({ value, onChange, label, tokens = false, disabled = f
   const chain = () => editor?.chain().focus();
   return (
     <div className="rich-field">
-      <div className="rich-field-tools" role="toolbar" aria-label={`${label} formatting`}>
+      <div className="rich-field-tools" role="toolbar" aria-label={`${label} Formatting`}>
         <Button type="button" size="icon" variant={state?.bold ? "outline" : "ghost"} aria-label="Bold" aria-pressed={state?.bold} disabled={disabled} onClick={() => chain()?.toggleBold().run()}><Bold size={14} aria-hidden /></Button>
         <Button type="button" size="icon" variant={state?.italic ? "outline" : "ghost"} aria-label="Italic" aria-pressed={state?.italic} disabled={disabled} onClick={() => chain()?.toggleItalic().run()}><Italic size={14} aria-hidden /></Button>
         <Button type="button" size="icon" variant={state?.underline ? "outline" : "ghost"} aria-label="Underline" aria-pressed={state?.underline} disabled={disabled} onClick={() => chain()?.toggleUnderline().run()}><Underline size={14} aria-hidden /></Button>

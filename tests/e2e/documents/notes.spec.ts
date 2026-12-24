@@ -173,7 +173,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
   });
   const manager = await openAs(browser, "sales_manager");
   await manager.goto("/#/staffing/notes");
-  await space(list(manager), "My notes", 0).click();
+  await space(list(manager), "My Notes", 0).click();
   await expect(list(manager).getByText("No personal notes yet")).toBeVisible();
   await manager.getByRole("button", { name: "New Note" }).click();
   await expect(manager).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
@@ -188,7 +188,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
     // Each tab opens on Company.
     await expect(space(list(manager), "Company", 2)).toBeChecked();
     await expect(rowsOf(manager)).toHaveText([/^Bar rules/, /^Kitchen rules/]);
-    await space(list(manager), "My notes", heading === "staffing" ? 1 : 0).click();
+    await space(list(manager), "My Notes", heading === "staffing" ? 1 : 0).click();
     if (heading !== "staffing") {
       await expect(list(manager).getByText("No personal notes yet")).toBeVisible();
       continue;
@@ -202,7 +202,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
   const marketer = await openAs(browser, "marketing");
   for (const other of [page, marketer]) {
     await other.goto("/#/staffing/notes");
-    await space(list(other), "My notes", 0).click();
+    await space(list(other), "My Notes", 0).click();
     await expect(list(other).getByText("No personal notes yet")).toBeVisible();
     await other.goto(address);
     await expect(other.getByRole("heading", { name: "Page Not Found", level: 1 })).toBeVisible();
@@ -214,7 +214,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
 test("a note's page has the card's six controls, saves by itself and opens History", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await newTabNote(page, "marketing", "Autumn plan");
-  const toolbar = notePage(page).getByRole("toolbar", { name: "Autumn plan formatting" });
+  const toolbar = notePage(page).getByRole("toolbar", { name: "Autumn plan Formatting" });
   await expect(toolbar.getByRole("button")).toHaveCount(6);
   await expect(notePage(page).getByRole("button", { name: /^save/i })).toHaveCount(0);
   await typeNote(page, notePage(page), "Autumn plan", "Pumpkin tasting in October");

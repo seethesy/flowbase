@@ -72,7 +72,7 @@ describe("one editor panel", () => {
     expect(screen.getAllByRole("complementary", { name: "Editor Panel" })).toHaveLength(1);
     expect(tabs().getAllByRole("tab").map((each) => each.textContent)).toEqual(["Inspector", "Add", "Grid", "Deleted"]);
     expect(tab("Inspector")).toHaveAttribute("aria-selected", "true");
-    expect(screen.queryByRole("navigation", { name: "Editor tools" })).toBeNull();
+    expect(screen.queryByRole("navigation", { name: "Editor Tools" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Structure" })).toBeNull();
     expect(screen.queryByRole("tab", { name: "Words" })).toBeNull();
     expect(document.body).toHaveClass("workspace-dock");
@@ -82,7 +82,7 @@ describe("one editor panel", () => {
     mount();
     startEditing();
     fireEvent.click(tab("Deleted"));
-    const body = screen.getByRole("tabpanel", { name: "Deleted panel" });
+    const body = screen.getByRole("tabpanel", { name: "Deleted Panel" });
     const content = body.firstElementChild;
     fireEvent.pointerDown(screen.getByRole("group", { name: "Test heading" }));
     expect(tab("Inspector")).toHaveAttribute("aria-selected", "true");
@@ -90,7 +90,7 @@ describe("one editor panel", () => {
     // The Deleted tab stays mounted while hidden, so it keeps its state.
     expect(body).toHaveAttribute("hidden");
     fireEvent.click(tab("Deleted"));
-    expect(screen.getByRole("tabpanel", { name: "Deleted panel" })).toBe(body);
+    expect(screen.getByRole("tabpanel", { name: "Deleted Panel" })).toBe(body);
     expect(body.firstElementChild).toBe(content);
   });
 

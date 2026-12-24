@@ -38,7 +38,7 @@ export type DefaultTextKind = (typeof defaultTextKinds)[number];
 export const defaultTextNames: Record<DefaultTextKind, string> = {
   pageTitle: "Page Title",
   organizerTitle: "Organizer Titles",
-  body: "Body text",
+  body: "Body Text",
   label: "Field Labels",
   table: "Table Text",
 };

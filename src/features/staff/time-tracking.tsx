@@ -704,7 +704,7 @@ function PersonSplitView({ person, mode, onMode }: { person: PersonRow; mode: Sp
   );
   return (
     <div className="time-split" data-testid="time-person-split">
-      <span className="time-split-tabs" role="group" aria-label={`${person.name}: split by`}>
+      <span className="time-split-tabs" role="group" aria-label={`${person.name}: Split By`}>
         {tab("kind", <T id="time-tracking.time-reports.by-kind-of-work">By Kind of Work</T>)}
         {tab("record", <T id="time-tracking.time-reports.by-record">By Record</T>)}
         {tab("day", <T id="time-tracking.time-reports.by-day">By Day</T>)}

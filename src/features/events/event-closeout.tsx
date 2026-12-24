@@ -118,18 +118,18 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
           <fieldset key={line.lineId} className="planning-row">
             <legend>{line.name} {line.pulled !== null && <small><T id="event-closeout.event-closeout-section.pulled" values={{ pulled: line.pulled }}>{"({pulled} pulled)"}</T></small>}</legend>
             {line.consumable ? (
-              <FormField label={<T id="event-closeout.event-closeout-section.used" values={{ name: line.name }}>{"{name} used"}</T>}>
+              <FormField label={<T id="event-closeout.event-closeout-section.used" values={{ name: line.name }}>{"{name} Used"}</T>}>
                 <input inputMode="decimal" value={entry.used} onChange={(e) => change(line, "used", e.target.value)} />
               </FormField>
             ) : (
               <>
-                <FormField label={<T id="event-closeout.event-closeout-section.returned-2" values={{ name: line.name }}>{"{name} returned"}</T>}>
+                <FormField label={<T id="event-closeout.event-closeout-section.returned-2" values={{ name: line.name }}>{"{name} Returned"}</T>}>
                   <input inputMode="decimal" value={entry.returned} onChange={(e) => change(line, "returned", e.target.value)} />
                 </FormField>
-                <FormField label={<T id="event-closeout.event-closeout-section.damaged" values={{ name: line.name }}>{"{name} damaged"}</T>}>
+                <FormField label={<T id="event-closeout.event-closeout-section.damaged" values={{ name: line.name }}>{"{name} Damaged"}</T>}>
                   <input inputMode="decimal" value={entry.damaged} onChange={(e) => change(line, "damaged", e.target.value)} />
                 </FormField>
-                <FormField label={<T id="event-closeout.event-closeout-section.missing" values={{ name: line.name }}>{"{name} missing"}</T>}>
+                <FormField label={<T id="event-closeout.event-closeout-section.missing" values={{ name: line.name }}>{"{name} Missing"}</T>}>
                   <input inputMode="decimal" value={entry.missing} onChange={(e) => change(line, "missing", e.target.value)} />
                 </FormField>
               </>
@@ -149,7 +149,7 @@ export function EventCloseoutSection({ event }: { event: FlowEvent }) {
               onChange={(e) => setVendorReturned({ ...vendorReturned, [rental.vendorId]: e.target.checked })}
             /><T id="event-closeout.event-closeout-section.returned-to" values={{ vendorName: rental.vendorName }}>{" Returned to {vendorName}"}</T>
           </label>
-          <FormField label={<T id="event-closeout.event-closeout-section.return-notes" values={{ vendorName: rental.vendorName }}>{"{vendorName} return notes"}</T>}>
+          <FormField label={<T id="event-closeout.event-closeout-section.return-notes" values={{ vendorName: rental.vendorName }}>{"{vendorName} Return Notes"}</T>}>
             <input
               value={vendorNotes[rental.vendorId] ?? ""}
               maxLength={1000}

@@ -29,10 +29,10 @@ test("profile checkboxes are round and toggle from their label", async ({ page }
   // The profile is read-only until Edit; SMS consent is in the
   // Staff profile card, an input in the page's Edit (above the cards here).
   await page.locator(".staff-profile-actions").getByRole("button", { name: "Edit", exact: true }).click();
-  const consent = page.getByRole("checkbox", { name: /Text me work updates/ });
+  const consent = page.getByRole("checkbox", { name: /Text Me Work Updates/ });
   await expectRound(consent);
   const before = await consent.isChecked();
-  await page.getByText(/Text me work updates/).click();
+  await page.getByText(/Text Me Work Updates/).click();
   await expect(consent).toBeChecked({ checked: !before });
   await consent.focus();
   await page.keyboard.press("Space");

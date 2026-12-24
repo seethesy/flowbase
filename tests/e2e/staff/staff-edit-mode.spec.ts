@@ -92,9 +92,9 @@ test("a Staff user editing their own page changes only their phone, secondary em
     await expect(page.getByLabel(label, { exact: true })).toHaveCount(0);
   // SMS consent is in the Staff profile card; positions stay read-only checks.
   await expect(cardBlock(page, "staff-positions").getByRole("checkbox", { name: "Server", exact: true })).toBeDisabled();
-  await expect(page.getByRole("checkbox", { name: /Text me work updates/ })).toBeEnabled();
+  await expect(page.getByRole("checkbox", { name: /Text Me Work Updates/ })).toBeEnabled();
   await page.getByLabel("Mobile", { exact: true }).fill("202-555-0177");
-  await page.getByRole("checkbox", { name: /Text me work updates/ }).check();
+  await page.getByRole("checkbox", { name: /Text Me Work Updates/ }).check();
   const body = await savePage(page, staffUser.id);
   expect(Object.keys(body).sort()).toEqual(["mobile", "secondaryEmail", "smsConsent"]);
   expect(body).toMatchObject({ mobile: "202-555-0177", smsConsent: true });

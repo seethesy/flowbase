@@ -135,7 +135,7 @@ export function UnavailableDialog({ people, userId, date, entry, onClose, onSave
 }
 
 // ---------------------------------------------------------------------------
-// Edit usual week: seven rows, each All day, Hours (two times) or Not available.
+// Edit usual week: seven rows, each All Day, Hours (two times) or Not Available.
 
 function UsualWeekDialog({ userId, days: initial, onClose }: { userId: string; days: UsualDay[]; onClose: () => void }) {
   const [days, setDays] = useState<UsualDay[]>(initial);
@@ -143,7 +143,7 @@ function UsualWeekDialog({ userId, days: initial, onClose }: { userId: string; d
   const [saving, setSaving] = useState(false);
   const allDay = useCopy("availability.week.all-day", "All Day");
   const hours = useCopy("availability.week.hours", "Hours");
-  const off = useCopy("availability.week.not-available", "Not available");
+  const off = useCopy("availability.week.not-available", "Not Available");
   const set = (index: number, change: Partial<UsualDay>) => setDays(days.map((day, i) => (i === index ? { ...day, ...change } : day)));
   const save = async () => {
     setError("");
@@ -175,9 +175,9 @@ function UsualWeekDialog({ userId, days: initial, onClose }: { userId: string; d
               onChange={(mode) => set(i, mode === "hours" ? { mode, from: days[i].from ?? "17:00", to: days[i].to ?? "23:00" } : { mode })}
               options={[{ value: "all", label: allDay }, { value: "hours", label: hours }, { value: "off", label: off }]} />
             {days[i].mode === "hours" && <span className="usual-week-times">
-              <TimeInput aria-label={`${name} from`} value={days[i].from} onChange={(event) => set(i, { from: event.target.value || null })} />
+              <TimeInput aria-label={`${name} From`} value={days[i].from} onChange={(event) => set(i, { from: event.target.value || null })} />
               <span><T id="availability.week.to">to</T></span>
-              <TimeInput aria-label={`${name} until`} value={days[i].to} onChange={(event) => set(i, { to: event.target.value || null })} />
+              <TimeInput aria-label={`${name} Until`} value={days[i].to} onChange={(event) => set(i, { to: event.target.value || null })} />
             </span>}
           </div>
         ))}
@@ -231,7 +231,7 @@ export function AvailabilityCard({ userId, title }: { userId?: string; title: Re
                   <tr key={name} data-day={name}>
                     <td>{name}</td>
                     <td>{days[i].mode === "off"
-                      ? <span className="availability-pill is-off"><T id="availability.week.not-available-pill">Not available</T></span>
+                      ? <span className="availability-pill is-off"><T id="availability.week.not-available-pill">Not Available</T></span>
                       : <span className="availability-pill"><T id="availability.week.available-pill">Available</T></span>}</td>
                     <td>{usualDayLabel(days[i])}</td>
                   </tr>

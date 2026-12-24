@@ -297,7 +297,7 @@ test("New task's Needs approval hint is behind ⓘ and Add notes opens the notes
   await page.goto("/#/tasks/all");
   await page.getByRole("button", { name: "New Task" }).first().click();
   const drawer = page.getByRole("dialog", { name: "New Task" });
-  const hint = drawer.getByRole("button", { name: "About Needs approval" });
+  const hint = drawer.getByRole("button", { name: "About Needs Approval" });
   await expect(drawer.getByText("a manager approves it before it counts as done")).toBeHidden();
   await hint.focus();
   await expect(drawer.getByRole("tooltip")).toContainText("a manager approves it before it counts as done");
@@ -699,7 +699,7 @@ test("a task's company note shows to another person, and a personal note to nobo
   await expect(card.getByText("No company notes yet")).toBeVisible();
   await newNote(page, card, "Venue");
   await typeNote(page, card, "Venue", "Call the venue Friday");
-  await space(card, "My notes", 0).click();
+  await space(card, "My Notes", 0).click();
   await newNote(page, card, "Price ceiling");
   await typeNote(page, card, "Price ceiling", "Do not go over the quote");
 
@@ -708,7 +708,7 @@ test("a task's company note shows to another person, and a personal note to nobo
   const theirs = notesCard(manager);
   await expect(space(theirs, "Company", 1)).toBeChecked();
   await expect(theirs.getByRole("tabpanel", { name: "Venue" })).toContainText("Call the venue Friday");
-  await space(theirs, "My notes", 0).click();
+  await space(theirs, "My Notes", 0).click();
   await expect(theirs.getByText("No personal notes yet")).toBeVisible();
   await expect(manager.getByText("Price ceiling")).toHaveCount(0);
   await manager.context().close();
@@ -770,7 +770,7 @@ test("Manager filter, and a needs-approval task waits for its manager", async ({
   ]);
   await page.goto("/#/tasks");
   await expect(page.getByRole("link", { name: "Templates" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /^(All|Team) tasks$/ })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^(All|Team) Tasks$/ })).toHaveCount(0);
   const manager = page.getByRole("combobox", { name: "Manager" });
   await manager.click();
   const offered = await page.getByRole("listbox").last().getByRole("option").allTextContents();
@@ -871,7 +871,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
     await page.goto("/#/tasks/all");
     await page.getByRole("button", { name: "New Task" }).first().click();
     const drawer = page.getByRole("dialog", { name: "New Task" });
-    const hint = drawer.getByRole("button", { name: "About Needs approval" });
+    const hint = drawer.getByRole("button", { name: "About Needs Approval" });
     await hint.scrollIntoViewIfNeeded();
     await hint.hover();
     const tip = page.getByRole("tooltip");

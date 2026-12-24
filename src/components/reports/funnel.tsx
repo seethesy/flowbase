@@ -13,7 +13,7 @@ export function shareOfBefore(data: ReportData, index: number): number | null {
 // Steps in order, each with its number and the share that came on from the step
 // before. Every number is on its face, so there is nothing to point at for more.
 export function Funnel({ data, label }: { data: ReportData; label: string }) {
-  const name = useCopy("shared.funnel.label", "{report}: steps", { report: label });
+  const name = useCopy("shared.funnel.label", "{report}: Steps", { report: label });
   return (
     <ol className="report-funnel" aria-label={name}>
       {data.rows.map((row, index) => {

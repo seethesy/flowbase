@@ -65,15 +65,15 @@ test("My availability: Add unavailable opens on today and All day; the usual wee
   // Monday Not available and Tuesday 5PM–11PM survive a reload.
   await card.getByRole("button", { name: "Edit Usual Week" }).click();
   const week = staff.getByRole("dialog", { name: "Usual week" });
-  await week.getByRole("radiogroup", { name: "Monday" }).getByRole("radio", { name: "Not available" }).click();
+  await week.getByRole("radiogroup", { name: "Monday" }).getByRole("radio", { name: "Not Available" }).click();
   await week.getByRole("radiogroup", { name: "Tuesday" }).getByRole("radio", { name: "Hours" }).click();
-  await setTime(week, "Tuesday from", "17:00");
-  await setTime(week, "Tuesday until", "23:00");
+  await setTime(week, "Tuesday From", "17:00");
+  await setTime(week, "Tuesday Until", "23:00");
   await week.getByRole("button", { name: "Save" }).click();
   await expect(week).toHaveCount(0);
   await staff.reload();
   const usual = sectionOf(staff, "My Availability").getByRole("table", { name: "Usual week" });
-  await expect(usual.locator('tr[data-day="Monday"]')).toContainText("Not available");
+  await expect(usual.locator('tr[data-day="Monday"]')).toContainText("Not Available");
   await expect(usual.locator('tr[data-day="Tuesday"]')).toContainText("5PM–11PM");
   await expect(usual.locator('tr[data-day="Wednesday"]')).toContainText("All day");
   await context.close();
@@ -138,9 +138,9 @@ test("staff pages: Admin sets a no-sign-in person's usual week and an entry, bot
   const card = sectionOf(page, "Availability");
   await card.getByRole("button", { name: "Edit Usual Week" }).click();
   const week = page.getByRole("dialog", { name: "Usual week" });
-  await week.getByRole("radiogroup", { name: "Monday" }).getByRole("radio", { name: "Not available" }).click();
+  await week.getByRole("radiogroup", { name: "Monday" }).getByRole("radio", { name: "Not Available" }).click();
   await week.getByRole("button", { name: "Save" }).click();
-  await expect(card.getByRole("table", { name: "Usual week" }).locator('tr[data-day="Monday"]')).toContainText("Not available");
+  await expect(card.getByRole("table", { name: "Usual week" }).locator('tr[data-day="Monday"]')).toContainText("Not Available");
   await expect(card).toContainText(/Entered by /);
   // Add unavailable opens on today and All day; it is Dana's.
   await card.getByRole("button", { name: "Add Unavailable", exact: true }).click();

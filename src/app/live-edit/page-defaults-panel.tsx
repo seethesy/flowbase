@@ -94,7 +94,7 @@ export default function PageDefaultsPanel({ grid }: { grid: GridHandle }) {
           const name = defaultTextNames[kind];
           const header = kind === "pageTitle";
           return (
-            <div key={kind} className="editor-page-defaults-size" role="group" aria-label={`${name} size`}>
+            <div key={kind} className="editor-page-defaults-size" role="group" aria-label={`${name} Size`}>
               <span className="editor-page-defaults-size-name">{`${name} · ${pxOf(kind)} px`}</span>
               {header && !titleForAll ? (
                 <button type="button" className="layout-px-sides-toggle" onClick={() => setTitleForAll(true)} title="Every page header stays the same">

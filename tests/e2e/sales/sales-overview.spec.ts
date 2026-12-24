@@ -41,7 +41,7 @@ test("Sales › Pipeline lists the leads past Pitching at 1280 with the editor o
   ]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/overview");
-  await page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Pipeline", exact: true }).click();
+  await page.getByRole("navigation", { name: "Sales Pages" }).getByRole("link", { name: "Pipeline", exact: true }).click();
   await expect(page).toHaveURL(/#\/sales\/pipeline$/);
   await expect(page.getByRole("heading", { name: "Pipeline", level: 1 })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Pat Pitch" })).toBeVisible();
@@ -58,5 +58,5 @@ databaseTest("a role without Leads read sees no Sales tiles", async ({ page }) =
   await expect(page.locator("main")).toBeVisible();
   await expect(page.getByRole("button", { name: /^Booked This Month/ })).toHaveCount(0);
   await expect(page.getByRole("list", { name: "Needs Action" })).toHaveCount(0);
-  await expect(page.getByRole("navigation", { name: "Sales pages" }).getByRole("link", { name: "Pipeline", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Sales Pages" }).getByRole("link", { name: "Pipeline", exact: true })).toHaveCount(0);
 });

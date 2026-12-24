@@ -709,7 +709,7 @@ export const countLineInputSchema = z.object({
 export type CountLineInput = z.input<typeof countLineInputSchema>;
 // A count's reason is optional, picked from the row's ⋯ menu; a count
 // with none is recorded as "Count".
-export const countReasons = ["Damaged", "Spoiled or expired", "Used", "Missing", "Found"] as const;
+export const countReasons = ["Damaged", "Spoiled or Expired", "Used", "Missing", "Found"] as const;
 export const countReason = (reason: string) => reason.trim() || "Count";
 // The stepper's step for an item: the bar rounding step, else 1.
 export const countStepOf = (line: { subtype: string | null; category: string }) =>

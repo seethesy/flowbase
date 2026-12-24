@@ -245,9 +245,9 @@ export function EditableCell<Row>({
     };
     return <span className="table-edit-datetime"
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) void commit(); }}>
-      <input className="table-edit-input" autoFocus type="date" value={datePart} aria-label={label ? `${label} date` : "Date"}
+      <input className="table-edit-input" autoFocus type="date" value={datePart} aria-label={label ? `${label} Date` : "Date"}
         onChange={(event) => setDraft(join(event.target.value, timePart))} onKeyDown={keys} />
-      <TimeInput className="table-edit-input" value={timePart} aria-label={label ? `${label} time` : "Time"}
+      <TimeInput className="table-edit-input" value={timePart} aria-label={label ? `${label} Time` : "Time"}
         onChange={(event) => setDraft(join(datePart, event.target.value))} onKeyDown={keys} />
     </span>;
   }
@@ -1570,7 +1570,7 @@ export function Section({
   const actions = headingAction ? <LayoutRow rowKey={`${headerKey}.actions`}>{headingAction}</LayoutRow> : null;
   return (
     <section className={folded && !keepSpace ? "panel panel--folded" : "panel"} data-editing={editing || undefined}>
-      <LayoutHeader headerKey={headerKey} name={`${label} header`}>
+      <LayoutHeader headerKey={headerKey} name={`${label} Header`}>
         <div className="section-heading"><h2>{title}{titleAside}</h2>{collapsible ? <span className="section-heading-actions">{actions}{arrow}</span> : actions}</div>
       </LayoutHeader>
       {/* a built-in card's parts are layout items.

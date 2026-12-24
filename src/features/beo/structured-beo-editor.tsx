@@ -646,7 +646,7 @@ function SummarySection({ blocks, props, parts, setParts, setOwn }: {
       <dt>{label}</dt>
       <dd>
         <span className="info-item-inputs">
-          {([[from, "from"], [to, "to"]] as const).map(([key, end]) => (
+          {([[from, "From"], [to, "to"]] as const).map(([key, end]) => (
             <TimeInput key={key} aria-label={`${name} ${end}`} value={own[key]} disabled={!editable} onChange={(event) => setOwn({ [key]: event.target.value || null })} />
           ))}
         </span>
@@ -900,7 +900,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
                   {text(`Drink Package ${index + 1} Name`, pack.name, (name) => setDrinks(document.drinks.map((one, at) => (at === index ? { ...one, name } : one))))}
                   {tools(pack.name, index, document.drinks.length, (by) => setDrinks(move(document.drinks, index, by)), () => setDrinks(document.drinks.filter((_, at) => at !== index)))}
                 </div>
-                <ul className="structured-beo-lines structured-beo-drink-lines" aria-label={`${pack.name} drinks`}>
+                <ul className="structured-beo-lines structured-beo-drink-lines" aria-label={`${pack.name} Drinks`}>
                   {pack.lines.map((line, at) => (
                     <LineRow key={keys[at]} open={open} note={noteOf({ key: keys[at], name: line, recipeId: pack.lineRefs[at]?.startsWith("menu:") ? pack.lineRefs[at].slice("menu:".length) : null })}
                       tools={open && (
@@ -909,7 +909,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
                             onClick={() => setDrinks(document.drinks.map((one, i) => (i === index ? { ...one, lines: one.lines.filter((_, j) => j !== at), lineRefs: one.lineRefs.filter((_, j) => j !== at) } : one)))}><Trash2 size={12} aria-hidden /></Button>
                         </span>
                       )}>
-                      {text(`${pack.name} drink ${at + 1}`, line, (value) => setDrinks(document.drinks.map((one, i) => (i === index ? { ...one, lines: one.lines.map((l, j) => (j === at ? value : l)) } : one))))}
+                      {text(`${pack.name} Drink ${at + 1}`, line, (value) => setDrinks(document.drinks.map((one, i) => (i === index ? { ...one, lines: one.lines.map((l, j) => (j === at ? value : l)) } : one))))}
                     </LineRow>
                   ))}
                 </ul>
@@ -1122,7 +1122,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
     const setCustom = (customItems: StructuredDocument["catering"]["customItems"]) => onChange({ ...document, catering: { ...catering, customItems } });
     const groups = [...new Set(catering.menuItems.map((item) => item.group))];
     const guests = props.context.values.guestCount;
-    const customGroup = "Custom items";
+    const customGroup = "Custom Items";
     body = (
       <>
         {guests && <p className="doc-card-hint"><T id="structured-beo.menu.for-guests" values={{ guests }}>{"For {guests} guests"}</T></p>}
@@ -1134,7 +1134,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
           return (
             <div key={group || "none"} className="structured-beo-group">
               <div className="doc-phone-group"><h4>{group || <T id="structured-beo.menu.other">Other</T>}</h4></div>
-              <ol className="doc-phone-rows" aria-label={`${course} dishes`}>
+              <ol className="doc-phone-rows" aria-label={`${course} Dishes`}>
                 {items.map(({ item, index }, at) => row({
                   key: beoLineKey.menu(item), name: item.name, group: course, noteLabel: kitchenAndBar, recipeId: item.recipeId,
                   fields: open && field(nameLabel, item.name, (name) => setMenu(catering.menuItems.map((one, i) => (i === index ? { ...one, name } : one)))),
@@ -1199,7 +1199,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
                   </button>
                 )}
               </div>
-              <ol className="doc-phone-rows" aria-label={`${pack.name} drinks`}>
+              <ol className="doc-phone-rows" aria-label={`${pack.name} Drinks`}>
                 {pack.lines.map((line, at) => row({
                   key: keys[at], name: line, group: pack.name, noteLabel: kitchenAndBar,
                   recipeId: pack.lineRefs[at]?.startsWith("menu:") ? pack.lineRefs[at].slice("menu:".length) : null,
@@ -1271,7 +1271,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
           {rentals.map((line, index) => {
             const update = (change: Partial<StructuredDocument["rentals"][number]>) => setSetup(rentals.map((one, at) => (at === index ? { ...one, ...change } : one)));
             return row({
-              key: beoLineKey.setup(line), name: line.item, group: "Setup & decor",
+              key: beoLineKey.setup(line), name: line.item, group: "Setup & Decor",
               noteLabel: <T id="structured-beo.sheet.note">Note (Optional)</T>,
               fields: open && (
                 <>

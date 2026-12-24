@@ -68,7 +68,7 @@ export function FieldsCard() {
         options={fieldRecordTypes.map((value) => ({ value, label: fieldRecordTypeLabels[value] }))} /></LayoutItem></LayoutRow>
       <ErrorText message={stored.error || error} />
       {!draft ? <LoadingSkeleton /> : (
-        <div className="table-card"><div className="table-scroll"><table aria-label={`${fieldRecordTypeLabels[type]} fields`}>
+        <div className="table-card"><div className="table-scroll"><table aria-label={`${fieldRecordTypeLabels[type]} Fields`}>
           <thead><tr>
             <th><T id="settings-fields.table.column.field">Field</T></th>
             <th><T id="settings-fields.table.column.available">Available</T></th>
@@ -84,7 +84,7 @@ export function FieldsCard() {
                       <RoundCheck
                         checked={available}
                         disabled={Boolean(field.required)}
-                        aria-label={`${field.label} available`}
+                        aria-label={`${field.label} Available`}
                         onChange={(event) => toggle(type, field.key, event.target.checked)}
                       />
                       {field.required && <small className="muted"><T id="settings-fields.table.required">Required: always available</T></small>}

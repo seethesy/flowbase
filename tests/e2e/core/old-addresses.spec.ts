@@ -7,7 +7,7 @@ import { isRemovedAddress, removedAddresses, removedItemAddresses } from "../../
 
 // The old addresses that only forwarded to a newer page are gone.
 const tabs = (page: Page, heading: string) =>
-  page.getByRole("navigation", { name: `${heading} pages` }).getByRole("link");
+  page.getByRole("navigation", { name: `${heading} Pages` }).getByRole("link");
 const escaped = (path: string) => path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 test("every removed address shows Not found and stays where it is", async ({ page }) => {

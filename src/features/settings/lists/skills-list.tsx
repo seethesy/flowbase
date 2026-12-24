@@ -181,7 +181,7 @@ function CategoryBox({ category, categories, handle, open, onToggle, renaming, s
       <div id={`${id}-skills`} hidden={!open}>
         {open && (
           <>
-            <ReorderList rows={category.skills} label={`${category.name} skills`} className="list-rows"
+            <ReorderList rows={category.skills} label={`${category.name} Skills`} className="list-rows"
               onReorder={(ids) => run(() => skillsApi.order(category.id, ids), "Order saved.")}>
               {skillRow}
             </ReorderList>

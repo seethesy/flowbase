@@ -47,7 +47,7 @@ test("Edit turns title, category and procedure into inputs; Save changes adds an
   await expect(title).toHaveValue("Synthetic opening procedure");
   const procedure = block(page, "procedure");
   await expect(procedure.getByRole("textbox", { name: "Category", exact: true })).toHaveValue("Kitchen");
-  await expect(procedure.getByRole("toolbar", { name: "SOP content formatting" })).toBeVisible();
+  await expect(procedure.getByRole("toolbar", { name: "SOP Content Formatting" })).toBeVisible();
   await expect(procedure.getByRole("textbox", { name: "SOP Content" })).toContainText("Light the ovens at six.");
   await expectNoCardEdit(page, cards);
   // Files and history stay as they are while editing.
@@ -137,7 +137,7 @@ test("the SOP page doesn't crowd at 1280×800, in Edit and with the page editor 
   // The procedure's formatting toolbar keeps its own 2px between buttons, as
   // on the event's Notes card; everything else in the card keeps the usual gap.
   const procedure = block(page, "procedure");
-  const toolbar = procedure.getByRole("toolbar", { name: "SOP content formatting" });
+  const toolbar = procedure.getByRole("toolbar", { name: "SOP Content Formatting" });
   await expectNoCrowding(toolbar, 2);
   const toolbarGaps = new Set((await crowdingIn(toolbar)).filter((c) => c.kind === "gap").map((c) => JSON.stringify(c)));
   expect((await crowdingIn(procedure)).filter((c) => !toolbarGaps.has(JSON.stringify(c)))).toEqual([]);

@@ -920,7 +920,7 @@ export function VendorDetail() {
                 <RecordBubble kind="item" id={item.id}>{item.name}</RecordBubble>
                 <small>
                   {item.relation === "sub_rental"
-                    ? <T id="vendors.vendor-detail.sub-rental">Sub-rental</T>
+                    ? <T id="vendors.vendor-detail.sub-rental">Sub-Rental</T>
                     : item.subtype
                       ? subtypeLabel(item.subtype)
                       : <LabelT id="labels.item-kind" value={item.kind}>{kindLabels[item.kind]}</LabelT>}

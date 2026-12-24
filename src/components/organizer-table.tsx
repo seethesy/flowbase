@@ -69,7 +69,7 @@ export function OrganizerTable({
   const setColumns = (next: ColumnConfig[]) => layout?.update((doc) => withOrganizerColumns(doc, cardId, next));
   const changeColumn = (key: string, patch: Partial<Omit<ColumnConfig, "key">>) =>
     setColumns(configs.map((config) => (config.key === key ? patchColumn(config, patch) : config)));
-  const labelOf = (config: ColumnConfig) => `${config.header?.trim() || fieldDef(source, config.key)?.label || config.key} column`;
+  const labelOf = (config: ColumnConfig) => `${config.header?.trim() || fieldDef(source, config.key)?.label || config.key} Column`;
   const columnHeader = (key: string, content: ReactNode) => {
     const config = configs.find((each) => each.key === key);
     if (!config || !layout) return content;

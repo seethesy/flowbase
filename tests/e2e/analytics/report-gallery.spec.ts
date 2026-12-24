@@ -55,7 +55,7 @@ for (const dark of [false, true]) {
     expect(drawn.lines).toEqual(drawn.slots);
     expect(drawn.bars).toEqual(drawn.slots);
     expect(drawn.legend).toEqual(drawn.slots);
-    await expect(example(page, "funnel").getByRole("list", { name: "From lead to booking: steps" }).getByRole("listitem")).toHaveCount(5);
+    await expect(example(page, "funnel").getByRole("list", { name: "From lead to booking: Steps" }).getByRole("listitem")).toHaveCount(5);
 
     // A report with no number says why, and draws nothing.
     for (const [state, words] of [

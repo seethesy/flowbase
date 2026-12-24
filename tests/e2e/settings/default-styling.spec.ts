@@ -131,7 +131,7 @@ test.describe("every organizer folds", () => {
     await expect(block.locator(".organizer-fold__title")).toHaveText("List");
     await expect(block.locator(".organizer-fold__summary")).toBeVisible();
     await saveCodeLayout(page, "/tasks");
-    await page.getByRole("button", { name: "Fold My tasks" }).click();
+    await page.getByRole("button", { name: "Fold My Tasks" }).click();
     for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My Tasks"]] as const) {
       await page.goto(`/#${path}`);
       await expect(page.getByRole("button", { name: `Unfold ${name}` })).toHaveAttribute("aria-expanded", "false");

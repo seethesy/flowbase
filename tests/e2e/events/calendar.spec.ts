@@ -67,7 +67,7 @@ test("the sidebar opens the calendar", async ({ page, isMobile }) => {
   await expect(page.getByRole("heading", { name: "Events Calendar", level: 1 })).toBeVisible();
   await expect(page.locator(".fc-dayGridMonth-view")).toBeVisible();
   await expect(page).toHaveURL(/#\/events\/overview$/);
-  const tabs = page.getByRole("navigation", { name: "Events pages" });
+  const tabs = page.getByRole("navigation", { name: "Events Pages" });
   await expect(tabs.getByRole("link")).toHaveText(["Overview", "Production", "BEOs"]);
 });
 
@@ -92,7 +92,7 @@ test("offers Month, Week, Day and Schedule, and no Day-of tab", async ({ page })
   await page.getByRole("button", { name: "Previous day" }).click();
   await expect(page.getByRole("heading", { name: "Wed, Sep 23, 2026" })).toBeVisible();
 
-  await expect(page.getByRole("navigation", { name: "Events pages" })).not.toContainText("Day-of");
+  await expect(page.getByRole("navigation", { name: "Events Pages" })).not.toContainText("Day-of");
 });
 
 // Confirmed events are filled chips; pending ones are a dot and text.

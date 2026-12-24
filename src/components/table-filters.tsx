@@ -209,7 +209,7 @@ export function FilterControlFor({
   value: TableFilterValue | undefined;
   set: (next: TableFilterValue | null) => void;
 }) {
-  const fromLabel = useCopy("shared.table-filter.from", "{label} from", { label });
+  const fromLabel = useCopy("shared.table-filter.from", "{label} From", { label });
   const toLabel = useCopy("shared.table-filter.to", "{label} to", { label });
   const containsPlaceholder = useCopy("shared.table-filter.contains", "{label} contains…", { label });
   const name = <FieldLabel source={source} field={field} />;

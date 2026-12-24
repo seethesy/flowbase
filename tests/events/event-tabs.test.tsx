@@ -91,7 +91,7 @@ describe("a card's tabs", () => {
     show([tab("food", true), tab("drinks", true)], "drinks");
     const user = userEvent.setup();
     const remove = async () => {
-      await user.click(screen.getByRole("combobox", { name: "Drinks tab options" }));
+      await user.click(screen.getByRole("combobox", { name: "Drinks Tab Options" }));
       await user.click(screen.getByRole("option", { name: "Remove" }));
     };
     await remove();
@@ -110,7 +110,7 @@ describe("a card's tabs", () => {
     const saved = serve([tab("food", true), tab("drinks", false)]);
     show([tab("food", true), tab("drinks", false)]);
     const user = userEvent.setup();
-    await user.click(screen.getByRole("combobox", { name: "Food tab options" }));
+    await user.click(screen.getByRole("combobox", { name: "Food Tab Options" }));
     await user.click(screen.getByRole("option", { name: "Remove" }));
     await waitFor(() => expect(tabNames()).toEqual([]));
     expect(screen.queryByRole("alertdialog")).toBeNull();

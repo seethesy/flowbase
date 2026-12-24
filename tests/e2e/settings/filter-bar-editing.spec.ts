@@ -34,11 +34,11 @@ test("a Calendar filter deleted from the bar is off it for everyone and stops fi
   let list = await filtersList(page);
   for (const name of ["Status", "Event Type", "Owner", "Layers"]) {
     await expect(list.getByRole("button", { name: `Hide ${name} Filter`, exact: true })).toBeVisible();
-    await expect(list.getByRole("button", { name: `Delete ${name} filter`, exact: true })).toBeVisible();
+    await expect(list.getByRole("button", { name: `Delete ${name} Filter`, exact: true })).toBeVisible();
   }
   await expectNoCrowding(page.locator('.filter-row[data-block="calendar"]'));
   await list.getByRole("button", { name: "Hide Owner Filter", exact: true }).click();
-  await list.getByRole("button", { name: "Delete Status filter", exact: true }).click();
+  await list.getByRole("button", { name: "Delete Status Filter", exact: true }).click();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByTestId("calendar-status")).toHaveCount(0);
   await saveAndExit(page);

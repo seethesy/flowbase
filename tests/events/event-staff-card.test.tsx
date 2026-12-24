@@ -102,9 +102,9 @@ describe("the Staffing card", () => {
     // The role's own time as a start and an end.
     await user.click(within(row(11)).getByRole("button", { name: "Shift 4PM–11PM" }));
     const shift = await screen.findByRole("dialog", { name: "Shift" });
-    expect(within(shift).getByRole("combobox", { name: "Shift Start hour" })).toHaveValue("4");
-    await user.clear(within(shift).getByRole("combobox", { name: "Shift Start hour" }));
-    await user.type(within(shift).getByRole("combobox", { name: "Shift Start hour" }), "3");
+    expect(within(shift).getByRole("combobox", { name: "Shift Start Hour" })).toHaveValue("4");
+    await user.clear(within(shift).getByRole("combobox", { name: "Shift Start Hour" }));
+    await user.type(within(shift).getByRole("combobox", { name: "Shift Start Hour" }), "3");
     await user.click(within(shift).getByRole("button", { name: "Save" }));
     await waitFor(() => expect(sent.at(-1)?.body).toEqual({ time: "3PM–11PM" }));
     expect(await within(row(11)).findByRole("button", { name: "Shift 3PM–11PM" })).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("the Staffing card", () => {
     const user = userEvent.setup();
     show();
     await user.click(await screen.findByRole("button", { name: "Shift 4PM–11PM" }));
-    const hour = within(await screen.findByRole("dialog", { name: "Shift" })).getByRole("combobox", { name: "Shift Start hour" });
+    const hour = within(await screen.findByRole("dialog", { name: "Shift" })).getByRole("combobox", { name: "Shift Start Hour" });
     await user.clear(hour);
     await user.type(hour, "3{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog", { name: "Shift" })).toBeNull());

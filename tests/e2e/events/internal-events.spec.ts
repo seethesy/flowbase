@@ -56,7 +56,7 @@ test("New event: choosing Internal as the event type shows Internal as the clien
 
   await form.getByRole("textbox", { name: "Title" }).fill("Staff holiday meal");
   await form.getByLabel("Date", { exact: true }).fill("2027-04-02");
-  await form.getByRole("combobox", { name: "Start Time hour" }).click();
+  await form.getByRole("combobox", { name: "Start Time Hour" }).click();
   await page.keyboard.type("1");
   await page.keyboard.press("Tab");
   await page.keyboard.type("00");

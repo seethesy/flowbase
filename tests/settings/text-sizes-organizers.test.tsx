@@ -91,9 +91,9 @@ describe("the text size control", () => {
       return <AdvancedText name="Body text" look={look} basePx={13} onChange={(next) => { setLook(next); spy(next); }} />;
     }
     render(<Advanced />);
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Body text exact size px" }), { target: { value: "14" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Body text Exact Size px" }), { target: { value: "14" } });
     expect(spy).toHaveBeenLastCalledWith({ px: 14 });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Body text bold" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Body text Bold" }));
     expect(spy).toHaveBeenLastCalledWith({ px: 14, bold: true });
   });
   it("shows a heading's older S/M/L as chosen", () => {
@@ -139,7 +139,7 @@ describe("where a clicked Add tile goes", () => {
   const pageTools = (label: string, main: boolean): PageTools => ({ pageKey: label, label, main, refusal: () => undefined, startAdd: vi.fn(), placing: false } as unknown as PageTools);
   const organizer: OrganizerTools = { label: "Fields of Event details", ownerKey: "block:events.detail:card-1", refusal: () => undefined, startAdd: vi.fn(), add: vi.fn(), placing: false };
   const grids = [
-    { key: "page:events.detail", page: pageTools("This page", true) },
+    { key: "page:events.detail", page: pageTools("This Page", true) },
     { key: "page:events.timeline", page: pageTools("Timeline", false) },
     { key: "card:events.detail:Fields of Event details", organizer },
   ] as unknown as GridHandle[];
@@ -156,8 +156,8 @@ describe("where a clicked Add tile goes", () => {
     expect(into.refusal({ kind: "fields" })).toMatch(/can't go inside another organizer/);
   });
   it("names the page", () => {
-    expect(pageLabel("Event")).toBe("Event page");
-    expect(pageLabel("This page")).toBe("This page");
+    expect(pageLabel("Event")).toBe("Event Page");
+    expect(pageLabel("This Page")).toBe("This Page");
   });
 });
 

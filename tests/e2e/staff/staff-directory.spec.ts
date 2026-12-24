@@ -69,7 +69,7 @@ test("Add without an account asks for a name under the field and keeps its no-in
   await expect(form.locator(".drawer-head p")).toHaveCount(0);
   const note = "No invite is sent and they can't sign in. They can be scheduled on shifts and never get notifications.";
   await expect(form.getByText(note)).toBeHidden();
-  const tip = form.getByRole("button", { name: "About New staff member without an account" });
+  const tip = form.getByRole("button", { name: "About New Staff Member Without an Account" });
   await expect(tip).toHaveAccessibleDescription(note);
   await tip.hover();
   await expect(form.getByText(note)).toBeVisible();

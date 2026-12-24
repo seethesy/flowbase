@@ -64,8 +64,8 @@ test("Oreo with a red accent gives a red title band; Outline then a red border",
   await select(page, editBlock(page, KEY, "card-picks"), "Bar picks");
   const style = await inspectorTab(page, "Style");
   await presets(style).getByRole("button", { name: "Oreo" }).click();
-  await style.getByRole("button", { name: "Pick accent color", exact: true }).click();
-  await style.getByRole("button", { name: "Accent color: Red #a91e34" }).dispatchEvent("click");
+  await style.getByRole("button", { name: "Pick Accent Color", exact: true }).click();
+  await style.getByRole("button", { name: "Accent Color: Red #a91e34" }).dispatchEvent("click");
   await saveAndExit(page);
   const view = viewBlock(page, KEY, "card-picks");
   await expect(view).toHaveClass(/layout-preset-oreo/);
@@ -91,8 +91,8 @@ test("a button set to Pill, L, Outlined and indigo shows so in view mode and aft
   await look.getByRole("group", { name: "Shape" }).getByRole("button", { name: "Pill" }).click();
   await look.getByRole("group", { name: "Button Size" }).getByRole("button", { name: "L", exact: true }).click();
   await look.getByRole("group", { name: "Button Style" }).getByRole("button", { name: "Outlined" }).click();
-  await look.getByRole("button", { name: "Pick button color", exact: true }).click();
-  await look.getByRole("textbox", { name: "Button color hex" }).fill("#4f46e5");
+  await look.getByRole("button", { name: "Pick Button Color", exact: true }).click();
+  await look.getByRole("textbox", { name: "Button Color Hex" }).fill("#4f46e5");
   await saveAndExit(page);
   const card = (await stored())!.blocks.find((block) => block.id === "button-1");
   const box = card?.kind === "card" && card.card.display.type === "boxes" ? card.card.display.boxes[0] : undefined;

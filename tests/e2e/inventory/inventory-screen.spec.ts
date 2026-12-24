@@ -9,7 +9,7 @@ const spirit = (options: Parameters<typeof consumable>[1] = {}) => consumable("S
 
 test("the tabs read Inventory | Bar Inventory | Order | Vendors | Photos, each under the Inventory heading", async ({ page }) => {
   await page.goto("/#/inventory");
-  await expect(page.getByRole("navigation", { name: "Inventory pages" }).getByRole("link"))
+  await expect(page.getByRole("navigation", { name: "Inventory Pages" }).getByRole("link"))
     .toHaveText(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
   // Photos has its own "Inventory photos" heading, so it is not in the loop below.
   for (const path of ["/inventory", "/inventory/bar", "/inventory/order", "/vendors"]) {
@@ -24,7 +24,7 @@ test("bar items appear only on the Bar Inventory tab, with no location", async (
   await page.goto("/#/inventory");
   await expect(page.getByRole("row", { name: /Chiavari Chair/ })).toContainText("Rental");
   await expect(page.getByRole("row", { name: /Synthetic spirit/ })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Inventory pages" }).getByRole("link", { name: "Bar Inventory" }).click();
+  await page.getByRole("navigation", { name: "Inventory Pages" }).getByRole("link", { name: "Bar Inventory" }).click();
   await expect(page).toHaveURL(/#\/inventory\/bar$/);
   await expect(page.getByRole("row", { name: /Synthetic spirit/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Chiavari Chair/ })).toHaveCount(0);

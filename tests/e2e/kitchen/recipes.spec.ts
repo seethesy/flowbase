@@ -39,7 +39,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   await expect(
     page.getByRole("heading", { name: "Kitchen Overview", exact: true, level: 1 }),
   ).toBeVisible();
-  await page.getByRole("navigation", { name: "Kitchen pages" }).getByRole("link", { name: "Recipes", exact: true }).click();
+  await page.getByRole("navigation", { name: "Kitchen Pages" }).getByRole("link", { name: "Recipes", exact: true }).click();
 
   // New is a menu: Recipe or Menu item.
   await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
@@ -140,11 +140,11 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
   await page.getByRole("button", { name: "Scale", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "no yield" })).toBeVisible();
 
-  await page.getByRole("navigation", { name: "Kitchen pages" }).getByRole("link", { name: "Recipes" }).click();
+  await page.getByRole("navigation", { name: "Kitchen Pages" }).getByRole("link", { name: "Recipes" }).click();
   await expect(page.getByRole("button", { name: "Tuscan Chicken" })).toBeVisible();
   await expect(
     page.getByRole("row", { name: /Tuscan Chicken/ }),
-  ).toContainText("No yield");
+  ).toContainText("No Yield");
 });
 
 // An allergen and a category Admin adds in Settings are offered on
@@ -215,8 +215,8 @@ test("an archived dietary tag stays marked on a recipe but leaves the new recipe
   await expect(page.getByText("Nut-free archived.", { exact: true })).toBeVisible();
 
   await page.goto(recipeUrl);
-  await expect(page.getByText("Nut-free (archived)", { exact: true })).toBeVisible();
-  await page.getByRole("navigation", { name: "Kitchen pages" }).getByRole("link", { name: "Recipes" }).click();
+  await expect(page.getByText("Nut-free (Archived)", { exact: true })).toBeVisible();
+  await page.getByRole("navigation", { name: "Kitchen Pages" }).getByRole("link", { name: "Recipes" }).click();
   // New is a menu: Recipe or Menu item.
   await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });
   await expect(page.getByRole("dialog").getByRole("group", { name: "Dietary Tags" })

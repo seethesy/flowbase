@@ -10,7 +10,7 @@ import { emptyLayout } from "../../../shared/layout";
 
 // Company settings › Fields: Lead, Event and Client are separate record types, each
 // with its own fields and its own Available toggles.
-const fieldsOf = (page: Page, type: "Lead" | "Event" | "Client") => page.getByRole("table", { name: `${type} fields` });
+const fieldsOf = (page: Page, type: "Lead" | "Event" | "Client") => page.getByRole("table", { name: `${type} Fields` });
 const pick = (page: Page, type: "Lead" | "Event" | "Client") =>
   page.getByRole("radiogroup", { name: "Record Type" }).getByRole("radio", { name: type, exact: true }).click();
 const fieldNames = async (page: Page, type: "Lead" | "Event" | "Client") =>
@@ -28,14 +28,14 @@ test("Lead and Event are two record types: Source and Budget are a lead's, and E
   expect(lead).toEqual(expect.arrayContaining(["Source", "Budget", "Email", "Phone", "Client Notes"]));
   expect(lead).not.toContain("Dress Code");
   // A required field's toggle is disabled.
-  await expect(fieldsOf(page, "Lead").getByRole("checkbox", { name: "Client available", exact: true })).toBeDisabled();
+  await expect(fieldsOf(page, "Lead").getByRole("checkbox", { name: "Client Available", exact: true })).toBeDisabled();
 
   await pick(page, "Event");
   await expect(fieldsOf(page, "Event")).toBeVisible();
   const event = await fieldNames(page, "Event");
   expect(event).toEqual(expect.arrayContaining(["Event", "Venue", "Dress Code", "Guests"]));
   for (const name of ["Source", "Budget", "Email", "Phone", "Client Notes", "Channel"]) expect(event, name).not.toContain(name);
-  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Event available", exact: true })).toBeDisabled();
+  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Event Available", exact: true })).toBeDisabled();
 
   test.skip(isMobile, "The editor is a desktop tool.");
   await startEditing(page);
@@ -45,11 +45,11 @@ test("Lead and Event are two record types: Source and Budget are a lead's, and E
 test("a field made unavailable on Lead stays available on Event, and the save is kept", async ({ page }) => {
   await page.goto("/#/company-settings/events");
   await pick(page, "Lead");
-  await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Guests available", exact: true }).uncheck();
-  await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Budget available", exact: true }).uncheck();
+  await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Guests Available", exact: true }).uncheck();
+  await fieldsOf(page, "Lead").getByRole("checkbox", { name: "Budget Available", exact: true }).uncheck();
   // Switching type keeps the draft.
   await pick(page, "Event");
-  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Guests available", exact: true })).toBeChecked();
+  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Guests Available", exact: true })).toBeChecked();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   const rows = await browserDb((db) => db.select({ type: fieldAvailability.recordType, unavailable: fieldAvailability.unavailable }).from(fieldAvailability));
@@ -57,9 +57,9 @@ test("a field made unavailable on Lead stays available on Event, and the save is
 
   await page.reload();
   await pick(page, "Lead");
-  await expect(fieldsOf(page, "Lead").getByRole("checkbox", { name: "Budget available", exact: true })).not.toBeChecked();
+  await expect(fieldsOf(page, "Lead").getByRole("checkbox", { name: "Budget Available", exact: true })).not.toBeChecked();
   await pick(page, "Event");
-  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Guests available", exact: true })).toBeChecked();
+  await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Guests Available", exact: true })).toBeChecked();
   // The Events table keeps its Guests column.
   await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), date: "2026-09-17" }] });
   await page.goto("/#/events/overview?date=2026-09-17");

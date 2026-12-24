@@ -23,7 +23,7 @@ const save = async (page: Page) => {
 // A grid element (a card's box) deletes from its mini toolbar; a header item
 // (a button, a heading) is selected first, then its own Delete.
 async function remove(page: Page, name: string, header = false) {
-  if (header) await selectElement(page, name.replace(/ header$/, " title"));
+  if (header) await selectElement(page, name.replace(/ Header$/, " Title"));
   const button = header ? page.getByRole("button", { name: `Delete ${name}`, exact: true }) : await tool(page, name, `Delete ${name}`);
   await button.click();
   await page.getByRole("dialog", { name: `Delete ${name}?`, exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
@@ -110,16 +110,16 @@ test("the Notes heading on an event page restyles and deletes", async ({ page })
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await edit(page);
-  await selectElement(page, "Notes title");
-  await page.getByRole("button", { name: "Style Notes title", exact: true }).click();
+  await selectElement(page, "Notes Title");
+  await page.getByRole("button", { name: "Style Notes Title", exact: true }).click();
   const style = await inspectorTab(page, "Style");
   await styleSection(style, "Text");
-  await style.getByRole("button", { name: "Pick text color", exact: true }).click();
+  await style.getByRole("button", { name: "Pick Text Color", exact: true }).click();
   await style.getByRole("button", { name: "Text Color: Blue" }).dispatchEvent("click");
   await save(page);
   await expect(page.locator(".layout-header-styled.layout-styled-text").getByRole("heading", { name: "Notes" })).toBeVisible();
   await edit(page);
-  await remove(page, "Notes header", true);
+  await remove(page, "Notes Header", true);
   await save(page);
   await expect(page.getByRole("heading", { name: "Notes", exact: true })).toHaveCount(0);
 });
@@ -130,7 +130,7 @@ test("a Leads filter moves and is removed from the bar", async ({ page }) => {
   // The bar's filters are in its inspector's Content tab.
   await selectElement(page, "Filter Bar");
   const filters = (await inspectorTab(page, "Content")).getByRole("group", { name: "Filters" });
-  await filters.getByRole("button", { name: "Move Statuses filter Up" }).click();
+  await filters.getByRole("button", { name: "Move Statuses Filter Up" }).click();
   await filters.getByRole("button", { name: "Hide Sources Filter" }).click();
   await save(page);
   await page.reload();
