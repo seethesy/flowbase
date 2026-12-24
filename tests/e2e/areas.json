@@ -124,6 +124,8 @@
         "worker/routes/analytics/**",
         "shared/analytics.ts",
         "shared/analytics-tabs.ts",
+        "shared/pricing-simulator.ts",
+        "src/services/pricing-simulator.ts",
         "shared/report-filters.ts",
         "shared/report-periods.ts",
         "shared/vendor-prices.ts",
