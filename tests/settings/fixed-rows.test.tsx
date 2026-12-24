@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutDocSaveSchema, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
@@ -139,5 +141,33 @@ describe("drawing a fixed row", () => {
     expect(fillStyle(card, doc.grid, { y: 0 }, false)).toEqual({ alignSelf: "stretch" });
     expect(fillStyle(card, doc.grid, { y: 0 }, true)).toEqual({ alignSelf: "start" });
     expect(fillStyle(card, doc.grid, { y: 1 }, false)).toEqual({ alignSelf: "start", minHeight: 200 });
+  });
+});
+
+// The stylesheets' rules for a card alone in a fixed row's cell. The card is a
+// column of its parts; a part that cuts what overflows it (a table's card)
+// shrinks to fit unless told not to, and then nothing scrolls.
+describe("a fixed row's card in the stylesheets", () => {
+  const bodyOf = (file: string, selector: string) =>
+    [...readFileSync(file, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((rule) => rule[1].split(",").some((part) => part.trim() === selector))
+      .map((rule) => rule[2])
+      .join(";");
+  const cell = ".grid-row[data-fixed] > .page-grid-block:not([data-folded])";
+
+  it.each([
+    [join("src", "styles", "globals.css"), `${cell} > .panel:only-child`],
+    [join("src", "features", "staff", "availability.css"), `${cell} > .availability-card:only-child > .panel`],
+  ])("in %s the card shrinks to the row and scrolls, and none of its parts shrinks", (file, card) => {
+    expect(bodyOf(file, card)).toMatch(/flex:\s*1 1 auto/);
+    expect(bodyOf(file, card)).toMatch(/min-height:\s*0/);
+    expect(bodyOf(file, card)).toMatch(/overflow:\s*auto/);
+    expect(bodyOf(file, `${card} > *`)).toMatch(/flex-shrink:\s*0/);
+  });
+
+  it("a cell that holds anything else scrolls as a whole, and nothing in it shrinks", () => {
+    const globals = join("src", "styles", "globals.css");
+    expect(bodyOf(globals, ".grid-row[data-fixed] > .page-grid-block")).toMatch(/overflow:\s*auto/);
+    expect(bodyOf(globals, ".grid-row[data-fixed] > .page-grid-block > *")).toMatch(/flex-shrink:\s*0/);
   });
 });

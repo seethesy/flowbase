@@ -21,11 +21,17 @@
 }
 .grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child,
 .grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel {
+  display: flex;
+  flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
 }
 .grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel {
+  margin-bottom: 0;
   overflow: auto;
+}
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .availability-card:only-child > .panel > * {
+  flex-shrink: 0;
 }
 .availability-actions { display: inline-flex; flex-wrap: wrap; gap: 8px; }
 /* Usual week and Unavailable sit side by side only when each gets room for its
