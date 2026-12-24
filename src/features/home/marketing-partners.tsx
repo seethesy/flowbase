@@ -49,7 +49,7 @@ export function MarketingPartnersTable() {
       name: current.name, type: current.type, portalUrl: current.portalUrl,
       orderCutoff: current.orderCutoff, deliveryDays: current.deliveryDays,
       minimumOrderCents: current.minimumOrderCents, leadTimeDays: current.leadTimeDays,
-      orderingInstructions: current.orderingInstructions, notes: current.notes,
+      orderingInstructions: current.orderingInstructions,
       marketingStatus: vendorMarketingStatusSchema.parse(value),
     });
     partners.reload();

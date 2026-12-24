@@ -194,9 +194,11 @@ export const findVisibleTask = (db: DbLike, actor: Actor, id: string) =>
   findTaskRow(db, actor, id);
 
 // The task's Notes card: whoever may open the task reads its Company notes
-// (404 otherwise), and whoever manages it, or is assigned to it, writes them.
+// (404 otherwise). Whoever may change tasks and manages this one, or is
+// assigned to it, writes them.
 export async function mayWriteTaskNotes(db: DbLike, actor: Actor, id: string): Promise<boolean> {
   const row = await findTaskRow(db, actor, id);
+  if (!can(actor, "tasks.write")) return false;
   if (mayManageTask(actor, { createdBy: row.createdBy, managerIds: await managerIdsOf(db, id) })) return true;
   return (await assigneeIdsOf(db, id)).includes(actor.userId);
 }

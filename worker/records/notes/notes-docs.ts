@@ -103,6 +103,11 @@ const placeOf = (row: ListedNote): NoteDocSummary["place"] => {
 };
 // The pages' notes: on no record and no Marketing tab.
 const onNoRecord = and(...recordKinds.map((kind) => isNull(notesDocs[records[kind].column])));
+// A record's first note is marked "<kind>:<id>" in `source`, where a page's
+// Note is marked "<page key>:<item id>". A kind is therefore no page key: no
+// page's Notes are looked up or kept in step under one, so a record's notes
+// are reached only through the record's own rules.
+const isRecordKind = (pageKey: string) => (recordKinds as string[]).includes(pageKey);
 
 // A note the actor may read, and whether they may change it. Anyone else gets
 // the 404 a missing note gives.
@@ -344,8 +349,10 @@ export async function setNotePinned(db: Db, actor: Actor, id: string, pinned: bo
 // Note when it has none yet, so an older static note keeps its
 // text. Such a doc is editable by Admin only until the Admin changes that.
 export async function ensureSourceNote(db: Db, actor: Actor, input: NoteSource): Promise<NoteDoc> {
+  if (isRecordKind(input.pageKey)) throw notFound("Note");
   const source = noteSourceKey(input.pageKey, input.itemId);
-  const [existing] = await db.select().from(notesDocs).where(and(eq(notesDocs.source, source), isNull(notesDocs.archivedAt)));
+  // Only a page's note answers here: one that belongs to a record is not found.
+  const [existing] = await db.select().from(notesDocs).where(and(eq(notesDocs.source, source), isNull(notesDocs.archivedAt), onNoRecord));
   if (existing) return pageDoc(db, actor, existing);
   const [layout] = await db.select().from(uiLayout).where(eq(uiLayout.pageKey, input.pageKey));
   const note = layout ? layoutNotes(asLatest(layout.layout)).find((each) => each.itemId === input.itemId && !each.gone) : undefined;
@@ -363,7 +370,7 @@ export async function ensureSourceNote(db: Db, actor: Actor, input: NoteSource):
     return created;
   });
   if (row) return pageDoc(db, actor, row);
-  const [raced] = await db.select().from(notesDocs).where(eq(notesDocs.source, source));
+  const [raced] = await db.select().from(notesDocs).where(and(eq(notesDocs.source, source), onNoRecord));
   if (!raced || raced.archivedAt) throw notFound("Note");
   return pageDoc(db, actor, raced);
 }
@@ -378,8 +385,12 @@ const newNoteEditRoles = (actor: Actor, chosen: string[] | null | undefined): st
 // copied to its doc, and deleting a Note archives its doc (restoring the Note
 // from Deleted items restores it).
 export async function syncLayoutNotes(tx: DbLike, actor: Actor, pageKey: string, layout: LayoutDoc | null) {
+  // A layout saved under a record kind's name has no Notes docs, and never
+  // touches the records' notes, whose sources start the same way.
+  if (isRecordKind(pageKey)) return;
   const notes = layout ? layoutNotes(layout) : [];
-  const rows = await tx.select().from(notesDocs).where(like(notesDocs.source, `${pageKey.replace(/[\\%_]/g, "\\$&")}:%`)).for("update");
+  const rows = await tx.select().from(notesDocs)
+    .where(and(like(notesDocs.source, `${pageKey.replace(/[\\%_]/g, "\\$&")}:%`), onNoRecord)).for("update");
   const bySource = new Map(rows.map((row) => [row.source!, row]));
   const placed = new Set<string>();
   for (const note of notes) {
