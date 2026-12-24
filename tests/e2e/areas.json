@@ -401,6 +401,7 @@
       ],
       "specs": [
         "tests/e2e/home/**/*.spec.ts",
+        "tests/e2e/core/action-bar*.spec.ts",
         "tests/e2e/tasks/taskify.spec.ts"
       ]
     }

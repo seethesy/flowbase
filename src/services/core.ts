@@ -3,6 +3,7 @@ import { eventCardStateSchema } from "../../shared/event-cards";
 import { eventTabStateSchema, type EventTab } from "../../shared/event-tabs";
 import type { z } from "zod";
 import { queryClient } from "../app/queryClient";
+import { noteOwnSave } from "../app/own-saves";
 import { markStale } from "../app/queryAreas";
 import { noteRequest } from "../app/refetch-causes";
 import { CHANGED_AREAS_HEADER, parseAreas } from "../../shared/realtime";
@@ -123,7 +124,9 @@ async function send(path: string, method = "GET", body?: unknown) {
   // area covers) everything is marked stale. Screens on view reload what they
   // show themselves, as before.
   if (method !== "GET") {
-    markStale(queryClient, parseAreas(response.headers.get(CHANGED_AREAS_HEADER)));
+    const areas = parseAreas(response.headers.get(CHANGED_AREAS_HEADER));
+    markStale(queryClient, areas);
+    noteOwnSave(areas);
   }
   return { json, response };
 }

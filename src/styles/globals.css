@@ -1931,6 +1931,23 @@ tbody tr.table-row-openable {
   font-size: 17px;
   line-height: 1.4;
 }
+.app-dialog-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-items);
+}
+.app-dialog-title-row > .app-dialog-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-dialog-aside {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--gap-items);
+}
 .app-dialog-description {
   margin: var(--space-1) 0 0;
   color: var(--muted);
