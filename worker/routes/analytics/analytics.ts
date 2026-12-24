@@ -6,6 +6,7 @@ import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { ApiError, queryParam, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { clientsReport } from "../../records/analytics/clients";
 import { figuresReport } from "../../records/analytics/figures";
+import { partnersReport } from "../../records/analytics/partners";
 
 // The page's Period and Event Type, as every report is asked: ?from=&to=&type=&type=
 function reportQuery<S extends z.ZodType>(c: Context<AppEnv>, schema: S, more: Record<string, unknown> = {}): z.output<S> {
@@ -28,6 +29,10 @@ export function analyticsRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
   routes.get("/clients", requirePermission("analytics.read"), async (c) => {
     const query = reportQuery(c, reportQuerySchema);
     return c.json(await record(c, (db, actor) => clientsReport(db, actor, query)));
+  });
+  routes.get("/partners", requirePermission("analytics.read"), async (c) => {
+    const query = reportQuery(c, reportQuerySchema);
+    return c.json(await record(c, (db, actor) => partnersReport(db, actor, query)));
   });
   return routes;
 }

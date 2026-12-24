@@ -20,7 +20,8 @@ export const ROWS_SHOWN = 25;
 
 // Beside a number that some of the row's events aren't in yet: how many are.
 export function countedNote(answer: Answer | undefined): ReactNode {
-  const out = answer?.leftOut.reduce((all, { count }) => all + count, 0) ?? 0;
+  // An event with no date isn't one of the row's: it falls in no period.
+  const out = answer?.leftOut.reduce((all, { reason, count }) => (reason === "no_date" ? all : all + count), 0) ?? 0;
   if (!answer || !out || answerValue(answer) === null) return null;
   return <T id="analytics.reports.of-events" values={{ counted: answer.records, all: answer.records + out }}>{"{counted} of {all} events"}</T>;
 }

@@ -8,6 +8,8 @@ Analytics, the last sidebar heading before Company settings, holds the reports a
 | Periods (month, quarter, season, year), presets, a range in words | `shared/report-periods.ts` |
 | The records the figures count (SQL) | `worker/records/analytics/facts.ts` |
 | Who may read which figure, and the answer to a request | `worker/records/analytics/figures.ts`, `worker/routes/analytics/analytics.ts` |
+| Client Lifetime Value and Repeat Clients | `shared/analytics-clients.ts`, `worker/records/analytics/clients.ts`, `src/features/analytics/client-value.tsx` |
+| Venues and Referral Partners | `shared/analytics-partners.ts`, `worker/records/analytics/partners.ts`, `src/features/analytics/partners.tsx` |
 | What an event is worth | `worker/records/sales/event-revenue.ts` |
 | The tabs and their addresses | `shared/analytics-tabs.ts`, `src/app/navigation.ts` |
 | The page, its filters and its tabs' reports | `src/features/analytics/` |
@@ -32,15 +34,34 @@ Money is whole cents. Dates are New York dates: an event that finishes at 11:30 
 - **What an event is worth** (`eventRevenueCents`) is what its Financials card shows: the revenue typed there, else its invoice's total once the invoice has lines, else its lead's deciding proposal's total (signed, else Active, else newest). With none of them it is unknown: the event is left out and counted as left out, never a zero. A booked lead is worth what its event is, or its deciding proposal's total when it has no event.
 - **An imported lead** that came in already Closed was not booked on the day it was imported. It takes the day its event's contract was signed (`events.booked_at`); with none, its booking day isn't known, and it is left out and counted as left out.
 - **Costs complete** is a check in the Financials card's Cost box ([Core records](core-records.md), Financials). Profit and margin count an event only once it is on, because costs that aren't all in would make the profit read too high.
-- **Unknown is not zero.** An answer is one of `value`, `zero` (records exist and add up to nothing), `no_records`, `not_enough_data` with its reason, `not_collected` and `not_allowed`; only the first two carry a number. Each says how many records are behind it and how many were left out, by reason (`costs_incomplete`, `no_costs`, `no_total`, `no_date`, `no_booking_date`).
+- **Unknown is not zero.** An answer is one of `value`, `zero` (records exist and add up to nothing), `no_records`, `not_enough_data` with its reason, `not_collected` and `not_allowed`; only the first two carry a number. Each says how many records are behind it and how many were left out, by reason (`costs_incomplete`, `no_costs`, `no_total`, `no_date`, `no_booking_date`, `no_client`).
 - **A change** (`changeBetween`) is an amount and a percent of the earlier number. A percent of zero, or of nothing, is not enough data; a percentage moves in points only.
 - **Groups**: by month, quarter, season (Winter is December to February, named by its January) or year, each in the range whether or not anything happened in it, or by event type. Event types match whatever their capitals, and the groups add up to the whole.
 
 Sales › Overview's **Booked this month** is `bookings` and `booked_value`, and the Sales tracker's event totals and reports read the same event revenue, for whoever may see the event's Financials card (anyone else sees their own lead's proposal total). Its proposals show the total event revenue takes from a proposal: the price made in the app, else the one read from the file. A new screen that shows event money asks for a figure, or reads `event-revenue.ts`; it never adds up its own.
 
+### Clients & Venues
+
+Two cards, for people who read every tab. Profit and margin columns are there only for someone who may see payments.
+
+**Client Lifetime Value** has a row to each client with a booked event (Confirmed or Finished); a row opens the client.
+
+- **Lifetime**, which it starts on, is all time and says the day it runs to. Realized Revenue is `revenue` and Booked is `booked_revenue`, so Booked holds Realized Revenue and equals the client page's booked total; the two are never added. An event with no date yet counts here. Events counts each booked event once however many proposals its lead had, and Last Booking is the latest day one of them was booked.
+- **Selected Period** shows the same columns for the events that take place in the page's period, and says it is activity, not lifetime. Event Type applies to both.
+- An event with no client has no row and is counted as left out (`no_client`).
+- **Repeat Clients** is on the same card: of the clients who booked an event in the period before, of the same length (`periodBefore`), the share who booked another in this one, with both counts. It goes by booking day: the day the event's lead first moved to Closed, else the day its contract was signed. A client new in this period is in neither count, and an event whose booking day isn't known is left out and said so. With no client in the period before there isn't enough data.
+
+**Venues and Referral Partners** shows the period's finished events and bookings two ways, Venues and Referrals. Each event is once in either, each view's Revenue total is the `revenue` figure, and the two are never added together. A row opens the leads and events behind it.
+
+- **Venues**: Events, Revenue, Profit and Margin by event date, and Bookings by booking date. Conversion reads "Not collected": a venue is recorded on booked events only, so lost leads have none and a rate would count wins alone.
+- **Referrals** groups by the lead's source, whatever its capitals. Leads are the ones that came in during the period, and Conversion is the booked share of those already booked or lost, with both counts ("2 of 5"); the ones still open are a count beside Leads ("3 open") and in no rate. A booked lead whose event was canceled is in Leads alone. Bookings go by booking date and money by event date, so a row's Bookings can differ from its conversion's.
+- What has no venue, or no source, is in an **Unattributed** row, always last.
+
 ### API
 
 `GET /api/analytics/figures?from=2026-04-01&to=2026-04-30&figure=revenue&figure=profit&type=Wedding&by=month` answers `figuresReportSchema`. `figure` and `type` repeat; no `type` is every type and an empty one is the records with none; `by` is optional. A range is at most ten years, from 2000 to 2099.
+
+`GET /api/analytics/clients` and `GET /api/analytics/partners` take the same `from`, `to` and `type`, and answer `clientsReportSchema` and `partnersReportSchema`. Someone who reads only their own leads is refused (403).
 
 ### Who sees what
 
@@ -60,5 +81,6 @@ The **Analytics** area in Roles & permissions decides (`analytics.read`, `analyt
 ### Adding a report
 
 1. If it needs a new figure, add the key and its arithmetic to `shared/analytics.ts`, and to `salesFigures` or `costFigures` if a rule there covers it; extend the facts only when they lack a field. Test the arithmetic in `tests/analytics/figures.test.ts` and the SQL and access in `tests/db/analytics/figures.test.ts`.
+   A report with a row to a record (a client, a venue) adds its grouping in a `shared/analytics-*.ts` file over `figuresOf`, never its own sums.
 2. In the tab (`src/features/analytics/tabs.tsx`), add a `Block` holding a `ReportCard` that reads `useReportFilters()` and `/api/analytics/figures`, passing the answer through `reportStatus` so every state has its words. The tab's first report takes the place of its "will appear here" block.
 3. A new chart form goes in `src/components/reports/` and on the gallery page (`tests/e2e/gallery/main.tsx`), which the browser checks open in light, dark and at phone width.

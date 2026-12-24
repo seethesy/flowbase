@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "Analytics › Clients & Venues shows Client Lifetime Value: what each client's finished events have brought in, everything they have booked, how many events they have had and when they last booked, all time or for the period you choose.", "area": "Other", "link": "/analytics/clients-venues", "keys": ["FLOW-1113"] },
+  { "kind": "New", "text": "Repeat Clients, on the same card, shows how many of the clients who booked in the period before booked again in this one.", "area": "Other", "link": "/analytics/clients-venues", "keys": ["FLOW-1113"] },
+  { "kind": "New", "text": "Venues and Referral Partners shows which venues and which lead sources bring the most events, bookings, revenue and profit, and how many of each source's decided leads were booked.", "area": "Other", "link": "/analytics/clients-venues", "keys": ["FLOW-1114"] }
+]

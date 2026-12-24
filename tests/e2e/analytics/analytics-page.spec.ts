@@ -69,7 +69,6 @@ test("a tab with no reports yet says what will be there", async ({ page }) => {
     ["overview", "Revenue, profit, bookings and forecasts will appear here."],
     ["sales", "Booking rates, reply times and lead times will appear here."],
     ["profitability", "Event profit, profit per guest and pricing will appear here."],
-    ["clients-venues", "Client value, venues, referral partners and vendor prices will appear here."],
     ["operations", "Time saved, admin time and automations will appear here."],
   ]) {
     await page.goto(`/#/analytics/${tab}`);

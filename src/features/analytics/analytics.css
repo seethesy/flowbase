@@ -50,3 +50,10 @@
   .report-filters .filter-date-pill input { flex: 1; min-width: 0; }
   .report-filters > .btn { align-self: flex-start; min-height: 44px; padding-inline: 0; }
 }
+
+/* What a row of Venues and Referral Partners opens: its leads and events. */
+.report-lists { display: grid; gap: var(--space-4); }
+.report-lists h3 { margin: 0 0 var(--space-2); font-size: 13px; font-weight: 600; }
+.report-lists ul { display: grid; margin: 0; padding: 0; list-style: none; }
+.report-lists li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--space-4); padding: var(--space-2) 0; border-top: 1px solid var(--table-divider); font-size: 12.5px; }
+.report-lists small { color: var(--muted); font-size: 12px; }

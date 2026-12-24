@@ -123,7 +123,10 @@
         "worker/records/analytics/**",
         "worker/routes/analytics/**",
         "shared/analytics.ts",
+        "shared/analytics-clients.ts",
+        "shared/analytics-partners.ts",
         "shared/analytics-tabs.ts",
+        "src/services/analytics-clients.ts",
         "shared/report-filters.ts",
         "shared/report-periods.ts",
         "tests/e2e/gallery/**"

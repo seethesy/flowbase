@@ -1,7 +1,51 @@
 {
   "version": 1,
   "copy": {
-    "analytics.clients-venues.coming": [],
+    "analytics.client-value.all-time": [
+      "date"
+    ],
+    "analytics.client-value.booked": [],
+    "analytics.client-value.client": [],
+    "analytics.client-value.clients.one": [
+      "count"
+    ],
+    "analytics.client-value.clients.other": [
+      "count"
+    ],
+    "analytics.client-value.counted.one": [
+      "count"
+    ],
+    "analytics.client-value.counted.other": [
+      "count"
+    ],
+    "analytics.client-value.events": [],
+    "analytics.client-value.how": [],
+    "analytics.client-value.how-profit": [],
+    "analytics.client-value.how-repeat": [],
+    "analytics.client-value.last-booking": [],
+    "analytics.client-value.lifetime": [],
+    "analytics.client-value.no-match": [
+      "search"
+    ],
+    "analytics.client-value.none": [],
+    "analytics.client-value.none-in-period": [],
+    "analytics.client-value.period": [],
+    "analytics.client-value.period-activity": [
+      "period"
+    ],
+    "analytics.client-value.profit": [],
+    "analytics.client-value.realized": [],
+    "analytics.client-value.search": [],
+    "analytics.client-value.show": [],
+    "analytics.client-value.summary": [
+      "booked",
+      "clients",
+      "realized"
+    ],
+    "analytics.client-value.summary-no-totals": [
+      "clients"
+    ],
+    "analytics.client-value.title": [],
     "analytics.clients-venues.title": [],
     "analytics.coming.title": [],
     "analytics.filters.all-event-types": [],
@@ -29,6 +73,67 @@
     "analytics.overview.coming": [],
     "analytics.overview.title": [],
     "analytics.own-leads": [],
+    "analytics.partners.bookings": [],
+    "analytics.partners.by-booking-date": [],
+    "analytics.partners.by-event-date": [],
+    "analytics.partners.by-received": [],
+    "analytics.partners.close": [],
+    "analytics.partners.conversion": [],
+    "analytics.partners.counted-events.one": [
+      "count"
+    ],
+    "analytics.partners.counted-events.other": [
+      "count"
+    ],
+    "analytics.partners.counted-leads.one": [
+      "count"
+    ],
+    "analytics.partners.counted-leads.other": [
+      "count"
+    ],
+    "analytics.partners.events": [],
+    "analytics.partners.how": [],
+    "analytics.partners.how-profit": [],
+    "analytics.partners.how-referrals": [],
+    "analytics.partners.how-venues": [],
+    "analytics.partners.leads": [],
+    "analytics.partners.list-bookings": [],
+    "analytics.partners.list-events": [],
+    "analytics.partners.list-leads": [],
+    "analytics.partners.margin": [],
+    "analytics.partners.no-venue-conversion": [],
+    "analytics.partners.none-referrals": [],
+    "analytics.partners.none-venues": [],
+    "analytics.partners.not-collected": [],
+    "analytics.partners.of-decided": [
+      "booked",
+      "decided"
+    ],
+    "analytics.partners.open": [
+      "count"
+    ],
+    "analytics.partners.outcome-booked": [],
+    "analytics.partners.outcome-canceled": [],
+    "analytics.partners.outcome-lost": [],
+    "analytics.partners.outcome-open": [],
+    "analytics.partners.profit": [],
+    "analytics.partners.referrals": [],
+    "analytics.partners.revenue": [],
+    "analytics.partners.same-events": [],
+    "analytics.partners.show": [],
+    "analytics.partners.source": [],
+    "analytics.partners.summary-no-revenue": [],
+    "analytics.partners.summary-referrals": [
+      "revenue"
+    ],
+    "analytics.partners.summary-venues": [
+      "revenue"
+    ],
+    "analytics.partners.title": [],
+    "analytics.partners.unattributed": [],
+    "analytics.partners.untitled": [],
+    "analytics.partners.venue": [],
+    "analytics.partners.venues": [],
     "analytics.period.backwards": [],
     "analytics.period.custom": [],
     "analytics.period.from": [],
@@ -42,6 +147,26 @@
     "analytics.period.too-long": [],
     "analytics.profitability.coming": [],
     "analytics.profitability.title": [],
+    "analytics.repeat-clients.counts": [
+      "again",
+      "before",
+      "of",
+      "period"
+    ],
+    "analytics.repeat-clients.no-base": [
+      "before"
+    ],
+    "analytics.repeat-clients.title": [],
+    "analytics.repeat-clients.unknown-day.one": [
+      "count"
+    ],
+    "analytics.repeat-clients.unknown-day.other": [
+      "count"
+    ],
+    "analytics.reports.of-events": [
+      "all",
+      "counted"
+    ],
     "analytics.sales.coming": [],
     "analytics.sales.title": [],
     "app-shell.app-shell.back-to-dashboard": [],
@@ -5355,6 +5480,12 @@
     "shared.report-state.no-booking-date.other": [
       "count"
     ],
+    "shared.report-state.no-client.one": [
+      "count"
+    ],
+    "shared.report-state.no-client.other": [
+      "count"
+    ],
     "shared.report-state.no-complete-costs": [],
     "shared.report-state.no-costs": [],
     "shared.report-state.no-costs-left-out.one": [
@@ -5382,6 +5513,7 @@
     "shared.report-state.retry": [],
     "shared.report-state.zero-base": [],
     "shared.report-table.from-step-before": [],
+    "shared.report-table.show-more": [],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],
@@ -6852,7 +6984,8 @@
   "layout": {
     "analytics.clients-venues": {
       "blocks": [
-        "reports"
+        "client-value",
+        "partners"
       ],
       "fieldCards": []
     },
