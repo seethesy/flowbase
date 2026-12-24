@@ -64,7 +64,7 @@ export function RevenueForecastCard() {
       )}
       calculation={
         <T id="analytics.forecast.calculation">
-          Confirmed is the value of booked events. Open proposals is the value of each open lead's current proposal, each lead counted once. Weighted, it is multiplied by the chance of booking at the lead's stage: of the leads that reached that stage and were booked or lost in the last twelve months, the share that booked. The chances are the company's, over every event type, without imported leads. A stage with fewer than ten decided leads has no weight, and its proposals are left out of the forecast.
+          Confirmed is the value of booked events. Open proposals is the value of each open lead's current proposal, each lead counted once. Weighted, it is multiplied by the chance of booking at the lead's stage: of the leads that reached that stage and were booked or lost in the last twelve months, the share that booked. The chances are the company's, over every event type. The status a lead was imported with doesn't count. A stage with fewer than ten decided leads has no weight, and its proposals are left out of the forecast.
         </T>
       }>
       {report && <Notes report={report} today={today} />}

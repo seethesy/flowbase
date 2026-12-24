@@ -43,7 +43,10 @@ async function seedForecast() {
     const decided = await db.insert(s.leads).values(Array.from({ length: 40 }, (_, index) => ({
       eventName: `Decided lead ${index + 1}`, eventType: "Wedding", status: index < 10 ? "closed" as const : "lost" as const, eventDate: day.date(-60),
     }))).returning();
-    await db.insert(s.leadStatusHistory).values(decided.map(({ id, status }) => ({ leadId: id, fromStatus: "p_sent" as const, toStatus: status, createdAt: day.at("12:00", -1) })));
+    await db.insert(s.leadStatusHistory).values(decided.flatMap(({ id, status }) => [
+      { leadId: id, fromStatus: null, toStatus: "p_sent" as const, createdAt: day.at("12:00", -2) },
+      { leadId: id, fromStatus: "p_sent" as const, toStatus: status, createdAt: day.at("12:00", -1) },
+    ]));
     return { month: formatBusinessDate(`${month.key}-01`).replace(" 1,", ""), unpriced: unpriced.id, undated: undated.id };
   });
 }
