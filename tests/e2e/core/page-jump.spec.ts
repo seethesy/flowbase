@@ -123,7 +123,7 @@ test.describe("on a phone", () => {
     expect(top.width).toBe(44);
     expect(bottom.height).toBe(44);
     expect(Math.round(390 - (bottom.x + bottom.width))).toBe(16);
-    const bar = await page.locator(".action-bar, .action-bar-tab").first().boundingBox();
+    const bar = await page.locator(".action-bar, .action-bar-icon").first().boundingBox();
     if (bar) expect(bottom.y + bottom.height).toBeLessThanOrEqual(bar.y);
   });
 });

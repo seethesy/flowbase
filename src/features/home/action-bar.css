@@ -1,8 +1,11 @@
 /* The action bar (action-bar.tsx): a small dark pill centred at the bottom
-   of the page area, above page content, drawers and dialogs and below menus
-   and toasts (--z-action-bar). --action-bar-lift raises it above a bar the
-   page keeps along the bottom of the screen. */
+   of the page area, or where a person dragged it (data-placed), above page
+   content, drawers and dialogs and below menus and toasts (--z-action-bar).
+   --action-bar-lift raises it above a bar the page keeps along the bottom of
+   the screen. The pill and its buttons are also the selection bar's and the
+   editor's (--action-bar-scale 1); here they are a tenth smaller. */
 .action-bar-host {
+  --action-bar-scale: 0.9;
   position: fixed;
   left: var(--sidebar-width, 0px);
   right: 0;
@@ -13,6 +16,15 @@
   /* The host spans the page area; only the bar itself takes presses. */
   pointer-events: none;
 }
+/* Moved: use-bar-place.ts keeps it inside the page area, here also clear of a
+   phone's bottom safe area. No transform: it would frame the phone's sheets. */
+.action-bar-host[data-placed] {
+  left: var(--bar-left);
+  right: auto;
+  top: min(var(--bar-top), calc(100% - env(safe-area-inset-bottom) - var(--bar-height) - var(--space-2)));
+  bottom: auto;
+  width: max-content;
+}
 /* An open drawer or dialog turns off presses on the page; the bar keeps them. */
 .action-bar-host > * { pointer-events: auto; }
 /* Room under the page, so its end scrolls clear of the bar; above a page's
@@ -20,14 +32,14 @@
 .app-shell:has(.action-bar-host) .app-main { padding-bottom: var(--space-6); }
 .app-shell:has(.action-bar-host) .app-main:has(.doc-phone-bar) { padding-bottom: calc(var(--doc-phone-bar, 72px) + 68px); }
 .action-bar,
-.action-bar-tab {
+.action-bar-icon {
   animation: action-bar-in 150ms ease-out backwards;
 }
 .action-bar {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px;
+  padding: calc(4px * var(--action-bar-scale, 1));
   border-radius: 999px;
   background: var(--toast-bg);
   border: 1px solid var(--toast-border);
@@ -46,15 +58,15 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-1);
-  min-width: 34px;
-  height: 34px;
-  padding: 0 8px;
+  min-width: calc(34px * var(--action-bar-scale, 1));
+  height: calc(34px * var(--action-bar-scale, 1));
+  padding: 0 calc(8px * var(--action-bar-scale, 1));
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: inherit;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--action-bar-scale, 1));
   font-weight: 500;
   cursor: pointer;
   transition: background-color 0.16s;
@@ -94,24 +106,43 @@
 }
 /* No label over an open menu. */
 .action-bar__button[aria-expanded="true"] .action-bar__label { visibility: hidden; }
-.action-bar-tab {
-  display: block;
-  padding: 4px 14px;
+.action-bar-host .action-bar__button > svg { width: calc(18px * var(--action-bar-scale)); height: calc(18px * var(--action-bar-scale)); }
+.action-bar-host :is(.action-bar__grip, .taskify__more) > svg { width: calc(14px * var(--action-bar-scale)); height: calc(14px * var(--action-bar-scale)); }
+/* The handle at the bar's left end, and the round icon the bar closes to. */
+.action-bar__grip,
+.action-bar-icon {
+  cursor: grab;
+  /* A finger on it moves the bar, never the page. */
+  touch-action: none;
+}
+.action-bar__button.action-bar__grip {
+  min-width: 24px;
+  margin-right: 2px;
+  padding: 0;
+  opacity: 0.8;
+}
+.action-bar__button.action-bar__grip:is(:hover, :focus-visible) { opacity: 1; }
+.action-bar__button.action-bar-icon {
+  width: 33px;
+  min-width: 33px;
+  height: 33px;
+  padding: 0;
   border: 1px solid var(--toast-border);
-  border-radius: 999px;
   background: var(--toast-bg);
   color: var(--sidebar-text-strong);
   box-shadow: 0 4px 12px var(--toast-shadow);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
 }
-.action-bar-tab:hover { background: var(--sidebar-hover); }
-.action-bar-tab:focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+.action-bar__button.action-bar-icon:hover { background: var(--sidebar-hover); }
+.action-bar__button.action-bar-icon > svg { width: 15px; height: 15px; }
+/* While it is dragged: lifted off the page, with no labels. */
+.action-bar-host[data-dragging] :is(.action-bar, .action-bar-icon) {
+  box-shadow: 0 14px 34px var(--toast-shadow), 0 0 0 3px color-mix(in srgb, var(--sidebar-accent) 45%, transparent);
 }
+.action-bar-host[data-dragging] :is(.action-bar__grip, .action-bar-icon) { cursor: grabbing; }
+.action-bar-host[data-dragging] .action-bar__button .action-bar__label { visibility: hidden; }
+/* Near the top the labels open downward. */
+.action-bar-host[data-opens="down"] .action-bar__label { top: calc(100% + 8px); bottom: auto; }
+.action-bar-host .action-bar__label { max-width: calc(100vw - 2 * var(--space-2)); overflow: hidden; text-overflow: ellipsis; }
 /* backwards, not both: a finished animation that kept its transform would
    make the bar the frame of the phone's fixed bottom sheet. */
 @keyframes action-bar-in {
@@ -121,7 +152,7 @@
 
 /* The pinned lead or event (pinned-record.tsx). */
 .pinned-record { position: relative; display: flex; }
-.pinned-record__button.is-pinned { padding-right: 12px; }
+.pinned-record__button.is-pinned { padding-right: calc(12px * var(--action-bar-scale, 1)); }
 .pinned-record__name {
   max-width: 18ch;
   overflow: hidden;
@@ -141,7 +172,7 @@
   white-space: nowrap;
   box-shadow: 0 4px 12px var(--toast-shadow);
 }
-/* The menu opens upward from the bar. */
+/* The menu opens upward from the bar (downward from one near the top). */
 .pin-menu {
   position: absolute;
   bottom: calc(100% + 10px);
@@ -220,16 +251,34 @@
 .pin-menu__divider { height: 1px; margin: 6px 4px; background: var(--border); }
 
 /* Taskify (taskify.tsx): the button, lit while text is selected, the arrow
-   beside it and its menu, which opens upward like the pin menu. */
+   beside it and its menu, which opens like the pin menu. */
 .taskify { position: relative; display: flex; align-items: center; }
 .taskify__button.is-lit { background: var(--primary); color: var(--on-fill); }
 .taskify__button.is-lit:hover { background: var(--primary-hover); }
 .taskify__count { font-variant-numeric: tabular-nums; }
-.action-bar__button.taskify__more { min-width: 20px; padding: 0 3px; }
+.action-bar__button.taskify__more { min-width: calc(20px * var(--action-bar-scale, 1)); padding: 0 calc(3px * var(--action-bar-scale, 1)); }
+.action-bar-host[data-opens="down"] .taskify__more > svg { rotate: 180deg; }
+
+/* Which way what the bar opens goes from a moved bar, so none of it is cut
+   off. On a phone the menus are bottom sheets wherever the bar is. */
+.action-bar-host[data-opens="down"] .pinned-record__note { top: calc(100% + 10px); bottom: auto; }
+.action-bar-host[data-pin-end] .pinned-record__note { left: auto; right: 0; }
+@media (min-width: 761px) {
+  .action-bar-host[data-placed] .pin-menu { max-height: min(70vh, 480px, calc(var(--bar-room) - 10px)); }
+  .action-bar-host[data-placed] .voice-panel { max-height: calc(var(--bar-room) - 10px); overflow: auto; }
+  .action-bar-host[data-opens="down"] :is(.pin-menu, .voice-panel) { top: calc(100% + 10px); bottom: auto; }
+  .action-bar-host[data-taskify-end] .taskify > .pin-menu,
+  .action-bar-host[data-pin-end] .pinned-record > .pin-menu { left: auto; right: 0; }
+  .action-bar-host[data-panel="start"] .voice-panel { left: 0; margin-left: 0; }
+  .action-bar-host[data-panel="end"] .voice-panel { left: auto; right: 0; margin-left: 0; }
+}
 
 @media (max-width: 760px) {
   .app-shell:has(.action-bar-host) .app-main { padding-bottom: 44px; }
   .action-bar__button { min-width: 44px; height: 44px; }
+  /* The buttons stay 44px for a finger; the pill around them is what shrinks. */
+  .action-bar-host .action-bar { padding-block: 1.3px; }
+  .action-bar__button.action-bar__grip { min-width: 28px; }
   .pinned-record__name { max-width: 12ch; }
   .action-bar__button.taskify__more { min-width: 28px; }
   /* On a phone the menu is a bottom sheet with 44px rows. */
@@ -249,9 +298,15 @@
   /* A toast shown while the sheet is open is at the top, clear of its rows. */
   body:has(.pin-menu) .toast.app-toast { top: calc(var(--space-4) + env(safe-area-inset-top)); bottom: auto; }
 }
+/* A finger's 44px on what is drawn smaller. */
+@media (max-width: 760px), (pointer: coarse) {
+  .action-bar__grip::before,
+  .action-bar-icon::before { content: ""; position: absolute; inset: -6.5px; }
+  .action-bar__grip::before { inset: 0 0 0 -16px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .action-bar,
-  .action-bar-tab,
+  .action-bar-icon,
   .pin-menu { animation: none; }
 }
 @media print {
@@ -267,7 +322,7 @@ body:has([role="alertdialog"]) .action-bar-host:has(.pin-menu) { z-index: var(--
 body:has(.fb-select-list) .action-bar-host { visibility: hidden; }
 
 /* Voice actions (voice-panel.tsx): the recording strip in the bar and the
-   transcript panel above it. */
+   transcript panel above it (below one near the top). */
 .action-bar-stack { position: relative; display: flex; justify-content: center; }
 .voice-strip {
   display: flex;
@@ -292,7 +347,7 @@ body:has(.fb-select-list) .action-bar-host { visibility: hidden; }
 }
 .voice-strip__time {
   color: var(--action-bar-recording);
-  font-size: 12px;
+  font-size: calc(12px * var(--action-bar-scale));
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -303,12 +358,12 @@ body:has(.fb-select-list) .action-bar-host { visibility: hidden; }
   display: inline-flex;
   align-items: center;
   gap: var(--gap-control);
-  height: 34px;
-  padding: 0 14px;
+  height: calc(34px * var(--action-bar-scale));
+  padding: 0 calc(14px * var(--action-bar-scale));
   border: 0;
   border-radius: 999px;
   font: inherit;
-  font-size: 12px;
+  font-size: calc(12px * var(--action-bar-scale));
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -386,6 +441,8 @@ body:has(.fb-select-list) .action-bar-host { visibility: hidden; }
     margin: 0 var(--space-2);
     border-radius: 16px;
   }
+  .action-bar-host[data-placed] .voice-panel { bottom: calc(100% - var(--bar-top) + 10px); }
+  .action-bar-host[data-opens="down"] .voice-panel { bottom: calc(var(--space-4) + env(safe-area-inset-bottom) + var(--action-bar-lift)); }
   .voice-panel .btn { min-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) {
