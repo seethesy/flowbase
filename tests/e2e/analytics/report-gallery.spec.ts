@@ -113,6 +113,15 @@ test("a line's first and last labels are whole", async ({ page }) => {
   }
 });
 
+test("the name of a bar across stays on one line", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openGallery(page);
+  for (const name of ["rows", "rows-noted", "pair"]) {
+    const names = example(page, name).locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value");
+    expect(await names.evaluateAll((all) => all.map((each) => each.querySelectorAll("tspan").length)), name).toEqual((await names.all()).map(() => 1));
+  }
+});
+
 test("on a phone nothing scrolls sideways, charts or tables, and the legend is under its chart", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openGallery(page);

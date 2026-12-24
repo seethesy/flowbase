@@ -23,7 +23,9 @@ const MARK = { bar: 24, gap: 2, line: 2, dot: 5, dotApart: 24 };
 const HEIGHT = 240;
 const TOP = 14;
 const AXIS = 26;
-const TICK = { fill: "var(--muted)", fontSize: 11 };
+// A style with its unit: Recharts measures a label by it, to know whether one
+// with several words fits on a line.
+const TICK = { fill: "var(--muted)", style: { fontSize: "11px" } };
 const AXIS_LINE = { stroke: "var(--border-dark)" };
 const BAND = { fill: "var(--soft)", stroke: "none" };
 const TARGET = { stroke: "var(--muted)", strokeWidth: 1.5, strokeDasharray: "6 4" };
