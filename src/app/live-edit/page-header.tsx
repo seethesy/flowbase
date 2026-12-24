@@ -10,6 +10,7 @@ import { useSoleCard } from "./sole-card";
 import { Selectable } from "./selectable";
 import { arrangedRow, rowItemOf } from "./layout-row";
 import { FoldAllSlot, FOLD_ALL_RANK, NoFoldAll } from "../../components/shared/card-fold";
+import { pageFoldAllShown } from "../../../shared/layout";
 import { TrackingNotice } from "../../components/TrackingNotice";
 
 export type PageHeaderProps = {
@@ -26,8 +27,8 @@ export type PageHeaderProps = {
   belowTitle?: ReactNode;
   children?: ReactNode;
   pageKey?: string;
-  // False: the page offers no Collapse / Expand control (its cards keep
-  // their own fold arrows).
+  // False: the page offers no Collapse / Expand control unless an Admin
+  // turns it on in live editing (its cards keep their own fold arrows).
   foldAll?: boolean;
 };
 const HeaderInspector = lazy(() => import("./page-header-inspector"));
@@ -85,7 +86,9 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
   const all = flatten(children, permissions);
   const isGuard = (child: ReactNode): boolean => isValidElement<{ children?: ReactNode }>(child)
     && (child.type === UnsavedLeaveGuard || (child.type === Allowed && isGuard(child.props.children)));
-  const guards = [...all.filter(isGuard), ...(foldAll ? [] : [<NoFoldAll key="no-fold-all" />])];
+  // The Admin's "Show collapse all" switch, else the page's default.
+  const foldAllShown = pageFoldAllShown(layout?.pageKey, state?.foldAll, foldAll);
+  const guards = [...all.filter(isGuard), ...(foldAllShown ? [] : [<NoFoldAll key="no-fold-all" />])];
   const entries = all.filter((child) => !guards.includes(child)).map((child, index) => ({ child, ...(rowItemOf(child) ?? { id: `action-${index}`, name: headerText(child) || `Action ${index + 1}` }) }));
   const order = arrangedRow(state?.order ?? layout?.doc?.rows?.["page-actions"]?.order, entries.map((entry) => entry.id));
   const placed = order.map((id) => entries.find((entry) => entry.id === id)!);
@@ -97,7 +100,7 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
       {state?.subheadingShown && <p className="page-header-subheading">{subtitle ?? (layout && <T id={`page-header.${layout.pageKey}.subheading`}>{""}</T>)}</p>}
     </div>
     <div className="page-header-left">{actions("left")}</div>
-    <div className="page-header-right">{foldAll && <FoldAllSlot rank={FOLD_ALL_RANK.pageHeading} />}{actions("right")}</div>
+    <div className="page-header-right">{foldAllShown && <FoldAllSlot rank={FOLD_ALL_RANK.pageHeading} />}{actions("right")}</div>
   </>;
   if (state?.hidden && !layout?.editing) return <>{guards}</>;
   const className = `page-heading fixed-page-header${state?.hidden ? " is-hidden" : ""}`;
@@ -105,7 +108,7 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
   if (!layout?.editing) return <>{guards}<div className={className} data-page-header={layout?.pageKey}>{body}</div><TrackingNotice placement="header" /></>;
   return <Selectable as="div" kind="header" label="Header" selectionKey={`header:${layout.pageKey}`} className={className}
     data={{ "data-page-header": layout.pageKey }}
-    chrome={<HeaderInspector layout={layout} title={title} pageName={pageName} nameShown={nameShown} subtitle={subtitle} entries={placed} />}>
+    chrome={<HeaderInspector layout={layout} title={title} pageName={pageName} nameShown={nameShown} foldAllShown={foldAllShown} subtitle={subtitle} entries={placed} />}>
     {guards}{body}
   </Selectable>;
 }

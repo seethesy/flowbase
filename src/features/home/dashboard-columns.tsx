@@ -48,7 +48,7 @@ import {
   useBlockFolds,
   type GridParts,
 } from "../../app/live-edit/page-grid";
-import { BlockFoldConfigContext, BlockFoldContext } from "../../components/shared/card-fold";
+import { BlockFoldConfigContext, BlockFoldContext, HostPageFoldsContext } from "../../components/shared/card-fold";
 import { Button, ErrorText } from "../../components/shared";
 import { AddCardsDialog } from "./add-cards-dialog";
 import { LibraryCard, UnknownLibraryCard } from "./library-card";
@@ -126,7 +126,9 @@ function OtherPageCard({ id, library, reporter }: { id: string; library: Library
   const card = libraryCard(library, id);
   return (
     <BlockFoldContext.Provider value={reporter}>
-      {card ? <LibraryCard card={card} /> : <UnknownLibraryCard error={library.error} gone={library.cards !== null} />}
+      <HostPageFoldsContext.Provider value={true}>
+        {card ? <LibraryCard card={card} /> : <UnknownLibraryCard error={library.error} gone={library.cards !== null} />}
+      </HostPageFoldsContext.Provider>
     </BlockFoldContext.Provider>
   );
 }

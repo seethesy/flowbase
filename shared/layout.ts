@@ -427,13 +427,39 @@ export const cardSourceSchema = z.discriminatedUnion("type", [
 ]);
 export type CardSource = z.infer<typeof cardSourceSchema>;
 // Whether people can collapse a card, and how it starts. `stamp`
-// changes whenever the Admin changes `start`, so everyone's remembered fold
-// for the card is reset once. Absent: the code decides.
+// changes whenever the Admin changes the setting, so everyone's remembered
+// fold for the card is reset once. Absent: the page decides (`cardCanFold`).
 export const foldStarts = ["open", "collapsed"] as const;
 export const foldSchema = z
   .object({ allowed: z.boolean(), start: z.enum(foldStarts), stamp: z.string().max(40).optional() })
   .strict();
 export type CardFoldConfig = z.infer<typeof foldSchema>;
+// Pages whose cards sit in a single row (one table, or one row of cards).
+// Collapsing there would only hide the whole page, so such a page offers no
+// Collapse / Expand and its cards don't fold, until an Admin turns either on
+// in live editing. A new single-row page adds its key here.
+export const singleRowPages = [
+  "staffing.schedule",
+  "staff.list",
+  "staffing.my-schedule",
+  "sales.time-tracking",
+  "leads.inbox",
+  "proposals.library",
+  "beos.library",
+] as const;
+// The grids drawn inside a single-row page (Sales › Time Tracking's two
+// sub-tabs) follow their page.
+const singleRowGrids: readonly string[] = [...singleRowPages, "reports.time", "reports.operations"];
+export const isSingleRowPage = (pageKey: string | undefined) => singleRowGrids.includes(pageKey ?? "");
+// Whether a card on a page's grid can be collapsed: the Admin's saved
+// setting for its block, else the page's default.
+export const cardCanFold = (pageKey: string | undefined, fold: CardFoldConfig | null | undefined) =>
+  fold ? fold.allowed : !isSingleRowPage(pageKey);
+// Whether a page offers Collapse / Expand: the Admin's saved switch
+// (`pageHeader.foldAll`), else the page's default, which is on unless its
+// code turns it off (`code`) or it is a single-row page.
+export const pageFoldAllShown = (pageKey: string | undefined, saved: boolean | undefined, code = true) =>
+  saved ?? (code && !isSingleRowPage(pageKey));
 // Options every block has: its look and "Hide on phone". "Fit
 // content" (`fit`) is read from version 1 documents only and dropped on
 // conversion: rows keep their shares.
@@ -561,6 +587,9 @@ function schemasFor<G extends z.ZodType>(grid: G) {
       subheadingShown: z.boolean().optional(),
       // Unset, the page name shows only when it differs from the title.
       pageNameShown: z.boolean().optional(),
+      // "Show collapse all": whether the page offers Collapse / Expand.
+      // Unset, the page's default (`pageFoldAllShown`).
+      foldAll: z.boolean().optional(),
       order: z.array(layoutKeySchema).max(100).optional(),
       buttons: z.record(layoutKeySchema, z.object({
         side: z.enum(["left", "right"]).optional(),
