@@ -10,6 +10,7 @@ import type { Actor, Role } from "../../../shared/access";
 import { pricingBaselineSchema, simulatorProposalSchema } from "../../../shared/pricing-simulator";
 import type { ProposalMapping } from "../../../shared/proposal-mapping";
 import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
+import { structuredDocumentSchema, type StructuredDocument, type StructuredDocumentInput } from "../../../shared/structured-document";
 import type { RunWithDb } from "../../../worker/hono";
 import { pricingBaseline, simulatorProposals } from "../../../worker/records/analytics/pricing-baseline";
 import { leadOfEvent } from "../lead-of-event";
@@ -87,16 +88,22 @@ const leadOf = async (values: LeadValues = {}) => {
   const [lead] = await db.insert(s.leads).values({ name: "Pat Example", eventName: "Harvest Dinner", eventType: "Dinner", eventDate: "2026-09-19", status: "pitching", guestCount: 50, ...values }).returning();
   return lead.id;
 };
-// A proposal with this total and these menu lines, each matched to its dish or to none.
-async function proposalOf(leadId: string, totalCents: number | null, dishes: (string | null)[] = [], values: Partial<typeof s.proposals.$inferInsert> = {}) {
+// What a proposal made in the app stores, with this catering in it.
+const documentOf = (catering: StructuredDocumentInput["catering"]) =>
+  structuredDocumentSchema.parse({ templateId: randomUUID(), templateVersionId: randomUUID(), templateVersion: 1, catering });
+// A proposal with this total, made in the app (`document`) or read from a file and
+// reviewed with these menu lines, each matched to its dish or to none. With
+// neither, nobody has reviewed it.
+async function proposalOf(leadId: string, totalCents: number | null, dishes: (string | null)[] | null = null, values: Partial<typeof s.proposals.$inferInsert> = {}, document: StructuredDocument | null = null) {
   const [proposal] = await db.insert(s.proposals).values({ leadId, title: "Seated dinner", active: true, ...values }).returning();
   const [version] = await db.insert(s.proposalVersions).values({
     proposalId: proposal.id, number: 1, status: "ready", completedAt: new Date("2026-03-01T12:00:00Z"),
     pdf: { key: `p/${proposal.id}.pdf`, fileName: "p.pdf", contentType: "application/pdf", size: 1 },
     pricing: totalCents === null ? null : { lines: [], percentRows: [], subtotalCents: totalCents, totalCents },
+    document,
   }).returning();
   await db.update(s.proposals).set({ currentVersionId: version.id }).where(eq(s.proposals.id, proposal.id));
-  if (dishes.length) {
+  if (dishes) {
     const data: ProposalMapping = {
       versionId: version.id, totalCents: null, fields: {}, staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [],
       lines: [
@@ -183,6 +190,25 @@ describe("a proposal", () => {
     expect(inputs.variable).toEqual({ value: null, missing: "dish_not_costed" });
   });
 
+  it("made in the app takes its food from the dishes and packages picked in it, a dish in both once", async () => {
+    const [fennel, tart] = [await menuItem("Braised Fennel", 1_200), await recipe("Lemon Tart", [8_000])];
+    const variable = async (catering: StructuredDocumentInput["catering"]) =>
+      (await baseline(`proposal=${await proposalOf(await leadOf(), 600_000, null, {}, documentOf(catering))}`)).inputs.variable;
+    const pack = { id: randomUUID(), name: "Harvest Table", clientDescription: "", mode: "per_guest" as const, priceCents: 4_000 };
+    const dish = (recipeId: string | null, name: string) => ({ id: randomUUID(), recipeId, name, group: "Mains" });
+    expect(await variable({ menuItems: [dish(fennel, "Braised Fennel")], packages: [{ ...pack, menuItems: [{ recipeId: fennel, name: "Braised Fennel" }, { recipeId: tart, name: "Lemon Tart" }] }] }))
+      .toEqual({ value: 2_000, from: "recipe_costs" });
+    expect(await variable({ menuItems: [dish(fennel, "Braised Fennel"), dish(null, "Chef's choice")] })).toEqual({ value: null, missing: "dish_not_costed" });
+    expect(await variable({ menuItems: [dish(fennel, "Braised Fennel")], customItems: [{ id: "C1", name: "Oyster bar", priceCents: 90_000, details: "" }] })).toEqual({ value: null, missing: "dish_not_costed" });
+    expect(await variable({ perGuestCents: 5_000 })).toEqual({ value: null, missing: "no_dishes" });
+  });
+
+  it("read from a file says that its menu hasn't been reviewed, not that it has no dishes, until someone reviews it", async () => {
+    const variable = async (dishes: string[] | null) => (await baseline(`proposal=${await proposalOf(await leadOf(), 600_000, dishes)}`)).inputs.variable;
+    expect(await variable(null)).toEqual({ value: null, missing: "menu_not_reviewed" });
+    expect(await variable([])).toEqual({ value: null, missing: "no_dishes" });
+  });
+
   it("whose event has complete costs takes them, but only the proposal the event was made from", async () => {
     const eventId = await eventOf({}, { complete: true, costs: [["Food", 200_000], ["Staff", 50_000]] });
     const leadId = await leadOfEvent(db, eventId);
@@ -205,8 +231,8 @@ describe("a proposal", () => {
     await proposalOf(await leadOf({ archivedAt: new Date() }), 100_000);
     await proposalOf(await leadOf(), 100_000, [], { archivedAt: new Date() });
     expect(await picker()).toEqual([
-      { id: newer, name: "Spring Tea", title: "Tea for forty", client: null, date: "2026-09-19", totalCents: null },
-      { id: older, name: "Harvest Dinner", title: "Seated dinner", client: "Example Client", date: "2026-09-19", totalCents: 600_000 },
+      { id: newer, name: "Spring Tea", contact: "Pat Example", title: "Tea for forty", client: null, date: "2026-09-19", totalCents: null },
+      { id: older, name: "Harvest Dinner", contact: "Pat Example", title: "Seated dinner", client: "Example Client", date: "2026-09-19", totalCents: 600_000 },
     ]);
     for (const [search, found] of [["harvest", older], ["FOR FORTY", newer], ["example client", older]])
       expect((await picker(search)).map(({ id }) => id), search).toEqual([found]);

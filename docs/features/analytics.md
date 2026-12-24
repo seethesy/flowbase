@@ -67,11 +67,11 @@ The **Analytics** area in Roles & permissions decides (`analytics.read`, `analyt
 A card on Operations: what one consumable cost, supplier by supplier, and what its latest change does to the recipes that use it. It reads the item's cost history ([Inventory](inventory.md)) and writes nothing. Its prices belong to no event, so it uses neither Period nor Event Type.
 
 - **One common unit**: the item's stock unit; stock kept by the case is compared by the each. A price is what one purchase unit cost divided by what that purchase unit held **then**, never by the item's present pack: $24 for a case of 12 and $30 for a case of 15 are both $2.00. Fractions of a cent are kept until the number is written.
-- **Unit not comparable**: a price whose own pack can't be converted, or that has no pack recorded, unless the item is bought by the common unit itself. It is in the table at its recorded cost, and off the line. An entry that cleared the cost is not a price.
-- **Suppliers**: by the vendor's record (its present name), else by the name on the price, else "Unknown vendor". The one with the latest comparable price comes first and Unknown vendor last. The first three have a line, and the card says how many more are in the table. The order is taken over every price, so the filter never recolours a line.
+- **Unit not comparable**: a price whose own pack can't be converted, or one with no pack recorded, unless the item is bought by the common unit itself and none of its recorded prices is for anything else. It is in the table at its recorded cost, and off the line. An entry that cleared the cost is not a price.
+- **Suppliers**: by the vendor's record (its present name), else by the name on the price, else "Unknown vendor". A price with only a name joins the vendor on record with that name, unless two have it. The one with the latest comparable price comes first and Unknown vendor last. The first three have a line, and the card says how many more are in the table. The order is taken over every price, so the filter never recolours a line.
 - **Received or Edited by Hand**: a solid or a hollow point, and a filter. The summary and the change follow the filter.
 - **The change** is the latest comparable price less the comparable one before it, whichever supplier each is from.
-- **Recipes This Changes**: that change times what each recipe's lines use of the item, converted by its present pack, for the full recipe and for one serving. Archived recipes are left out, and so are menu items linked to the item without a recipe.
+- **Recipes This Changes**: that change times what each recipe's lines use of the item, converted by its present pack, for the full recipe and for one serving. Archived recipes are left out, and so are menu items linked to the item without a recipe. Someone without `recipes.read` doesn't see this part, and the API answers `recipes: null`.
 - **Table** lists every price, newest first, with the pack it was for.
 
 `GET /api/analytics/vendor-prices/items` answers the items with a price, the latest first, archived ones left out; `GET /api/analytics/vendor-prices?item=<id>` answers one item with its latest 1,000 prices and its recipe lines. Both need Read on Analytics and the right to see inventory costs (`costs.read`), and answer 403 otherwise; a person without that right sees the card say so.
@@ -87,13 +87,15 @@ A card on Operations that shows what a job would make at another price, guest co
 | It starts from | An event | A proposal |
 | --- | --- | --- |
 | Guests | Its guest count | Its event's guest count, else its lead's |
-| Price per Guest | Its revenue as Analytics counts it ÷ guests. A $0 nobody typed is no price yet, not a free event | The current version's total ÷ guests |
-| Variable Cost per Guest | Costs marked complete: its Food and Drinks lines ÷ guests. Otherwise the recipe cost per serving of each dish on its kitchen menu × its planned servings ÷ guests | The same recorded costs, for the proposal its event was made from. Otherwise the recipe cost per serving of each dish its menu lines are matched to, a serving a guest (or the event's servings count) |
+| Price per Guest | Its revenue as Analytics counts it ÷ guests. A $0 nobody typed is no price yet, not a free event | The current version's total, with its taxes, service fee and other fees ÷ guests |
+| Variable Cost per Guest | Costs marked complete: its Food and Drinks lines ÷ guests. Otherwise the recipe cost per serving of each dish on its kitchen menu × its planned servings ÷ guests | The same recorded costs, for the proposal its event was made from. Otherwise the recipe cost per serving of each dish on its menu, a serving a guest (or the event's servings count) |
 | Fixed Cost | Costs marked complete: every other cost line | The same recorded costs, for the proposal its event was made from |
 
-A number that isn't known is left for the person to type, never guessed and never $0: one dish with no recipe cost, no planned servings or no match leaves the whole variable cost unknown. Recipe costs cover food only, and the card says so.
+A proposal's menu is what was picked in one made in the app (its menu items and food packages, a dish in both once, and its custom items, which have no recipe), else the menu lines reviewed from its file. Until someone reviews the file its menu isn't known.
 
-`GET /api/analytics/pricing-simulator/baseline?event=<id>` (or `?proposal=<id>`, exactly one) answers `pricingBaselineSchema`: each input with its value and source, or with why it is missing. `GET /api/analytics/pricing-simulator/proposals?search=` lists the 20 newest live proposals that match by lead, client or title, leaving out Lost leads'. There is no route that writes.
+A number that isn't known is left for the person to type, never guessed and never $0: one dish with no recipe cost, no planned servings or no recipe leaves the whole variable cost unknown. Recipe costs cover food only, and the card says so.
+
+`GET /api/analytics/pricing-simulator/baseline?event=<id>` (or `?proposal=<id>`, exactly one) answers `pricingBaselineSchema`: each input with its value and source, or with why it is missing. `GET /api/analytics/pricing-simulator/proposals?search=` lists the 20 newest live proposals that match by lead (its event or its contact), client or title, leaving out Lost leads'. There is no route that writes.
 
 It is for whoever reads all of Analytics and may see both costs and payments (`maySimulatePricing`): Admin and the Sales Manager to begin with. Anyone else who can open the tab sees that they have no access, and both routes answer 403.
 

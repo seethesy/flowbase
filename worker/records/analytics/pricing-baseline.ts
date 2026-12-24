@@ -11,6 +11,7 @@ import {
   type SimulatorProposal,
 } from "../../../shared/pricing-simulator";
 import type { Recipe } from "../../../shared/recipes";
+import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
 import { clients, eventCostLines, eventFinancials, events, kitchenMenuLines, kitchenMenus, leads, proposalMappings, proposals, proposalVersions } from "../../db/schema";
@@ -79,7 +80,7 @@ export async function simulatorProposals(db: DbLike, actor: Actor, search: strin
     ))
     .orderBy(desc(proposals.createdAt), desc(proposals.id))
     .limit(PROPOSAL_ROWS);
-  return rows.map(({ id, title, client, ...row }) => ({ id, title, client, ...describeProposal(row) }));
+  return rows.map(({ id, title, client, ...row }) => ({ id, title, client, contact: row.leadName, ...describeProposal(row) }));
 }
 
 export async function pricingBaseline(db: DbLike, actor: Actor, query: BaselineQuery): Promise<PricingBaseline> {
@@ -107,7 +108,7 @@ async function proposalBaseline(db: DbLike, actor: Actor, proposalId: string): P
   requireSimulator(actor, "proposals.read");
   const { leadId } = await findVisibleProposal(db, actor, proposalId);
   const [[row], [deciding]] = await Promise.all([
-    db.select({ ...proposalFacts, leadGuests: leads.guestCount, eventId: events.id, eventGuests: events.guestCount, servings: events.servingsCount })
+    db.select({ ...proposalFacts, document: proposalVersions.document, leadGuests: leads.guestCount, eventId: events.id, eventGuests: events.guestCount, servings: events.servingsCount })
       .from(proposals)
       .innerJoin(leads, eq(leads.id, proposals.leadId))
       .leftJoin(events, liveEvent)
@@ -123,18 +124,30 @@ async function proposalBaseline(db: DbLike, actor: Actor, proposalId: string): P
   // The event's costs are those of the proposal it was made from, not of the
   // lead's other ones.
   const recorded = row.eventId && deciding?.id === proposalId ? await recordedCosts(db, row.eventId, guests) : null;
+  const menu = proposalMenu(row);
   // A serving of each dish to a guest, as the kitchen menu made from it plans.
-  const dishes = (row.mapping?.lines ?? []).filter((line) => line.kind === "menu")
-    .map((line) => ({ recipeId: line.notTracked ? null : line.catalogId, servings: row.servings ?? guests }));
+  const foodCost = () => menu ? menuCost(db, actor, menu.map((recipeId) => ({ recipeId, servings: row.servings ?? guests })), guests) : missing("menu_not_reviewed");
   return {
     kind: "proposal", id: proposalId, ...record,
     inputs: {
       price: totalCents === null ? missing("no_total") : perGuest(totalCents, guests, "proposal_total"),
       guests: guestsOf(guests, row.eventGuests === null ? "lead_guests" : "event_guests"),
-      variable: recorded?.variable ?? await menuCost(db, actor, dishes, guests),
+      variable: recorded?.variable ?? await foodCost(),
       fixed: recorded?.fixed ?? missing("costs_not_recorded"),
     },
   };
+}
+
+// The dishes a proposal offers, null for one with no recipe: what was picked in
+// one made in the app, food packages included, else what was reviewed from the
+// file. Null while nobody has reviewed it, so its menu isn't known.
+function proposalMenu({ document, mapping }: { document: typeof proposalVersions.$inferSelect.document; mapping: ProposalFacts["mapping"] }): (string | null)[] | null {
+  if (!document) return mapping && mapping.lines.filter((line) => line.kind === "menu").map((line) => (line.notTracked ? null : line.catalogId));
+  const { menuItems, packages = [], customItems } = structuredDocumentSchema.parse(document).catering;
+  const named = [...menuItems, ...packages.flatMap((pack) => pack.menuItems), ...customItems.map(({ name }) => ({ name, recipeId: null }))]
+    .filter(({ recipeId, name }) => recipeId || name.trim());
+  // A dish picked twice, or on its own and in a package, is still one serving.
+  return [...new Set(named.map(({ recipeId }) => recipeId))];
 }
 
 // The event's revenue as Analytics counts it. A $0 nobody typed is an invoice or

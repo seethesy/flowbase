@@ -27,7 +27,7 @@ export function ProposalPicker({ value, onChange }: { value: SimulatorProposal |
       <ErrorText message={found.error ?? ""} />
       <FormField label={<T id="analytics.pricing-simulator.proposal-label">Proposal *</T>}>
         <Dropdown aria-label={name} searchable onQueryChange={setSearch} value={value?.id ?? ""}
-          options={[{ value: "", label: prompt }, ...listed.map((proposal) => ({ value: proposal.id, label: describe(proposal) }))]}
+          options={[{ value: "", label: prompt }, ...listed.map((proposal) => ({ value: proposal.id, label: describe(proposal), text: `${describe(proposal)} ${proposal.contact}` }))]}
           onValueChange={(picked) => onChange(listed.find(({ id }) => id === picked) ?? null)} />
       </FormField>
     </>

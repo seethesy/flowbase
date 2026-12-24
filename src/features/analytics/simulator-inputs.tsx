@@ -46,7 +46,7 @@ const sources: Record<BaselineSource, ReactNode> = {
   event_guests: <T id="analytics.pricing-simulator.from-event-guests">The event's guest count</T>,
   lead_guests: <T id="analytics.pricing-simulator.from-lead-guests">The lead's guest count</T>,
   event_revenue: <T id="analytics.pricing-simulator.from-revenue">The event's revenue divided by its guests</T>,
-  proposal_total: <T id="analytics.pricing-simulator.from-total">The proposal's total divided by its guests</T>,
+  proposal_total: <T id="analytics.pricing-simulator.from-total">The proposal's total, with its taxes and fees, divided by its guests</T>,
   recorded_costs: <T id="analytics.pricing-simulator.from-recorded">The event's recorded Food and Drinks costs divided by its guests</T>,
   recipe_costs: <T id="analytics.pricing-simulator.from-recipes">The recipe costs of the dishes on its menu, drinks not included</T>,
 };
@@ -57,6 +57,7 @@ const gaps: Record<Exclude<BaselineGap, "costs_not_recorded">, ReactNode> = {
   no_guests: <T id="analytics.pricing-simulator.no-guests">It can't be worked out without a guest count. Type it in.</T>,
   no_total: <T id="analytics.pricing-simulator.no-total">There is no total to take a price from yet. Type it in.</T>,
   no_dishes: <T id="analytics.pricing-simulator.no-dishes">There are no dishes on its menu to cost. Type it in.</T>,
+  menu_not_reviewed: <T id="analytics.pricing-simulator.menu-not-reviewed">Its menu hasn't been reviewed yet, so its dishes aren't known. Type it in.</T>,
   dish_not_costed: <T id="analytics.pricing-simulator.dish-not-costed">Not every dish on its menu has a recipe cost. Type it in.</T>,
   servings_not_planned: <T id="analytics.pricing-simulator.servings-not-planned">Not every dish on its menu has planned servings. Type it in.</T>,
 };

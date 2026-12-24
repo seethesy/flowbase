@@ -72,7 +72,7 @@ export const isPerGuestCost = (category: string) => perGuestCategories.includes(
 // Where a filled value comes from.
 //   event_guests, lead_guests  the event's guest count, or its lead's
 //   event_revenue              what Analytics counts as the event's revenue, by guest
-//   proposal_total             the proposal's current total, by guest
+//   proposal_total             the proposal's current total with its taxes and fees, by guest
 //   recorded_costs             the event's cost lines, once its costs are marked complete
 //   recipe_costs               the recipe costs of the dishes on the menu
 export const baselineSources = ["event_guests", "lead_guests", "event_revenue", "proposal_total", "recorded_costs", "recipe_costs"] as const;
@@ -82,9 +82,10 @@ export type BaselineSource = (typeof baselineSources)[number];
 //   no_total             no revenue or total yet
 //   costs_not_recorded   the event's costs aren't marked complete
 //   no_dishes            no dishes on the menu to cost
+//   menu_not_reviewed    the menu in an uploaded proposal hasn't been reviewed
 //   dish_not_costed      a dish has no known cost per serving
 //   servings_not_planned a dish has no planned servings
-export const baselineGaps = ["no_guests", "no_total", "costs_not_recorded", "no_dishes", "dish_not_costed", "servings_not_planned"] as const;
+export const baselineGaps = ["no_guests", "no_total", "costs_not_recorded", "no_dishes", "menu_not_reviewed", "dish_not_costed", "servings_not_planned"] as const;
 export type BaselineGap = (typeof baselineGaps)[number];
 
 export const baselineValueSchema = z.union([
@@ -107,8 +108,9 @@ export type BaselineQuery = z.infer<typeof baselineQuerySchema>;
 // GET /api/analytics/pricing-simulator/proposals?search=: the proposals to pick from.
 export const simulatorProposalSchema = z.object({
   id,
-  // The lead's name, and the proposal's own title.
+  // The lead's event, or its contact with none; its contact; the proposal's own title.
   name: z.string(),
+  contact: z.string(),
   title: z.string(),
   client: z.string().nullable(),
   date: localDate.nullable(),

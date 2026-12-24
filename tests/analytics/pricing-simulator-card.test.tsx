@@ -10,7 +10,7 @@ import { PricingSimulator } from "../../src/features/analytics/pricing-simulator
 import { TestAuth } from "../auth-provider";
 
 const gala: SimulatorProposal = {
-  id: "c1160000-0000-4000-8000-000000000011", name: "Garden Gala", title: "Garden Gala", client: "Example Client", date: "2026-06-12", totalCents: 500_000,
+  id: "c1160000-0000-4000-8000-000000000011", name: "Garden Gala", contact: "Pat Sample", title: "Garden Gala", client: "Example Client", date: "2026-06-12", totalCents: 500_000,
 };
 const baseline: PricingBaseline = {
   kind: "proposal", id: gala.id, name: gala.name, date: gala.date,
@@ -140,6 +140,15 @@ describe("the Pricing Simulator card", () => {
     fireEvent.change(slider("Guests"), { target: { value: "120" } });
     await user.click(reset());
     expect(api.mock.calls.map(([, init]) => init?.method ?? "GET").every((method) => method === "GET")).toBe(true);
+  });
+
+  it("offers a proposal found by its lead's contact, who isn't in its name", async () => {
+    open();
+    await user.click(screen.getByRole("radio", { name: "Proposal" }));
+    await user.click(screen.getByRole("combobox", { name: "Proposal" }));
+    await user.keyboard("pat sam");
+    await waitFor(() => expect(api.mock.calls.map(([path]) => path)).toContainEqual(expect.stringMatching(/\/proposals\?search=pat(%20|\+)sam$/)));
+    expect(await screen.findByRole("option", { name: /^Garden Gala · Example Client/ })).toBeVisible();
   });
 
   it("keeps a price per guest that isn't whole cents until it is changed", async () => {

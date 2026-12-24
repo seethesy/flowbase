@@ -100,6 +100,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   permissions: ["settings"],
   "photo-upload-events": ["documents", "events"],
   photos: ["documents", "events"],
+  // The proposals its picker lists, and the event or proposal it starts from.
+  "pricing-simulator": ["proposals", "leads", "events", "clients", "kitchen", "inventory", "sales"],
   "production-overview": production,
   "production-readiness": production,
   proposal: proposals,
