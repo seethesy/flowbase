@@ -113,7 +113,8 @@ describe("what a Software Engineer reaches", () => {
     expect((asked.payload as { recipientIds: string[] }).recipientIds.sort()).toEqual([people.admin, people.engineer].sort());
     for (const id of [forAdmins, await ask("test_engineer_signoff")]) {
       expect((await as("engineer").send<ApprovalRequest[]>("GET", "/api/approvals")).map((row) => row.id)).toContain(id);
-      expect((await as("tech").call("POST", `/api/approvals/${id}/approve`, { comment: "" })).status).toBe(403);
+      // A request that is neither theirs nor theirs to decide isn't there for them.
+      expect((await as("tech").call("POST", `/api/approvals/${id}/approve`, { comment: "" })).status).toBe(404);
       expect(await as("engineer").send<ApprovalRequest>("POST", `/api/approvals/${id}/approve`, { comment: "" }))
         .toMatchObject({ status: "approved", decidedBy: { id: people.engineer } });
     }
