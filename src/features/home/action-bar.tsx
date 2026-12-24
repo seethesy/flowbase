@@ -1,26 +1,31 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { ChevronDown } from "lucide-react";
-import { T, useCopy, useLiveEdit } from "../../app/copy";
+import { GripVertical, Minimize2, Zap } from "lucide-react";
+import { useCopy, useLiveEdit } from "../../app/copy";
 import { useAuth } from "../../app/auth";
 import { useShortcutTitle } from "../../app/shortcuts";
+import { OWN_SOUND } from "../../app/sounds";
 import { useRovingFocus } from "../../components/shared/roving-focus";
-import { BarButton, keepFocus } from "./action-bar-button";
+import { BarButton } from "./action-bar-button";
+import { useBottomBarLift } from "./bottom-bars";
 import { PinnedRecordSlot, type EventPopup } from "./pinned-record";
 import { useVoiceCapture } from "./voice-capture";
 import { useDictate } from "./dictate";
 import { useTaskify } from "./taskify";
 import { RecordingStrip, VoiceAnnouncer } from "./voice-panel";
+import { fitLabels, useBarPlace } from "./use-bar-place";
 import "./action-bar.css";
 
-// The action bar: a small dark pill centred at the bottom of every
-// signed-in page that holds quick actions (Taskify, Dictate while it is
-// switched on, the pinned lead or event, and Collapse). While a voice action records, the bar shows the
-// recording strip in place of its buttons; its transcript panel opens above
-// the bar. A slot whose feature isn't built is not drawn, so the bar never
-// shows a dead button. Collapse leaves an "Actions" tab; the choice is kept
-// per person on this device. Not drawn while the live editor is open; print,
-// offline and sign-in pages have no app shell, so no bar.
+// The action bar: a small dark pill on every signed-in page that holds quick
+// actions (Taskify, Dictate while it is switched on, the pinned lead or event,
+// and Minimize). It rests at the bottom centre until a person drags it by the
+// handle at its left end (use-bar-place.ts). While a voice action records, the
+// bar shows the recording strip in place of its buttons; its transcript panel
+// opens beside the bar. A slot whose feature isn't built is not drawn, so the
+// bar never shows a dead button. Minimize turns the bar into a round icon at
+// the same place, which opens it again and drags like the handle; the choice
+// and the place are kept per person on this device. Not drawn while the live
+// editor is open; print, offline and sign-in pages have no app shell, so no bar.
 //
 // Pressing a bar button never takes focus or the text selection from the page
 // (actions work on the focused field or the selected text), and the bar works
@@ -49,54 +54,6 @@ const storeCollapsed = (userId: string, value: boolean) => {
   }
 };
 
-// Bars a page keeps along the bottom of the screen (the editors' phone Save
-// bar, a drawer's or bottom sheet's buttons, the foot of the bar's own popup on
-// a phone, anything marked data-bottom-bar): the action bar sits just above the
-// one under it.
-const BOTTOM_BARS = ".doc-phone-bar, .drawer-foot, .action-popup .app-dialog-actions, [data-bottom-bar]";
-export function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
-  const [lift, setLift] = useState(0);
-  useEffect(() => {
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const own = bar.current?.firstElementChild?.getBoundingClientRect();
-      const height = window.innerHeight;
-      let next = 0;
-      for (const element of document.querySelectorAll<HTMLElement>(BOTTOM_BARS)) {
-        const rect = element.getBoundingClientRect();
-        // A bar whose bottom reaches the band the action bar sits in when
-        // not lifted (16px above the edge), such as a form card's buttons.
-        if (!rect.height || rect.bottom < height - 16 - (own?.height || 48) - 8) continue;
-        // Only a bar under the action bar: overlapping it side to side.
-        if (own && own.width && (rect.right <= own.left || rect.left >= own.right)) continue;
-        next = Math.max(next, Math.ceil(height - rect.top));
-      }
-      setLift((current) => (current === next ? current : next));
-    };
-    const schedule = () => {
-      if (!frame) frame = requestAnimationFrame(measure);
-    };
-    schedule();
-    const observer = new MutationObserver(schedule);
-    observer.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("resize", schedule);
-    window.addEventListener("scroll", schedule, true);
-    // A drawer slides in after it is added: measure again once it stops.
-    document.addEventListener("transitionend", schedule, true);
-    document.addEventListener("animationend", schedule, true);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener("resize", schedule);
-      window.removeEventListener("scroll", schedule, true);
-      document.removeEventListener("transitionend", schedule, true);
-      document.removeEventListener("animationend", schedule, true);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [bar]);
-  return lift;
-}
-
 export function ActionBar() {
   const live = useLiveEdit();
   const auth = useAuth();
@@ -109,14 +66,27 @@ function Bar({ userId }: { userId: string }) {
   const host = useRef<HTMLDivElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const lift = useBottomBarLift(host);
+  const { spot, dragging, grab } = useBarPlace(userId, host, collapsed);
   const roving = useRovingFocus(toolbar);
   const toolbarLabel = useCopy("home.action-bar.toolbar", "Quick actions");
-  const collapseLabel = useCopy("home.action-bar.collapse", "Collapse action bar");
-  const tabTitle = useShortcutTitle("quick-actions");
+  const collapseLabel = useCopy("home.action-bar.collapse", "Minimize");
+  const moveName = useCopy("home.action-bar.move", "Move the Actions bar. Drag, or use the arrow keys. Home puts it back.");
+  const moveLabel = useCopy("home.action-bar.move-label", "Drag to move");
+  const iconName = useCopy("home.action-bar.open", "Open the Actions bar. Drag, or use the arrow keys, to move it. Home puts it back.");
+  const iconLabel = useShortcutTitle("quick-actions", useCopy("home.action-bar.tab", "Actions"));
+  // Focus on the bar or its icon goes to what takes its place: the icon, or the
+  // open bar's first button.
+  const handOver = useRef(false);
   const setCollapsed = (value: boolean) => {
+    handOver.current = Boolean(host.current?.contains(document.activeElement));
     setCollapsedState(value);
     storeCollapsed(userId, value);
   };
+  useLayoutEffect(() => {
+    if (!handOver.current) return;
+    handOver.current = false;
+    host.current?.querySelector<HTMLElement>("[data-bar-button], .action-bar-icon")?.focus({ preventScroll: true });
+  }, [collapsed]);
   const voice = useVoiceCapture();
   const dictate = useDictate(voice);
   const taskify = useTaskify(voice);
@@ -133,8 +103,11 @@ function Bar({ userId }: { userId: string }) {
   useEffect(() => {
     if (popup || !refocus.current) return;
     refocus.current = false;
-    host.current?.querySelector<HTMLElement>("[data-bar-slot='pin'], .action-bar-tab")?.focus({ preventScroll: true });
+    host.current?.querySelector<HTMLElement>("[data-bar-slot='pin'], .action-bar-icon")?.focus({ preventScroll: true });
   }, [popup]);
+  const barStyle: Record<string, string> = spot
+    ? { "--bar-left": `${spot.left}px`, "--bar-top": `${spot.top}px`, "--bar-height": `${spot.height}px`, "--bar-room": `${spot.room}px`, "--action-bar-lift": `${spot.lift}px` }
+    : { "--action-bar-lift": `${lift}px` };
   const Popup = popup?.kind === "tasks" ? TasksPopup : PullListsPopup;
   const recording = voice.phase === "starting" || voice.phase === "recording" || voice.phase === "transcribing";
   return (
@@ -142,11 +115,16 @@ function Bar({ userId }: { userId: string }) {
     // dialog hides the rest of the page from it.
     <>
       <div ref={host} className="action-bar-host" data-action-bar="" aria-live="polite"
-        style={{ "--action-bar-lift": `${lift}px` } as React.CSSProperties}>
+        data-placed={spot ? "" : undefined} data-dragging={dragging ? "" : undefined}
+        data-opens={spot?.down ? "down" : undefined} data-panel={spot?.panel}
+        data-taskify-end={spot?.taskifyEnd ? "" : undefined} data-pin-end={spot?.pinEnd ? "" : undefined}
+        onPointerOver={() => fitLabels(host.current)} onFocus={() => fitLabels(host.current)}
+        style={barStyle as React.CSSProperties}>
         {collapsed ? (
-          <button type="button" className="action-bar-tab" title={tabTitle} data-shortcut="quick-actions"
-            onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => setCollapsed(false)}>
-            <T id="home.action-bar.tab">Actions</T>
+          <button type="button" className="action-bar__button action-bar-icon" aria-label={iconName} data-shortcut="quick-actions"
+            {...grab} onClick={() => setCollapsed(false)}>
+            <Zap aria-hidden="true" />
+            <span className="action-bar__label" aria-hidden="true">{iconLabel}</span>
           </button>
         ) : (
           <div className="action-bar-stack">
@@ -154,6 +132,10 @@ function Bar({ userId }: { userId: string }) {
             {taskify.panel}
             <div ref={toolbar} className="action-bar" role="toolbar" aria-label={toolbarLabel} aria-orientation="horizontal"
               onKeyDown={roving.onKeyDown} onFocus={roving.onFocus}>
+              <button type="button" className="action-bar__button action-bar__grip" aria-label={moveName} {...{ [OWN_SOUND]: "" }} {...grab}>
+                <GripVertical size={14} aria-hidden="true" />
+                <span className="action-bar__label" aria-hidden="true">{moveLabel}</span>
+              </button>
               {recording ? <RecordingStrip voice={voice} focusStop={dictate.byKeyboard || taskify.byKeyboard} /> : (
                 <>
                   {taskify.button && (
@@ -171,7 +153,7 @@ function Bar({ userId }: { userId: string }) {
                   <PinnedRecordSlot onPopup={setPopup} />
                   <span className="action-bar__divider" aria-hidden="true" />
                   <BarButton label={collapseLabel} onPress={() => setCollapsed(true)} data-bar-slot="collapse">
-                    <ChevronDown size={18} aria-hidden="true" />
+                    <Minimize2 size={18} aria-hidden="true" />
                   </BarButton>
                 </>
               )}
