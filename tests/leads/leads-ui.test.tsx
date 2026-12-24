@@ -333,7 +333,7 @@ describe("the Communication Log card", () => {
     expect(screen.getAllByRole("radio").map((option) => option.textContent)).toEqual(["Call", "Email", "Text", "Meeting", "Note"]);
     expect(screen.getByRole("radio", { name: "Call" })).toBeChecked();
     expect(screen.getByLabelText("Next Follow-Up")).toHaveValue("2030-06-14");
-    expect([time("hour"), time("minute")].map((box) => (box as HTMLInputElement).value)).toEqual(["3", "30"]);
+    expect([time("Hour"), time("Minute")].map((box) => (box as HTMLInputElement).value)).toEqual(["3", "30"]);
     expect(screen.getByRole("button", { name: "PM" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Sam Rivera gets a follow-up task due Fri, Jun 14, 2030 at 3:30 PM.")).toBeInTheDocument();
 
@@ -344,8 +344,8 @@ describe("the Communication Log card", () => {
     // The error goes as soon as there is a summary.
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     // Any minute can be typed.
-    await user.clear(time("minute"));
-    await user.type(time("minute"), "40");
+    await user.clear(time("Minute"));
+    await user.type(time("Minute"), "40");
     expect(screen.getByText(/due Fri, Jun 14, 2030 at 3:40 PM/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Log Conversation" }));
 
@@ -355,7 +355,7 @@ describe("the Communication Log card", () => {
     expect(screen.getByLabelText("Summary")).toHaveValue("");
     expect(screen.getByLabelText("Summary")).toHaveFocus();
     expect(screen.getByRole("radio", { name: "Call" })).toBeChecked();
-    await waitFor(() => expect(time("minute")).toHaveValue("30"));
+    await waitFor(() => expect(time("Minute")).toHaveValue("30"));
   });
 
   it("logs with no follow-up once the date is cleared, and says so first", async () => {
@@ -373,7 +373,7 @@ describe("the Communication Log card", () => {
     expect(await screen.findByText(/^You get a follow-up task due/)).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "No Follow-Up" }));
     expect(screen.getByText("No follow-up task will be made.")).toBeInTheDocument();
-    expect(time("hour")).toBeDisabled();
+    expect(time("Hour")).toBeDisabled();
     await user.type(screen.getByLabelText("Summary"), "Left a message.");
     await user.click(screen.getByRole("button", { name: "Log Conversation" }));
     await waitFor(() => expect(posts).toEqual([{ leadId, kind: "call", summary: "Left a message.", followUpDate: null }]));
