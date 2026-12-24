@@ -58,9 +58,9 @@ export function addUp(values: readonly (number | null | undefined)[]): number | 
 
 // Not a key a report could have: an event type or a source can be "Other".
 export const OTHER_KEY = "__other";
-type Foldable = Omit<ReportData, "series" | "unit"> & { unit: Exclude<Unit, "percent">; series: readonly { key: string; name: string }[] };
+type Foldable = Omit<ReportData, "series" | "unit"> & { unit: Exclude<Unit, "percent" | "days">; series: readonly { key: string; name: string }[] };
 // Series past the third, added into a neutral last one. Only amounts and counts
-// add up; percentages can't be folded, so they go in the table.
+// add up; percentages and days can't be folded, so they go in the table.
 export function foldSeries(data: Foldable, otherName: string): ReportData {
   const kept = data.series.slice(0, COLORS.length);
   const rest = data.series.slice(COLORS.length);

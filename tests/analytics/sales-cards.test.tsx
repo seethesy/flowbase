@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
-import type { JourneyReport, LostGrouping, LostReport, ReplyTimesReport } from "../../shared/sales-reports";
+import type { JourneyReport, LeadTimesReport, LostGrouping, LostReport, ReplyTimesReport } from "../../shared/sales-reports";
 import { queryClient } from "../../src/app/queryClient";
 import { JourneyCard } from "../../src/features/analytics/sales/journey-card";
+import { LeadTimeCard } from "../../src/features/analytics/sales/lead-time-card";
 import { LostCard } from "../../src/features/analytics/sales/lost-card";
 import { ReplyTimesCard } from "../../src/features/analytics/sales/reply-times-card";
 import { analyticsApi } from "../../src/services/analytics";
@@ -15,7 +16,7 @@ import { TestAuth } from "../auth-provider";
 
 // The cards of Analytics › Sales, each from its report's answer: what they say,
 // and that the chart and the table hold the same numbers.
-vi.mock("../../src/services/analytics", () => ({ analyticsApi: { journey: vi.fn(), replyTimes: vi.fn(), lost: vi.fn() } }));
+vi.mock("../../src/services/analytics", () => ({ analyticsApi: { journey: vi.fn(), replyTimes: vi.fn(), lost: vi.fn(), leadTimes: vi.fn() } }));
 const api = vi.mocked(analyticsApi);
 const user = userEvent.setup();
 const range = { from: "2026-04-01", to: "2026-04-30" };
@@ -244,5 +245,82 @@ describe("Lost Business", () => {
     open(<LostCard />);
     expect(await screen.findByText("No leads lost in this period.")).toBeVisible();
     expect(screen.queryByText(/Not entered on these leads/)).toBeNull();
+  });
+});
+
+describe("Lead Time: Booking to Event", () => {
+  const bands = (...counts: number[]) => ({ "0_to_30": counts[0], "31_to_60": counts[1], "61_to_90": counts[2], "91_to_180": counts[3], "181_to_365": counts[4], over_365: counts[5] });
+  const base: LeadTimesReport = {
+    ...range, scope: "all", leftOut: [{ reason: "no_event_date", count: 1 }, { reason: "after_event", count: 2 }],
+    all: { bookings: 7, medianDays: 45, bands: bands(2, 2, 1, 1, 1, 0) },
+    groups: [
+      { key: "wedding", label: "Wedding", bookings: 5, medianDays: 70.5, bands: bands(1, 1, 1, 1, 1, 0) },
+      { key: "corporate", label: "Corporate", bookings: 2, medianDays: null, bands: bands(1, 1, 0, 0, 0, 0) },
+    ],
+    records: [
+      { id: "c1300000-0000-4000-8000-000000000001", name: "Garden wedding", reason: "no_event_date" },
+      { id: "c1300000-0000-4000-8000-000000000002", name: "Late booking", reason: "after_event" },
+    ],
+  };
+  beforeEach(() => { api.leadTimes.mockResolvedValue(base); });
+  const chart = (name: string) => screen.findByRole("application", { name: new RegExp(`^${name}: chart`) });
+
+  it("shows each group's median and its bookings, and how far ahead all of them were made", async () => {
+    open(<LeadTimeCard />);
+    expect(await screen.findByText("The median booking was made 45 days before its event.")).toBeVisible();
+    expect(screen.getByText("April 2026 · By booking date")).toBeVisible();
+    await chart("Median Lead Time by Event Type");
+    const [medians, ahead] = [...document.querySelectorAll(".report-pair > div")];
+    expect([...medians.querySelectorAll(".report-chart__names > span")].map((word) => word.textContent))
+      .toEqual(["70.5 days", "5 bookings", "2 bookings: too few for a median"]);
+    expect(within(ahead as HTMLElement).getByRole("heading", { name: "All Bookings by Days Before the Event" })).toBeVisible();
+    expect([...ahead.querySelectorAll(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")].map((name) => name.textContent))
+      .toEqual(["0 to 30", "31 to 60", "61 to 90", "91 to 180", "181 to 365", "Over 365"]);
+    expect([...ahead.querySelectorAll(".report-chart__names > span")].map((word) => word.textContent)).toEqual(["2", "2", "1", "1", "1", "0"]);
+  });
+
+  it("has the same numbers in its table", async () => {
+    open(<LeadTimeCard />);
+    await chart("Median Lead Time by Event Type");
+    await showTable();
+    expect(rows("Lead Time: Booking to Event")).toEqual([
+      ["Wedding", "70.5 days", "5", "1", "1", "1", "1", "1", "0"],
+      ["Corporate", "Too few for a median", "2", "1", "1", "0", "0", "0", "0"],
+      ["Total", "45 days", "7", "2", "2", "1", "1", "1", "0"],
+    ]);
+  });
+
+  it("groups by the season of the event", async () => {
+    open(<LeadTimeCard />);
+    await chart("Median Lead Time by Event Type");
+    await user.click(screen.getByRole("combobox", { name: "Group By" }));
+    await user.click(await screen.findByRole("option", { name: "Season of the Event" }));
+    expect(await chart("Median Lead Time by Season of the Event")).toBeVisible();
+    expect(api.leadTimes).toHaveBeenLastCalledWith({ ...range, types: [], by: "season" });
+  });
+
+  it("lists the bookings left out by why, each opening its record", async () => {
+    open(<LeadTimeCard />);
+    await user.click(await screen.findByRole("button", { name: /Left Out/ }));
+    const list = () => [...document.querySelectorAll(".report-left-out > div")].map((reason) => [...reason.children].map((each) => each.textContent));
+    expect(list()).toEqual([["No event date", "Garden wedding"], ["Booked after the event", "Late booking1 not listed"]]);
+    expect(screen.getByRole("link", { name: "Garden wedding" })).toHaveAttribute("href", "/leads/c1300000-0000-4000-8000-000000000001");
+  });
+
+  it("says when there are too few bookings for a median, none with a lead time, or none", async () => {
+    const none = { bookings: 0, medianDays: null, bands: bands(0, 0, 0, 0, 0, 0) };
+    const cases: [LeadTimesReport, string][] = [
+      [{ ...base, all: base.groups[1], groups: [base.groups[1]] }, "2 bookings are too few for a median."],
+      [{ ...base, all: none, groups: [] }, "Not enough data to calculate. None of these bookings has an event date on or after the day it was booked."],
+      [{ ...base, all: none, groups: [], leftOut: [], records: [] }, "No bookings made in this period."],
+    ];
+    for (const [report, words] of cases) {
+      queryClient.clear();
+      api.leadTimes.mockResolvedValue(report);
+      const { unmount } = open(<LeadTimeCard />);
+      expect(await screen.findByText(words)).toBeVisible();
+      expect(screen.queryAllByRole("button", { name: /Left Out/ })).toHaveLength(report.leftOut.length ? 1 : 0);
+      unmount();
+    }
   });
 });

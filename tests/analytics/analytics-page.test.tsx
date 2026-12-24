@@ -1,9 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
 import { emptyNavHidden, setNavHidden } from "../../shared/nav-visibility";
+import { queryClient } from "../../src/app/queryClient";
 import { AppShell } from "../../src/components/layout/AppShell";
 import { FilterNotes, useIgnoredFilters } from "../../src/components/reports/filter-notes";
 import { AnalyticsPage } from "../../src/features/analytics/analytics";
@@ -26,18 +28,20 @@ const Address = () => {
 };
 function open(path: string, role: Role = "admin") {
   return render(
-    <TestAuth role={role}>
-      <MemoryRouter initialEntries={[path]}>
-        <Address />
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="/" element={<p>Home</p>} />
-            <Route path="/analytics" element={<AnalyticsPage />} />
-            <Route path="/analytics/:tab" element={<AnalyticsPage />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </TestAuth>,
+    <QueryClientProvider client={queryClient}>
+      <TestAuth role={role}>
+        <MemoryRouter initialEntries={[path]}>
+          <Address />
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/" element={<p>Home</p>} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/analytics/:tab" element={<AnalyticsPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </TestAuth>
+    </QueryClientProvider>,
   );
 }
 const address = () => screen.getByTestId("address").textContent;

@@ -58,8 +58,15 @@ export async function eventFacts(db: DbLike, range: DateRange, where?: SQL): Pro
 // started out Closed (an imported past record) never moved there, and the day it
 // was imported is not the day it was booked: it takes the day its event's
 // contract was signed, else its booking day isn't known.
-const bookedAt = sql<Date | null>`coalesce((select min(h.created_at) from ${leadStatusHistory} h
+export const bookedAt = sql<Date | null>`coalesce((select min(h.created_at) from ${leadStatusHistory} h
   where h.lead_id = ${leads.id} and h.to_status = 'closed' and h.from_status is not null), ${events.bookedAt})`.mapWith(leadStatusHistory.createdAt);
+
+// Booked now: Closed, with an event that is neither canceled, deleted nor internal.
+export const stillBooked = and(
+  eq(leads.status, "closed"),
+  isNull(leads.archivedAt),
+  or(isNull(events.id), and(isNull(events.archivedAt), eq(events.internal, false), ne(events.status, "canceled"))),
+);
 
 // The leads booked in the range and still booked: Closed now, each counted once,
 // on the day it was first booked. A lead that reopened and was lost is no
@@ -74,13 +81,7 @@ export async function bookingFacts(db: DbLike, range: DateRange, where?: SQL): P
   }).from(leads)
     .leftJoin(events, eq(events.leadId, leads.id))
     .leftJoin(eventFinancials, eq(eventFinancials.eventId, events.id))
-    .where(and(
-      eq(leads.status, "closed"),
-      isNull(leads.archivedAt),
-      or(isNull(events.id), and(isNull(events.archivedAt), eq(events.internal, false), ne(events.status, "canceled"))),
-      or(sql`${bookedAt} is null`, during(bookedAt, range)),
-      where,
-    ));
+    .where(and(stillBooked, or(sql`${bookedAt} is null`, during(bookedAt, range)), where));
   const bookings: Facts["bookings"][number][] = [];
   const undatedBookings: Facts["undatedBookings"][number][] = [];
   for (const row of rows) {

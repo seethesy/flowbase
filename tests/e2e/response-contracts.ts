@@ -168,7 +168,7 @@ import {
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
-import { journeyReportSchema, lostReportSchema, replyTimesReportSchema } from "../../shared/sales-reports";
+import { journeyReportSchema, leadTimesReportSchema, lostReportSchema, replyTimesReportSchema } from "../../shared/sales-reports";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -276,7 +276,7 @@ export function responseSchema(
   }
   // The business figures behind the Analytics reports.
   if (resource === "analytics")
-    return id === "journey" ? journeyReportSchema : id === "reply-times" ? replyTimesReportSchema : id === "lost" ? lostReportSchema : figuresReportSchema;
+    return id === "journey" ? journeyReportSchema : id === "reply-times" ? replyTimesReportSchema : id === "lost" ? lostReportSchema : id === "lead-times" ? leadTimesReportSchema : figuresReportSchema;
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;

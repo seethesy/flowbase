@@ -7,10 +7,11 @@ import type { z } from "zod";
 import * as s from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { Actor, Role } from "../../../shared/access";
-import { journeyReportSchema, lostReportSchema, replyTimesReportSchema } from "../../../shared/sales-reports";
+import { journeyReportSchema, leadTimesReportSchema, lostReportSchema, replyTimesReportSchema } from "../../../shared/sales-reports";
 import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 import type { RunWithDb } from "../../../worker/hono";
-import { lostReport } from "../../../worker/records/analytics/sales-reports";
+import { figuresReport } from "../../../worker/records/analytics/figures";
+import { leadTimesReport, lostReport } from "../../../worker/records/analytics/sales-reports";
 import { leadWithJourney, quoteLead, type LeadMoves } from "../../lead-with-journey";
 
 // The Analytics › Sales reports through the real API and database: which leads
@@ -241,6 +242,74 @@ describe("Lost Business", () => {
       const ask = (by: "reason" | "budget") => lostReport(db, actor("mark"), { from: "2026-04-01", to: "2026-04-30", types: [], by });
       expect(await ask("reason")).toMatchObject({ budgets: false, totals: { leads: 1, budgetCents: null }, unknown: { reason: 1, budget: null } });
       await expect(ask("budget")).rejects.toMatchObject({ status: 403 });
+    } finally {
+      setPolicyMatrix(null);
+    }
+  });
+});
+
+describe("Lead Time: Booking to Event", () => {
+  const times = (who: Who, query?: string) => read(leadTimesReportSchema, who, "lead-times", query);
+  // Booked on April 13 at 10 AM in New York, with its event on an instant.
+  const bookedFor = async (startsAt: string, values: Partial<typeof s.leads.$inferInsert> = {}, event: Partial<typeof s.events.$inferInsert> = {}) => {
+    const id = await lead(arrived, booked, values);
+    await db.insert(s.events).values({ title: "Synthetic event", startsAt: new Date(startsAt), status: "preparation", leadId: id, eventType: "Wedding", ...event });
+    return id;
+  };
+
+  it("counts the days from the booking to the event in New York, and lists the bookings with none", async () => {
+    // Late on April 13 in New York is already April 14 in UTC.
+    await bookedFor("2026-04-14T03:00:00Z");
+    await bookedFor("2026-04-23T18:00:00Z");
+    await bookedFor("2026-07-02T18:00:00Z", {}, { eventType: "Corporate" });
+    const undated = await bookedFor("2026-04-20T16:00:00Z", { eventName: "Undated party" }, { dateTbd: true });
+    const late = await bookedFor("2026-04-12T18:00:00Z", { eventName: "Late booking" });
+    // A canceled, an internal and a deleted event's bookings are none.
+    await bookedFor("2026-04-23T18:00:00Z", {}, { status: "canceled" });
+    await bookedFor("2026-04-23T18:00:00Z", {}, { internal: true });
+    await bookedFor("2026-04-23T18:00:00Z", {}, { archivedAt: new Date() });
+    const report = await times("admin");
+    expect(report).toMatchObject({
+      scope: "all",
+      all: { bookings: 3, medianDays: 10, bands: { "0_to_30": 2, "61_to_90": 1 } },
+      leftOut: [{ reason: "no_event_date", count: 1 }, { reason: "after_event", count: 1 }],
+    });
+    expect(report.records).toEqual(expect.arrayContaining([
+      { id: undated, name: "Undated party", reason: "no_event_date" }, { id: late, name: "Late booking", reason: "after_event" },
+    ]));
+    expect(report.records).toHaveLength(2);
+    expect(report.groups.map(({ label, bookings, medianDays }) => [label, bookings, medianDays])).toEqual([["Wedding", 2, null], ["Corporate", 1, null]]);
+    expect((await times("admin", "&by=season")).groups.map(({ label, bookings }) => [label, bookings])).toEqual([["Spring 2026", 2], ["Summer 2026", 1]]);
+    expect((await times("admin", "&type=corporate")).all.bookings).toBe(1);
+  });
+
+  it("counts a booking on the day it was first booked, as the Bookings figure does", async () => {
+    const reopened = await lead(arrived, [...booked, ["closing", "2026-04-20T14:00:00Z"], ["closed", "2026-05-04T14:00:00Z"]]);
+    await db.insert(s.events).values({ title: "Synthetic event", startsAt: new Date("2026-05-13T18:00:00Z"), status: "preparation", leadId: reopened });
+    // Imported already Closed: the day it was booked isn't known.
+    await lead(arrived, [["closed", arrived]], { eventName: "Old booking" }, { imported: true });
+    const report = await times("admin");
+    expect(report.all).toMatchObject({ bookings: 1, bands: { "0_to_30": 1 } });
+    expect(report.leftOut).toEqual([{ reason: "no_booking_date", count: 1 }]);
+    const { figures } = await figuresReport(db, actor("admin"), { from: "2026-04-01", to: "2026-04-30", figures: ["bookings"], types: [] });
+    expect(figures.bookings).toMatchObject({ value: 1, leftOut: report.leftOut });
+  });
+
+  it("counts a salesperson's own bookings only", async () => {
+    await bookedFor("2026-04-23T18:00:00Z", { assignedSalespersonId: people.sam });
+    await bookedFor("2026-04-20T16:00:00Z", { assignedSalespersonId: people.sam, eventName: "Sam's party" }, { dateTbd: true });
+    await bookedFor("2026-04-20T16:00:00Z", { assignedSalespersonId: people.rae, eventName: "Rae's party" }, { dateTbd: true });
+    const own = await times("sam");
+    expect(own).toMatchObject({ scope: "own", all: { bookings: 1 }, leftOut: [{ reason: "no_event_date", count: 1 }] });
+    expect(own.records.map(({ name }) => name)).toEqual(["Sam's party"]);
+  });
+
+  it("names no lead to someone who reads Analytics but no leads", async () => {
+    await bookedFor("2026-04-20T16:00:00Z", {}, { dateTbd: true });
+    setPolicyMatrix({ ...defaultMatrix, marketing: { ...defaultMatrix.marketing, analytics: "read" } });
+    try {
+      expect(await leadTimesReport(db, actor("mark"), { from: "2026-04-01", to: "2026-04-30", types: [], by: "event_type" }))
+        .toMatchObject({ leftOut: [{ reason: "no_event_date", count: 1 }], records: [] });
     } finally {
       setPolicyMatrix(null);
     }

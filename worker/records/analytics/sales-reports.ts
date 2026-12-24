@@ -1,4 +1,4 @@
-import { and, desc, eq, exists, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, exists, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import { eventTypeKey, leaves } from "../../../shared/analytics";
@@ -7,13 +7,18 @@ import type { LeadStatus } from "../../../shared/leads";
 import type { DateRange } from "../../../shared/report-periods";
 import {
   journeyStages,
+  leadTimeOf,
+  leadTimes,
   lostGroups,
   lostTotals,
   lostUnknown,
+  MAX_LEFT_OUT,
   replyTimes,
   type journeyQuerySchema,
   type JourneyFact,
   type JourneyReport,
+  type leadTimesQuerySchema,
+  type LeadTimesReport,
   type LostFact,
   type lostQuerySchema,
   type LostReport,
@@ -21,13 +26,16 @@ import {
   type replyTimesQuerySchema,
   type ReplyTimesReport,
 } from "../../../shared/sales-reports";
+import { utcToBusinessTime } from "../../../shared/time";
 import { canSeePayments } from "../../../shared/visibility";
 import type { DbLike } from "../../db/client";
 import { events, leads, leadStatusHistory, proposalMappings, proposals, proposalVersionMappings, proposalVersions } from "../../db/schema";
 import { forbidden } from "../../hono";
+import { leadTitle } from "../leads/lead-columns";
 import { journeyCtes, workingHours } from "../leads/lead-journey";
+import { visibleLeads } from "../leads/leads";
 import { leadHasAnySalesperson } from "../sales/salespeople";
-import { during } from "./facts";
+import { bookedAt, during, stillBooked } from "./facts";
 import { leadAccess } from "./figures";
 
 // The leads behind the reports of Analytics › Sales. What each report makes of
@@ -167,5 +175,40 @@ export async function lostReport(db: DbLike, actor: Actor, query: z.output<typeo
     totals: lostTotals(lost),
     unknown: { ...unknown, budget: budgets ? unknown.budget : null },
     groups: lostGroups(lost, by),
+  };
+}
+
+// The bookings of the range, as the Bookings figure counts them, and how long
+// before its event each was made. A canceled event's is no booking.
+export async function leadTimesReport(db: DbLike, actor: Actor, query: z.output<typeof leadTimesQuerySchema>): Promise<LeadTimesReport> {
+  const { scope, leads: own } = leadAccess(actor);
+  const { from, to, types, by } = query;
+  const rows = await db.select({
+    id: leads.id,
+    eventName: leads.eventName,
+    name: leads.name,
+    opens: sql<boolean>`${visibleLeads(actor) ?? sql`true`}`,
+    bookedAt,
+    eventId: events.id,
+    startsAt: events.startsAt,
+    dateTbd: events.dateTbd,
+    eventDate: leads.eventDate,
+    eventType: sql<string>`${eventType}`,
+  }).from(leads).leftJoin(events, eq(events.leadId, leads.id))
+    .where(and(stillBooked, or(sql`${bookedAt} is null`, during(bookedAt, { from, to })), own, ofTypes(types)))
+    .orderBy(asc(bookedAt), leads.createdAt, leads.id);
+  const bookings = rows.map((row) => ({
+    eventType: row.eventType,
+    bookedOn: row.bookedAt && utcToBusinessTime(row.bookedAt).date,
+    // The event's own date; the date asked for, on a lead with no event.
+    eventOn: !row.eventId ? row.eventDate : row.startsAt && !row.dateTbd ? utcToBusinessTime(row.startsAt).date : null,
+  }));
+  return {
+    from, to, scope,
+    ...leadTimes(bookings, by),
+    records: rows.flatMap((row, index) => {
+      const reason = leadTimeOf(bookings[index]);
+      return typeof reason === "string" && row.opens ? [{ id: row.id, name: leadTitle(row.eventName, row.name), reason }] : [];
+    }).slice(0, MAX_LEFT_OUT),
   };
 }

@@ -1,9 +1,11 @@
+import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { leadWithJourney, quoteLead, type LeadMoves } from "../../lead-with-journey";
+import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
 // Analytics › Sales in a browser: each report's chart, its table and its own
@@ -125,6 +127,47 @@ test("Lost Business has the same numbers in its chart and its table for each gro
   }
 });
 
+// Booked on April 14, the event a number of days later; null has no date yet.
+const seedBookings = () => browserDb(async (db) => {
+  for (const [title, days, eventType] of [
+    ["Same day", 0, "Wedding"], ["Ten days", 10, "Wedding"], ["Eighty days", 80, "Wedding"], ["Next year", 400, "Corporate"], ["Next week", 7, "Corporate"],
+    ["Undated party", null, "Wedding"], ["Late booking", -3, "Corporate"],
+  ] as const) {
+    const leadId = await leadWithJourney(db, "2026-04-02T13:00:00Z", path, { eventName: title, eventType });
+    const [event] = await db.insert(s.events).values({
+      title, leadId, eventType, status: "preparation", dateTbd: days === null, startsAt: new Date(Date.parse("2026-04-14T18:00:00Z") + (days ?? 0) * 86_400_000),
+    }).returning();
+    await db.update(s.leads).set({ eventId: event.id }).where(eq(s.leads.id, leadId));
+  }
+});
+
+test("Lead Time has the same numbers in its charts and its table, and lists what it leaves out", async ({ page }) => {
+  await seedBookings();
+  await page.goto(APRIL);
+  const name = "Lead Time: Booking to Event";
+  const times = card(page, name);
+  await expect(times).toContainText("The median booking was made 10 days before its event.");
+  await expect(times).toContainText("Based on 5 bookings. 2 left out.");
+  const [medians, ahead] = [times.locator(".report-pair > div").first(), times.locator(".report-pair > div").last()];
+  await expect(medians.locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")).toHaveText(["Wedding", "Corporate"]);
+  await expect(medians.locator(".report-chart__names > span")).toHaveText(["10 days", "3 bookings", "2 bookings: too few for a median"]);
+  await expect(ahead.locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")).toHaveText(["0 to 30", "31 to 60", "61 to 90", "91 to 180", "181 to 365", "Over 365"]);
+  await expect(ahead.locator(".report-chart__names > span")).toHaveText(["3", "0", "1", "0", "0", "1"]);
+  await times.getByRole("button", { name: /Left Out/ }).click();
+  await expect(times.locator(".report-left-out dt")).toHaveText(["No event date", "Booked after the event"]);
+  await showTable(page, name);
+  expect(await cells(page, name)).toEqual([
+    ["Wedding", "10 days", "3", "2", "0", "1", "0", "0", "0"],
+    ["Corporate", "Too few for a median", "2", "1", "0", "0", "0", "0", "1"],
+  ]);
+  await expect(times.getByRole("table").locator("tfoot tr")).toContainText("10 days");
+  await choose(times.getByRole("combobox", { name: "Group By" }), { label: "Season of the Event" });
+  await expect(times.getByRole("table").locator("tbody th")).toHaveText(["Spring 2026", "Summer 2026", "Spring 2027"]);
+  await times.getByRole("link", { name: "Undated party" }).click();
+  await expect(page).toHaveURL(/#\/events\//);
+  await expect(page.getByRole("heading", { name: "Undated party", level: 1 })).toBeVisible();
+});
+
 test("a period with no leads says so", async ({ page }) => {
   await seedJourneys();
   await page.goto("/#/analytics/sales?from=2026-03-01&to=2026-03-31");
@@ -156,14 +199,17 @@ test("the stages stack on a phone, and nothing scrolls sideways", async ({ page 
 test("the cards don't crowd at 1280×800, with the page editor open too", async ({ page }) => {
   await seedJourneys();
   await seedLost();
+  await seedBookings();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(APRIL);
-  const names = ["From Inquiry to Booked", "Booked Rate by First Reply Time", "Lost Business"];
+  const names = ["From Inquiry to Booked", "Booked Rate by First Reply Time", "Lost Business", "Lead Time: Booking to Event"];
   const check = async () => { for (const name of names) await expectNoCrowding(card(page, name)); };
   for (const name of names) {
     await expect(card(page, name)).toContainText(/Based on \d+/);
     const more = card(page, name).getByRole("button", { name: "More Filters" });
     if (await more.count()) await more.click();
+    const out = card(page, name).getByRole("button", { name: /^Left Out/ });
+    if (await out.count()) await out.click();
   }
   await check();
   await startEditing(page);

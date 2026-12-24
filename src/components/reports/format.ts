@@ -1,8 +1,8 @@
 import { answerValue, type FigureChange, type FigureKind } from "../../../shared/analytics";
 
 // How every report writes its numbers. Money is whole cents, a percentage is
-// the number before its sign (14 is 14%), a count is a count.
-export type Unit = FigureKind;
+// the number before its sign (14 is 14%), a count is a count, days are days.
+export type Unit = FigureKind | "days";
 
 const grouped = (value: number, digits = 0) =>
   value.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -18,9 +18,11 @@ const wholeDollars = (cents: number) =>
 const toTenth = (value: number) => rounded(value, 1).toLocaleString("en-US", { maximumFractionDigits: 1 });
 const percent = (value: number) => `${toTenth(value)}%`;
 
-// A number on a chart, a tile, a tooltip or in a sentence: "$12,000", "14.5%", "3".
+// A number on a chart, a tile, a tooltip or in a sentence: "$12,000", "14.5%",
+// "3", "45 days".
 export function formatFigure(value: number, unit: Unit): string {
   if (unit === "money") return wholeDollars(value);
+  if (unit === "days") return `${toTenth(value)} ${toTenth(value) === "1" ? "day" : "days"}`;
   return unit === "percent" ? percent(value) : grouped(value);
 }
 

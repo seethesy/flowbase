@@ -123,8 +123,8 @@ test("on a phone nothing scrolls sideways, charts or tables, and the legend is u
     expect(legend.y, name).toBeGreaterThanOrEqual(chart.y + chart.height);
     expect(chart.x + chart.width, name).toBeLessThanOrEqual(390);
   }
-  for (const name of [...charts, "funnel"]) await example(page, name).getByRole("radio", { name: "Table" }).click();
-  await expect(page.getByRole("table")).toHaveCount(charts.length + 1);
+  for (const name of [...charts, "pair", "funnel"]) await example(page, name).getByRole("radio", { name: "Table" }).click();
+  await expect(page.getByRole("table")).toHaveCount(charts.length + 2);
   expect(await fitsAcross(page)).toBe(true);
   // The table scrolls in no box of its own either.
   expect(await page.getByRole("table").evaluateAll((tables) => tables.filter((table) => table.parentElement!.scrollWidth > table.parentElement!.clientWidth + 1).length)).toBe(0);
@@ -147,9 +147,10 @@ test("reports don't crowd in the room a page has at 1280×800 with the editor op
   await gallery.evaluate((main, { width, zoom }) => {
     Object.assign(main.style, { boxSizing: "border-box", width: `${width}px`, padding: "0", transform: `scale(${zoom})`, transformOrigin: "0 0" });
   }, room);
-  for (const name of [...charts, "funnel"]) await expect(example(page, name)).toBeVisible();
+  for (const name of [...charts, "pair", "funnel"]) await expect(example(page, name)).toBeVisible();
+  await expect(plot(page, "pair")).toHaveCount(2);
   for (const card of await page.locator("[data-example]").all()) await expectNoCrowding(card);
-  for (const name of [...charts, "funnel"]) await example(page, name).getByRole("radio", { name: "Table" }).click();
+  for (const name of [...charts, "pair", "funnel"]) await example(page, name).getByRole("radio", { name: "Table" }).click();
   for (const open of await page.getByRole("button", { name: /^How Is This Calculated|^More Filters/ }).all()) await open.click();
   for (const card of await page.locator("[data-example]").all()) await expectNoCrowding(card);
 });

@@ -39,6 +39,7 @@ export function ReportCard({
   status: given,
   data,
   chart,
+  second,
   summary,
   words,
   calculation,
@@ -57,6 +58,10 @@ export function ReportCard({
   // Null until the report has loaded.
   data: ReportData | null;
   chart: ChartForm | FunnelForm;
+  // Another chart of the same records, in a unit of its own, beside the first
+  // where the card has room: its numbers are columns of the table. Each then
+  // takes a heading, the first one's in `first`.
+  second?: { first: ReactNode; heading: ReactNode; data: ReportData; chart: ChartForm };
   // The main number in plain words, written from the data: "Revenue is $12,000,
   // up $2,000 (20%) on the same period last year."
   summary: ReactNode;
@@ -101,7 +106,16 @@ export function ReportCard({
         {drawn ? (
           view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} />
             : chart.form === "funnel" ? <Funnel data={drawn} label={name} detail={chart.detail} />
-              : <Suspense fallback={<CardPlaceholder variant="chart" />}><ReportChart data={drawn} label={name} {...chart} /></Suspense>
+              : (
+                <Suspense fallback={<CardPlaceholder variant="chart" />}>
+                  {second ? (
+                    <div className="report-pair">
+                      <PairedChart heading={second.first} data={drawn} chart={chart} />
+                      <PairedChart heading={second.heading} data={second.data} chart={second.chart} />
+                    </div>
+                  ) : <ReportChart data={drawn} label={name} {...chart} />}
+                </Suspense>
+              )
         ) : hasNumber(status) && data ? <p className="report-number">{formatFigure(status.value, data.unit)}</p>
           : <ReportState status={status} words={words} />}
         {isCounted(status) && children}
@@ -125,8 +139,18 @@ export function ReportCard({
   );
 }
 
+// One of a card's two charts, which its heading names.
+function PairedChart({ heading, data, chart }: { heading: ReactNode; data: ReportData; chart: ChartForm }) {
+  return (
+    <div>
+      <h3>{heading}</h3>
+      <ReportChart data={data} label={shownText(useLiveEdit(), heading)} {...chart} />
+    </div>
+  );
+}
+
 // A quiet button that opens what is under it, in place.
-function Disclosure({ icon, name, count = 0, children }: { icon: ReactNode; name: ReactNode; count?: number; children: ReactNode }) {
+export function Disclosure({ icon, name, count = 0, children }: { icon: ReactNode; name: ReactNode; count?: number; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   return (

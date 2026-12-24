@@ -36,6 +36,7 @@ const reasons: Record<MissingReason, ReactNode> = {
   no_complete_costs: <T id="shared.report-state.no-complete-costs">No finished event in this period has its costs marked complete.</T>,
   no_costs: <T id="shared.report-state.no-costs">None of these events has a cost entered yet.</T>,
   no_totals: <T id="shared.report-state.no-totals">None of these records has a total yet.</T>,
+  no_lead_times: <T id="shared.report-state.no-lead-times">None of these bookings has an event date on or after the day it was booked.</T>,
   zero_base: <T id="shared.report-state.zero-base">It would be a percentage of zero.</T>,
   no_base: <T id="shared.report-state.no-base">There is nothing earlier to compare with.</T>,
 };
@@ -103,6 +104,10 @@ export function LeftOutLine({ reason, count }: LeftOut) {
     return <Plural id="shared.report-state.no-reply-time" count={count} one="{count} lead left out: when it was first answered isn't known." other="{count} leads left out: when they were first answered isn't known." />;
   if (reason === "no_lost_date")
     return <Plural id="shared.report-state.no-lost-date" count={count} one="{count} lead left out: it was imported already lost, so the day it was lost isn't known." other="{count} leads left out: they were imported already lost, so the days they were lost aren't known." />;
+  if (reason === "no_event_date")
+    return <Plural id="shared.report-state.no-event-date" count={count} one="{count} booking left out: its event has no date yet." other="{count} bookings left out: their events have no date yet." />;
+  if (reason === "after_event")
+    return <Plural id="shared.report-state.after-event" count={count} one="{count} booking left out: it was booked after the event." other="{count} bookings left out: they were booked after the event." />;
   if (reason === "no_total")
     return <Plural id="shared.report-state.no-total" count={count} one="{count} record left out: it has no total yet." other="{count} records left out: they have no total yet." />;
   return <Plural id="shared.report-state.no-date" count={count} one="{count} event left out: it has no date yet." other="{count} events left out: they have no date yet." />;

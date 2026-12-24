@@ -66,9 +66,9 @@ export function ReportTable({ data, form, label }: { data: ReportData; form: Tab
     </td>
   );
   return (
-    // More than two numbers to a row don't fit a phone side by side: there each
-    // number goes on its own line, by its name.
-    <TableScroll className={columns.length > 2 ? "report-table report-table--wide" : "report-table"}>
+    // More than two numbers to a row don't fit a phone side by side, nor more than
+    // six a small card: there each number goes on its own line, by its name.
+    <TableScroll className={columns.length > 6 ? "report-table report-table--many" : columns.length > 2 ? "report-table report-table--wide" : "report-table"}>
       <table aria-label={label}>
         <thead><tr>{head("", data.category)}{columns.map((column) => head(column.key, column.name))}</tr></thead>
         <tbody>

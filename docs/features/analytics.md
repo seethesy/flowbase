@@ -70,6 +70,12 @@ Each is a card of Analytics › Sales with a request of its own under `/api/anal
 - **Unknown** holds the leads with nothing entered, last in every grouping; a lead with only a note is Unknown by reason. The card says how many have no reason, no competitor and no budget. Names match whatever their capitals, the group that lost the most comes first, and the budget ranges keep their order and are always listed.
 - **A lead imported as Lost** never moved there, so its day isn't known: it is left out and counted as left out (`no_lost_date`).
 
+**Lead Time: Booking to Event** (`GET /lead-times`, also `by`) is about the bookings *made* in the period, the ones the `bookings` figure counts: leads Closed now, by the day they were first Closed (`stillBooked` and `bookedAt` in `facts.ts`), without a canceled, deleted or internal event's.
+
+- **The lead time** is the calendar days in New York from that day to the event's date; the same day is 0. The card shows the median, the bookings in six bands (0 to 30, 31 to 60, 61 to 90, 91 to 180, 181 to 365 and Over 365 days) and, `by` `event_type` (the default) or `season`, each group's median, count and bands. A season is the event's own, named by its year ("Winter 2027" is December 2026 to February 2027).
+- **Fewer than three bookings** (`MIN_BOOKINGS`), in a group or in all, have a count and no median.
+- **Left Out** holds the bookings with no lead time: no event date (`no_event_date`), booked after the event (`after_event`), or a booking day that isn't known (`no_booking_date`). They are in no number, and the card lists them by reason, each opening its record: the first 100 (`MAX_LEFT_OUT`) of the ones this person may open, with how many more there are.
+
 **Working hours** are Monday to Friday, 9 AM to 5 PM New York time (`WORKING_DAY`, `workingHours`): a lead received on a Friday at 4 PM and answered on Monday at 10 AM took two.
 
 ### Who sees what

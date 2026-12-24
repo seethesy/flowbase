@@ -25,10 +25,18 @@
 .report-how { margin-top: 6px; padding: 12px 14px; border-radius: 8px; background: var(--soft); font-size: 12.5px; line-height: 1.5; }
 .report-how p, .report-how ul { margin: 0; }
 .report-how ul { margin-top: 8px; padding-left: 18px; list-style: disc; }
+.report-left-out { display: grid; gap: 10px; margin: 6px 0 0; }
+.report-left-out dt { margin-bottom: 6px; color: var(--muted); font-size: 12px; font-weight: 500; }
+.report-left-out dd { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .report-group-by { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .report-more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 
 /* ---- Charts ---- */
+/* A card's two charts, side by side where there is room. */
+.report-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px 28px; }
+.report-pair > div { min-width: 0; }
+.report-pair h3 { margin: 0 0 10px; color: var(--muted); font-size: 12px; font-weight: 600; }
+@container report (min-width: 760px) { .report-pair { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .report-chart { display: flex; flex-direction: column; gap: 10px; }
 /* The drawing has its width in pixels, so it must never hold its card open. */
 .report-chart__plot { position: relative; min-width: 0; contain: inline-size; }
@@ -89,6 +97,16 @@
   .report-table--wide :is(tbody, tfoot) :is(th, td) { display: flex; justify-content: space-between; padding: 0; border: 0; }
   .report-table--wide tfoot tr { border-top: 1px solid var(--border); }
   .report-table--wide .report-table__name { display: inline; color: var(--muted); font-weight: 400; }
+}
+/* More than six numbers to a row need more room before they stand side by side. */
+@container report (max-width: 839px) {
+  .report-table--many :is(table, thead, tbody, tfoot) { display: block; }
+  .report-table--many thead tr { display: flex; flex-wrap: wrap; background: var(--table-head-bg); }
+  .report-table--many thead th { padding: 6px 8px; border: 0; }
+  .report-table--many :is(tbody, tfoot) tr { display: grid; gap: 3px; padding: 10px 12px; border-bottom: 1px solid var(--table-divider); }
+  .report-table--many :is(tbody, tfoot) :is(th, td) { display: flex; justify-content: space-between; padding: 0; border: 0; }
+  .report-table--many tfoot tr { border-top: 1px solid var(--border); }
+  .report-table--many .report-table__name { display: inline; color: var(--muted); font-weight: 400; }
 }
 
 /* ---- Funnel: its steps in a row, or one under another in a narrow card ---- */

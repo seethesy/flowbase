@@ -1,11 +1,11 @@
 import { Hono } from "hono";
 import type { z } from "zod";
 import { figuresQuerySchema } from "../../../shared/analytics";
-import { journeyQuerySchema, lostQuerySchema, replyTimesQuerySchema } from "../../../shared/sales-reports";
+import { journeyQuerySchema, leadTimesQuerySchema, lostQuerySchema, replyTimesQuerySchema } from "../../../shared/sales-reports";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { ApiError, queryParam, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
 import { figuresReport } from "../../records/analytics/figures";
-import { journeyReport, lostReport, replyTimesReport } from "../../records/analytics/sales-reports";
+import { journeyReport, leadTimesReport, lostReport, replyTimesReport } from "../../records/analytics/sales-reports";
 
 // What a report was asked for; a query it can't answer is refused.
 function asked<S extends z.ZodType>(schema: S, query: Record<keyof z.input<S>, unknown>): z.output<S> {
@@ -41,6 +41,11 @@ export function analyticsRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
   routes.get("/lost", requirePermission("analytics.read"), async (c) => {
     const query = asked(lostQuerySchema, { ...reportQuery(c), by: queryParam(c, "by") });
     return c.json(await record(c, (db, actor) => lostReport(db, actor, query)));
+  });
+  // &by=
+  routes.get("/lead-times", requirePermission("analytics.read"), async (c) => {
+    const query = asked(leadTimesQuerySchema, { ...reportQuery(c), by: queryParam(c, "by") });
+    return c.json(await record(c, (db, actor) => leadTimesReport(db, actor, query)));
   });
   return routes;
 }

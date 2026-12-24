@@ -1,6 +1,9 @@
 import { z } from "zod";
-import { checkRange, eventTypeKey, leftOutSchema, reportAnswer, reportQuery } from "./analytics";
+import { checkRange, eventTypeKey, leaves, leftOutReasons, leftOutSchema, reportAnswer, reportQuery, type LeftOut, type LeftOutReason } from "./analytics";
 import { journeySteps, WORKING_DAY_HOURS, type JourneyStep } from "./lead-journey";
+import { periodOf } from "./report-periods";
+import { id } from "./schema-primitives";
+import { daysBetween } from "./sub-rentals";
 
 // The reports of Analytics › Sales: what each one counts and how, from the leads
 // worker/records/analytics/sales-reports.ts loads. A lead is one record however
@@ -224,3 +227,77 @@ export const lostReportSchema = z.object({
   groups: lostGroupSchema.array(),
 });
 export type LostReport = z.infer<typeof lostReportSchema>;
+
+// ---- Lead Time: Booking to Event --------------------------------------------------
+
+export const leadTimeGroupings = ["event_type", "season"] as const;
+export type LeadTimeGrouping = (typeof leadTimeGroupings)[number];
+
+// A lead booked in the period and still booked: the New York day it was booked
+// and the day of its event, null for one that isn't known.
+export type BookingTime = { eventType: string; bookedOn: string | null; eventOn: string | null };
+
+// Whole days from the booking to the event, zero on the same day, or why there
+// are none to count.
+export function leadTimeOf({ bookedOn, eventOn }: BookingTime): number | LeftOutReason {
+  if (!bookedOn) return "no_booking_date";
+  if (!eventOn) return "no_event_date";
+  const days = daysBetween(bookedOn, eventOn);
+  return days < 0 ? "after_event" : days;
+}
+
+export const leadTimeBands = ["0_to_30", "31_to_60", "61_to_90", "91_to_180", "181_to_365", "over_365"] as const;
+export type LeadTimeBand = (typeof leadTimeBands)[number];
+const bandEnds: readonly (readonly [end: number, band: LeadTimeBand])[] = [[30, "0_to_30"], [60, "31_to_60"], [90, "61_to_90"], [180, "91_to_180"], [365, "181_to_365"]];
+export const leadTimeBandOf = (days: number): LeadTimeBand => bandEnds.find(([end]) => days <= end)?.[1] ?? "over_365";
+
+// How many bookings there are, how far ahead they were made, and the middle one
+// of them: null for too few to have one.
+export const MIN_BOOKINGS = 3;
+export type LeadTimes = { bookings: number; medianDays: number | null; bands: Record<LeadTimeBand, number> };
+const leadTimesOf = (days: readonly number[]): LeadTimes => ({
+  bookings: days.length,
+  medianDays: days.length < MIN_BOOKINGS ? null : median(days),
+  bands: Object.fromEntries(leadTimeBands.map((band) => [band, days.filter((each) => leadTimeBandOf(each) === band).length])) as Record<LeadTimeBand, number>,
+});
+
+// All of them, and by event type (the type booked most first, the ones with no
+// type last) or by the season the event is in, in time order.
+export function leadTimes(bookings: readonly BookingTime[], by: LeadTimeGrouping): Pick<LeadTimesReport, "all" | "groups" | "leftOut"> {
+  const all: number[] = [];
+  const out: LeftOutReason[] = [];
+  const groups = new Map<string, { label: string; days: number[] }>();
+  for (const booking of bookings) {
+    const days = leadTimeOf(booking);
+    if (typeof days === "string") {
+      out.push(days);
+      continue;
+    }
+    all.push(days);
+    const { key, label } = by === "season" ? periodOf("season", booking.eventOn!) : { key: eventTypeKey(booking.eventType), label: booking.eventType.trim() };
+    const group = groups.get(key) ?? { label, days: [] };
+    group.days.push(days);
+    groups.set(key, group);
+  }
+  return {
+    all: leadTimesOf(all),
+    groups: [...groups].map(([key, { label, days }]) => ({ key, label, ...leadTimesOf(days) })).sort((a, b) =>
+      by === "season" ? a.key.localeCompare(b.key)
+        : Number(a.key === UNKNOWN_GROUP) - Number(b.key === UNKNOWN_GROUP) || b.bookings - a.bookings || a.label.localeCompare(b.label)),
+    leftOut: leftOutReasons.flatMap((reason): LeftOut[] => leaves(reason, out.filter((each) => each === reason).length)),
+  };
+}
+
+export const leadTimesQuerySchema = z.object({ ...reportQuery, by: z.enum(leadTimeGroupings).default("event_type") }).superRefine(checkRange);
+export type LeadTimesQuery = z.input<typeof leadTimesQuerySchema>;
+const leadTimesShape = { bookings: count, medianDays: z.number().nonnegative().nullable(), bands: z.record(z.enum(leadTimeBands), count) };
+export const leadTimesReportSchema = z.object({
+  ...reportAnswer,
+  leftOut: leftOutSchema.array(),
+  all: z.object(leadTimesShape),
+  groups: z.object({ key: z.string(), label: z.string(), ...leadTimesShape }).array(),
+  // The leads left out that this person may open, the first MAX_LEFT_OUT of them.
+  records: z.object({ id, name: z.string(), reason: z.enum(leftOutReasons) }).array(),
+});
+export type LeadTimesReport = z.infer<typeof leadTimesReportSchema>;
+export const MAX_LEFT_OUT = 100;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { JourneyStep } from "../../shared/lead-journey";
 import {
-  addOutcomes, bookedRate, budgetRangeOf, journeyRate, journeyStages, lostGroupings, lostGroups, lostTotals, lostUnknown, median, quickAndRest,
-  replyGroupOf, replyTimes, UNKNOWN_GROUP, type JourneyFact, type LostFact, type Outcome, type ReplyGroup,
+  addOutcomes, bookedRate, budgetRangeOf, journeyRate, journeyStages, leadTimeBandOf, leadTimes, lostGroupings, lostGroups, lostTotals, lostUnknown, median, quickAndRest,
+  replyGroupOf, replyTimes, UNKNOWN_GROUP, type BookingTime, type JourneyFact, type LostFact, type Outcome, type ReplyGroup,
 } from "../../shared/sales-reports";
 
 const HOUR = 3_600_000;
@@ -179,5 +179,49 @@ describe("lost business", () => {
       expect([sum("leads"), sum("quotedCents"), sum("unquoted")], by).toEqual([3, 4_500_00, 2]);
     }
     expect(lostTotals([])).toEqual({ leads: 0, quotedCents: 0, unquoted: 0, budgetCents: null });
+  });
+});
+
+describe("lead time from booking to event", () => {
+  const booking = (bookedOn: string | null, eventOn: string | null, eventType = "Wedding"): BookingTime => ({ bookedOn, eventOn, eventType });
+
+  it("counts whole calendar days, a booking on the day itself included, and takes the middle one", () => {
+    const { all, leftOut } = leadTimes([booking("2026-04-10", "2026-04-10"), booking("2026-04-10", "2026-04-20"), booking("2026-04-10", "2026-06-29")], "event_type");
+    expect(all).toMatchObject({ bookings: 3, medianDays: 10, bands: { "0_to_30": 2, "61_to_90": 1, over_365: 0 } });
+    expect(leftOut).toEqual([]);
+    // A day is a day where the clocks change.
+    expect(leadTimes([1, 2, 3].map(() => booking("2026-03-07", "2026-03-09")), "event_type").all.medianDays).toBe(2);
+  });
+
+  it.each([
+    [0, "0_to_30"], [30, "0_to_30"], [31, "31_to_60"], [60, "31_to_60"], [61, "61_to_90"], [90, "61_to_90"],
+    [91, "91_to_180"], [180, "91_to_180"], [181, "181_to_365"], [365, "181_to_365"], [366, "over_365"],
+  ] as const)("puts %s days in %s", (days, band) => {
+    expect(leadTimeBandOf(days)).toBe(band);
+  });
+
+  it("leaves a booking with no event date, or made after its event, out of every number, and says why", () => {
+    const known = [booking("2026-04-10", "2026-04-20"), booking("2026-04-10", "2026-04-20"), booking("2026-04-10", "2026-04-20")];
+    const report = leadTimes([...known, booking("2026-04-10", null), booking("2026-04-10", "2026-04-09"), booking("2026-04-10", "2026-01-01"), booking(null, "2026-05-01")], "event_type");
+    expect(report.all).toEqual(leadTimes(known, "event_type").all);
+    expect(report.groups).toEqual(leadTimes(known, "event_type").groups);
+    expect(report.leftOut).toEqual([{ reason: "no_booking_date", count: 1 }, { reason: "no_event_date", count: 1 }, { reason: "after_event", count: 2 }]);
+  });
+
+  it("puts a December and a January event of one winter together, and the seasons in time order", () => {
+    const { groups } = leadTimes([
+      booking("2026-04-10", "2027-01-16"), booking("2026-04-10", "2026-12-05"), booking("2026-04-10", "2027-02-28"),
+      booking("2026-04-10", "2026-01-03"), booking("2026-04-10", "2026-06-06"), booking("2026-04-10", "2027-12-04"),
+    ], "season");
+    expect(groups.map(({ label, bookings }) => [label, bookings])).toEqual([["Summer 2026", 1], ["Winter 2027", 3], ["Winter 2028", 1]]);
+  });
+
+  it("counts a group of two and gives it no median", () => {
+    const corporate = ["2026-04-20", "2026-05-20"].map((day) => booking("2026-04-10", day, "Corporate"));
+    const weddings = ["2026-04-20", "2026-05-20", "2026-06-20", "2027-06-20"].map((day, index) => booking("2026-04-10", day, index ? "wedding" : "Wedding "));
+    const { all, groups } = leadTimes([...corporate, ...weddings, booking("2026-04-10", "2026-05-01", "")], "event_type");
+    expect(groups.map(({ label, bookings, medianDays }) => [label, bookings, medianDays])).toEqual([["Wedding", 4, 55.5], ["Corporate", 2, null], ["", 1, null]]);
+    expect(all).toMatchObject({ bookings: 7 });
+    expect(leadTimes(corporate, "event_type").all).toMatchObject({ bookings: 2, medianDays: null });
   });
 });

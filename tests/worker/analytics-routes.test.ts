@@ -15,7 +15,7 @@ async function ask(role: Role, path: string) {
   return response.status;
 }
 
-describe.each(["figures", "journey", "reply-times", "lost"])("/api/analytics/%s", (report) => {
+describe.each(["figures", "journey", "reply-times", "lost", "lead-times"])("/api/analytics/%s", (report) => {
   it.each(["technical", "kitchen_lead", "kitchen_staff", "staff", "part_time_staff", "marketing"] as Role[])("refuses %s", async (role) => {
     expect(await ask(role, `${report}?${range}&figure=bookings`)).toBe(403);
   });
@@ -25,8 +25,8 @@ describe.each(["figures", "journey", "reply-times", "lost"])("/api/analytics/%s"
   });
 });
 
-it("refuses to group lost leads by something else", async () => {
-  expect(await ask("admin", `lost?${range}&by=salesperson`)).toBe(400);
+it("refuses to group by what a report can't", async () => {
+  for (const path of [`lost?${range}&by=salesperson`, `lead-times?${range}&by=month`]) expect(await ask("admin", path), path).toBe(400);
 });
 
 it("refuses a salesperson who is no user id", async () => {

@@ -65,6 +65,58 @@
     "analytics.journey.time": [],
     "analytics.journey.time-column": [],
     "analytics.journey.title": [],
+    "analytics.lead-time.0-to-30": [],
+    "analytics.lead-time.181-to-365": [],
+    "analytics.lead-time.31-to-60": [],
+    "analytics.lead-time.61-to-90": [],
+    "analytics.lead-time.91-to-180": [],
+    "analytics.lead-time.after-event": [],
+    "analytics.lead-time.all": [],
+    "analytics.lead-time.bookings": [],
+    "analytics.lead-time.by-season": [],
+    "analytics.lead-time.by-type": [],
+    "analytics.lead-time.calculation": [
+      "few"
+    ],
+    "analytics.lead-time.counted.one": [
+      "count"
+    ],
+    "analytics.lead-time.counted.other": [
+      "count"
+    ],
+    "analytics.lead-time.days-before": [],
+    "analytics.lead-time.event-type": [],
+    "analytics.lead-time.few-bookings": [
+      "bookings"
+    ],
+    "analytics.lead-time.left-out": [],
+    "analytics.lead-time.many-bookings": [
+      "count"
+    ],
+    "analytics.lead-time.median": [],
+    "analytics.lead-time.more": [
+      "count"
+    ],
+    "analytics.lead-time.no-booking-date": [],
+    "analytics.lead-time.no-event-date": [],
+    "analytics.lead-time.none": [],
+    "analytics.lead-time.one-booking": [
+      "count"
+    ],
+    "analytics.lead-time.over-365": [],
+    "analytics.lead-time.season": [],
+    "analytics.lead-time.summary": [
+      "days"
+    ],
+    "analytics.lead-time.summary-few.one": [
+      "count"
+    ],
+    "analytics.lead-time.summary-few.other": [
+      "count"
+    ],
+    "analytics.lead-time.title": [],
+    "analytics.lead-time.too-few": [],
+    "analytics.lead-time.unknown": [],
     "analytics.lost.10000-and-over": [],
     "analytics.lost.2500-to-4999": [],
     "analytics.lost.5000-to-9999": [],
@@ -5497,6 +5549,12 @@
     "shared.report-card.show-as": [],
     "shared.report-card.table": [],
     "shared.report-card.total": [],
+    "shared.report-state.after-event.one": [
+      "count"
+    ],
+    "shared.report-state.after-event.other": [
+      "count"
+    ],
     "shared.report-state.based-on": [
       "records"
     ],
@@ -5533,6 +5591,13 @@
     "shared.report-state.no-date.other": [
       "count"
     ],
+    "shared.report-state.no-event-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-event-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-lead-times": [],
     "shared.report-state.no-lost-date.one": [
       "count"
     ],
@@ -7059,6 +7124,7 @@
     "analytics.sales": {
       "blocks": [
         "journey",
+        "lead-time",
         "lost",
         "reply-times"
       ],

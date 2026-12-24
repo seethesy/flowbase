@@ -58,15 +58,15 @@ export const answerStates = ["value", "zero", "no_records", "not_enough_data", "
 export type AnswerState = (typeof answerStates)[number];
 
 // Records in the period the figure leaves out, and why.
-export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date", "past_record", "no_reply_time", "no_lost_date"] as const;
+export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date", "past_record", "no_reply_time", "no_lost_date", "no_event_date", "after_event"] as const;
 export type LeftOutReason = (typeof leftOutReasons)[number];
 export const leftOutSchema = z.object({ reason: z.enum(leftOutReasons), count: z.number().int().positive() });
 export type LeftOut = z.infer<typeof leftOutSchema>;
 
 // Why a figure can't be worked out: no event's costs are marked complete, none
-// has a cost entered, no record has a total, or it would be a share of (or a
-// change from) nothing.
-export const missingReasons = ["no_complete_costs", "no_costs", "no_totals", "zero_base", "no_base"] as const;
+// has a cost entered, no record has a total, no booking has an event after it to
+// count the days to, or it would be a share of (or a change from) nothing.
+export const missingReasons = ["no_complete_costs", "no_costs", "no_totals", "no_lead_times", "zero_base", "no_base"] as const;
 export type MissingReason = (typeof missingReasons)[number];
 
 const counted = { records: z.number().int().nonnegative(), leftOut: leftOutSchema.array() };
