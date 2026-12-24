@@ -105,7 +105,8 @@ export function changeBetween(kind: FigureKind, now: Answer, before: Answer): Fi
   const current = answerValue(now);
   if (current === null) return { amount: now, percent: now };
   if (before.state === "not_allowed") return { amount: before, percent: before };
-  const { records, leftOut } = now;
+  // A period with nothing in it is compared by the other one's records.
+  const { records, leftOut } = { ...now, records: now.records || before.records };
   const missing = (reason: MissingReason): Answer => ({ state: "not_enough_data", reason, records, leftOut });
   const base = answerValue(before);
   if (base === null) return { amount: missing("no_base"), percent: missing("no_base") };
@@ -225,19 +226,24 @@ export function groupFigures(facts: Facts, keys: readonly FigureKey[], by: Group
 
 // ---- The API ----------------------------------------------------------------
 
-export const figuresQuerySchema = z.object({
+// What every report over a period is asked for.
+const periodQuery = {
   from: localDate,
   to: localDate,
-  // The figures wanted.
-  figures: figureKeySchema.array().min(1),
   // Event types; none is every type, and "" is the records with no type.
   types: z.string().trim().max(200).array().default([]),
+};
+const checkRange = (range: DateRange, context: z.RefinementCtx) => {
+  const problem = rangeProblem(range);
+  if (problem) context.addIssue({ code: "custom", message: rangeProblemText[problem], path: ["to"] });
+};
+export const periodQuerySchema = z.object(periodQuery).superRefine(checkRange);
+export const figuresQuerySchema = z.object({
+  ...periodQuery,
+  // The figures wanted.
+  figures: figureKeySchema.array().min(1),
   by: z.enum(groupings).optional(),
-})
-  .superRefine((range, context) => {
-    const problem = rangeProblem(range);
-    if (problem) context.addIssue({ code: "custom", message: rangeProblemText[problem], path: ["to"] });
-  });
+}).superRefine(checkRange);
 export type FiguresQuery = z.input<typeof figuresQuerySchema>;
 
 const figuresSchema = z.partialRecord(figureKeySchema, answerSchema);

@@ -15,6 +15,9 @@ const filters = (page: Page) => page.getByRole("group", { name: "Filters for eve
 const period = (page: Page) => filters(page).getByRole("combobox", { name: "Period" });
 const eventType = (page: Page) => filters(page).getByRole("combobox", { name: "Event Type" });
 const clear = (page: Page) => filters(page).getByRole("button", { name: "Clear Filters" });
+// Overview's reports: the scorecard, which is several cards, and two of one card.
+const scorecard = (page: Page) => page.locator(".scorecard");
+const report = (page: Page, name: string) => page.locator("section.panel", { has: page.getByRole("heading", { name, exact: true }) });
 const pageFitsAcross = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
 
 async function chooseAprilWeddings(page: Page) {
@@ -66,7 +69,6 @@ test("Clear Filters returns to this month and every event type", async ({ page }
 
 test("a tab with no reports yet says what will be there", async ({ page }) => {
   for (const [tab, words] of [
-    ["overview", "Revenue, profit, bookings and forecasts will appear here."],
     ["sales", "Booking rates, reply times and lead times will appear here."],
     ["profitability", "Event profit, profit per guest and pricing will appear here."],
     ["clients-venues", "Client value, venues, referral partners and vendor prices will appear here."],
@@ -77,17 +79,35 @@ test("a tab with no reports yet says what will be there", async ({ page }) => {
   }
 });
 
-test("an Admin moves a report card on Overview, and it stays there after a reload", async ({ page }) => {
+test("Overview has the scorecard across the page, and Revenue Forecast beside Cash Flow under it", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/analytics/overview");
-  await expect(page.getByRole("heading", { name: "Reports", exact: true })).toBeVisible();
+  await expect(scorecard(page)).toBeVisible();
+  for (const name of ["Revenue Forecast", "Cash Flow"]) await expect(report(page, name)).toBeVisible();
+  // Read together again until every card has its answer and its place.
+  await expect(async () => {
+    const [first, forecast, cash] = await Promise.all(["scorecard", "forecast", "cash-flow"].map((id) => boxOf(viewBlock(page, "analytics.overview", id))));
+    expect(forecast.y).toBeGreaterThanOrEqual(first.y + first.height);
+    expect(Math.abs(forecast.y - cash.y)).toBeLessThanOrEqual(1);
+    expect(cash.x).toBeGreaterThanOrEqual(forecast.x + forecast.width);
+    expect(first.width).toBeGreaterThan(forecast.width + cash.width - 1);
+  }).toPass({ timeout: 10_000 });
+});
+
+test("an Admin moves a report on Overview, and it stays there after a reload", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/analytics/overview");
+  await expect(scorecard(page)).toBeVisible();
   await startEditing(page);
-  await halfWidthAndMove(page, "analytics.overview", "Reports");
+  await halfWidthAndMove(page, "analytics.overview", "Scorecard");
   await saveAndExit(page);
   await page.reload();
-  const [grid, moved] = [await boxOf(viewGrid(page, "analytics.overview")), await boxOf(viewBlock(page, "analytics.overview", "reports"))];
-  expect(moved.x).toBeGreaterThan(grid.x + grid.width * 0.45);
-  expect(moved.width).toBeLessThan(grid.width * 0.55);
+  // The page starts as its code lays it out, until the saved layout is in.
+  await expect(async () => {
+    const [grid, moved] = [await boxOf(viewGrid(page, "analytics.overview")), await boxOf(viewBlock(page, "analytics.overview", "scorecard"))];
+    expect(moved.x).toBeGreaterThan(grid.x + grid.width * 0.45);
+    expect(moved.width).toBeLessThan(grid.width * 0.55);
+  }).toPass({ timeout: 10_000 });
 });
 
 test("every tab and filter works from the keyboard", async ({ page }) => {
@@ -140,13 +160,14 @@ test("Overview's tabs, filters and cards don't crowd at 1280×800, with the page
   await page.goto("/#/analytics/overview");
   await chooseAprilWeddings(page);
   await expect(clear(page)).toBeVisible();
-  const reports = page.locator("section.panel", { has: page.getByRole("heading", { name: "Reports", exact: true }) });
+  const reports = [scorecard(page), report(page, "Revenue Forecast"), report(page, "Cash Flow")];
+  await expect(scorecard(page)).toContainText("No finished events in April 2026.");
   await expectNoCrowding(filters(page));
-  await expectNoCrowding(reports);
+  for (const each of reports) await expectNoCrowding(each);
   await startEditing(page);
   await expectNoCrowdingInRow(tabRow(page));
   await expectNoCrowding(filters(page));
-  await expectNoCrowding(reports);
+  for (const each of reports) await expectNoCrowding(each);
   await cancelEditing(page);
 });
 

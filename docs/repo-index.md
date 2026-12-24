@@ -8,11 +8,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### analytics
 
-- `src/features/analytics/`: analytics, filters, tabs
+- `src/features/analytics/`: analytics, cash-flow, filters, revenue-forecast, scorecard-data, scorecard, tabs, targets-form
 - `worker/routes/analytics/`: analytics
-- `worker/records/analytics/`: facts, figures
-- Also owns: `shared/analytics.ts`, `shared/analytics-tabs.ts`, `shared/report-filters.ts`, `shared/report-periods.ts`, `tests/e2e/gallery/**`
-- Tests: `tests/analytics/` (6), `tests/db/analytics/` (1), `tests/e2e/analytics/` (2)
+- `worker/records/analytics/`: cash-flow, facts, figures, revenue-forecast, scorecard, targets
+- Also owns: `src/services/analytics.ts`, `shared/analytics.ts`, `shared/analytics-tabs.ts`, `shared/analytics-targets.ts`, `shared/cash-flow.ts`, `shared/revenue-forecast.ts`, `shared/scorecard.ts`, `shared/report-filters.ts`, `shared/report-periods.ts`, `tests/e2e/gallery/**`
+- Tests: `tests/analytics/` (13), `tests/db/analytics/` (4), `tests/e2e/analytics/` (5)
 
 ### beo
 

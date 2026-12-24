@@ -20,7 +20,8 @@ const percent = (value: number) => `${rounded(value, 1).toLocaleString("en-US", 
 // A number on a chart, a tile, a tooltip or in a sentence: "$12,000", "14.5%", "3".
 export function formatFigure(value: number, unit: Unit): string {
   if (unit === "money") return wholeDollars(value);
-  return unit === "percent" ? percent(value) : grouped(value);
+  // A target can ask for a part of a booking; records are always whole.
+  return unit === "percent" ? percent(value) : grouped(value, Number.isInteger(value) ? 0 : 1);
 }
 
 // A number in a table. Money shows cents in every row once any row has them.

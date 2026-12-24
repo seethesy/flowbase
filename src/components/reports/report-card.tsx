@@ -13,15 +13,19 @@ import { formatFigure } from "./format";
 import { Funnel } from "./funnel";
 import { hasNumber, isCounted, LeftOutLine, RecordCount, ReportState, useSettled, type ReportStatus, type ReportWords } from "./report-state";
 import { ReportTable } from "./report-table";
-import { isFlat, type ReportData } from "./series";
+import { isFlat, type ReportData, type RowPick } from "./series";
 import "./reports.css";
 
 // Charts load when the first one is drawn: their library is too big for every page.
 const ReportChart = lazy(() => import("./charts"));
 
-const bases: Record<DateBasis, ReactNode> = {
+// Which date puts a record where it is on the report.
+export type ReportBasis = DateBasis | "event_month" | "due_date";
+export const reportBases: Record<ReportBasis, ReactNode> = {
   event_date: <T id="shared.report-card.by-event-date">By event date</T>,
   booking_date: <T id="shared.report-card.by-booking-date">By booking date</T>,
+  event_month: <T id="shared.report-card.by-event-month">By event month</T>,
+  due_date: <T id="shared.report-card.by-due-date">By due date</T>,
 };
 const noFilters: readonly ReportFilter[] = [];
 
@@ -41,6 +45,9 @@ export function ReportCard({
   words,
   calculation,
   more,
+  controls,
+  pick,
+  children,
   ignores = noFilters,
 }: {
   // A <T>: its words also name the chart and the table to a screen reader.
@@ -48,19 +55,26 @@ export function ReportCard({
   // What the numbers cover, in words: "April 2026", and the filters it follows.
   period: string;
   filters?: readonly ReactNode[];
-  basis: DateBasis;
+  basis: ReportBasis;
   status: ReportStatus;
   // Null until the report has loaded.
   data: ReportData | null;
   chart: ChartForm | { form: "funnel" };
   // The main number in plain words, written from the data: "Revenue is $12,000,
-  // up $2,000 (20%) on the same period last year."
-  summary: ReactNode;
+  // up $2,000 (20%) on the same period last year." Left out only where the page
+  // states it above the card.
+  summary?: ReactNode;
   words: ReportWords;
   // The definition, in plain words.
   calculation: ReactNode;
   // Filters only this report has, behind More Filters, and how many are set.
   more?: { controls: ReactNode; set: number };
+  // What the report lets the person choose, above the chart and always in view.
+  controls?: ReactNode;
+  // Opens what is behind a row, from the chart and the table alike.
+  pick?: RowPick;
+  // What the report says under its chart or table, or under why it has none.
+  children?: ReactNode;
   // The page's filters this report can't use.
   ignores?: readonly ReportFilter[];
 }) {
@@ -82,19 +96,21 @@ export function ReportCard({
       </LayoutItem>
     )}>
       <div className="report">
-        <p className="report-covers">{joined([period, ...filters, bases[basis]])}</p>
+        <p className="report-covers">{joined([period, ...filters, reportBases[basis]])}</p>
         {more && (
           <Disclosure icon={<SlidersHorizontal size={14} aria-hidden="true" />} name={<T id="shared.report-card.more-filters">More Filters</T>} count={more.set}>
             <div className="report-more">{more.controls}</div>
           </Disclosure>
         )}
-        {hasNumber(status) && <p className="report-summary">{summary}</p>}
+        {controls && <div className="report-controls">{controls}</div>}
+        {hasNumber(status) && summary && <p className="report-summary">{summary}</p>}
         {drawn ? (
-          view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} />
+          view === "table" ? <ReportTable data={drawn} form={chart.form} label={name} pick={pick} />
             : chart.form === "funnel" ? <Funnel data={drawn} label={name} />
-              : <Suspense fallback={<CardPlaceholder variant="chart" />}><ReportChart data={drawn} label={name} {...chart} /></Suspense>
+              : <Suspense fallback={<CardPlaceholder variant="chart" />}><ReportChart data={drawn} label={name} pick={pick} {...chart} /></Suspense>
         ) : hasNumber(status) && data ? <p className="report-number">{formatFigure(status.value, data.unit)}</p>
           : <ReportState status={status} words={words} />}
+        {isCounted(status) && children}
         <RecordCount status={status} words={words} />
         {status.state !== "not_allowed" && (
           <Disclosure icon={<CircleHelp size={14} aria-hidden="true" />} name={<T id="shared.report-card.how">How Is This Calculated</T>}>

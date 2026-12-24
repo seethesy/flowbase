@@ -213,6 +213,9 @@ export const liveEditRenames: LiveEditRenames = {
     copy: [
       // The test-data bar of a site that no longer exists.
       "app.dev-site-banner",
+      // Analytics › Overview shows its reports, and a tile says how far its target is.
+      "analytics.overview.coming",
+      "shared.stat-tile.of-target",
       // Company settings › Lists' picker names each list on its chip.
       "settings.list-settings.skills",
       // A list's rows have icon buttons, one set for every list and the skills.
@@ -1885,6 +1888,8 @@ export const liveEditRenames: LiveEditRenames = {
       "proposal-editor.page.pdf-only",
     ],
     blocks: [
+      // Analytics › Overview has a block to a report.
+      "analytics.overview/reports",
       // The Operations page shows the BEO in At a glance; its stock, truck and closeout cards are switched off.
       "events.operations/beo",
       "events.operations/staffing",

@@ -25,6 +25,10 @@
 .report-how { margin-top: 6px; padding: 12px 14px; border-radius: 8px; background: var(--soft); font-size: 12.5px; line-height: 1.5; }
 .report-how p, .report-how ul { margin: 0; }
 .report-how ul { margin-top: 8px; padding-left: 18px; list-style: disc; }
+/* What a report lets the person choose, above its chart. */
+.report-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.report-controls__field { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; color: var(--muted); font-size: 12px; font-weight: 500; }
+.report-controls__switch { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-size: 12px; font-weight: 500; cursor: pointer; }
 .report-more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 
 /* ---- Charts ---- */
@@ -39,7 +43,11 @@
 .report-legend li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .report-chart[data-narrow] .report-legend { order: 1; }
 .report-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
-.report-swatch--line { width: 14px; height: 3px; border-radius: 2px; }
+/* A line's swatch is drawn as its line is: solid, dashed or dotted. */
+.report-swatch--line { width: 16px; height: 0; border-top: 2px solid; border-radius: 0; }
+.report-swatch--line[data-line="dashed"] { border-top-style: dashed; }
+.report-swatch--line[data-line="dotted"] { border-top: 3px dotted; }
+.report-swatch--marked { width: 12px; height: 12px; border: 1px solid var(--border-dark); background: var(--soft); }
 .report-swatch--target { width: 14px; height: 0; border-top: 2px dashed var(--muted); border-radius: 0; }
 /* The series named beside their marks. */
 .report-chart__names { position: absolute; inset: 0; pointer-events: none; }
@@ -54,6 +62,18 @@
   transform: translateY(-50%);
 }
 .report-chart__names > .is-over { color: var(--muted); transform: translate(-50%, -50%); }
+
+/* The page's period, behind the lines. */
+.report-chart__marked { position: absolute; border: 1px solid var(--border-dark); border-width: 0 1px; background: var(--soft); pointer-events: none; }
+/* Over the buttons that stand on the chart. */
+.report-chart__plot .recharts-tooltip-wrapper { z-index: var(--z-page); }
+/* Each stack's total, over it; a button where it opens something. */
+.report-chart__totals { position: absolute; inset: 0; pointer-events: none; }
+.report-chart__totals > * { position: absolute; transform: translate(-50%, -100%); color: var(--text); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.report-chart__totals > button { min-width: 24px; min-height: 24px; padding: 0 2px; border: 0; border-radius: 6px; background: none; font-weight: 600; text-decoration: underline; text-decoration-color: var(--border-dark); text-underline-offset: 3px; cursor: pointer; pointer-events: auto; }
+.report-chart__totals > button:hover, .report-chart__picks > button:hover, .report-table__open:hover { color: var(--primary-text); text-decoration-color: currentColor; }
+/* The names of rows that open something, in the axis' place. */
+.report-chart__picks > button { position: absolute; left: 0; display: flex; align-items: center; justify-content: flex-end; overflow: hidden; padding: 0 4px; border: 0; border-radius: 6px; background: none; color: var(--text); font-size: 11px; text-align: right; text-decoration: underline; text-decoration-color: var(--border-dark); text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }
 
 .report-tip {
   display: grid;
@@ -77,6 +97,9 @@
 .report-table tbody th { white-space: normal; }
 .report-table tbody tr:last-child th { border-bottom: 0; }
 .report-table tfoot :is(th, td) { border-top: 1px solid var(--border); border-bottom: 0; font-weight: 600; }
+.report-table tbody tr[data-marked] :is(th, td) { background: var(--soft); }
+.report-table__marked { margin-left: 8px; color: var(--muted); font-size: 11px; font-weight: 500; }
+.report-table__open { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; text-decoration: underline; text-decoration-color: var(--border-dark); text-underline-offset: 3px; cursor: pointer; }
 .report-table__name { display: none; }
 @container report (max-width: 479px) {
   .report-table thead :is(th, button) { white-space: normal; text-align: inherit; }
@@ -106,17 +129,36 @@
 }
 
 /* ---- One figure on its own ---- */
-.report-stat { display: grid; align-content: start; gap: 6px; margin-bottom: 0; }
+.report-stat { position: relative; display: grid; align-content: start; gap: 5px; margin-bottom: 0; padding: 14px 16px; }
 .report-stat > * { margin: 0; }
-.report-stat__label { color: var(--muted); font-size: 12px; font-weight: 500; }
-.report-stat__value { font-size: 26px; font-weight: 600; line-height: 1.2; }
+.report-stat__label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; color: var(--muted); font-size: 12px; font-weight: 500; }
+/* The number and its move share a line where they fit; last year's is under both. */
+.report-stat__number { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.report-stat__number > * { margin: 0; }
+.report-stat__number > .empty-state { flex: 1 1 100%; }
+.report-stat__was { flex: 1 1 100%; }
+.report-stat__value { font-size: 24px; font-weight: 600; line-height: 1.2; }
 .report-stat__change { display: flex; align-items: flex-start; gap: 5px; color: var(--text); font-size: 12px; line-height: 1.4; }
 .report-stat__change > svg { flex: none; margin-top: 2px; }
-.report-stat__target { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.report-stat__change[data-move="up"] { color: var(--success); }
+.report-stat__change[data-move="down"] { color: var(--warning); }
+.report-stat__was, .report-stat__target { color: var(--muted); font-size: 12px; line-height: 1.4; }
+.report-stat__was:empty { display: none; }
+.report-stat__target { display: grid; gap: 5px; }
 .report-meter { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--soft); }
 .report-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--chart-1); }
+/* A tile that shows its figure in the report beside it: its name is the button,
+   and the button covers the tile. */
+.report-stat__pick { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.report-stat__pick::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.report-stat__pick:hover::after { box-shadow: inset 0 0 0 1px var(--border-dark); }
+.report-stat__pick:focus-visible { outline: none; }
+.report-stat__pick:focus-visible::after { outline: 3px solid var(--focus-ring); outline-offset: 2px; }
+.report-stat.is-chosen .report-stat__pick { color: var(--text); font-weight: 600; }
+.report-stat.is-chosen .report-stat__pick::after { box-shadow: inset 0 0 0 2px var(--primary); }
+.report-stat__chosen { display: inline-flex; align-items: center; gap: 4px; color: var(--primary-text); font-size: 11px; font-weight: 600; }
 
 /* ---- Touch: every control is easy to tap on a phone ---- */
 @media (max-width: 640px) {
-  .report-view .segmented-control button, .report-disclosure > .btn, .report-table thead button { min-height: 44px; }
+  .report-view .segmented-control button, .report-controls .segmented-control button, .report-controls :is(.btn, .fb-select, .report-controls__switch), .report-disclosure > .btn, .report-table :is(thead button, .report-table__open) { min-height: 44px; }
 }

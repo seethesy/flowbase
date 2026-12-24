@@ -2,37 +2,51 @@ import { useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
 import { T } from "../../app/copy";
 import { TableScroll } from "../shared/table-scroll";
-import { formatCell, hasCents, type Unit } from "./format";
+import { formatCell, formatChange, hasCents, type Unit } from "./format";
 import { shareOfBefore } from "./funnel";
-import { addUp, totalOf, valueOf, type ReportData, type ReportRow } from "./series";
+import { addUp, canPick, isMarked, targetAt, totalOf, valueOf, type ReportData, type ReportRow, type RowPick, type TableColumn } from "./series";
 
 // A report's numbers as a table: exactly what its chart draws, a column to a
-// series, sortable, with the total row (and the target) kept at the foot.
+// series and the report's own columns, sortable, with the total row (and one
+// target for every row) kept at the foot.
 export type TableForm = "line" | "bar" | "stacked" | "funnel";
-type Column = { key: string; name: ReactNode; unit: Unit; read: (row: ReportRow) => number | null; total?: number | null };
+type Column = { key: string; name: ReactNode; unit: Unit; move?: TableColumn["move"]; read: (row: ReportRow) => number | null; total?: number | null };
 
 function columnsOf(data: ReportData, form: TableForm): Column[] {
-  const columns: Column[] = data.series.map((series) => ({
-    key: `series.${series.key}`, name: series.name, unit: data.unit, read: (row) => valueOf(row, series), total: totalOf(data, series),
-  }));
-  const each = columns.map((column) => column.total ?? null);
+  const own = (after: string | undefined) => (data.columns ?? []).filter((column) => column.after === after).map((column): Column =>
+    ({ ...column, key: `column.${column.key}`, read: (row) => column.values[row.key] ?? null }));
+  const columns: Column[] = data.series.flatMap((series) => [
+    { key: `series.${series.key}`, name: series.name, unit: data.unit, read: (row: ReportRow) => valueOf(row, series), total: totalOf(data, series) },
+    ...own(series.key),
+  ]);
+  const each = data.series.map((series) => totalOf(data, series));
   // A stack's height is its total; a funnel's pills are each step's share of the one before.
   if (form === "stacked" && data.series.length > 1)
     columns.push({
-      key: "stack", name: <T id="shared.report-card.total">Total</T>, unit: data.unit,
+      key: STACK, name: data.stackName ?? <T id="shared.report-card.total">Total</T>, unit: data.unit,
       read: (row) => addUp(data.series.map((series) => valueOf(row, series))), total: data.totals ? addUp(each) : null,
     });
   if (form === "funnel")
     columns.push({ key: "share", name: <T id="shared.report-table.from-step-before">From the step before</T>, unit: "percent", read: (row) => shareOfBefore(data, data.rows.indexOf(row)) });
-  return columns;
+  if (data.target && "byRow" in data.target)
+    columns.push({ key: "target", name: data.target.name, unit: data.unit, read: (row) => targetAt(data.target, row.key), total: data.target.total });
+  return [...columns, ...own(undefined)];
 }
+const STACK = "stack";
+// A percent that is a move has its sign; one between percentages is points.
+const writeMove = (value: number, { unit, move }: Column) =>
+  (move === "percent" ? `${value > 0 ? "+" : ""}${formatCell(value, "percent", false)}` : formatChange(value, unit));
 
-export function ReportTable({ data, form, label }: { data: ReportData; form: TableForm; label: string }) {
+export function ReportTable({ data, form, label, pick }: { data: ReportData; form: TableForm; label: string; pick?: RowPick }) {
   // By the rows' own order (time, or the report's), or by a column.
   const [sort, setSort] = useState<{ by: string; down: boolean }>({ by: "", down: false });
   const columns = columnsOf(data, form);
-  const cents = data.unit === "money" && hasCents([data.target?.value ?? null, ...columns.flatMap((column) => [...data.rows.map(column.read), column.total ?? null])]);
-  const write = (value: number | null | undefined, unit: Unit) => (typeof value === "number" ? formatCell(value, unit, cents) : "—");
+  const level = data.target && "value" in data.target ? data.target : null;
+  // A target worked out for a month is rarely whole dollars: it brings no cents.
+  const cents = data.unit === "money" && hasCents([level?.value ?? null, ...columns.filter(({ key, unit }) => unit === "money" && key !== "target").flatMap((column) => [...data.rows.map(column.read), column.total ?? null])]);
+  const write = (value: number | null | undefined, column: Column) =>
+    typeof value !== "number" ? "—" : column.move && !(cents && column.unit === "money") ? writeMove(value, column)
+      : `${column.move && value > 0 ? "+" : ""}${formatCell(value, column.unit, cents && column.key !== "target")}`;
   const sorted = columns.find((column) => column.key === sort.by);
   const rows = [...data.rows];
   // Unknown values stay last either way.
@@ -53,8 +67,19 @@ export function ReportTable({ data, form, label }: { data: ReportData; form: Tab
       </th>
     );
   };
-  const cell = (column: Column, value: number | null | undefined) =>
-    <td key={column.key} data-numeric="true"><span className="report-table__name" aria-hidden="true">{column.name}</span>{write(value, column.unit)}</td>;
+  // What opens a row: a stack's total, else the row's name.
+  const byTotal = columns.some(({ key }) => key === STACK);
+  const opener = (label: string, open: () => void, words: string) =>
+    <button type="button" className="report-table__open" aria-label={label} onClick={open}>{words}</button>;
+  const cell = (column: Column, value: number | null | undefined, opens?: { label: string; onPick: () => void }) => {
+    const words = write(value, column);
+    return (
+      <td key={column.key} data-numeric="true">
+        <span className="report-table__name" aria-hidden="true">{column.name}</span>
+        {opens && value ? opener(`${opens.label}: ${words}`, opens.onPick, words) : words}
+      </td>
+    );
+  };
   return (
     // More than two numbers to a row don't fit a phone side by side: there each
     // number goes on its own line, by its name.
@@ -63,21 +88,25 @@ export function ReportTable({ data, form, label }: { data: ReportData; form: Tab
         <thead><tr>{head("", data.category)}{columns.map((column) => head(column.key, column.name))}</tr></thead>
         <tbody>
           {rows.map((row) => (
-            <tr key={row.key}>
-              <th scope="row">{row.label}</th>
-              {columns.map((column) => cell(column, column.read(row)))}
+            <tr key={row.key} data-marked={isMarked(data, row.key) ? "" : undefined}>
+              <th scope="row">
+                {!byTotal && canPick(pick, row) ? opener(pick.label(row), () => pick.onPick(row), row.label) : row.label}
+                {isMarked(data, row.key) && <span className="report-table__marked"><T id="shared.report-table.selected">Selected</T></span>}
+              </th>
+              {columns.map((column) => cell(column, column.read(row),
+                column.key === STACK && canPick(pick, row) ? { label: pick.label(row), onPick: () => pick.onPick(row) } : undefined))}
             </tr>
           ))}
         </tbody>
-        {(data.totals || data.target) && (
+        {(data.totals || level) && (
           <tfoot>
             {data.totals && (
               <tr>
                 <th scope="row"><T id="shared.report-card.total">Total</T></th>
-                {columns.map((column) => cell(column, column.total))}
+                {columns.map((column) => cell(column, column.total, column.key === STACK ? pick?.all : undefined))}
               </tr>
             )}
-            {data.target && <tr><th scope="row">{data.target.name}</th><td colSpan={columns.length} data-numeric="true">{write(data.target.value, data.unit)}</td></tr>}
+            {level && <tr><th scope="row">{level.name}</th><td colSpan={columns.length} data-numeric="true">{formatCell(level.value, data.unit, cents)}</td></tr>}
           </tfoot>
         )}
       </table>

@@ -1,9 +1,11 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
 import { emptyNavHidden, setNavHidden } from "../../shared/nav-visibility";
+import { queryClient } from "../../src/app/queryClient";
 import { AppShell } from "../../src/components/layout/AppShell";
 import { FilterNotes, useIgnoredFilters } from "../../src/components/reports/filter-notes";
 import { AnalyticsPage } from "../../src/features/analytics/analytics";
@@ -26,18 +28,20 @@ const Address = () => {
 };
 function open(path: string, role: Role = "admin") {
   return render(
-    <TestAuth role={role}>
-      <MemoryRouter initialEntries={[path]}>
-        <Address />
-        <Routes>
-          <Route element={<AppShell />}>
-            <Route path="/" element={<p>Home</p>} />
-            <Route path="/analytics" element={<AnalyticsPage />} />
-            <Route path="/analytics/:tab" element={<AnalyticsPage />} />
-          </Route>
-        </Routes>
-      </MemoryRouter>
-    </TestAuth>,
+    <QueryClientProvider client={queryClient}>
+      <TestAuth role={role}>
+        <MemoryRouter initialEntries={[path]}>
+          <Address />
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/" element={<p>Home</p>} />
+              <Route path="/analytics" element={<AnalyticsPage />} />
+              <Route path="/analytics/:tab" element={<AnalyticsPage />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </TestAuth>
+    </QueryClientProvider>,
   );
 }
 const address = () => screen.getByTestId("address").textContent;
@@ -144,21 +148,23 @@ describe("the period and event type", () => {
 
   it("takes two dates once they make a period, and says why they don't", async () => {
     open("/analytics/overview");
+    // The reports under the filters have no data here, and say so on their own.
+    const filters = within(screen.getByRole("group", { name: "Filters for every report" }));
     await choose(period(), "Custom Range");
     expect(address()).toBe("/analytics/overview?from=2026-04-01&to=2026-04-30");
     const [first, last] = [screen.getByLabelText("From"), screen.getByLabelText("To")];
     await user.clear(first);
     // Half typed: nothing is asked for and nothing is wrong yet.
     expect(address()).toBe("/analytics/overview?from=2026-04-01&to=2026-04-30");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(filters.queryByRole("alert")).toBeNull();
     await user.tab({ shift: true });
-    expect(screen.getByRole("alert")).toHaveTextContent("Enter a first and a last day, from 2000 to 2099.");
+    expect(filters.getByRole("alert")).toHaveTextContent("Enter a first and a last day, from 2000 to 2099.");
     await user.type(first, "2026-05-10");
-    expect(screen.getByRole("alert")).toHaveTextContent("The first day must be on or before the last.");
+    expect(filters.getByRole("alert")).toHaveTextContent("The first day must be on or before the last.");
     expect(first).toHaveAccessibleDescription("The first day must be on or before the last.");
     await user.clear(last);
     await user.type(last, "2026-06-12");
-    expect(screen.queryByRole("alert")).toBeNull();
+    expect(filters.queryByRole("alert")).toBeNull();
     expect(address()).toBe("/analytics/overview?from=2026-05-10&to=2026-06-12");
     expect(screen.getByText("May 10 to Jun 12, 2026")).toBeVisible();
   });
@@ -178,7 +184,6 @@ describe("the period and event type", () => {
 
 describe("a tab with no reports yet", () => {
   it.each([
-    ["overview", /Revenue, profit, bookings and forecasts will appear here/],
     ["sales", /Booking rates, reply times/],
     ["profitability", /Event profit, profit per guest/],
     ["clients-venues", /Client value, venues/],

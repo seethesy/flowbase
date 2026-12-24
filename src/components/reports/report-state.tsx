@@ -75,14 +75,16 @@ export function ReportState({ status, words, compact = false }: { status: Report
 }
 
 // The small line under every answer: how many records are behind it, and how
-// many were left out. A report the app has nothing recorded for has no count.
+// many were left out, after the date they are counted by where that isn't said
+// above. A report the app has nothing recorded for has no count.
 export const isCounted = (status: ReportStatus): status is Exclude<Answer, { state: "not_collected" | "not_allowed" }> =>
   hasNumber(status) || status.state === "no_records" || status.state === "not_enough_data";
-export function RecordCount({ status, words }: { status: ReportStatus; words: ReportWords }) {
+export function RecordCount({ status, words, basis }: { status: ReportStatus; words: ReportWords; basis?: ReactNode }) {
   if (!isCounted(status)) return null;
   const out = status.leftOut.reduce((all, { count }) => all + count, 0);
   return (
     <p className="report-count">
+      {basis && <>{basis} · </>}
       <T id="shared.report-state.based-on" values={{ records: words.counted(status.records) }}>{"Based on {records}."}</T>
       {out > 0 && <> <Plural id="shared.report-state.left-out" count={out} one="{count} left out." other="{count} left out." /></>}
     </p>

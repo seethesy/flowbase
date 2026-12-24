@@ -2,7 +2,12 @@ import type { ReactNode } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { T } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
+import { usePermissions } from "../../app/permissions";
 import { EmptyState, Section } from "../../components/shared";
+import { canSeePayments } from "../../../shared/visibility";
+import { CashFlowCard } from "./cash-flow";
+import { RevenueForecastCard } from "./revenue-forecast";
+import { ScorecardReport } from "./scorecard";
 
 // Each Analytics tab's reports: a page layout of its own whose blocks are the
 // reports, so an Admin moves, hides and limits them by role in live edit. A
@@ -14,13 +19,17 @@ const ComingReports = ({ children }: { children: ReactNode }) => (
   </Section>
 );
 
-export const OverviewTab = () => (
-  <PageGrid pageKey="analytics.overview">
-    <Block id="reports" name="Reports" h={10}>
-      <ComingReports><T id="analytics.overview.coming">Revenue, profit, bookings and forecasts will appear here.</T></ComingReports>
-    </Block>
-  </PageGrid>
-);
+export function OverviewTab() {
+  const { actor } = usePermissions();
+  return (
+    <PageGrid pageKey="analytics.overview" columns={{ above: ["scorecard"], columns: [["forecast"], ["cash-flow"]] }}>
+      <Block id="scorecard" name="Scorecard" h={24} fold={false} fit><ScorecardReport /></Block>
+      <Block id="forecast" name="Revenue Forecast" h={16}><RevenueForecastCard /></Block>
+      {/* What clients owe follows the rule for who sees an event's payments. */}
+      {actor && canSeePayments(actor) && <Block id="cash-flow" name="Cash Flow" h={16}><CashFlowCard /></Block>}
+    </PageGrid>
+  );
+}
 
 export const SalesTab = () => (
   <PageGrid pageKey="analytics.sales">

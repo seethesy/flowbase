@@ -271,8 +271,9 @@ export type SettingKey = (typeof settingKeys)[number];
 // Every key the settings table stores: the groups above, which GET /api/settings
 // returns, Marketing's social links, which have their own route
 // (worker/records/home/marketing-socials.ts) because marketing.write saves them,
-// and the App analytics collection switch (worker/records/settings/app-usage.ts).
-export const storedSettingKeys = [...settingKeys, "socials", "usage"] as const;
+// the App analytics collection switch (worker/records/settings/app-usage.ts), and
+// Analytics' yearly targets (worker/records/analytics/targets.ts).
+export const storedSettingKeys = [...settingKeys, "socials", "usage", "targets"] as const;
 export const settingSchemas = {
   company: companyProfileSchema,
   defaults: businessDefaultsSchema,

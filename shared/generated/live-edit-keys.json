@@ -1,6 +1,85 @@
 {
   "version": 1,
   "copy": {
+    "analytics.cash-flow.as-of": [
+      "date"
+    ],
+    "analytics.cash-flow.balances": [],
+    "analytics.cash-flow.by-month": [],
+    "analytics.cash-flow.by-week": [],
+    "analytics.cash-flow.calculation": [],
+    "analytics.cash-flow.close": [],
+    "analytics.cash-flow.counted.one": [
+      "count"
+    ],
+    "analytics.cash-flow.counted.other": [
+      "count"
+    ],
+    "analytics.cash-flow.deposits": [],
+    "analytics.cash-flow.due-month": [
+      "month"
+    ],
+    "analytics.cash-flow.due-on": [
+      "date"
+    ],
+    "analytics.cash-flow.due-week": [
+      "date"
+    ],
+    "analytics.cash-flow.every": [],
+    "analytics.cash-flow.in-only": [],
+    "analytics.cash-flow.list-total.one": [
+      "amount",
+      "count"
+    ],
+    "analytics.cash-flow.list-total.other": [
+      "amount",
+      "count"
+    ],
+    "analytics.cash-flow.month": [],
+    "analytics.cash-flow.none": [],
+    "analytics.cash-flow.none-yet": [
+      "span"
+    ],
+    "analytics.cash-flow.of-amount": [
+      "amount"
+    ],
+    "analytics.cash-flow.overdue": [],
+    "analytics.cash-flow.overdue-payments": [],
+    "analytics.cash-flow.received": [],
+    "analytics.cash-flow.received-month": [
+      "amount"
+    ],
+    "analytics.cash-flow.received-week": [
+      "amount"
+    ],
+    "analytics.cash-flow.show-by": [],
+    "analytics.cash-flow.six-months": [],
+    "analytics.cash-flow.six-weeks": [],
+    "analytics.cash-flow.still-due": [],
+    "analytics.cash-flow.summary": [
+      "due",
+      "overdue",
+      "span",
+      "total"
+    ],
+    "analytics.cash-flow.summary-due": [
+      "due",
+      "span"
+    ],
+    "analytics.cash-flow.summary-overdue": [
+      "overdue",
+      "span"
+    ],
+    "analytics.cash-flow.title": [],
+    "analytics.cash-flow.undated.one": [
+      "amount",
+      "count"
+    ],
+    "analytics.cash-flow.undated.other": [
+      "amount",
+      "count"
+    ],
+    "analytics.cash-flow.week-of": [],
     "analytics.clients-venues.coming": [],
     "analytics.clients-venues.title": [],
     "analytics.coming.title": [],
@@ -22,11 +101,78 @@
       "report"
     ],
     "analytics.filters.period": [],
+    "analytics.forecast.as-of": [
+      "date"
+    ],
+    "analytics.forecast.calculation": [],
+    "analytics.forecast.confirmed": [],
+    "analytics.forecast.counted.one": [
+      "count"
+    ],
+    "analytics.forecast.counted.other": [
+      "count"
+    ],
+    "analytics.forecast.forecast": [],
+    "analytics.forecast.in-no-month": [],
+    "analytics.forecast.month": [],
+    "analytics.forecast.more-leads.one": [
+      "count"
+    ],
+    "analytics.forecast.more-leads.other": [
+      "count"
+    ],
+    "analytics.forecast.no-date.one": [
+      "count"
+    ],
+    "analytics.forecast.no-date.other": [
+      "count"
+    ],
+    "analytics.forecast.no-date.title": [],
+    "analytics.forecast.no-price.one": [
+      "count"
+    ],
+    "analytics.forecast.no-price.other": [
+      "count"
+    ],
+    "analytics.forecast.no-price.title": [],
+    "analytics.forecast.none": [],
+    "analytics.forecast.open": [],
+    "analytics.forecast.passed.one": [
+      "count"
+    ],
+    "analytics.forecast.passed.other": [
+      "count"
+    ],
+    "analytics.forecast.passed.title": [],
+    "analytics.forecast.summary": [
+      "confirmed",
+      "expected",
+      "forecast"
+    ],
+    "analytics.forecast.title": [],
+    "analytics.forecast.unweighted.one": [
+      "amount",
+      "count",
+      "stage"
+    ],
+    "analytics.forecast.unweighted.other": [
+      "amount",
+      "count",
+      "stage"
+    ],
+    "analytics.forecast.weight": [
+      "chance",
+      "count",
+      "stage"
+    ],
+    "analytics.forecast.weighted": [],
+    "analytics.forecast.weights": [
+      "date"
+    ],
     "analytics.no-access": [],
     "analytics.no-access-tab": [],
     "analytics.operations.coming": [],
     "analytics.operations.title": [],
-    "analytics.overview.coming": [],
     "analytics.overview.title": [],
     "analytics.own-leads": [],
     "analytics.period.backwards": [],
@@ -44,6 +190,171 @@
     "analytics.profitability.title": [],
     "analytics.sales.coming": [],
     "analytics.sales.title": [],
+    "analytics.scorecard.average-event-value": [],
+    "analytics.scorecard.average-event-value-how": [],
+    "analytics.scorecard.average-event-value-was": [],
+    "analytics.scorecard.back": [],
+    "analytics.scorecard.bookings": [],
+    "analytics.scorecard.bookings-how": [],
+    "analytics.scorecard.bookings-were": [],
+    "analytics.scorecard.by-event-type": [],
+    "analytics.scorecard.by-month": [],
+    "analytics.scorecard.by-quarter": [],
+    "analytics.scorecard.by-season": [],
+    "analytics.scorecard.change": [],
+    "analytics.scorecard.compare": [],
+    "analytics.scorecard.compare-by": [],
+    "analytics.scorecard.compare-last-year": [],
+    "analytics.scorecard.counted-bookings.one": [
+      "count"
+    ],
+    "analytics.scorecard.counted-bookings.other": [
+      "count"
+    ],
+    "analytics.scorecard.counted-events.one": [
+      "count"
+    ],
+    "analytics.scorecard.counted-events.other": [
+      "count"
+    ],
+    "analytics.scorecard.current.one": [
+      "before",
+      "now"
+    ],
+    "analytics.scorecard.current.other": [
+      "before",
+      "count",
+      "now"
+    ],
+    "analytics.scorecard.elapsed.one": [
+      "before",
+      "now"
+    ],
+    "analytics.scorecard.elapsed.other": [
+      "before",
+      "count",
+      "now"
+    ],
+    "analytics.scorecard.event-type": [],
+    "analytics.scorecard.group-by": [],
+    "analytics.scorecard.incomplete-here": [
+      "count",
+      "period"
+    ],
+    "analytics.scorecard.incomplete.one": [
+      "count",
+      "period"
+    ],
+    "analytics.scorecard.incomplete.other": [
+      "count",
+      "period"
+    ],
+    "analytics.scorecard.margin": [],
+    "analytics.scorecard.margin-how": [],
+    "analytics.scorecard.margin-was": [],
+    "analytics.scorecard.month": [],
+    "analytics.scorecard.no-bookings": [
+      "period"
+    ],
+    "analytics.scorecard.no-events": [
+      "period"
+    ],
+    "analytics.scorecard.no-type": [],
+    "analytics.scorecard.no-type-target.one": [],
+    "analytics.scorecard.no-type-target.other": [
+      "count"
+    ],
+    "analytics.scorecard.not-started": [
+      "period"
+    ],
+    "analytics.scorecard.only": [
+      "types"
+    ],
+    "analytics.scorecard.percent-change": [],
+    "analytics.scorecard.profit": [],
+    "analytics.scorecard.profit-how": [],
+    "analytics.scorecard.profit-was": [],
+    "analytics.scorecard.quarter": [],
+    "analytics.scorecard.revenue": [],
+    "analytics.scorecard.revenue-and-profit": [],
+    "analytics.scorecard.revenue-how": [],
+    "analytics.scorecard.revenue-was": [],
+    "analytics.scorecard.season": [],
+    "analytics.scorecard.set-targets": [],
+    "analytics.scorecard.show": [],
+    "analytics.scorecard.show-one": [],
+    "analytics.scorecard.summary": [
+      "figure",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-both": [
+      "period",
+      "profit",
+      "revenue"
+    ],
+    "analytics.scorecard.summary-down": [
+      "before",
+      "change",
+      "figure",
+      "percentage",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-down-by": [
+      "before",
+      "change",
+      "figure",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-no-bookings": [
+      "period"
+    ],
+    "analytics.scorecard.summary-no-events": [
+      "period"
+    ],
+    "analytics.scorecard.summary-same": [
+      "before",
+      "figure",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-unknown": [
+      "figure",
+      "period"
+    ],
+    "analytics.scorecard.summary-up": [
+      "before",
+      "change",
+      "figure",
+      "percentage",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-up-by": [
+      "before",
+      "change",
+      "figure",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.target": [],
+    "analytics.scorecard.target-how": [],
+    "analytics.scorecard.this-period": [],
+    "analytics.scorecard.year-before": [],
+    "analytics.targets.about": [],
+    "analytics.targets.average-event-value": [],
+    "analytics.targets.bookings": [],
+    "analytics.targets.cancel": [],
+    "analytics.targets.margin": [],
+    "analytics.targets.not-a-number": [],
+    "analytics.targets.profit": [],
+    "analytics.targets.revenue": [],
+    "analytics.targets.save": [],
+    "analytics.targets.title": [],
+    "analytics.targets.year": [],
+    "analytics.targets.year-held": [],
     "app-shell.app-shell.back-to-dashboard": [],
     "app-shell.app-shell.flowbase-workspace": [
       "crmName"
@@ -5319,7 +5630,9 @@
       "position"
     ],
     "shared.report-card.by-booking-date": [],
+    "shared.report-card.by-due-date": [],
     "shared.report-card.by-event-date": [],
+    "shared.report-card.by-event-month": [],
     "shared.report-card.chart": [],
     "shared.report-card.chart-label": [
       "report"
@@ -5382,6 +5695,7 @@
     "shared.report-state.retry": [],
     "shared.report-state.zero-base": [],
     "shared.report-table.from-step-before": [],
+    "shared.report-table.selected": [],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],
@@ -5407,16 +5721,32 @@
       "change",
       "since"
     ],
+    "shared.stat-tile.met": [],
     "shared.stat-tile.no-change": [
       "since"
     ],
-    "shared.stat-tile.of-target": [
-      "share",
-      "target"
+    "shared.stat-tile.no-percentage": [
+      "change"
+    ],
+    "shared.stat-tile.no-target": [],
+    "shared.stat-tile.over": [
+      "gap"
     ],
     "shared.stat-tile.same": [
       "since"
     ],
+    "shared.stat-tile.shown": [],
+    "shared.stat-tile.target": [
+      "target"
+    ],
+    "shared.stat-tile.to-go": [
+      "gap"
+    ],
+    "shared.stat-tile.was": [
+      "since",
+      "was"
+    ],
+    "shared.stat-tile.was-none": [],
     "shared.table-filter.any": [],
     "shared.table-filter.contains": [
       "label"
@@ -6864,7 +7194,9 @@
     },
     "analytics.overview": {
       "blocks": [
-        "reports"
+        "cash-flow",
+        "forecast",
+        "scorecard"
       ],
       "fieldCards": []
     },

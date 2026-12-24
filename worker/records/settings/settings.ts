@@ -398,6 +398,7 @@ const settingSubjects: Partial<Record<string, string>> = {
   company: "Company profile",
   socials: "Marketing social links",
   usage: "App analytics collection",
+  targets: "Analytics targets",
 };
 const deletedForGood = sql`jsonb_exists(${auditLog.changes}, 'deletedPermanently')`;
 

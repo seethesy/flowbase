@@ -168,6 +168,10 @@ import {
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
+import { targetsSchema } from "../../shared/analytics-targets";
+import { cashFlowReportSchema } from "../../shared/cash-flow";
+import { revenueForecastSchema } from "../../shared/revenue-forecast";
+import { scorecardSchema } from "../../shared/scorecard";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -273,8 +277,15 @@ export function responseSchema(
         : productionListSchema;
     }
   }
-  // The business figures behind the Analytics reports.
-  if (resource === "analytics") return figuresReportSchema;
+  // The business figures behind the Analytics reports, and Overview's own.
+  if (resource === "analytics") {
+    if (id === "scorecard") return scorecardSchema;
+    // GET, and PUT /api/analytics/targets/<year>.
+    if (id === "targets") return targetsSchema;
+    if (id === "forecast") return revenueForecastSchema;
+    if (id === "cash-flow") return cashFlowReportSchema;
+    return figuresReportSchema;
+  }
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;

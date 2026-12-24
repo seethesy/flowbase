@@ -122,8 +122,13 @@
         "src/features/analytics/**",
         "worker/records/analytics/**",
         "worker/routes/analytics/**",
+        "src/services/analytics.ts",
         "shared/analytics.ts",
         "shared/analytics-tabs.ts",
+        "shared/analytics-targets.ts",
+        "shared/cash-flow.ts",
+        "shared/revenue-forecast.ts",
+        "shared/scorecard.ts",
         "shared/report-filters.ts",
         "shared/report-periods.ts",
         "tests/e2e/gallery/**"
