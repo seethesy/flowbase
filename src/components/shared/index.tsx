@@ -1587,8 +1587,9 @@ type CardFolding = { collapsible: boolean; folded: boolean; keepSpace: boolean; 
 // A card's folding: the arrow, its remembered state, Expand all /
 // Collapse all and the page grid's folded rows.
 // On a page grid the outermost card in a block (it gets the block's fold
-// reporter) has the arrow unless the Admin's setting on the block says it
-// can't collapse (`cardCanFold`). The setting also says how it starts, until the
+// reporter) has the arrow when the Admin's setting on the block allows it,
+// or, with no setting, when the page's cards fold (`cardCanFold`: every page
+// but a single-row one). The setting also says how it starts, until the
 // person folds or unfolds it. Off the grid the screen decides.
 // `own`: the block's own fold (OrganizerFold), which folds only while no card
 // inside has claimed the block.

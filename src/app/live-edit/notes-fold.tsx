@@ -3,8 +3,8 @@ import { BlockFoldClaimContext } from "../../components/shared/card-fold";
 import { useCardFolding } from "../../components/shared";
 import { Plural } from "../copy";
 
-// An organizer on a page grid folds unless its saved setting says it can't
-// collapse.
+// An organizer on a page grid folds when its saved setting allows it or, with
+// none, when the page's cards fold (every page but a single-row one).
 // A block whose content has a card that folds (a Section, a custom
 // organizer) lets that card fold it: the card claims the block. A block with
 // nothing that folds (a table under its filter row, a Note's doc, a row of

@@ -10,7 +10,8 @@ import { FoldSettings } from "../../src/app/live-edit/inspector-tabs";
 import { emptyLayout, type CardFoldConfig } from "../../shared/layout";
 
 // The Admin chooses whether each card can collapse and how it starts. On a
-// page grid (the block's fold reporter) a card with no saved setting folds.
+// page grid (the block's fold reporter) a card with no saved setting follows
+// its page: it folds, except on a single-row page.
 
 const mount = (node: ReactNode) => render(<TestAuth>{node}</TestAuth>);
 const inBlock = (fold: CardFoldConfig | null, node: ReactNode) => <BlockFoldConfigContext.Provider value={fold}>{node}</BlockFoldConfigContext.Provider>;
@@ -29,6 +30,28 @@ it("on a page grid, a card saved as can't collapse has no fold arrow and shows o
   mount(<FoldableSections defaultOpen={false}>{onGrid({ allowed: false, start: "collapsed", stamp: "s1" }, <Section title="Event details"><p>Venue</p></Section>)}</FoldableSections>);
   expect(screen.queryByRole("button", { name: /fold event details/i })).not.toBeInTheDocument();
   expect(screen.getByText("Venue")).toBeVisible();
+});
+
+it("on a single-row page a card with no saved setting doesn't fold", () => {
+  mount(onPage("staff.list", onGrid(null, <Section title="Team"><p>Rota</p></Section>)));
+  expect(screen.queryByRole("button", { name: /fold team/i })).not.toBeInTheDocument();
+  expect(screen.getByText("Rota")).toBeVisible();
+});
+
+it("on a single-row page a card someone left collapsed opens, since it can no longer collapse", async () => {
+  const user = userEvent.setup();
+  const allowed = mount(onPage("staff.list", onGrid({ allowed: true, start: "open", stamp: "s1" }, <Section title="Team"><p>Rota</p></Section>)));
+  await user.click(screen.getByRole("button", { name: "Fold Team" }));
+  expect(screen.getByText("Rota")).not.toBeVisible();
+  allowed.unmount();
+  mount(onPage("staff.list", onGrid(null, <Section title="Team"><p>Rota</p></Section>)));
+  expect(screen.getByText("Rota")).toBeVisible();
+});
+
+it("on a single-row page a card the Admin allowed to collapse folds, and starts as set", () => {
+  mount(onPage("leads.inbox", onGrid({ allowed: true, start: "collapsed", stamp: "s1" }, <Section title="Reminders"><p>Call back</p></Section>)));
+  expect(screen.getByRole("button", { name: "Unfold Reminders" })).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByText("Call back")).not.toBeVisible();
 });
 
 it("on any other page a card with no saved setting folds", () => {

@@ -1,3 +1,4 @@
 [
-  { "kind": "New", "text": "When editing a page, its header has a Show collapse all switch that shows or hides the page's Collapse and Expand button, and each card has a Can collapse switch.", "area": "Settings", "keys": ["FLOW-1072"] }
+  { "kind": "New", "text": "When editing a page, its header has a Show collapse all switch that shows or hides the page's Collapse and Expand button, and each card has a Can collapse switch.", "area": "Settings", "keys": ["FLOW-1072"] },
+  { "kind": "Improved", "text": "Pages that are one table or one row of cards, such as the Staff directory, My schedule, Leads, Proposals and BEOs, no longer show Collapse or fold arrows on their cards.", "area": "Other", "keys": ["FLOW-1077"] }
 ]

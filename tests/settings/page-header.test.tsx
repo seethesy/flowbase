@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
-import { emptyLayout, layoutDocSchema, pageFoldAllShown, type LayoutDoc } from "../../shared/layout";
+import { cardCanFold, emptyLayout, isSingleRowPage, layoutDocSchema, pageFoldAllShown, singleRowPages, type LayoutDoc } from "../../shared/layout";
 import { T } from "../../src/app/copy";
 import { EditorProvider, useEditor } from "../../src/app/live-edit/editor-context";
 import { PageLayoutProvider, type PageLayout } from "../../src/app/live-edit/layout-context";
@@ -104,14 +104,44 @@ it("hides Collapse while no card on the page can collapse, even with the switch 
   expect(await screen.findByText("Bring ice")).toBeVisible();
   expect(foldAll()).toBeNull();
 });
-it("a page whose code turns Collapse off shows it once the switch is on", async () => {
+it("a page whose code turns Collapse off, and a single-row page, show it once the switch is on", async () => {
   const code = mountPage("test.page", emptyLayout(), { code: false });
   expect(await screen.findByRole("button", { name: "Fold Notes" })).toBeVisible();
   expect(foldAll()).toBeNull();
   code.unmount();
-  mountPage("test.page", withHeader({ foldAll: true }), { code: false });
+  const codeOn = mountPage("test.page", withHeader({ foldAll: true }), { code: false });
+  expect(await screen.findByRole("button", { name: "Collapse" })).toBeVisible();
+  codeOn.unmount();
+  const single = mountPage("staff.list", emptyLayout());
+  expect(await screen.findByRole("button", { name: "Fold Notes" })).toBeVisible();
+  expect(foldAll()).toBeNull();
+  single.unmount();
+  mountPage("staff.list", withHeader({ foldAll: true }));
   expect(await screen.findByRole("button", { name: "Collapse" })).toBeVisible();
 });
+it("single-row pages default to no Collapse and cards that don't collapse; a saved choice wins", () => {
+  expect([...singleRowPages].sort()).toEqual(["beos.library", "leads.inbox", "proposals.library", "sales.time-tracking", "staff.list", "staffing.my-schedule", "staffing.schedule"]);
+  for (const pageKey of singleRowPages) {
+    expect(pageFoldAllShown(pageKey, undefined), pageKey).toBe(false);
+    expect(pageFoldAllShown(pageKey, true), pageKey).toBe(true);
+    expect(cardCanFold(pageKey, undefined), pageKey).toBe(false);
+    expect(cardCanFold(pageKey, { allowed: true, start: "open", stamp: "s1" }), pageKey).toBe(true);
+    expect(cardCanFold(pageKey, { allowed: false, start: "open", stamp: "s1" }), pageKey).toBe(false);
+  }
+  // The report grids inside Sales › Time Tracking follow their page.
+  for (const pageKey of ["reports.time", "reports.operations"]) expect(cardCanFold(pageKey, null), pageKey).toBe(false);
+  // Every other page keeps both, unless someone turns one off.
+  for (const pageKey of ["events.detail", "sales.pipeline", "beos.list", "tasks.dashboard", undefined]) {
+    expect(isSingleRowPage(pageKey)).toBe(false);
+    expect(pageFoldAllShown(pageKey, undefined)).toBe(true);
+    expect(pageFoldAllShown(pageKey, false)).toBe(false);
+    expect(pageFoldAllShown(pageKey, undefined, false)).toBe(false);
+    expect(pageFoldAllShown(pageKey, true, false)).toBe(true);
+    expect(cardCanFold(pageKey, undefined)).toBe(true);
+    expect(cardCanFold(pageKey, { allowed: false, start: "open" })).toBe(false);
+  }
+});
+
 const InspectorHost = () => <div data-testid="inspector" ref={useEditor()?.setInspectorHost} />;
 function mountInspector(pageKey: string, doc: LayoutDoc, cards: ReactNode, update = vi.fn()) {
   const layout = { ...layoutOf(pageKey, doc, update), editing: true };
@@ -134,4 +164,8 @@ it("the box stays, with a note, while no card on the page can collapse", async (
   const { inspector } = mountInspector("test.page", withHeader({ foldAll: true }), <Section title="Notes"><p>Bring ice</p></Section>);
   expect(await inspector.findByRole("checkbox", { name: "Show collapse all" })).toBeChecked();
   expect(inspector.getByText("No card on this page can collapse, so the button is hidden.")).toBeVisible();
+});
+it("on a single-row page the box starts off", async () => {
+  const { inspector } = mountInspector("staff.list", emptyLayout(), null);
+  expect(await inspector.findByRole("checkbox", { name: "Show collapse all" })).not.toBeChecked();
 });

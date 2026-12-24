@@ -283,9 +283,20 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
   starts. A block whose saved **Can collapse** is off has no arrow and always
-  shows open (`cardCanFold` in `shared/layout.ts`). Off the page grid the screen decides. A block the code marks
+  shows open; one with no saved setting follows its page (`cardCanFold` in
+  `shared/layout.ts`). Off the page grid the screen decides. A block the code marks
   `<Block fold={false}>` (a page's only table) never folds: no arrow on it or
   on a card in it. Nor does At a glance, whatever its saved fold says.
+- **Single-row pages**: a page whose cards sit in a single row (one table,
+  or one row of cards) offers no Collapse / Expand and its cards don't fold,
+  since collapsing there would only hide the whole page. These are Staffing ›
+  Schedule, Staff directory and My schedule, Sales › Time Tracking (with the
+  report grids in its two sub-tabs), Leads and Proposals, and Events › BEOs
+  (`singleRowPages` in `shared/layout.ts`; a new single-row page adds its key
+  there). An Admin turns either back on in live editing: the header's **Show
+  collapse all** and a card's **Can collapse**. A card someone had left
+  collapsed on such a page shows open. The staffing sheet's own Collapse all
+  and Expand all, which fold its rows, are not part of this.
 - **Empty cards**: a built-in block whose code has nothing to put in it now
   (Payment suggestions with none to suggest) draws its name and the shared
   empty look in the same place, and a Card or Note organizer with no content
@@ -297,7 +308,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `pageHeader.foldAll` with the page's layout, so it applies to everyone and
   is undone and redone like any layout edit) turns it off or on for a page.
   Never changed, the page's default applies (`pageFoldAllShown`): on, except
-  on a page whose `PageHeader` has `foldAll={false}` (the Marketing pages). Off, the page offers none (`NoFoldAll` in
+  on a single-row page and on a page whose `PageHeader` has `foldAll={false}`
+  (the Marketing pages). Off, the page offers none (`NoFoldAll` in
   `card-fold.tsx`) and its cards keep their own arrows. While no card on the
   page can fold the control is hidden whatever the switch says, and the
   switch carries a note saying so.
@@ -1029,7 +1041,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
 - **Card folding**: `fold: { allowed, start, stamp? }` on
   a block says whether people can collapse it (**Can collapse**, `allowed`)
   and how it starts (**Starts**, shown while it can collapse). A block with
-  no `fold` folds. Every
+  no `fold` follows its page: it folds, except on a single-row page. Every
   change gets a new `stamp`; a person's remembered choice counts only while
   its stamp matches, so a changed setting shows once to everyone. **Use the
   page's setting** removes the saved `fold`.
