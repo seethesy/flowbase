@@ -131,8 +131,8 @@ describe("what the scorecard shows", () => {
   it("counts April's bookings and their average value beside April's part of the year's targets", async () => {
     await booked("2026-04-03T16:00:00Z", 300_000);
     await booked("2026-04-20T16:00:00Z", 500_000);
-    // Nothing was booked last year, so April's part of 60 goes by its 30 days.
-    await setTargets({ bookings: 60, average_event_value: 500_000 });
+    // Nothing was booked last year, so April's part of 61 goes by its 30 days.
+    await setTargets({ bookings: 61, average_event_value: 500_000 });
     const { figures } = await read();
     expect(figures.bookings).toEqual({
       now: { state: "value", value: 2, records: 2, leftOut: [] }, before: { state: "no_records", records: 0, leftOut: [] }, target: 5,
