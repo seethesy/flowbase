@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { EyeOff, Lock, Pencil, Unlock } from "lucide-react";
 import { useLiveEdit } from "../copy";
 import { Button } from "../../components/ui/button";
-import { builtinCard, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
+import { builtinCard, isSingleRowPage, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
 import { changeDeletedItem, layoutItems } from "../../../shared/layout-deletion";
 import {
   boxGridOf,
@@ -684,7 +684,7 @@ export default function PageGridEditor({
                   ? "It still shows on phones while no other card on the page does." : undefined}
               />
               {/* can people collapse the card, and how it starts (not text; a Note can; At a glance never folds). */}
-              {(block.kind !== "text" || block.variant === "note") && !isGlance(block) && <FoldSettings fold={block.fold} onChange={(fold) => patch(block.id, { fold })} />}
+              {(block.kind !== "text" || block.variant === "note") && !isGlance(block) && <FoldSettings fold={block.fold} pageFolds={!isSingleRowPage(layout.pageKey)} onChange={(fold) => patch(block.id, { fold })} />}
             </>
           ),
           // The organizer's inner grid has its own Grid tab.

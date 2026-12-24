@@ -7,6 +7,7 @@ import { answerDialog } from "../dialog";
 import { phoneToggle, saveAndExit, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { pickPerson } from "../person-picker";
+import { builtin, putLayout, row, rowsDoc } from "../settings/page-grid-helpers";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { emptyLayout } from "../../../shared/layout";
@@ -724,6 +725,20 @@ test("a row's chevron collapses it to one line and opens it again; Collapse all 
   await expect(rowOf(other, lunch).getByRole("button", { name: "Collapse Winter lunch", exact: true })).toBeVisible();
   await expect(rowOf(other, lunch)).not.toHaveAttribute("data-collapsed");
   await context.close();
+  // The page's cards don't fold and it offers no Collapse / Expand of its
+  // own, also once its layout is saved; the rows keep their control.
+  for (const saved of [false, true]) {
+    if (saved) {
+      expect((await putLayout(page, "staffing.schedule", rowsDoc([row([10000], 5000), row([10000], 2000)], [builtin("staffing", 0, 0), builtin("pinned-note", 0, 1)]))).status).toBe(200);
+      await page.reload();
+    }
+    await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
+    await expect(page.locator(".section-fold")).toHaveCount(0);
+    await expect(page.locator(".fold-all")).toHaveCount(0);
+    await expect(sectionOf(page, "Staffing sheet").getByRole("button", { name: "Collapse all", exact: true })).toBeVisible();
+    await expect(sectionOf(page, "Staffing sheet").getByRole("button", { name: "Expand all", exact: true })).toBeVisible();
+    await expect(rowOf(page, gala).getByRole("button", { name: "Collapse Fall gala", exact: true })).toBeVisible();
+  }
 });
 
 test("in Edit a collapsed row is selected on its date and deleted with Delete rows; a new event row is open with its name focused", async ({ page }) => {

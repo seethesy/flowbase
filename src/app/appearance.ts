@@ -6,15 +6,17 @@ import {
   APPEARANCE_STORAGE_KEY,
   appearanceSchema,
   DEFAULT_APPEARANCE,
+  rememberedAppearance,
   resolveTheme,
-  toAppearance,
   type Appearance,
 } from "../../shared/appearance";
 
 // How Flowbase looks for the person (Settings › Appearance).
 // public/theme.js paints the remembered mode before the app loads; this module
 // takes over: it keeps data-theme on <html>, follows the device while Match my
-// device is on, and after sign-in applies the Appearance saved on their user.
+// device is on (as it is until the person picks Light or Dark, and in a
+// browser that remembers nothing), and after sign-in applies the Appearance
+// saved on their user.
 
 export const appearanceApi = {
   get: () => request(appearanceSchema, "/api/auth/appearance"),
@@ -26,7 +28,7 @@ const deviceDark = () => (typeof window.matchMedia === "function" ? window.match
 
 function remembered(): Appearance {
   try {
-    return toAppearance(window.localStorage.getItem(APPEARANCE_STORAGE_KEY));
+    return rememberedAppearance((key) => window.localStorage.getItem(key));
   } catch {
     return DEFAULT_APPEARANCE;
   }

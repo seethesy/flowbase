@@ -1,6 +1,6 @@
 {
-  "id": "51a2f3e3-a230-4682-99f1-2ce8c9e363a6",
-  "prevId": "25b8a92b-edd0-48e3-b086-019e0fd7d365",
+  "id": "fb20ace6-b5ba-431a-8d30-a0191856bcd0",
+  "prevId": "8031953e-f51f-4dce-8b0e-4ff17fb2ae08",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -663,7 +663,7 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true,
-          "default": "'light'"
+          "default": "'system'"
         },
         "sound_effects": {
           "name": "sound_effects",

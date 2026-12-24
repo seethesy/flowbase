@@ -13,8 +13,8 @@ import {
   Settings,
   CircleHelp,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
+  PanelLeftClose,
+  PanelLeftOpen,
   Search,
   Menu,
   X,
@@ -23,6 +23,7 @@ import { groupIcon, tabIcon } from "../../app/nav-icons";
 import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
 import { DetailDrawer, ErrorText, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
+import { useMediaQuery } from "../shared/use-phone";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail, type TrailEntry } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
@@ -236,6 +237,9 @@ function storeCollapsed(value: boolean) {
     // Not remembered; the toggle still works for this visit.
   }
 }
+// The width at which the sidebar opens as a drawer over the page, as in the
+// stylesheet (`@media (max-width: 767px)`).
+const DRAWER_QUERY = "(max-width: 767px)";
 function Sidebar({
   collapsed,
   setCollapsed,
@@ -251,12 +255,18 @@ function Sidebar({
   const { actor } = usePermissions();
   const { match, pathname } = useNavMatch();
   const displayName = auth?.user.name ?? "Profile";
-  const edgeName = collapsed ? "Expand sidebar" : "Collapse sidebar";
-  const edgeTitle = useShortcutTitle("sidebar", edgeName);
+  const collapseName = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const collapseTitle = useShortcutTitle("sidebar", collapseName);
   useNavigationVersion();
   const groups = visibleGroups(actor);
   const crmName = useCrmName();
   const logoAlt = useCopy("app-shell.sidebar.logo-alt", "Events by DMV Cater");
+  // On a computer the sidebar's foot is three bordered icon buttons, each
+  // named on hover (the first with its shortcut's keys) and to a screen
+  // reader: Collapse sidebar (Expand sidebar on the icon rail), Settings and
+  // Help. The drawer keeps Settings and Help as links with their words, and
+  // has nothing to collapse.
+  const drawer = useMediaQuery(DRAWER_QUERY);
   return (
     <>
       {mobile && (
@@ -284,24 +294,34 @@ function Sidebar({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <nav className="secondary-nav" aria-label="Settings and help">
+          <nav className={drawer ? "secondary-nav" : "sidebar-tools"} aria-label="Settings and help">
+            {!drawer && (
+              <button type="button" className="sidebar-tool" aria-label={collapseName} title={collapseTitle} data-shortcut="sidebar" onClick={() => setCollapsed(!collapsed)}>
+                {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+              </button>
+            )}
             {secondaryPages.map(({ copyId, name, to }) => {
               const Icon = to === "/settings" ? Settings : CircleHelp;
               // An import's page (/settings/imports/…) is Company settings'.
               const active = !match && (pathname === to || pathname.startsWith(`${to}/`));
+              // An icon button's name is short: Settings, Help.
+              const shown = !drawer && to === "/help" ? "Help" : name;
               return (
                 <Link
                   to={to}
                   key={to}
-                  title={name}
-                  className={active ? "active" : undefined}
+                  title={shown}
+                  aria-label={drawer ? undefined : shown}
+                  className={[!drawer && "sidebar-tool", active && "active"].filter(Boolean).join(" ") || undefined}
                   aria-current={active ? "page" : undefined}
                   onClick={() => setMobile(false)}
                 >
                   <Icon size={18} />
-                  <span className="sidebar-text">
-                    <T id={navKey(copyId)}>{name}</T>
-                  </span>
+                  {drawer && (
+                    <span className="sidebar-text">
+                      <T id={navKey(copyId)}>{name}</T>
+                    </span>
+                  )}
                 </Link>
               );
             })}
@@ -322,19 +342,6 @@ function Sidebar({
           </Link>
         </div>
       </aside>
-      {/* Full-height collapse edge on the sidebar's right eighth. */}
-      <button
-        type="button"
-        className="sidebar-edge"
-        aria-label={edgeName}
-        title={edgeTitle}
-        data-shortcut="sidebar"
-        onClick={() => setCollapsed(!collapsed)}
-      >
-        <span className="sidebar-edge-bar" aria-hidden="true">
-          {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
-        </span>
-      </button>
     </>
   );
 }
