@@ -38,7 +38,7 @@ const fieldAt = (boxes: ReturnType<ReturnType<typeof mount>>, field: string) => 
 describe("a field card's Content tab", () => {
   it("lists the card's fields with Show label, and adds Guests into the first empty cell at once", () => {
     const saved = mount(emptyLayout());
-    const list = screen.getByRole("list", { name: "Shown fields, in Order" });
+    const list = screen.getByRole("list", { name: "Shown Fields, in Order" });
     expect(within(list).getAllByRole("listitem")).toHaveLength(3);
     expect(within(list).getAllByText("Show Label")).toHaveLength(3);
     // No search box or "More fields": "+ Add a field" adds.

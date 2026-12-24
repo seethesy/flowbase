@@ -91,7 +91,7 @@ test("a new Fields organizer defaults to People pick one; selected, its boxes sh
   await expect(content.getByRole("group", { name: "Which Rows" })).toHaveCount(0);
   await expect(content.getByRole("combobox", { name: "Sort By" })).toHaveCount(0);
   // Each field row reads "Show label".
-  await expect(content.getByRole("list", { name: "Shown fields, in Order" }).getByText("Show Label", { exact: true })).toHaveCount(2);
+  await expect(content.getByRole("list", { name: "Shown Fields, in Order" }).getByText("Show Label", { exact: true })).toHaveCount(2);
   // Real values (the first event by name) and the line naming it, no "—".
   const inner = editBlock(page, DASHBOARD, "event-pick");
   await expect(inner.getByRole("note")).toHaveText("Showing while you edit: Fall gala");

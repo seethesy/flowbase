@@ -215,7 +215,7 @@ test("an archived dietary tag stays marked on a recipe but leaves the new recipe
   await expect(page.getByText("Nut-free archived.", { exact: true })).toBeVisible();
 
   await page.goto(recipeUrl);
-  await expect(page.getByText("Nut-free (Archived)", { exact: true })).toBeVisible();
+  await expect(page.getByText("Nut-free (archived)", { exact: true })).toBeVisible();
   await page.getByRole("navigation", { name: "Kitchen Pages" }).getByRole("link", { name: "Recipes" }).click();
   // New is a menu: Recipe or Menu item.
   await choose(page.getByRole("combobox", { name: "New", exact: true }), { label: "Recipe" });

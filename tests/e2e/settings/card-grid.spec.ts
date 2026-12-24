@@ -296,7 +296,7 @@ test("Ordering facts: one press selects a field box, the Content tab adds Minimu
   await expect(page.getByRole("toolbar", { name: "Ordering Facts Tools" })).toBeVisible();
   const content = await inspectorTab(page, "Content");
   await expect(content.getByText("This card's content is set by the page.")).toHaveCount(0);
-  const list = content.getByRole("list", { name: "Shown fields, in Order" });
+  const list = content.getByRole("list", { name: "Shown Fields, in Order" });
   await expect(list.getByRole("listitem")).toHaveCount(3);
   await expect(list.getByText("Show Label", { exact: true })).toHaveCount(3);
   await expectNoCrowding(content);

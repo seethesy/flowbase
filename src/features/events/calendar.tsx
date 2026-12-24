@@ -25,6 +25,7 @@ import {
 } from "../../../shared/calendar";
 import { roles, type Role } from "../../../shared/access";
 import { addLocalDays } from "../../../shared/time";
+import { startCase } from "../../../shared/start-case";
 import { utcToBusinessTime } from "../../../shared/time";
 import { calendarApi, eventsApi } from "../../services/core";
 import { roleLabel } from "../../services/users";
@@ -447,9 +448,9 @@ export function CalendarPage() {
         <LayoutRow rowKey="calendar.toolbar">
         <LayoutItem id="calendar.toolbar.nav" name="Date Navigation">
         <div className="calendar-toolbar-nav">
-          <Button variant="outline" size="icon" aria-label={`Previous ${step}`} onClick={() => set({ date: range.previous, day: "" })}>‹</Button>
+          <Button variant="outline" size="icon" aria-label={`Previous ${startCase(step)}`} onClick={() => set({ date: range.previous, day: "" })}>‹</Button>
           <Button variant="outline" onClick={() => set({ date: "", day: "" })}><T id="calendar.calendar-page.today">Today</T></Button>
-          <Button variant="outline" size="icon" aria-label={`Next ${step}`} onClick={() => set({ date: range.next, day: "" })}>›</Button>
+          <Button variant="outline" size="icon" aria-label={`Next ${startCase(step)}`} onClick={() => set({ date: range.next, day: "" })}>›</Button>
           <h2>{range.title}</h2>
         </div>
         </LayoutItem>

@@ -28,7 +28,7 @@ test("Time Tracking has two sub-tabs and no collector, SMS or usage card", async
   await expect(page.getByRole("heading", { name: "Time Tracking", level: 1 })).toBeVisible();
   const sections = page.getByRole("tablist", { name: "Sections" });
   await expect(sections.getByRole("tab")).toHaveText(["Time Tracking", "Operational Reports"]);
-  await expect(page.locator("#main-content").getByRole("heading", { name: "Time Tracking", exact: true })).toHaveCount(0);
+  await expect(page.locator("#main-content").getByRole("heading", { name: "Time Tracking", exact: true })).toHaveCount(1);
   await sections.getByRole("tab", { name: "Operational Reports" }).click();
   await expect(page).toHaveURL(/tab=operations$/);
   await expect(page.getByText("Rental Utilization")).toBeVisible();

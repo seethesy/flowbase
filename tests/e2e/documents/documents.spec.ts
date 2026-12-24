@@ -118,7 +118,7 @@ test("uploads a document, opens its page from the list, deletes and restores it"
   // Download, Upload new version and Delete; earlier versions in History.
   await expect(page.getByRole("link", { name: "Download", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Upload New Version" })).toBeVisible();
-  await page.getByText(/History \(1 versions?\)/).click();
+  await page.getByText(/History \(1 Versions\)/).click();
   await expect(page.getByText("Version 1: synthetic.pdf")).toBeVisible();
   await page.locator(".back-link").click();
   await expect(page).toHaveURL(/#\/documents$/);

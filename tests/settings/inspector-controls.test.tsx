@@ -76,8 +76,8 @@ it("starts custom spacing at the current look and restores quick actions without
   await user.click(screen.getByRole("button", { name: "Custom" }));
   expect(screen.getByRole("spinbutton", { name: "Padding px" })).toHaveValue(28);
   await user.click(screen.getByRole("checkbox", { name: "Link Sides" }));
-  fireEvent.change(screen.getByRole("spinbutton", { name: "Padding left px" }), { target: { value: "12" } });
-  expect(screen.getByRole("spinbutton", { name: "Padding top px" })).toHaveValue(28);
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Padding Left px" }), { target: { value: "12" } });
+  expect(screen.getByRole("spinbutton", { name: "Padding Top px" })).toHaveValue(28);
   await user.click(screen.getByRole("button", { name: "Compact" }));
   expect(screen.queryByRole("spinbutton")).toBeNull();
   expect(screen.getByRole("button", { name: "Compact" })).toHaveAttribute("aria-pressed", "true");

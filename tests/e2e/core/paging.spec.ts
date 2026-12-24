@@ -30,7 +30,7 @@ test("a client beyond the first page is found by searching", async ({ page }) =>
   await page.goto("/#/events/overview");
   await page.getByRole("button", { name: "New Event", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  const picker = dialog.getByLabel(/^Client(?! (name|type|email|phone)$)/);
+  const picker = dialog.getByLabel(/^Client(?! (Name|Type|Email|Phone)$)/);
   await expect.poll(() => optionTexts(picker)).not.toContain("Zinnia Hall");
   // The Client box's own search asks the server as you type.
   await picker.click();

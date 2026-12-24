@@ -62,7 +62,7 @@ export const MAX_PACKAGE_LINES = 60;
 export const drinkTypes = ["non_alcoholic", "alcoholic"] as const;
 export const drinkTypeSchema = z.enum(drinkTypes);
 export type DrinkType = z.infer<typeof drinkTypeSchema>;
-export const drinkTypeLabels: Record<DrinkType, string> = { non_alcoholic: "Non-alcoholic", alcoholic: "Alcoholic" };
+export const drinkTypeLabels: Record<DrinkType, string> = { non_alcoholic: "Non-Alcoholic", alcoholic: "Alcoholic" };
 // Bar Inventory categories that make a package alcoholic when it was migrated.
 export const alcoholCategories = ["Beer", "Wine", "Champagne", "Liquor", "Cordials"];
 

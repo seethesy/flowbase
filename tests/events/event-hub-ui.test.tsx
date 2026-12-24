@@ -123,7 +123,7 @@ it("shows the client with how to reach them at a glance, and no card for the eve
   expect(await facts.findByRole("link", { name: "olivia@juniper.example" })).toHaveAttribute("href", "mailto:olivia@juniper.example");
   expect(facts.getByText("6:00 PM")).toBeInTheDocument();
   expect(facts.getByText("100 Garden Way")).toBeInTheDocument();
-  for (const name of ["Event details", "Client", "Venue", "Event files"])
+  for (const name of ["Event Details", "Client", "Venue", "Event Files"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
   expect(screen.queryByText("120 guests")).not.toBeInTheDocument();
 });
@@ -379,7 +379,7 @@ it("edits the name, client, date and venue from the page's one Edit, and keeps e
   expect(facts.getByRole("combobox", { name: "Point of Contact" })).toBeInTheDocument();
   expect(facts.getByRole("combobox", { name: "Venue Record or Name" })).toBeInTheDocument();
   // The facts the page doesn't show have no box in Edit either.
-  for (const name of ["Event Type", "Service type", "Food service style", "Servings", "Arrival At Venue", "Dress code", "Areas, one per line", "Production Lead", "Assistants", "Guests", "Time Note", "Salespeople", "Show on Marketing › Events"])
+  for (const name of ["Event Type", "Service Type", "Food Service Style", "Servings", "Arrival At Venue", "Dress Code", "Areas, one per line", "Production Lead", "Assistants", "Guests", "Time Note", "Salespeople", "Show on Marketing › Events"])
     expect(screen.queryByLabelText(name)).not.toBeInTheDocument();
   // Status stays in the header; other cards remain read-only.
   expect(document.querySelector(".record-heading-meta")).toHaveTextContent("Confirmed");

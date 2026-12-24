@@ -75,6 +75,7 @@ export const inlineSpacing: SpacingDefaults = { padding: { top: 0, right: 0, bot
 export const boxSpacing: SpacingDefaults = { padding: { top: 4, right: 6, bottom: 4, left: 6 }, radius: 6 };
 const all = (px: number): Sides => ({ top: px, right: px, bottom: px, left: px });
 const sideNames = ["top", "right", "bottom", "left"] as const;
+const sideLabels = { top: "Top", right: "Right", bottom: "Bottom", left: "Left" } as const;
 const customKeys = ["paddingPx", "margin", "borderWidth", "borderStyle", "radiusPx"] as const;
 export const hasCustomSpacing = (style: BlockStyle | undefined) => customKeys.some((key) => style?.[key] !== undefined);
 const presetNames: Record<SpacingPreset, string> = { compact: "Compact", fit: "Fit", spacious: "Spacious" };
@@ -94,7 +95,7 @@ function SidesControl({ label, value, max, perSide, onChange }: { label: string;
       {sideNames.map((side) => (
         <div key={side} className="layout-px-row">
           <span>{side}</span>
-          <Stepper label={`${label} ${side} px`} value={value[side]} min={0} max={max} onChange={(px) => onChange({ ...value, [side]: px })} />
+          <Stepper label={`${label} ${sideLabels[side]} px`} value={value[side]} min={0} max={max} onChange={(px) => onChange({ ...value, [side]: px })} />
         </div>
       ))}
     </div>

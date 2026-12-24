@@ -263,7 +263,7 @@ it("creates a Confirmed event from just a title, date, time and client", async (
   expect(within(dialog).getByRole("combobox", { name: "Event Type" })).toBeInTheDocument();
   // No Internal event switch: the Event type makes an event internal.
   expect(within(dialog).queryByRole("switch", { name: "Internal Event" })).not.toBeInTheDocument();
-  for (const gone of ["Status", "Point of contact", "Arrival time at venue", "Guest count", "Areas"])
+  for (const gone of ["Status", "Point of Contact", "Arrival Time At Venue", "Guest Count", "Areas"])
     expect(within(dialog).queryByLabelText(gone)).not.toBeInTheDocument();
   // Nothing red on open; the count shows after the first Create event.
   expect(within(dialog).queryByText("Fill in 3 required fields")).not.toBeInTheDocument();

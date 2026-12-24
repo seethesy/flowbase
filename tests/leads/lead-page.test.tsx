@@ -473,7 +473,7 @@ it("lists the lead's proposals: title, salesperson, Active or Make Active, Budge
   // The trash can has no text, and is there only for whoever may delete the proposal.
   expect(within(active).getByRole("button", { name: "Delete Proposal" })).toHaveAttribute("title", "Delete Proposal");
   expect(within(other).queryByRole("button", { name: "Delete Proposal" })).not.toBeInTheDocument();
-  expect(within(card).queryByRole("link", { name: /Open Proposal|New from template/ })).not.toBeInTheDocument();
+  expect(within(card).queryByRole("link", { name: /Open Proposal|New From Template/ })).not.toBeInTheDocument();
   // Deleting asks first and doesn't open the proposal.
   await user.click(within(active).getByRole("button", { name: "Delete Proposal" }));
   expect(await screen.findByRole("dialog", { name: "Delete proposal?" })).toHaveTextContent("Stations menu");

@@ -219,7 +219,7 @@ function CopyFrom({ leadId, own, picked, value, onPick }: {
     <div>
       {shown.length > 0 && (
         <ul className="copy-choices" aria-label="Proposals to Copy">
-          {shown.map((choice) => row(choice, choice.lead.id === leadId ? <T id="create-proposal.this-lead">This Lead</T> : others(choice)))}
+          {shown.map((choice) => row(choice, choice.lead.id === leadId ? <T id="create-proposal.this-lead">This lead</T> : others(choice)))}
         </ul>
       )}
       <input type="search" value={search} aria-label={placeholder} placeholder={placeholder} onChange={(event) => setSearch(event.target.value)} />
