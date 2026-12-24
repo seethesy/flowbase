@@ -1,6 +1,49 @@
 {
   "version": 1,
   "copy": {
+    "analytics.clients-venues.coming": [],
+    "analytics.clients-venues.title": [],
+    "analytics.coming.title": [],
+    "analytics.filters.all-event-types": [],
+    "analytics.filters.archived-type": [
+      "type"
+    ],
+    "analytics.filters.clear": [],
+    "analytics.filters.event-type": [],
+    "analytics.filters.event-types.one": [
+      "count"
+    ],
+    "analytics.filters.event-types.other": [
+      "count"
+    ],
+    "analytics.filters.label": [],
+    "analytics.filters.not-used": [
+      "filter",
+      "report"
+    ],
+    "analytics.filters.period": [],
+    "analytics.no-access": [],
+    "analytics.no-access-tab": [],
+    "analytics.operations.coming": [],
+    "analytics.operations.title": [],
+    "analytics.overview.coming": [],
+    "analytics.overview.title": [],
+    "analytics.own-leads": [],
+    "analytics.period.backwards": [],
+    "analytics.period.custom": [],
+    "analytics.period.from": [],
+    "analytics.period.incomplete": [],
+    "analytics.period.last-12-months": [],
+    "analytics.period.last-month": [],
+    "analytics.period.this-month": [],
+    "analytics.period.this-quarter": [],
+    "analytics.period.this-year": [],
+    "analytics.period.to": [],
+    "analytics.period.too-long": [],
+    "analytics.profitability.coming": [],
+    "analytics.profitability.title": [],
+    "analytics.sales.coming": [],
+    "analytics.sales.title": [],
     "app-shell.app-shell.back-to-dashboard": [],
     "app-shell.app-shell.flowbase-workspace": [
       "crmName"
@@ -492,7 +535,6 @@
       "count"
     ],
     "content.album.rename": [],
-    "content.bulk.delete": [],
     "content.bulk.download": [],
     "content.bulk.move": [],
     "content.bulk.new": [],
@@ -591,12 +633,6 @@
     "content.rename-album.title": [],
     "content.select.all": [],
     "content.select.none": [],
-    "content.selected.one": [
-      "count"
-    ],
-    "content.selected.other": [
-      "count"
-    ],
     "content.status.new": [],
     "content.status.posted": [],
     "content.status.ready": [],
@@ -1028,6 +1064,9 @@
     "event-financials.event-financials-section.add-cost": [],
     "event-financials.event-financials-section.calculated": [],
     "event-financials.event-financials-section.cost": [],
+    "event-financials.event-financials-section.costs-complete": [],
+    "event-financials.event-financials-section.costs-complete-hint": [],
+    "event-financials.event-financials-section.costs-incomplete": [],
     "event-financials.event-financials-section.financials": [],
     "event-financials.event-financials-section.lines.one": [
       "count"
@@ -1989,6 +2028,9 @@
     "help.whats-new.version": [
       "version"
     ],
+    "home.action-bar.add-tab": [
+      "tab"
+    ],
     "home.action-bar.collapse": [],
     "home.action-bar.dictate": [],
     "home.action-bar.dictate-offline": [],
@@ -1997,6 +2039,7 @@
     "home.action-bar.no-kitchen-menu": [],
     "home.action-bar.no-proposal": [],
     "home.action-bar.no-pull-list": [],
+    "home.action-bar.on-this-event": [],
     "home.action-bar.pin": [],
     "home.action-bar.pin-failed": [],
     "home.action-bar.pin-hint": [],
@@ -2012,6 +2055,9 @@
     "home.action-bar.proposal-version-sent": [
       "version"
     ],
+    "home.action-bar.remove-tab": [
+      "tab"
+    ],
     "home.action-bar.row-beo": [],
     "home.action-bar.row-event": [],
     "home.action-bar.row-kitchen-menu": [],
@@ -2020,6 +2066,13 @@
     "home.action-bar.row-pull-lists": [],
     "home.action-bar.row-tasks": [],
     "home.action-bar.tab": [],
+    "home.action-bar.tab-added": [
+      "tab"
+    ],
+    "home.action-bar.tab-failed": [],
+    "home.action-bar.tab-removed": [
+      "tab"
+    ],
     "home.action-bar.taskify": [],
     "home.action-bar.taskify-lines.one": [
       "count"
@@ -2033,6 +2086,10 @@
     ],
     "home.action-bar.toolbar": [],
     "home.action-bar.unpin": [],
+    "home.action-popup.done": [],
+    "home.action-popup.hint": [],
+    "home.pull-lists-popup.generate": [],
+    "home.pull-lists-popup.name": [],
     "home.taskify.empty": [],
     "home.taskify.from-selection": [],
     "home.taskify.goes-to": [
@@ -2077,6 +2134,17 @@
     "home.taskify.tag-none": [],
     "home.taskify.title": [],
     "home.taskify.voice-note": [],
+    "home.tasks-popup.all": [
+      "count"
+    ],
+    "home.tasks-popup.done": [
+      "count"
+    ],
+    "home.tasks-popup.generate": [],
+    "home.tasks-popup.name": [],
+    "home.tasks-popup.open": [
+      "count"
+    ],
     "home.voice.again": [],
     "home.voice.copied": [],
     "home.voice.copy": [],
@@ -2466,6 +2534,7 @@
     "inventory-histories.cost-history.was": [],
     "inventory-histories.cost-history.when": [],
     "inventory-histories.movement-history.actions": [],
+    "inventory-histories.movement-history.by": [],
     "inventory-histories.movement-history.change": [],
     "inventory-histories.movement-history.correct": [],
     "inventory-histories.movement-history.corrected": [],
@@ -2609,8 +2678,38 @@
     ],
     "inventory-lists.bar-list.search-name-or-brand.placeholder": [],
     "inventory-lists.bar-list.set-tier": [],
+    "inventory-lists.bulk-vendor.set": [],
     "inventory-lists.bulk-vendor.set-vendor": [],
     "inventory-lists.bulk-vendor.vendor-name.placeholder": [],
+    "inventory-lists.change-location.already": [
+      "location"
+    ],
+    "inventory-lists.change-location.change-location": [],
+    "inventory-lists.change-location.items.one": [
+      "count"
+    ],
+    "inventory-lists.change-location.items.other": [
+      "count"
+    ],
+    "inventory-lists.change-location.move": [],
+    "inventory-lists.change-location.moved": [
+      "location"
+    ],
+    "inventory-lists.change-location.question.one": [
+      "count",
+      "location"
+    ],
+    "inventory-lists.change-location.question.other": [
+      "count",
+      "location"
+    ],
+    "inventory-lists.change-location.scattered-item": [],
+    "inventory-lists.change-location.scattered.one": [
+      "count"
+    ],
+    "inventory-lists.change-location.scattered.other": [
+      "count"
+    ],
     "inventory-lists.ingredient-list.below-par": [],
     "inventory-lists.ingredient-list.below-par-only": [],
     "inventory-lists.ingredient-list.empty": [],
@@ -2626,7 +2725,6 @@
     "inventory-lists.inventory-list.click-a-cell-to-edit": [],
     "inventory-lists.inventory-list.empty": [],
     "inventory-lists.inventory-list.items-3": [],
-    "inventory-lists.inventory-list.move-to-storage": [],
     "inventory-lists.inventory-list.new-item": [],
     "inventory-lists.inventory-list.rental": [],
     "inventory-lists.inventory-list.show-archived": [],
@@ -2634,6 +2732,7 @@
       "names"
     ],
     "inventory-order.order-tab.approvals": [],
+    "inventory-order.reorder.add-selected": [],
     "inventory-order.reorder.add-to-order-list": [],
     "inventory-order.reorder.added": [],
     "inventory-order.reorder.added-unsaved": [],
@@ -2924,8 +3023,6 @@
     "kitchen-overview.table.events": [],
     "kitchen-overview.table.no-events": [],
     "kitchen-overview.table.today": [],
-    "kitchen-screen.bulk.move-to-storage": [],
-    "kitchen-screen.bulk.set-vendor": [],
     "kitchen-screen.event-menus.empty.title": [],
     "kitchen-screen.event-menus.table": [],
     "kitchen-screen.event-menus.title": [],
@@ -3126,8 +3223,6 @@
     "leads.financials.empty-link": [],
     "leads.inbox.all-owners": [],
     "leads.inbox.all-sources": [],
-    "leads.inbox.assign-selected": [],
-    "leads.inbox.assign-selected-to": [],
     "leads.inbox.beo": [],
     "leads.inbox.card.event": [],
     "leads.inbox.column.warnings": [],
@@ -3163,10 +3258,31 @@
     "leads.payment.paid": [],
     "leads.payment.received": [],
     "leads.payment.title": [],
+    "leads.selection.lead-salesperson": [],
+    "leads.selection.not-saved": [
+      "reason"
+    ],
+    "leads.selection.salespeople": [],
+    "leads.selection.saved.one": [
+      "count"
+    ],
+    "leads.selection.saved.other": [
+      "count"
+    ],
+    "leads.selection.saves-as-you-pick": [],
+    "leads.selection.search-salespeople": [],
+    "leads.selection.status": [],
     "leads.status-change.event-created": [],
     "leads.status-change.events-created": [
       "count"
     ],
+    "leads.status-change.leads.one": [
+      "count"
+    ],
+    "leads.status-change.leads.other": [
+      "count"
+    ],
+    "leads.status-change.status-changed": [],
     "list-fields.list-checkboxes.archived": [
       "label"
     ],
@@ -3385,6 +3501,7 @@
     "nav.beos": [],
     "nav.client": [],
     "nav.client-recipe-book": [],
+    "nav.clients-venues": [],
     "nav.collector-health": [],
     "nav.company": [],
     "nav.company-settings": [],
@@ -3446,6 +3563,7 @@
     "nav.pipeline": [],
     "nav.pricing": [],
     "nav.production": [],
+    "nav.profitability": [],
     "nav.proposal": [],
     "nav.proposals": [],
     "nav.recipe": [],
@@ -3796,16 +3914,8 @@
     "photos.details.date": [],
     "photos.details.label": [],
     "photos.details.save": [],
-    "photos.gallery.clear": [],
-    "photos.gallery.delete": [],
     "photos.gallery.download-zip": [],
     "photos.gallery.no-photos": [],
-    "photos.gallery.selected.one": [
-      "count"
-    ],
-    "photos.gallery.selected.other": [
-      "count"
-    ],
     "photos.gallery.upload-photos": [],
     "photos.inventory.subtitle": [],
     "photos.inventory.title": [],
@@ -4371,6 +4481,7 @@
     "sales.overview.booked-value": [
       "value"
     ],
+    "sales.overview.booked-value-unknown": [],
     "sales.overview.contract-not-signed": [],
     "sales.overview.conversion": [],
     "sales.overview.conversion-detail": [
@@ -5169,6 +5280,13 @@
     "shared.fold-all.collapse": [],
     "shared.fold-all.expand": [],
     "shared.form-drawer.added": [],
+    "shared.funnel.label": [
+      "report"
+    ],
+    "shared.funnel.no-share": [],
+    "shared.funnel.share": [
+      "share"
+    ],
     "shared.info-tip.label": [],
     "shared.loading.default": [],
     "shared.no-access.ask-admin": [],
@@ -5201,6 +5319,70 @@
       "name",
       "position"
     ],
+    "shared.report-card.by-booking-date": [],
+    "shared.report-card.by-event-date": [],
+    "shared.report-card.chart": [],
+    "shared.report-card.chart-label": [
+      "report"
+    ],
+    "shared.report-card.counted": [
+      "records"
+    ],
+    "shared.report-card.how": [],
+    "shared.report-card.more-filters": [],
+    "shared.report-card.no-internal": [],
+    "shared.report-card.show-as": [],
+    "shared.report-card.table": [],
+    "shared.report-card.total": [],
+    "shared.report-state.based-on": [
+      "records"
+    ],
+    "shared.report-state.costs-incomplete.one": [
+      "count"
+    ],
+    "shared.report-state.costs-incomplete.other": [
+      "count"
+    ],
+    "shared.report-state.left-out.one": [
+      "count"
+    ],
+    "shared.report-state.left-out.other": [
+      "count"
+    ],
+    "shared.report-state.no-base": [],
+    "shared.report-state.no-booking-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-booking-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-complete-costs": [],
+    "shared.report-state.no-costs": [],
+    "shared.report-state.no-costs-left-out.one": [
+      "count"
+    ],
+    "shared.report-state.no-costs-left-out.other": [
+      "count"
+    ],
+    "shared.report-state.no-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-total.one": [
+      "count"
+    ],
+    "shared.report-state.no-total.other": [
+      "count"
+    ],
+    "shared.report-state.no-totals": [],
+    "shared.report-state.not-allowed": [],
+    "shared.report-state.not-collected": [],
+    "shared.report-state.not-enough-data": [],
+    "shared.report-state.retry": [],
+    "shared.report-state.zero-base": [],
+    "shared.report-table.from-step-before": [],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],
@@ -5220,6 +5402,22 @@
     "shared.section.unfold": [
       "title"
     ],
+    "shared.selection-bar.clear": [],
+    "shared.selection-bar.selected": [],
+    "shared.stat-tile.change": [
+      "change",
+      "since"
+    ],
+    "shared.stat-tile.no-change": [
+      "since"
+    ],
+    "shared.stat-tile.of-target": [
+      "share",
+      "target"
+    ],
+    "shared.stat-tile.same": [
+      "since"
+    ],
     "shared.table-filter.any": [],
     "shared.table-filter.contains": [
       "label"
@@ -5233,7 +5431,6 @@
       "label"
     ],
     "shared.table-filter.yes": [],
-    "shared.table-selection.clear": [],
     "shared.table-selection.delete": [],
     "shared.table-selection.deleted.one": [
       "count"
@@ -6048,6 +6245,7 @@
     ],
     "tasks.checklist.due": [],
     "tasks.checklist.needs-delegation": [],
+    "tasks.checklist.none-done": [],
     "tasks.checklist.set-due": [],
     "tasks.checklist.time": [],
     "tasks.checklist.time-needs-date": [],
@@ -6653,6 +6851,36 @@
     "venues.venue-list."
   ],
   "layout": {
+    "analytics.clients-venues": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.operations": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.overview": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.profitability": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.sales": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
     "approvals.queue": {
       "blocks": [
         "queue"
@@ -7588,6 +7816,12 @@
     "venues.venue-list"
   ],
   "nav": [
+    "analytics",
+    "analytics.clients-venues",
+    "analytics.operations",
+    "analytics.overview",
+    "analytics.profitability",
+    "analytics.sales",
     "company-settings",
     "company-settings.app-analytics",
     "company-settings.company",

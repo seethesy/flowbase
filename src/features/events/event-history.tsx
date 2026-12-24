@@ -73,6 +73,7 @@ const fieldLabels: Record<string, string> = {
   // The Financials card.
   revenueCents: "Revenue",
   costLine: "Cost",
+  costsComplete: "Costs complete",
   // Each time the invoice went to the client, and where.
   invoiceSent: "Invoice sent",
   // A menu item.

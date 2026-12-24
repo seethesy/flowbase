@@ -76,7 +76,7 @@ beforeEach(() => {
     }
     if (path.endsWith("/docs")) return Response.json(docs);
     if (path.includes("/payments")) return Response.json(payments);
-    if (path.endsWith("/financials")) return Response.json({ eventId, revenueCents: null, prefill: null, costs: [], canEdit: true });
+    if (path.endsWith("/financials")) return Response.json({ eventId, revenueCents: null, prefill: null, costs: [], costsComplete: false, canEdit: true });
     return Response.json([]);
   });
 });

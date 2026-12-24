@@ -20,7 +20,7 @@ beforeEach(() => {
   queryClient.clear();
   sent = [];
   refuse = null;
-  card = { eventId, revenueCents: null, prefill: { source: "invoice", cents: 1_248_000 }, costs: [], canEdit: true };
+  card = { eventId, revenueCents: null, prefill: { source: "invoice", cents: 1_248_000 }, costs: [], costsComplete: false, canEdit: true };
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
     const method = init?.method ?? "GET";
@@ -34,6 +34,7 @@ beforeEach(() => {
       if (path.endsWith("/archive")) card = { ...card, costs: card.costs.filter((each) => each.id !== lineId) };
       else if (lineId) card = { ...card, costs: card.costs.map((each) => each.id === lineId ? line() : each) };
       else if (path.endsWith("/costs")) card = { ...card, costs: [...card.costs, line()] };
+      else if (path.endsWith("/costs-complete")) card = { ...card, costsComplete: body.costsComplete as boolean };
       else card = { ...card, revenueCents: body.revenueCents as number | null };
     }
     return Response.json(card);
@@ -99,6 +100,25 @@ describe("revenue, cost and profit on the Financials card", () => {
     await waitFor(() => expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Valet"));
   });
 
+  it("marks the costs complete, and takes the mark off again", async () => {
+    mount();
+    const complete = await screen.findByRole("checkbox", { name: "Costs complete" });
+    expect(complete).not.toBeChecked();
+    expect(box("cost")).toHaveTextContent("Reports count this event's profit once every cost is in.");
+    // The box shows the click at once, not when the card is drawn again.
+    fireEvent.click(complete);
+    expect(complete).toBeChecked();
+    fireEvent.click(complete);
+    expect(complete).not.toBeChecked();
+    await waitFor(() => expect(sent.map((call) => [call.method, call.path, call.body])).toEqual([
+      ["PUT", "/financials/costs-complete", { costsComplete: true }], ["PUT", "/financials/costs-complete", { costsComplete: false }],
+    ]));
+    refuse = "Financials open once the event is Finished.";
+    fireEvent.click(complete);
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("once the event is Finished"));
+    expect(complete).not.toBeChecked();
+  });
+
   it("refuses text that isn't an amount, and shows why a save failed", async () => {
     mount();
     type(await screen.findByRole("textbox", { name: "Revenue" }), "lots");
@@ -120,5 +140,7 @@ describe("revenue, cost and profit on the Financials card", () => {
     expect(within(screen.getByRole("table", { name: "Costs" })).getByText("Valet")).toBeInTheDocument();
     expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Add cost" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+    expect(box("cost")).toHaveTextContent("Costs not complete yet");
   });
 });

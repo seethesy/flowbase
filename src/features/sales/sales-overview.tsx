@@ -57,7 +57,9 @@ function SalesTiles({ data }: { data: Overview }) {
           label={<T id="sales.overview.booked-this-month">Booked this month</T>}
           value={data.bookedThisMonth.count}
           icon={<Trophy size={19} />}
-          comparison={<T id="sales.overview.booked-value" values={{ value: dollars(data.bookedThisMonth.cents) }}>{"{value} in proposals"}</T>}
+          comparison={data.bookedThisMonth.cents === null
+            ? <T id="sales.overview.booked-value-unknown">No totals yet</T>
+            : <T id="sales.overview.booked-value" values={{ value: dollars(data.bookedThisMonth.cents) }}>{"{value} booked value"}</T>}
           onClick={() => navigate("/events/overview")}
         />
       )}

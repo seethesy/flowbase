@@ -1,0 +1,122 @@
+/* The report building blocks (report-card.tsx, charts.tsx, funnel.tsx,
+   stat-tile.tsx). Everything here answers to the card's own width, not the
+   window's: a card can be a third of a page. */
+.report { display: grid; gap: 12px; min-width: 0; container: report / inline-size; }
+.report > * { min-width: 0; margin: 0; }
+.report-covers { margin-top: -6px; font-size: 12px; color: var(--muted); }
+.report-summary { font-size: 13.5px; font-weight: 600; line-height: 1.45; text-wrap: pretty; }
+.report-number { font-size: 32px; font-weight: 600; line-height: 1.2; }
+.report-count { margin: 0; font-size: 12px; color: var(--muted); }
+.report-failed { display: grid; justify-items: start; gap: 10px; padding: 16px 0; }
+
+.report-disclosure > .btn { gap: 6px; margin-left: -8px; padding-inline: 8px; color: var(--muted); }
+.report-disclosure__arrow { transition: transform 0.15s ease; }
+.report-disclosure > .btn[aria-expanded="true"] .report-disclosure__arrow { transform: rotate(180deg); }
+.report-disclosure__count {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+.report-how { margin-top: 6px; padding: 12px 14px; border-radius: 8px; background: var(--soft); font-size: 12.5px; line-height: 1.5; }
+.report-how p, .report-how ul { margin: 0; }
+.report-how ul { margin-top: 8px; padding-left: 18px; list-style: disc; }
+.report-more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+/* ---- Charts ---- */
+.report-chart { display: flex; flex-direction: column; gap: 10px; }
+/* The drawing has its width in pixels, so it must never hold its card open. */
+.report-chart__plot { position: relative; min-width: 0; contain: inline-size; }
+.report-chart__plot .recharts-wrapper { font: inherit; }
+.report-chart__plot .recharts-surface { outline: none; border-radius: 6px; }
+.report-chart__plot .recharts-surface:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+/* The legend is above the chart, and below it on a phone. */
+.report-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--text); }
+.report-legend li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.report-chart[data-narrow] .report-legend { order: 1; }
+.report-swatch { flex: none; width: 10px; height: 10px; border-radius: 3px; }
+.report-swatch--line { width: 14px; height: 3px; border-radius: 2px; }
+.report-swatch--target { width: 14px; height: 0; border-top: 2px dashed var(--muted); border-radius: 0; }
+/* The series named beside their marks. */
+.report-chart__names { position: absolute; inset: 0; pointer-events: none; }
+.report-chart__names > span {
+  position: absolute;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 11px;
+  line-height: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.report-chart__names > .is-over { color: var(--muted); transform: translate(-50%, -50%); }
+
+.report-tip {
+  display: grid;
+  gap: 4px;
+  max-width: 240px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  font-size: 12px;
+}
+.report-tip__title { color: var(--muted); font-size: 11px; }
+.report-tip__row { display: flex; align-items: center; gap: 6px; }
+.report-tip__row strong { margin-left: auto; padding-left: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---- The same numbers as a table ---- */
+.report-table :is(th, td) { padding: 9px 12px; }
+.report-table tbody th, .report-table tfoot th { background: none; color: var(--text); font-size: 12px; font-weight: 500; border-bottom: 1px solid var(--table-divider); }
+.report-table tbody th { white-space: normal; }
+.report-table tbody tr:last-child th { border-bottom: 0; }
+.report-table tfoot :is(th, td) { border-top: 1px solid var(--border); border-bottom: 0; font-weight: 600; }
+.report-table__name { display: none; }
+@container report (max-width: 479px) {
+  .report-table thead :is(th, button) { white-space: normal; text-align: inherit; }
+  .report-table--wide :is(table, thead, tbody, tfoot) { display: block; }
+  .report-table--wide thead tr { display: flex; flex-wrap: wrap; background: var(--table-head-bg); }
+  .report-table--wide thead th { padding: 6px 8px; border: 0; }
+  .report-table--wide :is(tbody, tfoot) tr { display: grid; gap: 3px; padding: 10px 12px; border-bottom: 1px solid var(--table-divider); }
+  .report-table--wide :is(tbody, tfoot) :is(th, td) { display: flex; justify-content: space-between; padding: 0; border: 0; }
+  .report-table--wide tfoot tr { border-top: 1px solid var(--border); }
+  .report-table--wide .report-table__name { display: inline; color: var(--muted); font-weight: 400; }
+}
+
+/* ---- Funnel: its steps in a row, or one under another in a narrow card ---- */
+.report-funnel { display: flex; align-items: stretch; margin: 0; padding: 0; list-style: none; }
+.report-funnel li { display: flex; flex: 1 1 0; align-items: center; min-width: 0; }
+.report-funnel li:first-child { flex-grow: 0.8; }
+.report-funnel__step { display: grid; flex: 1 1 auto; gap: 4px; align-content: center; min-width: 0; min-height: 72px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; }
+.report-funnel__step strong { font-size: 20px; font-weight: 600; line-height: 1.2; }
+.report-funnel__name { overflow-wrap: anywhere; color: var(--muted); font-size: 12px; }
+.report-funnel__share { display: inline-flex; flex: none; align-items: center; gap: 3px; padding: 0 8px; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+@container report (max-width: 799px) {
+  .report-funnel { flex-direction: column; }
+  .report-funnel li, .report-funnel li:first-child { flex: none; flex-direction: column; align-items: stretch; }
+  .report-funnel__share { padding: 4px 12px; }
+  .report-funnel__share > svg { transform: rotate(90deg); }
+  .report-funnel__step { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
+}
+
+/* ---- One figure on its own ---- */
+.report-stat { display: grid; align-content: start; gap: 6px; margin-bottom: 0; }
+.report-stat > * { margin: 0; }
+.report-stat__label { color: var(--muted); font-size: 12px; font-weight: 500; }
+.report-stat__value { font-size: 26px; font-weight: 600; line-height: 1.2; }
+.report-stat__change { display: flex; align-items: flex-start; gap: 5px; color: var(--text); font-size: 12px; line-height: 1.4; }
+.report-stat__change > svg { flex: none; margin-top: 2px; }
+.report-stat__target { display: grid; gap: 5px; color: var(--muted); font-size: 12px; }
+.report-meter { display: block; height: 6px; overflow: hidden; border-radius: 3px; background: var(--soft); }
+.report-meter > span { display: block; height: 100%; border-radius: 3px; background: var(--chart-1); }
+
+/* ---- Touch: every control is easy to tap on a phone ---- */
+@media (max-width: 640px) {
+  .report-view .segmented-control button, .report-disclosure > .btn, .report-table thead button { min-height: 44px; }
+}

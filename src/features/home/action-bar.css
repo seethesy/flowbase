@@ -192,6 +192,31 @@
 .pin-menu__row.is-missing { color: var(--muted); cursor: default; }
 .pin-menu__row.is-missing:hover { background: transparent; }
 .pin-menu__detail { color: var(--muted); font-size: 11px; font-weight: 400; white-space: nowrap; }
+/* On This Event: Food and Drinks, each with Remove or Add at its end. */
+.pin-menu__section { display: flex; flex-direction: column; }
+.pin-menu__heading { margin: 0; padding: 4px 8px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.pin-menu__tab { cursor: default; }
+.pin-menu__tab:hover { background: transparent; }
+.pin-menu__section > .error-message { margin: 0; padding: 4px 8px; }
+.pin-menu__toggle {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 26px;
+  padding: 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.pin-menu__toggle--add { border-style: dashed; border-color: var(--border-dark); background: transparent; color: var(--muted); }
+.pin-menu__toggle:hover { border-color: var(--border-strong); color: var(--text); }
+.pin-menu__toggle:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 1px; }
 .pin-menu__divider { height: 1px; margin: 6px 4px; background: var(--border); }
 
 /* Taskify (taskify.tsx): the button, lit while text is selected, the arrow
@@ -219,6 +244,10 @@
     border-radius: 16px 16px 0 0;
   }
   .pin-menu__row { min-height: 44px; font-size: 14px; }
+  .pin-menu__section { gap: 6px; }
+  .pin-menu__toggle { min-height: 44px; padding: 2px 16px; font-size: 13px; }
+  /* A toast shown while the sheet is open is at the top, clear of its rows. */
+  body:has(.pin-menu) .toast.app-toast { top: calc(var(--space-4) + env(safe-area-inset-top)); bottom: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .action-bar,
@@ -231,6 +260,8 @@
 /* The bar rises above a bottom sheet's buttons, so the sheet keeps room
    under its last line for the bar, and nothing in it sits under the bar. */
 body:has(.action-bar-host) .drawer-sheet--bottom .drawer-body { padding-bottom: calc(var(--space-3) + 64px); }
+/* A question asked from the pin menu is over the menu and the bar. */
+body:has([role="alertdialog"]) .action-bar-host:has(.pin-menu) { z-index: var(--z-popover); }
 /* An open select list steps the bar aside: a list inside a drawer or dialog
    sits under the bar's layer, and its lowest options would be hidden. */
 body:has(.fb-select-list) .action-bar-host { visibility: hidden; }

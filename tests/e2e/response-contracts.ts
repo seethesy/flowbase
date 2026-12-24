@@ -93,6 +93,7 @@ import {
   stockCountSummarySchema,
   inventoryCategorySchema,
   inventoryTypeSchema,
+  locationChangeResultSchema,
 } from "../../shared/inventory";
 import {
   leadSchema,
@@ -166,6 +167,7 @@ import {
 } from "../../shared/google-calendar";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
+import { figuresReportSchema } from "../../shared/analytics";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -271,6 +273,8 @@ export function responseSchema(
         : productionListSchema;
     }
   }
+  // The business figures behind the Analytics reports.
+  if (resource === "analytics") return figuresReportSchema;
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;
@@ -341,6 +345,7 @@ export function responseSchema(
       : inventoryCategorySchema;
     if (id === "types") return inventoryTypeSchema;
     if (id === "items" && action === "changes") return inventoryChangeResultSchema;
+    if (id === "items" && action === "location") return locationChangeResultSchema;
     if (id === "items" && action === "pending") return pendingInventoryChangeSchema.array();
     if (id === "sections")
       return !action && method === "GET"

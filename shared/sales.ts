@@ -99,8 +99,9 @@ export function salesCsv(rows: SalesRow[]) {
 // without Leads read).
 export const salesNeedsActionKinds = ["proposal", "contract", "invoice"] as const;
 export const salesOverviewSchema = z.object({
-  // Records that reached Closed this New York month, and their proposal totals.
-  bookedThisMonth: z.object({ count: z.number(), cents: z.number() }).nullable(),
+  // Leads first booked this New York month and what they are worth: null while
+  // none of them has a total.
+  bookedThisMonth: z.object({ count: z.number(), cents: z.number().nullable() }).nullable(),
   // The current versions' totals of the open leads' proposals (not Closed or Lost).
   pipelineCents: z.number().nullable(),
   // Leads received in the last 90 days that reached Closing or later.

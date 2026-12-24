@@ -18,7 +18,8 @@ import { playSound } from "../../app/sounds";
 // drawer is open: a press or focus on it doesn't count as outside, so the
 // dialog stays open. Radix reports a press outside after its click, when the
 // pressed bar button may already be gone (Collapse swaps the bar for its tab),
-// so the last press on the bar is remembered too.
+// so the last press on the bar is remembered too. A press on a toast (its Undo)
+// isn't outside either.
 let pressedBar: EventTarget | null = null;
 if (typeof document !== "undefined")
   document.addEventListener("pointerdown", (event) => {
@@ -27,7 +28,7 @@ if (typeof document !== "undefined")
 export function ignoreActionBar(event: Event) {
   const target = event.target;
   if (!(target instanceof Element)) return;
-  if (target.closest("[data-action-bar]") || (target === pressedBar && !target.isConnected)) event.preventDefault();
+  if (target.closest("[data-action-bar], .toast") || (target === pressedBar && !target.isConnected)) event.preventDefault();
 }
 
 export type DialogSize = "sm" | "md" | "lg";
@@ -37,6 +38,7 @@ export function Dialog({
   open,
   onClose,
   title,
+  aside,
   description,
   children,
   actions,
@@ -49,6 +51,8 @@ export function Dialog({
   // Esc, the scrim (unless destructive) and any Cancel button.
   onClose: () => void;
   title: ReactNode;
+  // Controls at the end of the title's row; they aren't part of its name.
+  aside?: ReactNode;
   description?: ReactNode;
   children?: ReactNode;
   // The buttons, right-aligned under the body.
@@ -87,7 +91,12 @@ export function Dialog({
           }}
         >
           <div className="app-dialog-head">
-            <RadixDialog.Title className="app-dialog-title">{title}</RadixDialog.Title>
+            {aside ? (
+              <div className="app-dialog-title-row">
+                <RadixDialog.Title className="app-dialog-title">{title}</RadixDialog.Title>
+                <div className="app-dialog-aside">{aside}</div>
+              </div>
+            ) : <RadixDialog.Title className="app-dialog-title">{title}</RadixDialog.Title>}
             {description && <RadixDialog.Description className="app-dialog-description">{description}</RadixDialog.Description>}
           </div>
           {children !== undefined && children !== null && children !== false && <div className="app-dialog-body">{children}</div>}

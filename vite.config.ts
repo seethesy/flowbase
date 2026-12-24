@@ -92,9 +92,9 @@ export default defineConfig({
           // Class-name helpers behind every Button (batch: the filter
           // row took the app chunk past the budget again).
           if (/node_modules\/(tailwind-merge|clsx|class-variance-authority)\//.test(id)) return "class-names";
-          // Every dialog and drawer's behaviour, with what it depends on, for the
-          // same reason.
-          if (/node_modules\/@radix-ui\/react-(dialog|slot)\//.test(id)) return "dialog";
+          // The dialog library behind every dialog and popup (Radix, and the scroll
+          // lock it brings), for the same reason.
+          if (id.includes("@radix-ui")) return "dialogs";
         },
       },
     },
