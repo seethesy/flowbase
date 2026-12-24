@@ -378,7 +378,7 @@ describe("a record's notes, a page's Notes and the text a search reads", () => {
   const owners = [
     ["event", { eventId: key(1) }], ["lead", { leadId: key(2) }], ["proposal", { proposalId: key(3) }], ["task", { taskId: key(4) }],
     ["influencer", { influencerId: key(5) }], ["client", { clientId: key(6) }], ["vendor", { vendorId: key(7) }], ["item", { itemId: key(8) }],
-    ["tab", { tab: "marketing.seo" }],
+    ["tab", { tab: "marketing.seo" }], ["staff", { staffId: key(9) }],
   ] as const;
 
   it.each(owners)("never answers a page's Note lookup with the first note of a %s", async (kind, at) => {

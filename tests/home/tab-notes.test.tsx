@@ -36,7 +36,7 @@ beforeEach(() => {
         const found = at(tab, space).map((each) => noteDocSummarySchema.parse(each));
         return { count: found.length, notes: found };
       };
-      return Response.json({ canAdd: true, company: listed("company"), personal: listed("personal") });
+      return Response.json({ canAdd: true, readsCompany: true, company: listed("company"), personal: listed("personal") });
     }
     const [, id] = /^\/api\/notes\/([0-9a-f-]{36})/.exec(path) ?? [];
     return Response.json(notes.find((each) => each.id === id) ?? []);
