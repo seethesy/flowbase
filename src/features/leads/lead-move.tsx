@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { sentMethods, type RecordContractInput, type ProposalSentInput, type StatusRecordsInput } from "../../../shared/contracts";
 import type { EventStatus } from "../../../shared/core-records";
-import { hasEventAt, leadOpens, leadStatusForEvent, type LeadStatus } from "../../../shared/leads";
+import { hasEventAt, leadOpens, leadStatusForEvent, type Lead, type LeadStatus, type LostDetails } from "../../../shared/leads";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod } from "../../../shared/payments";
 import { primaryProposal, proposalPath, type ProposalDetail } from "../../../shared/proposals";
 import { utcToBusinessTime } from "../../../shared/time";
@@ -18,13 +18,13 @@ import { leadsApi } from "../../services/leads";
 import { paymentsApi } from "../../services/payments";
 import { proposalsApi } from "../../services/proposals";
 import { useUploadError } from "../common/upload-error";
-import { confirmLost } from "../events/record-confirm";
+import { LostForm } from "./lost-details";
 import "./lead-move.css";
 
 // What a person's move of one lead asks, the same wherever its status is
 // picked: the lead page, the lead and pipeline lists, and its event's status
 // (Pending and Confirmed move the lead to Closing and Closed).
-//   Lost     why, kept as the lead's Lost reason.
+//   Lost     what is known of the loss (lost-details.tsx), none of it required.
 //   Closing  the payment method, if known.
 //   P Sent   when the Active proposal went out, and how.
 //   Closed   first, when no payment is recorded, whether to go on; then the
@@ -35,10 +35,14 @@ import "./lead-move.css";
 // record (no version yet) once the person says so. A check that can't be made
 // never holds a move back.
 
-export type LeadMoveAnswers = { reason?: string; paymentMethod?: PaymentMethod | null } & StatusRecordsInput;
+export type LeadMoveAnswers = { reason?: string; lost?: LostDetails; paymentMethod?: PaymentMethod | null } & StatusRecordsInput;
 type Save = (answers: LeadMoveAnswers) => Promise<void>;
 type Asked = { leadId: string; save: Save };
+// The leads marked Lost: one, as it was when asked (null when it couldn't be
+// loaded), or several at once.
+export type LostTarget = { name: string; lead: Lead | null } | { count: number };
 type Step =
+  | { kind: "lost"; target: LostTarget; answer: (answers: LeadMoveAnswers | null) => void }
   | (Asked & { kind: "closing" })
   | (Asked & { kind: "payment"; page: string; next: Step | null })
   | (Asked & { kind: "no-version"; proposalId: string })
@@ -68,6 +72,9 @@ export function useLeadMove(onError: (message: string) => void): {
   move: (lead: { id: string; name: string }, to: LeadStatus, save: Save) => Promise<void>;
   // The same for a change of an event's status, when it moves the event's lead.
   moveEvent: (event: { leadId?: string | null; internal?: boolean; title: string }, to: EventStatus, save: Save) => Promise<void>;
+  // What several leads marked Lost at once share, asked once; null when the
+  // person backs out.
+  askLost: (target: LostTarget) => Promise<LeadMoveAnswers | null>;
   // The question a move is waiting on; render it once on the screen.
   dialog: ReactNode;
 } {
@@ -76,12 +83,14 @@ export function useLeadMove(onError: (message: string) => void): {
   const [step, setStep] = useState<Step | null>(null);
   const close = () => setStep(null);
   const report = (work: Promise<void>) => work.catch((cause: unknown) => onError((cause as Error).message));
+  const askLost = (target: LostTarget) => new Promise<LeadMoveAnswers | null>((resolve) =>
+    setStep({ kind: "lost", target, answer: (answers) => { close(); resolve(answers); } }));
 
   const move = async (lead: { id: string; name: string }, to: LeadStatus, save: Save) => {
     const asked: Asked = { leadId: lead.id, save };
     if (to === "lost") {
-      const reason = await confirmLost({ name: lead.name || "Unnamed lead" });
-      if (reason !== null) await report(save({ reason }));
+      const answers = await askLost({ name: lead.name || "Unnamed lead", lead: await quietly(() => leadsApi.get(lead.id)) });
+      if (answers) await report(save(answers));
       return;
     }
     if (to === "closing") return setStep({ ...asked, kind: "closing" });
@@ -120,6 +129,7 @@ export function useLeadMove(onError: (message: string) => void): {
   const goOn = (asked: Asked, answers: LeadMoveAnswers = {}) => { close(); void report(asked.save(answers)); };
 
   const dialog = !step ? null
+    : step.kind === "lost" ? <LostForm target={step.target} onCancel={() => step.answer(null)} onSave={step.answer} />
     : step.kind === "closing" ? <ClosingConfirm onCancel={close} onConfirm={(paymentMethod) => goOn(step, { paymentMethod })} />
     : step.kind === "payment" ? (
       <Dialog open onClose={close} role="alertdialog" size="sm"
@@ -144,7 +154,7 @@ export function useLeadMove(onError: (message: string) => void): {
         </>} />
     ) : step.kind === "sent" ? <SentForm proposal={step.proposal} onCancel={close} onSave={saveForm(step)} />
     : <ContractForm proposal={step.proposal} leadId={step.leadId} onCancel={close} onSave={saveForm(step)} />;
-  return { move, moveEvent, dialog };
+  return { move, moveEvent, askLost, dialog };
 }
 
 // "Move to Closing?" with an optional payment method.

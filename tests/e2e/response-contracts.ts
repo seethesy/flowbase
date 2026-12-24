@@ -168,7 +168,7 @@ import {
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
-import { journeyReportSchema, replyTimesReportSchema } from "../../shared/sales-reports";
+import { journeyReportSchema, lostReportSchema, replyTimesReportSchema } from "../../shared/sales-reports";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -276,7 +276,7 @@ export function responseSchema(
   }
   // The business figures behind the Analytics reports.
   if (resource === "analytics")
-    return id === "journey" ? journeyReportSchema : id === "reply-times" ? replyTimesReportSchema : figuresReportSchema;
+    return id === "journey" ? journeyReportSchema : id === "reply-times" ? replyTimesReportSchema : id === "lost" ? lostReportSchema : figuresReportSchema;
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;
@@ -325,6 +325,7 @@ export function responseSchema(
     // Lead owners.
     if (id === "owners")
       return leadOwnerSchema.array();
+    if (id === "competitors") return z.string().array();
     // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
     // The lead's proposals and its status changes.

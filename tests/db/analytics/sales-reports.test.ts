@@ -7,9 +7,11 @@ import type { z } from "zod";
 import * as s from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { Actor, Role } from "../../../shared/access";
-import { journeyReportSchema, replyTimesReportSchema } from "../../../shared/sales-reports";
+import { journeyReportSchema, lostReportSchema, replyTimesReportSchema } from "../../../shared/sales-reports";
+import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 import type { RunWithDb } from "../../../worker/hono";
-import { leadWithJourney, type LeadMoves } from "../../lead-with-journey";
+import { lostReport } from "../../../worker/records/analytics/sales-reports";
+import { leadWithJourney, quoteLead, type LeadMoves } from "../../lead-with-journey";
 
 // The Analytics › Sales reports through the real API and database: which leads
 // each counts, for whom, and what its filters change.
@@ -22,9 +24,10 @@ const people = {
   admin: "c1200000-0000-4000-8000-000000000001",
   sam: "c1200000-0000-4000-8000-000000000003",
   rae: "c1200000-0000-4000-8000-000000000004",
+  mark: "c1200000-0000-4000-8000-000000000005",
 };
 type Who = keyof typeof people;
-const roleOf: Record<Who, Role> = { admin: "admin", sam: "salesperson", rae: "salesperson" };
+const roleOf: Record<Who, Role> = { admin: "admin", sam: "salesperson", rae: "salesperson", mark: "marketing" };
 const actor = (who: Who): Actor => ({ userId: people[who], role: roleOf[who] });
 const call = (who: Who, report: string, query = "") =>
   createApp({ withDb, resolveActor: async () => actor(who) }).request(`/api/analytics/${report}?from=2026-04-01&to=2026-04-30${query}`, {}, { ASSETS: { fetch } });
@@ -164,5 +167,82 @@ describe("Booked Rate by First Reply Time", () => {
     // Lost from Inquiry, then taken up again: its first response was never recorded.
     await lead(arrived, [["lost", "2026-04-06T14:00:00Z"], ["pitching", "2026-04-08T14:00:00Z"]]);
     expect(await replies("admin")).toMatchObject({ leads: 0, leftOut: [{ reason: "no_reply_time", count: 1 }] });
+  });
+});
+
+describe("Lost Business", () => {
+  const lost = (who: Who, query?: string) => read(lostReportSchema, who, "lost", query);
+  // Each group with a lead in it: how many were lost, for how much, and unquoted.
+  const groups = (report: z.output<typeof lostReportSchema>) =>
+    report.groups.filter((group) => group.leads).map(({ label, leads, quotedCents, unquoted }) => [label, leads, quotedCents, unquoted]);
+  const lostOn = (at: string): LeadMoves => [["pitching", "2026-03-10T14:00:00Z"], ["p_sent", "2026-03-12T14:00:00Z"], ["lost", at]];
+  const inApril = lostOn("2026-04-20T14:00:00Z");
+  const received = "2026-03-09T14:00:00Z";
+
+  it("counts the leads lost in the period by the day they were lost, each under what was entered", async () => {
+    await lead(received, inApril, { lostCategory: "Price", lostCompetitor: "Example Catering", lostBudgetCents: 500_000 });
+    await lead(received, inApril, { lostCategory: "price", lostCompetitor: "example catering", eventType: "Corporate" });
+    // Lost with only a note is Unknown.
+    await lead(received, inApril, { lostReason: "Chose someone else" });
+    // The last minute of March and the first of May, in New York.
+    await lead(received, lostOn("2026-04-01T03:59:00Z"), { lostCategory: "Price" });
+    await lead(received, lostOn("2026-05-01T04:00:00Z"), { lostCategory: "Price" });
+    await lead(received, inApril, { archivedAt: new Date() });
+    const report = await lost("admin");
+    expect(report).toMatchObject({
+      scope: "all", budgets: true, leftOut: [],
+      totals: { leads: 3, quotedCents: 0, unquoted: 3, budgetCents: 500_000 }, unknown: { reason: 1, competitor: 1, budget: 2 },
+    });
+    expect(groups(report)).toEqual([["Price", 2, 0, 2], ["", 1, 0, 1]]);
+    expect(groups(await lost("admin", "&by=competitor"))).toEqual([["Example Catering", 2, 0, 2], ["", 1, 0, 1]]);
+    expect(groups(await lost("admin", "&by=budget"))).toEqual([["5000_to_9999", 1, 0, 1], ["", 2, 0, 2]]);
+    expect(groups(await lost("admin", "&by=event_type"))).toEqual([["Wedding", 2, 0, 2], ["Corporate", 1, 0, 1]]);
+    expect(groups(await lost("admin", "&type=Corporate"))).toEqual([["Price", 1, 0, 1]]);
+  });
+
+  it("values a lead once, at its last version before it was lost", async () => {
+    const quoted = await lead(received, inApril, { lostCategory: "Price" });
+    await quoteLead(db, quoted, [[400_000, "2026-03-11T14:00:00Z"], [450_000, "2026-03-20T14:00:00Z"], [990_000, "2026-04-21T14:00:00Z"]]);
+    // Two proposals: the version finished last is the last quote.
+    const twice = await lead(received, inApril, { lostCategory: "No Response" });
+    await quoteLead(db, twice, [[100_000, "2026-03-25T14:00:00Z"]]);
+    await quoteLead(db, twice, [[700_000, "2026-03-11T14:00:00Z"]]);
+    // A version with no total is no quote.
+    const unpriced = await lead(received, inApril, { lostCategory: "Other", lostBudgetCents: 500_000 });
+    await quoteLead(db, unpriced, [[null, "2026-03-20T14:00:00Z"]]);
+    const report = await lost("admin");
+    expect(groups(report)).toEqual([["Price", 1, 450_000, 0], ["No Response", 1, 100_000, 0], ["Other", 1, 0, 1]]);
+    expect(report.totals).toEqual({ leads: 3, quotedCents: 550_000, unquoted: 1, budgetCents: 500_000 });
+  });
+
+  it("takes a lead out while it is open again, and counts it on the day it is lost again", async () => {
+    await lead(received, [...inApril, ["pitching", "2026-04-22T14:00:00Z"]], { lostCategory: "Price" });
+    await lead(received, [...inApril, ["pitching", "2026-04-22T14:00:00Z"], ["lost", "2026-05-06T14:00:00Z"]], { lostCategory: "Price" });
+    expect((await lost("admin")).totals.leads).toBe(0);
+  });
+
+  it("leaves out a lead imported as Lost, and an internal event's", async () => {
+    await lead(received, [["lost", "2026-04-20T14:00:00Z"]], {}, { imported: true });
+    const internal = await lead(received, inApril);
+    await db.insert(s.events).values({ title: "Synthetic event", startsAt: new Date("2026-08-01T18:00:00Z"), status: "canceled", leadId: internal, internal: true });
+    expect(await lost("admin")).toMatchObject({ totals: { leads: 0 }, leftOut: [{ reason: "no_lost_date", count: 1 }] });
+  });
+
+  it("counts a salesperson's own leads only, with their budgets", async () => {
+    await lead(received, inApril, { assignedSalespersonId: people.sam, lostBudgetCents: 300_000 });
+    await lead(received, inApril, { assignedSalespersonId: people.rae, lostBudgetCents: 900_000 });
+    expect(await lost("sam", "&by=budget")).toMatchObject({ scope: "own", budgets: true, totals: { leads: 1, budgetCents: 300_000 } });
+  });
+
+  it("shows no budget to someone who reads Analytics but not payments", async () => {
+    await lead(received, inApril, { lostBudgetCents: 300_000 });
+    setPolicyMatrix({ ...defaultMatrix, marketing: { ...defaultMatrix.marketing, analytics: "read" } });
+    try {
+      const ask = (by: "reason" | "budget") => lostReport(db, actor("mark"), { from: "2026-04-01", to: "2026-04-30", types: [], by });
+      expect(await ask("reason")).toMatchObject({ budgets: false, totals: { leads: 1, budgetCents: null }, unknown: { reason: 1, budget: null } });
+      await expect(ask("budget")).rejects.toMatchObject({ status: 403 });
+    } finally {
+      setPolicyMatrix(null);
+    }
   });
 });

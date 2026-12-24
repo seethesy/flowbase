@@ -3,7 +3,7 @@ import { browserDb } from "../database";
 import { choose } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { leadWithJourney, type LeadMoves } from "../../lead-with-journey";
+import { leadWithJourney, quoteLead, type LeadMoves } from "../../lead-with-journey";
 import { seedUsers } from "../../../worker/db/seed";
 
 // Analytics › Sales in a browser: each report's chart, its table and its own
@@ -89,6 +89,42 @@ test("reply times show each group's booked rate and what it is out of, the same 
   ]);
 });
 
+// Four lost leads: one quoted twice, one quoted once, two never quoted.
+const seedLost = () => browserDb(async (db) => {
+  const add = (values: Parameters<typeof leadWithJourney>[3]) => leadWithJourney(db, "2026-04-02T13:00:00Z", lost(path.slice(0, 2)), values);
+  await quoteLead(db, await add({ lostCategory: "Price", lostCompetitor: "Example Catering" }), [[400_000, at(7)], [450_000, at(9)]]);
+  await quoteLead(db, await add({ lostCategory: "Price", eventType: "Corporate", lostBudgetCents: 200_000 }), [[300_000, at(7)]]);
+  await add({ lostCategory: "No Response", lostBudgetCents: 500_000 });
+  await add({ lostReason: "Chose someone else" });
+});
+
+test("Lost Business has the same numbers in its chart and its table for each grouping", async ({ page }) => {
+  await seedLost();
+  await page.goto(APRIL);
+  const name = "Lost Business";
+  const business = card(page, name);
+  await expect(business).toContainText("4 leads were lost. $7,500 had been quoted, and 2 had no quote.");
+  await expect(business).toContainText("Not entered on these leads: Reason on 1, Competitor on 3, Budget on 2.");
+  const none = (range: string) => [range, "$0", "0", "0", "—"];
+  for (const [by, expected] of [
+    ["Reason", [["Price", "$7,500", "2", "0", "$2,000"], ["No Response", "$0", "1", "1", "$5,000"], ["Unknown", "$0", "1", "1", "—"]]],
+    ["Competitor", [["Example Catering", "$4,500", "1", "0", "—"], ["Unknown", "$3,000", "3", "2", "$7,000"]]],
+    ["Budget Range", [["Under $2,500", "$3,000", "1", "0", "$2,000"], none("$2,500 to $4,999"), ["$5,000 to $9,999", "$0", "1", "1", "$5,000"], none("$10,000 and Over"), ["Unknown", "$4,500", "2", "1", "—"]]],
+    ["Event Type", [["Wedding", "$4,500", "3", "2", "$5,000"], ["Corporate", "$3,000", "1", "0", "$2,000"]]],
+  ] as const) {
+    await choose(business.getByRole("combobox", { name: "Group By" }), { label: by });
+    await expect(business.locator(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")).toHaveText(expected.map(([label]) => label));
+    // Each bar's number, then each bar's note.
+    await expect(business.locator(".report-chart__names > span")).toHaveText([
+      ...expected.map(([, value]) => value),
+      ...expected.map(([, , leads, unquoted]) => `${leads} ${leads === "1" ? "lead" : "leads"}${unquoted === "0" ? "" : `, ${unquoted} unquoted`}`),
+    ]);
+    await showTable(page, name);
+    await expect.poll(() => cells(page, name)).toEqual(expected);
+    await business.getByRole("radio", { name: "Chart" }).click();
+  }
+});
+
 test("a period with no leads says so", async ({ page }) => {
   await seedJourneys();
   await page.goto("/#/analytics/sales?from=2026-03-01&to=2026-03-31");
@@ -119,9 +155,10 @@ test("the stages stack on a phone, and nothing scrolls sideways", async ({ page 
 
 test("the cards don't crowd at 1280×800, with the page editor open too", async ({ page }) => {
   await seedJourneys();
+  await seedLost();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(APRIL);
-  const names = ["From Inquiry to Booked", "Booked Rate by First Reply Time"];
+  const names = ["From Inquiry to Booked", "Booked Rate by First Reply Time", "Lost Business"];
   const check = async () => { for (const name of names) await expectNoCrowding(card(page, name)); };
   for (const name of names) {
     await expect(card(page, name)).toContainText(/Based on \d+/);

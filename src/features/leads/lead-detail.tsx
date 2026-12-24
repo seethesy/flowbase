@@ -24,7 +24,7 @@ import { CommunicationLog, followUpPerson } from "../common/communications";
 import { EmailButton, emailPermission } from "../common/email-draft";
 import { NotesCard } from "../notes/notes-card";
 import { useLeadCards } from "./lead-cards";
-import { leadDraft, leadSave } from "./lead-edit";
+import { BAD_LOST_BUDGET, badLostBudget, leadDraft, leadSave } from "./lead-edit";
 import { LeadHistorySection } from "./lead-history";
 import { CreateProposalButton, CreateProposalDialog } from "../sales/create-proposal";
 import { LeadGlance } from "./lead-glance";
@@ -84,6 +84,7 @@ export function LeadDetail() {
     record: l,
     canEdit,
     draftOf: leadDraft,
+    checks: [(draft) => badLostBudget(draft) && { field: "lostBudget", message: BAD_LOST_BUDGET }],
     save: async (base, draft) => {
       const input = leadSave(leadDraft(base), draft);
       const next = input ? await leadsApi.update(base.id, input) : l ?? base;

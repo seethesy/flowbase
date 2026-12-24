@@ -41,7 +41,7 @@ export const figureKinds: Record<FigureKey, FigureKind> = {
   bookings: "count", booked_value: "money", average_event_value: "money",
 };
 // Which date puts a record in a period.
-export type DateBasis = "event_date" | "booking_date" | "received_date";
+export type DateBasis = "event_date" | "booking_date" | "received_date" | "lost_date";
 export const figureDateBasis = (key: FigureKey): DateBasis => (salesFigures.includes(key) ? "booking_date" : "event_date");
 
 // ---- Answers ----------------------------------------------------------------
@@ -58,7 +58,7 @@ export const answerStates = ["value", "zero", "no_records", "not_enough_data", "
 export type AnswerState = (typeof answerStates)[number];
 
 // Records in the period the figure leaves out, and why.
-export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date", "past_record", "no_reply_time"] as const;
+export const leftOutReasons = ["costs_incomplete", "no_costs", "no_total", "no_date", "no_booking_date", "past_record", "no_reply_time", "no_lost_date"] as const;
 export type LeftOutReason = (typeof leftOutReasons)[number];
 export const leftOutSchema = z.object({ reason: z.enum(leftOutReasons), count: z.number().int().positive() });
 export type LeftOut = z.infer<typeof leftOutSchema>;

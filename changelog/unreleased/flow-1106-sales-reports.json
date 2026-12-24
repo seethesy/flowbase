@@ -1,4 +1,6 @@
 [
   { "kind": "New", "text": "Analytics › Sales shows From Inquiry to Booked: how many leads reached each stage, how many are still open or were lost there, and how long each stage took.", "area": "Other", "link": "/analytics/sales", "keys": ["FLOW-1106"] },
-  { "kind": "New", "text": "Booked Rate by First Reply Time shows how many of the leads you answered within an hour, a day or longer were booked, counting working hours only.", "area": "Other", "link": "/analytics/sales", "keys": ["FLOW-1107"] }
+  { "kind": "New", "text": "Booked Rate by First Reply Time shows how many of the leads you answered within an hour, a day or longer were booked, counting working hours only.", "area": "Other", "link": "/analytics/sales", "keys": ["FLOW-1107"] },
+  { "kind": "New", "text": "Marking a lead Lost offers a Reason, a Competitor, a Budget and a Note, all optional. Change them later in the lead's Details, and edit the reasons in Company settings › Lists › Lost Reasons.", "area": "Leads", "link": "/leads", "keys": ["FLOW-1110"] },
+  { "kind": "New", "text": "Lost Business on Analytics › Sales shows the leads lost in a period and what they were quoted, by reason, competitor, budget range or event type.", "area": "Other", "link": "/analytics/sales", "keys": ["FLOW-1110"] }
 ]

@@ -25,6 +25,7 @@
 .report-how { margin-top: 6px; padding: 12px 14px; border-radius: 8px; background: var(--soft); font-size: 12.5px; line-height: 1.5; }
 .report-how p, .report-how ul { margin: 0; }
 .report-how ul { margin-top: 8px; padding-left: 18px; list-style: disc; }
+.report-group-by { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .report-more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
 
 /* ---- Charts ---- */

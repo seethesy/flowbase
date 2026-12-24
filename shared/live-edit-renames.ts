@@ -1875,6 +1875,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-proposals.proposal-drawer.why-was-it-lost",
       "event-proposals.proposal-form.the-proposal-itself-is-written",
       "events.confirm-lost.reason",
+      "events.confirm-lost.why",
       "events.unsent-alert.proposal",
       "imports.files.column-stage",
       "proposal-page.glance.since",

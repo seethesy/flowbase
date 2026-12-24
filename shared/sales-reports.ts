@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { checkRange, leftOutSchema, reportAnswer, reportQuery } from "./analytics";
+import { checkRange, eventTypeKey, leftOutSchema, reportAnswer, reportQuery } from "./analytics";
 import { journeySteps, WORKING_DAY_HOURS, type JourneyStep } from "./lead-journey";
 
 // The reports of Analytics › Sales: what each one counts and how, from the leads
@@ -141,3 +141,86 @@ export const replyTimesReportSchema = z.object({
   groups: replyTimeSchema.array(),
 });
 export type ReplyTimesReport = z.infer<typeof replyTimesReportSchema>;
+
+// ---- Lost Business ----------------------------------------------------------------
+
+export const lostGroupings = ["reason", "competitor", "budget", "event_type"] as const;
+export type LostGrouping = (typeof lostGroupings)[number];
+
+// A lead lost in the period and still Lost. An empty name or a null is a value
+// nobody entered. `quotedCents` is what it was last quoted before it was lost,
+// null when it never was; the budget is the client's, and is no quote.
+export type LostFact = {
+  reason: string;
+  competitor: string;
+  budgetCents: number | null;
+  eventType: string;
+  quotedCents: number | null;
+};
+
+export const budgetRanges = ["under_2500", "2500_to_4999", "5000_to_9999", "10000_and_over"] as const;
+export type BudgetRange = (typeof budgetRanges)[number];
+export function budgetRangeOf(cents: number): BudgetRange {
+  if (cents < 2_500_00) return "under_2500";
+  if (cents < 5_000_00) return "2500_to_4999";
+  return cents < 10_000_00 ? "5000_to_9999" : "10000_and_over";
+}
+
+// The leads whose group nobody entered. No name is empty, so it is no group's key.
+export const UNKNOWN_GROUP = "";
+const totalKnown = (values: readonly (number | null)[]): number | null => {
+  const known = values.filter((value) => value !== null);
+  return known.length ? known.reduce((all, value) => all + value, 0) : null;
+};
+// What a group of lost leads adds up to: a lead with no quote counts and adds
+// nothing to the value.
+export const lostTotals = (leads: readonly LostFact[]): LostTotals => ({
+  leads: leads.length,
+  quotedCents: totalKnown(leads.map((lead) => lead.quotedCents)) ?? 0,
+  unquoted: leads.filter((lead) => lead.quotedCents === null).length,
+  budgetCents: totalKnown(leads.map((lead) => lead.budgetCents)),
+});
+
+// Names match whatever their capitals and read as first entered. The groups
+// losing the most come first; budget ranges keep their order, whether or not a
+// lead is in one. The leads with nothing entered come last.
+export function lostGroups(leads: readonly LostFact[], by: LostGrouping): LostGroup[] {
+  const nameOf = (lead: LostFact) =>
+    by === "budget" ? (lead.budgetCents === null ? UNKNOWN_GROUP : budgetRangeOf(lead.budgetCents)) : lead[by === "event_type" ? "eventType" : by].trim();
+  const groups = new Map<string, { label: string; leads: LostFact[] }>(by === "budget" ? budgetRanges.map((range) => [range, { label: range, leads: [] }]) : []);
+  for (const lead of leads) {
+    const label = nameOf(lead);
+    const key = eventTypeKey(label);
+    const group = groups.get(key) ?? { label, leads: [] };
+    group.leads.push(lead);
+    groups.set(key, group);
+  }
+  return [...groups]
+    .map(([key, group]) => ({ key, label: group.label, ...lostTotals(group.leads) }))
+    .sort((a, b) => Number(a.key === UNKNOWN_GROUP) - Number(b.key === UNKNOWN_GROUP)
+      || (by === "budget" ? 0 : b.quotedCents - a.quotedCents || b.leads - a.leads || a.label.localeCompare(b.label)));
+}
+// How many of the leads have nothing entered.
+export const lostUnknown = (leads: readonly LostFact[]) => ({
+  reason: leads.filter((lead) => !lead.reason.trim()).length,
+  competitor: leads.filter((lead) => !lead.competitor.trim()).length,
+  budget: leads.filter((lead) => lead.budgetCents === null).length,
+});
+
+export const lostQuerySchema = z.object({ ...reportQuery, by: z.enum(lostGroupings).default("reason") }).superRefine(checkRange);
+export type LostQuery = z.input<typeof lostQuerySchema>;
+const lostTotalsShape = { leads: count, quotedCents: count, unquoted: count, budgetCents: count.nullable() };
+export type LostTotals = { leads: number; quotedCents: number; unquoted: number; budgetCents: number | null };
+const lostGroupSchema = z.object({ key: z.string(), label: z.string(), ...lostTotalsShape });
+export type LostGroup = z.infer<typeof lostGroupSchema>;
+export const lostReportSchema = z.object({
+  ...reportAnswer,
+  leftOut: leftOutSchema.array(),
+  // False for someone who reads every lead but not what their events cost and
+  // earn: every budget is then null.
+  budgets: z.boolean(),
+  totals: z.object(lostTotalsShape),
+  unknown: z.object({ reason: count, competitor: count, budget: count.nullable() }),
+  groups: lostGroupSchema.array(),
+});
+export type LostReport = z.infer<typeof lostReportSchema>;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { JourneyStep } from "../../shared/lead-journey";
 import {
-  addOutcomes, bookedRate, journeyRate, journeyStages, median, quickAndRest, replyGroupOf, replyTimes,
-  type JourneyFact, type Outcome, type ReplyGroup,
+  addOutcomes, bookedRate, budgetRangeOf, journeyRate, journeyStages, lostGroupings, lostGroups, lostTotals, lostUnknown, median, quickAndRest,
+  replyGroupOf, replyTimes, UNKNOWN_GROUP, type JourneyFact, type LostFact, type Outcome, type ReplyGroup,
 } from "../../shared/sales-reports";
 
 const HOUR = 3_600_000;
@@ -128,5 +128,56 @@ describe("booked rate by first reply time", () => {
     expect(quickAndRest(groups)).toEqual({ quick: 80, rest: 40 });
     expect(addOutcomes(groups)).toEqual({ booked: 6, lost: 4, open: 0 });
     expect(quickAndRest(replyTimes(leads(0.5, { booked: 9 })))).toEqual({ quick: 100, rest: null });
+  });
+});
+
+describe("lost business", () => {
+  const loss = (values: Partial<LostFact> = {}): LostFact =>
+    ({ reason: "", competitor: "", budgetCents: null, eventType: "Wedding", quotedCents: null, ...values });
+
+  it.each([
+    [0, "under_2500"], [2_499_99, "under_2500"], [2_500_00, "2500_to_4999"], [4_999_99, "2500_to_4999"],
+    [5_000_00, "5000_to_9999"], [9_999_99, "5000_to_9999"], [10_000_00, "10000_and_over"],
+  ] as const)("puts a budget of %s cents in %s", (cents, range) => {
+    expect(budgetRangeOf(cents)).toBe(range);
+  });
+
+  it("counts a lead with no quote, and adds its budget to no quoted value", () => {
+    const lost = [loss({ budgetCents: 5_000_00 })];
+    expect(lostTotals(lost)).toEqual({ leads: 1, quotedCents: 0, unquoted: 1, budgetCents: 5_000_00 });
+    // Every range has its place, and only the lead's has it.
+    expect(lostGroups(lost, "budget").map(({ key, leads, quotedCents }) => [key, leads, quotedCents])).toEqual([
+      ["under_2500", 0, 0], ["2500_to_4999", 0, 0], ["5000_to_9999", 1, 0], ["10000_and_over", 0, 0],
+    ]);
+  });
+
+  it("keeps what nobody entered in Unknown, last whatever it adds up to", () => {
+    const lost = [
+      loss({ quotedCents: 90_000_00 }), loss({ quotedCents: 1_000_00 }),
+      loss({ competitor: "Example Catering", reason: "Price", budgetCents: 100, quotedCents: 4_500_00 }),
+    ];
+    for (const by of ["reason", "competitor", "budget"] as const)
+      expect(lostGroups(lost, by).at(-1), by).toMatchObject({ key: UNKNOWN_GROUP, leads: 2, quotedCents: 91_000_00 });
+    expect(lostUnknown(lost)).toEqual({ reason: 2, competitor: 2, budget: 2 });
+    expect(lostGroups([loss({ eventType: " " })], "event_type")).toEqual([expect.objectContaining({ key: UNKNOWN_GROUP, leads: 1 })]);
+  });
+
+  it("puts names that differ only in capitals together, the group that lost the most first", () => {
+    const lost = [
+      loss({ competitor: "Example Catering", quotedCents: 1_000_00 }), loss({ competitor: "example catering ", quotedCents: 2_000_00 }),
+      loss({ competitor: "Sample Kitchen", quotedCents: 5_000_00 }), loss({ competitor: "Another Table" }),
+    ];
+    expect(lostGroups(lost, "competitor").map(({ label, leads, quotedCents, unquoted }) => [label, leads, quotedCents, unquoted]))
+      .toEqual([["Sample Kitchen", 1, 5_000_00, 0], ["Example Catering", 2, 3_000_00, 0], ["Another Table", 1, 0, 1]]);
+  });
+
+  it("adds up to the same totals however it is grouped", () => {
+    const lost = [loss({ quotedCents: 4_500_00, reason: "Price", budgetCents: 0 }), loss({ eventType: "Corporate", budgetCents: 12_000_00 }), loss()];
+    for (const by of lostGroupings) {
+      const groups = lostGroups(lost, by);
+      const sum = (key: "leads" | "quotedCents" | "unquoted") => groups.reduce((all, group) => all + group[key], 0);
+      expect([sum("leads"), sum("quotedCents"), sum("unquoted")], by).toEqual([3, 4_500_00, 2]);
+    }
+    expect(lostTotals([])).toEqual({ leads: 0, quotedCents: 0, unquoted: 0, budgetCents: null });
   });
 });

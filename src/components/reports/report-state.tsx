@@ -101,6 +101,8 @@ export function LeftOutLine({ reason, count }: LeftOut) {
     return <Plural id="shared.report-state.past-record" count={count} one="{count} lead left out: it was imported from past records, so the day it arrived isn't known." other="{count} leads left out: they were imported from past records, so the days they arrived aren't known." />;
   if (reason === "no_reply_time")
     return <Plural id="shared.report-state.no-reply-time" count={count} one="{count} lead left out: when it was first answered isn't known." other="{count} leads left out: when they were first answered isn't known." />;
+  if (reason === "no_lost_date")
+    return <Plural id="shared.report-state.no-lost-date" count={count} one="{count} lead left out: it was imported already lost, so the day it was lost isn't known." other="{count} leads left out: they were imported already lost, so the days they were lost aren't known." />;
   if (reason === "no_total")
     return <Plural id="shared.report-state.no-total" count={count} one="{count} record left out: it has no total yet." other="{count} records left out: they have no total yet." />;
   return <Plural id="shared.report-state.no-date" count={count} one="{count} event left out: it has no date yet." other="{count} events left out: they have no date yet." />;

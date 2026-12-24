@@ -24,3 +24,14 @@ export async function leadWithJourney(
   ]);
   return lead.id;
 }
+
+// A proposal of the lead with these versions, oldest first: each finished on an
+// instant at a total, or with none (null).
+export async function quoteLead(db: DbLike, leadId: string, versions: readonly (readonly [totalCents: number | null, at: string])[]): Promise<void> {
+  const [proposal] = await db.insert(s.proposals).values({ leadId, title: "Synthetic proposal" }).returning({ id: s.proposals.id });
+  await db.insert(s.proposalVersions).values(versions.map(([totalCents, at], index) => ({
+    proposalId: proposal.id, number: index + 1, status: "ready" as const, completedAt: new Date(at),
+    docx: { key: `p/${proposal.id}-${index}.docx`, fileName: "p.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 1 },
+    pricing: totalCents === null ? null : { lines: [], percentRows: [], subtotalCents: totalCents, totalCents },
+  })));
+}

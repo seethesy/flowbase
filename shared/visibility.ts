@@ -106,6 +106,7 @@ const shapes = {
     email: "lead_contact",
     phone: "lead_contact",
     rawPayload: "lead_payload",
+    lostBudgetCents: "financials",
   },
   inventory_item: {
     consumable: { unitCostCents: "internal_cost" },

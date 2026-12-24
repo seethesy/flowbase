@@ -23,6 +23,7 @@ const bases: Record<DateBasis, ReactNode> = {
   event_date: <T id="shared.report-card.by-event-date">By event date</T>,
   booking_date: <T id="shared.report-card.by-booking-date">By booking date</T>,
   received_date: <T id="shared.report-card.by-received-date">By date received</T>,
+  lost_date: <T id="shared.report-card.by-lost-date">By date lost</T>,
 };
 const noFilters: readonly ReportFilter[] = [];
 

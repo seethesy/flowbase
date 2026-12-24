@@ -29,7 +29,7 @@ test("the List picker opens on five sections of lists with their number of value
   await expect(panel.getByRole("combobox", { name: "Search lists" })).toBeFocused();
   await expect(panel.getByRole("group")).toHaveCount(sections.length);
   for (const section of sections) await expect(panel.getByRole("group", { name: section, exact: true })).toBeVisible();
-  await expect(panel.getByRole("option")).toHaveCount(18);
+  await expect(panel.getByRole("option")).toHaveCount(19);
   await expect(panel.getByRole("group", { name: "Sales and Events" }).getByRole("option", { name: /^Event Types, \d+ values$/ })).toBeVisible();
   await expect(panel.getByRole("option", { name: /^Skills, \d+ values$/ })).toBeVisible();
   await expect(panel.getByRole("option", { selected: true })).toHaveText(/^Staff Positions/);

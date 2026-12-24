@@ -168,6 +168,30 @@ it("shows Guests, Budget, Event Type, Service Style and Client Notes on Details,
     expect(screen.queryByRole("heading", { name: gone })).not.toBeInTheDocument();
 });
 
+it("a lost lead's Details adds what is known of the loss, changed with the rest in Edit", async () => {
+  const user = userEvent.setup();
+  const saved: Record<string, unknown>[] = [];
+  const lost = { ...lead, status: "lost", lostCategory: "Retired Reason", lostCompetitor: "Example Catering", lostBudgetCents: 500_000, lostReason: "Wanted a buffet." };
+  mount({ lead: () => Response.json(lost), proposals: [], update: (body) => { saved.push(body); return Response.json({ ...lost, ...body }); } });
+  const details = (await screen.findByRole("heading", { name: "Details" })).closest("section")!;
+  expect([...details.querySelectorAll(".lead-lost-grid small")].map((label) => label.textContent))
+    .toEqual(["Lost Reason", "Competitor", "Budget When Lost", "Lost Note"]);
+  for (const text of ["Retired Reason", "Example Catering", "$5,000.00", "Wanted a buffet."])
+    expect(within(details).getByText(text)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  const budget = screen.getByRole("textbox", { name: "Budget When Lost" });
+  await user.clear(budget);
+  await user.type(budget, "a lot");
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  expect(await screen.findByText("Enter the budget in dollars, like 5,000.")).toBeInTheDocument();
+  expect(budget).toHaveAttribute("aria-invalid", "true");
+  await user.clear(budget);
+  await user.type(budget, "6000");
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  expect(await within(details).findByText("$6,000.00")).toBeInTheDocument();
+  expect(saved).toEqual([{ lostBudgetCents: 600_000, was: { lostBudgetCents: 500_000 } }]);
+});
+
 it("shows the Active proposal's chip, or Create Proposal when there is none", async () => {
   mount({ lead: () => Response.json({ ...lead, activeProposal: { id: proposalId, title: "Ortiz wedding proposal" } }), proposals: [] });
   expect((await tile("activeProposal")).getByRole("link", { name: "Ortiz wedding proposal" })).toHaveAttribute("href", `/proposals/${proposalId}`);

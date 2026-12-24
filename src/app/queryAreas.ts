@@ -85,6 +85,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "kitchen-event-menu": ["kitchen", "events", "inventory", "record-notes"],
   "kitchen-overview": ["kitchen", "events", "inventory", "tasks"],
   "lead-beos": ["leads", "events"],
+  "lead-competitors": ["leads"],
   "lead-dashboard": ["leads", "events", "proposals"],
   "lead-events": ["leads", "events"],
   "lead-owners": ["users", "staff"],

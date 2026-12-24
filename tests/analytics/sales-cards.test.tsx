@@ -4,9 +4,10 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
-import type { JourneyReport, ReplyTimesReport } from "../../shared/sales-reports";
+import type { JourneyReport, LostGrouping, LostReport, ReplyTimesReport } from "../../shared/sales-reports";
 import { queryClient } from "../../src/app/queryClient";
 import { JourneyCard } from "../../src/features/analytics/sales/journey-card";
+import { LostCard } from "../../src/features/analytics/sales/lost-card";
 import { ReplyTimesCard } from "../../src/features/analytics/sales/reply-times-card";
 import { analyticsApi } from "../../src/services/analytics";
 import { leadsApi } from "../../src/services/leads";
@@ -14,7 +15,7 @@ import { TestAuth } from "../auth-provider";
 
 // The cards of Analytics › Sales, each from its report's answer: what they say,
 // and that the chart and the table hold the same numbers.
-vi.mock("../../src/services/analytics", () => ({ analyticsApi: { journey: vi.fn(), replyTimes: vi.fn() } }));
+vi.mock("../../src/services/analytics", () => ({ analyticsApi: { journey: vi.fn(), replyTimes: vi.fn(), lost: vi.fn() } }));
 const api = vi.mocked(analyticsApi);
 const user = userEvent.setup();
 const range = { from: "2026-04-01", to: "2026-04-30" };
@@ -119,6 +120,15 @@ describe("From Inquiry to Booked", () => {
   });
 });
 
+// The words of a card's chart, beside and under its bars.
+const chartWords = async (title: string) => {
+  await screen.findByRole("application", { name: new RegExp(`^${title}: chart`) });
+  return [...document.querySelectorAll(".report-chart__names > span")].map((span) => span.textContent);
+};
+
+// The names of its bars, from the top.
+const barNames = () => [...document.querySelectorAll(".recharts-yAxis-tick-labels .recharts-cartesian-axis-tick-value")].map((name) => name.textContent);
+
 const replies: ReplyTimesReport = {
   ...range, scope: "all", leads: 25, leftOut: [], sources: ["Bark"],
   groups: [
@@ -133,22 +143,17 @@ const replies: ReplyTimesReport = {
 
 describe("Booked Rate by First Reply Time", () => {
   beforeEach(() => { api.replyTimes.mockResolvedValue(replies); });
-  // The chart's own words, beside and under its bars.
-  const chartWords = async () => {
-    await screen.findByRole("application", { name: /^Booked Rate by First Reply Time: chart/ });
-    return [...document.querySelectorAll(".report-chart__names > span")].map((span) => span.textContent);
-  };
 
   it("gives a bar its rate and what it is out of, and says when there are too few to compare", async () => {
     open(<ReplyTimesCard />);
-    const said = await chartWords();
+    const said = await chartWords("Booked Rate by First Reply Time");
     expect(said.filter((text) => text!.endsWith("%"))).toEqual(["60%", "33.3%"]);
     expect(said).toEqual(expect.arrayContaining(["of 10 decided, 2 open", "of 6 decided, 0 open", "3 decided, 1 open: too few to compare", "2 decided, 1 open: too few to compare"]));
   });
 
   it("has the same numbers in its table", async () => {
     open(<ReplyTimesCard />);
-    await chartWords();
+    await chartWords("Booked Rate by First Reply Time");
     await showTable();
     expect(rows("Booked Rate by First Reply Time")).toEqual([
       ["Under 1 Hour", "60%", "6", "4", "2"],
@@ -176,5 +181,68 @@ describe("Booked Rate by First Reply Time", () => {
       expect(cardText()).not.toMatch(/because|due to|leads to|causes?|improves?|raises?/i);
       unmount();
     }
+  });
+});
+
+describe("Lost Business", () => {
+  const group = (key: string, label: string, leads: number, quotedCents: number, unquoted: number, budgetCents: number | null = null) => ({ key, label, leads, quotedCents, unquoted, budgetCents });
+  const base: LostReport = {
+    ...range, scope: "all", budgets: true, leftOut: [],
+    totals: { leads: 5, quotedCents: 950_000, unquoted: 2, budgetCents: 500_000 },
+    unknown: { reason: 1, competitor: 4, budget: 4 }, groups: [],
+  };
+  const grouped: Record<LostGrouping, LostReport["groups"]> = {
+    reason: [group("price", "Price", 3, 950_000, 0), group("other", "Other", 1, 0, 1, 500_000), group("", "", 1, 0, 1)],
+    competitor: [group("example catering", "Example Catering", 1, 450_000, 0), group("", "", 4, 500_000, 2, 500_000)],
+    budget: [group("under_2500", "under_2500", 0, 0, 0), group("2500_to_4999", "2500_to_4999", 0, 0, 0), group("5000_to_9999", "5000_to_9999", 1, 0, 1, 500_000), group("10000_and_over", "10000_and_over", 0, 0, 0), group("", "", 4, 950_000, 1)],
+    event_type: [group("wedding", "Wedding", 5, 950_000, 2, 500_000)],
+  };
+  beforeEach(() => { api.lost.mockImplementation(async ({ by = "reason" }) => ({ ...base, groups: grouped[by] })); });
+
+  it.each([
+    ["Reason", [["Price", "$9,500", "3", "0", "—"], ["Other", "$0", "1", "1", "$5,000"], ["Unknown", "$0", "1", "1", "—"]]],
+    ["Competitor", [["Example Catering", "$4,500", "1", "0", "—"], ["Unknown", "$5,000", "4", "2", "$5,000"]]],
+    ["Budget Range", [["Under $2,500", "$0", "0", "0", "—"], ["$2,500 to $4,999", "$0", "0", "0", "—"], ["$5,000 to $9,999", "$0", "1", "1", "$5,000"], ["$10,000 and Over", "$0", "0", "0", "—"], ["Unknown", "$9,500", "4", "1", "—"]]],
+    ["Event Type", [["Wedding", "$9,500", "5", "2", "$5,000"]]],
+  ])("shows the same groups in its chart and its table by %s", async (by, expected) => {
+    open(<LostCard />);
+    await chartWords("Lost Business");
+    if (by !== "Reason") {
+      await user.click(screen.getByRole("combobox", { name: "Group By" }));
+      await user.click(await screen.findByRole("option", { name: by }));
+    }
+    await waitFor(() => expect(barNames()).toEqual(expected.map(([label]) => label)));
+    // Each bar's number, then each bar's note.
+    expect(await chartWords("Lost Business")).toEqual([
+      ...expected.map(([, value]) => value),
+      ...expected.map(([, , leads, unquoted]) => `${leads} ${leads === "1" ? "lead" : "leads"}${unquoted === "0" ? "" : `, ${unquoted} unquoted`}`),
+    ]);
+    await showTable();
+    expect(rows("Lost Business")).toEqual([...expected, ["Total", "$9,500", "5", "2", "$5,000"]]);
+  });
+
+  it("says what was lost, what was never quoted and how many leads have nothing entered", async () => {
+    open(<LostCard />);
+    expect(await screen.findByText(/5 leads were lost\./)).toHaveTextContent("5 leads were lost. $9,500 had been quoted, and 2 had no quote.");
+    expect(screen.getByText("April 2026 · By date lost")).toBeVisible();
+    expect(screen.getByText("Not entered on these leads: Reason on 1, Competitor on 4, Budget on 4.")).toBeVisible();
+  });
+
+  it("offers no budgets to someone who may not see them", async () => {
+    api.lost.mockResolvedValue({ ...base, budgets: false, totals: { ...base.totals, budgetCents: null }, unknown: { ...base.unknown, budget: null }, groups: [group("price", "Price", 3, 950_000, 0)] });
+    open(<LostCard />);
+    expect(await screen.findByText("Not entered on these leads: Reason on 1, Competitor on 4.")).toBeVisible();
+    await user.click(screen.getByRole("combobox", { name: "Group By" }));
+    expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Reason", "Competitor", "Event Type"]);
+    await user.keyboard("{Escape}");
+    await showTable();
+    expect(screen.queryByRole("columnheader", { name: "Budget" })).toBeNull();
+  });
+
+  it("says so when no lead was lost", async () => {
+    api.lost.mockResolvedValue({ ...base, totals: { leads: 0, quotedCents: 0, unquoted: 0, budgetCents: null }, unknown: { reason: 0, competitor: 0, budget: 0 } });
+    open(<LostCard />);
+    expect(await screen.findByText("No leads lost in this period.")).toBeVisible();
+    expect(screen.queryByText(/Not entered on these leads/)).toBeNull();
   });
 });

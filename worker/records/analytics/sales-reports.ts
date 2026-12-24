@@ -1,4 +1,4 @@
-import { and, eq, exists, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import { eventTypeKey, leaves } from "../../../shared/analytics";
@@ -7,16 +7,24 @@ import type { LeadStatus } from "../../../shared/leads";
 import type { DateRange } from "../../../shared/report-periods";
 import {
   journeyStages,
+  lostGroups,
+  lostTotals,
+  lostUnknown,
   replyTimes,
   type journeyQuerySchema,
   type JourneyFact,
   type JourneyReport,
+  type LostFact,
+  type lostQuerySchema,
+  type LostReport,
   type Outcome,
   type replyTimesQuerySchema,
   type ReplyTimesReport,
 } from "../../../shared/sales-reports";
+import { canSeePayments } from "../../../shared/visibility";
 import type { DbLike } from "../../db/client";
-import { events, leads, leadStatusHistory } from "../../db/schema";
+import { events, leads, leadStatusHistory, proposalMappings, proposals, proposalVersionMappings, proposalVersions } from "../../db/schema";
+import { forbidden } from "../../hono";
 import { journeyCtes, workingHours } from "../leads/lead-journey";
 import { leadHasAnySalesperson } from "../sales/salespeople";
 import { during } from "./facts";
@@ -108,5 +116,56 @@ export async function replyTimesReport(db: DbLike, actor: Actor, query: z.output
     leftOut: [...leaves("past_record", bySource(found.pastRecords, sources).length), ...leaves("no_reply_time", received.length - counted.length)],
     sources: sourcesOf(found.leads),
     groups: replyTimes(counted.map(({ status, replyHours }) => ({ outcome: outcomeOf(status), replyHours }))),
+  };
+}
+
+// The day a Lost lead was lost: the last time it moved there. One that started
+// out Lost (an imported past record) never moved, so its day isn't known.
+const lostAt = sql`(select max(h.created_at) from ${leadStatusHistory} h
+  where h.lead_id = ${leads.id} and h.to_status = 'lost' and h.from_status is not null)`;
+// What a lost lead was last quoted: the newest version of its proposals finished
+// by then, at its price or the total read from its file. Null with no version, or
+// one with no total.
+const quotedCents = (db: DbLike) => sql<number | null>`${db.select({
+  cents: sql`coalesce((${proposalVersions.pricing} ->> 'totalCents')::float8, (${proposalVersionMappings.data} ->> 'totalCents')::float8, (${proposalMappings.data} ->> 'totalCents')::float8)`,
+}).from(proposalVersions)
+  .innerJoin(proposals, eq(proposals.id, proposalVersions.proposalId))
+  .leftJoin(proposalVersionMappings, and(eq(proposalVersionMappings.versionId, proposalVersions.id), isNull(proposalVersionMappings.archivedAt)))
+  .leftJoin(proposalMappings, and(eq(proposalMappings.versionId, proposalVersions.id), isNull(proposalMappings.archivedAt)))
+  .where(and(
+    eq(proposals.leadId, leads.id), isNull(proposals.archivedAt), isNull(proposalVersions.archivedAt),
+    eq(proposalVersions.status, "ready"), sql`${proposalVersions.completedAt} <= ${lostAt}`,
+  ))
+  .orderBy(desc(proposalVersions.completedAt), desc(proposalVersions.number)).limit(1)}`.mapWith((value) => (value === null ? null : Math.round(Number(value))));
+
+// The leads lost in the range and Lost now: one that reopened is in the report
+// again only once it is lost again, on the later day.
+export async function lostReport(db: DbLike, actor: Actor, query: z.output<typeof lostQuerySchema>): Promise<LostReport> {
+  const { scope, leads: own } = leadAccess(actor);
+  const { from, to, types, by } = query;
+  // Budgets follow the rule for who sees a lead's financials; a salesperson sees their own leads'.
+  const budgets = scope === "own" || canSeePayments(actor);
+  if (by === "budget" && !budgets) throw forbidden();
+  const rows = await db.select({
+    known: sql<boolean>`${lostAt} is not null`,
+    reason: leads.lostCategory,
+    competitor: leads.lostCompetitor,
+    budgetCents: leads.lostBudgetCents,
+    eventType: sql<string>`${eventType}`,
+    quotedCents: quotedCents(db),
+  }).from(leads).leftJoin(events, eq(events.leadId, leads.id)).where(and(
+    eq(leads.status, "lost"), isNull(leads.archivedAt), or(isNull(events.id), eq(events.internal, false)),
+    or(sql`${lostAt} is null`, during(lostAt, { from, to })), own, ofTypes(types),
+  )).orderBy(leads.createdAt, leads.id);
+  const lost: LostFact[] = rows.filter((row) => row.known).map((row) => ({
+    reason: row.reason, competitor: row.competitor, budgetCents: budgets ? row.budgetCents : null, eventType: row.eventType, quotedCents: row.quotedCents,
+  }));
+  const unknown = lostUnknown(lost);
+  return {
+    from, to, scope, budgets,
+    leftOut: leaves("no_lost_date", rows.length - lost.length),
+    totals: lostTotals(lost),
+    unknown: { ...unknown, budget: budgets ? unknown.budget : null },
+    groups: lostGroups(lost, by),
   };
 }

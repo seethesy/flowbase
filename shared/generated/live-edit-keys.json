@@ -65,6 +65,61 @@
     "analytics.journey.time": [],
     "analytics.journey.time-column": [],
     "analytics.journey.title": [],
+    "analytics.lost.10000-and-over": [],
+    "analytics.lost.2500-to-4999": [],
+    "analytics.lost.5000-to-9999": [],
+    "analytics.lost.all-quoted": [
+      "value"
+    ],
+    "analytics.lost.budget": [],
+    "analytics.lost.budget-range": [],
+    "analytics.lost.calculation": [],
+    "analytics.lost.competitor": [],
+    "analytics.lost.event-type": [],
+    "analytics.lost.leads-column": [],
+    "analytics.lost.leads.one": [
+      "count"
+    ],
+    "analytics.lost.leads.other": [
+      "count"
+    ],
+    "analytics.lost.many-leads": [
+      "count"
+    ],
+    "analytics.lost.missing": [
+      "competitor",
+      "reason"
+    ],
+    "analytics.lost.missing-with-budget": [
+      "budget",
+      "competitor",
+      "reason"
+    ],
+    "analytics.lost.none": [],
+    "analytics.lost.none-quoted": [],
+    "analytics.lost.one-lead": [
+      "count"
+    ],
+    "analytics.lost.quoted": [],
+    "analytics.lost.quoted-and-not": [
+      "unquoted",
+      "value"
+    ],
+    "analytics.lost.reason": [],
+    "analytics.lost.some-unquoted": [
+      "leads",
+      "unquoted"
+    ],
+    "analytics.lost.summary.one": [
+      "count"
+    ],
+    "analytics.lost.summary.other": [
+      "count"
+    ],
+    "analytics.lost.title": [],
+    "analytics.lost.under-2500": [],
+    "analytics.lost.unknown": [],
+    "analytics.lost.unquoted": [],
     "analytics.no-access": [],
     "analytics.no-access-tab": [],
     "analytics.operations.coming": [],
@@ -1784,7 +1839,6 @@
     "events.confirm-lost.title-many": [
       "count"
     ],
-    "events.confirm-lost.why": [],
     "events.content.added-by": [
       "date",
       "name"
@@ -3219,9 +3273,13 @@
     "lead-dashboard.lead-dashboard-page.your-leads-by-source-channel": [],
     "lead-detail.details.budget": [],
     "lead-detail.details.client-notes": [],
+    "lead-detail.details.competitor": [],
     "lead-detail.details.event-type": [],
     "lead-detail.details.event-type-none": [],
     "lead-detail.details.guests": [],
+    "lead-detail.details.lost-budget": [],
+    "lead-detail.details.lost-note": [],
+    "lead-detail.details.lost-reason": [],
     "lead-detail.details.service-style": [],
     "lead-detail.details.title": [],
     "lead-detail.glance.active-proposal": [],
@@ -3297,6 +3355,12 @@
     "lead-move.contract.proposal": [
       "title"
     ],
+    "lead-move.lost.budget": [],
+    "lead-move.lost.competitor": [],
+    "lead-move.lost.note": [],
+    "lead-move.lost.optional": [],
+    "lead-move.lost.optional-many": [],
+    "lead-move.lost.reason": [],
     "lead-move.no-version.body": [],
     "lead-move.no-version.move": [],
     "lead-move.no-version.title": [],
@@ -5383,6 +5447,7 @@
     "shared.funnel.share": [
       "share"
     ],
+    "shared.group-by.label": [],
     "shared.info-tip.label": [],
     "shared.loading.default": [],
     "shared.no-access.ask-admin": [],
@@ -5417,6 +5482,7 @@
     ],
     "shared.report-card.by-booking-date": [],
     "shared.report-card.by-event-date": [],
+    "shared.report-card.by-lost-date": [],
     "shared.report-card.by-received-date": [],
     "shared.report-card.chart": [],
     "shared.report-card.chart-label": [
@@ -5465,6 +5531,12 @@
       "count"
     ],
     "shared.report-state.no-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-lost-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-lost-date.other": [
       "count"
     ],
     "shared.report-state.no-reply-time.one": [
@@ -6987,6 +7059,7 @@
     "analytics.sales": {
       "blocks": [
         "journey",
+        "lost",
         "reply-times"
       ],
       "fieldCards": []
