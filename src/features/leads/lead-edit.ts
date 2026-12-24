@@ -1,9 +1,39 @@
 import type { ClientContactChange } from "../../../shared/core-records";
-import type { Lead, LeadUpdateInput } from "../../../shared/leads";
+import type { Lead, LeadUpdateInput, LostDetails } from "../../../shared/leads";
+import { dollarsToCents, formatCents } from "../../../shared/payments";
+
+// What is entered about a lost lead, as typed: when it is marked Lost
+// (lost-details.tsx) and on its page.
+export type LostDraft = {
+  // A value of the Lost reasons list, "" for none.
+  lostCategory: string;
+  lostCompetitor: string;
+  // Dollars, "" for none.
+  lostBudget: string;
+  // The note.
+  lostReason: string;
+};
+export const lostDraft = (lead: Pick<Lead, keyof LostDetails> | null): LostDraft => ({
+  lostCategory: lead?.lostCategory ?? "",
+  lostCompetitor: lead?.lostCompetitor ?? "",
+  lostBudget: typeof lead?.lostBudgetCents === "number" ? formatCents(lead.lostBudgetCents) : "",
+  lostReason: lead?.lostReason ?? "",
+});
+// The fields that changed; an emptied one clears what was there.
+export function lostChanges(before: LostDraft, after: LostDraft): LostDetails {
+  const details: LostDetails = {};
+  for (const key of ["lostCategory", "lostCompetitor", "lostReason"] as const)
+    if (before[key] !== after[key]) details[key] = after[key].trim();
+  if (before.lostBudget !== after.lostBudget) details.lostBudgetCents = dollarsToCents(after.lostBudget);
+  return details;
+}
+// Text that isn't an amount is never saved as an empty budget.
+export const BAD_LOST_BUDGET = "Enter the budget in dollars, like 5,000.";
+export const badLostBudget = ({ lostBudget }: LostDraft) => lostBudget.trim() !== "" && dollarsToCents(lostBudget) === null;
 
 // The lead page's Edit mode: the lead fields the page shows, as typed. Saved
 // together through PUT /api/leads/:id; only what changed is sent.
-export type LeadDraft = {
+export type LeadDraft = LostDraft & {
   // "" for no client record: the name, phone and email are then the lead's own.
   clientId: string;
   pocContactId: string | null;
@@ -34,6 +64,7 @@ export type LeadDraft = {
 };
 
 export const leadDraft = (lead: Lead): LeadDraft => ({
+  ...lostDraft(lead),
   clientId: lead.clientId ?? "",
   pocContactId: lead.pocContactId ?? null,
   contact: null,
@@ -85,5 +116,5 @@ export function leadChanges(before: LeadDraft, after: LeadDraft): LeadUpdateInpu
   if (changed("guestCount")) input.guestCount = after.guestCount.trim() === "" ? null : Number(after.guestCount);
   // Any text, as typed.
   if (changed("budget")) input.budget = after.budget.trim();
-  return input;
+  return { ...input, ...lostChanges(before, after) };
 }

@@ -345,6 +345,9 @@ export async function seedLeads(
         socialHandle: row.socialHandle ?? "",
         status: row.status,
         lostReason: row.lostReason,
+        lostCategory: row.lostCategory,
+        lostCompetitor: row.lostCompetitor,
+        lostBudgetCents: row.lostBudgetCents,
         firstRespondedAt: row.firstRespondedAt
           ? new Date(row.firstRespondedAt)
           : null,

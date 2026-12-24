@@ -14,7 +14,7 @@ const invoiceCents = sql`(select i.amount_total from ${invoices} i
 
 // The total of a lead's deciding proposal: its current version's price, else
 // the total read from its file.
-const proposalCents = (leadId: typeof events.leadId | typeof leads.id): SQL => sql`(
+export const proposalCents = (leadId: typeof events.leadId | typeof leads.id): SQL => sql`(
   select coalesce((${proposalVersions.pricing} ->> 'totalCents')::float8, (${proposalMappings.data} ->> 'totalCents')::float8)
   from ${proposals}
   join ${proposalVersions} on ${proposalVersions.id} = ${proposals.currentVersionId}

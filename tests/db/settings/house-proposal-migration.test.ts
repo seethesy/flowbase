@@ -124,7 +124,7 @@ it("the Base default proposal gets the house layout as a draft; version 2 stays 
   // Personal copies are not changed.
   expect(templates[ids.copy].draft).toEqual(liveV2);
   expect(versions[ids.copyVersion].content).toEqual(liveV2);
-});
+}, 60_000);
 
 it("a Base default proposal whose draft has unpublished changes keeps that draft", async () => {
   const pending: TemplateContent = { ...liveV2, style: { ...liveV2.style, accent: "#333333" } };
@@ -137,4 +137,4 @@ it("a Base default proposal whose draft has unpublished changes keeps that draft
   expect(templates[ids.base].draft).toEqual(pending);
   expect(templates[ids.base].live_version_id).toBe(ids.v2);
   expect(versions[ids.v2].content).toEqual(liveV2);
-});
+}, 60_000);

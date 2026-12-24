@@ -1,5 +1,5 @@
 import { adminRoles, isAdminRole, type Actor } from "./access";
-import { can, clientScope, leadScope } from "./policy";
+import { analyticsScope, can, clientScope, leadScope } from "./policy";
 
 // Contact details and costs follow the Roles & permissions areas of
 // the same names, not the role's name.
@@ -70,6 +70,11 @@ export const canSeePayments = (
   context: ViewContext = {},
 ): boolean => canSeeField(actor, "financials", context);
 
+// The budgets in the Lost Business report: whoever may see the financials of
+// every lead it covers.
+export const seesLostBudgets = (actor: Actor): boolean =>
+  canSeePayments(actor, analyticsScope(actor) === "own" ? { assignedSalespersonId: actor.userId } : {});
+
 // Who edits the schedule (the staffing sheet and the Grid) and sets everyone's
 // availability: Admin and Sales Manager.
 // Everyone else keeps My schedule. A custom role acts as its based-on role.
@@ -111,6 +116,7 @@ const shapes = {
     email: "lead_contact",
     phone: "lead_contact",
     rawPayload: "lead_payload",
+    lostBudgetCents: "financials",
   },
   inventory_item: {
     consumable: { unitCostCents: "internal_cost" },

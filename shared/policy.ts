@@ -95,6 +95,9 @@ const adminOnly = [
   // Help guides: write, reorder, publish and delete the
   // "How do I…" guides. Outside the Roles & permissions areas: Admin only.
   "help.manage",
+  // Analytics › Overview: the yearly targets. Outside the Roles & permissions
+  // areas: Admin only, whoever reads the reports.
+  "analytics.targets",
 ] as const;
 // The Software Engineer's alone, Admin's too left out. Outside the Roles &
 // permissions areas, so the matrix can't grant them to another role.

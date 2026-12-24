@@ -40,7 +40,7 @@ describe("the Lists picker", () => {
     const panel = open();
     expect(within(panel).getAllByRole("group").map((group) => group.querySelector("p")?.textContent))
       .toEqual(["Staffing", "Sales and Events", "Kitchen", "Inventory", "Marketing"]);
-    expect(within(panel).getAllByRole("option")).toHaveLength(18);
+    expect(within(panel).getAllByRole("option")).toHaveLength(19);
     expect(within(panel).getByRole("option", { name: "Event Types, 4 values" })).toHaveAttribute("aria-selected", "true");
     expect(within(panel).getByRole("option", { name: "Service Types, 1 value" })).toHaveAttribute("aria-selected", "false");
   });

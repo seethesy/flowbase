@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
-import { convert, unitSchema, type ItemConversions, type Unit } from "./units";
+import { convert, units, unitSchema, type ItemConversions, type Unit } from "./units";
 
 // Inventory (item model, sections, ingredient catalog,
 // stock ledger, counts, cost history, bar stock),
@@ -295,6 +295,10 @@ export const consumableDetailsInputSchema = z.object({
   recipeUnit: unitSchema.nullable().default(null),
   // Cost of one purchase unit. FT+ only: omitted keeps the stored cost.
   unitCostCents: cents.nullable().optional(),
+  // Who this cost is from, kept with the price in the cost history and never on
+  // the item. Left out or null, the price records no vendor: the preferred
+  // vendor is never assumed.
+  costVendorId: id.nullable().optional(),
   preferredVendor: text(200).default(""),
   // The preferred vendor from the directory. When set, preferredVendor
   // is saved as the vendor's name.
@@ -480,6 +484,7 @@ export const itemSchema = z.object({
     })
     .nullable(),
   consumable: consumableDetailsInputSchema
+    .omit({ costVendorId: true })
     .extend({
       // null, with costHidden, when the caller isn't FT+.
       unitCostCents: z.number().int().nullable(),
@@ -775,8 +780,33 @@ export const costChangeSchema = z.object({
   source: costSourceSchema,
   changedBy: id.nullable(),
   changedAt: timestamp,
+  // Who the price is from and what it buys one of, both as they were then. Null
+  // where nobody recorded them.
+  vendorId: id.nullable().default(null),
+  vendorName: z.string().nullable().default(null),
+  purchaseUnit: z.string().nullable().default(null),
+  packCount: z.number().int().nullable().default(null),
+  eachSize: z.object({ quantity: z.number(), unit: z.string() }).nullable().default(null),
 });
 export type CostChange = z.infer<typeof costChangeSchema>;
+
+// What a price buys one of, e.g. a case of 12 bottles of 750 ml.
+export type PricePack = Pick<CostChange, "purchaseUnit" | "packCount" | "eachSize">;
+export const samePack = (a: PricePack, b: PricePack) =>
+  a.purchaseUnit === b.purchaseUnit &&
+  a.packCount === b.packCount &&
+  a.eachSize?.quantity === b.eachSize?.quantity &&
+  a.eachSize?.unit === b.eachSize?.unit;
+// "case of 12 × 750 ml", "lb" or "each (each ≈ 8 oz)"; null when no purchase
+// unit was recorded.
+export function packLabel(pack: PricePack): string | null {
+  if (!pack.purchaseUnit) return null;
+  const label = (unit: string) => units[unit as Unit]?.label ?? unit;
+  const size = pack.eachSize ? `${pack.eachSize.quantity} ${label(pack.eachSize.unit)}` : "";
+  if (pack.purchaseUnit === "case")
+    return `case of ${pack.packCount ?? "?"}${size && ` × ${size}`}`;
+  return `${label(pack.purchaseUnit)}${size && ` (each ≈ ${size})`}`;
+}
 
 // The item's conversions, in the shape the units helper takes.
 export const conversionsOf = (

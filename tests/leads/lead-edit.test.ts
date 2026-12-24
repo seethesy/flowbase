@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { leadUpdateSchema, type Lead } from "../../shared/leads";
-import { leadChanges, leadDraft, leadSave } from "../../src/features/leads/lead-edit";
+import { badLostBudget, leadChanges, leadDraft, leadSave } from "../../src/features/leads/lead-edit";
 
 // The lead page's Edit mode sends only what changed, as the update API takes
 // it; the API takes every editable field and refuses calculated ones.
@@ -122,6 +122,20 @@ describe("the lead page's Edit mode", () => {
       sourceLeadUrl: "https://bark.example/leads/2002",
     });
     expect(leadUpdateSchema.safeParse(changes).success).toBe(true);
+  });
+
+  it("sends what changed of a loss: its budget in cents, an emptied field as nothing", () => {
+    const before = leadDraft({ ...lead, lostCategory: "Price", lostCompetitor: "Example Catering", lostBudgetCents: 500_000 });
+    expect(before).toMatchObject({ lostCategory: "Price", lostCompetitor: "Example Catering", lostBudget: "$5,000.00", lostReason: "Went elsewhere" });
+    const save = leadSave(before, { ...before, lostCategory: "", lostBudget: "7,250.50", lostReason: " Chose a buffet. " });
+    expect(save).toEqual({
+      lostCategory: "", lostBudgetCents: 725_050, lostReason: "Chose a buffet.",
+      was: { lostCategory: "Price", lostBudgetCents: 500_000, lostReason: "Went elsewhere" },
+    });
+    expect(leadUpdateSchema.safeParse(save).success).toBe(true);
+    expect(leadChanges(before, { ...before, lostBudget: "" })).toEqual({ lostBudgetCents: null });
+    expect(["", "5,000", "$5,000.25"].some((lostBudget) => badLostBudget({ ...before, lostBudget }))).toBe(false);
+    expect(["five", "-5", "1.234"].every((lostBudget) => badLostBudget({ ...before, lostBudget }))).toBe(true);
   });
 
   it("takes any budget text up to 200 characters", () => {

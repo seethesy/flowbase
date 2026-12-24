@@ -93,6 +93,7 @@ const expected: Record<Action, string> = {
   "help.manage": "10000000",
   "usage.analytics": "E0000000",
   "developer.read": "E0000000",
+  "analytics.targets": "10000000",
   "inventory.sections": "10000000",
   "inventory.write": "11101000",
   "inventory.changes.request": "111FFFFF",

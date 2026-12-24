@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { roleKeySchema } from "./access";
 import { usageStatusSchema, type UsageStep } from "./app-usage";
+import { journeySteps, type JourneyStep } from "./lead-journey";
 import { localDate } from "./schema-primitives";
 
 // The App analytics reports (GET /api/app-usage/report, Software Engineer
@@ -29,11 +30,7 @@ export type UsageWorkflow = keyof typeof usageWorkflows;
 export const usageWorkflowKeys = Object.keys(usageWorkflows) as UsageWorkflow[];
 export const WORKFLOW_ABANDON_DAYS = 7;
 
-// The journey from inquiry to a booked job, read from each lead's status
-// history, so a step counts however it happened (a screen, a proposal's
-// move, the lead's event).
-export const journeySteps = ["inquiry", "first_response", "proposal_sent", "closing", "closed"] as const;
-export type JourneyStep = (typeof journeySteps)[number];
+// The lead journey's steps (lead-journey.ts), as App analytics names them.
 export const journeyStepLabels: Record<JourneyStep, string> = {
   inquiry: "Inquiry",
   first_response: "First response",
@@ -41,10 +38,6 @@ export const journeyStepLabels: Record<JourneyStep, string> = {
   closing: "Closing",
   closed: "Closed",
 };
-
-// Working hours for "working hours" figures: Monday to Friday, 9 AM to 5 PM
-// New York time.
-export const WORKING_DAY = { start: "09:00", end: "17:00" } as const;
 
 // Steps two or three apart within this many minutes on the same job count
 // as one sequence.

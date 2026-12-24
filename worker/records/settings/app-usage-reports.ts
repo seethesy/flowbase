@@ -1,23 +1,22 @@
 import { sql, type SQL } from "drizzle-orm";
 import { USAGE_DETAIL_DAYS, USAGE_MIN_PEOPLE } from "../../../shared/app-usage";
 import {
-  journeySteps,
   SEQUENCE_GAP_MINUTES,
   SEQUENCE_MIN_TIMES,
   usageWorkflowKeys,
   usageWorkflows,
   WORKFLOW_ABANDON_DAYS,
-  WORKING_DAY,
-  type JourneyStep,
   type UsageCell,
   type UsageReport,
   type UsageReportQuery,
   type UsageWorkflow,
 } from "../../../shared/app-usage-reports";
-import { addLocalDays, BUSINESS_TIME_ZONE, businessTimeToUtc, businessToday } from "../../../shared/time";
+import { journeySteps, type JourneyStep } from "../../../shared/lead-journey";
+import { addLocalDays, businessTimeToUtc, businessToday } from "../../../shared/time";
 import type { Bindings } from "../../bindings";
 import type { DbLike } from "../../db/client";
 import { leads, leadStatusHistory, usageDailyTotals, usageEvents, users } from "../../db/schema";
+import { journeyCtes, workingHours } from "../leads/lead-journey";
 import { usageCode, usageSecret, usageStatus } from "./app-usage";
 
 // App analytics reports, Software Engineer only (the route checks). Every figure is a
@@ -39,7 +38,6 @@ const enough = (people: number) => people >= USAGE_MIN_PEOPLE;
 const num = (value: unknown) => (value === null || value === undefined ? null : Number(value));
 
 const dayStart = (day: string) => businessTimeToUtc(day, "00:00");
-const tz = sql.raw(`'${BUSINESS_TIME_ZONE}'`);
 
 type Range = { from: Date; to: Date };
 type Rows<T> = T[];
@@ -168,11 +166,8 @@ async function perJob(context: Context, from: string, detailStart: string) {
 }
 
 // Median working hours from a lead's arrival to its first response, for
-// leads that arrived in the range. Working hours are Monday to Friday,
-// WORKING_DAY, New York time.
+// leads that arrived in the range.
 async function firstResponse(context: Context): Promise<UsageCell<number | null>> {
-  const start = sql.raw(`time '${WORKING_DAY.start}'`);
-  const end = sql.raw(`time '${WORKING_DAY.end}'`);
   const [row] = await rows<{ median: number | null; people: number; leads: number }>(context.db, sql`
     with cohort as (
       select ${leads.id} as id, ${leads.receivedAt} as received_at, ${leads.firstRespondedAt} as responded_at
@@ -186,11 +181,7 @@ async function firstResponse(context: Context): Promise<UsageCell<number | null>
        order by h.lead_id, h.created_at
     ), timed as (
       select r.created_by, u.role,
-             (select coalesce(sum(greatest(0, extract(epoch from
-                       least(c.responded_at, (d::date + ${end}) at time zone ${tz})
-                     - greatest(c.received_at, (d::date + ${start}) at time zone ${tz})))), 0) / 3600.0
-                from generate_series((c.received_at at time zone ${tz})::date, (c.responded_at at time zone ${tz})::date, interval '1 day') d
-               where extract(isodow from d) < 6) as hours
+             ${workingHours(sql`c.received_at`, sql`c.responded_at`)} as hours
         from cohort c left join responder r on r.lead_id = c.id left join ${users} u on u.id = r.created_by
     )
     select percentile_cont(0.5) within group (order by hours)::float8 as median,
@@ -235,20 +226,7 @@ async function journeyFigures(context: Context): Promise<NonNullable<UsageReport
     with cohort as (
       select ${leads.id} as id, ${leads.receivedAt} as received_at from ${leads}
        where ${inRange(context.range, sql`${leads.receivedAt}`)} and ${leads.mergedIntoLeadId} is null
-    ), history as (
-      select h.lead_id, h.from_status, h.to_status, h.created_at, h.created_by
-        from ${leadStatusHistory} h join cohort c on c.id = h.lead_id
-    ), steps as (
-      select id as lead_id, 'inquiry' as step, 0 as ord, received_at as at, null::uuid as by from cohort
-      union all (select distinct on (lead_id) lead_id, 'first_response', 1, created_at, created_by from history
-                  where from_status = 'inquiry' and to_status <> 'lost' order by lead_id, created_at)
-      union all (select distinct on (lead_id) lead_id, 'proposal_sent', 2, created_at, created_by from history
-                  where to_status in ('p_sent', 'negotiation', 'closing', 'closed') order by lead_id, created_at)
-      union all (select distinct on (lead_id) lead_id, 'closing', 3, created_at, created_by from history
-                  where to_status in ('closing', 'closed') order by lead_id, created_at)
-      union all (select distinct on (lead_id) lead_id, 'closed', 4, created_at, created_by from history
-                  where to_status = 'closed' order by lead_id, created_at)
-    ), timed as (
+    ), ${journeyCtes}, timed as (
       select s.step, s.ord, s.by, u.role,
              greatest(0, extract(epoch from s.at - lag(s.at) over (partition by s.lead_id order by s.ord)) / 3600.0) as hours
         from steps s left join ${users} u on u.id = s.by

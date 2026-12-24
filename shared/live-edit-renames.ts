@@ -243,8 +243,17 @@ export const liveEditRenames: LiveEditRenames = {
       "staff.staff-summary.details",
       "staff.staff-summary.employee-profile",
       "staff.staff-summary.staff-id",
+      // Clients & Venues shows its reports.
+      "analytics.clients-venues.coming",
       // The test-data bar of a site that no longer exists.
       "app.dev-site-banner",
+      // Analytics › Operations has reports in place of what it said without any.
+      "analytics.operations.coming",
+      // Each price in an item's Cost history names its own pack, so the heading doesn't name one unit.
+      "inventory-histories.cost-history.cost-per",
+      // Analytics › Overview shows its reports, and a tile says how far its target is.
+      "analytics.overview.coming",
+      "shared.stat-tile.of-target",
       // Company settings › Lists' picker names each list on its chip.
       "settings.list-settings.skills",
       // A list's rows have icon buttons, one set for every list and the skills.
@@ -1953,6 +1962,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-proposals.proposal-drawer.why-was-it-lost",
       "event-proposals.proposal-form.the-proposal-itself-is-written",
       "events.confirm-lost.reason",
+      "events.confirm-lost.why",
       "events.unsent-alert.proposal",
       "imports.files.column-stage",
       "proposal-page.glance.since",
@@ -1961,12 +1971,18 @@ export const liveEditRenames: LiveEditRenames = {
       "sales.sales-reports.stage",
       // A PDF proposal opens in the proposal editor.
       "proposal-editor.page.pdf-only",
+      // Analytics › Sales has its reports.
+      "analytics.sales.coming",
     ],
     blocks: [
       // A person's page: Contact and Work have what these cards had.
       "staff.detail/at-a-glance",
       "staff.detail/staff-details",
       "staff.detail/staff-skills",
+      // Each Analytics › Operations report is a block of its own.
+      "analytics.operations/reports",
+      // Analytics › Overview has a block to a report.
+      "analytics.overview/reports",
       // The Operations page shows the BEO in At a glance; its stock, truck and closeout cards are switched off.
       "events.operations/beo",
       "events.operations/staffing",
@@ -2251,6 +2267,10 @@ export const liveEditRenames: LiveEditRenames = {
       // (staffing.my-schedule); the Schedule page is the crew planner's.
       "staffing.schedule/my-shifts",
       "staffing.schedule/time-off",
+      // Clients & Venues shows a block to each report.
+      "analytics.clients-venues/reports",
+      // Analytics › Sales has a card to a report.
+      "analytics.sales/reports",
     ],
   },
 };

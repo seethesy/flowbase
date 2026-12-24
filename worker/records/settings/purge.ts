@@ -175,7 +175,7 @@ const tableLabels: Record<string, string> = {
   reservations: "event reservations", reservation_conflicts: "event reservations", pull_list_lines: "pull lists",
   closeout_lines: "closeouts", kitchen_menu_lines: "kitchen menus", event_staff_slots: "staffing", event_timeline_entries: "timelines",
   truck_assignments: "trucks", vendor_orders: "orders", inventory_rental_details: "inventory items",
-  inventory_consumable_details: "inventory items", event_bar_tiers: "bar plans", lead_duplicates: "lead matches",
+  inventory_consumable_details: "inventory items", inventory_cost_history: "price history", event_bar_tiers: "bar plans", lead_duplicates: "lead matches",
   leads: "leads", contracts: "contracts", addendums: "addendums", payment_schedule_items: "payment schedules",
 };
 

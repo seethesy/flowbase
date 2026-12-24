@@ -309,7 +309,8 @@ describe("background recipe costs", () => {
     const unrelated = await createRecipe(tuscanChicken(ids, { name: "Plain chicken", lines: [{ itemId: ids.chicken, quantity: 1, unit: "each" }] }));
     await db.transaction(async (tx) => {
       await tx.update(schema.inventoryConsumableDetails).set({ unitCostCents: 2400 }).where(eq(schema.inventoryConsumableDetails.itemId, ids.cream));
-      await recordCostChange(tx, { userId: "c1000000-0000-4000-8000-000000000001", role: "admin" }, { itemId: ids.cream, previousCents: null, unitCostCents: 2400, source });
+      await recordCostChange(tx, { userId: "c1000000-0000-4000-8000-000000000001", role: "admin" }, { itemId: ids.cream, previousCents: null, unitCostCents: 2400, source,
+        vendor: null, purchaseUnit: "case", packCount: 6, eachSize: { quantity: 1, unit: "qt" } });
     });
     const [event] = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:inventory_item.cost_changed"));
     expect(event.payload).toMatchObject({ entityId: ids.cream, source });

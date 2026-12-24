@@ -255,13 +255,21 @@ export const libraryPages: readonly LibraryPage[] = [
 ];
 
 // Blocks that are no card on their own: the filters and date controls of the
-// cards beside them, and what an Analytics tab with no reports says.
+// cards beside them, the Analytics reports, which are read on their tab (most
+// follow its Period and Event Type), and what a tab with no reports says.
 export const notOffered: readonly string[] = [
-  "analytics.clients-venues/reports",
-  "analytics.operations/reports",
-  "analytics.overview/reports",
+  "analytics.clients-venues/client-value",
+  "analytics.clients-venues/partners",
+  "analytics.operations/pricing-simulator",
+  "analytics.operations/vendor-prices",
+  "analytics.overview/cash-flow",
+  "analytics.overview/forecast",
+  "analytics.overview/scorecard",
   "analytics.profitability/reports",
-  "analytics.sales/reports",
+  "analytics.sales/journey",
+  "analytics.sales/reply-times",
+  "analytics.sales/lost",
+  "analytics.sales/lead-time",
   "inventory.photos/filters",
   "kitchen.photos/filters",
   "reports.operations/dates",

@@ -20,8 +20,7 @@ describe("a proposal's lead's status", () => {
     expect(lostLeadRefusal).toBe("This proposal's lead is Lost, so it takes no new versions.");
   });
 
-  it("needs a reason for Lost, and takes what P Sent and Closed record with the move", () => {
-    expect(leadStatusChangeSchema.safeParse({ status: "lost" }).error?.issues[0].message).toBe("Enter why it was lost.");
+  it("takes what P Sent and Closed record with the move", () => {
     const sent = { sentAt: "2026-11-02T17:00:00.000Z", method: "email" };
     expect(leadStatusChangeSchema.parse({ status: "p_sent", sent }).sent).toEqual(sent);
     expect(leadStatusChangeSchema.parse({ status: "p_sent" }).sent).toBeUndefined();

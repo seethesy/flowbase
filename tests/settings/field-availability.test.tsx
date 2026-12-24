@@ -41,7 +41,7 @@ describe("field availability", () => {
   it("Lead lists the inquiry, contact, source and budget fields, and Event lists none of them", () => {
     const lead = recordTypeFields("lead", fieldRegistry).map((field) => field.key);
     const event = recordTypeFields("event", fieldRegistry).map((field) => field.key);
-    const leadOnly = ["name", "email", "phone", "budget", "source", "socialHandle", "channel", "message", "receivedAt", "firstRespondedAt", "lostReason", "needsReview"];
+    const leadOnly = ["name", "email", "phone", "budget", "source", "socialHandle", "channel", "message", "receivedAt", "firstRespondedAt", "lostCategory", "lostCompetitor", "lostBudgetCents", "lostReason", "needsReview"];
     expect(lead).toEqual(expect.arrayContaining(leadOnly));
     for (const key of leadOnly) expect(event, key).not.toContain(key);
     expect(recordTypeFields("lead", fieldRegistry).filter((field) => ["source", "budget"].includes(field.key)).map((field) => field.label)).toEqual(["Budget", "Source"]);

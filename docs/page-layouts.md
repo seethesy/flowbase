@@ -595,7 +595,9 @@ Applies to page blocks and to boxes in cards.
   draftOf, checks, save, load, onSaved, what })` holds the draft and returns
   `draft`, `editing`, `dirty`, `saving`, `error`, `problem`, `set`, `update`
   (a list of rows), `field` (spread on an input: `data-edit-field`,
-  `aria-invalid`, `aria-required`), `start`, `cancel` and `submit`; a check is
+  `aria-invalid`, `aria-required`), `start`, `cancel`, `submit` and `adopt`
+  (what another control of the page, such as the lead's status menu, just saved
+  becomes part of the version Edit started from); a check is
   `(draft) => { field, message } | null` (`contactsProblem` checks a contacts
   list); a save in several steps throws `PartlySaved` with the saved record
   when a later step fails. `PageEditActions` is the header's Edit, Cancel and
