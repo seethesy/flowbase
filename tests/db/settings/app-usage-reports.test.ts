@@ -104,7 +104,7 @@ it("uses the daily totals for a range older than the detail and marks sequences 
 
 const get = (actor: Actor, query = "") =>
   createApp({ withDb, resolveActor: async () => actor }).request(`/api/app-usage/report${query}`, {}, env);
-const admin: Actor = { userId: reportPeople.ada.id, role: "admin" };
+const engineer: Actor = { userId: reportPeople.ada.id, role: "software_engineer" };
 
 it("never returns a person, a person code or a session code", async () => {
   // Recent events, so the route's own last 30 days has enough people.
@@ -113,7 +113,7 @@ it("never returns a person, a person code or a session code", async () => {
     occurredAt: recent, sessionCode: "5e55105e55105e55", personCode: await personCode(person), role: "salesperson",
     screen: "/leads/:id", kind: "click" as const, name: "lead.save",
   }))));
-  const response = await get(admin);
+  const response = await get(engineer);
   expect(response.status).toBe(200);
   const body = await response.json();
   expect(body.status).toBe("ok");
@@ -129,10 +129,10 @@ it("never returns a person, a person code or a session code", async () => {
   }
 });
 
-it("refuses everyone but Admins, and a range that ends before it starts", async () => {
-  for (const person of ["sue", "tia"] as const) {
+it("refuses everyone but Software Engineers, Admins too, and a range that ends before it starts", async () => {
+  for (const person of ["ada", "sue", "tia"] as const) {
     const response = await get({ userId: reportPeople[person].id, role: reportPeople[person].role });
     expect(response.status).toBe(403);
   }
-  expect((await get(admin, "?from=2021-05-21&to=2021-05-08")).status).toBe(400);
+  expect((await get(engineer, "?from=2021-05-21&to=2021-05-08")).status).toBe(400);
 });

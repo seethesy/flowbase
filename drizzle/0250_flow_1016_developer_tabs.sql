@@ -11,7 +11,7 @@ WHERE "hidden" ?| ARRAY['company-settings.connections', 'company-settings.app-an
 UPDATE "ui_layout" SET "updated_at" = now(), "layout" = jsonb_set("layout", '{groups}', (
   SELECT COALESCE(
     jsonb_agg(jsonb_set(heading.value, '{tabs}', kept.tabs) ORDER BY heading.place)
-      FILTER (WHERE NOT (heading.value ? 'custom' AND kept.tabs = '[]'::jsonb)),
+      FILTER (WHERE NOT (heading.value ? 'custom' AND kept.tabs = '[]'::jsonb AND heading.value->'tabs' <> '[]'::jsonb)),
     '[]'::jsonb)
   FROM jsonb_array_elements("ui_layout"."layout"->'groups') WITH ORDINALITY AS heading(value, place)
   CROSS JOIN LATERAL (
