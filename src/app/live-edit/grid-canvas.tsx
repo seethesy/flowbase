@@ -134,8 +134,14 @@ export function measureGrid(gridKey: string) {
 }
 
 // The height a page row's content needs, measured as Fit content does;
-// undefined for a stack's row, which always grows.
-export const rowContent = (gridKey: string, ref: LineRef) => (inStack(ref) ? undefined : contentHeight(rowElement(gridKey, ref.y)));
+// undefined for a stack's row, which always grows, and for a row drawn at its
+// content's height whatever height it is set to (`data-shrunk`: folded
+// cards, At a glance, the code's `fit` blocks), which has nothing to scroll.
+export function rowContent(gridKey: string, ref: LineRef) {
+  if (inStack(ref)) return undefined;
+  const row = rowElement(gridKey, ref.y);
+  return row?.dataset.shrunk ? undefined : contentHeight(row);
+}
 
 // A grid's row on screen, by the grid's key.
 export const rowElement = (gridKey: string, y: number) =>
@@ -876,7 +882,7 @@ export function GridCanvas<I extends GridItem>({
     // in the Grid panel, so no label sits over the stack's cells.
     const sub = inStack(ref);
     // A row set shorter than its content says so beside its height.
-    const scrolls = lineFixed(view.grid, ref);
+    const scrolls = lineFixed(view.grid, ref) && !(folded?.size && lineFolded(items, ref, folded));
     const active = !sub && activeRow === ref.y;
     return (
       <div

@@ -197,8 +197,11 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   content's, or Fit content, lets the row grow again (`setLineHeight` and
   `resizeLine` with the content's measured height, `shared/page-grid-edit.ts`).
   Only a row with no stack can be fixed (`rowFixed`); a row that holds a stack,
-  a stack's row and a card's own grid always grow. Layouts saved without the
-  mark, and every code default, are unchanged.
+  a stack's row and a card's own grid always grow. A row drawn at its
+  content's height whatever height it is set to (all its cards folded, At a
+  glance, the code's `fit` blocks) has nothing to scroll: a height set on it
+  leaves its rule as it was (`rowContent`, `grid-canvas.tsx`). Layouts saved
+  without the mark, and every code default, are unchanged.
 - **Merges** join cells next to each other in one row (`{ x, w }`). A cell (or
   merged area) can be split into a **stack** (`{ x, w, rows }`), 2 to 40
   sub-rows each with its own height and columns, never split again.
@@ -278,7 +281,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   in it is as tall as the row, "Fill the whole space" off included, and a
   card that is its cell's whole content keeps its border and background and
   scrolls under its heading; any other content scrolls with its cell. With
-  all its cards folded it shrinks to them like any other row, and on a
+  all its cards folded, or drawn at their content's height, it shrinks to
+  them like any other row, and on a
   narrow record page whose cells go one under another it grows.
 - **Fill**: every element stretches to its cell and the
   card inside fills it, so backgrounds, borders and corners cover the cell;

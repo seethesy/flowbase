@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutDocSaveSchema, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { lineFixed, newRow, rowFixed, viewGrid, type GridResult, type GridRow } from "../../shared/page-grid";
 import { duplicateRow, fitAllRows, fitLineHeight, resizedMessage, resizeLine, setLineHeight, splitIntoStack } from "../../shared/page-grid-edit";
+import { rowContent } from "../../src/app/live-edit/grid-canvas";
 import { fillStyle, GridLayout } from "../../src/app/live-edit/grid-layout";
 
 // A row of a page set shorter than its content is `fixed`: exactly its height,
@@ -119,8 +120,17 @@ describe("drawing a fixed row", () => {
   it("with every card in it folded it shrinks to them like any other row", () => {
     const [first] = draw(ok(setLineHeight(pair(), { y: 0 }, 180, 420)).doc, (ref) => ref.y === 0);
     expect(first.dataset.fixed).toBeUndefined();
+    expect(first.dataset.shrunk).toBe("true");
     expect(first.style.height).toBe("");
     expect(first.style.minHeight).toBe("");
+  });
+
+  it("a row drawn at its content's height, and a stack's row, give the editor no content height to set a row under", () => {
+    document.body.innerHTML = '<div role="group" data-grid-key="page"><div class="grid-row" data-row="0" data-shrunk="true"></div><div class="grid-row" data-row="1"></div></div>';
+    expect(rowContent("page", { y: 0 })).toBeUndefined();
+    expect(rowContent("page", { y: 1 })).toBe(0);
+    expect(rowContent("page", { y: 1, at: 0, sub: 0 })).toBeUndefined();
+    document.body.innerHTML = "";
   });
 
   it("a card with Fill the whole space off is still as tall as the row; folded, it is just its header", () => {

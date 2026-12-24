@@ -164,7 +164,7 @@ export function GridLayout<I extends GridItem>({
       {grid.rows.map((row, y) => {
         const ref: LineRef = { y };
         return (
-          <div key={`row-${y}`} className="grid-line grid-row" data-row={y} data-fixed={fixedHere(ref) ? "true" : undefined} style={lineStyle(row, ref)}>
+          <div key={`row-${y}`} className="grid-line grid-row" data-row={y} data-fixed={fixedHere(ref) ? "true" : undefined} data-shrunk={collapsed?.(ref) ? "true" : undefined} style={lineStyle(row, ref)}>
             {cells(row, ref, row.stacks, (stack) => (
               <div
                 key={`stack-${stack.x}`}
