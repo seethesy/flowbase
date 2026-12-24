@@ -93,7 +93,8 @@ test("a browser that remembers nothing shows the sign-in page in the device's mo
     try {
       const visitor = await context.newPage();
       await mockBrowserAuth(visitor, { signedIn: false });
-      await visitor.goto("/");
+      // The root address is the public home page; the sign-in page has its own.
+      await visitor.goto("/#/sign-in");
       await expect(visitor.getByRole("heading", { name: "Sign in to Flowbase" })).toBeVisible();
       if (colorScheme === "dark") await expect(visitor.locator("html")).toHaveAttribute("data-theme", "dark");
       else await expect(visitor.locator("html")).not.toHaveAttribute("data-theme", "dark");
