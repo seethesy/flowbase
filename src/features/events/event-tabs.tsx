@@ -1,13 +1,12 @@
-import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Ellipsis, Plus } from "lucide-react";
 import { eventTabLabels, type EventTab, type EventTabState } from "../../../shared/event-tabs";
-import { LabelT, Plural, T, useCopy } from "../../app/copy";
-import { queryClient } from "../../app/queryClient";
+import { T, useCopy } from "../../app/copy";
 import { ErrorText } from "../../components/shared";
-import { confirmDialog } from "../../components/shared/dialog";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { eventsApi } from "../../services/core";
+import { confirmRemoveTab, EventTabName, reloadTabRows } from "./event-tab-change";
 import "./event-tabs.css";
 
 // A card whose tabs an event can have or not: the Menu card's Food and Drinks,
@@ -15,11 +14,10 @@ import "./event-tabs.css";
 // the row of tabs (EventTabsRow) above the open tab's content (EventTabPanel);
 // that content puts its own buttons in the card's heading with <CardActions>.
 
-export const EventTabName = ({ tab }: { tab: EventTab }) => (
-  <LabelT id="labels.event-tab" value={tab}>{eventTabLabels[tab]}</LabelT>
-);
-
 export type CardTabs = {
+  // Names the tabs and their panel, so the same tabs can be on screen twice (the
+  // card, and the action bar's popup over it).
+  id: string;
   eventId: string;
   // The card's tabs in order, with whether the event has each.
   states: EventTabState[];
@@ -38,13 +36,14 @@ export function useCardTabs({ eventId, tabs, states, onChange, first }: {
   // The tab an address names.
   first?: EventTab;
 }): CardTabs {
+  const id = useId();
   const [picked, open] = useState<EventTab | undefined>(first);
   const own = tabs.flatMap((tab) => states.find((state) => state.tab === tab) ?? []);
   const on = own.filter((state) => state.on).map((state) => state.tab);
-  return { eventId, states: own, active: on.find((tab) => tab === picked) ?? on[0] ?? null, open, onChange };
+  return { id, eventId, states: own, active: on.find((tab) => tab === picked) ?? on[0] ?? null, open, onChange };
 }
 
-const tabId = (tab: EventTab) => `event-tab-${tab}`;
+const tabId = (card: CardTabs, tab: EventTab) => `${card.id}-${tab}`;
 
 // The tabs, the open one's menu (Remove) and Add, for the people who may change
 // them; everyone else sees only the tabs.
@@ -65,9 +64,7 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
     setError("");
     try {
       onChange(await eventsApi.setTab(eventId, tab, next));
-      // Everything read from the tab's rows, some of it on this page.
-      await Promise.all(["event-kitchen-menu", "event-drinks", "event-pull-list"].map((key) =>
-        queryClient.invalidateQueries({ queryKey: [key, eventId] })));
+      await reloadTabRows(eventId);
       if (next) open(tab);
       setChanges((count) => count + 1);
     } catch (cause) {
@@ -85,20 +82,10 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
     if (now && now !== document.body && !row.current?.contains(now) && !now.closest("[role='alertdialog'], .fb-select-list")) return;
     row.current?.querySelector<HTMLElement>("[role='tab'][aria-selected='true'], .event-tabs__add button")?.focus({ preventScroll: true });
   }, [busy, changes]);
-  // Asks once when the tab has rows, counted now.
   const remove = async (tab: EventTab) => {
     setError("");
     try {
-      const rows = (await eventsApi.cards(eventId)).tabs.find((state) => state.tab === tab)?.rows ?? 0;
-      const name = <EventTabName tab={tab} />;
-      if (rows && !(await confirmDialog({
-        title: <T id="event-tabs.remove.title" values={{ tab: name }}>{"Remove {tab} from this event?"}</T>,
-        body: <Plural id="event-tabs.remove.body" count={rows} values={{ tab: name }}
-          one="Its {count} row is hidden and kept: add {tab} back to see it again. Once the event is Finished, a removed tab's rows are deleted for good."
-          other="Its {count} rows are hidden and kept: add {tab} back to see them again. Once the event is Finished, a removed tab's rows are deleted for good." />,
-        confirmLabel: <T id="event-tabs.remove.confirm">Remove</T>,
-        tone: "danger",
-      }))) return;
+      if (!(await confirmRemoveTab(eventId, tab))) return;
     } catch (cause) {
       setError((cause as Error).message);
       return;
@@ -111,7 +98,7 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
     event.preventDefault();
     const next = on[(on.findIndex((state) => state.tab === tab) + step) % on.length].tab;
     open(next);
-    document.getElementById(tabId(next))?.focus();
+    document.getElementById(tabId(card, next))?.focus();
   };
   // The open tab's menu sits right after it.
   const order = (place: number): CSSProperties => ({ order: place });
@@ -121,8 +108,8 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
         {on.length > 0 && (
           <div role="tablist" aria-label={label} className="event-tabs__list">
             {on.map(({ tab }, index) => (
-              <button key={tab} type="button" role="tab" id={tabId(tab)} style={order(index * 2)}
-                aria-selected={tab === active} aria-controls={tab === active ? `${tabId(tab)}-panel` : undefined}
+              <button key={tab} type="button" role="tab" id={tabId(card, tab)} style={order(index * 2)}
+                aria-selected={tab === active} aria-controls={tab === active ? `${tabId(card, tab)}-panel` : undefined}
                 tabIndex={tab === active ? 0 : -1} onClick={() => open(tab)} onKeyDown={(event) => move(event, tab)}>
                 <EventTabName tab={tab} />
               </button>
@@ -164,10 +151,12 @@ export function CardActions({ children }: { children: ReactNode }) {
   return slot && createPortal(children, slot);
 }
 
-export function EventTabPanel({ tab, actions, children }: { tab: EventTab; actions: HTMLElement | null; children: ReactNode }) {
-  return (
+// The open tab's content.
+export function EventTabPanel({ card, actions, children }: { card: CardTabs; actions: HTMLElement | null; children: ReactNode }) {
+  const tab = card.active;
+  return tab && (
     <ActionsSlot.Provider value={actions}>
-      <div role="tabpanel" id={`${tabId(tab)}-panel`} aria-labelledby={tabId(tab)} className="event-tab-panel" data-tab={tab}>{children}</div>
+      <div role="tabpanel" id={`${tabId(card, tab)}-panel`} aria-labelledby={tabId(card, tab)} className="event-tab-panel" data-tab={tab}>{children}</div>
     </ActionsSlot.Provider>
   );
 }

@@ -378,3 +378,39 @@ it("counts the New items and lists the newest few for Marketing › Overview's C
   expect(order.indexOf(second as string)).toBeLessThan(order.indexOf(first as string));
   expect(after.items.find((item) => item.id === second)?.urls?.thumb).toBeTruthy();
 });
+
+it("makes, renames and deletes an album of no event; one name is used once", async () => {
+  const name = "Synthetic content folder dinner";
+  const created = await stan("POST", "/api/photos/folders", { name });
+  expect(created.status).toBe(201);
+  const { id } = (await created.json()) as { id: string };
+  const own = async () => (await albums(stan)).find((album) => album.id === `folder:${id}`);
+  // Listed while empty, with nothing of an event about it.
+  expect(await own()).toMatchObject({ kind: "folder", name, eventId: null, date: null, count: 0, cover: null });
+  for (const taken of [name, name.toUpperCase(), "general"]) {
+    const refused = await mia("POST", "/api/photos/folders", { name: taken });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ error: { code: "DUPLICATE_FOLDER", message: "An album with that name already exists." } });
+  }
+  const other = (await (await mia("POST", "/api/photos/folders", { name: "Synthetic content folder other" })).json()) as { id: string };
+  expect((await mia("PATCH", `/api/photos/folders/${other.id}`, { name: name.toUpperCase() })).status).toBe(409);
+  // Its own name in other capitals is a rename like any other.
+  expect((await mia("PATCH", `/api/photos/folders/${id}`, { name: "Synthetic content folder Dinner" })).status).toBe(200);
+  expect((await own())?.name).toBe("Synthetic content folder Dinner");
+  expect((await stan("DELETE", `/api/photos/folders/${id}`)).status).toBe(200);
+  expect(await own()).toBeUndefined();
+  expect((await stan("DELETE", `/api/photos/folders/${id}`)).status).toBe(404);
+});
+
+it("deletes an album only while it is empty; an item deleted from it before restores to General", async () => {
+  const { id } = (await (await mia("POST", "/api/photos/folders", { name: "Synthetic content folder" })).json()) as { id: string };
+  const item = (await upload(stan, `folder:${id}`)) as string;
+  expect((await items(stan, `folder:${id}`)).map((entry) => entry.status)).toEqual(["new"]);
+  const refused = await mia("DELETE", `/api/photos/folders/${id}`);
+  expect(refused.status).toBe(409);
+  expect(await refused.json()).toMatchObject({ error: { code: "FOLDER_NOT_EMPTY" } });
+  expect((await mia("POST", `/api/photos/${item}/archive`)).status).toBe(200);
+  expect((await mia("DELETE", `/api/photos/folders/${id}`)).status).toBe(200);
+  expect((await mia("POST", `/api/photos/${item}/restore`)).status).toBe(200);
+  expect((await items(mia, "general")).map((entry) => entry.id)).toContain(item);
+});

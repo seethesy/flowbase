@@ -3,6 +3,8 @@ import {
 } from "./beo";
 import type { BeoSectionKey } from "./beo-document";
 import { cell, paragraph, text, type DocBlock, type DocCell, type DocImage, type DocInline, type DocParagraph } from "./doc-model";
+import { confirmedText, restrictionState, restrictionText, type GuestRestrictions } from "./guest-restrictions";
+import { columnIcons, tagIcon, type TagTone } from "./restriction-icons";
 import type { BeoAreaPhoto } from "./structured-document";
 import { formatPhone } from "./phone";
 import { formatBusinessDate, formatBusinessTime } from "./time";
@@ -124,6 +126,46 @@ export function beoContentBlocks(key: BeoSectionKey, content: BeoContent, areaPh
 
 const foodCourses = (courses: BeoContent["foodSetup"]["courses"], draw: BeoDrawing): DocBlock[] =>
   courses.flatMap((course) => [draw.sub(course.course), ...course.lines.map((line) => bullet(beoFoodLine(line)))]);
+
+// The guest restrictions block, as GuestRestrictionsBlock shows it on screen: two
+// columns of tags with the kitchen's line under both, or the state it is in. The
+// outlines are as dark as the words, so it reads in black and white.
+const toneColors: Record<TagTone, { color: string; fill: string }> = {
+  allergy: { color: "7a4708", fill: "fdecc8" }, dietary: { color: "1f5a36", fill: "e0f3e5" },
+};
+const NOT_REVIEWED = "92400e";
+const PANEL = "fffbeb";
+const TAG_SIZE = 12;
+export function restrictionBlocks(value: GuestRestrictions): DocBlock[] {
+  const state = restrictionState(value);
+  const detail = value.detail ? [paragraph(value.detail)] : [];
+  if (state === "restrictions") {
+    const column = (tone: TagTone, title: string, labels: string[]) => cell([
+      paragraph([{ kind: "tag", text: title.toUpperCase(), icon: columnIcons[tone], color: toneColors[tone].color, size: 10 }]),
+      paragraph(labels.length
+        ? labels.flatMap((label, index): DocInline[] => [...(index ? [text("  ")] : []), { kind: "tag", text: label, icon: tagIcon(tone, label), size: TAG_SIZE, ...toneColors[tone] }])
+        : restrictionText.none),
+    ]);
+    return [{
+      kind: "table", borders: false, frame: { color: toneColors.allergy.color, fill: PANEL },
+      rows: [
+        { cells: [column("allergy", restrictionText.allergies, value.allergies), column("dietary", restrictionText.dietary, value.dietary)] },
+        ...(detail.length ? [{ cells: [cell(detail, { colSpan: 2 })] }] : []),
+      ],
+    }];
+  }
+  const none = state === "none_reported";
+  const line = none ? value.noneReported && confirmedText(value.noneReported) : restrictionText.notReviewedDetail;
+  return [{
+    kind: "table", borders: false,
+    frame: none ? toneColors.dietary : { color: NOT_REVIEWED, fill: PANEL, dashed: true },
+    rows: [{ cells: [cell([
+      paragraph([{ kind: "tag", text: none ? restrictionText.noneReported : restrictionText.notReviewed, icon: none ? "circle-check" : "info", color: none ? toneColors.dietary.color : NOT_REVIEWED, size: TAG_SIZE }]),
+      ...(line ? [paragraph(line)] : []),
+      ...detail,
+    ])] }],
+  }];
+}
 
 // An area: its name, notes and pictures, three to a row.
 function areaBlocks(area: BeoArea, photos: readonly BeoAreaPhoto[], groups: readonly string[], draw: BeoDrawing): DocBlock[] {

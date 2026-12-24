@@ -43,6 +43,7 @@ import { usePageSize } from "./page-size";
 import { TablePager } from "./table-pager";
 import { useTableSelection, type SelectionOptions } from "./table-selection-ui";
 export { useTableSelection, MAX_BULK_DELETE, type DeleteResult, type SelectionOptions } from "./table-selection-ui";
+export { SelectionAction, SelectionBar, SelectionDropdown, SelectionMenu } from "./selection-bar";
 import { DateTimeCell } from "./date-time-cell";
 import { fromRowControl, rowOpenProps } from "./row-open";
 import { RowNavigator, rowLinkProps } from "./row-link";
@@ -332,6 +333,7 @@ export function SearchInput({
   placeholder,
   copyId,
   clearOnEscape = false,
+  autoFocus = false,
   className,
 }: {
   value: string;
@@ -341,6 +343,8 @@ export function SearchInput({
   copyId?: string;
   // Esc empties the box (a table's Search box).
   clearOnEscape?: boolean;
+  // Takes the focus when the FloatingPopover it is in opens.
+  autoFocus?: boolean;
   className?: string;
 }) {
   const fallback = useCopy("shared.search-input.placeholder", "Search records…");
@@ -363,6 +367,7 @@ export function SearchInput({
         } : undefined}
         placeholder={placeholder}
         data-copy-id={copyId}
+        data-autofocus={autoFocus || undefined}
       />
       {value && (
         <button aria-label="Clear Search" onClick={() => onChange("")}>
@@ -514,7 +519,7 @@ type DataTableProps<Row> = {
   // A paged list's every matching row (usePagedList's loadAll); the
   // export fetches them instead of writing only the rows loaded so far.
   exportAll?: (onProgress: (rows: number) => void) => Promise<Row[]>;
-  // Excel-style row selection with a bulk bar. Given only when the
+  // Excel-style row selection with the selection bar. Given only when the
   // table selects rows; Delete shows only when onDelete is given (the caller
   // passes it only to users who can edit the records).
   selection?: TableSelection<Row>;
@@ -580,7 +585,7 @@ export type TableSearch = { value: string; onChange: (value: string) => void };
 // when it changes, and not when a refresh changes the rows of the same list.
 export type TablePaging = { hasMore: boolean; loadingMore: boolean; loadMore: () => void; refreshing?: boolean; loading?: boolean; listKey?: string };
 // A row's own Delete button: deletes through the table's selection
-// onDelete, with the same Undo toast and Ctrl/Cmd+Z as the bulk bar.
+// onDelete, with the same Undo toast and Ctrl/Cmd+Z as the selection bar.
 // Null outside a table, or when the table has no onDelete.
 const TableRemoveContext = createContext<((ids: string[]) => Promise<void>) | null>(null);
 export const useTableRemove = () => useContext(TableRemoveContext);
@@ -1262,7 +1267,7 @@ export function DrawerFooter({ form, note, onCancel, cancelLabel, saveLabel, sav
   return <>
     {note && <span className="form-actions__note">{note}</span>}
     <Button variant="outline" type="button" onClick={onCancel} disabled={added}>{cancelLabel}</Button>
-    <Button ref={primary} type="submit" form={form} disabled={saveDisabled && !added} aria-disabled={added || undefined} data-usage={usage}
+    <Button ref={primary} type="submit" form={form} shortcut="save" disabled={saveDisabled && !added} aria-disabled={added || undefined} data-usage={usage}
       className={added ? "btn-added" : undefined} style={added && width ? { minWidth: width } : undefined}>
       {added ? <><Check size={16} strokeWidth={3} className="btn-added__check" /><T id="shared.form-drawer.added">Added</T></> : saveLabel}
     </Button>

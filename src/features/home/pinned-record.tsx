@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Pin } from "lucide-react";
 import { T, useCopy } from "../../app/copy";
 import { queryClient } from "../../app/queryClient";
+import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { StatusPill } from "../../components/ui/status-pill";
 import { showToast } from "../../components/shared/toast";
@@ -11,13 +12,16 @@ import { activeRow, isPinnedPage, pageRecord, shortPinName, type PinnedRecord, t
 import type { EventStatus } from "../../../shared/core-records";
 import type { PipelineStatus } from "../../../shared/pipeline";
 import { BarButton } from "./action-bar-button";
+import { PinEventTabs } from "./pin-event-tabs";
 
 // The action bar's pinned lead or event. With nothing pinned, the pin
 // button pins the lead or event the page belongs to; then it shows the
-// record's short name and opens a menu of its pages: lead, proposal, event,
-// BEO, tasks, pull lists and kitchen menu. The pin is saved with the person on
-// the server; statuses and counts are read when the menu opens and follow
-// live updates.
+// record's short name and opens a menu of its pages (lead, proposal, event,
+// BEO and food), of the parts of the event that open over the page (tasks and
+// pull lists), and of Food and Drinks to put on the event or take off it
+// (pin-event-tabs.tsx). The pin is saved with the person on the
+// server; statuses and counts are read when the menu opens and follow live
+// updates.
 
 export const pinKey = ["action-bar-pin"] as const;
 // The pinned record, or null: Taskify's default record for new tasks.
@@ -25,9 +29,12 @@ export function usePinnedRecord(): PinnedRecord | null {
   return useResource(pinKey, actionBarPinApi.get).data ?? null;
 }
 
+// Tasks and Pull Lists open over the page (action-popup.tsx).
+export type EventPopup = { kind: "tasks" | "pull_lists"; eventId: string; title: string };
+
 const NOTE_MS = 3000;
 
-export function PinnedRecordSlot() {
+export function PinnedRecordSlot({ onPopup }: { onPopup: (popup: EventPopup) => void }) {
   const pin = useResource(pinKey, actionBarPinApi.get);
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -35,21 +42,26 @@ export function PinnedRecordSlot() {
   const [busy, setBusy] = useState(false);
   const wrap = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
+  // The menu's own question (removing Food or Drinks) is open over it.
+  const asking = useRef(false);
   const menuId = useId();
-  const pinLabel = useCopy("home.action-bar.pin", "Pin This Lead or Event");
+  const pinLabel = useCopy("home.action-bar.pin", "Pin this lead or event");
   const pinned = pin.data ?? null;
   const pinnedLabel = useCopy("home.action-bar.pinned", "Pinned: {name}", { name: pinned?.name ?? "" });
   const failed = useCopy("home.action-bar.pin-failed", "Couldn't change the pin");
 
-  // The menu closes on Esc, an outside press and on leaving the page.
+  // The menu closes on Esc, an outside press and on leaving the page. Its own
+  // question and the toast its changes show (with their Undo) aren't outside.
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
     const outside = (event: Event) => {
-      if (!wrap.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Element;
+      if (asking.current || wrap.current?.contains(target) || target.closest?.(".toast")) return;
+      setOpen(false);
     };
     const escape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || asking.current) return;
       setOpen(false);
       wrap.current?.querySelector<HTMLButtonElement>("[data-bar-button]")?.focus();
     };
@@ -104,6 +116,14 @@ export function PinnedRecordSlot() {
     if (byKeyboard) requestAnimationFrame(() => menu.current?.querySelector<HTMLElement>("[role=menuitem]:not([aria-disabled])")?.focus());
   };
 
+  // Focus is on the pin first, so it comes back to the bar when the popup closes.
+  const openPopup = (kind: EventPopup["kind"]) => {
+    if (!pinned?.eventId) return;
+    setOpen(false);
+    wrap.current?.querySelector<HTMLButtonElement>("[data-bar-button]")?.focus({ preventScroll: true });
+    onPopup({ kind, eventId: pinned.eventId, title: pinned.eventTitle ?? pinned.name });
+  };
+
   return (
     <div className="pinned-record" ref={wrap}>
       <BarButton
@@ -131,6 +151,8 @@ export function PinnedRecordSlot() {
           pinThis={page && !isPinnedPage(pinned, page) ? () => void pinPage(page) : null}
           unpin={() => void change(actionBarPinApi.unpin)}
           close={() => setOpen(false)}
+          openPopup={openPopup}
+          onAsking={(next) => { asking.current = next; }}
         />
       )}
     </div>
@@ -150,7 +172,7 @@ export function moveInMenu(event: KeyboardEvent<HTMLElement>) {
   items[next].focus();
 }
 
-function PinMenu({ id, ref, pin, active, pinThis, unpin, close }: {
+function PinMenu({ id, ref, pin, active, pinThis, unpin, close, openPopup, onAsking }: {
   id: string;
   ref: React.Ref<HTMLDivElement>;
   pin: PinnedRecord;
@@ -158,12 +180,21 @@ function PinMenu({ id, ref, pin, active, pinThis, unpin, close }: {
   pinThis: (() => void) | null;
   unpin: () => void;
   close: () => void;
+  openPopup: (kind: EventPopup["kind"]) => void;
+  onAsking: (asking: boolean) => void;
 }) {
+  const { can } = usePermissions();
   return (
     <div className="pin-menu" id={id} ref={ref} role="menu" aria-label={pin.name} onKeyDown={moveInMenu}>
       <p className="pin-menu__head" title={pin.name}>{pin.name}</p>
       <div className="pin-menu__rows">
-        {pin.rows.map((row) => row.to ? (
+        {pin.rows.map((row) => row.to && (row.key === "tasks" || row.key === "pull_lists") ? (
+          <button key={row.key} type="button" role="menuitem" tabIndex={-1} aria-haspopup="dialog" data-row={row.key} className="pin-menu__row"
+            onMouseDown={(event) => event.preventDefault()} onClick={() => openPopup(row.key as EventPopup["kind"])}>
+            <span className="pin-menu__name"><RowName row={row} /></span>
+            <span className="pin-menu__detail"><RowDetail row={row} /></span>
+          </button>
+        ) : row.to ? (
           <Link key={row.key} to={row.to} role="menuitem" tabIndex={-1} data-row={row.key}
             className={`pin-menu__row${row.key === active ? " is-active" : ""}`}
             aria-current={row.key === active ? "page" : undefined}
@@ -179,10 +210,14 @@ function PinMenu({ id, ref, pin, active, pinThis, unpin, close }: {
         ))}
       </div>
       <div className="pin-menu__divider" role="separator" />
+      {pin.eventId && can("events.write") && <>
+        <PinEventTabs eventId={pin.eventId} name={pin.name} onAsking={onAsking} />
+        <div className="pin-menu__divider" role="separator" />
+      </>}
       {pinThis && (
         <button type="button" role="menuitem" tabIndex={-1} className="pin-menu__row pin-menu__action"
           onMouseDown={(event) => event.preventDefault()} onClick={pinThis}>
-          <T id="home.action-bar.pin-this">Pin This Page Instead</T>
+          <T id="home.action-bar.pin-this">Pin this page instead</T>
         </button>
       )}
       <button type="button" role="menuitem" tabIndex={-1} className="pin-menu__row pin-menu__action"
@@ -201,7 +236,7 @@ function RowName({ row }: { row: PinRow }) {
     case "beo": return <T id="home.action-bar.row-beo">BEO</T>;
     case "tasks": return <T id="home.action-bar.row-tasks">Tasks</T>;
     case "pull_lists": return <T id="home.action-bar.row-pull-lists">Pull Lists</T>;
-    case "kitchen_menu": return <T id="home.action-bar.row-kitchen-menu">Kitchen Menu</T>;
+    case "kitchen_menu": return <T id="home.action-bar.row-kitchen-menu">Food</T>;
   }
 }
 
@@ -225,7 +260,7 @@ function MissingReason({ row }: { row: PinRow }) {
     case "no_proposal": return <T id="home.action-bar.no-proposal">No proposal yet</T>;
     case "no_beo": return <T id="home.action-bar.no-beo">No BEO yet</T>;
     case "no_pull_list": return <T id="home.action-bar.no-pull-list">No pull list yet</T>;
-    case "no_kitchen_menu": return <T id="home.action-bar.no-kitchen-menu">No kitchen menu yet</T>;
+    case "no_kitchen_menu": return <T id="home.action-bar.no-kitchen-menu">No food yet</T>;
     default: return null;
   }
 }

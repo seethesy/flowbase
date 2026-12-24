@@ -331,7 +331,7 @@ export async function updateAttachment(
 ): Promise<Attachment> {
   const current = await findAttachment(db, actor, id, true);
   if (change.archived && current.protected)
-    throw new ApiError(409, "PROTECTED_DOCUMENT", "Flowbase makes this file, so it can't be changed or deleted here.");
+    throw new ApiError(409, "PROTECTED_DOCUMENT", "This file is made automatically, so it can't be changed or deleted here.");
   const [row] = await db
     .update(attachments)
     .set({

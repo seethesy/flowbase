@@ -258,7 +258,7 @@ const directKeyOf = (a: string, b: string) => [a, b].sort().join(":");
 export async function openDirect(db: DbLike, actor: Actor, userId: string): Promise<Written<ConversationDetail>> {
   if (userId === actor.userId) throw invalid("Choose someone other than yourself.");
   const [person] = await activePeople(db, [userId]);
-  if (!person) throw invalid("Choose someone who can sign in to Flowbase.");
+  if (!person) throw invalid("Choose someone who can sign in.");
   const key = directKeyOf(actor.userId, userId);
   await db.transaction(async (tx) => {
     const [made] = await tx
@@ -405,7 +405,7 @@ export async function addMembers(db: DbLike, actor: Actor, conversationId: strin
   const conversation = await manageable(db, conversationId);
   if (!canManage(actor, conversation)) throw forbidden();
   const people = (await activePeople(db, [...new Set(userIds)])).map((person) => person.id);
-  if (!people.length) throw invalid("Choose people who can sign in to Flowbase.");
+  if (!people.length) throw invalid("Choose people who can sign in.");
   const now = new Date();
   await db.transaction(async (tx) => {
     for (const userId of people)

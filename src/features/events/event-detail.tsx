@@ -24,6 +24,7 @@ import { refreshCards } from "../../components/custom-card";
 import { EmailDraftCard, emailPermission } from "../common/email-draft";
 import { CanvaDesignsCard, useCanvaDesigns } from "../home/marketing-cards";
 import { NotesCard } from "../notes/notes-card";
+import { GuestRestrictionsCard, type RestrictionsDraft } from "./guest-restrictions-card";
 import { cardCounts, EventCardsMenu } from "./event-cards-menu";
 import { useEventDocs } from "./event-docs";
 import { EditingNote } from "../../components/shared/page-edit";
@@ -77,6 +78,8 @@ export function EventDetail() {
   const designs = useCanvaDesigns({ eventId: id }, can("marketing.read"));
   const { creating, create, error: docError, docs, stateOf } = useEventDocs(id);
   const [statusError, setStatusError] = useState("");
+  // The Guest restrictions card's own edit.
+  const [restrictionsDraft, setRestrictionsDraft] = useState<RestrictionsDraft | null>(null);
   const setEvent = (event: FlowEvent) => hub.update((current) => ({ ...current, event }));
   const edit = useEventEdit({
     id,
@@ -235,13 +238,16 @@ export function EventDetail() {
             pageKey="events.detail"
             columns={eventColumns}
             record={{ source: "events", id: e.id, row: e as unknown as Record<string, unknown> }}
-            blockIds={["at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials"]}
+            blockIds={["at-a-glance", "event-notes", "guest-restrictions", "kitchen-menu", "staff", "pull-list", "poster", "canva-designs", "influencers", "financials"]}
             hiddenHere={hiddenHere}
             onVisibleIds={setVisibleIds}
           >
             <Block id="at-a-glance" name="At a glance" h={heights["at-a-glance"]}><EventGlance event={e} edit={edit} /></Block>
             {/* Its notes save by themselves, apart from the page's Edit. */}
             {has("details") && <Block id="event-notes" name="Notes" h={heights["event-notes"]}>{card("event_notes", <NotesCard place={{ kind: "event", key: e.id }} />)}</Block>}
+            {has("details") && <Block id="guest-restrictions" name="Guest restrictions" h={heights["guest-restrictions"]}>{card("guest_restrictions",
+              <GuestRestrictionsCard event={e} canEdit={canEdit && can("events.write")} draft={restrictionsDraft} onDraft={setRestrictionsDraft}
+                onSaved={savedHere} onStale={hub.reload} />)}</Block>}
             {has("kitchen_menu") && <Block id="kitchen-menu" name="Menu" h={heights["kitchen-menu"]}>{card("kitchen_menu", cards.data
               ? <EventMenuCard key={`menu:${e.id}`} event={e} tabs={cards.data.tabs} onTabs={setTabs} first={tab === "drinks" ? "drinks" : undefined} />
               : <TabbedCardPending error={cards.error} />)}</Block>}

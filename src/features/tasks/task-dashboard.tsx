@@ -63,11 +63,11 @@ function DashboardCard({
   return (
     <div role="region" aria-label={label}>
       <Section title={title}
-        action={section.count > 0 ? <Link to={listLink(filter)}><T id="task-lists.dashboard-group.view-all">View All</T></Link> : undefined}>
+        action={section.count > 0 ? <Link to={listLink(filter)}><T id="task-lists.dashboard-group.view-all">View all</T></Link> : undefined}>
         {loading || section.tasks.length
           ? <TaskTable tasks={section.tasks} staff={staff} copyKey="tasks.dashboard.table" onChanged={onChanged} onError={onError} actions={actions} loading={loading} />
           : <EmptyState icon={icon} title={empty}
-            action={onAdd && { label: <T id="task-lists.task-dashboard-page.new-task">New Task</T>, onClick: onAdd }} />}
+            action={onAdd && { label: <T id="task-lists.task-dashboard-page.new-task">New task</T>, onClick: onAdd }} />}
       </Section>
     </div>
   );
@@ -94,7 +94,7 @@ function ApprovalActions({ task, onChanged, onError }: { task: TaskSummary; onCh
         <T id="task-lists.approval-actions.approve">Approve</T>
       </Button>
       <Button variant="outline" disabled={busy} aria-label={`Send back ${task.title}`} onClick={() => void set("in_progress")}>
-        <T id="task-lists.approval-actions.send-back">Send Back</T>
+        <T id="task-lists.approval-actions.send-back">Send back</T>
       </Button>
     </span>
   );
@@ -195,21 +195,21 @@ export function TaskDashboardPage() {
             hint shows on hover or focus. */}
         <span className="task-manager-filter">
           <Dropdown aria-label="Manager" aria-describedby={managerHint} value={manager} onValueChange={(value) => setParams(value ? { manager: value } : {})}
-            options={[{ value: "", label: <T id="task-lists.task-dashboard-page.any-manager">Any Manager</T>, text: "Any manager" }, ...managerOptions]} />
+            options={[{ value: "", label: <T id="task-lists.task-dashboard-page.any-manager">Any manager</T>, text: "Any manager" }, ...managerOptions]} />
           <span role="tooltip" id={managerHint} className="task-manager-filter__tip"><T id="task-lists.task-dashboard-page.manager-hint">Shows the tasks this person manages.</T></span>
         </span>
-        <Button onClick={() => setAdding(true)} data-usage="task.new"><T id="task-lists.task-dashboard-page.new-task">New Task</T></Button>
+        <Button shortcut="new-task" onClick={() => setAdding(true)} data-usage="task.new"><T id="task-lists.task-dashboard-page.new-task">New task</T></Button>
       </PageHeader>
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.dashboard">
         <Block id="all-tasks" name="All tasks" h={16}>
           <DashboardCard {...card} section={all} filter={manager ? { overseerId: manager, includeDone: "true" } : { includeDone: "true" }}
-            label="All Tasks" title={<T id="task-lists.task-dashboard-page.all-tasks-card">All Tasks</T>}
+            label="All Tasks" title={<T id="task-lists.task-dashboard-page.all-tasks-card">All tasks</T>}
             empty={<T id="task-lists.task-dashboard-page.no-tasks-yet">No tasks yet.</T>} onAdd={add} />
         </Block>
         <Block id="my-tasks" name="My tasks" h={16}>
           <DashboardCard {...card} section={data.mine} filter={{ assigneeId: userId, includeDone: "true" }}
-            label="My Tasks" title={<T id="task-lists.task-dashboard-page.my-tasks">My Tasks</T>}
+            label="My Tasks" title={<T id="task-lists.task-dashboard-page.my-tasks">My tasks</T>}
             empty={<T id="task-lists.task-dashboard-page.nothing-assigned-to-you">Nothing assigned to you.</T>} onAdd={add} />
         </Block>
         <Block id="overseeing" name="Managing" h={12}>
@@ -220,7 +220,7 @@ export function TaskDashboardPage() {
         {data.needsDelegation && (
           <Block id="needs-delegation" name="Needs delegation" h={12}>
             <DashboardCard {...card} section={data.needsDelegation} filter={{ unassigned: "true" }}
-              label="Needs Delegation" title={<T id="task-lists.task-dashboard-page.needs-delegation">Needs Delegation</T>}
+              label="Needs Delegation" title={<T id="task-lists.task-dashboard-page.needs-delegation">Needs delegation</T>}
               empty={<T id="task-lists.task-dashboard-page.every-task-coming-up-has">Every task coming up has someone on it.</T>} icon={UserPlus}
               actions={(task) => <QuickAssign task={task} staff={staff} onChanged={reload} onError={setError} />} />
           </Block>
@@ -228,7 +228,7 @@ export function TaskDashboardPage() {
         {/* finished "needs approval" tasks waiting for this person (Admin: all). */}
         <Block id="needs-approval" name="Needs approval" h={12}>
           <DashboardCard {...card} section={data.needsApproval} filter={{ status: "awaiting_approval" }}
-            label="Needs Approval" title={<T id="task-lists.task-dashboard-page.needs-approval">Needs Approval</T>}
+            label="Needs Approval" title={<T id="task-lists.task-dashboard-page.needs-approval">Needs approval</T>}
             empty={<T id="task-lists.task-dashboard-page.nothing-waiting-for-approval">Nothing is waiting for your approval.</T>} icon={Check}
             actions={(task) => <ApprovalActions task={task} onChanged={reload} onError={setError} />} />
         </Block>

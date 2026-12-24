@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { COPY_MAX_LENGTH, placeholderError, placeholderNames, placeholdersMatch } from "../../../shared/copy";
+import { CRM_NAME_PLACEHOLDER } from "../../../shared/crm-name";
 import { Button } from "../../components/ui/button";
 import { useLiveEdit, type EditorTarget } from "../copy";
 import { WordingEditor } from "./wording-editor";
@@ -41,6 +42,8 @@ export function WordingField({
     live.stage(id, draft, defaultText, placeholders);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  // Any text may name the CRM, whether or not its original does.
+  const namesCrm = !placeholders.includes(CRM_NAME_PLACEHOLDER) && placeholderNames(`${saved ?? ""} ${draft}`).includes(CRM_NAME_PLACEHOLDER);
   const errorId = `live-copy-error-${id.replace(/[^a-z0-9-]/gi, "-")}`;
   const error = placeholderError(placeholders, draft) ?? (draft.length > COPY_MAX_LENGTH ? `Keep the text under ${COPY_MAX_LENGTH} characters` : null);
   const resettable = saved !== undefined || (pending?.text ?? null) !== null;
@@ -53,7 +56,7 @@ export function WordingField({
       {label !== "Text" && <span className="live-copy-field-label">{label}</span>}
       <WordingEditor
         value={draft}
-        allowed={placeholders}
+        allowed={namesCrm ? [...placeholders, CRM_NAME_PLACEHOLDER] : placeholders}
         label={label}
         invalid={Boolean(error)}
         describedBy={error ? errorId : undefined}

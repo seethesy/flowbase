@@ -56,6 +56,7 @@ export function MovementHistory({
                 <th><T id="inventory-histories.movement-history.section">Section</T></th>
                 <th><T id="inventory-histories.movement-history.change">Change</T></th>
                 <th><T id="inventory-histories.movement-history.reason">Reason</T></th>
+                <th><T id="inventory-histories.movement-history.by">By</T></th>
                 <th>
                   <span className="sr-only"><T id="inventory-histories.movement-history.actions">Actions</T></span>
                 </th>
@@ -80,6 +81,7 @@ export function MovementHistory({
                   </td>
                   <td>{changeLabel(movement.quantity)}</td>
                   <td>{movement.reason || "—"}</td>
+                  <td>{movement.createdByName || "—"}</td>
                   <td>
                     {!movement.correctsId &&
                       movement.type !== "transfer" &&

@@ -43,7 +43,10 @@ const GuideOverlay = lazy(() => import("../../features/help/guide-tour").then((m
 import { useGuideOverlay } from "../../features/help/guide-state";
 import { ActionBar } from "../../features/home/action-bar";
 import { PageJump } from "./page-jump";
+import { ShortcutActions } from "./shortcut-actions";
+import { shortcutTo, useShortcutTitle } from "../../app/shortcuts";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
+import { useCrmName } from "../../app/crm-name";
 import { useAuth } from "../../app/auth";
 import {
   arrangedGroups,
@@ -56,6 +59,8 @@ import {
   navKey,
   pageHiddenFrom,
   secondaryPages,
+  linkFrom,
+  tabLink,
   visibleGroups,
   visibleTabs,
   useNavigationVersion,
@@ -115,7 +120,7 @@ function useHiddenClass(group: NavGroup, tab?: NavTab) {
 // breadcrumb, names the page someone came from (the navigation trail).
 export function Breadcrumbs() {
   useNavigationVersion();
-  const { pathname, search, preferredGroup } = useNavMatch();
+  const { match: here, pathname, search, preferredGroup } = useNavMatch();
   const { actor } = usePermissions();
   const trail = useNavigationTrail();
   const phone = usePhone();
@@ -141,7 +146,7 @@ export function Breadcrumbs() {
     const page = crumbs.length > 2 && crumbs.at(-2)?.to === pathname ? crumbs.at(-2)! : crumbs.at(-1)!;
     return (
       <nav className="breadcrumbs breadcrumbs-phone" aria-label="Breadcrumb">
-        {back?.to && <Link className="phone-back" to={back.to} state={preferredGroup ? { ...back.state, navGroup: preferredGroup } : back.state}
+        {back?.to && <Link className="phone-back" to={linkFrom(here, search, back.to)} state={preferredGroup ? { ...back.state, navGroup: preferredGroup } : back.state}
           aria-label={backLabel} title={back.label}><ArrowLeft size={20} aria-hidden="true" /></Link>}
         <span className="phone-page-name" aria-current="page"><CrumbText crumb={page} name={name} /></span>
       </nav>
@@ -152,13 +157,13 @@ export function Breadcrumbs() {
   return (
     <nav className="breadcrumbs" aria-label="Breadcrumb" ref={fit.ref}>
       {shown.map((crumb, index) => {
-        if (!crumb) return <span className="crumb" key={`ellipsis-${index}`} aria-label="Earlier Pages">…</span>;
+        if (!crumb) return <span className="crumb" key={`ellipsis-${index}`} aria-label="Earlier pages">…</span>;
         const label = <CrumbText crumb={crumb} name={name} />;
         return (
           <span className={index === 0 ? "crumb crumb-root" : "crumb"} key={`${index}:${crumb.label}`}>
             {index > 0 && <span className="crumb-separator" aria-hidden="true">/</span>}
             {crumb.to ? (
-              <Link to={crumb.to} state={preferredGroup ? { navGroup: preferredGroup } : undefined}>
+              <Link to={linkFrom(here, search, crumb.to)} state={preferredGroup ? { navGroup: preferredGroup } : undefined}>
                 {label}
               </Link>
             ) : (
@@ -246,15 +251,18 @@ function Sidebar({
   const { actor } = usePermissions();
   const { match, pathname } = useNavMatch();
   const displayName = auth?.user.name ?? "Profile";
+  const edgeName = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const edgeTitle = useShortcutTitle("sidebar", edgeName);
   useNavigationVersion();
   const groups = visibleGroups(actor);
+  const crmName = useCrmName();
   const logoAlt = useCopy("app-shell.sidebar.logo-alt", "Events by DMV Cater");
   return (
     <>
       {mobile && (
         <button
           className="sidebar-scrim"
-          aria-label="Close Navigation"
+          aria-label="Close navigation"
           onClick={() => setMobile(false)}
         />
       )}
@@ -265,18 +273,18 @@ function Sidebar({
           {/* The business logo, kept square; collapsed, only it shows. */}
           <img className="brand-logo" src="/brand/logo-64.png"
             srcSet="/brand/logo-64.png 1x, /brand/logo-128.png 2x" width={32} height={32} alt={logoAlt} />
-          <span className="logo-text">
-            <T id="app-shell.sidebar.flowbase">flowbase</T><span className="logo-dot">.</span>
+          <span className="logo-text" title={crmName}>
+            <T id="app-shell.sidebar.flowbase">{"{crmName}"}</T><span className="logo-dot">.</span>
           </span>
         </Link>
         <div className="nav-label sidebar-text"><T id="app-shell.sidebar.workspace">WORKSPACE</T></div>
         <nav className="primary-nav" aria-label="Main">
           {groups.map((shown) => (
-            <SidebarHeading key={shown.copyId} shown={shown} active={match?.group.copyId === shown.copyId} close={() => setMobile(false)} />
+            <SidebarHeading key={shown.copyId} shown={shown} active={match?.group.copyId === shown.copyId} collapsed={collapsed} close={() => setMobile(false)} />
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <nav className="secondary-nav" aria-label="Settings and Help">
+          <nav className="secondary-nav" aria-label="Settings and help">
             {secondaryPages.map(({ copyId, name, to }) => {
               const Icon = to === "/settings" ? Settings : CircleHelp;
               // An import's page (/settings/imports/…) is Company settings'.
@@ -318,8 +326,9 @@ function Sidebar({
       <button
         type="button"
         className="sidebar-edge"
-        aria-label={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-        title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+        aria-label={edgeName}
+        title={edgeTitle}
+        data-shortcut="sidebar"
         onClick={() => setCollapsed(!collapsed)}
       >
         <span className="sidebar-edge-bar" aria-hidden="true">
@@ -330,17 +339,21 @@ function Sidebar({
   );
 }
 // One heading in the sidebar, with its live-edit controls (405, 406).
-function SidebarHeading({ shown, active, close }: { shown: NavGroup; active: boolean; close: () => void }) {
+function SidebarHeading({ shown, active, collapsed, close }: { shown: NavGroup; active: boolean; collapsed: boolean; close: () => void }) {
   const group = arrangedGroups(true).find((each) => each.copyId === shown.copyId) ?? shown;
   const hidden = useHiddenClass(group);
   // The icon chosen in Company settings › Navigation, else the built-in one.
   const Icon = groupIcon(group);
+  const { match, search } = useNavMatch();
+  const title = useShortcutTitle(shortcutTo(shown.tabs[0].to), shown.name);
   return (
     <>
       <Link
-        to={shown.tabs[0].to}
+        to={linkFrom(match, search, shown.tabs[0].to)}
         state={{ navGroup: shown.name }}
-        title={shown.name}
+        title={title}
+        // Collapsed, the heading's words are hidden and the tooltip would name it, keys and all.
+        aria-label={collapsed && title !== shown.name ? shown.name : undefined}
         className={`${active ? "active" : ""}${hidden}` || undefined}
         aria-current={active ? "page" : undefined}
         onClick={close}
@@ -362,15 +375,18 @@ function MessagesBadge() {
   if (!unread) return null;
   return <span className="sidebar-badge" aria-label={`${unread} unread messages`}>{unread > 99 ? "99+" : unread}</span>;
 }
-function SectionTab({ group, tab, active }: { group: NavGroup; tab: NavTab; active: boolean }) {
+function SectionTab({ group, tab, to, active }: { group: NavGroup; tab: NavTab; to: string; active: boolean }) {
   const hidden = useHiddenClass(group, tab);
   // A tab shows an icon only when one was chosen for it.
   const Icon = tabIcon(tab);
+  const shortcut = shortcutTo(tab.to);
+  const title = useShortcutTitle(shortcut, tab.name);
   return (
     <>
       <Link
-        to={tab.to}
+        to={to}
         state={{ navGroup: group.name }}
+        title={shortcut && title}
         className={`${active ? "active" : ""}${hidden}` || undefined}
         aria-current={active ? "page" : undefined}
       >
@@ -389,17 +405,17 @@ function SectionTabs() {
   useNavigationVersion();
   const { actor, can } = usePermissions();
   const { editing } = useLiveEdit();
-  const { match } = useNavMatch();
+  const { match, search } = useNavMatch();
   // Marketing › Analytics is listed once it holds something.
   useMarketingAnalyticsShown(can("marketing.read") && Boolean(match?.group.tabs.some((tab) => tab.to === MARKETING_ANALYTICS_PATH)));
   if (!match) return null;
   const tabs = visibleTabs(match.group, actor);
-  if (tabs.length < 2 && !editing) return null;
+  if (tabs.length < 2 && !tabs[0]?.alone && !editing) return null;
   return (
     <nav className="section-tabs" aria-label={`${match.group.name} pages`}>
       {tabs.map((tab) => (
         <Fragment key={tab.to}>
-          <SectionTab group={match.group} tab={tab} active={tab.to === match.tab.to} />
+          <SectionTab group={match.group} tab={tab} to={tabLink(tab, match.tab, search)} active={tab.to === match.tab.to} />
         </Fragment>
       ))}
     </nav>
@@ -468,11 +484,11 @@ function SoundSwitches() {
   return (
     <>
       <label className="profile-sounds">
-        <span><T id="app-shell.top-header.sound-effects">Sound Effects</T></span>
+        <span><T id="app-shell.top-header.sound-effects">Sound effects</T></span>
         <RoundCheck role="switch" checked={sounds.soundEffects} onChange={(event) => toggle("soundEffects", event.target.checked)} />
       </label>
       <label className="profile-sounds">
-        <span><T id="app-shell.top-header.message-sounds">Message Sounds</T></span>
+        <span><T id="app-shell.top-header.message-sounds">Message sounds</T></span>
         <RoundCheck role="switch" checked={sounds.messageSounds} onChange={(event) => toggle("messageSounds", event.target.checked)} />
       </label>
       <ErrorText message={error} />
@@ -488,6 +504,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
   const [global, setGlobal] = useState(false);
   const [profile, setProfile] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
+  const searchTitle = useShortcutTitle("search");
   // The profile menu closes on an outside click, Escape, or navigation.
   useEffect(() => setProfile(false), [location.key, location.pathname]);
   useEffect(() => {
@@ -505,22 +522,12 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       document.removeEventListener("keydown", escape);
     };
   }, [profile]);
-  // Ctrl+K (⌘K on a Mac) opens Search anything, as Help lists.
-  useEffect(() => {
-    const open = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== "k") return;
-      event.preventDefault();
-      setGlobal(true);
-    };
-    document.addEventListener("keydown", open);
-    return () => document.removeEventListener("keydown", open);
-  }, []);
   return (
     <>
       <header className="top-header">
         <button
           className="mobile-menu"
-          aria-label="Open Navigation"
+          aria-label="Open navigation"
           onClick={() => setMobile(true)}
         >
           <Menu size={22} />
@@ -529,7 +536,9 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
         <div className="header-right">
           <button
             className="global-search-trigger"
-            aria-label="Search Anything"
+            aria-label="Search anything"
+            title={searchTitle}
+            data-shortcut="search"
             onClick={() => setGlobal(true)}
           >
             <Search size={16} />
@@ -540,7 +549,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
           <div className="menu-wrap" ref={menu}>
             <button
               className="avatar header-avatar"
-              aria-label="Open Profile Menu"
+              aria-label="Open profile menu"
               aria-expanded={profile}
               onClick={() => setProfile(!profile)}
             >
@@ -551,15 +560,15 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
                 <strong>{displayName}</strong>
                 <small>{auth ? <RoleText role={auth.user.role} /> : ""}</small>
                 <Link to="/profile" onClick={() => setProfile(false)}>
-                  <T id="app-shell.top-header.employee-profile">Employee Profile</T>
+                  <T id="app-shell.top-header.employee-profile">Employee profile</T>
                 </Link>
                 {permissions.can("users.manage") && (
                   <Link to={companySettingsLink("staff")} onClick={() => setProfile(false)}>
-                    <T id="app-shell.top-header.manage-users">Manage Users</T>
+                    <T id="app-shell.top-header.manage-users">Manage users</T>
                   </Link>
                 )}
                 <SoundSwitches />
-                <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign Out</T></button>
+                <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign out</T></button>
               </div>
             )}
           </div>
@@ -568,7 +577,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       <DetailDrawer
         open={global}
         onClose={() => setGlobal(false)}
-        title={<T id="app-shell.top-header.search-your-workspace">Search Your Workspace</T>}
+        title={<T id="app-shell.top-header.search-your-workspace">Search your workspace</T>}
         description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find pages, clients, leads, events, venues, inventory items, vendors and recipes.</T>}
       >
         <GlobalSearch
@@ -629,7 +638,7 @@ export function AppShell() {
   return (
     <EditorProvider><NavigationTrail><div className={`app-shell ${collapsed ? "shell-collapsed" : ""}${live.editing ? " shell-editing" : ""}${motion ? " sidebar-motion" : ""}`} data-sidebar={collapsed ? "collapsed" : "open"}>
       <a className="skip-link" href="#main-content">
-        <T id="app-shell.app-shell.skip-to-content">Skip to Content</T>
+        <T id="app-shell.app-shell.skip-to-content">Skip to content</T>
       </a>
       {!live.editing && <Sidebar {...{ collapsed, setCollapsed, mobile, setMobile }} />}
       <div className="app-main">
@@ -660,11 +669,12 @@ export function AppShell() {
         {!live.editing && <UpdateNote />}
         <footer className="app-footer">
           <span>
-            <span className="footer-dot" /><T id="app-shell.app-shell.flowbase-workspace">{" Flowbase workspace."}</T>
+            <span className="footer-dot" /><T id="app-shell.app-shell.flowbase-workspace">{" {crmName} workspace."}</T>
           </span>
         </footer>
       </div>
       <ToastHost />
+      <ShortcutActions />
       {/* Quick actions at the bottom of the page; not over the editor. */}
       <ActionBar />
       {/* Back to top and Jump to bottom on a long page; not over the editor. */}
@@ -674,7 +684,7 @@ export function AppShell() {
       {mobile && (
         <button
           className="drawer-mobile-close"
-          aria-label="Close Mobile Navigation"
+          aria-label="Close mobile navigation"
           onClick={() => setMobile(false)}
         >
           <X size={20} />

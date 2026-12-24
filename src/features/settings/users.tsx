@@ -28,8 +28,8 @@ const actions: Record<User["status"], UserAction[]> = {
   revoked: [],
 };
 const labels: Record<UserAction, string> = {
-  resend: "Resend Invite",
-  revoke: "Revoke Invite",
+  resend: "Resend invite",
+  revoke: "Revoke invite",
   deactivate: "Deactivate",
   reactivate: "Reactivate",
 };
@@ -118,10 +118,10 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
     }
   };
   return (
-    <FormDrawer add onClose={onClose} title={<T id="users.invite-drawer.title">Invite Staff</T>}
+    <FormDrawer add onClose={onClose} title={<T id="users.invite-drawer.title">Invite staff</T>}
       onSubmit={send} error={error} saving={busy}
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="users.user-list.send-invite">Send Invite</T>}
+      saveLabel={<T id="users.user-list.send-invite">Send invite</T>}
       cancelLabel={<T id="users.invite-drawer.close">Close</T>}>
       <RequiredGroup>
         <AddField label={<T id="users.user-list.email">Email</T>} htmlFor="invite-email" required
@@ -133,7 +133,7 @@ export function InviteStaffDrawer({ onClose, onSent }: { onClose: () => void; on
         <AddField label={<T id="users.user-list.role">Role</T>} required>
           <RoleChoice />
         </AddField>
-        <AddField label={<T id="users.user-list.mobile-number">Mobile Number</T>} htmlFor="invite-mobile" required
+        <AddField label={<T id="users.user-list.mobile-number">Mobile number</T>} htmlFor="invite-mobile" required
           error={problems.mobile} errorId="invite-mobile-error">
           <input id="invite-mobile" name="mobile" type="tel" maxLength={40} value={mobile}
             onChange={(event) => setMobile(event.target.value)} {...marks("mobile")} />
@@ -150,7 +150,7 @@ export function InviteUserCard() {
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
   return (
-    <Section title={<T id="users.user-list.invite-a-user">Invite a User</T>} collapsible>
+    <Section title={<T id="users.user-list.invite-a-user">Invite a user</T>} collapsible>
       <ErrorText message={error} />
       {notice && <p role="status">{notice}</p>}
       <form
@@ -179,11 +179,11 @@ export function InviteUserCard() {
           <RoleChoice />
         </label></SettingsFieldBox>
         <SettingsFieldBox id="invite-mobile"><label>
-          <T id="users.user-list.mobile-number">Mobile Number</T>
+          <T id="users.user-list.mobile-number">Mobile number</T>
           <input name="mobile" type="tel" required maxLength={40} />
         </label></SettingsFieldBox></SettingsFields>
         <LayoutRow rowKey="invite.actions"><Button type="submit" disabled={busy}>
-          <T id="users.user-list.send-invite">Send Invite</T>
+          <T id="users.user-list.send-invite">Send invite</T>
         </Button></LayoutRow>
       </form>
     </Section>
@@ -246,20 +246,20 @@ export function StaffAccessCard() {
       const user = row.original;
       return <span className="settings-actions">
         {actions[user.status].map((action) => <Button key={action} variant="outline" disabled={busy} onClick={() => void change(user, action)}>{labels[action]}</Button>)}
-        {user.status !== "revoked" && <Button variant="outline" disabled={busy} onClick={() => { setEditingEmail(user.id); setEmailDraft(user.email); }}><T id="users.user-list.change-email">Change Primary Email</T></Button>}
+        {user.status !== "revoked" && <Button variant="outline" disabled={busy} onClick={() => { setEditingEmail(user.id); setEmailDraft(user.email); }}><T id="users.user-list.change-email">Change primary email</T></Button>}
         {editingEmail === user.id && <form onSubmit={async (event) => {
           event.preventDefault(); setBusy(true); setError(""); setNotice("");
           try { await request(userSchema, `/api/admin/users/${user.id}/email`, "PUT", { email: emailDraft }); setEditingEmail(null); setNotice("Contact email changed. The user's Google sign-in stays linked, and they were notified."); resource.reload(); }
           catch (cause) { setError((cause as Error).message); }
           finally { setBusy(false); }
-        }}><input aria-label="Primary Contact Email" type="email" required maxLength={254} value={emailDraft} onChange={(event) => setEmailDraft(event.target.value)} />
-          <Button type="submit" disabled={busy}><T id="users.user-list.save-email">Save Email</T></Button>
+        }}><input aria-label="Primary contact email" type="email" required maxLength={254} value={emailDraft} onChange={(event) => setEmailDraft(event.target.value)} />
+          <Button shortcut="save" type="submit" disabled={busy}><T id="users.user-list.save-email">Save email</T></Button>
           <Button type="button" variant="outline" onClick={() => setEditingEmail(null)}><T id="users.user-list.cancel-email">Cancel</T></Button></form>}
       </span>;
     } },
   ];
   return (
-      <Section title={<T id="users.user-list.staff-access">Staff Access</T>} collapsible>
+      <Section title={<T id="users.user-list.staff-access">Staff access</T>} collapsible>
         <ErrorText message={error} />
         {notice && <p role="status">{notice}</p>}
         {resource.error && <p role="alert"><T id="users.user-list.unable-to-load-users">Unable to load users.</T></p>}
@@ -268,7 +268,7 @@ export function StaffAccessCard() {
             and grey rows on the first load. */}
         {!resource.error && (!resource.data || resource.data.length > 0) && <><FilterBar table="settings.staff-access">{null}</FilterBar>
           <DataTable copyKey="settings.staff-access" data={resource.data ?? []} loading={!resource.data} columns={columns} stickyFirstColumn pageSize={10}
-            label={<T id="users.user-list.staff-access">Staff Access</T>} /></>}
+            label={<T id="users.user-list.staff-access">Staff access</T>} /></>}
         {resource.data?.length === 0 && <p><T id="users.user-list.no-users-yet">No users yet.</T></p>}
       </Section>
   );

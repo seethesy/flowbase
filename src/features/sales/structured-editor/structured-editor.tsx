@@ -102,13 +102,13 @@ function TemplatePicker({ choices, onPick, onClose }: { choices: ProposalTemplat
     <Dialog open size="md" onClose={onClose}
       title={<T id="structured-editor.pick-template.title">Start from which template?</T>}
       actions={<Button variant="outline" onClick={onClose}><T id="structured-editor.pick-template.cancel">Cancel</T></Button>}>
-      <section aria-label="Company Templates">
-        <h3 className="template-picker-heading"><T id="structured-editor.pick-template.company">Company Templates</T></h3>
+      <section aria-label="Company templates">
+        <h3 className="template-picker-heading"><T id="structured-editor.pick-template.company">Company templates</T></h3>
         {list(company)}
       </section>
       {mine.length > 0 && (
-        <section aria-label="My Templates">
-          <h3 className="template-picker-heading"><T id="structured-editor.pick-template.mine">My Templates</T></h3>
+        <section aria-label="My templates">
+          <h3 className="template-picker-heading"><T id="structured-editor.pick-template.mine">My templates</T></h3>
           {list(mine)}
         </section>
       )}
@@ -277,8 +277,8 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
     return (
       <div className="structured-preview structured-preview--phone">
         <div className="structured-preview-bar">
-          <Button variant="ghost" size="icon" aria-label="Back to Editor" onClick={() => setPreview(false)}><ArrowLeft size={18} aria-hidden /></Button>
-          <strong className="structured-preview-title"><T id="structured-editor.head.preview">Client Preview</T></strong>
+          <Button variant="ghost" size="icon" aria-label="Back to editor" onClick={() => setPreview(false)}><ArrowLeft size={18} aria-hidden /></Button>
+          <strong className="structured-preview-title"><T id="structured-editor.head.preview">Client preview</T></strong>
           <span className="structured-preview-actions">
             <DownloadMenu label={`${context.proposalTitle} draft`} onDownload={exportFile} />
           </span>
@@ -290,7 +290,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
     return (
       <div className="structured-preview">
         <div className="structured-preview-bar">
-          <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft size={14} aria-hidden /><T id="structured-editor.preview.back">Back to Editor</T></Button>
+          <Button variant="outline" onClick={() => setPreview(false)}><ArrowLeft size={14} aria-hidden /><T id="structured-editor.preview.back">Back to editor</T></Button>
           <span className="muted"><T id="structured-editor.preview.note">Client preview: exactly what the PDF contains.</T></span>
         </div>
         <DocumentPreview model={model} />
@@ -318,7 +318,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
       {offer && editable && (
         <div role="status" className="doc-editor-draft">
           <T id="proposal-editor.draft.offer" values={{ at: formatBusinessDateTime(new Date(offer.savedAt)) }}>{"You have unsaved changes from {at} on this device."}</T>{" "}
-          <Button onClick={() => { change(offer.document); setOffer(null); }}><T id="proposal-editor.draft.restore">Restore Them</T></Button>
+          <Button onClick={() => { change(offer.document); setOffer(null); }}><T id="proposal-editor.draft.restore">Restore them</T></Button>
           <Button variant="ghost" onClick={() => { clearStructuredDraft(key); setOffer(null); }}><T id="proposal-editor.draft.discard">Discard</T></Button>
         </div>
       )}
@@ -352,16 +352,16 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
               ? <T id="structured-editor.phone.from-version" values={{ number: context.versionNumber }}>{"From version {number}"}</T>
               : made}
           </span>
-          {dirty && <Chip tone="warning"><T id="structured-editor.phone.unsaved">Unsaved Changes</T></Chip>}
+          {dirty && <Chip tone="warning"><T id="structured-editor.phone.unsaved">Unsaved changes</T></Chip>}
         </PhoneHeader>
         {notices}
         {original}
         <PhoneChips chips={proposalChips(blocks, document.customSections)} />
         <div className="structured-editor-blocks">{blockEditors}</div>
-        <PhoneBar start={<><T id="structured-editor.phone.estimated-total">Estimated Total</T><strong aria-label="Estimated Total">{formatCents(total)}</strong></>}>
+        <PhoneBar start={<><T id="structured-editor.phone.estimated-total">Estimated total</T><strong aria-label="Estimated total">{formatCents(total)}</strong></>}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.phone.preview">Preview</T></Button>
-          <Button disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
-            {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.phone.save">Save Version</T>}
+          <Button shortcut="save" disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
+            {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.phone.save">Save version</T>}
           </Button>
         </PhoneBar>
         {leave}
@@ -371,7 +371,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
     <div ref={setFrame} className={`structured-editor${readOnly ? " is-read-only" : ""}`}>
       <EditorToolbar
         crumbs={
-          <nav aria-label="Proposal and Version" className="muted structured-editor-crumbs">
+          <nav aria-label="Proposal and version" className="muted structured-editor-crumbs">
             {/* record-link-ok: the editor's breadcrumb back to its proposal */}
             <Link to={proposalPath(proposalId)}>{context.proposalTitle}</Link>{" › "}
             {context.versionNumber && !fresh
@@ -382,10 +382,10 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
         state={dirty ? <T id="structured-editor.head.unsaved">Draft · unsaved changes</T> : <T id="structured-editor.head.saved">No unsaved changes</T>}
         actions={
           <>
-            <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.head.preview">Client Preview</T></Button>
+            <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.head.preview">Client preview</T></Button>
             <DownloadMenu label={`${context.proposalTitle} draft`} onDownload={exportFile} />
-            <Button disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
-              {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.head.save">Save As New Version</T>}
+            <Button shortcut="save" disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
+              {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.head.save">Save as new version</T>}
             </Button>
           </>
         }
@@ -432,17 +432,17 @@ export function proposalChips(blocks: TemplateBlock[], sections: CustomSection[]
       }
       case "team": return [{ id, label: chipLabels.team }];
       case "priced": return chipLabels[block.section] ? [{ id, label: chipLabels[block.section] }] : [];
-      case "custom": return sections.map((section) => ({ id: `custom-${section.id}`, label: section.title || <T id="structured-editor.rail.untitled">Untitled Section</T> }));
+      case "custom": return sections.map((section) => ({ id: `custom-${section.id}`, label: section.title || <T id="structured-editor.rail.untitled">Untitled section</T> }));
       default: return [];
     }
   });
 }
 
 const proposalKey: ColorKeyEntry[] = [
-  { kind: "locked", label: <T id="structured-editor.key.locked">Locked Client Text</T> },
+  { kind: "locked", label: <T id="structured-editor.key.locked">Locked client text</T> },
   { kind: "fields", label: <T id="structured-editor.key.field">Field</T> },
-  { kind: "priced", label: <T id="structured-editor.key.priced">Priced Section</T> },
-  { kind: "custom", label: <T id="structured-editor.key.custom">Custom Section</T> },
+  { kind: "priced", label: <T id="structured-editor.key.priced">Priced section</T> },
+  { kind: "custom", label: <T id="structured-editor.key.custom">Custom section</T> },
   { kind: "photos", label: <T id="structured-editor.key.photos">Photos</T> },
 ];
 
@@ -477,7 +477,7 @@ function BlockEditor(props: BlockProps) {
   const syncedHint = useCopy("structured-editor.fields.synced", "These are the event's own details: a change here saves to the event.");
   const optionalHint = useCopy("structured-editor.priced.optional", "Optional: printed only when it has lines.");
   const title = blockTitle(block);
-  const readFromPdf = props.fromPdf && <Chip tone="neutral"><T id="structured-editor.pdf.section">Read From the PDF</T></Chip>;
+  const readFromPdf = props.fromPdf && <Chip tone="neutral"><T id="structured-editor.pdf.section">Read from the PDF</T></Chip>;
   const card = (children: ReactNode, aside?: ReactNode) => (
     <EditorCard id={`block-${block.id}`} kind={block.kind} label={title} title={title} aside={readFromPdf || aside ? <>{readFromPdf}{aside}</> : undefined}>{children}</EditorCard>
   );
@@ -485,12 +485,12 @@ function BlockEditor(props: BlockProps) {
     case "locked":
       return card(
         <RichView doc={block.content} values={renderValues(context)} />,
-        <Chip kind="locked" icon={<Lock size={11} aria-hidden />} title={lockedHint}><T id="structured-editor.key.locked">Locked Client Text</T></Chip>,
+        <Chip kind="locked" icon={<Lock size={11} aria-hidden />} title={lockedHint}><T id="structured-editor.key.locked">Locked client text</T></Chip>,
       );
     case "fields":
       return card(
         <FieldsEditor {...props} block={block} />,
-        block.fields.length > 0 && <Chip kind="fields" title={syncedHint}><T id="structured-editor.fields.saves">Saves to the Event</T></Chip>,
+        block.fields.length > 0 && <Chip kind="fields" title={syncedHint}><T id="structured-editor.fields.saves">Saves to the event</T></Chip>,
       );
     case "priced": {
       const priced = { ...props, locked };
@@ -506,11 +506,11 @@ function BlockEditor(props: BlockProps) {
                 : <DrinksEditor {...priced} />,
         <>
           {block.optional && <Chip tone="neutral" title={optionalHint}><T id="structured-editor.priced.optional-chip">Optional</T></Chip>}
-          {!phone && block.section === "drinks" && total("Drinks Total", drinksTotalCents(document.drinks))}
-          {!phone && block.section === "staffing" && total("Staffing Total", document.staffing.reduce((sum, line) => sum + staffingLineCents(line), 0),
-            <T id="structured-editor.staffing.section-total">Staffing Total</T>)}
-          {!phone && block.section === "rentals" && total("Rentals Total", document.rentals.reduce((sum, line) => sum + rentalLineCents(line), 0),
-            <T id="structured-editor.rentals.section-total">Rentals Total</T>)}
+          {!phone && block.section === "drinks" && total("Drinks total", drinksTotalCents(document.drinks))}
+          {!phone && block.section === "staffing" && total("Staffing total", document.staffing.reduce((sum, line) => sum + staffingLineCents(line), 0),
+            <T id="structured-editor.staffing.section-total">Staffing total</T>)}
+          {!phone && block.section === "rentals" && total("Rentals total", document.rentals.reduce((sum, line) => sum + rentalLineCents(line), 0),
+            <T id="structured-editor.rentals.section-total">Rentals total</T>)}
           <PriceLock locked={locked} onToggle={() => setLocked(!locked)} section={pricedSectionLabels[block.section]} />
         </>,
       );
@@ -529,7 +529,7 @@ function BlockEditor(props: BlockProps) {
     case "photos":
       return card(<PhotosEditor {...props} block={block} />);
     case "page_break":
-      return <hr id={`block-${block.id}`} className="structured-page-break" aria-label="Page Break" />;
+      return <hr id={`block-${block.id}`} className="structured-page-break" aria-label="Page break" />;
   }
 }
 
@@ -649,14 +649,14 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
       case "duration": case "time":
         return (
           <span className="info-item-inputs">
-            <TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} />
-            <TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} />
+            <TimeInput aria-label="Start time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} />
+            <TimeInput aria-label="End time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} />
           </span>
         );
       case "eventTitle":
-        return <input aria-label="Event Title" value={draft.title} maxLength={200} disabled={disabled} onChange={(change) => set({ title: change.target.value })} onBlur={blur} />;
+        return <input aria-label="Event title" value={draft.title} maxLength={200} disabled={disabled} onChange={(change) => set({ title: change.target.value })} onBlur={blur} />;
       case "eventType":
-        return <ListSelect label="Event Type" list="event_type" leaveOut={isInternalEventType} value={draft.eventType ?? ""} onChange={(value) => set({ eventType: value }, true)} />;
+        return <ListSelect label="Event type" list="event_type" leaveOut={isInternalEventType} value={draft.eventType ?? ""} onChange={(value) => set({ eventType: value }, true)} />;
     }
   };
 
@@ -668,8 +668,8 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
     guestCount: <T id="structured-editor.fields.guests"># of Guests</T>,
     date: <T id="structured-editor.fields.date">Date</T>,
     duration: <T id="structured-editor.fields.duration">Duration</T>,
-    eventTitle: <T id="structured-editor.fields.event-title">Event Title</T>,
-    eventType: <T id="structured-editor.fields.event-type">Event Type</T>,
+    eventTitle: <T id="structured-editor.fields.event-title">Event title</T>,
+    eventType: <T id="structured-editor.fields.event-type">Event type</T>,
     time: <T id="structured-editor.fields.time">Time</T>,
     budget: <T id="structured-editor.fields.budget">Budget</T>,
   };
@@ -689,11 +689,11 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
                   <Fragment key={key}>
                     <div className="structured-field">
                       <dt><T id="structured-editor.fields.starts">Starts</T></dt>
-                      <dd><TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} /></dd>
+                      <dd><TimeInput aria-label="Start time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} /></dd>
                     </div>
                     <div className="structured-field">
                       <dt><T id="structured-editor.fields.ends">Ends</T></dt>
-                      <dd><TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} /></dd>
+                      <dd><TimeInput aria-label="End time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} /></dd>
                     </div>
                   </Fragment>
                 )
@@ -730,7 +730,7 @@ function ScheduleEditor({ rows, editable, onChange }: { rows: ScheduleRow[]; edi
         </div>
       ))}
       <Button variant="outline" disabled={!editable || rows.length >= 50} onClick={() => onChange([...rows, { id: newId("row"), time: "", description: "" }])}>
-        <Plus size={14} aria-hidden /><T id="structured-editor.schedule.add">Add Schedule Row</T>
+        <Plus size={14} aria-hidden /><T id="structured-editor.schedule.add">Add schedule row</T>
       </Button>
     </div>
   );
@@ -738,7 +738,7 @@ function ScheduleEditor({ rows, editable, onChange }: { rows: ScheduleRow[]; edi
 
 // --- Custom sections -----------------------------------------------------------
 
-export const blankCustomSection = (): CustomSection => ({ id: newId("custom"), title: "New Section", content: rich.doc(rich.p("")), lines: [] });
+export const blankCustomSection = (): CustomSection => ({ id: newId("custom"), title: "New section", content: rich.doc(rich.p("")), lines: [] });
 
 // A BEO's custom sections have no priced lines (`priced` false).
 // `mark` is shown beside a section's title (the BEO says which don't print).
@@ -774,7 +774,7 @@ export function CustomSections({ document, editable, onChange, priced = true, ma
       ))}
       <Button variant="outline" disabled={!editable || sections.length >= 30}
         onClick={() => onChange({ ...document, customSections: [...sections, blankCustomSection()] })}>
-        <Plus size={14} aria-hidden /><T id="structured-editor.custom.add">Add Custom Section</T>
+        <Plus size={14} aria-hidden /><T id="structured-editor.custom.add">Add custom section</T>
       </Button>
     </div>
   );
@@ -812,7 +812,7 @@ function CustomLines({ section, editable, onChange }: { section: CustomSection; 
       ))}
       <Button variant="ghost" disabled={!editable || section.lines.length >= 50}
         onClick={() => onChange([...section.lines, { id: newId("line"), name: "", amountCents: null }])}>
-        <Plus size={14} aria-hidden /><T id="structured-editor.custom.add-line">Add Priced Line</T>
+        <Plus size={14} aria-hidden /><T id="structured-editor.custom.add-line">Add priced line</T>
       </Button>
     </div>
   );
@@ -857,7 +857,7 @@ function PhoneCustomLines({ section, editable, onChange }: { section: CustomSect
         onChange([...lines, { id, name: "", amountCents: null }]);
         setSheet(id);
       }}>
-        <T id="structured-editor.custom.add-line">Add Priced Line</T>
+        <T id="structured-editor.custom.add-line">Add priced line</T>
       </PhoneAdd>
       {open && (
         <RowSheet title={open.name || "—"} description={section.title} onClose={close}
@@ -917,7 +917,7 @@ export function PhotosEditor({ block, context, document, editable, onChange, onE
       </ol>
       {available.length > 0 && (
         <div className="structured-photo-picker">
-          <h4><T id="structured-editor.photos.from-event">From the Event's Photos</T></h4>
+          <h4><T id="structured-editor.photos.from-event">From the event's photos</T></h4>
           <ul>
             {available.map((one) => (
               <li key={one.id}>
@@ -930,9 +930,9 @@ export function PhotosEditor({ block, context, document, editable, onChange, onE
         </div>
       )}
       <Button variant="outline" disabled={!editable || full || uploading} onClick={() => fileInput.current?.click()}>
-        <ImagePlus size={14} aria-hidden />{uploading ? <T id="structured-editor.photos.uploading">Uploading…</T> : <T id="structured-editor.photos.upload">Upload Photos</T>}
+        <ImagePlus size={14} aria-hidden />{uploading ? <T id="structured-editor.photos.uploading">Uploading…</T> : <T id="structured-editor.photos.upload">Upload photos</T>}
       </Button>
-      <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Upload Photos"
+      <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Upload photos"
         onChange={async (event) => {
           const files = [...(event.target.files ?? [])].slice(0, block.maxPhotos - photos.length);
           event.target.value = "";

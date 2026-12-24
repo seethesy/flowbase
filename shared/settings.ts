@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { crmNameSchema, DEFAULT_CRM_NAME } from "./crm-name";
 import { defaultHiddenEventCards } from "./event-cards";
 import { email, id, text } from "./schema-primitives";
 import { allergenLabels, ingredientCategories, ratioBasisSchema } from "./inventory";
@@ -7,6 +8,7 @@ import { internalEventType, isInternalEventType } from "./core-records";
 import { historyEntrySchema } from "./audit";
 import { defaultDietaryTags, defaultRecipeCategories } from "./recipes";
 import { defaultPhotoTags } from "./photos";
+import { defaultInvoiceEmail, invoiceEmailBody, invoiceEmailSubject } from "./invoice-email";
 
 // Business settings and configurable lists. Admin changes them on the
 // Settings screen without a deploy; every change is audited. Records keep the
@@ -32,6 +34,8 @@ export const listKeys = [
   "photo_tag",
   // What an event's costs are filed under (the Financials card).
   "cost_category",
+  // A list added here also needs its label and its first values below, and an
+  // entry in src/features/settings/lists/list-registry.ts.
 ] as const;
 export const listKeySchema = z.enum(listKeys);
 export type ListKey = z.infer<typeof listKeySchema>;
@@ -139,6 +143,8 @@ export const logoSchema = z
   );
 export const companyProfileSchema = z.object({
   name: text(200).min(1, "Company name is required."),
+  // What the CRM calls itself, apart from the company's name.
+  crmName: crmNameSchema.default(DEFAULT_CRM_NAME),
   website: text(200).default(""),
   salesContact: text(500).default(""),
   logo: logoSchema.nullable().default(null),
@@ -151,8 +157,17 @@ export const companyProfileSchema = z.object({
     zelle: text(4000).default(""), ach: text(4000).default(""), wire: text(4000).default(""),
     check: text(4000).default(""), cash: text(4000).default(""),
   }).default({ card: "Pay online through the Square link in your email", zelle: "", ach: "", wire: "", check: "", cash: "" }),
+  // What an emailed invoice says (fields in braces, shared/invoice-email.ts),
+  // and an address copied on every one; blank copies nobody extra.
+  invoiceEmail: z.object({ subject: invoiceEmailSubject, body: invoiceEmailBody, cc: email.default("") }).default(defaultInvoiceEmail),
+  // Days a client has to pay a card invoice sent through Square.
+  invoiceDueDays: z.number("Enter how many days a client has to pay a card invoice.").int("Enter whole days.").min(0, "Enter 0 days or more.").max(365, "Enter 365 days or fewer.").default(7),
 });
 export type CompanyProfile = z.infer<typeof companyProfileSchema>;
+// PUT /api/settings/company. A page loaded before the CRM had a name of its own
+// sends none, which keeps the saved one.
+export const companyProfileInputSchema = companyProfileSchema.extend({ crmName: crmNameSchema.optional() });
+export type CompanyProfileInput = z.infer<typeof companyProfileInputSchema>;
 
 const keyList = z.array(text(100).min(1)).max(100);
 
@@ -264,6 +279,7 @@ export const settingSchemas = {
 } as const;
 export const defaultCompanyProfile: CompanyProfile = {
   name: "Flowbase Catering & Events",
+  crmName: DEFAULT_CRM_NAME,
   website: "www.example.com",
   salesContact: "Sales · sales@example.com · (555) 010-0100",
   logo: null,
@@ -271,15 +287,21 @@ export const defaultCompanyProfile: CompanyProfile = {
   email: "",
   phone: "",
   invoicePaymentText: { card: "Pay online through the Square link in your email", zelle: "", ach: "", wire: "", check: "", cash: "" },
+  invoiceEmail: defaultInvoiceEmail,
+  invoiceDueDays: 7,
 };
 export const defaultBusinessDefaults: BusinessDefaults =
   businessDefaultsSchema.parse({});
 
-// GET /api/settings/history: recent setting and list changes, newest first.
+// DELETE /api/settings/lists/<key>/archived: how many values went.
+export const listDeleteResultSchema = z.object({ deleted: z.number().int() });
+
+// GET /api/settings/history: recent setting and list changes, newest first, and
+// the skills and skill categories deleted for good.
 export const settingsHistoryEntrySchema = historyEntrySchema.extend({
-  entityType: z.enum(["setting", "list_value"]),
+  entityType: z.enum(["setting", "list_value", "skill", "skill_category"]),
   entityId: id,
-  // What changed, e.g. "Company profile" or "Event types: Wedding".
+  // What changed, e.g. "Company profile" or "Event Types: Wedding".
   subject: z.string(),
 });
 export type SettingsHistoryEntry = z.infer<typeof settingsHistoryEntrySchema>;

@@ -1,4 +1,4 @@
-import { PackageCheck } from "lucide-react";
+import { ClipboardPlus, PackageCheck } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -8,10 +8,11 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { usePagedList, usePagedSearch } from "../../app/paging";
 import { T } from "../../app/copy";
-import { Button, DataTable, EmptyState, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
+import { Button, DataTable, EmptyState, LoadingSkeleton, ErrorText, RecordBubble, SelectionAction } from "../../components/shared";
 import { inventoryApi } from "../../services/core";
 import { queryClient } from "../../app/queryClient";
 import { orderListsApi } from "../../services/order-lists";
+import { ChangeLocation } from "./inventory-bulk";
 import { centsLabel, purchaseLabel, quantityLabel } from "./inventory-labels";
 import { InventoryHeading, OrderTabs } from "./inventory-screen";
 import { NewOrderListButton, OrderListsTable } from "./purchasing";
@@ -28,12 +29,12 @@ const estimatedCents = (item: InventoryItem) => {
 const titles: Record<InventoryList, ReactNode> = {
   master: <T id="inventory-order.reorder.inventory">Inventory</T>,
   bar: <T id="inventory-order.reorder.bar-inventory">Bar Inventory</T>,
-  kitchen: <T id="inventory-order.reorder.kitchen-ingredients">Kitchen Ingredients</T>,
+  kitchen: <T id="inventory-order.reorder.kitchen-ingredients">Kitchen ingredients</T>,
 };
 
 // One list's reorder table: its items at or below par (the shared rule),
-// never services. Row and bulk "Add to order list" put items on the
-// newest draft order list with what they need. An order list's Add items
+// never services. Each row's and the selection bar's Add to order list put items on the
+// newest draft order list with what they need; the bar also has Change Location. An order list's Add items
 // shows these tables with `onPick`: the lines go to that
 // page's unsaved Edit instead, saved with its Save changes.
 export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (lines: OrderLine[]) => void }) {
@@ -45,8 +46,9 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
   );
   const [error, setError] = useState("");
   const [added, setAdded] = useState("");
-  const add = async (ids: string[], clear?: () => void) => {
+  const add = async (ids: string[], clear?: () => void, fail: (reason: string) => void = setError) => {
     setError("");
+    fail("");
     setAdded("");
     try {
       if (onPick) {
@@ -61,23 +63,25 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
       // The order lists table above shows the change.
       void queryClient.invalidateQueries({ queryKey: ["order-lists"] });
     } catch (cause) {
-      setError((cause as Error).message);
+      fail((cause as Error).message);
     }
   };
   const canOrder = can("order_lists.write");
+  // Not while picking lines for an order list.
+  const canMove = !onPick && can(list === "kitchen" ? "recipes.write" : "inventory.write");
   const columns: ColumnDef<InventoryItem, unknown>[] = [
     {
       accessorKey: "name",
       header: "Item",
       cell: ({ row }) => <RecordBubble kind="item" id={row.original.id}>{row.original.name}</RecordBubble>,
     },
-    { id: "onHand", header: "On Hand", accessorFn: (item) => quantityLabel(item.totalQuantity, item.unit) },
+    { id: "onHand", header: "On hand", accessorFn: (item) => quantityLabel(item.totalQuantity, item.unit) },
     { id: "par", header: "Par", accessorFn: (item) => quantityLabel(item.consumable?.parLevel ?? 0, item.unit) },
     { id: "needed", header: "Needed", accessorFn: (item) => quantityLabel(needed(item), item.unit) },
-    { id: "purchase", header: "Bought As", accessorFn: (item) => purchaseLabel(item.consumable) || "—" },
+    { id: "purchase", header: "Bought as", accessorFn: (item) => purchaseLabel(item.consumable) || "—" },
     {
       id: "cost",
-      header: "Unit Cost",
+      header: "Unit cost",
       accessorFn: (item) => (item.consumable?.costHidden ? "Hidden" : centsLabel(item.consumable?.unitCostCents ?? null)),
       meta: { fieldGroup: "internal_cost" },
     },
@@ -88,7 +92,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
     },
     {
       id: "estimate",
-      header: "Est. Cost",
+      header: "Est. cost",
       accessorFn: (item) => (item.consumable?.costHidden ? "Hidden" : centsLabel(estimatedCents(item))),
       meta: { fieldGroup: "internal_cost" },
     },
@@ -100,7 +104,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
           cell: ({ row }: { row: { original: InventoryItem } }) => (
             <Button variant="outline" aria-label={`Add ${row.original.name} to order list`}
               onClick={(event) => { event.stopPropagation(); void add([row.original.id]); }}>
-              <T id="inventory-order.reorder.add-to-order-list">Add to Order List</T>
+              <T id="inventory-order.reorder.add-to-order-list">Add to order list</T>
             </Button>
           ),
         } satisfies ColumnDef<InventoryItem, unknown>]
@@ -118,7 +122,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
       ) : added && (
         <p role="status">
           <T id="inventory-order.reorder.added">Added to the draft order list.</T>{" "}
-          <Link to={`/inventory/orders/${added}`}><T id="inventory-order.reorder.open-list">Open List</T></Link>
+          <Link to={`/inventory/orders/${added}`}><T id="inventory-order.reorder.open-list">Open list</T></Link>
         </p>
       )}
       {items.error ? (
@@ -134,13 +138,19 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
         <>
           <DataTable
             copyKey={`inventory-order.reorder-${list}`}
-            selection={canOrder ? {
+            selection={canOrder || canMove ? {
               rowId: (row) => row.id,
-              actions: (ids, clear) => (
-                <Button variant="outline" onClick={() => void add(ids, clear)}>
-                  <T id="inventory-order.reorder.add-to-order-list">Add to Order List</T>
-                </Button>
-              ),
+              actions: (ids, clear, fail) => <>
+                {canOrder && (
+                  <SelectionAction icon={ClipboardPlus} onClick={() => void add(ids, clear, fail)}>
+                    <T id="inventory-order.reorder.add-selected">Add to Order List</T>
+                  </SelectionAction>
+                )}
+                {canMove && (
+                  <ChangeLocation kind={list === "kitchen" ? "storage" : "location"} items={data} ids={ids} fail={fail}
+                    onMoved={(skipped) => { setError(skipped); clear(); items.reload(); }} />
+                )}
+              </>,
             } : undefined}
             data={data}
             columns={columns}

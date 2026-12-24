@@ -275,13 +275,13 @@ function StaffAddRow({ date, day, positions, people, availability, onAdd }: {
     }
   };
   return (
-    <form className="event-staffing-add" aria-label={day ? `Add a role on ${day}` : "Add a Role"} onSubmit={(event) => { event.preventDefault(); void add(); }}>
+    <form className="event-staffing-add" aria-label={day ? `Add a role on ${day}` : "Add a role"} onSubmit={(event) => { event.preventDefault(); void add(); }}>
       <Dropdown searchable variant="field" aria-label="Role" value={position} placeholder={rolePlaceholder}
         options={positions} onValueChange={setPosition} />
-      <PersonPicker bubble className="event-staffing-add-person" label="Person (Optional)" value={person} placeholder={personPlaceholder}
-        placeholderId="event-staffing.add-row.person" people={people} availability={availability} date={date} position={position}
+      <PersonPicker bubble className="event-staffing-add-person" label="Person (optional)" value={person} placeholder={personPlaceholder}
+        placeholderId="event-staffing.add-row.person" people={people} availability={availability} date={date}
         onPick={(choice) => setPerson("assigneeId" in choice ? choice.name : choice.person)} />
-      <input aria-label="Role Notes" value={notes} maxLength={500} placeholder={notesPlaceholder}
+      <input aria-label="Role notes" value={notes} maxLength={500} placeholder={notesPlaceholder}
         data-copy-id="event-staffing.add-row.notes" onChange={(event) => setNotes(event.target.value)} />
       <Button type="submit" variant="outline" size="icon" disabled={adding} aria-label={addLabel} title={addLabel}><Plus size={14} aria-hidden="true" /></Button>
       <ErrorText message={problem} />
@@ -327,7 +327,7 @@ function StaffRow({ role, shift, positions, people, availability, onSave, onRemo
         options={[...(positions.some((option) => option.value === role.position) ? [] : [{ value: role.position, label: role.position, text: role.position }]), ...positions]} />
       <span className="event-staffing-person">
         <PersonPicker bubble value={role.name} placeholder={assign} placeholderId="event-staffing.assign"
-          people={people} availability={availability} date={shift.date} time={role.time || dayHours(shift)} position={role.position} currentId={role.assigneeId}
+          people={people} availability={availability} date={shift.date} time={role.time || dayHours(shift)} currentId={role.assigneeId}
           onPick={(choice) => onSave("assigneeId" in choice ? { assigneeId: choice.assigneeId } : { person: choice.person })} />
         {availability && <UnavailableBadge availability={availability} role={role} date={shift.date} />}
         <BookedBadge role={role} />
@@ -365,7 +365,7 @@ function NotePicker({ note, onSave }: { note: string; onSave: (note: string) => 
             onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setDraft(null); } }}>
             <textarea data-autofocus rows={3} maxLength={500} aria-label="Note" value={draft} placeholder={placeholder}
               data-copy-id="event-staffing.note.placeholder" onChange={(event) => setDraft(event.target.value)} />
-            <Button type="submit"><T id="event-staffing.note.save">Save</T></Button>
+            <Button shortcut="save" type="submit"><T id="event-staffing.note.save">Save</T></Button>
           </form>
         </FloatingPopover>
       )}
@@ -399,13 +399,13 @@ function ShiftPicker({ time, hours, onSave }: { time: string; hours: string; onS
           <form onSubmit={(event) => { event.preventDefault(); save(false); }}
             onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); setDraft(null); } }}>
             <FormField label={<T id="event-staffing.shift.start">Start</T>}>
-              <TimeInput aria-label="Shift Start" value={draft.start} onChange={(event) => setDraft({ ...draft, start: event.target.value })} />
+              <TimeInput aria-label="Shift start" value={draft.start} onChange={(event) => setDraft({ ...draft, start: event.target.value })} />
             </FormField>
             <FormField label={<T id="event-staffing.shift.end">End</T>}>
-              <TimeInput aria-label="Shift End" value={draft.end} onChange={(event) => setDraft({ ...draft, end: event.target.value })} />
+              <TimeInput aria-label="Shift end" value={draft.end} onChange={(event) => setDraft({ ...draft, end: event.target.value })} />
             </FormField>
             <ErrorText message={problem} />
-            <Button type="submit"><T id="event-staffing.shift.save">Save</T></Button>
+            <Button shortcut="save" type="submit"><T id="event-staffing.shift.save">Save</T></Button>
           </form>
         </FloatingPopover>
       )}
@@ -469,7 +469,7 @@ function ShiftForm({
         }
       }}
       error={error}
-      saveLabel={<T id="event-staffing.shift-form.save-day">Save Day</T>}
+      saveLabel={<T id="event-staffing.shift-form.save-day">Save day</T>}
       cancelLabel={<T id="event-staff.shift-form.cancel">Cancel</T>}
     >
       <div className="form-grid">
@@ -493,11 +493,11 @@ function ShiftForm({
         <FormField label={<T id="event-staff.shift-form.date">Date</T>}>
           <input type="date" aria-label="Date" value={draft.date} onChange={(e) => set("date", e.target.value)} />
         </FormField>
-        <FormField label={<T id="event-staff.shift-form.start-time">Start Time</T>}>
-          <TimeInput aria-label="Start Time" value={draft.startTime} onChange={(e) => set("startTime", e.target.value)} />
+        <FormField label={<T id="event-staff.shift-form.start-time">Start time</T>}>
+          <TimeInput aria-label="Start time" value={draft.startTime} onChange={(e) => set("startTime", e.target.value)} />
         </FormField>
-        <FormField label={<T id="event-staff.shift-form.end-time">End Time</T>}>
-          <TimeInput aria-label="End Time" value={draft.endTime} onChange={(e) => set("endTime", e.target.value)} />
+        <FormField label={<T id="event-staff.shift-form.end-time">End time</T>}>
+          <TimeInput aria-label="End time" value={draft.endTime} onChange={(e) => set("endTime", e.target.value)} />
         </FormField>
       </div>
     </FormDrawer>

@@ -6,6 +6,7 @@ import { DataTable, EmptyState, ErrorText, FilterBar, LoadingSkeleton, SearchInp
 import { useResource } from "../../../app/useResource";
 import { usePermissions } from "../../../app/permissions";
 import { useBusinessSettings, settingsApi } from "../../../services/settings";
+import { isPermanentDelete } from "../../../../shared/audit";
 import type { SettingsHistoryEntry } from "../../../../shared/settings";
 import { T, useCopy } from "../../../app/copy";
 import { ArchivedRolesCard, DeletedRecordsCard, dateTimeOf } from "../archived";
@@ -34,17 +35,19 @@ const describe = (value: unknown): string =>
         : String(value);
 
 const changesOf = (entry: SettingsHistoryEntry) =>
-  entry.action === "archive" || entry.action === "restore"
+  entry.action === "archive" || entry.action === "restore" || isPermanentDelete(entry)
     ? []
     : Object.entries(entry.changes)
         .filter(([field]) => field !== "key")
         .map(([field, change]) => `${field}: ${describe(change.before)} → ${describe(change.after)}`);
 
+const actionOf = (entry: SettingsHistoryEntry) => (isPermanentDelete(entry) ? "delete" : entry.action);
+
 const columns: ColumnDef<SettingsHistoryEntry, unknown>[] = [
   { accessorKey: "at", header: "When", cell: ({ row }) => dateTimeOf(row.original.at) },
   { id: "who", accessorFn: (row) => row.actorName ?? "System", header: "Who" },
   { accessorKey: "subject", header: "What" },
-  { accessorKey: "action", header: "Action" },
+  { id: "action", accessorFn: actionOf, header: "Action" },
   { id: "changes", header: "Changes", enableSorting: false, accessorFn: (row) => changesOf(row).join("\n"),
     cell: ({ row }) => {
       const lines = changesOf(row.original);
@@ -67,7 +70,7 @@ function SettingsHistory() {
   );
   const all = history.data ?? [];
   const rows = search
-    ? all.filter((entry) => `${entry.subject} ${entry.action} ${entry.actorName ?? "System"} ${changesOf(entry).join(" ")}`
+    ? all.filter((entry) => `${entry.subject} ${actionOf(entry)} ${entry.actorName ?? "System"} ${changesOf(entry).join(" ")}`
         .toLowerCase().includes(search.toLowerCase()))
     : all;
   return (

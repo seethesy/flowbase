@@ -1,0 +1,3 @@
+[
+  { "kind": "New", "text": "An Admin can name the CRM in Company settings › Company. The new name shows in the app, on the sign-in page, in emails and on Google calendars. The Company Name on documents stays its own setting.", "area": "Settings", "link": "/company-settings/company", "keys": ["FLOW-1096"] }
+]

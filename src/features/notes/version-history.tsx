@@ -33,7 +33,7 @@ export type NoteHistory = {
 };
 
 const someone = (entry: VersionEntry) =>
-  entry.actorName || (entry.actorId ? <T id="notes.history.someone">Someone</T> : <T id="notes.history.flowbase">Flowbase</T>);
+  entry.actorName || (entry.actorId ? <T id="notes.history.someone">Someone</T> : <T id="notes.history.flowbase">{"{crmName}"}</T>);
 
 // What the entry was: the note's creation, a restore, or a sitting's saves.
 function Summary({ entry }: { entry: VersionEntry }) {

@@ -150,7 +150,7 @@ function ItemFormFields({
     const sent = !item && !scalesWithGuests({ kind, subtype }) ? { ...fields, ratioQuantity: "" } : fields;
     const payload = buildItemInput({
       kind, subtype, fields: sent, categoryId, typeId, active, quoted, includes,
-      addons, housePick, allergens, rentalCostsVisible, costHidden,
+      addons, housePick, allergens, rentalCostsVisible, costHidden, barSectionId: item?.consumable?.storageSectionId,
     });
     setSaving(true);
     setError("");

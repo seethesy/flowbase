@@ -11,6 +11,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { formatPhone } from "../../../shared/phone";
 
 import { useState, type ReactNode } from "react";
+import { BadgeMinus, BadgePlus, UserCog } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import type { ColumnDef } from "@tanstack/react-table";
 import { usePermissions } from "../../app/permissions";
@@ -43,6 +44,7 @@ import {
   RoleText,
   SearchInput,
   Section,
+  SelectionDropdown,
   ErrorText,
   InfoItem,
   EmailText,
@@ -130,9 +132,9 @@ export function StaffDirectory() {
   );
   const deletable = useDeletable("staff_member", () => staff.reload());
   const manage = can("users.manage");
-  // Role column, Role filter and bulk Change role: Admin and Technical.
+  // Role column, Role filter and the selection bar's Change Role: Admin and Technical.
   const roles = can("staff.roles");
-  // Bulk Add skill / Remove skill.
+  // The selection bar's Add Skill and Remove Skill.
   const writesSkills = can("staff.skills.write");
   const catalog = useSkillCatalog();
   const anyLabel = useAnyLabel();
@@ -168,13 +170,14 @@ export function StaffDirectory() {
     clear();
     staff.reload();
   };
-  const changeSkill = async (ids: string[], clear: () => void, action: "add" | "remove", skillId: string) => {
+  const changeSkill = async (ids: string[], clear: () => void, fail: (reason: string) => void, action: "add" | "remove", skillId: string) => {
     setBulkError("");
+    fail("");
     try {
       await skillsApi.bulk({ action, skillId, userIds: ids });
       clear();
       await refreshSkills();
-    } catch (e) { setBulkError((e as Error).message); }
+    } catch (e) { fail((e as Error).message); }
   };
   // The directory is read-only; every change is made on the staff
   // page's Edit mode. A row (or its name) opens the page.
@@ -223,7 +226,7 @@ export function StaffDirectory() {
       meta: { fieldGroup: "staff_contact", csv: (member) => member.address ?? "" } },
     { id: "drives", header: "Drives", accessorFn: (member) => yesNoLabel(member.drives),
       meta: { csv: (member) => (member.drives === null ? "" : yesNoLabel(member.drives)) } },
-    { id: "hasCar", header: "Has a Car", accessorFn: (member) => yesNoLabel(member.hasCar),
+    { id: "hasCar", header: "Has a car", accessorFn: (member) => yesNoLabel(member.hasCar),
       meta: { csv: (member) => (member.hasCar === null ? "" : yesNoLabel(member.hasCar)) } },
   ];
   return (
@@ -234,9 +237,9 @@ export function StaffDirectory() {
         eyebrow={<T id="staff.staff-directory.team">TEAM</T>}
       >
         {/* Invite staff is the main button; More holds Add without an account. */}
-        {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite Staff</T></Button>}
-        {manage && <Dropdown variant="button" aria-label="More Ways to Add Staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
-          options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add Without an Account</T>, text: "Add without an account" }]}
+        {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite staff</T></Button>}
+        {manage && <Dropdown variant="button" aria-label="More ways to add staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
+          options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add without an account</T>, text: "Add without an account" }]}
           onValueChange={(choice) => choice === "add" && setAdding(true)} />}
       </PageHeader>
       <PageGrid pageKey="staff.list">
@@ -265,7 +268,7 @@ export function StaffDirectory() {
         <MultiFilter label="Drives" options={yesNoFilterOptions} value={drives} onChange={setDrives} />
         </FilterItem>
         <FilterItem id="has-car" name="Has a car" keys={["hasCar"]}>
-        <MultiFilter label="Has a Car" options={yesNoFilterOptions} value={hasCar} onChange={setHasCar} />
+        <MultiFilter label="Has a car" options={yesNoFilterOptions} value={hasCar} onChange={setHasCar} />
         </FilterItem>
         <FilterItem id="show-inactive" name="Show inactive" keys={["inactive"]}>
           <label className="checkbox-filter">
@@ -273,7 +276,7 @@ export function StaffDirectory() {
               checked={inactive}
               onChange={(e) => setInactive(e.target.checked)}
             />
-            <T id="staff.staff-directory.show-inactive">Show Inactive</T>
+            <T id="staff.staff-directory.show-inactive">Show inactive</T>
           </label>
         </FilterItem>
         <span className="result-count"><T id="staff.staff-directory.staff-2" values={{ dataCount: data.length }}>{"{dataCount} staff"}</T></span>
@@ -293,36 +296,21 @@ export function StaffDirectory() {
             rowId: (row) => row.id,
             ...deletable,
             actions: roles || writesSkills
-              ? (ids, clear) => (<>
-                  {writesSkills && <Dropdown
-                    variant="dark"
-                    searchable
-                    aria-label="Add Skill"
-                    value=""
-                    placeholder={<T id="staff.staff-directory.add-skill">Add skill…</T>}
-                    summary={<T id="staff.staff-directory.add-skill">Add Skill…</T>}
+              ? (ids, clear, fail) => (<>
+                  {writesSkills && <SelectionDropdown icon={BadgePlus} searchable
+                    label={<T id="staff.staff-directory.add-skill">Add Skill</T>}
                     options={skillOptions(catalog.data)}
-                    onValueChange={(skillId) => skillId && void changeSkill(ids, clear, "add", skillId)}
+                    onChoose={(skillId) => void changeSkill(ids, clear, fail, "add", skillId)}
                   />}
-                  {writesSkills && <Dropdown
-                    variant="dark"
-                    searchable
-                    aria-label="Remove Skill"
-                    value=""
-                    placeholder={<T id="staff.staff-directory.remove-skill">Remove skill…</T>}
-                    summary={<T id="staff.staff-directory.remove-skill">Remove Skill…</T>}
+                  {writesSkills && <SelectionDropdown icon={BadgeMinus} searchable
+                    label={<T id="staff.staff-directory.remove-skill">Remove Skill</T>}
                     options={skillOptions(catalog.data, (skill) => data.some((member) => ids.includes(member.id) && member.skills.some((held) => held.id === skill.id)))}
-                    onValueChange={(skillId) => skillId && void changeSkill(ids, clear, "remove", skillId)}
+                    onChoose={(skillId) => void changeSkill(ids, clear, fail, "remove", skillId)}
                   />}
-                  {roles && <Dropdown
-                    variant="dark"
-                    aria-label="Change Role"
-                    value=""
-                    options={[
-                      { value: "", label: <T id="staff.staff-directory.change-role">Change Role</T>, text: "Change role" },
-                      ...assignableRoles(manage).map((value) => ({ value, label: <RoleText role={value} />, text: roleLabel(value) })),
-                    ]}
-                    onValueChange={(next) => next && void changeRoles(ids, clear, roleKeySchema.parse(next))}
+                  {roles && <SelectionDropdown icon={UserCog}
+                    label={<T id="staff.staff-directory.change-role">Change Role</T>}
+                    options={assignableRoles(manage).map((value) => ({ value, label: <RoleText role={value} />, text: roleLabel(value) }))}
+                    onChoose={(next) => void changeRoles(ids, clear, roleKeySchema.parse(next))}
                   />}
                 </>)
               : undefined,
@@ -366,11 +354,11 @@ function AddStaffForm({ onClose, onSaved }: { onClose: () => void; onSaved: (mem
   };
   return (
     <FormDrawer add onClose={onClose}
-      title={<T id="staff.add-staff-form.title">New Staff Member Without an Account</T>}
+      title={<T id="staff.add-staff-form.title">New staff member without an account</T>}
       titleHint={<T id="staff.add-staff-form.no-invite-no-sign-in">No invite is sent and they can't sign in. They can be scheduled on shifts and never get notifications.</T>}
       onSubmit={save} error={error} saving={saving}
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="staff.add-staff-form.create">Create Staff Member</T>}
+      saveLabel={<T id="staff.add-staff-form.create">Create staff member</T>}
       cancelLabel={<T id="staff.add-staff-form.cancel">Cancel</T>}>
       <RequiredGroup>
         <AddField label={<T id="staff.add-staff-form.name">Name</T>} htmlFor="new-staff-name" required errorId="new-staff-name-error"
@@ -384,7 +372,7 @@ function AddStaffForm({ onClose, onSaved }: { onClose: () => void; onSaved: (mem
         <T id="staff.add-staff-form.banner">Fill in Name to create the staff member.</T>
       </MissingBanner>}
       <OptionalGroup>
-        <AddField label={<T id="staff.add-staff-form.phone-number">Phone Number</T>} htmlFor="new-staff-mobile">
+        <AddField label={<T id="staff.add-staff-form.phone-number">Phone number</T>} htmlFor="new-staff-mobile">
           <input id="new-staff-mobile" type="tel" value={mobile} maxLength={40} onChange={(event) => setMobile(event.target.value)} />
         </AddField>
         <ListCheckboxes list="staff_position" legend={<T id="staff.add-staff-form.positions">Positions</T>} values={positions} onChange={setPositions} />
@@ -398,7 +386,7 @@ export function StaffDetail() {
   return (
     <>
       <TrailBackLink to="/staff">
-        <T id="staff.staff-detail.all-staff">← All Staff</T>
+        <T id="staff.staff-detail.all-staff">← All staff</T>
       </TrailBackLink>
       <StaffProfile id={id} />
     </>
@@ -454,7 +442,7 @@ export function StaffProfile({
       {heading ? (
         <PageHeader pageKey="staff.detail" eyebrowAside={<EditingMark edit={edit} />}
           title={edit.draft && manage
-            ? <RecordTitleInput label="Staff Member Name" value={edit.draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
+            ? <RecordTitleInput label="Staff member name" value={edit.draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
             : data.name}
           titleAside={<StaffStatus member={data} manage={manage && !own} onChanged={reload} onError={edit.setError} />}>
           <RecordHeaderActions
@@ -551,7 +539,7 @@ function useStaffMore() {
       message && { id: "message", kind: "navigate", text: "Message", label: <T id="staff.detail.message">Message</T>,
         disabled: opening, onSelect: openChat },
       account && member.status === "pending" && { id: "resend", text: "Resend invite",
-        label: <T id="staff.more.resend-invite">Resend Invite</T>, onSelect: () => act("resend") },
+        label: <T id="staff.more.resend-invite">Resend invite</T>, onSelect: () => act("resend") },
       account && member.status === "active" && { id: "deactivate", kind: "destructive", text: "Deactivate",
         label: <T id="staff.more.deactivate">Deactivate</T>, onSelect: () => act("deactivate") },
     ];
@@ -678,7 +666,7 @@ function staffInputs(member: StaffMember, edit: StaffEdit, draft: Draft, { manag
     ) : null,
     positions: manage ? <ListCheckboxes list="staff_position" legend="Positions" values={draft.positions} onChange={(positions) => set("positions", positions)} /> : null,
     status: manage && !member.hasAccount ? (
-      <Dropdown aria-label="Account Status" variant="field" value={draft.status}
+      <Dropdown aria-label="Account status" variant="field" value={draft.status}
         options={[{ value: "active", label: "Active" }, { value: "deactivated", label: "Inactive" }]}
         onValueChange={(next) => set("status", next === "deactivated" ? "deactivated" : "active")} />
     ) : null,
@@ -688,7 +676,7 @@ function staffInputs(member: StaffMember, edit: StaffEdit, draft: Draft, { manag
       : null,
     employeeId: null,
     drives: manage ? yesNo("drives", "Drives") : null,
-    hasCar: manage ? yesNo("hasCar", "Has a Car") : null,
+    hasCar: manage ? yesNo("hasCar", "Has a car") : null,
     notes: manage && member.notes !== null
       ? <textarea aria-label="Notes" rows={5} value={draft.notes} maxLength={5000} onChange={(event) => set("notes", event.target.value)} />
       : null,
@@ -717,7 +705,7 @@ function StaffEmailChange({ member }: { member: StaffMember }) {
       {changing ? (
         <>
           <input aria-label="Email" type="email" value={email} maxLength={254} onChange={(event) => setEmail(event.target.value)} />
-          <Button type="button" disabled={saving} onClick={() => void saveEmail()}><T id="staff.staff-form.save-email">Save Email</T></Button>
+          <Button shortcut="save" type="button" disabled={saving} onClick={() => void saveEmail()}><T id="staff.staff-form.save-email">Save email</T></Button>
           <Button type="button" variant="outline" onClick={() => setChanging(false)}><T id="staff.staff-form.cancel-email">Cancel</T></Button>
         </>
       ) : (
@@ -761,7 +749,7 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
         <AtAGlance source="staff" row={row}
           labels={{ mobile: <T id="staff.glance.phone">Phone</T>, status: <T id="staff.glance.status">Status</T> }}
           values={{
-            role: member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">No Flowbase account</T>,
+            role: member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">{"No {crmName} account"}</T>,
             // Names only, no counts.
             positions: member.positions.join(", ") || "—",
             mobile: mobileLabel(member.mobile),
@@ -791,17 +779,17 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
       </Block>
       <Block id="staff-facts" name="Employee profile" w={6} h={12}>
       <FieldCard cardKey="staff-facts" source="staff" row={row}
-        title={<T id="staff.staff-summary.employee-profile">Employee Profile</T>}
+        title={<T id="staff.staff-summary.employee-profile">Employee profile</T>}
         fields={["name", "email", "mobile", "role"]}>
-      <Section title={<T id="staff.staff-summary.employee-profile">Employee Profile</T>}>
+      <Section title={<T id="staff.staff-summary.employee-profile">Employee profile</T>}>
         {contact ? (
           <div className="info-grid">
             {!nameInTitle && <InfoItem label={<T id="staff.staff-summary.name">Name</T>} editing input={input("name")} required={manage}>{member.name}</InfoItem>}
-            <InfoItem label={<T id="staff.staff-summary.primary-email">Primary Email</T>} editing input={input("email")}>{member.email || "—"}</InfoItem>
-            <InfoItem label={<T id="staff.staff-summary.mobile">Phone Number</T>} editing input={input("mobile")}
+            <InfoItem label={<T id="staff.staff-summary.primary-email">Primary email</T>} editing input={input("email")}>{member.email || "—"}</InfoItem>
+            <InfoItem label={<T id="staff.staff-summary.mobile">Phone number</T>} editing input={input("mobile")}
               required={member.hasAccount && member.mobile !== null}>{mobileLabel(member.mobile)}</InfoItem>
-            <InfoItem label={<T id="staff.staff-summary.secondary-email">Secondary Email (Optional)</T>} editing
-              input={<input aria-label="Secondary Email (Optional)" type="email" value={contact.secondaryEmail} maxLength={254}
+            <InfoItem label={<T id="staff.staff-summary.secondary-email">Secondary email (optional)</T>} editing
+              input={<input aria-label="Secondary email (optional)" type="email" value={contact.secondaryEmail} maxLength={254}
                 onChange={(event) => set("secondaryEmail", event.target.value)} {...edit.field("secondaryEmail")} />}>
               {member.secondaryEmail || "—"}
             </InfoItem>
@@ -810,22 +798,22 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
           // The name is the page title and the glance shows email and
           // phone, so read, the card keeps only what is nowhere else.
           <dl className="employee-profile-grid staff-profile-readonly">
-            <UnlessInGlance source="staff" field="email"><div><dt><T id="staff.staff-summary.primary-email">Primary Email</T></dt><dd><EmailText email={member.email} /></dd></div></UnlessInGlance>
-            <UnlessInGlance source="staff" field="mobile"><div><dt><T id="staff.staff-summary.mobile">Phone Number</T></dt><dd>{mobileLabel(member.mobile)}</dd></div></UnlessInGlance>
-            <div><dt><T id="staff.staff-summary.secondary-email">Secondary Email (Optional)</T></dt><dd><EmailText email={member.secondaryEmail} /></dd></div>
+            <UnlessInGlance source="staff" field="email"><div><dt><T id="staff.staff-summary.primary-email">Primary email</T></dt><dd><EmailText email={member.email} /></dd></div></UnlessInGlance>
+            <UnlessInGlance source="staff" field="mobile"><div><dt><T id="staff.staff-summary.mobile">Phone number</T></dt><dd>{mobileLabel(member.mobile)}</dd></div></UnlessInGlance>
+            <div><dt><T id="staff.staff-summary.secondary-email">Secondary email (optional)</T></dt><dd><EmailText email={member.secondaryEmail} /></dd></div>
           </dl>
         )}
       </Section>
       </FieldCard>
       </Block>
       <Block id="staff-positions" name="Staff profile" w={6} h={12}>
-      <Section title={<T id="staff.staff-profile.staff-profile">Staff Profile</T>}>
+      <Section title={<T id="staff.staff-profile.staff-profile">Staff profile</T>}>
         <div className="info-grid">
           {adminDraft && input("role") ? (
             <InfoItem label={<T id="staff.staff-form.role">Role</T>} editing input={input("role")}>{roleOf(member)}</InfoItem>
           ) : (
             <InfoItem label={<T id="staff.staff-form.role">Role</T>}>
-              <span className="staff-role">{member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">No Flowbase account</T>}</span>
+              <span className="staff-role">{member.role ? <RoleText role={member.role} /> : <T id="staff.staff-profile.no-account">{"No {crmName} account"}</T>}</span>
             </InfoItem>
           )}
           {adminDraft && input("status") ? (
@@ -839,9 +827,9 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
           <div className="staff-positions-grid">{[...new Set([...positions, ...member.positions])].map((position) =>
             <label key={position}><RoundCheck checked={member.positions.includes(position)} disabled readOnly />{position}</label>)}</div>
         )}
-        <small className="field-label"><T id="staff.staff-profile.work-updates">Work Updates</T></small>
+        <small className="field-label"><T id="staff.staff-profile.work-updates">Work updates</T></small>
         {contact ? (
-          <label className="staff-consent"><RoundCheck checked={contact.smsConsent} onChange={(event) => set("smsConsent", event.target.checked)} /><T id="staff.staff-form.sms-consent">Text Me Work Updates (SMS)</T></label>
+          <label className="staff-consent"><RoundCheck checked={contact.smsConsent} onChange={(event) => set("smsConsent", event.target.checked)} /><T id="staff.staff-form.sms-consent">Text me work updates (SMS)</T></label>
         ) : (
           <p className="staff-consent-state">{member.smsConsent ? <T id="staff.staff-profile.texts-on">Text me work updates (SMS): on</T> : <T id="staff.staff-profile.texts-off">Text me work updates (SMS): off</T>}</p>
         )}
@@ -855,14 +843,14 @@ function StaffSummary({ member, manage, own, edit, nameInTitle, onChanged }: {
             <InfoItem label={<T id="staff.staff-summary.staff-id">Staff ID</T>} editing>{hiddenLabel(member.employeeId)}</InfoItem>
             <InfoItem wide label={<T id="staff.staff-summary.address">Address</T>} editing input={input("address")}>{hiddenLabel(member.address)}</InfoItem>
             <InfoItem label={<T id="staff.staff-summary.drives">Drives</T>} editing input={input("drives")}>{yesNoLabel(member.drives)}</InfoItem>
-            <InfoItem label={<T id="staff.staff-summary.has-a-car">Has a Car</T>} editing input={input("hasCar")}>{yesNoLabel(member.hasCar)}</InfoItem>
+            <InfoItem label={<T id="staff.staff-summary.has-a-car">Has a car</T>} editing input={input("hasCar")}>{yesNoLabel(member.hasCar)}</InfoItem>
           </div>
         ) : (
           <dl className="employee-profile-grid staff-profile-readonly">
             <div><dt><T id="staff.staff-summary.staff-id">Staff ID</T></dt><dd title="Last digits of the phone number">{hiddenLabel(member.employeeId)}</dd></div>
             <div><dt><T id="staff.staff-summary.address">Address</T></dt><dd className="staff-address">{hiddenLabel(member.address)}</dd></div>
             <div><dt><T id="staff.staff-summary.drives">Drives</T></dt><dd>{yesNoLabel(member.drives)}</dd></div>
-            <div><dt><T id="staff.staff-summary.has-a-car">Has a Car</T></dt><dd>{yesNoLabel(member.hasCar)}</dd></div>
+            <div><dt><T id="staff.staff-summary.has-a-car">Has a car</T></dt><dd>{yesNoLabel(member.hasCar)}</dd></div>
           </dl>
         )}
       </Section>
@@ -908,43 +896,43 @@ function ProposalBioCard({ member, manage, own, draft, set, onChanged }: {
   };
   const fields = (titleValue: string, bioValue: string, onTitle: (v: string) => void, onBio: (v: string) => void) => (
     <>
-      <FormField label={<T id="staff.proposal-bio.title">Proposal Title</T>}>
-        <input aria-label="Proposal Title" maxLength={100} placeholder={titlePlaceholder} data-copy-id="staff.proposal-bio.title.placeholder"
+      <FormField label={<T id="staff.proposal-bio.title">Proposal title</T>}>
+        <input aria-label="Proposal title" maxLength={100} placeholder={titlePlaceholder} data-copy-id="staff.proposal-bio.title.placeholder"
           value={titleValue} onChange={(event) => onTitle(event.target.value)} />
       </FormField>
-      <FormField label={<T id="staff.proposal-bio.bio">Proposal Bio</T>}>
-        <textarea aria-label="Proposal Bio" rows={5} maxLength={600} value={bioValue} onChange={(event) => onBio(event.target.value)} />
+      <FormField label={<T id="staff.proposal-bio.bio">Proposal bio</T>}>
+        <textarea aria-label="Proposal bio" rows={5} maxLength={600} value={bioValue} onChange={(event) => onBio(event.target.value)} />
       </FormField>
     </>
   );
   return (
-    <Section title={<T id="staff.proposal-bio.shown-on-proposals">Shown on Proposals</T>}>
+    <Section title={<T id="staff.proposal-bio.shown-on-proposals">Shown on proposals</T>}>
       <p className="settings-hint"><T id="staff.proposal-bio.hint">Both are optional. With neither, proposals show only the name.</T></p>
       {manage && draft ? fields(draft.proposalTitle, draft.proposalBio, (v) => set("proposalTitle", v), (v) => set("proposalBio", v)) : null}
       {own && !manage && (
-        <form aria-label="Proposal Title and Bio" noValidate onSubmit={(event) => {
+        <form aria-label="Proposal title and bio" noValidate onSubmit={(event) => {
           event.preventDefault();
           void run(() => staffApi.requestProposalBio(member.id, { proposalTitle: title, proposalBio: bio }));
         }}>
           <ErrorText message={error} />
           {pending && (
             <p className="proposal-bio-pending" role="status">
-              <span className="badge"><T id="staff.proposal-bio.waiting">Change Waiting for Admin</T></span>{" "}
+              <span className="badge"><T id="staff.proposal-bio.waiting">Change waiting for Admin</T></span>{" "}
               <T id="staff.proposal-bio.sent" values={{ when: dateTimeLabel(pending.sentAt) }}>{"Sent {when}"}</T>{" "}
               <Button variant="outline" disabled={busy} onClick={() => void run(async () => {
                 await approvalsApi.withdraw(pending.id);
                 return staffApi.get(member.id);
-              })}><T id="staff.proposal-bio.withdraw">Withdraw Request</T></Button>
+              })}><T id="staff.proposal-bio.withdraw">Withdraw request</T></Button>
             </p>
           )}
           {fields(title, bio, setTitle, setBio)}
           <div className="form-actions">
-            <Button type="submit" disabled={busy}><T id="staff.proposal-bio.submit">Submit for Approval</T></Button>
+            <Button type="submit" disabled={busy}><T id="staff.proposal-bio.submit">Submit for approval</T></Button>
           </div>
         </form>
       )}
-      <div className="proposal-bio-live" aria-label="Live on Proposals Now">
-        <h3><T id="staff.proposal-bio.live">Live on Proposals Now</T></h3>
+      <div className="proposal-bio-live" aria-label="Live on proposals now">
+        <h3><T id="staff.proposal-bio.live">Live on proposals now</T></h3>
         <p><strong>{member.name}</strong>{member.proposalTitle ? <> · {member.proposalTitle}</> : null}</p>
         {member.proposalBio && <p className="proposal-bio-text">{member.proposalBio}</p>}
       </div>

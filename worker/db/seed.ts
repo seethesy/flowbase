@@ -7,7 +7,6 @@ import { bookedEventStatuses } from "../../shared/core-records";
 import { businessTimeToUtc } from "../../shared/time";
 import * as fixtures from "../../shared/demo-fixtures";
 
-const devProject = "qlnjdckcrawrcgcoecpl";
 const prodProject = "lfsznrmrzxiohzydetbd";
 export function assertSeedDatabaseUrl(
   value: string | undefined,
@@ -27,12 +26,8 @@ export function assertSeedDatabaseUrl(
   const local = ["localhost", "127.0.0.1", "[::1]", "postgres"].includes(
     url.hostname,
   );
-  const dev =
-    url.hostname === `db.${devProject}.supabase.co` ||
-    (url.hostname.endsWith(".pooler.supabase.com") &&
-      decodeURIComponent(url.username) === `postgres.${devProject}`);
-  // Postgres.js sends query parameters as startup parameters, so ?user= can
-  // override the URL username and route a Supabase pooler to another project.
+  // Postgres.js sends query parameters as startup parameters, so ?host= or ?user=
+  // can override where the URL itself points.
   const identityParameters = new Set([
     "user",
     "username",
@@ -54,10 +49,10 @@ export function assertSeedDatabaseUrl(
     [...url.searchParams.keys()].some((key) =>
       identityParameters.has(key.toLowerCase()),
     ) ||
-    (!local && !dev)
+    !local
   )
     throw new Error(
-      "Refusing to seed: only the known development project or local/CI Postgres is allowed.",
+      "Refusing to seed: only a local or CI Postgres is allowed.",
     );
   return value;
 }

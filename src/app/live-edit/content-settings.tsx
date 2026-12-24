@@ -6,6 +6,7 @@ import { arrangedGroups, groupPlaces } from "../navigation";
 import { appendOnOpen } from "../copy";
 import { Choice, TextStyleControls } from "./inspector-controls";
 import { NoteSettings } from "./note-settings";
+import { useCrmName } from "../crm-name";
 
 // The Content tab of a piece of content on a page or inside an organizer:
 // its words (a Button's label, a List's lines), where a Button
@@ -29,6 +30,7 @@ export function pageChoices() {
 }
 
 export function ButtonLinkField({ link, onChange }: { link: ButtonLink | undefined; onChange: (link: ButtonLink | undefined) => void }) {
+  const crmName = useCrmName();
   const [kind, setKind] = useState<"page" | "url">(link && "url" in link ? "url" : "page");
   const [url, setUrl] = useState(link && "url" in link ? link.url : "");
   const valid = /^https?:\/\/\S+$/i.test(url.trim());
@@ -36,20 +38,20 @@ export function ButtonLinkField({ link, onChange }: { link: ButtonLink | undefin
   return (
     <fieldset className="layout-color layout-button-link">
       <legend>Opens</legend>
-      <Choice label="Goes to" value={kind} options={["page", "url"] as const} names={{ page: "Flowbase Page", url: "Web Link" }} onChange={(next) => next && setKind(next)} />
+      <Choice label="Goes to" value={kind} options={["page", "url"] as const} names={{ page: `${crmName} page`, url: "Web link" }} onChange={(next) => next && setKind(next)} />
       {kind === "page" ? (
         <Dropdown
-          aria-label="Flowbase Page"
+          aria-label={`${crmName} page`}
           value={link && "page" in link ? link.page : ""}
           options={[{ value: "", label: "Pick a page" }, ...pages]}
           onValueChange={(page) => onChange(page ? { page } : undefined)}
         />
       ) : (
         <label className="form-field">
-          <span>Web Link</span>
+          <span>Web link</span>
           <input
             type="url"
-            aria-label="Web Link"
+            aria-label="Web link"
             placeholder="https://"
             value={url}
             maxLength={LINK_MAX}
@@ -75,7 +77,7 @@ export function ContentSettings({ name, values, onChange }: { name: string; valu
   return (
     <>
       <label className="form-field">
-        <span>{kind === "button" ? "Label" : kind === "list" ? "Items, One Per Line" : "Words"}</span>
+        <span>{kind === "button" ? "Label" : kind === "list" ? "Items, one per line" : "Words"}</span>
         {kind === "button" ? (
           <input aria-label={`${name} words`} value={values.text} maxLength={120} onChange={(event) => onChange({ text: event.target.value })} />
         ) : (

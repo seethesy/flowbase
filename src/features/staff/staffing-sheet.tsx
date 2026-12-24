@@ -136,7 +136,7 @@ export function RoleLine({ role, positions, roleChars, highlighted, people, onSa
       </span>
       <PersonPicker className="sheet-person" value={role.name} placeholder={noOne} placeholderId="staffing-sheet.role.no-one"
         people={people.staff} availability={people.availability} date={people.date} time={role.time}
-        position={role.position} currentId={role.assigneeId}
+        currentId={role.assigneeId}
         onPick={(choice) => onSave("assigneeId" in choice ? { assigneeId: choice.assigneeId } : { person: choice.person })} />
       {people.availability && <UnavailableBadge availability={people.availability} role={role} date={people.date} />}
       <BookedBadge role={role} />

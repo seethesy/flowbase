@@ -50,7 +50,7 @@ function NotesForm({ note, label, onSaved, onCancel }: { note: AreaNote; label: 
         onChange={(event) => setValue(event.target.value)} />
       <ErrorText message={error} />
       <div className="area-notes__footer">
-        <Button type="submit" disabled={busy || value === note.body}><T id="heading-overview.notes.save">Save Notes</T></Button>
+        <Button shortcut="save" type="submit" disabled={busy || value === note.body}><T id="heading-overview.notes.save">Save notes</T></Button>
         <Button type="button" variant="ghost" onClick={onCancel}><T id="tab-notes.cancel">Cancel</T></Button>
       </div>
     </form>
@@ -122,7 +122,7 @@ export function TabNotes() {
   const blank = (key: AreaNoteKey): AreaNote => ({ key, body: "", updatedAt: null, updatedByName: null });
   const shown = [...listed, ...(missing(started) ? [blank(started!)] : [])]
     .sort((a, b) => areaNoteKeys.indexOf(a.key) - areaNoteKeys.indexOf(b.key));
-  const addLabel = useCopy("tab-notes.add", "Add a Note for a Tab");
+  const addLabel = useCopy("tab-notes.add", "Add a note for a tab");
   const free = areaNoteKeys.filter((key) => !shown.some((note) => note.key === key));
   const start = (key: AreaNoteKey) => {
     setStarted(key);
@@ -130,7 +130,7 @@ export function TabNotes() {
     window.requestAnimationFrame(() => document.getElementById(`tab-note-${areaNoteTab(key)}`)?.scrollIntoView({ block: "nearest" }));
   };
   return (
-    <Section title={<T id="tab-notes.title">Tab Notes</T>}
+    <Section title={<T id="tab-notes.title">Tab notes</T>}
       action={free.length > 0 && (
         <LayoutItem id="tab-notes.add" name="Add a note for a tab">
           <Dropdown aria-label={addLabel} placeholder={addLabel} variant="button" value=""

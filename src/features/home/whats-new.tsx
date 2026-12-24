@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ArrowUpRight, Search } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { T, useCopy } from "../../app/copy";
+import { useCrmName } from "../../app/crm-name";
+import { withCrmName } from "../../../shared/crm-name";
 import { Button, EmptyState, PageHeader, SearchInput, Section, Select } from "../../components/shared";
 import { changeAreas, filterChangelog, groupByKind, type ChangeArea, type ChangeEntry, type ChangeKind } from "../../../shared/changelog";
 import { appVersion, changelog, releaseDate, runningRelease } from "./changelog-data";
@@ -19,6 +21,7 @@ const kindLabels: Record<ChangeKind, ReactNode> = {
 
 // One version's entries, grouped New, Improved, Fixed.
 export function ChangeGroups({ entries }: { entries: ChangeEntry[] }) {
+  const crmName = useCrmName();
   return (
     <div className="change-groups">
       {groupByKind(entries).map((group) => (
@@ -27,7 +30,7 @@ export function ChangeGroups({ entries }: { entries: ChangeEntry[] }) {
           <ul className="change-list">
             {group.entries.map((entry, index) => (
               <li key={index}>
-                <span className="change-text">{entry.text}</span>
+                <span className="change-text">{withCrmName(entry.text, crmName)}</span>
                 <span className="change-meta">
                   <span className="status-pill status-pill--neutral change-area">{entry.area}</span>
                   {entry.link && (

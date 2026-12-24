@@ -94,7 +94,7 @@ export function UnavailableDialog({ people, userId, date, entry, onClose, onSave
       title={entry ? <T id="availability.dialog.edit-title">Edit Unavailable</T> : <T id="availability.dialog.add-title">Add Unavailable</T>}
       actions={<>
         <Button variant="outline" disabled={saving} onClick={onClose}><T id="availability.dialog.cancel">Cancel</T></Button>
-        <Button disabled={saving} onClick={() => void save()}><T id="availability.dialog.save">Save</T></Button>
+        <Button shortcut="save" disabled={saving} onClick={() => void save()}><T id="availability.dialog.save">Save</T></Button>
       </>}>
       {!entry && people.length > 0 && (
         <FormField label={<T id="availability.dialog.who">Who</T>}>
@@ -165,7 +165,7 @@ function UsualWeekDialog({ userId, days: initial, onClose }: { userId: string; d
       title={<T id="availability.week.title">Usual Week</T>}
       actions={<>
         <Button variant="outline" disabled={saving} onClick={onClose}><T id="availability.week.cancel">Cancel</T></Button>
-        <Button disabled={saving} onClick={() => void save()}><T id="availability.week.save">Save</T></Button>
+        <Button shortcut="save" disabled={saving} onClick={() => void save()}><T id="availability.week.save">Save</T></Button>
       </>}>
       <div className="usual-week-rows">
         {WEEKDAYS.map((name, i) => (

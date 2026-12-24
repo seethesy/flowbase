@@ -6,15 +6,16 @@ import { useBusinessSettings } from "../services/settings";
 import { trackingNoticeApi } from "../services/time-tracking";
 import { queryClient } from "../app/queryClient";
 import { T } from "../app/copy";
+import { useCrmName } from "../app/crm-name";
 import "../features/staff/time-tracking.css";
 
 // The idle cutoff is a business setting. The same words are in Company settings ›
 // Staff › Time tracking and on the Help page. Changing them means showing the
 // notice again to everyone who dismissed it (a migration that clears
 // users.tracking_notice_seen_at).
-export const trackingNoticeText = (idleMinutes: number) =>
-  `Flowbase records how long you actively work on each screen, so the team can see the effort behind each booking and everyone's workload. Only time inside Flowbase counts: time stops when this tab is hidden or after ${idleMinutes} minutes without typing or clicking. ` +
-  "Flowbase also counts clicks on its buttons, workflow steps and errors to find slow workflows. Those counts show people as numbered codes, not names, and Flowbase never collects what you type, your notes or audio.";
+export const trackingNoticeText = (idleMinutes: number, crmName: string) =>
+  `${crmName} records how long you actively work on each screen, so the team can see the effort behind each booking and everyone's workload. Only time inside ${crmName} counts: time stops when this tab is hidden or after ${idleMinutes} minutes without typing or clicking. ` +
+  `${crmName} also counts clicks on its buttons, workflow steps and errors to find slow workflows. Those counts show people as numbered codes, not names, and ${crmName} never collects what you type, your notes or audio.`;
 
 const noticeKey = ["tracking-notice"];
 const phoneQuery = "(max-width: 767px)";
@@ -65,5 +66,5 @@ export function TrackingNotice({ placement = "shell" }: { placement?: "shell" | 
 
 function FullText() {
   const idleMinutes = useBusinessSettings().defaults.idleCutoffMinutes;
-  return <span className="tracking-notice-full">{trackingNoticeText(idleMinutes)}</span>;
+  return <span className="tracking-notice-full">{trackingNoticeText(idleMinutes, useCrmName())}</span>;
 }

@@ -130,7 +130,7 @@ export function BeoPage() {
         <Block id="document" name="Document" h={30}>
           <DocumentCard file={pdf} pages={layout?.pages.length ?? 0} onSeen={show}
             edit={data.id && data.canEdit && <LayoutItem id="beo-page.open-editor" name="Edit">
-              <Button variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)} data-usage="beo.edit"><FilePenLine size={14} aria-hidden /><T id="beo-page.document.edit">Edit</T></Link></Button>
+              <Button shortcut="edit-record" variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)} data-usage="beo.edit"><FilePenLine size={14} aria-hidden /><T id="beo-page.document.edit">Edit</T></Link></Button>
             </LayoutItem>}
             actions={<LayoutItem id="beo-page.offline" name="Make available offline"><OfflineCopyButton eventId={e.id} beoId={data.id!} onError={setError} /></LayoutItem>}>
             {problem ? <DocumentFailed message={problem} onRetry={doc.reload} />

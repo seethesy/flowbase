@@ -27,6 +27,8 @@ import "./task-checklist.css";
 // (tick box, name, status, then its date, time and person as chips), the done
 // ones in a fold under them, and a last row that adds a task. A task's name
 // opens the Task dialog; its chips are changed in place by whoever manages it.
+// The action bar's Tasks popup (src/features/home/tasks-popup.tsx) can also show
+// the done tasks alone, or every task in one list.
 // The API checks the same rules as for the task tables (task-table.tsx).
 
 type Staff = ReturnType<typeof useActiveStaff>;
@@ -62,12 +64,12 @@ function DueEditor({ label, due, start, onClose, onSet }: {
       <form ref={form} noValidate onSubmit={submit}>
         <label className="task-due-editor__field">
           <T id="tasks.checklist.date">Date</T>
-          <input type="date" aria-label="Due Date" value={date}
+          <input type="date" aria-label="Due date" value={date}
             onChange={(event) => { setDate(event.target.value); setError(null); }} />
         </label>
         <div className="task-due-editor__field">
           <T id="tasks.checklist.time">Time</T>
-          <TimeInput compact aria-label="Due Time" value={time} onChange={(event) => { setTime(event.target.value); setError(null); }} />
+          <TimeInput compact aria-label="Due time" value={time} onChange={(event) => { setTime(event.target.value); setError(null); }} />
         </div>
         {error && <p role="alert" className="error-message">{error}</p>}
         <div className="task-due-editor__actions">
@@ -282,11 +284,11 @@ function AddTaskRow({ eventId, staff, onNeedStaff, onAdded }: {
     }
   };
   return <>
-    <div className="task-check task-check--add" role="group" aria-label="Add a Task" aria-busy={saving || undefined}
+    <div className="task-check task-check--add" role="group" aria-label="Add a task" aria-busy={saving || undefined}
       onFocusCapture={onNeedStaff} onPointerDownCapture={onNeedStaff}>
       <Plus size={16} aria-hidden="true" className="task-check__plus" />
       <div className="task-check__main">
-        <input className="task-check__new" aria-label="New Task Name" placeholder={placeholder} data-copy-id="tasks.checklist.add.placeholder"
+        <input className="task-check__new" aria-label="New task name" placeholder={placeholder} data-copy-id="tasks.checklist.add.placeholder"
           maxLength={200} value={title} readOnly={saving} enterKeyHint="done" autoComplete="off" onChange={(event) => setTitle(event.target.value)}
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
@@ -295,7 +297,7 @@ function AddTaskRow({ eventId, staff, onNeedStaff, onAdded }: {
           }} />
         <span className="task-check__chips">
           <DueChips adding name="new task" due={due} onSet={setDue} />
-          <AssigneeChip label="Assignee, New Task" staff={staff} options={options} onSet={setAssigneeIds}
+          <AssigneeChip label="Assignee, new task" staff={staff} options={options} onSet={setAssigneeIds}
             value={staff.filter((person) => assigneeIds.includes(person.id))}
             empty={<><User size={13} aria-hidden="true" /><T id="tasks.checklist.assignee">Assignee</T></>} />
         </span>
@@ -305,10 +307,14 @@ function AddTaskRow({ eventId, staff, onNeedStaff, onAdded }: {
   </>;
 }
 
-export function TaskChecklist({ eventId, list, staff, onNeedStaff, onError }: {
+export type ChecklistView = "open" | "done" | "all";
+
+export function TaskChecklist({ eventId, list, staff, view = "open", onNeedStaff, onError }: {
   eventId: string;
   list: { data?: TaskSummary[]; hasMore: boolean; loadingMore: boolean; loadMore: () => void; reload: () => void };
   staff: Staff;
+  // "open": the open tasks, with the done ones in the fold.
+  view?: ChecklistView;
   // The add row was reached: the people to pick from are wanted now.
   onNeedStaff: () => void;
   onError: (message: string) => void;
@@ -316,7 +322,7 @@ export function TaskChecklist({ eventId, list, staff, onNeedStaff, onError }: {
   const { can } = usePermissions();
   const [openId, setOpenId] = useState<string | null>(null);
   const [showDone, setShowDone] = useState(false);
-  const { open, done } = useMemo(() => checklistRows(list.data ?? []), [list.data]);
+  const { open, done, all } = useMemo(() => checklistRows(list.data ?? []), [list.data]);
   const region = useRef<HTMLDivElement>(null);
   // A row that leaves its list hands a keyboard user's place to the row after
   // it (or before), instead of losing it.
@@ -339,10 +345,10 @@ export function TaskChecklist({ eventId, list, staff, onNeedStaff, onError }: {
     <ChecklistRow key={task.id} task={task} staff={staff} onError={onError} onOpen={() => setOpenId(task.id)} onLeave={leave} />
   ));
   return (
-    <div className="task-checklist" role="region" aria-label="Event Tasks" ref={region}>
+    <div className="task-checklist" role="region" aria-label="Event tasks" ref={region}>
       {total > 0 && (
         <div className="task-checklist__progress">
-          <div className="task-checklist__bar" role="progressbar" aria-label="Tasks Done" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
+          <div className="task-checklist__bar" role="progressbar" aria-label="Tasks done" aria-valuemin={0} aria-valuemax={total} aria-valuenow={done.length}>
             <span style={{ width: `${(done.length / total) * 100}%` }} />
           </div>
           <span className="task-checklist__count">
@@ -351,15 +357,18 @@ export function TaskChecklist({ eventId, list, staff, onNeedStaff, onError }: {
           </span>
         </div>
       )}
-      {open.length > 0 && <ul className="task-checklist__rows" aria-label="Open Tasks">{rows(open)}</ul>}
+      {view === "open" && open.length > 0 && <ul className="task-checklist__rows" aria-label="Open tasks">{rows(open)}</ul>}
+      {view === "all" && total > 0 && <ul className="task-checklist__rows" aria-label="All tasks">{rows(all)}</ul>}
+      {view === "done" && done.length > 0 && <ul className="task-checklist__rows" aria-label="Done tasks">{rows(done)}</ul>}
+      {view === "done" && total > 0 && !done.length && <p className="muted"><T id="tasks.checklist.none-done">No finished tasks yet.</T></p>}
       <LoadMore list={list} />
-      {can("tasks.write") && <AddTaskRow eventId={eventId} staff={staff} onNeedStaff={onNeedStaff} onAdded={list.reload} />}
-      {done.length > 0 && <>
+      {view !== "done" && can("tasks.write") && <AddTaskRow eventId={eventId} staff={staff} onNeedStaff={onNeedStaff} onAdded={list.reload} />}
+      {view === "open" && done.length > 0 && <>
         <button type="button" className="task-checklist__fold" aria-expanded={showDone} onClick={() => setShowDone(!showDone)}>
           <ChevronRight size={14} aria-hidden="true" />
           <T id="tasks.checklist.done" values={{ count: done.length }}>{"Done · {count}"}</T>
         </button>
-        {showDone && <ul className="task-checklist__rows" aria-label="Done Tasks">{rows(done)}</ul>}
+        {showDone && <ul className="task-checklist__rows" aria-label="Done tasks">{rows(done)}</ul>}
       </>}
       {shown && <TaskDialog task={shown} onClose={() => setOpenId(null)} />}
     </div>

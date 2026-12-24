@@ -10,7 +10,7 @@ export function AppUpdateNotice() {
   return (
     <aside className="demo-callout app-update-notice" role="status" aria-label="New Version">
       <p>
-        <strong><T id="app-update.notice.new-version">New version of Flowbase available.</T></strong>{" "}
+        <strong><T id="app-update.notice.new-version">{"New version of {crmName} available."}</T></strong>{" "}
         <T id="app-update.notice.save-first">Save anything you're working on, then reload.</T>
       </p>
       <Button onClick={reloadToUpdate}>

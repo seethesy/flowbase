@@ -505,10 +505,20 @@ export const leadUpdateSchema = z.object({
   lostReason: text(1000).optional(),
 }).strict();
 export type LeadUpdateInput = z.infer<typeof leadUpdateSchema>;
+// Several leads at once: the whole list for all of them, or one person added to
+// or taken off each lead's own list, which leaves the others on it as they are.
 export const leadBulkAssignSchema = z.object({
   leadIds: z.array(id).min(1, "Pick at least one lead.").max(200),
   ...assignTarget,
-}).refine(oneTarget, "Choose who to assign.");
+  addSalespersonId: id.optional(),
+  removeSalespersonId: id.optional(),
+}).refine((value) => [oneTarget(value), value.addSalespersonId !== undefined, value.removeSalespersonId !== undefined].filter(Boolean).length === 1,
+  "Choose who to assign.");
+export type LeadAssignChange = { set: readonly string[] } | { add: string } | { remove: string };
+export const leadAssignChange = (input: z.output<typeof leadBulkAssignSchema>): LeadAssignChange =>
+  input.addSalespersonId !== undefined ? { add: input.addSalespersonId }
+    : input.removeSalespersonId !== undefined ? { remove: input.removeSalespersonId }
+      : { set: assignedIds(input) };
 
 // Lead dashboard: which sources are worth paying for, over a date range of
 // received dates (New York days, inclusive).

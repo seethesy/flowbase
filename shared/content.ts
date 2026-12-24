@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { DOCUMENT_TYPES, IMAGE_TYPES, MAX_DOCUMENT_BYTES, MAX_VARIANT_BYTES, recordTypeSchema } from "./attachments";
+import type { Action } from "./policy";
 import { id, localDate, text, timestamp } from "./schema-primitives";
 
 // The content library: Marketing › Content. Every photo
@@ -23,6 +24,12 @@ export const contentStatusLabels: Record<ContentStatus, string> = {
 // where Marketing › Overview's "Content to review" card opens it.
 export const contentStatusFilters = ["new", "ready_to_post", "posted"] as const satisfies readonly ContentStatus[];
 
+// ---- Permission ---------------------------------------------------------------
+
+// Who uploads to the library, and so who makes, renames and deletes its albums:
+// every signed-in person. The Worker and the page both read it here.
+export const contentUploadAction: Action = "auth.read";
+
 // ---- Files -------------------------------------------------------------------
 
 // Photos and videos up to 200 MB each (Supabase Pro, which raises
@@ -34,17 +41,30 @@ export const isVideoType = (contentType: string) => VIDEO_TYPES.includes(content
 export const MEDIA_TOO_LARGE = "Files can be at most 200 MB.";
 export const MEDIA_NOT_SUPPORTED = "Only photos (JPEG, PNG, WebP, HEIC) and videos (MP4, MOV, WebM) can be uploaded.";
 
+// What stops a file from being uploaded, if anything.
+export type MediaProblem = "type" | "size";
+export function mediaProblem(file: { type: string; size: number }): MediaProblem | undefined {
+  if (!MEDIA_TYPES.includes(file.type)) return "type";
+  return file.size > MAX_MEDIA_BYTES ? "size" : undefined;
+}
 // The pre-upload check: a message when the file can't be uploaded.
 export function checkMediaFile(file: { type: string; size: number }) {
-  if (!MEDIA_TYPES.includes(file.type)) return MEDIA_NOT_SUPPORTED;
-  return file.size > MAX_MEDIA_BYTES ? MEDIA_TOO_LARGE : undefined;
+  const problem = mediaProblem(file);
+  return problem && (problem === "type" ? MEDIA_NOT_SUPPORTED : MEDIA_TOO_LARGE);
 }
 
 // ---- Albums ------------------------------------------------------------------
 
 // An item's album is its event; items with no event are in General, which
-// always exists; today's Photos folders are extra albums.
+// always exists; the albums people make (photo_folders) belong to no event.
 export const GENERAL_ALBUM = "general";
+export const GENERAL_ALBUM_NAME = "General";
+// Two album names are the same whatever their capitals and outer spaces.
+export const sameAlbumName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const MAX_ALBUM_NAME = 100;
+// The API's error codes for an album: its name is taken, or it still holds items.
+export const DUPLICATE_ALBUM = "DUPLICATE_FOLDER";
+export const ALBUM_NOT_EMPTY = "FOLDER_NOT_EMPTY";
 export type AlbumRef = { kind: "general" } | { kind: "event"; id: string } | { kind: "folder"; id: string };
 export const albumIdOf = (ref: AlbumRef) => (ref.kind === "general" ? GENERAL_ALBUM : `${ref.kind}:${ref.id}`);
 export const eventAlbumId = (eventId: string) => albumIdOf({ kind: "event", id: eventId });
@@ -77,6 +97,13 @@ export function albumStatusCount(album: Pick<ContentAlbum, "count" | "readyCount
   if (status === "posted") return album.postedCount;
   if (status === "new") return album.count - album.readyCount - album.postedCount;
   return album.count;
+}
+
+// The count beside the filters: how many items across the albums are in a
+// status, how many albums hold them, and how many albums there are.
+export function albumTotals(albums: readonly Pick<ContentAlbum, "count" | "readyCount" | "postedCount">[], status: ContentStatus | "") {
+  const counts = albums.map((album) => albumStatusCount(album, status));
+  return { items: counts.reduce((sum, count) => sum + count, 0), albums: counts.filter((count) => count > 0).length, of: albums.length };
 }
 
 // General first, then event albums newest event first, then folders by name.

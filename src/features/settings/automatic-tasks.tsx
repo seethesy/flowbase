@@ -117,7 +117,7 @@ function TemplateCard({ template, manage, onSaved }: { template: TaskTemplate; m
       <ErrorText message={error} />
       {manage && (
         <div className="auto-template__actions">
-          <Button type="button" disabled={busy || !changed || !draftValid(draft)} onClick={() => void save()}>
+          <Button shortcut="save" type="button" disabled={busy || !changed || !draftValid(draft)} onClick={() => void save()}>
             <T id="settings.automatic-tasks.save">Save</T>
           </Button>
         </div>

@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "The pinned event's menu at the bottom of the page adds or removes Food and Drinks on the event, with Undo. Its Menu row is now called Food.", "area": "Events", "keys": ["FLOW-1045"] },
+  { "kind": "New", "text": "Pull Lists in the pinned event's menu opens the event's lists over the page you are on, with a button to generate them.", "area": "Events", "keys": ["FLOW-1046"] },
+  { "kind": "New", "text": "Tasks in the pinned event's menu opens the event's checklist over the page you are on. Show the open, done or all tasks, tick them, add new ones or generate them.", "area": "Events", "keys": ["FLOW-1052"] }
+]

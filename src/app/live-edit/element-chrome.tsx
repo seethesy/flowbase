@@ -17,6 +17,7 @@ import { InspectorCheck, InspectorPortal, VisibilityPanel, VisibleToChecks } fro
 import { ColumnsSection } from "./table-columns-editor";
 import { FiltersList } from "./table-filters-editor";
 import type { CodeColumn } from "./table-layout";
+import { useCrmName } from "../crm-name";
 
 // The mini toolbar and inspector tabs of the elements inside a block:
 // headings and static text, buttons and other row items,
@@ -140,6 +141,7 @@ export function RowItemChrome({
   part?: { acts: boolean };
 }) {
   const editor = useEditor();
+  const crmName = useCrmName();
   const deletion = useDeletion();
   const removed = useAfterRemoval();
   const state = layout.doc?.rows?.[rowKey]?.items?.[item.id];
@@ -226,8 +228,8 @@ export function RowItemChrome({
               <TextStyleControls kind="label" style={state?.style} onChange={(style) => setItem({ style })} />
               <h4 className="layout-inspector-subhead">What It Does</h4>
               <p className="muted">{part
-                ? `Set by Flowbase. ${warning ?? "Hiding or deleting it hides this part of the card only."} Who may do this is set in Roles and permissions.`
-                : "Set by Flowbase. Hiding or deleting it hides the button only: who may do this is set in Roles and permissions."}</p>
+                ? `Set by ${crmName}. ${warning ?? "Hiding or deleting it hides this part of the card only."} Who may do this is set in Roles and permissions.`
+                : `Set by ${crmName}. Hiding or deleting it hides the button only: who may do this is set in Roles and permissions.`}</p>
             </>
           ),
           style: <StylePanel kind="button" style={state?.style} onChange={(style) => setItem({ style })} />,

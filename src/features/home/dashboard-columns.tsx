@@ -14,11 +14,12 @@ import {
   type DragMoveEvent,
   type UniqueIdentifier,
 } from "@dnd-kit/core";
-import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus } from "lucide-react";
 import { SegmentedControl, type SegmentedOption } from "../../components/ui/segmented-control";
 import {
   dashboardColumnCounts,
   hideCard,
+  isLibraryCard,
   moveCard,
   moveNear,
   placeOf,
@@ -29,6 +30,7 @@ import {
   type DashboardLayout,
   type Step,
 } from "../../../shared/dashboard-layout";
+import type { DashboardCard } from "../../../shared/dashboard-cards";
 import { getLine, slotRows, slotOf, type PageGridSpec } from "../../../shared/page-grid";
 import type { LayoutBlock } from "../../../shared/layout";
 import { T } from "../../app/copy";
@@ -48,12 +50,15 @@ import {
 } from "../../app/live-edit/page-grid";
 import { BlockFoldConfigContext, BlockFoldContext } from "../../components/shared/card-fold";
 import { Button, ErrorText } from "../../components/shared";
+import { AddCardsDialog } from "./add-cards-dialog";
+import { LibraryCard, UnknownLibraryCard } from "./library-card";
 
 // A person's own Dashboard: their columns of cards, and Customize, where
 // they choose 1 to 3 columns, drag cards within and between columns (or move
 // them with the keyboard), and hide or show cards. Only cards their role sees
 // are drawn or offered (`layout` holds only those); on a phone the columns
-// stack in order (dashboard.css).
+// stack in order (dashboard.css). A card added from another page (Add cards)
+// is drawn by its own page (library-card.tsx).
 
 type ColumnChoice = "1" | "2" | "3";
 const COLUMN_OPTIONS: readonly SegmentedOption<ColumnChoice>[] = dashboardColumnCounts.map((count) => ({ value: String(count) as ColumnChoice, label: String(count) }));
@@ -74,10 +79,14 @@ type CardsProps = {
   pageKey: string;
   parts: GridParts;
   layout: DashboardLayout;
+  library: Library;
 };
+// The cards this person can add (null while they load), and what went wrong.
+export type Library = { cards: readonly DashboardCard[] | null; error: string | null };
+const libraryCard = (library: Library, id: string) => library.cards?.find((card) => card.id === id);
 
 // The Dashboard as the person arranged it.
-export function DashboardColumns({ pageKey, parts, layout }: CardsProps) {
+export function DashboardColumns({ pageKey, parts, layout, library }: CardsProps) {
   const defaults = usePageDefaults(parts.doc.defaults);
   const folds = useBlockFolds();
   return (
@@ -88,6 +97,12 @@ export function DashboardColumns({ pageKey, parts, layout }: CardsProps) {
         {layout.columns.map((ids, index) => (
           <div key={index} className="dashboard-column" data-column={index + 1}>
             {ids.map((id) => {
+              if (isLibraryCard(id))
+                return (
+                  <div key={id} className="page-grid-block" data-block-id={id} data-folded={folds.folded.has(id) ? "true" : undefined}>
+                    <OtherPageCard id={id} library={library} reporter={folds.reporter(id)} />
+                  </div>
+                );
               const block = parts.doc.blocks.find((each) => each.id === id);
               if (!block) return null;
               const height = parts.saved && !folds.folded.has(id) ? adminHeight(parts.doc.grid, block) : undefined;
@@ -106,7 +121,17 @@ export function DashboardColumns({ pageKey, parts, layout }: CardsProps) {
   );
 }
 
-function CardBody({ pageKey, parts, block, reporter }: { pageKey: string; parts: GridParts; block: LayoutBlock; reporter: ((id: string, folded: boolean | null) => void) | null }) {
+type FoldReporter = ((id: string, folded: boolean | null) => void) | null;
+function OtherPageCard({ id, library, reporter }: { id: string; library: Library; reporter: FoldReporter }) {
+  const card = libraryCard(library, id);
+  return (
+    <BlockFoldContext.Provider value={reporter}>
+      {card ? <LibraryCard card={card} /> : <UnknownLibraryCard error={library.error} gone={library.cards !== null} />}
+    </BlockFoldContext.Provider>
+  );
+}
+
+function CardBody({ pageKey, parts, block, reporter }: { pageKey: string; parts: GridParts; block: LayoutBlock; reporter: FoldReporter }) {
   return (
     <GridNesting.Provider value={true}>
       <BlockFoldContext.Provider value={reporter}>
@@ -121,6 +146,8 @@ function CardBody({ pageKey, parts, block, reporter }: { pageKey: string; parts:
 type CustomizeProps = Omit<CardsProps, "layout"> & {
   // Where Customize starts: the person's layout, or the Admin's as columns.
   start: DashboardLayout;
+  // Whether the person can use a card of the Dashboard now.
+  offered: (id: string) => boolean;
   onDone: (layout: DashboardLayout) => void;
   onCancel: () => void;
   onReset: () => void;
@@ -129,10 +156,12 @@ type CustomizeProps = Omit<CardsProps, "layout"> & {
 };
 
 // Customize mode.
-export function DashboardCustomize({ pageKey, parts, start, onDone, onCancel, onReset, saving, error }: CustomizeProps) {
+export function DashboardCustomize({ pageKey, parts, start, library, offered, onDone, onCancel, onReset, saving, error }: CustomizeProps) {
   const defaults = usePageDefaults(parts.doc.defaults);
   const [layout, setLayout] = useState(start);
+  const [adding, setAdding] = useState(false);
   const name = (id: string) => {
+    if (isLibraryCard(id)) return libraryCard(library, id)?.title ?? id;
     const block = parts.doc.blocks.find((each) => each.id === id);
     return block ? blockName(block, parts.builtins) : id;
   };
@@ -240,19 +269,22 @@ export function DashboardCustomize({ pageKey, parts, start, onDone, onCancel, on
   const hidden = layout.hidden;
   return (
     <div className="dashboard-customize">
-      <div className="dashboard-customize-bar" role="toolbar" aria-label="Customize Dashboard">
+      <div className="dashboard-customize-bar" role="toolbar" aria-label="Customize dashboard">
         <span className="dashboard-column-count">
           <span aria-hidden="true" className="dashboard-column-count__label"><T id="dashboard.home.customize.columns">Columns</T></span>
           <SegmentedControl label="Columns" value={String(layout.columns.length) as ColumnChoice} options={COLUMN_OPTIONS}
             onChange={(next) => change(withColumnCount(layout, Number(next)))} />
         </span>
         <span className="dashboard-customize-actions">
-          <Button variant="outline" onClick={onReset} disabled={saving}><T id="dashboard.home.customize.reset">Reset to Default</T></Button>
+          <Button variant="outline" onClick={() => setAdding(true)} disabled={saving}><Plus size={16} aria-hidden="true" /><T id="dashboard.home.customize.add-cards">Add cards</T></Button>
+          <Button variant="outline" onClick={onReset} disabled={saving}><T id="dashboard.home.customize.reset">Reset to default</T></Button>
           <Button variant="outline" onClick={onCancel} disabled={saving}><T id="dashboard.home.customize.cancel">Cancel</T></Button>
           <Button onClick={() => onDone(layout)} disabled={saving}><T id="dashboard.home.customize.done">Done</T></Button>
         </span>
       </div>
       <ErrorText message={error} />
+      {adding && <AddCardsDialog cards={library.cards?.filter((card) => isLibraryCard(card.id) || offered(card.id)) ?? null} error={library.error}
+        layout={layout} onChange={change} onClose={() => setAdding(false)} />}
       <p className="sr-only" role="status" aria-live="assertive" data-testid="dashboard-move-announcement">{announcement}</p>
       <DndContext sensors={sensors} collisionDetection={collide}
         accessibility={{
@@ -269,16 +301,16 @@ export function DashboardCustomize({ pageKey, parts, start, onDone, onCancel, on
           {layout.columns.map((ids, index) => (
             <CustomizeColumn key={index} index={index} empty={!ids.length}>
               {ids.map((id) => {
-                const block = parts.doc.blocks.find((each) => each.id === id);
-                if (!block) return null;
+                const block = isLibraryCard(id) ? null : parts.doc.blocks.find((each) => each.id === id);
+                if (block === undefined) return null;
                 return (
                   <CustomizeCard key={id} id={id} column={index} name={name(id)} lifted={lifted?.id === id} placeholder={dragging?.id === id}
-                    className={blockClass(block, blockOrganizerKind(pageKey, block), defaults)}
-                    style={styleVars(blockLook(block, defaults), blockTextKind(block))}
+                    className={block ? blockClass(block, blockOrganizerKind(pageKey, block), defaults) : ""}
+                    style={block ? styleVars(blockLook(block, defaults), blockTextKind(block)) : undefined}
                     onKeyDown={keyboard(id)}
                     onHide={() => { change(hideCard(layout, id)); setAnnouncement(`${name(id)} hidden.`); }}
                     onStep={(step) => { const next = stepInOrder(layout, id, step); change(next); setAnnouncement(where(next, id)); }}>
-                    <CardBody pageKey={pageKey} parts={parts} block={block} reporter={null} />
+                    {block ? <CardBody pageKey={pageKey} parts={parts} block={block} reporter={null} /> : <OtherPageCard id={id} library={library} reporter={null} />}
                   </CustomizeCard>
                 );
               })}
@@ -288,7 +320,7 @@ export function DashboardCustomize({ pageKey, parts, start, onDone, onCancel, on
         <DragOverlay>{dragging ? <div className="dashboard-drag-ghost"><GripVertical size={16} aria-hidden="true" />{name(dragging.id)}</div> : null}</DragOverlay>
       </DndContext>
       <section className="dashboard-hidden-cards panel" aria-labelledby="dashboard-hidden-cards-title">
-        <h2 id="dashboard-hidden-cards-title"><T id="dashboard.home.customize.hidden-cards">Hidden Cards</T></h2>
+        <h2 id="dashboard-hidden-cards-title"><T id="dashboard.home.customize.hidden-cards">Hidden cards</T></h2>
         {hidden.length ? (
           <ul>
             {hidden.map((id) => (

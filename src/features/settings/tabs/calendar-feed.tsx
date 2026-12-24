@@ -65,10 +65,10 @@ export function CalendarFeedCard() {
   return (
     <Section title={<T id="settings.calendar-feed.title">Calendar Feed</T>} collapsible>
       <p className="settings-hint">
-        <T id="settings.calendar-feed.intro">See your Flowbase events and shifts in Google Calendar or another calendar app, read-only. Anyone with the address can see them, so keep it private.</T>
+        <T id="settings.calendar-feed.intro">{"See your {crmName} events and shifts in Google Calendar or another calendar app, read-only. Anyone with the address can see them, so keep it private."}</T>
       </p>
       <p className="settings-hint" data-testid="calendar-feed-refresh">
-        <T id="settings.calendar-feed.refresh">Google Calendar refreshes subscribed calendars on its own schedule, often hours apart, so today's changes may not show there yet. Flowbase always has the latest.</T>
+        <T id="settings.calendar-feed.refresh">{"Google Calendar refreshes subscribed calendars on its own schedule, often hours apart, so today's changes may not show there yet. {crmName} always has the latest."}</T>
       </p>
       {address && (
         <>

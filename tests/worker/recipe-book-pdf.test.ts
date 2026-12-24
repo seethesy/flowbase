@@ -16,9 +16,11 @@ it("names one book per scope, so regenerating it adds a version", () => {
 });
 
 it("renders every dish into a PDF, flowing onto more pages, with accented text folded", async () => {
-  const few = await PDFDocument.load(await renderClientRecipeBookPdf("Client recipe book", [dish("Short rib")]));
+  const few = await PDFDocument.load(await renderClientRecipeBookPdf("Client recipe book", [dish("Short rib")], "Harbor CRM"));
   expect(few.getPageCount()).toBe(1);
+  // What made the file, in its metadata.
+  expect([few.getTitle(), few.getCreator()]).toEqual(["Client recipe book", "Harbor CRM"]);
   const many = await renderClientRecipeBookPdf("Client recipe book",
-    Array.from({ length: 60 }, (_, index) => dish(`Synthetic dish ${index + 1}`)));
+    Array.from({ length: 60 }, (_, index) => dish(`Synthetic dish ${index + 1}`)), "Harbor CRM");
   expect((await PDFDocument.load(many)).getPageCount()).toBeGreaterThan(1);
 });

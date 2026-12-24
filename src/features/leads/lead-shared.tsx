@@ -1,8 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from "react";
 import { type Lead, type LeadStatus } from "../../../shared/leads";
 import { StatusPill } from "../../components/ui/status-pill";
-import { SalespeoplePicker } from "../events/event-salesperson";
-import { Button, FormField, ErrorText } from "../../components/shared";
 import { formatBusinessDate } from "../../../shared/time";
 
 export function LeadStatusBadge({ status }: { status: LeadStatus }) {
@@ -29,47 +26,3 @@ export const leadEventTitle = (lead: Lead) => lead.eventName?.trim() || leadTitl
 // The select boxes show labels; the API takes the values.
 export const valueOf = <T extends string>(labels: Record<T, string>, label: string) =>
   (Object.keys(labels) as T[]).find((key) => labels[key] === label);
-
-// The selected leads' salespeople, chosen with the Salespeople
-// picker (list, the first being the lead salesperson); the API
-// answers 403 for anyone but Admin.
-export function AssignForm({
-  label,
-  button,
-  onAssign,
-}: {
-  label: ReactNode;
-  button: ReactNode;
-  onAssign: (salespeopleIds: string[]) => Promise<void>;
-}) {
-  const [salespeopleIds, setSalespeopleIds] = useState<string[]>([]);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
-    if (!salespeopleIds.length) return setError("Choose at least one salesperson.");
-    setSaving(true);
-    setError("");
-    try {
-      await onAssign(salespeopleIds);
-      setSalespeopleIds([]);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-  return (
-    <form noValidate onSubmit={(event) => void submit(event)}>
-      <ErrorText message={error} />
-      <div className="filter-bar">
-        <FormField label={label}>
-          <SalespeoplePicker value={salespeopleIds} onChange={setSalespeopleIds} label="Assign Selected to" />
-        </FormField>
-        <Button type="submit" variant="outline" disabled={saving}>
-          {button}
-        </Button>
-      </div>
-    </form>
-  );
-}

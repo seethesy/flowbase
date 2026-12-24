@@ -49,6 +49,7 @@ function inlineToTiptap(part: DocInline): JSONContent[] {
   if (part.kind === "lineBreak") return [{ type: "hardBreak" }];
   if (part.kind === "image")
     return [{ type: "image", attrs: { src: imageSrc(part), alt: part.alt ?? null, width: part.width, height: part.height } }];
+  if (part.kind === "tag") return part.text ? [{ type: "text", text: part.text, marks: [{ type: "bold" }] }] : [];
   // ProseMirror text nodes can't be empty.
   return part.text ? [{ type: "text", text: part.text, marks: marksOf(part) }] : [];
 }

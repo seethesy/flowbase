@@ -1,15 +1,62 @@
 {
   "version": 1,
   "copy": {
+    "analytics.clients-venues.coming": [],
+    "analytics.clients-venues.title": [],
+    "analytics.coming.title": [],
+    "analytics.filters.all-event-types": [],
+    "analytics.filters.archived-type": [
+      "type"
+    ],
+    "analytics.filters.clear": [],
+    "analytics.filters.event-type": [],
+    "analytics.filters.event-types.one": [
+      "count"
+    ],
+    "analytics.filters.event-types.other": [
+      "count"
+    ],
+    "analytics.filters.label": [],
+    "analytics.filters.not-used": [
+      "filter",
+      "report"
+    ],
+    "analytics.filters.period": [],
+    "analytics.no-access": [],
+    "analytics.no-access-tab": [],
+    "analytics.operations.coming": [],
+    "analytics.operations.title": [],
+    "analytics.overview.coming": [],
+    "analytics.overview.title": [],
+    "analytics.own-leads": [],
+    "analytics.period.backwards": [],
+    "analytics.period.custom": [],
+    "analytics.period.from": [],
+    "analytics.period.incomplete": [],
+    "analytics.period.last-12-months": [],
+    "analytics.period.last-month": [],
+    "analytics.period.this-month": [],
+    "analytics.period.this-quarter": [],
+    "analytics.period.this-year": [],
+    "analytics.period.to": [],
+    "analytics.period.too-long": [],
+    "analytics.profitability.coming": [],
+    "analytics.profitability.title": [],
+    "analytics.sales.coming": [],
+    "analytics.sales.title": [],
     "app-shell.app-shell.back-to-dashboard": [],
-    "app-shell.app-shell.flowbase-workspace": [],
+    "app-shell.app-shell.flowbase-workspace": [
+      "crmName"
+    ],
     "app-shell.app-shell.skip-to-content": [],
     "app-shell.hidden-page.go-to-first-page": [],
     "app-shell.hidden-page.show-in-live-edit": [],
     "app-shell.hidden-page.title": [],
     "app-shell.page-jump.back-to-top": [],
     "app-shell.page-jump.jump-to-bottom": [],
-    "app-shell.sidebar.flowbase": [],
+    "app-shell.sidebar.flowbase": [
+      "crmName"
+    ],
     "app-shell.sidebar.logo-alt": [],
     "app-shell.sidebar.workspace": [],
     "app-shell.top-header.back": [],
@@ -21,12 +68,15 @@
     "app-shell.top-header.search-your-workspace": [],
     "app-shell.top-header.sign-out": [],
     "app-shell.top-header.sound-effects": [],
-    "app-update.notice.new-version": [],
+    "app-update.notice.new-version": [
+      "crmName"
+    ],
     "app-update.notice.reload": [],
     "app-update.notice.save-first": [],
-    "app-update.route-error.loading-new-version": [],
+    "app-update.route-error.loading-new-version": [
+      "crmName"
+    ],
     "app-update.route-error.unable-to-display": [],
-    "app.dev-site-banner": [],
     "approval-queue.approval-queue.approvals": [],
     "approval-queue.approval-queue.approve": [],
     "approval-queue.approval-queue.approve-edited": [],
@@ -226,7 +276,9 @@
     "beo.import.confirm": [],
     "beo.import.contacts": [],
     "beo.import.contacts-go-to-notes": [],
-    "beo.import.create-event": [],
+    "beo.import.create-event": [
+      "crmName"
+    ],
     "beo.import.deleted-records": [],
     "beo.import.description": [],
     "beo.import.drinks": [],
@@ -330,7 +382,9 @@
     "canva-designs.form.tab": [],
     "canva-designs.form.title": [],
     "canva-designs.form.title.placeholder": [],
-    "canva-designs.remove.body": [],
+    "canva-designs.remove.body": [
+      "crmName"
+    ],
     "canva-designs.remove.confirm": [],
     "canva-designs.remove.title": [],
     "canva-designs.title": [],
@@ -454,30 +508,42 @@
     "communications.communication-log.time": [],
     "communications.communication-log.time-field": [],
     "communications.communication-log.view-task": [],
+    "content.album.count-of.one": [
+      "count",
+      "matching"
+    ],
+    "content.album.count-of.other": [
+      "count",
+      "matching"
+    ],
     "content.album.count.one": [
       "count"
     ],
     "content.album.count.other": [
       "count"
     ],
-    "content.album.folder-meta": [],
-    "content.album.general-meta": [],
+    "content.album.delete": [],
+    "content.album.new": [
+      "count"
+    ],
+    "content.album.none": [],
+    "content.album.posted": [
+      "count"
+    ],
     "content.album.ready": [
       "count"
     ],
-    "content.album.videos.one": [
-      "count"
-    ],
-    "content.album.videos.other": [
-      "count"
-    ],
-    "content.albums.hint": [],
-    "content.bulk.delete": [],
+    "content.album.rename": [],
     "content.bulk.download": [],
     "content.bulk.move": [],
     "content.bulk.new": [],
     "content.bulk.posted": [],
     "content.bulk.ready": [],
+    "content.delete-album.body": [],
+    "content.delete-album.confirm": [],
+    "content.delete-album.title": [
+      "name"
+    ],
     "content.deleted.one": [
       "count"
     ],
@@ -485,12 +551,30 @@
       "count"
     ],
     "content.drop.prompt": [],
+    "content.empty.new": [],
+    "content.empty.posted": [],
+    "content.empty.ready": [],
     "content.empty.title": [],
+    "content.empty.upload": [],
     "content.filter.all": [],
     "content.filter.count.one": [
       "count"
     ],
     "content.filter.count.other": [
+      "count"
+    ],
+    "content.filter.in-albums-of.one": [
+      "count",
+      "matching"
+    ],
+    "content.filter.in-albums-of.other": [
+      "count",
+      "matching"
+    ],
+    "content.filter.in-albums.one": [
+      "count"
+    ],
+    "content.filter.in-albums.other": [
       "count"
     ],
     "content.filter.new": [],
@@ -524,17 +608,30 @@
     ],
     "content.move.move": [],
     "content.move.title": [],
+    "content.new-album.banner": [],
+    "content.new-album.cancel": [],
+    "content.new-album.chosen.one": [
+      "count"
+    ],
+    "content.new-album.chosen.other": [
+      "count"
+    ],
+    "content.new-album.create": [],
+    "content.new-album.created": [],
+    "content.new-album.files": [],
+    "content.new-album.name": [],
+    "content.new-album.name-missing": [],
+    "content.new-album.name-taken": [],
+    "content.new-album.title": [],
     "content.page.back": [],
+    "content.page.new-album": [],
     "content.page.title": [],
     "content.page.upload": [],
+    "content.rename-album.cancel": [],
+    "content.rename-album.save": [],
+    "content.rename-album.title": [],
     "content.select.all": [],
     "content.select.none": [],
-    "content.selected.one": [
-      "count"
-    ],
-    "content.selected.other": [
-      "count"
-    ],
     "content.status.new": [],
     "content.status.posted": [],
     "content.status.ready": [],
@@ -543,13 +640,48 @@
     "content.upload.album": [],
     "content.upload.cancel": [],
     "content.upload.choose": [],
+    "content.upload.close": [],
     "content.upload.description": [],
+    "content.upload.empty-folder": [],
+    "content.upload.failed.one": [
+      "count"
+    ],
+    "content.upload.failed.other": [
+      "count"
+    ],
+    "content.upload.none": [],
+    "content.upload.progress": [
+      "done",
+      "total"
+    ],
+    "content.upload.retry": [],
+    "content.upload.skipped.one": [
+      "count"
+    ],
+    "content.upload.skipped.other": [
+      "count"
+    ],
+    "content.upload.start-new": [],
     "content.upload.state-done": [],
     "content.upload.state-failed": [],
+    "content.upload.state-percent": [
+      "percent"
+    ],
     "content.upload.state-queued": [],
-    "content.upload.state-uploading": [],
+    "content.upload.stop.body": [],
+    "content.upload.stop.confirm": [],
+    "content.upload.stop.keep": [],
+    "content.upload.stop.title": [],
     "content.upload.title": [],
+    "content.upload.too-large": [],
     "content.upload.upload": [],
+    "content.upload.uploaded.one": [
+      "count"
+    ],
+    "content.upload.uploaded.other": [
+      "count"
+    ],
+    "content.upload.wrong-type": [],
     "create-proposal.cancel": [],
     "create-proposal.copy": [],
     "create-proposal.copy-from": [],
@@ -585,6 +717,7 @@
     "dashboard.home.approvals-hint": [],
     "dashboard.home.client": [],
     "dashboard.home.customize": [],
+    "dashboard.home.customize.add-cards": [],
     "dashboard.home.customize.cancel": [],
     "dashboard.home.customize.columns": [],
     "dashboard.home.customize.done": [],
@@ -628,6 +761,30 @@
     "dashboard.home.waiting-for-your-approval": [],
     "dashboard.home.warnings": [],
     "dashboard.home.working-staff": [],
+    "dashboard.library.add": [],
+    "dashboard.library.added": [],
+    "dashboard.library.added-count.one": [
+      "count"
+    ],
+    "dashboard.library.added-count.other": [
+      "count"
+    ],
+    "dashboard.library.all-pages": [],
+    "dashboard.library.clear-search": [],
+    "dashboard.library.close": [],
+    "dashboard.library.done": [],
+    "dashboard.library.failed": [],
+    "dashboard.library.gone": [],
+    "dashboard.library.no-match": [],
+    "dashboard.library.pages": [],
+    "dashboard.library.removed-count.one": [
+      "count"
+    ],
+    "dashboard.library.removed-count.other": [
+      "count"
+    ],
+    "dashboard.library.search": [],
+    "dashboard.library.title": [],
     "document-page.change-log.empty": [],
     "document-page.change-log.show-more": [],
     "document-page.change-log.someone": [],
@@ -655,7 +812,9 @@
     "documents.library.made-beos": [
       "count"
     ],
-    "documents.library.made-note": [],
+    "documents.library.made-note": [
+      "crmName"
+    ],
     "documents.library.made-proposals": [
       "count"
     ],
@@ -904,6 +1063,9 @@
     "event-financials.event-financials-section.add-cost": [],
     "event-financials.event-financials-section.calculated": [],
     "event-financials.event-financials-section.cost": [],
+    "event-financials.event-financials-section.costs-complete": [],
+    "event-financials.event-financials-section.costs-complete-hint": [],
+    "event-financials.event-financials-section.costs-incomplete": [],
     "event-financials.event-financials-section.financials": [],
     "event-financials.event-financials-section.lines.one": [
       "count"
@@ -977,7 +1139,9 @@
     "event-history.filter-menu": [],
     "event-history.filter-payments": [],
     "event-history.filter-staffing": [],
-    "event-history.flowbase": [],
+    "event-history.flowbase": [
+      "crmName"
+    ],
     "event-history.no": [],
     "event-history.on": [
       "change",
@@ -1634,6 +1798,21 @@
       "filled",
       "total"
     ],
+    "events.guest-restrictions.add": [],
+    "events.guest-restrictions.add-allergy": [],
+    "events.guest-restrictions.add-dietary": [],
+    "events.guest-restrictions.add-done": [],
+    "events.guest-restrictions.allergies": [],
+    "events.guest-restrictions.cancel": [],
+    "events.guest-restrictions.detail": [],
+    "events.guest-restrictions.dietary": [],
+    "events.guest-restrictions.edit": [],
+    "events.guest-restrictions.none": [],
+    "events.guest-restrictions.none-reported": [],
+    "events.guest-restrictions.not-reviewed": [],
+    "events.guest-restrictions.save": [],
+    "events.guest-restrictions.saved": [],
+    "events.guest-restrictions.title": [],
     "events.internal-tag": [],
     "events.marketing-switch.hint": [],
     "events.marketing-switch.label": [],
@@ -1717,6 +1896,12 @@
     "fields.value.overdue": [],
     "fields.value.yes": [],
     "glance.title": [],
+    "guest-restrictions.block.allergies": [],
+    "guest-restrictions.block.dietary": [],
+    "guest-restrictions.block.none": [],
+    "guest-restrictions.block.none-reported": [],
+    "guest-restrictions.block.not-reviewed": [],
+    "guest-restrictions.block.not-reviewed-detail": [],
     "heading-overview.documents.eyebrow": [],
     "heading-overview.documents.title": [],
     "heading-overview.empty.title": [],
@@ -1813,12 +1998,11 @@
     "help.page.manage-guides": [],
     "help.page.title": [],
     "help.page.version": [
+      "crmName",
       "version"
     ],
     "help.pick.cancel": [],
     "help.pick.hint": [],
-    "help.shortcuts.close": [],
-    "help.shortcuts.search": [],
     "help.shortcuts.title": [],
     "help.tour.back": [],
     "help.tour.done": [],
@@ -1843,14 +2027,21 @@
     "help.whats-new.version": [
       "version"
     ],
+    "home.action-bar.add-tab": [
+      "tab"
+    ],
     "home.action-bar.collapse": [],
     "home.action-bar.dictate": [],
     "home.action-bar.dictate-offline": [],
+    "home.action-bar.move": [],
+    "home.action-bar.move-label": [],
     "home.action-bar.no-beo": [],
     "home.action-bar.no-event": [],
     "home.action-bar.no-kitchen-menu": [],
     "home.action-bar.no-proposal": [],
     "home.action-bar.no-pull-list": [],
+    "home.action-bar.on-this-event": [],
+    "home.action-bar.open": [],
     "home.action-bar.pin": [],
     "home.action-bar.pin-failed": [],
     "home.action-bar.pin-hint": [],
@@ -1866,6 +2057,9 @@
     "home.action-bar.proposal-version-sent": [
       "version"
     ],
+    "home.action-bar.remove-tab": [
+      "tab"
+    ],
     "home.action-bar.row-beo": [],
     "home.action-bar.row-event": [],
     "home.action-bar.row-kitchen-menu": [],
@@ -1874,6 +2068,13 @@
     "home.action-bar.row-pull-lists": [],
     "home.action-bar.row-tasks": [],
     "home.action-bar.tab": [],
+    "home.action-bar.tab-added": [
+      "tab"
+    ],
+    "home.action-bar.tab-failed": [],
+    "home.action-bar.tab-removed": [
+      "tab"
+    ],
     "home.action-bar.taskify": [],
     "home.action-bar.taskify-lines.one": [
       "count"
@@ -1887,6 +2088,10 @@
     ],
     "home.action-bar.toolbar": [],
     "home.action-bar.unpin": [],
+    "home.action-popup.done": [],
+    "home.action-popup.hint": [],
+    "home.pull-lists-popup.generate": [],
+    "home.pull-lists-popup.name": [],
     "home.taskify.empty": [],
     "home.taskify.from-selection": [],
     "home.taskify.goes-to": [
@@ -1931,6 +2136,17 @@
     "home.taskify.tag-none": [],
     "home.taskify.title": [],
     "home.taskify.voice-note": [],
+    "home.tasks-popup.all": [
+      "count"
+    ],
+    "home.tasks-popup.done": [
+      "count"
+    ],
+    "home.tasks-popup.generate": [],
+    "home.tasks-popup.name": [],
+    "home.tasks-popup.open": [
+      "count"
+    ],
     "home.voice.again": [],
     "home.voice.copied": [],
     "home.voice.copy": [],
@@ -2320,6 +2536,7 @@
     "inventory-histories.cost-history.was": [],
     "inventory-histories.cost-history.when": [],
     "inventory-histories.movement-history.actions": [],
+    "inventory-histories.movement-history.by": [],
     "inventory-histories.movement-history.change": [],
     "inventory-histories.movement-history.correct": [],
     "inventory-histories.movement-history.corrected": [],
@@ -2463,8 +2680,38 @@
     ],
     "inventory-lists.bar-list.search-name-or-brand.placeholder": [],
     "inventory-lists.bar-list.set-tier": [],
+    "inventory-lists.bulk-vendor.set": [],
     "inventory-lists.bulk-vendor.set-vendor": [],
     "inventory-lists.bulk-vendor.vendor-name.placeholder": [],
+    "inventory-lists.change-location.already": [
+      "location"
+    ],
+    "inventory-lists.change-location.change-location": [],
+    "inventory-lists.change-location.items.one": [
+      "count"
+    ],
+    "inventory-lists.change-location.items.other": [
+      "count"
+    ],
+    "inventory-lists.change-location.move": [],
+    "inventory-lists.change-location.moved": [
+      "location"
+    ],
+    "inventory-lists.change-location.question.one": [
+      "count",
+      "location"
+    ],
+    "inventory-lists.change-location.question.other": [
+      "count",
+      "location"
+    ],
+    "inventory-lists.change-location.scattered-item": [],
+    "inventory-lists.change-location.scattered.one": [
+      "count"
+    ],
+    "inventory-lists.change-location.scattered.other": [
+      "count"
+    ],
     "inventory-lists.ingredient-list.below-par": [],
     "inventory-lists.ingredient-list.below-par-only": [],
     "inventory-lists.ingredient-list.empty": [],
@@ -2480,7 +2727,6 @@
     "inventory-lists.inventory-list.click-a-cell-to-edit": [],
     "inventory-lists.inventory-list.empty": [],
     "inventory-lists.inventory-list.items-3": [],
-    "inventory-lists.inventory-list.move-to-storage": [],
     "inventory-lists.inventory-list.new-item": [],
     "inventory-lists.inventory-list.rental": [],
     "inventory-lists.inventory-list.show-archived": [],
@@ -2488,6 +2734,7 @@
       "names"
     ],
     "inventory-order.order-tab.approvals": [],
+    "inventory-order.reorder.add-selected": [],
     "inventory-order.reorder.add-to-order-list": [],
     "inventory-order.reorder.added": [],
     "inventory-order.reorder.added-unsaved": [],
@@ -2627,6 +2874,7 @@
     "invoices.amount": [],
     "invoices.back": [],
     "invoices.cancel": [],
+    "invoices.cancels-square": [],
     "invoices.client": [],
     "invoices.date": [],
     "invoices.description": [],
@@ -2660,10 +2908,18 @@
     "invoices.history": [],
     "invoices.history.created": [],
     "invoices.history.edited": [],
+    "invoices.history.emailed": [
+      "to"
+    ],
     "invoices.history.payment": [
       "amount",
       "method"
     ],
+    "invoices.history.square": [
+      "to"
+    ],
+    "invoices.history.square-canceled": [],
+    "invoices.history.square-withdrawn": [],
     "invoices.label": [],
     "invoices.label-column": [],
     "invoices.line-items": [],
@@ -2689,7 +2945,32 @@
     "invoices.search": [],
     "invoices.section": [],
     "invoices.send": [],
-    "invoices.send-unavailable": [],
+    "invoices.send-dialog.attached": [
+      "file"
+    ],
+    "invoices.send-dialog.by-square": [],
+    "invoices.send-dialog.cc": [
+      "addresses"
+    ],
+    "invoices.send-dialog.message": [],
+    "invoices.send-dialog.resend-title": [
+      "number"
+    ],
+    "invoices.send-dialog.sending": [],
+    "invoices.send-dialog.square-details": [
+      "amount",
+      "date",
+      "to"
+    ],
+    "invoices.send-dialog.subject": [],
+    "invoices.send-dialog.title": [
+      "number"
+    ],
+    "invoices.send-dialog.to": [],
+    "invoices.send-dialog.to-hint": [],
+    "invoices.send-needs-lines": [],
+    "invoices.send-nothing-owed": [],
+    "invoices.send-while-editing": [],
     "invoices.sent-on": [],
     "invoices.status.paid": [],
     "invoices.status.pending": [],
@@ -2703,23 +2984,40 @@
     "kitchen-event-menu.drinks.amount": [],
     "kitchen-event-menu.drinks.drink": [],
     "kitchen-event-menu.drinks.title": [],
-    "kitchen-event-menu.glance.food-ready-by": [],
-    "kitchen-event-menu.glance.sales-manager": [],
-    "kitchen-event-menu.glance.servings": [],
-    "kitchen-event-menu.menu.allergens": [],
-    "kitchen-event-menu.menu.dietary": [],
+    "kitchen-event-menu.line.food-ready-by": [
+      "time"
+    ],
+    "kitchen-event-menu.line.sales-manager": [
+      "name"
+    ],
+    "kitchen-event-menu.line.servings.one": [
+      "count"
+    ],
+    "kitchen-event-menu.line.servings.other": [
+      "count"
+    ],
     "kitchen-event-menu.menu.dish": [],
     "kitchen-event-menu.menu.display": [],
     "kitchen-event-menu.menu.kitchen-note": [
       "group"
     ],
     "kitchen-event-menu.menu.kitchen-note-menu": [],
-    "kitchen-event-menu.menu.notes": [],
-    "kitchen-event-menu.menu.open-recipe": [],
-    "kitchen-event-menu.menu.recipe": [],
+    "kitchen-event-menu.menu.servings": [],
+    "kitchen-event-menu.menu.tags": [],
     "kitchen-event-menu.menu.title": [],
-    "kitchen-event-menu.notes.none": [],
+    "kitchen-event-menu.menu.to-be-decided": [],
+    "kitchen-event-menu.notes.count.one": [
+      "count"
+    ],
+    "kitchen-event-menu.notes.count.other": [
+      "count"
+    ],
+    "kitchen-event-menu.notes.show-all": [],
+    "kitchen-event-menu.notes.show-less": [],
     "kitchen-event-menu.notes.title": [],
+    "kitchen-event-menu.notes.updated": [
+      "date"
+    ],
     "kitchen-event-menu.print": [],
     "kitchen-event-menu.print-preview": [],
     "kitchen-event-menu.print-preview.back": [],
@@ -2727,8 +3025,6 @@
     "kitchen-overview.table.events": [],
     "kitchen-overview.table.no-events": [],
     "kitchen-overview.table.today": [],
-    "kitchen-screen.bulk.move-to-storage": [],
-    "kitchen-screen.bulk.set-vendor": [],
     "kitchen-screen.event-menus.empty.title": [],
     "kitchen-screen.event-menus.table": [],
     "kitchen-screen.event-menus.title": [],
@@ -2852,7 +3148,9 @@
     "lead-detail.history.automatic": [],
     "lead-detail.history.changed": [],
     "lead-detail.history.changes": [],
-    "lead-detail.history.flowbase": [],
+    "lead-detail.history.flowbase": [
+      "crmName"
+    ],
     "lead-detail.history.no": [],
     "lead-detail.history.none": [],
     "lead-detail.history.older-changes": [],
@@ -2927,8 +3225,6 @@
     "leads.financials.empty-link": [],
     "leads.inbox.all-owners": [],
     "leads.inbox.all-sources": [],
-    "leads.inbox.assign-selected": [],
-    "leads.inbox.assign-selected-to": [],
     "leads.inbox.beo": [],
     "leads.inbox.card.event": [],
     "leads.inbox.column.warnings": [],
@@ -2964,10 +3260,31 @@
     "leads.payment.paid": [],
     "leads.payment.received": [],
     "leads.payment.title": [],
+    "leads.selection.lead-salesperson": [],
+    "leads.selection.not-saved": [
+      "reason"
+    ],
+    "leads.selection.salespeople": [],
+    "leads.selection.saved.one": [
+      "count"
+    ],
+    "leads.selection.saved.other": [
+      "count"
+    ],
+    "leads.selection.saves-as-you-pick": [],
+    "leads.selection.search-salespeople": [],
+    "leads.selection.status": [],
     "leads.status-change.event-created": [],
     "leads.status-change.events-created": [
       "count"
     ],
+    "leads.status-change.leads.one": [
+      "count"
+    ],
+    "leads.status-change.leads.other": [
+      "count"
+    ],
+    "leads.status-change.status-changed": [],
     "list-fields.list-checkboxes.archived": [
       "label"
     ],
@@ -3186,6 +3503,7 @@
     "nav.beos": [],
     "nav.client": [],
     "nav.client-recipe-book": [],
+    "nav.clients-venues": [],
     "nav.collector-health": [],
     "nav.company": [],
     "nav.company-settings": [],
@@ -3247,6 +3565,7 @@
     "nav.pipeline": [],
     "nav.pricing": [],
     "nav.production": [],
+    "nav.profitability": [],
     "nav.proposal": [],
     "nav.proposals": [],
     "nav.recipe": [],
@@ -3309,7 +3628,9 @@
     "notes.history.close": [],
     "notes.history.current": [],
     "notes.history.empty": [],
-    "notes.history.flowbase": [],
+    "notes.history.flowbase": [
+      "crmName"
+    ],
     "notes.history.kind.create": [],
     "notes.history.kind.restore": [
       "at"
@@ -3595,16 +3916,8 @@
     "photos.details.date": [],
     "photos.details.label": [],
     "photos.details.save": [],
-    "photos.gallery.clear": [],
-    "photos.gallery.delete": [],
     "photos.gallery.download-zip": [],
     "photos.gallery.no-photos": [],
-    "photos.gallery.selected.one": [
-      "count"
-    ],
-    "photos.gallery.selected.other": [
-      "count"
-    ],
     "photos.gallery.upload-photos": [],
     "photos.inventory.subtitle": [],
     "photos.inventory.title": [],
@@ -4170,6 +4483,7 @@
     "sales.overview.booked-value": [
       "value"
     ],
+    "sales.overview.booked-value-unknown": [],
     "sales.overview.contract-not-signed": [],
     "sales.overview.conversion": [],
     "sales.overview.conversion-detail": [
@@ -4355,7 +4669,9 @@
     "settings.analytics.collection.switch": [],
     "settings.analytics.collection.title": [],
     "settings.analytics.collection.waiting": [],
-    "settings.analytics.confirm-off.body": [],
+    "settings.analytics.confirm-off.body": [
+      "crmName"
+    ],
     "settings.analytics.confirm-off.confirm": [],
     "settings.analytics.confirm-off.title": [],
     "settings.analytics.detail-only": [
@@ -4406,7 +4722,9 @@
     "settings.animations.switch": [],
     "settings.animations.title": [],
     "settings.appearance.dark": [],
-    "settings.appearance.hint": [],
+    "settings.appearance.hint": [
+      "crmName"
+    ],
     "settings.appearance.light": [],
     "settings.appearance.system": [],
     "settings.appearance.title": [],
@@ -4467,10 +4785,14 @@
     "settings.calendar-feed.copy-failed": [],
     "settings.calendar-feed.get-address": [],
     "settings.calendar-feed.how-to": [],
-    "settings.calendar-feed.intro": [],
+    "settings.calendar-feed.intro": [
+      "crmName"
+    ],
     "settings.calendar-feed.made": [],
     "settings.calendar-feed.new-address": [],
-    "settings.calendar-feed.refresh": [],
+    "settings.calendar-feed.refresh": [
+      "crmName"
+    ],
     "settings.calendar-feed.replace-body": [],
     "settings.calendar-feed.replace-confirm": [],
     "settings.calendar-feed.replace-title": [],
@@ -4485,7 +4807,17 @@
     "settings.company-settings.company-name": [],
     "settings.company-settings.company-phone": [],
     "settings.company-settings.company-profile": [],
+    "settings.company-settings.crm-name": [],
     "settings.company-settings.e-g-sales-sales-phone": [],
+    "settings.company-settings.invoice-due-days": [],
+    "settings.company-settings.invoice-due-days-hint": [],
+    "settings.company-settings.invoice-email-cc": [],
+    "settings.company-settings.invoice-email-cc-hint": [],
+    "settings.company-settings.invoice-email-fields": [
+      "fields"
+    ],
+    "settings.company-settings.invoice-email-message": [],
+    "settings.company-settings.invoice-email-subject": [],
     "settings.company-settings.invoices": [],
     "settings.company-settings.logo": [],
     "settings.company-settings.no-access": [],
@@ -4505,7 +4837,9 @@
     "settings.connections.docusign.step-2": [],
     "settings.connections.docusign.step-3": [],
     "settings.connections.docusign.step-4": [],
-    "settings.connections.eventbrite.about": [],
+    "settings.connections.eventbrite.about": [
+      "crmName"
+    ],
     "settings.connections.eventbrite.name": [],
     "settings.connections.eventbrite.step-1": [],
     "settings.connections.eventbrite.step-2": [],
@@ -4545,7 +4879,9 @@
     "settings.connections.show-setup-steps": [],
     "settings.connections.square.about": [],
     "settings.connections.square.name": [],
-    "settings.connections.square.step-1": [],
+    "settings.connections.square.step-1": [
+      "crmName"
+    ],
     "settings.connections.square.step-2": [],
     "settings.connections.square.step-3": [],
     "settings.connections.square.step-4": [],
@@ -4656,24 +4992,56 @@
     "settings.events.title": [],
     "settings.fields-grid.reset": [],
     "settings.google-calendar.connect": [],
-    "settings.google-calendar.connected": [],
+    "settings.google-calendar.connected": [
+      "crmName"
+    ],
     "settings.google-calendar.disconnect": [],
     "settings.google-calendar.last-synced": [],
-    "settings.google-calendar.needs-reconnect": [],
-    "settings.google-calendar.not-connected": [],
+    "settings.google-calendar.needs-reconnect": [
+      "crmName"
+    ],
+    "settings.google-calendar.not-connected": [
+      "crmName"
+    ],
     "settings.google-calendar.reconnect": [],
     "settings.google-calendar.result-cancelled": [],
-    "settings.google-calendar.result-connected": [],
+    "settings.google-calendar.result-connected": [
+      "crmName"
+    ],
     "settings.google-calendar.result-failed": [],
     "settings.google-calendar.title": [],
     "settings.history.title": [],
     "settings.imports.title": [],
     "settings.inventory.title": [],
-    "settings.list-settings.add": [],
-    "settings.list-settings.archive": [],
-    "settings.list-settings.archived": [
-      "archivedCount"
+    "settings.list-picker.none": [],
+    "settings.list-picker.search": [],
+    "settings.list-rows.archive": [
+      "name"
     ],
+    "settings.list-rows.archived": [],
+    "settings.list-rows.archived-count": [
+      "count"
+    ],
+    "settings.list-rows.delete": [
+      "name"
+    ],
+    "settings.list-rows.delete-all": [],
+    "settings.list-rows.delete-all-title.one": [],
+    "settings.list-rows.delete-all-title.other": [
+      "count"
+    ],
+    "settings.list-rows.delete-all-yes": [],
+    "settings.list-rows.delete-title": [
+      "name"
+    ],
+    "settings.list-rows.delete-yes": [],
+    "settings.list-rows.rename": [
+      "name"
+    ],
+    "settings.list-rows.restore": [
+      "name"
+    ],
+    "settings.list-settings.add": [],
     "settings.list-settings.bar-categories-are-built-in": [],
     "settings.list-settings.built-in-hint": [],
     "settings.list-settings.cancel": [],
@@ -4682,11 +5050,12 @@
     "settings.list-settings.lists": [],
     "settings.list-settings.new-value.placeholder": [],
     "settings.list-settings.no-values-yet": [],
-    "settings.list-settings.rename": [],
-    "settings.list-settings.restore": [],
     "settings.list-settings.save": [],
-    "settings.list-settings.skills": [],
     "settings.list-settings.the-choices-offered-in-forms": [],
+    "settings.list-used-in.none": [],
+    "settings.list-used-in.title": [],
+    "settings.list-values.delete-all-body": [],
+    "settings.list-values.delete-body": [],
     "settings.lists.title": [],
     "settings.my-settings.title": [],
     "settings.navigation.title": [],
@@ -4700,33 +5069,63 @@
     "settings.settings-history.recent-changes": [],
     "settings.settings-history.search.placeholder": [],
     "settings.settings-page.email-settings": [],
-    "settings.settings-page.how-flowbase-works-for-the": [],
-    "settings.settings-page.how-flowbase-works-for-you": [],
+    "settings.settings-page.how-flowbase-works-for-the": [
+      "crmName"
+    ],
+    "settings.settings-page.how-flowbase-works-for-you": [
+      "crmName"
+    ],
     "settings.settings-page.settings": [],
+    "settings.shortcuts.browser": [
+      "keys"
+    ],
+    "settings.shortcuts.cancel": [],
+    "settings.shortcuts.hint": [],
+    "settings.shortcuts.press": [],
+    "settings.shortcuts.replace": [],
+    "settings.shortcuts.reset": [],
+    "settings.shortcuts.reset-all": [],
+    "settings.shortcuts.title": [],
+    "settings.shortcuts.unusable": [],
+    "settings.shortcuts.used": [
+      "keys",
+      "names"
+    ],
+    "settings.skills.add": [],
     "settings.skills.add-category": [],
-    "settings.skills.add-skill": [],
-    "settings.skills.archive": [],
-    "settings.skills.archived": [
-      "archivedCount"
+    "settings.skills.category-count.one": [
+      "count"
     ],
-    "settings.skills.archived-category": [
-      "name"
+    "settings.skills.category-count.other": [
+      "count"
     ],
-    "settings.skills.cancel": [],
+    "settings.skills.category-tag": [],
+    "settings.skills.collapse-all": [],
+    "settings.skills.delete-all-body": [],
+    "settings.skills.delete-body": [],
+    "settings.skills.delete-category-body": [],
+    "settings.skills.expand-all": [],
     "settings.skills.hint": [],
+    "settings.skills.kept": [
+      "names"
+    ],
     "settings.skills.new-category.placeholder": [],
-    "settings.skills.new-skill.placeholder": [],
+    "settings.skills.new-skill-in.placeholder": [
+      "category"
+    ],
     "settings.skills.no-skills": [],
-    "settings.skills.people": [
+    "settings.skills.total-categories.one": [
       "count"
     ],
-    "settings.skills.rename": [],
-    "settings.skills.restore": [],
-    "settings.skills.save": [],
-    "settings.skills.suggested-count": [
+    "settings.skills.total-categories.other": [
       "count"
     ],
-    "settings.skills.suggested-none": [],
+    "settings.skills.total-skills.one": [
+      "count"
+    ],
+    "settings.skills.total-skills.other": [
+      "count"
+    ],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
     "settings.sounds.effects": [],
@@ -4822,6 +5221,9 @@
     ],
     "shared.add-form.required": [],
     "shared.add-form.required-heading": [],
+    "shared.all-cards-hidden.ask": [],
+    "shared.all-cards-hidden.show": [],
+    "shared.all-cards-hidden.title": [],
     "shared.confirmation-dialog.cancel": [],
     "shared.confirmation-dialog.confirm": [],
     "shared.data-table.cancel": [],
@@ -4880,6 +5282,13 @@
     "shared.fold-all.collapse": [],
     "shared.fold-all.expand": [],
     "shared.form-drawer.added": [],
+    "shared.funnel.label": [
+      "report"
+    ],
+    "shared.funnel.no-share": [],
+    "shared.funnel.share": [
+      "share"
+    ],
     "shared.info-tip.label": [],
     "shared.loading.default": [],
     "shared.no-access.ask-admin": [],
@@ -4904,6 +5313,78 @@
     "shared.record-edit.save": [],
     "shared.record-edit.save-changes": [],
     "shared.record-header.more": [],
+    "shared.reorder.handle": [
+      "name"
+    ],
+    "shared.reorder.moved": [
+      "count",
+      "name",
+      "position"
+    ],
+    "shared.report-card.by-booking-date": [],
+    "shared.report-card.by-event-date": [],
+    "shared.report-card.chart": [],
+    "shared.report-card.chart-label": [
+      "report"
+    ],
+    "shared.report-card.counted": [
+      "records"
+    ],
+    "shared.report-card.how": [],
+    "shared.report-card.more-filters": [],
+    "shared.report-card.no-internal": [],
+    "shared.report-card.show-as": [],
+    "shared.report-card.table": [],
+    "shared.report-card.total": [],
+    "shared.report-state.based-on": [
+      "records"
+    ],
+    "shared.report-state.costs-incomplete.one": [
+      "count"
+    ],
+    "shared.report-state.costs-incomplete.other": [
+      "count"
+    ],
+    "shared.report-state.left-out.one": [
+      "count"
+    ],
+    "shared.report-state.left-out.other": [
+      "count"
+    ],
+    "shared.report-state.no-base": [],
+    "shared.report-state.no-booking-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-booking-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-complete-costs": [],
+    "shared.report-state.no-costs": [],
+    "shared.report-state.no-costs-left-out.one": [
+      "count"
+    ],
+    "shared.report-state.no-costs-left-out.other": [
+      "count"
+    ],
+    "shared.report-state.no-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-total.one": [
+      "count"
+    ],
+    "shared.report-state.no-total.other": [
+      "count"
+    ],
+    "shared.report-state.no-totals": [],
+    "shared.report-state.not-allowed": [],
+    "shared.report-state.not-collected": [],
+    "shared.report-state.not-enough-data": [],
+    "shared.report-state.retry": [],
+    "shared.report-state.zero-base": [],
+    "shared.report-table.from-step-before": [],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],
@@ -4923,6 +5404,22 @@
     "shared.section.unfold": [
       "title"
     ],
+    "shared.selection-bar.clear": [],
+    "shared.selection-bar.selected": [],
+    "shared.stat-tile.change": [
+      "change",
+      "since"
+    ],
+    "shared.stat-tile.no-change": [
+      "since"
+    ],
+    "shared.stat-tile.of-target": [
+      "share",
+      "target"
+    ],
+    "shared.stat-tile.same": [
+      "since"
+    ],
     "shared.table-filter.any": [],
     "shared.table-filter.contains": [
       "label"
@@ -4936,7 +5433,6 @@
       "label"
     ],
     "shared.table-filter.yes": [],
-    "shared.table-selection.clear": [],
     "shared.table-selection.delete": [],
     "shared.table-selection.deleted.one": [
       "count"
@@ -4961,8 +5457,19 @@
     "shared.time-input.pick-all-parts": [],
     "shared.toast.open": [],
     "shared.toast.undo": [],
+    "shared.upload.choose-folder": [],
+    "shared.upload.folder-label": [],
     "shared.upload.prompt-file": [],
     "shared.upload.prompt-files": [],
+    "shortcuts.dialog.close": [],
+    "shortcuts.dialog.title": [],
+    "shortcuts.head.action": [],
+    "shortcuts.head.mac": [],
+    "shortcuts.head.reset": [],
+    "shortcuts.head.windows": [],
+    "shortcuts.none": [],
+    "shortcuts.table": [],
+    "shortcuts.then": [],
     "sops.glance.version": [
       "version"
     ],
@@ -5064,7 +5571,9 @@
     "staff.staff-form.sms-consent": [],
     "staff.staff-form.status": [],
     "staff.staff-notes.notes": [],
-    "staff.staff-profile.no-account": [],
+    "staff.staff-profile.no-account": [
+      "crmName"
+    ],
     "staff.staff-profile.positions": [],
     "staff.staff-profile.staff-profile": [],
     "staff.staff-profile.texts-off": [],
@@ -5195,6 +5704,7 @@
     "structured-beo.chip.cleanup": [],
     "structured-beo.chip.notes": [],
     "structured-beo.chip.pull-lists": [],
+    "structured-beo.chip.restrictions": [],
     "structured-beo.chip.setup": [],
     "structured-beo.chip.summary": [],
     "structured-beo.drinks.add-line": [],
@@ -5286,6 +5796,7 @@
     "structured-beo.section.notes": [],
     "structured-beo.section.photos": [],
     "structured-beo.section.pull-lists": [],
+    "structured-beo.section.restrictions": [],
     "structured-beo.section.run-of-show": [],
     "structured-beo.section.setup": [],
     "structured-beo.section.staff": [],
@@ -5736,6 +6247,7 @@
     ],
     "tasks.checklist.due": [],
     "tasks.checklist.needs-delegation": [],
+    "tasks.checklist.none-done": [],
     "tasks.checklist.set-due": [],
     "tasks.checklist.time": [],
     "tasks.checklist.time-needs-date": [],
@@ -5973,7 +6485,9 @@
     "templates.versions.used": [
       "count"
     ],
-    "time-tracking.time-reports.active-time-in-flowbase-per": [],
+    "time-tracking.time-reports.active-time-in-flowbase-per": [
+      "crmName"
+    ],
     "time-tracking.time-reports.all-users": [],
     "time-tracking.time-reports.and": [],
     "time-tracking.time-reports.by-date": [],
@@ -6034,7 +6548,9 @@
     "time-tracking.time-reports.time-by-person": [],
     "time-tracking.time-reports.time-tracking": [],
     "time-tracking.time-reports.to": [],
-    "time-tracking.time-reports.your-own-active-time-in": [],
+    "time-tracking.time-reports.your-own-active-time-in": [
+      "crmName"
+    ],
     "time-tracking.time-tracking-settings.everyone-else-sees-only-their": [],
     "time-tracking.time-tracking-settings.reports": [],
     "time-tracking.time-tracking-settings.time-is-credited-to-the": [],
@@ -6050,6 +6566,7 @@
     ],
     "update-note.update-note.see": [],
     "update-note.update-note.title": [
+      "crmName",
       "version"
     ],
     "usage.usage-page.current-usage": [],
@@ -6314,10 +6831,14 @@
     "settings.deleted-records.",
     "settings.events.",
     "settings.import-log.",
+    "settings.list-places.",
+    "settings.list-sections.",
     "settings.locations.",
     "settings.settings-history.",
     "settings.staff-access.",
     "settings.staff.",
+    "shortcuts.action.",
+    "shortcuts.group.",
     "sops.library.",
     "staff.staff-directory.",
     "staffing.schedule.my-shifts.",
@@ -6332,6 +6853,36 @@
     "venues.venue-list."
   ],
   "layout": {
+    "analytics.clients-venues": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.operations": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.overview": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.profitability": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
+    "analytics.sales": {
+      "blocks": [
+        "reports"
+      ],
+      "fieldCards": []
+    },
     "approvals.queue": {
       "blocks": [
         "queue"
@@ -6445,6 +6996,7 @@
         "canva-designs",
         "event-notes",
         "financials",
+        "guest-restrictions",
         "influencers",
         "kitchen-menu",
         "poster",
@@ -6613,9 +7165,9 @@
     },
     "kitchen.event-menu": {
       "blocks": [
-        "allergies",
-        "at-a-glance",
         "drinks",
+        "event-notes",
+        "guest-restrictions",
         "menu"
       ],
       "fieldCards": []
@@ -6735,7 +7287,6 @@
     },
     "marketing.photos": {
       "blocks": [
-        "filters",
         "gallery"
       ],
       "fieldCards": []
@@ -7024,6 +7575,7 @@
         "calendar-feed",
         "email-settings",
         "google-calendar",
+        "keyboard-shortcuts",
         "sounds"
       ],
       "fieldCards": []
@@ -7266,6 +7818,12 @@
     "venues.venue-list"
   ],
   "nav": [
+    "analytics",
+    "analytics.clients-venues",
+    "analytics.operations",
+    "analytics.overview",
+    "analytics.profitability",
+    "analytics.sales",
     "company-settings",
     "company-settings.app-analytics",
     "company-settings.company",

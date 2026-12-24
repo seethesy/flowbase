@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   defaultBusinessDefaults,
@@ -8,12 +8,14 @@ import {
   listLabels,
   settingSchemas,
   type BusinessSettings,
+  type CompanyProfile,
+  type CompanyProfileInput,
   type ListKey,
   type ListValue,
   type SettingKey,
   type SettingsHistoryEntry,
 } from "../../../shared/settings";
-import { writeAudit } from "../../audit/log";
+import { writeAudit, writePermanentDelete } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { auditLog, listValues, settings, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
@@ -110,15 +112,20 @@ function settingSnapshot(value: Record<string, unknown>) {
     : value;
 }
 
+// A save that names no CRM name (a page loaded before the field existed) leaves
+// the saved one.
+const keepingCrmName = (input: CompanyProfileInput, before: CompanyProfile): CompanyProfile =>
+  ({ ...input, crmName: input.crmName ?? before.crmName });
+
 export async function updateSetting<K extends SettingKey>(
   db: Db,
   actor: Actor,
   key: K,
-  value: BusinessSettings[K],
+  input: K extends "company" ? CompanyProfileInput : BusinessSettings[K],
 ): Promise<BusinessSettings[K]> {
   return saving(db.transaction(async (tx) => {
     if (key === "defaults") {
-      const managers = (value as BusinessSettings["defaults"]).defaultTaskManagers;
+      const managers = (input as BusinessSettings["defaults"]).defaultTaskManagers;
       if (managers.mode === "people" && managers.userIds.length) {
         const active = await tx.select({ id: users.id }).from(users).where(and(
           inArray(users.id, managers.userIds), eq(users.status, "active"), isNull(users.archivedAt),
@@ -133,6 +140,7 @@ export async function updateSetting<K extends SettingKey>(
       .where(eq(settings.key, key))
       .for("update");
     const before = current ? parseSetting(key, current.value) : defaults[key];
+    const value = (key === "company" ? keepingCrmName(input as CompanyProfileInput, before as CompanyProfile) : input) as BusinessSettings[K];
     const [row] = current
       ? await tx
           .update(settings)
@@ -326,6 +334,36 @@ export async function setListValueArchived(
   return listValueSnapshot(db, id);
 }
 
+// Takes archived values out of the database for good, each audited. Records keep
+// a value's text, not its id, so the ones that used it still show it.
+async function dropListValues(tx: DbLike, actor: Actor, rows: (typeof listValues.$inferSelect)[]) {
+  if (!rows.length) return;
+  const ids = rows.map((row) => row.id);
+  await tx.delete(listValues).where(inArray(listValues.id, ids));
+  for (const row of rows)
+    await writePermanentDelete(tx, actor, { entityType: "list_value", entityId: row.id, last: toListValue(row) });
+}
+
+// Deletes one archived value for good.
+export const deleteListValue = (db: Db, actor: Actor, id: string): Promise<void> =>
+  saving(db.transaction(async (tx) => {
+    const [row] = await tx.select().from(listValues).where(eq(listValues.id, id)).for("update");
+    if (!row) throw notFound("List value");
+    if (!row.archivedAt)
+      throw new ApiError(409, "NOT_ARCHIVED", `Archive "${row.label}" before deleting it.`);
+    await dropListValues(tx, actor, [row]);
+  }));
+
+// Deletes every archived value of a list for good.
+export const deleteArchivedListValues = (db: Db, actor: Actor, key: ListKey): Promise<{ deleted: number }> =>
+  saving(db.transaction(async (tx) => {
+    const rows = await tx.select().from(listValues)
+      .where(and(eq(listValues.listKey, key), isNotNull(listValues.archivedAt)))
+      .orderBy(asc(listValues.sortOrder), asc(listValues.label)).for("update");
+    await dropListValues(tx, actor, rows);
+    return { deleted: rows.length };
+  }));
+
 // Values a record may newly take from a list: active ones. Values the record
 // already had are kept even when archived since.
 export async function assertListLabels(
@@ -356,8 +394,16 @@ export async function assertListLabels(
     );
 }
 
+const settingSubjects: Partial<Record<string, string>> = {
+  company: "Company profile",
+  socials: "Marketing social links",
+  usage: "App analytics collection",
+};
+const deletedForGood = sql`jsonb_exists(${auditLog.changes}, 'deletedPermanently')`;
 
-// Recent changes to settings and lists, newest first, for the Settings screen.
+// Recent changes to settings and lists, newest first, for the Settings screen,
+// with the skills and skill categories deleted for good. A list value deleted
+// since is named from its delete's own entry.
 export async function settingsHistory(
   db: DbLike,
   limit = 100,
@@ -375,29 +421,38 @@ export async function settingsHistory(
     .leftJoin(users, eq(users.id, auditLog.createdBy))
     .leftJoin(settings, eq(settings.id, auditLog.entityId))
     .leftJoin(listValues, eq(listValues.id, auditLog.entityId))
-    .where(inArray(auditLog.entityType, ["setting", "list_value"]))
+    .where(or(
+      inArray(auditLog.entityType, ["setting", "list_value"]),
+      and(inArray(auditLog.entityType, ["skill", "skill_category"]), deletedForGood),
+    ))
     .orderBy(desc(auditLog.createdAt))
     .limit(limit);
-  return rows.map(({ entry, actorName, actorEmail, settingKey, listKey, label }) => ({
-    id: entry.id,
-    entityType: entry.entityType as "setting" | "list_value",
-    entityId: entry.entityId,
-    subject:
-      entry.entityType === "setting"
-        ? settingKey === "company"
-          ? "Company profile"
-          : settingKey === "socials"
-            ? "Marketing social links"
-            : settingKey === "usage"
-              ? "App analytics collection"
-              : "Defaults"
-        : listKey
-          ? `${listLabels[listKey]}: ${label}`
-          : "List value",
-    action: entry.action,
-    actorId: entry.createdBy,
-    actorName: actorName || actorEmail || null,
-    at: entry.createdAt.toISOString(),
-    changes: entry.changes,
-  }));
+  const gone = rows.filter(({ entry, listKey }) => entry.entityType === "list_value" && !listKey).map(({ entry }) => entry.entityId);
+  const deletes = gone.length
+    ? await db.select({ id: auditLog.entityId, changes: auditLog.changes }).from(auditLog)
+        .where(and(eq(auditLog.entityType, "list_value"), inArray(auditLog.entityId, gone), deletedForGood))
+    : [];
+  const lastValues = new Map(deletes.map(({ id, changes }) =>
+    [id, { listKey: changes.listKey?.before as ListKey | undefined, label: changes.label?.before }]));
+  return rows.map(({ entry, actorName, actorEmail, settingKey, ...joined }) => {
+    const value = joined.listKey ? joined : lastValues.get(entry.entityId);
+    const entityType = entry.entityType as SettingsHistoryEntry["entityType"];
+    const subject = {
+      setting: () => settingSubjects[settingKey ?? ""] ?? "Defaults",
+      list_value: () => value?.listKey ? `${listLabels[value.listKey]}: ${value.label}` : "List value",
+      skill: () => `Skills: ${entry.changes.name?.before}`,
+      skill_category: () => `Skill Categories: ${entry.changes.name?.before}`,
+    }[entityType]();
+    return {
+      id: entry.id,
+      entityType,
+      entityId: entry.entityId,
+      subject,
+      action: entry.action,
+      actorId: entry.createdBy,
+      actorName: actorName || actorEmail || null,
+      at: entry.createdAt.toISOString(),
+      changes: entry.changes,
+    };
+  });
 }

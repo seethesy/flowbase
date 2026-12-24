@@ -112,8 +112,13 @@ export class StorageUnreachableError extends Error {
 
 // PUTs a file to its signed storage URL. Only PUT and the upload ticket's headers (just
 // Content-Type), which the bucket's CORS rule allows (docs/features/attachments.md);
-// no credentials, so the rule needs no Allow-Credentials.
-export async function putToStorage(url: string, headers: Record<string, string>, body: Blob | undefined) {
+// no credentials, so the rule needs no Allow-Credentials. `watch` hears the bytes
+// sent and can stop the upload.
+export async function putToStorage(
+  url: string, headers: Record<string, string>, body: Blob | undefined,
+  watch?: { onSent: (bytes: number) => void; signal?: AbortSignal },
+) {
+  if (watch) return putWatched(url, headers, body, watch.onSent, watch.signal);
   let response: Response;
   try {
     response = await fetch(url, { method: "PUT", headers, body, credentials: "omit" });
@@ -122,4 +127,26 @@ export async function putToStorage(url: string, headers: Record<string, string>,
   }
   if (!response.ok)
     throw new Error(`The upload failed (${response.status}). Please retry.`);
+}
+
+export const uploadStopped = () => new DOMException("The upload was stopped.", "AbortError");
+
+// fetch can't tell how much of a body is sent; XMLHttpRequest can.
+function putWatched(
+  url: string, headers: Record<string, string>, body: Blob | undefined, onSent: (bytes: number) => void, signal?: AbortSignal,
+) {
+  return new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) return reject(uploadStopped());
+    const xhr = new XMLHttpRequest();
+    const stop = () => xhr.abort();
+    signal?.addEventListener("abort", stop, { once: true });
+    xhr.upload.onprogress = (event) => onSent(event.loaded);
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`The upload failed (${xhr.status}). Please retry.`)));
+    xhr.onerror = () => reject(new StorageUnreachableError());
+    xhr.onabort = () => reject(uploadStopped());
+    xhr.onloadend = () => signal?.removeEventListener("abort", stop);
+    xhr.open("PUT", url);
+    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
+    xhr.send(body);
+  });
 }

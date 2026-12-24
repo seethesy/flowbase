@@ -19,35 +19,36 @@ const fieldLabels: Record<string, string> = {
   receivedAt: "Received",
   channel: "Channel",
   source: "Source",
-  sourceLeadId: "Source Lead",
-  sourceLeadUrl: "Source Lead Link",
+  sourceLeadId: "Source lead",
+  sourceLeadUrl: "Source lead link",
   purchased: "Purchased",
   name: "Name",
   email: "Email",
   phone: "Phone",
-  eventName: "Event Name",
-  eventDate: "Requested Date",
-  startTime: "Start Time",
-  endTime: "End Time",
+  eventName: "Event name",
+  eventDate: "Requested date",
+  startTime: "Start time",
+  endTime: "End time",
   guestCount: "Guests",
   location: "Location",
   venueId: "Venue",
   company: "Company",
-  eventType: "Event Type",
+  eventType: "Event type",
   budget: "Budget",
   message: "Client notes",
-  foodServiceStyle: "Service Style",
+  foodServiceStyle: "Service style",
   socialHandle: "Handle",
   status: "Status",
-  lostReason: "Lost Reason",
-  firstRespondedAt: "First Response",
+  lostReason: "Lost reason",
+  firstRespondedAt: "First response",
+  salespeople: "Salespeople",
   assignedSalespersonId: "Salesperson",
   clientId: "Client",
-  mergedIntoLeadId: "Merged Into",
+  mergedIntoLeadId: "Merged into",
   archivedAt: "Archived",
   notes: "Notes",
   // A warning someone dismissed on the lead.
-  warningDismissed: "Warning Dismissed",
+  warningDismissed: "Warning dismissed",
 };
 const actionLabels: Record<HistoryEntry["action"], string> = {
   create: "Created",
@@ -85,11 +86,11 @@ export function LeadHistorySection({ leadId, version }: {
   if (!list.data) return <LoadingSkeleton />;
   return (
     <Section title={title}>
-      <h3><T id="lead-detail.history.status-history">Status History</T></h3>
+      <h3><T id="lead-detail.history.status-history">Status history</T></h3>
       {statuses.error ? (
         <ErrorText message={statuses.error} />
       ) : (
-        <ul aria-label="Status History" className="lead-history-list">
+        <ul aria-label="Status history" className="lead-history-list">
           {statuses.data?.map((entry) => (
             <li key={entry.id}>
               <strong>
@@ -106,17 +107,18 @@ export function LeadHistorySection({ leadId, version }: {
           ))}
         </ul>
       )}
-      <LoadMore list={statuses} label={<T id="lead-detail.history.older-status-changes">Show Older Status Changes</T>} />
+      <LoadMore list={statuses} label={<T id="lead-detail.history.older-status-changes">Show older status changes</T>} />
       <h3><T id="lead-detail.history.changes">Changes</T></h3>
       {list.data.length ? (
-        <ul aria-label="Lead History" className="lead-history-list">
+        <ul aria-label="Lead history" className="lead-history-list">
           {list.data.map((entry) => {
-            const changes = Object.entries(entry.changes);
+            // The names say more than the lead salesperson's own column.
+            const changes = Object.entries(entry.changes).filter(([field]) => field !== "assignedSalespersonId" || !entry.changes.salespeople);
             return (
               <li key={entry.id}>
                 <strong><LabelT id="lead-detail.history.action" value={entry.action}>{actionLabels[entry.action]}</LabelT></strong>{" "}
                 <small>
-                  {entry.actorName || (entry.actorId ? <T id="lead-detail.history.someone">Someone</T> : <T id="lead-detail.history.flowbase">Flowbase</T>)} ·{" "}
+                  {entry.actorName || (entry.actorId ? <T id="lead-detail.history.someone">Someone</T> : <T id="lead-detail.history.flowbase">{"{crmName}"}</T>)} ·{" "}
                   {stamp(entry.at)}
                 </small>
                 {entry.action === "update" && changes.length > 0 && (
@@ -138,7 +140,7 @@ export function LeadHistorySection({ leadId, version }: {
       ) : (
         <p className="muted"><T id="lead-detail.history.none">No changes recorded yet.</T></p>
       )}
-      <LoadMore list={list} label={<T id="lead-detail.history.older-changes">Show Older Changes</T>} />
+      <LoadMore list={list} label={<T id="lead-detail.history.older-changes">Show older changes</T>} />
     </Section>
   );
 }

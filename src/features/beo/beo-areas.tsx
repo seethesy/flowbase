@@ -104,7 +104,7 @@ function AreaPhotos({
               <Button asChild variant="outline">
                 <label className="beo-photo-add">
                   {camera ? <Camera size={14} /> : <Upload size={14} />}
-                  {busy === group ? <T id="beo-areas.area-photos.uploading">Uploading…</T> : camera ? <T id="beo-areas.area-photos.take-or-add-photo">Take or Add Photo</T> : <T id="beo-areas.area-photos.add-image">Add Image</T>}
+                  {busy === group ? <T id="beo-areas.area-photos.uploading">Uploading…</T> : camera ? <T id="beo-areas.area-photos.take-or-add-photo">Take or add photo</T> : <T id="beo-areas.area-photos.add-image">Add image</T>}
                   {/* "capture" opens the camera on a phone and the file picker elsewhere. */}
                   <input
                     type="file"
@@ -133,7 +133,7 @@ const photoGroups = (kind: BeoAreaKind): Group[] =>
     ? areaPhotoGroups.setup.map((g) => ({ ...g, camera: g.group === "actual" }))
     : [
         ...areaPhotoGroups.layout,
-        { group: ANNOTATED_GROUP, label: "Annotated Plan (Shown on the BEO and Print)", readOnly: true },
+        { group: ANNOTATED_GROUP, label: "Annotated plan (shown on the BEO and print)", readOnly: true },
       ];
 
 // Copy layout areas from the venue or from a past event at the same venue.
@@ -158,12 +158,12 @@ function CopyLayout({ event, onChange }: { event: FlowEvent; onChange: (view: Be
   return (
     <div className="beo-copy">
       <Button variant="outline" onClick={() => void run({ from: "venue" })}>
-        <T id="beo-areas.copy-layout.copy-the-venue-s-areas">{"Copy the Venue's Areas"}</T>
+        <T id="beo-areas.copy-layout.copy-the-venue-s-areas">{"Copy the venue's areas"}</T>
       </Button>
       {(others.data ?? []).length > 0 && (
         <>
           <label className="form-field">
-            <span><T id="beo-areas.copy-layout.past-event-at-this-venue">Past Event At This Venue</T></span>
+            <span><T id="beo-areas.copy-layout.past-event-at-this-venue">Past event at this venue</T></span>
             <Dropdown value={from} onChange={(e) => setFrom(e.target.value)}>
               <option value="">Choose an event</option>
               {(others.data ?? []).map((row) => (
@@ -174,7 +174,7 @@ function CopyLayout({ event, onChange }: { event: FlowEvent; onChange: (view: Be
             </Dropdown>
           </label>
           <Button variant="outline" disabled={!from} onClick={() => void run({ from: "event", eventId: from })}>
-            <T id="beo-areas.copy-layout.copy-its-layout">Copy Its Layout</T>
+            <T id="beo-areas.copy-layout.copy-its-layout">Copy its layout</T>
           </Button>
         </>
       )}
@@ -232,14 +232,14 @@ export function BeoAreaList({
               }}
             >
               <label className="form-field">
-                <span><T id="beo-areas.beo-area-list.area-name">Area Name</T></span>
+                <span><T id="beo-areas.beo-area-list.area-name">Area name</T></span>
                 <input value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} required />
               </label>
               <label className="form-field">
                 <span><T id="beo-areas.beo-area-list.notes">Notes</T></span>
                 <textarea value={editing.notes} onChange={(e) => setEditing({ ...editing, notes: e.target.value })} />
               </label>
-              <Button type="submit"><T id="beo-areas.beo-area-list.save-area">Save Area</T></Button>
+              <Button shortcut="save" type="submit"><T id="beo-areas.beo-area-list.save-area">Save area</T></Button>
               <Button type="button" variant="ghost" onClick={() => setEditing(null)}>
                 <T id="beo-areas.beo-area-list.cancel">Cancel</T>
               </Button>
@@ -258,7 +258,7 @@ export function BeoAreaList({
               </Button>
               {kind === "layout" && (
                 <Button variant="outline" onClick={() => setAnnotating(area)}>
-                  {area.hasScene ? <T id="beo-areas.beo-area-list.edit-annotation">Edit Annotation</T> : <T id="beo-areas.beo-area-list.annotate">Annotate</T>}
+                  {area.hasScene ? <T id="beo-areas.beo-area-list.edit-annotation">Edit annotation</T> : <T id="beo-areas.beo-area-list.annotate">Annotate</T>}
                 </Button>
               )}
               <Button
@@ -296,12 +296,12 @@ export function BeoAreaList({
           }}
         >
           <label className="form-field">
-            <span>{kind === "setup" ? <T id="beo-areas.beo-area-list.new-setup-area">New Setup Area</T> : <T id="beo-areas.beo-area-list.new-layout-area">New Layout Area</T>}</span>
+            <span>{kind === "setup" ? <T id="beo-areas.beo-area-list.new-setup-area">New setup area</T> : <T id="beo-areas.beo-area-list.new-layout-area">New layout area</T>}</span>
             <input value={adding} onChange={(e) => setAdding(e.target.value)} placeholder={eGInsideTentPlaceholder} data-copy-id="beo-areas.beo-area-list.e-g-inside-tent.placeholder" />
           </label>
           <Button type="submit" variant="outline" disabled={!adding.trim()}>
             <Plus size={14} />
-            <T id="beo-areas.beo-area-list.add-area">Add Area</T>
+            <T id="beo-areas.beo-area-list.add-area">Add area</T>
           </Button>
         </form>
       )}
@@ -401,7 +401,7 @@ export function BeoCleanup({
                     />
                   </label>
                   <label className="form-field">
-                    <span><T id="beo-areas.beo-cleanup.items-for-section-one-per" values={{ value: i + 1 }}>{"Items for Section {value} (One Per Line)"}</T></span>
+                    <span><T id="beo-areas.beo-cleanup.items-for-section-one-per" values={{ value: i + 1 }}>{"Items for section {value} (one per line)"}</T></span>
                     <textarea
                       value={section.items}
                       onChange={(e) => setDraft(draft.map((s, j) => (j === i ? { ...s, items: e.target.value } : s)))}
@@ -419,9 +419,9 @@ export function BeoCleanup({
               ))}
               <Button type="button" variant="outline" onClick={() => setDraft([...draft, { section: "", items: "" }])}>
                 <Plus size={14} />
-                <T id="beo-areas.beo-cleanup.add-section">Add Section</T>
+                <T id="beo-areas.beo-cleanup.add-section">Add section</T>
               </Button>
-              <Button type="submit"><T id="beo-areas.beo-cleanup.save-checklist">Save Checklist</T></Button>
+              <Button shortcut="save" type="submit"><T id="beo-areas.beo-cleanup.save-checklist">Save checklist</T></Button>
               <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
                 <T id="beo-areas.beo-cleanup.cancel">Cancel</T>
               </Button>
@@ -433,7 +433,7 @@ export function BeoCleanup({
                 setDraft(sections.map((s) => ({ section: s.section, items: s.items.map((i) => i.label).join("\n") })))
               }
             >
-              <T id="beo-areas.beo-cleanup.edit-checklist">Edit Checklist</T>
+              <T id="beo-areas.beo-cleanup.edit-checklist">Edit checklist</T>
             </Button>
           )}
         </div>

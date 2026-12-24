@@ -9,7 +9,6 @@ import { LabelT, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, DataTable, EmptyState, FilterBar, LoadingSkeleton, PageHeader, ErrorText, RecordBubble, Section } from "../../components/shared";
-import { Dropdown } from "../../components/ui/Dropdown";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { eventsApi, recipesApi } from "../../services/core";
 import { kitchenApi } from "../../services/kitchen";
@@ -37,8 +36,8 @@ const pageKeys: Record<keyof typeof subtitles, string> = {
   menus: "kitchen.menus",
 };
 const titles = {
-  overview: <T id="kitchen-screen.kitchen-heading.kitchen">Kitchen Overview</T>,
-  recipes: <T id="kitchen-screen.recipes.title">Recipes and Menu Items</T>,
+  overview: <T id="kitchen-screen.kitchen-heading.kitchen">Kitchen overview</T>,
+  recipes: <T id="kitchen-screen.recipes.title">Recipes and menu items</T>,
   ingredients: <T id="kitchen-screen.ingredients.title">Ingredients</T>,
   menus: <T id="kitchen-screen.menus.title">Menus</T>,
 };
@@ -58,8 +57,8 @@ export function KitchenHeading({ tab, children }: { tab: keyof typeof subtitles;
 // preview there. The Type filter picks the kinds; Event menus show with Event
 // (or none).
 type MenuKind = "event" | "seasonal" | "recipe_book";
-const kindLabels: Record<MenuKind, string> = { event: "Event Menu", seasonal: "Seasonal", recipe_book: "Recipe Book" };
-const filterLabels: Record<"" | MenuKind, string> = { "": "All Menus", event: "Event", seasonal: "Seasonal", recipe_book: "Recipe Books" };
+const kindLabels: Record<MenuKind, string> = { event: "Event menu", seasonal: "Seasonal", recipe_book: "Recipe book" };
+const filterLabels: Record<"" | MenuKind, string> = { "": "All menus", event: "Event", seasonal: "Seasonal", recipe_book: "Recipe books" };
 
 export function MenusPage() {
   const { can } = usePermissions();
@@ -91,11 +90,11 @@ export function MenusPage() {
       <KitchenHeading tab="menus">
         {can("attachments.write") && (
           <Button variant="outline" disabled={generating} onClick={() => void generateBook()}>
-            <T id="kitchen-screen.menus.generate-recipe-book">Generate Recipe Book</T>
+            <T id="kitchen-screen.menus.generate-recipe-book">Generate recipe book</T>
           </Button>
         )}
         {can("attachments.write") && (
-          <Button onClick={() => setUploading(true)}><Plus size={16} aria-hidden="true" /><T id="kitchen-screen.menus.upload-menu">Upload Menu</T></Button>
+          <Button onClick={() => setUploading(true)}><Plus size={16} aria-hidden="true" /><T id="kitchen-screen.menus.upload-menu">Upload menu</T></Button>
         )}
       </KitchenHeading>
       <PageGrid pageKey="kitchen.menus">
@@ -113,7 +112,7 @@ export function MenusPage() {
             /></FilterItem>
           </FilterBar>
           {showEventMenus && (
-            <Section title={<T id="kitchen-screen.event-menus.title">Event Menus</T>}>
+            <Section title={<T id="kitchen-screen.event-menus.title">Event menus</T>}>
               <ErrorText message={eventMenus.error} />
               {!eventMenus.data && !eventMenus.error && <LoadingSkeleton />}
               {eventMenus.data && !eventMenus.data.rows.length && (
@@ -127,13 +126,13 @@ export function MenusPage() {
                   data={eventMenus.data.rows}
                   columns={eventMenuColumns}
                   rowHref={(row) => `/kitchen/events/${row.eventId}`}
-                  label={<T id="kitchen-screen.event-menus.table">Event Menus</T>}
+                  label={<T id="kitchen-screen.event-menus.table">Event menus</T>}
                   exportName="event-menus"
                 />
               )}
             </Section>
           )}
-          <Section title={<T id="kitchen-screen.uploaded-files.title">Uploaded Files</T>}>
+          <Section title={<T id="kitchen-screen.uploaded-files.title">Uploaded files</T>}>
           <ErrorText message={menus.error} />
           <ErrorText message={error} />
           {!menus.data && !menus.error && <LoadingSkeleton />}
@@ -254,31 +253,7 @@ function MenuCard({ title, kicker, detail, version, documentId, tone }: {
 export function IngredientStockPill({ item }: { item: { totalQuantity: number; belowPar: boolean | null } }) {
   if (item.totalQuantity <= 0) return <span className="badge error"><T id="kitchen-screen.stock.out">Out</T></span>;
   if (item.belowPar) return <span className="badge warning"><T id="kitchen-screen.stock.low">Low</T></span>;
-  return <span className="badge success"><T id="kitchen-screen.stock.in-stock">In Stock</T></span>;
+  return <span className="badge success"><T id="kitchen-screen.stock.in-stock">In stock</T></span>;
 }
 export const ingredientStockText = (item: { totalQuantity: number; belowPar: boolean | null }) =>
   item.totalQuantity <= 0 ? "Out" : item.belowPar ? "Low" : "In stock";
-
-// The Ingredients tab's bulk actions: Move to storage and Set vendor,
-// saved item by item through the inline endpoint.
-export function IngredientBulkActions({ sections, onApply }: {
-  sections: { id: string; name: string }[];
-  onApply: (field: string, value: string) => Promise<void>;
-}) {
-  const [vendor, setVendor] = useState("");
-  return (
-    <>
-      <Dropdown variant="dark" aria-label="Move to Storage" value=""
-        options={[{ value: "", label: <T id="kitchen-screen.bulk.move-to-storage">Move to Storage</T>, text: "Move to storage" },
-          ...sections.map((section) => ({ value: section.id, label: section.name }))]}
-        onValueChange={(next) => next && void onApply("consumable.storageSectionId", next)} />
-      <form className="bulk-vendor-form" onSubmit={(event) => {
-        event.preventDefault();
-        if (vendor.trim()) void onApply("consumable.preferredVendor", vendor.trim()).then(() => setVendor(""));
-      }}>
-        <input aria-label="Vendor for Selected Ingredients" value={vendor} onChange={(event) => setVendor(event.target.value)} />
-        <Button type="submit" variant="outline" disabled={!vendor.trim()}><T id="kitchen-screen.bulk.set-vendor">Set Vendor</T></Button>
-      </form>
-    </>
-  );
-}

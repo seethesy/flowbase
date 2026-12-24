@@ -40,7 +40,9 @@ export const changeEntrySchema = z.strictObject({
     .min(1, "Write one plain-words sentence.")
     .max(200, "Keep it to one short sentence (200 characters at most).")
     .refine((text) => !/\bFLOW-\d+/i.test(text), "Keep ticket keys out of the sentence; put them in keys.")
-    .refine((text) => !/[`<>{}]/.test(text), "No code in the sentence: write it for staff."),
+    .refine((text) => !/[`<>{}]/.test(text.replaceAll("{crmName}", "")), "No code in the sentence: write it for staff.")
+    // The app is called what Company settings says (shared/crm-name.ts).
+    .refine((text) => !/\b(?:Flowbase|Ace CRM)\b/i.test(text), "Write {crmName} for the app's name."),
   area: z.enum(changeAreas),
   // An app path such as /events/overview, shown as a link beside the sentence.
   link: z.string().regex(/^\/[^\s#]*$/, "A link is an app path starting with /.").optional(),

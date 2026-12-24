@@ -13,6 +13,8 @@ import { appendOnOpen, draftKey, EDIT_PAGE_SCOPE, layoutQueryKey, layoutStylePro
 import { EDIT_CHROME } from "./edit-guard";
 import { ELEMENT, ORGANIZER, organizerOf, selectByKeyboard, stepChildren } from "./selection-step";
 import { usePermissions } from "../permissions";
+import { useEditorSave } from "../shortcut-press";
+import { useShortcutTitle } from "../shortcuts";
 import { changesText, draftChanges, navBase, readDraft, writeDraft, type DraftBases, type LiveEditDraft } from "./edit-draft";
 import {
   clampDock,
@@ -279,9 +281,12 @@ export default function EditorShell({ pageName }: { pageName: string }) {
     }
   };
 
+  useEditorSave(count > 0 && !invalid && !saving && !previewing ? () => void save(false) : null);
+  const saveTitle = useShortcutTitle("save");
+
   return (
     <>
-      <header ref={topBar} className="editor-top-bar" role="toolbar" aria-label="Page Editor">
+      <header ref={topBar} className="editor-top-bar" role="toolbar" aria-label="Page editor">
         <div ref={topRow} className="editor-top-row">
           <div className="editor-top-left">
             <button type="button" className="editor-icon-button" aria-label="Undo" title="Undo (Ctrl+Z)" disabled={!live.canUndo} onClick={() => stepInPlace(live.undo)}>
@@ -298,9 +303,9 @@ export default function EditorShell({ pageName }: { pageName: string }) {
               </span>
             )}
             <label className="editor-preview">
-              <span>Preview As</span>
-              <Dropdown aria-label="Preview As" value={live.previewRole ?? ""} onChange={(event) => live.setPreviewRole(event.target.value || null)}>
-                <option value="">Editing (You)</option>
+              <span>Preview as</span>
+              <Dropdown aria-label="Preview as" value={live.previewRole ?? ""} onChange={(event) => live.setPreviewRole(event.target.value || null)}>
+                <option value="">Editing (you)</option>
                 {roles.map((role) => (
                   <option key={role} value={role}>
                     {roleLabel(role)}
@@ -310,7 +315,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
             </label>
             {live.previewRole && (
               <Button variant="outline" onClick={() => live.setPreviewRole(null)}>
-                Back to Editing
+                Back to editing
               </Button>
             )}
             {record && <span className="editor-scope">{`Applies to every ${recordNouns[record.source] ?? "record"}`}</span>}
@@ -327,16 +332,16 @@ export default function EditorShell({ pageName }: { pageName: string }) {
             {prefs && (
               <div className="editor-zoom" role="group" aria-label="Zoom">
                 <button type="button" className="editor-zoom-button" aria-pressed={prefs.zoom === "fit"} title="Fit the page to the width beside the panel (Ctrl+0)" onClick={() => editor?.setPrefs({ zoom: "fit" })}>
-                  Fit Width
+                  Fit width
                 </button>
-                <button type="button" className="editor-zoom-button" aria-pressed={prefs.zoom === 100} title="Actual Size" onClick={() => editor?.setPrefs({ zoom: 100 })}>
+                <button type="button" className="editor-zoom-button" aria-pressed={prefs.zoom === 100} title="Actual size" onClick={() => editor?.setPrefs({ zoom: 100 })}>
                   100%
                 </button>
-                <button type="button" className="editor-icon-button" aria-label="Zoom Out" title="Zoom Out (Ctrl+Scroll)" disabled={zoom.percent <= ZOOM_MIN} onClick={() => zoomBy(-1)}>
+                <button type="button" className="editor-icon-button" aria-label="Zoom out" title="Zoom out (Ctrl+scroll)" disabled={zoom.percent <= ZOOM_MIN} onClick={() => zoomBy(-1)}>
                   <Minus size={14} aria-hidden="true" />
                 </button>
-                <span className="editor-zoom-level" aria-label="Zoom Level">{`${zoom.percent}%`}</span>
-                <button type="button" className="editor-icon-button" aria-label="Zoom in" title="Zoom in (Ctrl+Scroll)" disabled={zoom.percent >= ZOOM_MAX} onClick={() => zoomBy(1)}>
+                <span className="editor-zoom-level" aria-label="Zoom level">{`${zoom.percent}%`}</span>
+                <button type="button" className="editor-icon-button" aria-label="Zoom in" title="Zoom in (Ctrl+scroll)" disabled={zoom.percent >= ZOOM_MAX} onClick={() => zoomBy(1)}>
                   <Plus size={14} aria-hidden="true" />
                 </button>
               </div>
@@ -345,9 +350,9 @@ export default function EditorShell({ pageName }: { pageName: string }) {
               <button
                 type="button"
                 className="editor-icon-button"
-                aria-label="Hide Panels"
+                aria-label="Hide panels"
                 aria-pressed={hidden}
-                title={hidden ? "Show Panels (Ctrl+\\)" : "Hide Panels (Ctrl+\\)"}
+                title={hidden ? "Show panels (Ctrl+\\)" : "Hide panels (Ctrl+\\)"}
                 onClick={() => editor?.setPanelsHidden(!hidden)}
               >
                 <PanelLeftClose size={16} aria-hidden="true" />
@@ -369,16 +374,16 @@ export default function EditorShell({ pageName }: { pageName: string }) {
                 disabled={!count || invalid || saving}
                 onClick={() => setSaveMenu(!saveMenu)}
               >
-                {saving ? "Saving…" : "Save Changes"}
+                {saving ? "Saving…" : "Save changes"}
                 <ChevronDown size={14} aria-hidden="true" />
               </Button>
               {saveMenu && (
-                <div className="editor-save-menu" role="menu" aria-label="Save Changes">
-                  <button type="button" role="menuitem" onClick={() => void save(false)}>
-                    Save and Keep Editing
+                <div className="editor-save-menu" role="menu" aria-label="Save changes">
+                  <button type="button" role="menuitem" title={saveTitle} onClick={() => void save(false)}>
+                    Save and keep editing
                   </button>
                   <button type="button" role="menuitem" onClick={() => void save(true)}>
-                    Save and Exit
+                    Save and exit
                   </button>
                 </div>
               )}
@@ -390,16 +395,16 @@ export default function EditorShell({ pageName }: { pageName: string }) {
           {editor?.message.text}
         </p>
         {draft.offer && (
-          <div className="editor-draft" role="region" aria-label="Unsaved Changes">
+          <div className="editor-draft" role="region" aria-label="Unsaved changes">
             <p>
               {`You have ${changesText(pendingCount(draft.offer.draft.staged))} from ${formatBusinessDateTime(new Date(draft.offer.draft.savedAt))}.`}
               {draft.offer.changes === null
                 ? " Checking what changed since…"
                 : draft.offer.changes.length > 0 && ` Saved by someone else since then: ${draft.offer.changes.join(", ")}. Picked up, ${draft.offer.changes.length > 1 ? "they are" : "it is"} marked "Check before saving".`}
             </p>
-            <Button onClick={draft.pickUp}>Pick Up Where I Left Off</Button>
+            <Button onClick={draft.pickUp}>Pick up where I left off</Button>
             <Button variant="outline" onClick={draft.throwAway}>
-              Throw Them Away
+              Throw them away
             </Button>
           </div>
         )}
@@ -466,7 +471,7 @@ function DockResize({ width, onDraft, onDone }: { width: number; onDraft: (width
       className="editor-dock-resize"
       role="separator"
       aria-orientation="vertical"
-      aria-label="Resize Editor Panel"
+      aria-label="Resize editor panel"
       aria-valuemin={DOCK_MIN}
       aria-valuemax={DOCK_MAX}
       aria-valuenow={width}
@@ -625,13 +630,13 @@ function EditorPanel({
   return (
     <aside
       className={`editor-panel is-${mode}`}
-      aria-label="Editor Panel"
+      aria-label="Editor panel"
       data-mode={mode}
       style={floating ? { left: place.x, top: place.y, width } : undefined}
     >
       {!floating && <DockResize width={width} onDraft={onWidthDraft} onDone={onWidth} />}
       <div className="editor-panel-head" onPointerDown={onDown} onPointerMove={onMovePointer} onPointerUp={onUp}>
-        <div className="editor-panel-tabs" role="tablist" aria-label="Editor Panel Tabs">
+        <div className="editor-panel-tabs" role="tablist" aria-label="Editor panel tabs">
           {panelTabs.map((each, index) => (
             <button
               key={each.name}
@@ -652,8 +657,8 @@ function EditorPanel({
         <button
           type="button"
           className="editor-icon-button editor-panel-float"
-          aria-label={floating ? "Dock Editor Panel" : "Float Editor Panel"}
-          title={floating ? "Dock on the Left" : "Float"}
+          aria-label={floating ? "Dock editor panel" : "Float editor panel"}
+          title={floating ? "Dock on the left" : "Float"}
           onClick={() => onMode(floating ? "docked" : "floating")}
         >
           {floating ? "Dock" : "Float"}
@@ -754,7 +759,7 @@ function PageQuickButtons() {
   const editor = useEditor();
   const grid = editor?.grids.find((each) => each.main && each.page);
   return (
-    <div className="editor-top-center" role="group" aria-label="Whole Page">
+    <div className="editor-top-center" role="group" aria-label="Whole page">
       <button
         type="button"
         className="editor-top-button"
@@ -766,10 +771,10 @@ function PageQuickButtons() {
           grid.run(fitAllRows(grid.doc, measured.content, measured.spanning, GRID_GAP));
         }}
       >
-        Fit Content
+        Fit content
       </button>
       <button type="button" className="editor-top-button" disabled={!grid} title="Every row splits its width evenly between its cells" onClick={() => grid && grid.run(equalAllColumns(grid.doc))}>
-        Equal Columns
+        Equal columns
       </button>
       <PageDefaultsMenu grid={grid} />
     </div>
