@@ -153,15 +153,15 @@ databaseTest("a Sales Manager has Automated emails too", async ({ page }) => {
   await expect(card(page, "Proposal delivery").getByRole("status")).toHaveText(`Test sent to ${manager.email}`);
 });
 
-databaseTest("a Salesperson has no Automated emails sub-tab, by its address either, and the API refuses them", async ({ page }) => {
+databaseTest("a Salesperson has no Automated emails, by its address either, and the API refuses them", async ({ page }) => {
   const seller = seedUsers.find((user) => user.role === "salesperson")!;
   await mockBrowserAuth(page, { userId: seller.id });
   const anyApi = page.waitForRequest((request) => request.url().includes("/api/") && Boolean(request.headers().authorization));
   await page.goto(ADDRESS);
   const authorization = (await anyApi).headers().authorization ?? "";
-  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-  // Their Templates page as it is without the sub-tab: no row of sub-tabs at all.
-  await expect(page.getByRole("region", { name: "Email templates" })).toBeVisible();
+  // They keep none of the company's templates, so the address opens their own.
+  await expect(page).toHaveURL(/#\/settings\?tab=templates$/);
+  await expect(page.getByRole("list", { name: "Company email templates" })).toBeVisible();
   await expect(sections(page)).toHaveCount(0);
   await expect(page.getByRole("tab", { name: "Automated emails" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Inquiry received", exact: true })).toHaveCount(0);
