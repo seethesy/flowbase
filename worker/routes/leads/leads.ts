@@ -35,6 +35,7 @@ import {
   listLeadBeos,
   listLeadOwners,
   leadStatusChanges,
+  lostCompetitors,
   updateLead,
 } from "../../records/leads/leads";
 import { leadDashboard } from "../../records/leads/lead-dashboard";
@@ -112,6 +113,10 @@ export function leadRoutes(options: {
   );
   routes.get("/owners", requirePermission("leads.read"), async (c) =>
     c.json(await record(c, (db) => listLeadOwners(db))),
+  );
+  // The competitors lost leads name, offered when another is marked Lost.
+  routes.get("/competitors", requirePermission("leads.update"), async (c) =>
+    c.json(await record(c, (db) => lostCompetitors(db))),
   );
   // Possible duplicates: the queue, merge into the kept lead, dismiss.
   routes.get("/duplicates", requirePermission("leads.read"), async (c) =>

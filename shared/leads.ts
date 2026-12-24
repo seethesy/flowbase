@@ -1,7 +1,7 @@
 import { roleKeySchema } from "./access.ts";
 import { z } from "zod";
 import { statusRecords } from "./contracts.ts";
-import { paymentMethodSchema } from "./payments.ts";
+import { MAX_PAYMENT_CENTS, paymentMethodSchema } from "./payments.ts";
 import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { sopContentSchema } from "./sops.ts";
 import type { ListValue } from "./settings.ts";
@@ -359,6 +359,11 @@ export const leadSchema = z.object({
   // The most recently changed Company note that has text, read-only; null with
   // none. Notes are changed through /api/notes.
   notes: sopContentSchema.nullable().optional(),
+  // What was entered when the lead was lost (lostDetails), kept when it is
+  // reopened. The budget is a financial: null for whoever may not see it.
+  lostCategory: z.string().optional(),
+  lostCompetitor: z.string().optional(),
+  lostBudgetCents: z.number().nullable().optional(),
   lostReason: z.string(),
   firstRespondedAt: timestamp.nullable(),
   // Seconds from received to the first move to "contacted".
@@ -394,20 +399,33 @@ export const leadSchema = z.object({
 });
 export type Lead = z.infer<typeof leadSchema>;
 
-// Lost asks why; a reason is optional with any other status.
-export const lostReasonRequired = "Enter why it was lost.";
+// What is kept about a lost lead, none of it required: why, from the Lost
+// reasons list; who it went to; what the client had to spend; and a note. One
+// left out stays as it is, and an empty one clears it.
+const lostDetails = {
+  lostCategory: text(100).optional(),
+  lostCompetitor: text(200).optional(),
+  // Financials: only someone who may see the lead's budget may set it.
+  lostBudgetCents: z.number().int("Enter an amount in dollars and cents.").min(0, "Enter an amount of $0 or more.")
+    .max(MAX_PAYMENT_CENTS, "That amount is too large.").nullable().optional(),
+  lostReason: text(1000).optional(),
+};
+const lostDetailsSchema = z.object(lostDetails).strict();
+export type LostDetails = z.infer<typeof lostDetailsSchema>;
+export const lostDetailKeys = ["lostCategory", "lostCompetitor", "lostBudgetCents", "lostReason"] as const satisfies readonly (keyof LostDetails)[];
+
 export const leadStatusChangeSchema = z.object({
   status: leadStatusSchema,
+  // Why, for the status history. A lost lead keeps it as its note.
   reason: text(1000).default(""),
+  // With a move to Lost.
+  lost: lostDetailsSchema.optional(),
   // The payment method picked with a move to Closing, kept for the lead's event.
   paymentMethod: paymentMethodSchema.nullable().optional(),
   // The lead's own page: any status from any status, for Admin or one of the
   // lead's salespeople. Without it the list rules apply (leadStatusTransitions).
   override: z.boolean().optional(),
   ...statusRecords,
-}).superRefine((value, ctx) => {
-  if (value.status === "lost" && !value.reason)
-    ctx.addIssue({ code: "custom", path: ["reason"], message: lostReasonRequired });
 });
 export type LeadStatusChange = z.input<typeof leadStatusChangeSchema>;
 // One row of a lead's status history.
@@ -501,8 +519,8 @@ export const leadUpdateSchema = z.object({
   receivedAt: timestamp.optional(),
   sourceLeadId: text(200).optional(),
   sourceLeadUrl: z.union([z.literal(""), z.string().trim().url("Enter a full link, starting with https://.").max(2000)]).optional(),
-  // Only on a lost lead, and never empty there.
-  lostReason: text(1000).optional(),
+  // Only on a lost lead.
+  ...lostDetails,
 }).strict();
 export type LeadUpdateInput = z.infer<typeof leadUpdateSchema>;
 // Several leads at once: the whole list for all of them, or one person added to

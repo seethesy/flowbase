@@ -191,6 +191,8 @@ export function listStatusFromOrders(
   return "ordered";
 }
 
+// The vendor group of items nobody named a vendor for.
+export const unassignedVendor = "Unassigned vendor";
 // Vendors the list orders from: the groups of lines with something to buy.
 export const listVendors = (lines: Pick<OrderLine, "vendorName" | "quantity">[]) =>
   [...new Set(lines.filter((line) => line.quantity > 0).map((line) => line.vendorName))].sort();
@@ -217,7 +219,7 @@ export function suggestOrderLines(candidates: OrderCandidate[], { atPar = false 
       packCount: item.packCount, eachSize: item.eachSize,
     });
     return [{ itemId: item.itemId, itemName: item.itemName, vendorId: item.vendorId,
-      vendorName: item.vendorName || "Unassigned vendor",
+      vendorName: item.vendorName || unassignedVendor,
       orderingInstructions: item.orderingInstructions,
       quantity: purchased.ok ? purchased.value : 0, purchaseUnit: item.purchaseUnit,
       shortage: gap,

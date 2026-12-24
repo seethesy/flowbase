@@ -88,6 +88,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "kitchen-event-menu": ["kitchen", "events", "inventory", "record-notes"],
   "kitchen-overview": ["kitchen", "events", "inventory", "tasks"],
   "lead-beos": ["leads", "events"],
+  "lead-competitors": ["leads"],
   // The emails the app sent a lead's client, and what became of each.
   "lead-emails": ["communications", "leads", "clients"],
   "lead-dashboard": ["leads", "events", "proposals"],
@@ -105,6 +106,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   permissions: ["settings"],
   "photo-upload-events": ["documents", "events"],
   photos: ["documents", "events"],
+  // The proposals its picker lists, and the event or proposal it starts from.
+  "pricing-simulator": ["proposals", "leads", "events", "clients", "kitchen", "inventory", "sales"],
   "production-overview": production,
   "production-readiness": production,
   proposal: proposals,
@@ -128,6 +131,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "ui-copy": ["copy"],
   "ui-copy-orphans": ["copy", "layout"],
   "ui-layout": ["layout"],
+  // Vendor Price History: an item's prices, and the recipes that use it.
+  "vendor-prices": ["inventory", "vendors", "kitchen"],
   vendors: ["vendors", "inventory"],
   "venue-events": ["clients", "events"],
   venues: ["clients"],

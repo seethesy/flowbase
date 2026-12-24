@@ -3768,7 +3768,8 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 }
 /* Open, the arrow sits in the organizer's top right corner over its first
    row, which keeps room for it, so opening adds no row; in a card of its own
-   (a panel), inside the card's padding. */
+   (a panel), inside the card's padding. Analytics' scorecard keeps the room in
+   its top row alone (scorecard.css). */
 .organizer-fold:not(.is-folded) > .organizer-fold__head {
   position: absolute;
   top: 4px;
@@ -3777,7 +3778,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   /* Above the card under it, which may be positioned itself. */
   z-index: var(--z-page);
 }
-.organizer-fold:not(.is-folded):has(> .organizer-fold__head) > .organizer-fold__body > :first-child:not(.panel, .dashboard-card) {
+.organizer-fold:not(.is-folded):has(> .organizer-fold__head) > .organizer-fold__body > :first-child:not(.panel, .dashboard-card, .scorecard) {
   padding-right: 36px;
   box-sizing: border-box;
 }

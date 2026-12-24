@@ -4,6 +4,7 @@ import {
   applyReceipt,
   listStatusFromOrders,
   listVendors,
+  unassignedVendor,
   type OrderListStatus,
   type ReceiveInput,
   type RecordOrderInput,
@@ -25,7 +26,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can } from "../../policy";
 import { requestRecompute } from "./allocations";
-import { recordCostChange } from "./inventory-costs";
+import { latestPrices, recordCostChange, repeatsPrice } from "./inventory-costs";
 import { recordMovement } from "./inventory-ledger";
 
 // Ordering record and receiving. Admin places each vendor's
@@ -249,9 +250,11 @@ export async function cancelOrderList(tx: DbLike, actor: Actor, listId: string) 
 
 // Receives one delivery: each line's usable quantity becomes a receive
 // movement into the item's storage section, in the item's stock unit; an actual
-// unit cost updates the item's cost and its cost history; short or damaged
-// deliveries are noted on the line. The order becomes partially received, or
-// received once everything has arrived or the user says nothing more is coming.
+// unit cost updates the item's cost, and joins its cost history with the order's
+// vendor and the pack it was bought in unless it repeats the item's latest
+// price; short or damaged deliveries are noted on the line. The order becomes
+// partially received, or received once everything has arrived or the user says
+// nothing more is coming.
 export async function receiveVendorOrder(
   tx: DbLike,
   actor: Actor,
@@ -287,21 +290,26 @@ export async function receiveVendorOrder(
     .where(inArray(allInventoryItems.id, itemIds));
   const byId = new Map(items.map((row) => [row.item.id, row]));
   const reason = `Received order ${order.portalOrderNumber} from ${order.vendorName}`;
+  const vendor = order.vendorId || order.vendorName !== unassignedVendor
+    ? { id: order.vendorId, name: order.vendorName }
+    : null;
+  const lastPrices = await latestPrices(tx, rows.flatMap((row) => (row.unitCostCents === null ? [] : [row.itemId])));
   for (const row of rows) {
     const found = byId.get(row.itemId);
     const line = order.lines.find((candidate) => candidate.itemId === row.itemId)!;
     if (!found) throw notFound("Item");
     const { item, detail } = found;
+    const pack = {
+      packCount: detail.packCount,
+      eachSize:
+        detail.eachSizeQuantity !== null && detail.eachSizeUnit
+          ? { quantity: detail.eachSizeQuantity, unit: detail.eachSizeUnit as Unit }
+          : null,
+    };
     if (row.quantity > 0) {
       if (!detail.storageSectionId)
         throw new ApiError(409, "NO_STORAGE_SECTION", `Set a storage section for ${item.name} before receiving it.`);
-      const stock = convert(row.quantity, line.purchaseUnit as Unit, item.unit as Unit, {
-        packCount: detail.packCount,
-        eachSize:
-          detail.eachSizeQuantity !== null && detail.eachSizeUnit
-            ? { quantity: detail.eachSizeQuantity, unit: detail.eachSizeUnit as Unit }
-            : null,
-      });
+      const stock = convert(row.quantity, line.purchaseUnit as Unit, item.unit as Unit, pack);
       if (!stock.ok)
         throw new ApiError(400, "CANNOT_CONVERT", `${item.name}: ${stock.message}`);
       await recordMovement(tx, actor, item, {
@@ -311,18 +319,21 @@ export async function receiveVendorOrder(
         link: { type: "order", id: order.id },
       });
     }
-    if (row.unitCostCents !== null && row.unitCostCents !== detail.unitCostCents) {
+    if (row.unitCostCents === null) continue;
+    const price = { unitCostCents: row.unitCostCents, vendor, purchaseUnit: line.purchaseUnit, ...pack };
+    const costChanged = row.unitCostCents !== detail.unitCostCents;
+    if (costChanged)
       await tx
         .update(inventoryConsumableDetails)
         .set({ unitCostCents: row.unitCostCents, updatedBy: actor.userId })
         .where(eq(inventoryConsumableDetails.itemId, item.id));
+    if (costChanged || !repeatsPrice(lastPrices.get(item.id), price))
       await recordCostChange(tx, actor, {
+        ...price,
         itemId: item.id,
         previousCents: detail.unitCostCents,
-        unitCostCents: row.unitCostCents,
         source: "receiving",
       });
-    }
   }
 
   const next = applyReceipt(order.lines, rows, input.complete ?? false);

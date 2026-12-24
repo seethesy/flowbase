@@ -140,8 +140,8 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   // the people who hold it, so their sessions re-check too.
   [/^\/api\/roles(\/|$)/, ["settings", "users", "staff"]],
   [/^\/api\/(settings|permissions)(\/|$)/, ["settings"]],
-  // The App analytics collection switch.
-  [/^\/api\/app-usage(\/|$)/, ["settings"]],
+  // The App analytics collection switch, and Analytics' yearly targets.
+  [/^\/api\/(app-usage|analytics)(\/|$)/, ["settings"]],
   [/^\/api\/notes(\/|$)/, ["notes"]],
   [/^\/api\/(layout|layout-palette)(\/|$)/, ["layout"]],
   [/^\/api\/copy(\/|$)/, ["copy"]],

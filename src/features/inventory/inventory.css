@@ -23,6 +23,17 @@
   padding: 8px 6px;
   text-align: left;
 }
+/* An item's prices: six columns only fit a wide card. Narrower, each value has its own line, by its name. */
+.cost-history-table { container: cost-history / inline-size; }
+.cost-history-table__name { display: none; }
+@container cost-history (max-width: 639px) {
+  .cost-history-table :is(table, tbody) { display: block; }
+  .cost-history-table thead { display: none; }
+  .cost-history-table tr { display: grid; gap: 4px; padding: 10px 0; border-bottom: 1px solid var(--table-divider); }
+  .cost-history-table tr:last-child { border-bottom: 0; }
+  .cost-history-table td { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0; border: 0; text-align: right; white-space: normal; }
+  .cost-history-table__name { display: inline; flex: none; color: var(--muted); }
+}
 /* Item facts read in two columns; long text spans both. */
 .item-facts-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; margin: 0; }
 .item-facts-grid dd { margin: 4px 0 0; overflow-wrap: break-word; }

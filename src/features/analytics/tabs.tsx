@@ -2,7 +2,16 @@ import type { ReactNode } from "react";
 import { ChartNoAxesCombined } from "lucide-react";
 import { T } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
+import { usePermissions } from "../../app/permissions";
 import { EmptyState, Section } from "../../components/shared";
+import { canSeePayments } from "../../../shared/visibility";
+import { CashFlowCard } from "./cash-flow";
+import { ClientValueReport } from "./client-value";
+import { PartnersReport } from "./partners";
+import { PricingSimulator } from "./pricing-simulator";
+import { RevenueForecastCard } from "./revenue-forecast";
+import { ScorecardReport } from "./scorecard";
+import { VendorPriceHistory } from "./vendor-price-history";
 
 // Each Analytics tab's reports: a page layout of its own whose blocks are the
 // reports, so an Admin moves, hides and limits them by role in live edit. A
@@ -14,21 +23,17 @@ const ComingReports = ({ children }: { children: ReactNode }) => (
   </Section>
 );
 
-export const OverviewTab = () => (
-  <PageGrid pageKey="analytics.overview">
-    <Block id="reports" name="Reports" h={10}>
-      <ComingReports><T id="analytics.overview.coming">Revenue, profit, bookings and forecasts will appear here.</T></ComingReports>
-    </Block>
-  </PageGrid>
-);
-
-export const SalesTab = () => (
-  <PageGrid pageKey="analytics.sales">
-    <Block id="reports" name="Reports" h={10}>
-      <ComingReports><T id="analytics.sales.coming">Booking rates, reply times and lead times will appear here.</T></ComingReports>
-    </Block>
-  </PageGrid>
-);
+export function OverviewTab() {
+  const { actor } = usePermissions();
+  return (
+    <PageGrid pageKey="analytics.overview" columns={{ above: ["scorecard"], columns: [["forecast"], ["cash-flow"]] }}>
+      <Block id="scorecard" name="Scorecard" h={24} fit><ScorecardReport /></Block>
+      <Block id="forecast" name="Revenue Forecast" h={16}><RevenueForecastCard /></Block>
+      {/* What clients owe follows the rule for who sees an event's payments. */}
+      {actor && canSeePayments(actor) && <Block id="cash-flow" name="Cash Flow" h={16}><CashFlowCard /></Block>}
+    </PageGrid>
+  );
+}
 
 export const ProfitabilityTab = () => (
   <PageGrid pageKey="analytics.profitability">
@@ -40,16 +45,14 @@ export const ProfitabilityTab = () => (
 
 export const ClientsVenuesTab = () => (
   <PageGrid pageKey="analytics.clients-venues">
-    <Block id="reports" name="Reports" h={10}>
-      <ComingReports><T id="analytics.clients-venues.coming">Client value, venues, referral partners and vendor prices will appear here.</T></ComingReports>
-    </Block>
+    <Block id="client-value" name="Client Lifetime Value" h={20}><ClientValueReport /></Block>
+    <Block id="partners" name="Venues and Referral Partners" h={20}><PartnersReport /></Block>
   </PageGrid>
 );
 
 export const OperationsTab = () => (
   <PageGrid pageKey="analytics.operations">
-    <Block id="reports" name="Reports" h={10}>
-      <ComingReports><T id="analytics.operations.coming">Time saved, admin time and automations will appear here.</T></ComingReports>
-    </Block>
+    <Block id="vendor-prices" name="Vendor Price History" h={14}><VendorPriceHistory /></Block>
+    <Block id="pricing-simulator" name="Pricing Simulator" h={14}><PricingSimulator /></Block>
   </PageGrid>
 );

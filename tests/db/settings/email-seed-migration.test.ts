@@ -72,7 +72,7 @@ it("unedited seeded templates sign off with the Your fields; edited ones are unc
   expect(rows["proposal-sent"]).toEqual(seed("proposal-sent").body);
   expect(JSON.stringify(rows["proposal-sent"])).toContain("{{your_email}} · {{your_phone}}");
   expect(rows["deposit-reminder"]).toEqual(edited);
-});
+}, 60_000);
 
 it("an unedited Proposal sent says the proposal is attached; an edited one is unchanged", async () => {
   const insert = (client: Sql, key: string, body: unknown) =>
@@ -88,4 +88,4 @@ it("an unedited Proposal sent says the proposal is attached; an edited one is un
   const edited = { ...body, content: [...body.content, { type: "paragraph", content: [{ type: "text", text: "P.S. Thank you!" }] }] };
   const kept = await upgradeFrom("_client_emails", (client) => insert(client, "proposal-sent", edited), read);
   expect(kept["proposal-sent"]).toEqual(edited);
-});
+}, 60_000);

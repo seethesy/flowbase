@@ -171,6 +171,15 @@ import {
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
+import { clientsReportSchema } from "../../shared/analytics-clients";
+import { partnersReportSchema } from "../../shared/analytics-partners";
+import { vendorPriceItemSchema, vendorPricesSchema } from "../../shared/vendor-prices";
+import { pricingBaselineSchema, simulatorProposalSchema } from "../../shared/pricing-simulator";
+import { journeyReportSchema, leadTimesReportSchema, lostReportSchema, replyTimesReportSchema } from "../../shared/sales-reports";
+import { targetsSchema } from "../../shared/analytics-targets";
+import { cashFlowReportSchema } from "../../shared/cash-flow";
+import { revenueForecastSchema } from "../../shared/revenue-forecast";
+import { scorecardSchema } from "../../shared/scorecard";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -276,8 +285,28 @@ export function responseSchema(
         : productionListSchema;
     }
   }
-  // The business figures behind the Analytics reports.
-  if (resource === "analytics") return figuresReportSchema;
+  if (resource === "analytics") {
+    // Overview's reports.
+    if (id === "scorecard") return scorecardSchema;
+    // GET, and PUT /api/analytics/targets/<year>.
+    if (id === "targets") return targetsSchema;
+    if (id === "forecast") return revenueForecastSchema;
+    if (id === "cash-flow") return cashFlowReportSchema;
+    // Vendor Price History: the items to pick from, otherwise one item's prices.
+    if (id === "vendor-prices") return action === "items" ? vendorPriceItemSchema.array() : vendorPricesSchema;
+    // What the Pricing Simulator starts from.
+    if (id === "pricing-simulator") return action === "proposals" ? simulatorProposalSchema.array() : pricingBaselineSchema;
+    // Client Lifetime Value, and Venues and Referral Partners.
+    if (id === "clients") return clientsReportSchema;
+    if (id === "partners") return partnersReportSchema;
+    // The Sales tab's reports.
+    if (id === "journey") return journeyReportSchema;
+    if (id === "reply-times") return replyTimesReportSchema;
+    if (id === "lost") return lostReportSchema;
+    if (id === "lead-times") return leadTimesReportSchema;
+    // The business figures behind the other reports.
+    return figuresReportSchema;
+  }
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;
@@ -326,6 +355,7 @@ export function responseSchema(
     // Lead owners.
     if (id === "owners")
       return leadOwnerSchema.array();
+    if (id === "competitors") return z.string().array();
     // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
     // The emails the app sent the lead's client; Fix and resend answers the new one.

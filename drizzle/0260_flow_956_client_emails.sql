@@ -37,7 +37,7 @@ CREATE UNIQUE INDEX "client_emails_identity_idx" ON "client_emails" USING btree 
 CREATE UNIQUE INDEX "client_emails_provider_message_idx" ON "client_emails" USING btree ("provider_message_id");--> statement-breakpoint
 CREATE INDEX "client_emails_lead_idx" ON "client_emails" USING btree ("lead_id","created_at");--> statement-breakpoint
 CREATE INDEX "client_emails_to_idx" ON "client_emails" USING btree (lower("to_email"),"created_at");--> statement-breakpoint
-ALTER TABLE "settings" ADD CONSTRAINT "settings_key_check" CHECK ("settings"."key" in ('company', 'defaults', 'socials', 'usage', 'automated_emails'));--> statement-breakpoint
+ALTER TABLE "settings" ADD CONSTRAINT "settings_key_check" CHECK ("settings"."key" in ('company', 'defaults', 'socials', 'usage', 'targets', 'automated_emails'));--> statement-breakpoint
 -- The starter "Proposal sent" email says the proposal is attached, now that the
 -- app sends it with the PDF. Only a row still exactly as seeded changes: a
 -- template someone edited keeps its wording.

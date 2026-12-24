@@ -103,6 +103,7 @@ function ItemFormFields({
   // An existing item whose cost came back hidden: the user isn't FT+, so the form
   // leaves the cost alone.
   const costHidden = item?.consumable?.costHidden ?? false;
+  const savedCostCents = item?.consumable?.unitCostCents ?? null;
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
@@ -150,7 +151,7 @@ function ItemFormFields({
     const sent = !item && !scalesWithGuests({ kind, subtype }) ? { ...fields, ratioQuantity: "" } : fields;
     const payload = buildItemInput({
       kind, subtype, fields: sent, categoryId, typeId, active, quoted, includes,
-      addons, housePick, allergens, rentalCostsVisible, costHidden, barSectionId: item?.consumable?.storageSectionId,
+      addons, housePick, allergens, rentalCostsVisible, costHidden, savedCostCents, barSectionId: item?.consumable?.storageSectionId,
     });
     setSaving(true);
     setError("");
@@ -290,6 +291,7 @@ function ItemFormFields({
           form={form}
           subtype={subtype}
           costHidden={costHidden}
+          savedCostCents={savedCostCents}
           vendorOptions={vendorOptions}
           storage={storage.data ?? []}
         />

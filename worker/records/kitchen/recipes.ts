@@ -275,6 +275,12 @@ export async function getRecipe(db: DbLike, actor: Actor, id: string) {
   return recipe;
 }
 
+// Several dishes with their costs, in a fixed number of queries. An id that is no
+// dish is left out.
+export async function getRecipes(db: DbLike, actor: Actor, ids: readonly string[]) {
+  return ids.length ? toRecipes(db, actor, await db.select().from(recipes).where(inArray(recipes.id, [...ids]))) : [];
+}
+
 // Recalculate from current catalog data, never the event's old price.
 // Costs remain derived on reads; the resulting domain events record
 // the background calculation without introducing a second, stale cost cache.
