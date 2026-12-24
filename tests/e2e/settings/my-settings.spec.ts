@@ -220,7 +220,7 @@ test("Connect returns to Settings showing Connected, and Disconnect goes back", 
   await expect(row.getByRole("status")).toContainText("Google Calendar connected.");
   // The result shows once: it leaves the address, so a reload doesn't repeat it.
   await expect(page).toHaveURL(/#\/settings$/);
-  await expect(row).toContainText("Connected. Your Flowbase events are copied");
+  await expect(row).toContainText("Connected. Your Ace CRM events are copied");
   await expect(row.getByRole("button", { name: "Connect", exact: true })).toHaveCount(0);
   status = notConnected;
   await row.getByRole("button", { name: "Disconnect" }).click();
