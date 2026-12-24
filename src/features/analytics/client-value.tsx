@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { ClientRow, RepeatClients } from "../../../shared/analytics-clients";
+import type { ClientRow, ClientValues, RepeatClients } from "../../../shared/analytics-clients";
 import { answerValue, type Answer, type FigureKey } from "../../../shared/analytics";
 import { describeRange } from "../../../shared/report-periods";
 import { formatBusinessLongDate } from "../../../shared/time";
@@ -75,15 +75,14 @@ export function ClientValueReport() {
       status={reportStatus(load, (report) => report[shows].answer)}
       action={<span className="report-view"><SegmentedControl quiet label={showLabel} value={shows} options={views} onChange={setShows} /></span>}
       figure={data && <RepeatFigure repeat={data.repeat} period={describeRange(range)} />}
-      summary={values && <Summary clients={values.rows.length} booked={figureOf(values, "booked_revenue")} realized={figureOf(values, "revenue")} />}
+      summary={values && <Summary values={values} />}
       table={data && (
         <div className="report-records">
           <SearchInput value={search} onChange={setSearch} placeholder={searchFor} copyId="analytics.client-value.search" clearOnEscape />
-          {rows.length ? (
-            <RecordTable label={label} category={<T id="analytics.client-value.client">Client</T>} rows={rows} name={(row) => row.name}
-              columns={columns(data.costs)} sort={{ by: "revenue", down: true }} pageSize={ROWS_SHOWN}
-              link={can("clients.read") ? (row) => `/clients/${row.key}` : undefined} />
-          ) : <p className="muted"><T id="analytics.client-value.no-match" values={{ search: search.trim() }}>{"No client matches “{search}”."}</T></p>}
+          <RecordTable label={label} category={<T id="analytics.client-value.client">Client</T>} rows={rows} name={(row) => row.name}
+            columns={columns(data.costs)} sort={{ by: "revenue", down: true }} pageSize={ROWS_SHOWN}
+            link={can("clients.read") ? (row) => `/clients/${row.key}` : undefined}
+            empty={<T id="analytics.client-value.no-match" values={{ search: search.trim() }}>{"No client matches “{search}”."}</T>} />
         </div>
       )}
       words={{
@@ -99,12 +98,17 @@ export function ClientValueReport() {
   );
 }
 
-function Summary({ clients, booked, realized }: { clients: number; booked: number | null; realized: number | null }) {
-  const who = <Plural id="analytics.client-value.clients" count={clients} one="{count} client" other="{count} clients" />;
-  if (booked === null) return <T id="analytics.client-value.summary-no-totals" values={{ clients: who }}>{"{clients} with booked events, none with a total yet."}</T>;
+function Summary({ values }: { values: ClientValues }) {
+  const [booked, realized] = [figureOf(values, "booked_revenue"), figureOf(values, "revenue")];
+  const clients = <Plural id="analytics.client-value.clients" count={values.rows.length} one="{count} client" other="{count} clients" />;
+  if (booked === null) return <T id="analytics.client-value.summary-no-totals" values={{ clients }}>{"{clients} with booked events, none with a total yet."}</T>;
+  const worth = { clients, booked: formatFigure(booked, "money") };
+  // Finished events with no total yet are worth an unknown amount, not nothing.
+  if (values.figures.revenue?.state === "not_enough_data")
+    return <T id="analytics.client-value.summary-booked" values={worth}>{"{clients} with booked events worth {booked}."}</T>;
   return (
-    <T id="analytics.client-value.summary" values={{ clients: who, booked: formatFigure(booked, "money"), realized: formatFigure(realized ?? 0, "money") }}>
-      {"{clients} booked {booked}, of which {realized} is from finished events."}
+    <T id="analytics.client-value.summary" values={{ ...worth, realized: formatFigure(realized ?? 0, "money") }}>
+      {"{clients} with booked events worth {booked}, of which {realized} is from finished events."}
     </T>
   );
 }

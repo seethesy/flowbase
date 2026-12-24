@@ -42,6 +42,10 @@
       "clients",
       "realized"
     ],
+    "analytics.client-value.summary-booked": [
+      "booked",
+      "clients"
+    ],
     "analytics.client-value.summary-no-totals": [
       "clients"
     ],

@@ -78,9 +78,18 @@ it("searches by name, sorts, and opens the client", async () => {
   expect(screen.getByRole("link", { name: "Alder Example" })).toHaveAttribute("href", "#/clients/Alder Example");
   await user.type(screen.getByRole("textbox", { name: "Search clients" }), "zz");
   expect(screen.getByText("No client matches “alderzz”.")).toBeVisible();
+  // The search doesn't undo the sort.
+  await user.clear(screen.getByRole("textbox", { name: "Search clients" }));
+  expect((await rows()).map(([name]) => name)).toEqual(["Juniper Example", "Alder Example"]);
 });
 
 it("has no Profit column for someone who may not see costs", async () => {
   open(report(false));
   expect(within(await table()).getAllByRole("columnheader").map((head) => head.textContent)).toEqual(["Client", "Realized Revenue", "Booked", "Events", "Last Booking"]);
+});
+
+it("doesn't call finished events with no total yet worth nothing", async () => {
+  const some = [event("Alder Example", { revenueCents: null }), event("Alder Example", { finished: false, date: "2027-01-05", revenueCents: 300_000 })];
+  open({ ...report(), lifetime: clientValues(some, ["revenue", "booked_revenue", "profit"]) });
+  expect(await screen.findByText(/with booked events worth \$3,000\.$/)).toBeVisible();
 });

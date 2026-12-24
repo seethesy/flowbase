@@ -2,14 +2,13 @@ import { z } from "zod";
 import {
   answerSchema,
   answerValue,
-  type Answer,
   type BookingFact,
   type Facts,
   type FigureKey,
   figuresOf,
   figuresSchema,
   groupedBy,
-  leftOutOf,
+  rowsAnswer,
   share,
   total,
 } from "./analytics";
@@ -119,11 +118,9 @@ function rowsOf<Row extends Keyed>(facts: PartnerFacts, of: (record: BookedEvent
     .sort((a, b) => Number(a.key === "") - Number(b.key === "") || a.name.localeCompare(b.name))
     .map((group) => make(group, { events: events.get(group.key) ?? [], bookings: bookings.get(group.key) ?? [], leads: leads.get(group.key) ?? [] }));
 }
-// A row can have bookings alone, so there may be rows and none of the records counted.
-const answerFor = (rows: number, records: number, figures: VenueRow["figures"]): Answer => {
-  const leftOut = leftOutOf(Object.values(figures));
-  return rows ? { state: "value", value: rows, records, leftOut } : { state: "no_records", records: 0, leftOut };
-};
+// What Revenue and Bookings leave out is left out of the report. Profit and
+// Margin say beside themselves how many events they are still without.
+const outOf = ({ revenue, bookings }: VenueRow["figures"]) => [...(revenue?.leftOut ?? []), ...(bookings?.leftOut ?? [])];
 
 export function byVenue(facts: Omit<PartnerFacts, "leads">, keys: readonly FigureKey[]): PartnersReport["venues"] {
   const all = whole(facts, keys);
@@ -132,7 +129,7 @@ export function byVenue(facts: Omit<PartnerFacts, "leads">, keys: readonly Figur
     return { key: venue?.id ?? "", name: venue?.name ?? "" };
   };
   const rows = rowsOf({ ...facts, leads: [] }, venueOf, (group, own) => ({ ...group, ...whole(own, keys), ...records(own) }));
-  return { answer: answerFor(rows.length, all.events, all.figures), total: all, rows };
+  return { answer: rowsAnswer(rows.length, all.figures.revenue?.records ?? 0, outOf(all.figures)), total: all, rows };
 }
 
 export function bySource(facts: PartnerFacts, keys: readonly FigureKey[]): PartnersReport["referrals"] {
@@ -141,7 +138,7 @@ export function bySource(facts: PartnerFacts, keys: readonly FigureKey[]): Partn
     ...group, ...whole(own, keys), ...conversionOf(own.leads), ...records(own),
     receivedLeads: newestFirst(own.leads.map(({ id, name, date, outcome }) => ({ kind: "lead" as const, id, name, date, outcome }))),
   }));
-  return { answer: answerFor(rows.length, all.leads, all.figures), total: all, rows };
+  return { answer: rowsAnswer(rows.length, all.leads, outOf(all.figures)), total: all, rows };
 }
 
 export const conversionValue = (row: Conversion) => answerValue(row.conversion);

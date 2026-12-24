@@ -30,7 +30,7 @@ export type RecordColumn<Row> = {
 };
 type Sort = { by: string; down: boolean };
 
-export function RecordTable<Row extends { key: string }>({ label, category, rows, name, columns, totals = false, target, sort: first = { by: "", down: false }, last, link, onOpen, pageSize }: {
+export function RecordTable<Row extends { key: string }>({ label, category, rows, name, columns, totals = false, target, sort: first = { by: "", down: false }, last, link, onOpen, pageSize, empty }: {
   label: string;
   category: ReactNode;
   // In the order the first column sorts by: time, or A to Z.
@@ -47,6 +47,8 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
   onOpen?: (row: Row) => void;
   // A long table shows this many rows, then as many more at each press.
   pageSize?: number;
+  // What a search that leaves no row says.
+  empty?: ReactNode;
 }) {
   const [sort, setSort] = useState<Sort>(first);
   const [pages, setPages] = useState(1);
@@ -102,6 +104,7 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
         <table aria-label={label}>
           <thead><tr>{head("", category)}{columns.map((column) => head(column.key, column.name, column))}</tr></thead>
           <tbody>
+            {empty && !shown.length && <tr><td colSpan={columns.length + 1} className="muted">{empty}</td></tr>}
             {shown.map((row) => {
               const open = opens(row);
               return (

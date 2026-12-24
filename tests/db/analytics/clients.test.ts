@@ -143,6 +143,8 @@ describe("when a client booked", () => {
     await db.insert(s.leadStatusHistory).values({ leadId: imported, fromStatus: null, toStatus: "closed", createdAt: new Date("2026-04-15T16:00:00Z") });
     await eventWorth(100_000, { clientId: blake, leadId: imported, bookedAt: new Date("2026-03-20T16:00:00Z") });
     await eventWorth(100_000, { clientId: casey, bookedAt: new Date("2026-04-05T16:00:00Z") });
+    // A canceled booking is none: Blake didn't come back.
+    await eventWorth(100_000, { clientId: blake, status: "canceled", bookedAt: new Date("2026-04-12T16:00:00Z") });
     expect(await last()).toEqual({ "Avery Example": "2026-04-10", "Blake Example": "2026-03-20", "Casey Example": "2026-04-05" });
     // Avery and Blake booked in March, and only Avery again in April.
     expect((await clientsReport()).repeat).toEqual({
@@ -211,6 +213,21 @@ describe("how many of a source's leads were booked", () => {
     expect(rows[0].conversion).toEqual({ state: "value", value: 40, of: 5, records: 5, leftOut: [] });
     expect(rows[0].receivedLeads).toHaveLength(8);
     expect(total).toMatchObject({ leads: 9, booked: 2, decided: 6, open: 3 });
+  });
+});
+
+describe("a booked lead whose event is off", () => {
+  it("is a lead received, but no booking and not lost; one of an internal event is no lead", async () => {
+    const receivedAt = new Date("2026-04-05T16:00:00Z");
+    const lead = () => leadFrom("Planner", ["2026-04-06T16:00:00Z"], { receivedAt });
+    await eventWorth(100_000, { leadId: await lead() });
+    await eventWorth(100_000, { leadId: await lead(), status: "canceled" });
+    await eventWorth(100_000, { leadId: await lead(), archivedAt: new Date() });
+    await eventWorth(100_000, { leadId: await lead(), internal: true, eventType: "Internal" });
+    const { rows } = (await partnersReport()).referrals;
+    expect(rows).toMatchObject([{ key: "planner", leads: 3, booked: 1, decided: 1, open: 0, events: 1 }]);
+    expect(amount(rows[0], "bookings")).toBe(1);
+    expect(rows[0].receivedLeads.map((record) => record.outcome).sort()).toEqual(["booked", "canceled", "canceled"]);
   });
 });
 

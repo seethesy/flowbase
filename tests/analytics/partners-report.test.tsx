@@ -42,9 +42,9 @@ const rows = async () => within(await table()).getAllByRole("row").slice(1).map(
 it("shows venues first, with conversion not collected and why, Unattributed last and a total", async () => {
   open();
   expect(await rows()).toEqual([
-    ["Example Hall", "1", "—", "Not collected", "$5,000", "$2,000", "40%"],
-    ["Unattributed", "1", "—", "Not collected", "$9,000", "—", "—"],
-    ["Total", "2", "—", "Not collected", "$14,000", "$2,0001 of 2 events", "40%1 of 2 events"],
+    ["Example Hall", "1", "0", "Not collected", "$5,000", "$2,000", "40%"],
+    ["Unattributed", "1", "0", "Not collected", "$9,000", "—", "—"],
+    ["Total", "2", "0", "Not collected", "$14,000", "$2,0001 of 2 events", "40%1 of 2 events"],
   ]);
   expect(screen.getByText(/lost leads have no venue and a rate would count wins alone/)).toBeVisible();
 });
@@ -54,9 +54,9 @@ it("switches to referrals: conversion with its counts, open leads beside it, and
   await table();
   await userEvent.click(screen.getByRole("radio", { name: "Referrals" }));
   expect(await rows()).toEqual([
-    ["Planner", "83 open", "40%2 of 5", "—", "$5,000", "$2,000", "40%"],
-    ["Unattributed", "0", "—", "—", "$9,000", "—", "—"],
-    ["Total", "83 open", "40%2 of 5", "—", "$14,000", "$2,0001 of 2 events", "40%1 of 2 events"],
+    ["Planner", "83 open", "40%2 of 5", "0", "$5,000", "$2,000", "40%"],
+    ["Unattributed", "0", "—", "0", "$9,000", "—", "—"],
+    ["Total", "83 open", "40%2 of 5", "0", "$14,000", "$2,0001 of 2 events", "40%1 of 2 events"],
   ]);
   expect(within(await table()).getAllByRole("columnheader").map((head) => head.textContent)).toEqual([
     "Lead Source", "Leadsby date received", "Conversionby date received", "Bookingsby booking date", "Revenueby event date", "Profitby event date", "Marginby event date",

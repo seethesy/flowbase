@@ -97,13 +97,10 @@ export function share(part: number, whole: number, records: number, leftOut: Lef
   return { ...(total((part * 100) / whole, records, leftOut) as Extract<Answer, { value: number }>), of: whole };
 }
 
-// The records several answers leave out between them: one left out of two of
-// them for the same reason is one record.
-export function leftOutOf(answers: readonly (Answer | undefined)[]): LeftOut[] {
-  const counts = new Map<LeftOutReason, number>();
-  for (const { reason, count } of answers.flatMap((answer) => answer?.leftOut ?? [])) counts.set(reason, Math.max(count, counts.get(reason) ?? 0));
-  return leftOutReasons.flatMap((reason) => leaves(reason, counts.get(reason) ?? 0));
-}
+// A report with a row to a client or a venue: how many rows it has, over the
+// records counted in it. It can have rows and none counted: bookings alone.
+export const rowsAnswer = (rows: number, records: number, leftOut: LeftOut[]): Answer =>
+  rows ? { state: "value", value: rows, records, leftOut } : { state: "no_records", records: 0, leftOut };
 
 // How a figure moved from one period to another: by how much (cents, a count, or
 // percentage points for a percentage), and in percent of the earlier one. A

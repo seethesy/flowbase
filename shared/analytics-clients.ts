@@ -9,10 +9,9 @@ import {
   figuresSchema,
   groupedBy,
   leaves,
-  leftOutOf,
   noFacts,
+  rowsAnswer,
   share,
-  total,
 } from "./analytics";
 import { inRange, periodBefore, type DateRange } from "./report-periods";
 import { id as recordId, localDate } from "./schema-primitives";
@@ -71,9 +70,12 @@ export function clientValues(booked: readonly BookedEvent[], keys: readonly Figu
   const figures = (events: readonly BookedEvent[]) => figuresOf({ ...noFacts, events: events.map((event) => ({ ...event, date: event.date ?? "" })) }, keys);
   const byClient = groupedBy(known, (event) => event.client.id);
   const all = figures(known);
+  // The report counts what Booked counts. Profit says beside itself how many
+  // events it is still without.
+  const totaled = known.filter((event) => event.revenueCents !== null).length;
   return {
-    answer: total(byClient.size, known.length, [
-      ...leftOutOf(Object.values(all)),
+    answer: rowsAnswer(byClient.size, totaled, [
+      ...leaves("no_total", known.length - totaled),
       ...leaves("no_date", range ? booked.filter((event) => event.date === null).length : 0),
       ...leaves("no_client", counted.length - known.length),
     ]),

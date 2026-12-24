@@ -76,7 +76,7 @@ test("Venues has no conversion rate and says why, Referrals has one with its cou
   const expectVenues = async () => {
     await expect(report.getByRole("columnheader", { name: "Venue", exact: true })).toBeVisible();
     await expectRow(report, "Example Hall", ["1", "1", "Not collected", "$5,000", "$2,000", "40%"]);
-    await expectRow(report, "Unattributed", ["1", "—", "Not collected", "$9,000", "—", "—"]);
+    await expectRow(report, "Unattributed", ["1", "0", "Not collected", "$9,000", "—", "—"]);
     await expectRow(report, "Total", ["2", "1", "Not collected", "$14,000", "$2,000 1 of 2 events", "40% 1 of 2 events"]);
     await expect(report.getByText("Conversion by venue is not collected: a venue is recorded on booked events only")).toBeVisible();
   };

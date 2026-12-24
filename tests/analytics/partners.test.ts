@@ -66,6 +66,11 @@ describe("the same events by venue and by source", () => {
     }
   });
 
+  it("counts an event with incomplete costs, and one with no total as left out once", () => {
+    const some = facts({ events: [event({ costsComplete: false }), event({ revenueCents: null, costsComplete: false })], bookings: [booking({ date: null })] });
+    expect(byVenue(some, partnerFigures).answer).toMatchObject({ records: 1, leftOut: [{ reason: "no_total", count: 1 }, { reason: "no_booking_date", count: 1 }] });
+  });
+
   it("keeps a venue with only a booking in the period, and makes no row for records with no date", () => {
     const view = byVenue({ events: [event({ date: null, venue: { id: "barn", name: "Example Barn" } })], bookings: [booking()] }, partnerFigures);
     expect(view.rows).toMatchObject([{ key: "hall", events: 0, bookings: [{ kind: "lead", date: "2026-04-03" }], figures: { revenue: { state: "no_records" }, bookings: { value: 1 } } }]);

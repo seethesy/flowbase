@@ -25,8 +25,11 @@ const unattributed = <T id="analytics.partners.unattributed">Unattributed</T>;
 const nameOf = (row: VenueRow): ReactNode => row.name || unattributed;
 
 type Whole = { figures: Partial<Record<FigureKey, Answer>> };
+// A row with no booking has none: that is known, so it is a 0.
+const amountOf = (row: Whole, key: FigureKey) =>
+  (key === "bookings" && row.figures.bookings?.state === "no_records" && !row.figures.bookings.leftOut.length ? 0 : figureOf(row, key));
 const figure = <Row extends VenueRow>(key: FigureKey, unit: "money" | "percent" | "count", name: ReactNode, basis: ReactNode, all: Whole): RecordColumn<Row> => ({
-  key, unit, name, basis, read: (row) => figureOf(row, key), total: figureOf(all, key),
+  key, unit, name, basis, read: (row) => amountOf(row, key), total: amountOf(all, key),
   ...(key === "bookings" ? {} : { note: (row: Row) => countedNote(row.figures[key]), totalNote: countedNote(all.figures[key]) }),
 });
 // Revenue, then Profit and Margin for whoever may see costs.

@@ -46,6 +46,13 @@ describe("what each client has been worth", () => {
     expect("profit" in rows[0].figures).toBe(false);
   });
 
+  it("counts an event with no total as left out, and one with incomplete costs as counted", () => {
+    const { answer, rows } = clientValues([event("a", { costsComplete: false }), event("a", { revenueCents: null, costsComplete: false })], clientFigures);
+    expect(answer).toMatchObject({ value: 1, records: 1, leftOut: [{ reason: "no_total", count: 1 }] });
+    expect(rows[0].events).toBe(2);
+    expect(clientValues([event("a", { revenueCents: null })], clientFigures).answer).toMatchObject({ state: "value", value: 1, records: 0 });
+  });
+
   it("has no records with no booked event", () => {
     expect(clientValues([], clientFigures).answer).toEqual({ state: "no_records", records: 0, leftOut: [] });
   });
