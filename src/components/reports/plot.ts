@@ -37,8 +37,9 @@ export const cut = (text: string, width: number) => {
 export function niceTicks(values: readonly number[], unit: Unit, wanted = 4): number[] {
   const low = Math.min(0, ...values);
   const high = Math.max(0, ...values);
-  // The finest step worth drawing: a dollar, a percent, one record.
-  const finest = unit === "money" ? 100 : 1;
+  // The finest step worth drawing: a dollar, a percent, one record, or a
+  // hundredth of a cent of a unit price.
+  const finest = unit === "money" ? 100 : unit === "unit_price" ? 0.01 : 1;
   const apart = (high - low || finest * wanted) / wanted;
   const size = 10 ** Math.floor(Math.log10(apart));
   const step = [1, 2, 2.5, 5, 10].map((by) => by * size).find((by) => by >= apart && Number.isInteger(by / finest)) ?? finest;

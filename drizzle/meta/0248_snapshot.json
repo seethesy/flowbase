@@ -1,6 +1,6 @@
 {
-  "id": "3186a715-bca6-4213-a983-5d951d9b61ad",
-  "prevId": "db5d4cf4-80e2-450e-9139-c044d42507a2",
+  "id": "b249584e-c7a0-4f8d-bae9-3d405b7f0a3f",
+  "prevId": "3186a715-bca6-4213-a983-5d951d9b61ad",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -15972,6 +15972,42 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "vendor_id": {
+          "name": "vendor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vendor_name": {
+          "name": "vendor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "purchase_unit": {
+          "name": "purchase_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pack_count": {
+          "name": "pack_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "each_size_quantity": {
+          "name": "each_size_quantity",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "each_size_unit": {
+          "name": "each_size_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -15991,7 +16027,21 @@
           "with": {}
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "inventory_cost_history_vendor_id_vendors_id_fk": {
+          "name": "inventory_cost_history_vendor_id_vendors_id_fk",
+          "tableFrom": "inventory_cost_history",
+          "tableTo": "vendors",
+          "columnsFrom": [
+            "vendor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},

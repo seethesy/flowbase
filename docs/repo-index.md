@@ -8,8 +8,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### analytics
 
-- `src/features/analytics/`: analytics, filters, tabs
-- `worker/routes/analytics/`: analytics
+- `src/features/analytics/`: analytics, filters, pricing-simulator, tabs, vendor-price-history
+- `worker/routes/analytics/`: analytics, pricing-simulator, vendor-prices
 - `worker/records/analytics/`: facts, figures
 - Also owns: `shared/analytics.ts`, `shared/analytics-tabs.ts`, `shared/report-filters.ts`, `shared/report-periods.ts`, `tests/e2e/gallery/**`
 - Tests: `tests/analytics/` (6), `tests/db/analytics/` (1), `tests/e2e/analytics/` (2)

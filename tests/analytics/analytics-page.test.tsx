@@ -182,7 +182,6 @@ describe("a tab with no reports yet", () => {
     ["sales", /Booking rates, reply times/],
     ["profitability", /Event profit, profit per guest/],
     ["clients-venues", /Client value, venues/],
-    ["operations", /Time saved, admin time/],
   ])("names what will be on %s", (tab, text) => {
     open(`/analytics/${tab}`);
     expect(screen.getByText(text)).toBeVisible();
