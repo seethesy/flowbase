@@ -1,0 +1,22 @@
+/* Vendor Price History (vendor-price-history.tsx), on the report card's own
+   styles (src/components/reports/reports.css). */
+.vendor-prices__item { display: flex; flex: 0 1 320px; align-items: center; gap: var(--space-2); min-width: 0; }
+.vendor-prices__item .fb-select { flex: 1 1 auto; min-width: 0; }
+.vendor-prices__source { max-width: 100%; }
+
+/* Six columns: names, packs and headings give way before the table scrolls. */
+.vendor-prices__table :is(th, td) { padding-inline: 10px; white-space: normal; }
+.vendor-prices__recipes { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border); }
+.vendor-prices__recipes > * { min-width: 0; margin: 0; }
+.vendor-prices__note { font-size: 12.5px; line-height: 1.5; }
+.vendor-prices__recipes td { white-space: normal; }
+
+@container report (max-width: 479px) {
+  .vendor-prices__item { flex-basis: 100%; }
+  /* One price to a block, each value at the right of its name. */
+  .vendor-prices__table.report-table--wide thead { display: none; }
+  .vendor-prices__table tbody td { gap: 12px; text-align: right; }
+}
+@media (max-width: 640px) {
+  .vendor-prices__item .fb-select, .vendor-prices__source .segmented-control button { min-height: 44px; }
+}

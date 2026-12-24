@@ -121,6 +121,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "ui-copy": ["copy"],
   "ui-copy-orphans": ["copy", "layout"],
   "ui-layout": ["layout"],
+  // Vendor Price History: an item's prices, and the recipes that use it.
+  "vendor-prices": ["inventory", "vendors", "kitchen"],
   vendors: ["vendors", "inventory"],
   "venue-events": ["clients", "events"],
   venues: ["clients"],

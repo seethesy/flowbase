@@ -126,6 +126,8 @@
         "shared/analytics-tabs.ts",
         "shared/report-filters.ts",
         "shared/report-periods.ts",
+        "shared/vendor-prices.ts",
+        "src/services/vendor-prices.ts",
         "tests/e2e/gallery/**"
       ],
       "specs": [
