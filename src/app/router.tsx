@@ -99,6 +99,9 @@ const AnalyticsPage = lazy(() => import("../features/analytics/analytics").then(
 const CompanySettingsPage = lazy(() =>
   import("../features/settings/company-settings").then((module) => ({ default: module.CompanySettingsPage })),
 );
+const DeveloperPage = lazy(() =>
+  import("../features/settings/developer-page").then((module) => ({ default: module.DeveloperPage })),
+);
 const SettingsPage = lazy(() =>
   import("../features/settings/settings").then((module) => ({ default: module.SettingsPage })),
 );
@@ -114,16 +117,13 @@ const ContentLibraryPage = lazy(() => import("../features/home/content-library")
 const KitchenPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.KitchenPhotosPage })));
 const InventoryPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.InventoryPhotosPage })));
 const StaffDetail = lazy(() =>
-  import("../features/staff/staff").then((module) => ({ default: module.StaffDetail })),
+  import("../features/staff/staff-profile").then((module) => ({ default: module.StaffDetail })),
 );
 const StaffDirectory = lazy(() =>
   import("../features/staff/staff").then((module) => ({ default: module.StaffDirectory })),
 );
 const PayrollPage = lazy(() =>
   import("../features/staff/payroll").then((module) => ({ default: module.PayrollPage })),
-);
-const StaffProfile = lazy(() =>
-  import("../features/staff/staff").then((module) => ({ default: module.StaffProfile })),
 );
 const InventoryList = lazy(() =>
   import("../features/inventory/inventory").then((module) => ({ default: module.InventoryList })),
@@ -157,12 +157,7 @@ const KitchenEventMenuPrint = lazy(() => import("../features/kitchen/kitchen-eve
 const MenusPage = lazy(() => import("../features/kitchen/kitchen-screen").then((module) => ({ default: module.MenusPage })));
 const PackagesPage = lazy(() => import("../features/kitchen/packages").then((module) => ({ default: module.PackagesPage })));
 const KitchenRecipePrint = lazy(() => import("../features/kitchen/recipe-books").then((module) => ({ default: module.KitchenRecipePrint })));
-import { Button, PageHeader } from "../components/shared";
-import { useAuth } from "./auth";
-import { useCrmName } from "./crm-name";
-const NotificationSettings = lazy(() =>
-  import("../features/home/notifications").then((module) => ({ default: module.NotificationSettings })),
-);
+import { PageHeader } from "../components/shared";
 // FullCalendar lives in this chunk only.
 const CalendarPage = lazy(() =>
   import("../features/events/calendar").then((module) => ({ default: module.CalendarPage })),
@@ -213,22 +208,6 @@ function CustomTabPage() {
     <>
       <PageHeader pageKey={customTabPageKey(group, tab)} title={<T id={`page-header.custom.${group}.${tab}.title`}>{page.name}</T>} />
       <PageGrid pageKey={customTabPageKey(group, tab)}>{null}</PageGrid>
-    </>
-  );
-}
-function Profile() {
-  const auth = useAuth();
-  const crmName = useCrmName();
-  const user = auth?.user;
-  return (
-    <>
-      <PageHeader pageKey="notifications.settings"
-        title={user?.name ?? "Employee Profile"}
-        subtitle={`Your profile and how ${crmName} reaches you`}
-      />
-      {user && <StaffProfile id={user.id} heading={false} />}
-      {user && <NotificationSettings />}
-      <Button onClick={() => void auth?.signOut()}>Sign Out</Button>
     </>
   );
 }
@@ -349,7 +328,8 @@ export const getRouter = () =>
         { path: "/documents/templates", element: <TemplatesPage /> },
         { path: "/documents/beos", element: <BeoLibrary /> },
         { path: "/documents/:id", element: <DocumentPage /> },
-        { path: "/profile", element: <Profile /> },
+        // A person's own profile is a tab of Settings.
+        { path: "/profile", element: <Navigate replace to="/settings?tab=profile" /> },
         { path: "/tasks", element: <TaskDashboardPage /> },
         { path: "/tasks/all", element: <TaskList /> },
         { path: "/tasks/templates", element: <TaskTemplates /> },
@@ -371,10 +351,13 @@ export const getRouter = () =>
         // Company settings' tabs; with none named, the first the person may open.
         { path: "/company-settings", element: <CompanySettingsPage /> },
         { path: "/company-settings/:view", element: <CompanySettingsPage /> },
-        // These pages are Company settings › Connections' sub-tabs now.
-        { path: "/settings/collector", element: <Navigate replace to="/company-settings/connections?tab=collector" /> },
-        { path: "/settings/usage", element: <Navigate replace to="/company-settings/connections?tab=usage" /> },
-        { path: "/settings/operations", element: <Navigate replace to="/company-settings/connections?tab=status" /> },
+        // Developer's tabs, for a Software Engineer.
+        { path: "/developer", element: <DeveloperPage /> },
+        { path: "/developer/:view", element: <DeveloperPage /> },
+        // These pages are Developer › Connections' sub-tabs now.
+        { path: "/settings/collector", element: <Navigate replace to="/developer/connections?tab=collector" /> },
+        { path: "/settings/usage", element: <Navigate replace to="/developer/connections?tab=usage" /> },
+        { path: "/settings/operations", element: <Navigate replace to="/developer/connections?tab=status" /> },
         // The Admin's own tabs.
         { path: "/:group/p/:tab", element: <CustomTabPage /> },
         // Help & resources. No old address forwards any

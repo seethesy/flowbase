@@ -14,7 +14,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import type { z } from "zod";
-import { roleKeysBasedOn, taskManagerRoles, type Actor } from "../../../shared/access";
+import { adminRoles, roleKeysBasedOn, taskManagerRoles, type Actor } from "../../../shared/access";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../../shared/settings";
 import {
   completion,
@@ -77,8 +77,7 @@ import { groupBy, indexBy, keyset, type Page, type PageRequest, type SortKey } f
 //
 // Every change writes an audit row (entity "task"), and a change of assignees
 // emits task.assigned with the users added and removed, which is how the
-// new assignees are notified. Claiming emits task.claimed for the
-// managers, and moving to done emits task.completed.
+// new assignees are notified. Moving to done emits task.completed.
 
 type TaskRow = typeof tasks.$inferSelect;
 export type NewTask = z.output<typeof taskInputSchema>;
@@ -225,12 +224,12 @@ async function defaultManagerIds(db: DbLike) {
   if (setting.mode === "people") {
     if (!setting.userIds.length) return [];
     const rows = await db.select({ id: users.id }).from(users).where(and(
-      inArray(users.id, setting.userIds), eq(users.status, "active"), eq(users.role, "admin"), eq(users.hasAccount, true), isNull(users.archivedAt),
+      inArray(users.id, setting.userIds), eq(users.status, "active"), inArray(users.role, adminRoles), eq(users.hasAccount, true), isNull(users.archivedAt),
     ));
     return setting.userIds.filter((id) => rows.some((row) => row.id === id));
   }
   const rows = await db.select({ id: users.id }).from(users)
-    .where(and(eq(users.role, "admin"), eq(users.hasAccount, true), eq(users.status, "active"), isNull(users.archivedAt)));
+    .where(and(inArray(users.role, adminRoles), eq(users.hasAccount, true), eq(users.status, "active"), isNull(users.archivedAt)));
   return rows.map((row) => row.id);
 }
 
@@ -666,11 +665,6 @@ export async function claimTask(
     after: { ...before, assigneeIds: [...before.assigneeIds, actor.userId].sort() },
   });
   await emitAssigned(db, actor, id, [actor.userId], []);
-  await emitDomainEvent(db, {
-    name: "task.claimed",
-    entityId: id,
-    data: { actorId: actor.userId },
-  });
 }
 
 export async function dropTask(db: DbLike, actor: Actor, id: string) {

@@ -164,14 +164,38 @@ test("a saved edit stays as the status moves, and Lost keeps its reason in Histo
   await choose(leadStatus(page), { label: "Pitching" });
   await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
   await choose(leadStatus(page), { label: "Lost" });
-  // A confirm dialog that asks why, not the browser's prompt.
   const lost = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
-  await lost.getByRole("textbox", { name: "Why was it lost?" }).fill("Booked another caterer");
+  await lost.getByRole("textbox", { name: "Note" }).fill("Booked another caterer");
   await lost.getByRole("button", { name: "Mark Lost", exact: true }).click();
   await expect(leadStatus(page)).toHaveAttribute("data-value", "lost");
   await card(page, "History").getByRole("button", { name: "Unfold History" }).click();
   await expect(card(page, "History")).toContainText("Booked another caterer");
   await expect(tile(page, "name")).toContainText("(202) 555-0199");
+});
+
+test("a lost lead's Details shows what is known of the loss and edits it, with no crowding at 1280×800", async ({ page }) => {
+  const seeded = lead({ name: "Maya Ortiz", source: "Bark", status: "lost", lostCategory: "Price", lostBudgetCents: 500_000, lostReason: "Went with a cheaper quote" });
+  await seedLeads([seeded]);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/leads/${seeded.id}`);
+  const details = card(page, "Details");
+  for (const shown of ["Price", "$5,000.00", "Went with a cheaper quote"]) await expect(details).toContainText(shown);
+  await expectNoCrowding(block(page, "details"));
+  await editRecord(page, pageKey);
+  await startEditing(page);
+  await expect(details.getByLabel("Budget When Lost", { exact: true })).toBeVisible();
+  await expectNoCrowding(block(page, "details"));
+  await cancelEditing(page);
+  await choose(details.getByRole("combobox", { name: "Lost Reason" }), { label: "Chose Another Caterer" });
+  await details.getByLabel("Competitor", { exact: true }).fill("Example Catering");
+  await details.getByLabel("Budget When Lost", { exact: true }).fill("");
+  await saveRecord(page, pageKey);
+  await page.reload();
+  await expect(details).toContainText("Chose Another Caterer");
+  await expect(details).toContainText("Example Catering");
+  await expect(details).not.toContainText("$5,000.00");
+  expect((await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, seeded.id))))[0])
+    .toMatchObject({ lostCategory: "Chose Another Caterer", lostCompetitor: "Example Catering", lostBudgetCents: null, lostReason: "Went with a cheaper quote" });
 });
 
 test("a possible duplicate can be merged from the lead page", async ({ page }) => {

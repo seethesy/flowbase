@@ -2,7 +2,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { LINK_MAX, listStyleOptions, type BlockStyle, type ButtonLink } from "../../../shared/layout";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { contentTextKind } from "../../components/content-view";
-import { arrangedGroups, groupPlaces } from "../navigation";
+import { groupPlaces, linkableGroups } from "../navigation";
+import { usePermissions } from "../permissions";
 import { appendOnOpen } from "../copy";
 import { Choice, TextStyleControls } from "./inspector-controls";
 import { NoteSettings } from "./note-settings";
@@ -25,8 +26,9 @@ export type ContentValues = {
 export type ContentChange = Partial<Omit<ContentValues, "kind">>;
 
 // The Flowbase pages a Button can open: every heading's tabs and its pages without one, by name.
-export function pageChoices() {
-  return arrangedGroups().flatMap((group) => groupPlaces(group).map((tab) => ({ value: tab.to, label: `${group.name} › ${tab.name}` })));
+function usePageChoices() {
+  const { can } = usePermissions();
+  return linkableGroups(can("developer.read")).flatMap((group) => groupPlaces(group).map((tab) => ({ value: tab.to, label: `${group.name} › ${tab.name}` })));
 }
 
 export function ButtonLinkField({ link, onChange }: { link: ButtonLink | undefined; onChange: (link: ButtonLink | undefined) => void }) {
@@ -34,7 +36,7 @@ export function ButtonLinkField({ link, onChange }: { link: ButtonLink | undefin
   const [kind, setKind] = useState<"page" | "url">(link && "url" in link ? "url" : "page");
   const [url, setUrl] = useState(link && "url" in link ? link.url : "");
   const valid = /^https?:\/\/\S+$/i.test(url.trim());
-  const pages = pageChoices();
+  const pages = usePageChoices();
   return (
     <fieldset className="layout-color layout-button-link">
       <legend>Opens</legend>

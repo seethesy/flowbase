@@ -6,27 +6,34 @@ import type { DbLike } from "../../db/client";
 import { leads, notesDocs } from "../../db/schema";
 import { recordNoteChange, type NoteAuthor } from "./note-store";
 
-// A record's Company notes, as the rest of the app reads and writes them.
-// Everything here leaves personal notes out: they reach only their author,
-// through the notes API.
+// A record's and a person's Company notes, as the rest of the app reads and
+// writes them. Everything here leaves personal notes out: they reach only
+// their author, through the notes API.
 
 const live = and(eq(notesDocs.space, "company"), isNull(notesDocs.archivedAt));
 const hasText = sql`jsonb_path_exists(${notesDocs.content}, '$.**.text ? (@ like_regex "[^ \\t\\n]")')`;
 
-// Each event's Company notes as one text, in the order they were made; an event
-// with no written note has no entry.
-export async function eventNotesText(db: DbLike, eventIds: string[]): Promise<Map<string, JSONContent>> {
-  if (!eventIds.length) return new Map();
+// Each record's Company notes as one text, in the order they were made; a
+// record with no written note has no entry.
+type RecordColumn = (typeof notesDocs)["eventId" | "staffId" | "taskId" | "influencerId" | "clientId" | "vendorId" | "itemId"];
+async function notesText(db: DbLike, column: RecordColumn, ids: string[]): Promise<Map<string, JSONContent>> {
+  if (!ids.length) return new Map();
   const rows = await db
-    .select({ eventId: notesDocs.eventId, title: notesDocs.title, content: notesDocs.content })
+    .select({ recordId: column, title: notesDocs.title, content: notesDocs.content })
     .from(notesDocs)
-    .where(and(live, inArray(notesDocs.eventId, eventIds)))
+    .where(and(live, inArray(column, ids)))
     .orderBy(asc(notesDocs.createdAt), asc(notesDocs.id));
-  return new Map(eventIds.flatMap((id) => {
-    const text = notesAsOne(rows.filter((row) => row.eventId === id));
+  const byRecord = new Map<string, typeof rows>();
+  for (const row of rows) byRecord.set(row.recordId!, [...(byRecord.get(row.recordId!) ?? []), row]);
+  return new Map([...byRecord].flatMap(([id, notes]) => {
+    const text = notesAsOne(notes);
     return text ? [[id, text] as const] : [];
   }));
 }
+export const eventNotesText = (db: DbLike, eventIds: string[]) => notesText(db, notesDocs.eventId, eventIds);
+// About each person, for the Staff directory and exports. The caller keeps it
+// to those who may read notes about staff (staff_notes, shared/visibility.ts).
+export const staffNotesText = (db: DbLike, staffIds: string[]) => notesText(db, notesDocs.staffId, staffIds);
 
 // How many written Company notes an event has, and when one last changed.
 export async function eventNotesSummary(db: DbLike, eventId: string): Promise<{ count: number; updatedAt: string | null }> {
@@ -60,26 +67,15 @@ const notedRecords = {
   client: notesDocs.clientId,
   vendor: notesDocs.vendorId,
   item: notesDocs.itemId,
-} satisfies Partial<Record<NoteRecordKind, AnyColumn>>;
+} satisfies Partial<Record<NoteRecordKind, RecordColumn>>;
 export type NotedRecord = keyof typeof notedRecords;
 
 // Each record's Company notes as one plain text, in the order they were made:
 // a lone note as it reads, several under their titles. A record with no
 // written note has no entry.
 export async function recordNotesText(db: DbLike, kind: NotedRecord, recordIds: string[]): Promise<Map<string, string>> {
-  if (!recordIds.length) return new Map();
-  const column = notedRecords[kind];
-  const rows = await db
-    .select({ recordId: column, title: notesDocs.title, content: notesDocs.content })
-    .from(notesDocs)
-    .where(and(live, inArray(column, recordIds)))
-    .orderBy(asc(notesDocs.createdAt), asc(notesDocs.id));
-  const byRecord = new Map<string, typeof rows>();
-  for (const row of rows) byRecord.set(row.recordId!, [...(byRecord.get(row.recordId!) ?? []), row]);
-  return new Map([...byRecord].flatMap(([id, notes]) => {
-    const text = richTextPlain(notesAsOne(notes));
-    return text ? [[id, text] as const] : [];
-  }));
+  const texts = await notesText(db, notedRecords[kind], recordIds);
+  return new Map([...texts].map(([id, text]) => [id, richTextPlain(text)]));
 }
 export const recordNotesOf = async (db: DbLike, kind: NotedRecord, recordId: string) =>
   (await recordNotesText(db, kind, [recordId])).get(recordId) ?? "";
@@ -110,7 +106,7 @@ export const recordNotesSql = (kind: NotedRecord, record: AnyColumn | SQL): SQL 
 
 // The note a record's form, intake and importer write: one per record, made
 // with the first text they bring and marked by its source.
-// Proposals have no such writer.
+// Proposals and people have no such writer.
 const firstNote = {
   event: { title: "Event notes", at: (eventId: string) => ({ eventId }) },
   lead: { title: "Lead notes", at: (leadId: string) => ({ leadId }) },

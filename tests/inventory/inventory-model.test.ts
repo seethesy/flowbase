@@ -6,7 +6,10 @@ import {
   fitsCountStep,
   itemInputSchema,
   movementInputSchema,
+  packLabel,
+  samePack,
   type ItemInput,
+  type PricePack,
 } from "../../shared/inventory";
 
 // One row of each shape in the current source files
@@ -322,6 +325,30 @@ describe("inventory item model", () => {
       expect(parsed.error?.issues.map((issue) => issue.message)).toContain(
         message,
       );
+  });
+});
+
+describe("the pack a price buys", () => {
+  const pack = (purchaseUnit: string | null, packCount: number | null = null, eachSize: PricePack["eachSize"] = null): PricePack =>
+    ({ purchaseUnit, packCount, eachSize });
+
+  it("reads like the item's Bought as, and nothing without a purchase unit", () => {
+    expect(packLabel(pack("case", 12))).toBe("case of 12");
+    expect(packLabel(pack("case", 12, { quantity: 750, unit: "ml" }))).toBe("case of 12 × 750 ml");
+    expect(packLabel(pack("each", null, { quantity: 8, unit: "fl_oz" }))).toBe("each (each ≈ 8 fl oz)");
+    expect(packLabel(pack("lb"))).toBe("lb");
+    // An order line can carry a unit the app doesn't convert.
+    expect(packLabel(pack("bag"))).toBe("bag");
+    expect(packLabel(pack(null))).toBeNull();
+  });
+
+  it("is another pack when the unit, the count or each size differs", () => {
+    const wine = pack("case", 12, { quantity: 750, unit: "ml" });
+    expect(samePack(wine, pack("case", 12, { quantity: 750, unit: "ml" }))).toBe(true);
+    expect(samePack(pack(null), pack(null))).toBe(true);
+    for (const other of [pack("each", 12, wine.eachSize), pack("case", 15, wine.eachSize), pack("case", 12),
+      pack("case", 12, { quantity: 700, unit: "ml" }), pack("case", 12, { quantity: 750, unit: "g" })])
+      expect(samePack(wine, other)).toBe(false);
   });
 });
 

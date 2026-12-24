@@ -240,7 +240,9 @@ export function inventoryRoutes(options: {
         // and their text may be longer than a form's Notes may be.
         rental: stored.rental ? { ...stored.rental, notes: "" } : undefined,
         service: stored.service ?? undefined,
-        consumable: stored.consumable ?? undefined,
+        // Inline edits never touch the cost. Left out, the save keeps it, and
+        // someone who can't see costs can still edit the rest.
+        consumable: stored.consumable ? { ...stored.consumable, unitCostCents: undefined } : undefined,
         bar: stored.bar ?? undefined,
       });
       if (field === "categoryId" || field === "typeId") {

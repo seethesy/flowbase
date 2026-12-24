@@ -12,7 +12,7 @@ const client = postgres(url, { max: 1, onnotice: () => undefined });
 afterAll(async () => { await client.end(); });
 
 const sql = (file: string) => readFileSync(new URL(`../../../drizzle/${file}`, import.meta.url), "utf8");
-const statements = sql("0251_flow_1003_starter_guide_labels.sql")
+const statements = sql("0271_flow_1003_starter_guide_labels.sql")
   .split("--> statement-breakpoint")
   .map((one) => one.trim())
   .filter(Boolean);

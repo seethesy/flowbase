@@ -1,0 +1,17 @@
+/* Settings › My Templates: a person's own templates, then the company's. */
+.my-templates { display: grid; gap: var(--space-3); }
+.my-templates > p { margin: 0; }
+.my-templates h3 { margin: var(--space-2) 0 0; font-size: 0.8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.my-templates ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.my-template { display: flex; align-items: center; gap: var(--gap-items); padding: var(--space-2) 0; border-top: 1px solid var(--border); }
+.my-template:first-child { border-top: 0; }
+.my-template__text { flex: 1 1 auto; min-width: 0; display: grid; gap: 2px; }
+.my-template__text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-template__actions { flex: none; display: inline-flex; align-items: center; gap: var(--space-1); }
+/* On a phone the cards stack in one column, whatever the saved layout. */
+@media (max-width: 640px) {
+  .page-grid[data-page-layout="settings.my-templates"] > .grid-row { grid-template-columns: minmax(0, 1fr) !important; row-gap: 12px; }
+  .page-grid[data-page-layout="settings.my-templates"] > .grid-row > :is(.grid-stack, .page-grid-block) { grid-column: 1 / -1 !important; }
+}
+/* The builder's way back, over it. */
+.my-template-back { margin-bottom: var(--space-3); }

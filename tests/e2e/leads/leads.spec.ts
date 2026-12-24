@@ -160,7 +160,9 @@ test("a pick in the selection's Salespeople panel is saved to every selected lea
   await expect(tick(firstSeller)).toHaveJSProperty("indeterminate", true);
   await expect(tick(secondSeller)).not.toBeChecked();
   await expect(tick(secondSeller)).toHaveJSProperty("indeterminate", false);
-  await expectNoCrowding(panel);
+  // A long list scrolls inside the panel.
+  await expectNoCrowding(panel.locator(".search-input"));
+  await expectNoCrowding(panel.getByRole("list"));
 
   await tick(secondSeller).click();
   await expect(panel).toContainText("Saved to 3 leads");

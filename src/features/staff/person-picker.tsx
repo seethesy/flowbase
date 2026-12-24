@@ -6,6 +6,7 @@ import { T, useCopy } from "../../app/copy";
 import { FloatingPopover } from "../../app/live-edit/floating-popover";
 import { filterSkillIds, matchesSkillFilter } from "../../../shared/skills";
 import { initials } from "../../components/record-display";
+import { PersonAvatar } from "../../components/shared/person-avatar";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useSkillCatalog } from "../../services/skills";
 import { SkillChip, skillFilterOptions, useAnyLabel } from "./skills";
@@ -139,7 +140,9 @@ export function PersonPicker({ value, people, availability, date, time = "", lab
       <button ref={setTrigger} type="button" className="person-picker-trigger" data-empty={value ? undefined : ""} role="combobox" aria-label={label}
         aria-haspopup="dialog" aria-expanded={open} title={value || undefined}
         onClick={() => (open ? close() : setOpen(true))}>
-        {bubble && (value ? <span className="avatar" data-initials={initials(value)} aria-hidden="true" /> : <UserPlus size={13} aria-hidden="true" />)}
+        {bubble && (value
+          ? <PersonAvatar id={currentId} name={value} quiet><span className="person-picker__initials" data-initials={initials(value)} /></PersonAvatar>
+          : <UserPlus size={13} aria-hidden="true" />)}
         {value
           ? <span className="person-picker-value">{value}</span>
           : <span className="person-picker-empty" data-copy-id={placeholderId}>{placeholder}</span>}

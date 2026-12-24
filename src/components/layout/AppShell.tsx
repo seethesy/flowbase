@@ -22,7 +22,7 @@ import {
 import { groupIcon, tabIcon } from "../../app/nav-icons";
 import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
-import { DetailDrawer, ErrorText, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
+import { DetailDrawer, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
 import { useMediaQuery } from "../shared/use-phone";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail, type TrailEntry } from "../../app/navigation-trail";
@@ -70,14 +70,14 @@ import {
   type NavTab,
 } from "../../app/navigation";
 import { navHidden, navHiddenBy } from "../../../shared/nav-visibility";
-import { companySettingsLink } from "../../../shared/settings-tabs";
+import { myProfileLink } from "../../../shared/settings-tabs";
 import { useSavedAppearance } from "../../app/appearance";
-import { chooseSound, useSavedSounds, useSounds } from "../../app/sound-setting";
+import { useSavedSounds } from "../../app/sound-setting";
 import { useSavedAnimations } from "../../app/animation-setting";
-import { RoundCheck } from "../ui/round-check";
+import { useLoadProfilePictures } from "../../app/profile-pictures";
+import { AvatarFace, PersonAvatar } from "../shared/person-avatar";
 import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
-import type { SoundSwitch } from "../../../shared/sounds";
 // Headings, tabs and crumbs share one key per name (nav.<name>), so an
 // edited name reads the same in the sidebar, the tabs and the breadcrumb.
 // Navigation links say which heading they came from,
@@ -327,13 +327,13 @@ function Sidebar({
             })}
           </nav>
           <Link
-            to="/profile"
+            to={myProfileLink}
             className="profile"
             onClick={() => setMobile(false)}
           >
-            <span className="avatar">
+            <PersonAvatar id={auth?.user.id} name={displayName} quiet>
               {displayName.slice(0, 2).toUpperCase()}
-            </span>
+            </PersonAvatar>
             <span className="sidebar-text">
               <strong>{displayName}</strong>
               <small>{auth ? <RoleText role={auth.user.role} /> : ""}</small>
@@ -478,33 +478,8 @@ function HiddenPageGuard({ children }: { children: ReactNode }) {
     </Suspense>
   );
 }
-// The profile menu's Sound effects and Message sounds switches, saved for the
-// person (Settings › Sounds has the same two). A failed save switches it
-// back and says so.
-function SoundSwitches() {
-  const sounds = useSounds();
-  const [error, setError] = useState("");
-  const toggle = (which: SoundSwitch, on: boolean) => {
-    setError("");
-    chooseSound(which, on).catch((cause: Error) => setError(cause.message));
-  };
-  return (
-    <>
-      <label className="profile-sounds">
-        <span><T id="app-shell.top-header.sound-effects">Sound Effects</T></span>
-        <RoundCheck role="switch" checked={sounds.soundEffects} onChange={(event) => toggle("soundEffects", event.target.checked)} />
-      </label>
-      <label className="profile-sounds">
-        <span><T id="app-shell.top-header.message-sounds">Message Sounds</T></span>
-        <RoundCheck role="switch" checked={sounds.messageSounds} onChange={(event) => toggle("messageSounds", event.target.checked)} />
-      </label>
-      <ErrorText message={error} />
-    </>
-  );
-}
 function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
   const auth = useAuth();
-  const permissions = usePermissions();
   const displayName = auth?.user.name ?? "Profile";
   const navigate = useNavigate();
   const location = useLocation();
@@ -560,21 +535,15 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
               aria-expanded={profile}
               onClick={() => setProfile(!profile)}
             >
-              {displayName.slice(0, 2).toUpperCase()}
+              <AvatarFace id={auth?.user.id} name={displayName}>{displayName.slice(0, 2).toUpperCase()}</AvatarFace>
             </button>
             {profile && (
               <div className="dropdown profile-dropdown">
                 <strong>{displayName}</strong>
                 <small>{auth ? <RoleText role={auth.user.role} /> : ""}</small>
-                <Link to="/profile" onClick={() => setProfile(false)}>
-                  <T id="app-shell.top-header.employee-profile">Employee Profile</T>
+                <Link to={myProfileLink} onClick={() => setProfile(false)}>
+                  <T id="app-shell.top-header.profile">Profile</T>
                 </Link>
-                {permissions.can("users.manage") && (
-                  <Link to={companySettingsLink("staff")} onClick={() => setProfile(false)}>
-                    <T id="app-shell.top-header.manage-users">Manage Users</T>
-                  </Link>
-                )}
-                <SoundSwitches />
                 <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign Out</T></button>
               </div>
             )}
@@ -617,6 +586,8 @@ export function AppShell() {
   useSavedSounds();
   // The Animations switch saved on the person's user.
   useSavedAnimations();
+  // People's profile pictures, and whether this person sees them.
+  useLoadProfilePictures();
   const guideOverlay = useGuideOverlay();
   // Back returns to a list at the scroll position it was left at.
   useBackScroll();

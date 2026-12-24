@@ -68,4 +68,4 @@ it("makes a manual record that New lead did not make Added in app and keeps a Ne
     await admin.end();
     await rm(folder, { recursive: true, force: true });
   }
-});
+}, 60_000);

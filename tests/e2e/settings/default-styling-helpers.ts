@@ -15,8 +15,8 @@ export const sweepScreens = [
   "/inventory/order/approvals", "/kitchen/ingredients", "/inventory/bar",
   "/recipes", "/kitchen/overview", "/kitchen/menus", "/events/overview",
   "/beos", "/production", "/sales/network?view=venues", "/vendors", "/staff", "/staffing/my-schedule", "/staffing/schedule", "/staffing/payroll",
-  "/documents", "/profile", "/tasks", "/tasks/all", "/tasks/templates", "/sops", "/analytics/overview",
-  "/settings", "/company-settings/company", "/company-settings/staff", "/company-settings/inventory", "/company-settings/connections?tab=usage",
+  "/documents", "/settings?tab=profile", "/tasks", "/tasks/all", "/tasks/templates", "/sops", "/analytics/overview",
+  "/settings", "/company-settings/company", "/company-settings/staff", "/company-settings/inventory", "/developer/connections?tab=usage",
 ];
 
 // Saves the page's layout as the code lays it out: one change (Show on phones

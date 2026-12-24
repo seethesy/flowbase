@@ -24,7 +24,6 @@ function mount(path = "/", role: Role = "admin") {
             <Route path="/sales/network" element={<p>Network screen</p>} />
             <Route path="/events/overview" element={<p>Events overview screen</p>} />
             <Route path="/events/beos" element={<p>BEOs screen</p>} />
-            <Route path="/profile" element={<p>Profile screen</p>} />
             <Route path="/settings" element={<p>Settings screen</p>} />
           </Route>
         </Routes>
@@ -167,19 +166,22 @@ it("closes the profile menu on an outside click, Escape and navigation", async (
   mount();
   const open = () => user.click(screen.getByRole("button", { name: "Open Profile Menu" }));
   await open();
-  expect(screen.getByRole("link", { name: "Employee Profile" })).toBeInTheDocument();
+  // Name and role, Profile (a tab of Settings) and Sign Out, nothing else.
+  const menu = document.querySelector<HTMLElement>(".profile-dropdown")!;
+  expect([...menu.children].map((child) => child.textContent)).toEqual(["Test User", "Admin", "Profile", "Sign Out"]);
+  expect(within(menu).getByRole("link", { name: "Profile" })).toHaveAttribute("href", "/settings?tab=profile");
   await user.click(screen.getByText("Home content"));
-  expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
   await open();
   await user.keyboard("{Escape}");
-  expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument();
   await open();
   // Navigating closes it too: follow the sidebar's profile link by keyboard, so
   // there is no outside click.
   screen.getByRole("link", { name: /Test User/ }).focus();
   await user.keyboard("{Enter}");
-  expect(screen.getByText("Profile screen")).toBeInTheDocument();
-  await waitFor(() => expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument());
+  expect(screen.getByText("Settings screen")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Profile" })).not.toBeInTheDocument());
 });
 
 // The breadcrumb says where the page lives, however it was reached;

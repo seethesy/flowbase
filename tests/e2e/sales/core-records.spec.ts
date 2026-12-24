@@ -4,6 +4,7 @@ import { test, expect } from "../auth-fixture";
 import { juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { seedUsers } from "../../../worker/db/seed";
+import { isAdminRole } from "../../../shared/access";
 import * as schema from "../../../worker/db/schema";
 import type { Page } from "@playwright/test";
 import { editEvent, eventBasics, glanceTile, openEventHistory, saveEvent } from "../event-page";
@@ -334,7 +335,7 @@ test("client page: cards on one page, Client facts edits in place", async ({ pag
     return names.every((name) => texts.some((text) => text.includes(name)));
   }).toBe(true);
   const options = await list.getByRole("option").allTextContents();
-  for (const user of seedUsers.filter((user) => user.role !== "admin"))
+  for (const user of seedUsers.filter((user) => !isAdminRole(user.role)))
     expect(options.some((text) => text.includes(user.name)), `${user.role} ${user.name}`).toBe(offered.includes(user.role));
   await page.keyboard.press("Escape");
   await saveClient(page);

@@ -33,6 +33,7 @@ import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
 import { animationsSchema } from "../../shared/animations";
+import { pictureSavedSchema, profilePicturesSchema } from "../../shared/profile-pictures";
 import { shortcutsSchema } from "../../shared/shortcuts";
 import {
   clientSchema,
@@ -135,7 +136,7 @@ import { staffMemberSchema } from "../../shared/staff";
 import { payExceptionSchema, payrollSchema, staffPaySchema } from "../../shared/staff-pay";
 import {
   notificationInboxSchema,
-  notificationPreferenceSchema,
+  notificationPreferencesSchema,
   notificationSchema,
 } from "../../shared/notifications";
 import {
@@ -159,7 +160,7 @@ import {
   taskViewSchema,
 } from "../../shared/tasks";
 import { approvalRequestSchema } from "../../shared/approvals";
-import { calendarEventSchema, calendarFeedSchema, calendarSchema, calendarViewsSchema } from "../../shared/calendar";
+import { calendarEventSchema, calendarSchema, calendarViewsSchema } from "../../shared/calendar";
 import {
   googleCalendarStatusSchema,
   googleConnectSchema,
@@ -168,6 +169,15 @@ import {
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema } from "../../shared/inventory-changes";
 import { orderLineSchema, orderListSchema } from "../../shared/order-lists";
 import { figuresReportSchema } from "../../shared/analytics";
+import { clientsReportSchema } from "../../shared/analytics-clients";
+import { partnersReportSchema } from "../../shared/analytics-partners";
+import { vendorPriceItemSchema, vendorPricesSchema } from "../../shared/vendor-prices";
+import { pricingBaselineSchema, simulatorProposalSchema } from "../../shared/pricing-simulator";
+import { journeyReportSchema, leadTimesReportSchema, lostReportSchema, replyTimesReportSchema } from "../../shared/sales-reports";
+import { targetsSchema } from "../../shared/analytics-targets";
+import { cashFlowReportSchema } from "../../shared/cash-flow";
+import { revenueForecastSchema } from "../../shared/revenue-forecast";
+import { scorecardSchema } from "../../shared/scorecard";
 import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
@@ -252,15 +262,15 @@ export function responseSchema(
   if (resource === "operational-reports") return operationalReportSchema;
   if (resource === "admin" && id === "usage") return z.array(z.object({ percent: z.number().nullable() }));
   if (resource === "admin" && id === "collector-health") return z.array(z.object({ status: z.string() }));
-  // Company settings › Connections.
+  // Developer › Connections.
   if (resource === "admin" && id === "system-status") return systemStatusSchema;
   if (resource === "admin" && id === "connections") return connectionsSchema;
   if (resource === "admin" && id === "sms-outbox") return z.array(z.object({ id: z.string(), status: z.string() }));
-  // Company settings › Connections › System status: Retry answers with the requeued job.
+  // Developer › Connections › System status: Retry answers with the requeued job.
   if (resource === "admin" && id === "jobs" && action) return z.object({ id: z.string(), status: z.string() });
   if (resource === "admin" && ["jobs", "ingest-receipts"].includes(id ?? "")) return z.array(z.unknown());
   if (resource === "auth")
-    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : id === "shortcuts" ? shortcutsSchema : userSchema;
+    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : id === "profile-pictures" ? profilePicturesSchema : id === "shortcuts" ? shortcutsSchema : userSchema;
   if (resource === "admin" && id === "users")
     return method === "GET" ? userSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();
@@ -272,8 +282,28 @@ export function responseSchema(
         : productionListSchema;
     }
   }
-  // The business figures behind the Analytics reports.
-  if (resource === "analytics") return figuresReportSchema;
+  if (resource === "analytics") {
+    // Overview's reports.
+    if (id === "scorecard") return scorecardSchema;
+    // GET, and PUT /api/analytics/targets/<year>.
+    if (id === "targets") return targetsSchema;
+    if (id === "forecast") return revenueForecastSchema;
+    if (id === "cash-flow") return cashFlowReportSchema;
+    // Vendor Price History: the items to pick from, otherwise one item's prices.
+    if (id === "vendor-prices") return action === "items" ? vendorPriceItemSchema.array() : vendorPricesSchema;
+    // What the Pricing Simulator starts from.
+    if (id === "pricing-simulator") return action === "proposals" ? simulatorProposalSchema.array() : pricingBaselineSchema;
+    // Client Lifetime Value, and Venues and Referral Partners.
+    if (id === "clients") return clientsReportSchema;
+    if (id === "partners") return partnersReportSchema;
+    // The Sales tab's reports.
+    if (id === "journey") return journeyReportSchema;
+    if (id === "reply-times") return replyTimesReportSchema;
+    if (id === "lost") return lostReportSchema;
+    if (id === "lead-times") return leadTimesReportSchema;
+    // The business figures behind the other reports.
+    return figuresReportSchema;
+  }
   if (resource === "sales") {
     if (id === "reports") return salesReportSchema;
     if (id === "overview") return salesOverviewSchema;
@@ -322,6 +352,7 @@ export function responseSchema(
     // Lead owners.
     if (id === "owners")
       return leadOwnerSchema.array();
+    if (id === "competitors") return z.string().array();
     // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
     // The lead's proposals and its status changes.
@@ -523,6 +554,7 @@ export function responseSchema(
   }
   // A person's whole set of skills.
   if (resource === "staff" && action === "completed-tasks") return completedTasksSchema;
+  if (resource === "staff" && action === "picture") return pictureSavedSchema;
   if (resource === "staff" && action === "skills") return staffSkillSchema.array();
   if (resource === "staff")
     return !id && method === "GET" ? staffMemberSchema.array() : staffMemberSchema;
@@ -558,7 +590,7 @@ export function responseSchema(
   }
   // Notification center and email settings.
   if (resource === "notifications") {
-    if (id === "preferences") return notificationPreferenceSchema.array();
+    if (id === "preferences") return notificationPreferencesSchema;
     if (action === "read") return notificationSchema;
     return notificationInboxSchema;
   }
@@ -592,8 +624,6 @@ export function responseSchema(
   // side panel.
   if (resource === "calendar") {
     if (id === "views") return calendarViewsSchema;
-    // The person's private feed address (the feed itself is a file).
-    if (id === "feed") return calendarFeedSchema;
     if (id === "events") return calendarEventSchema;
     return calendarSchema;
   }

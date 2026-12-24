@@ -1,13 +1,16 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Role } from "../../shared/access";
 import { can as roleCan, type Action } from "../../shared/policy";
+import { defaultMatrix, setPolicyMatrix } from "../../shared/role-permissions";
+import { myProfileLink, myTemplatesLink } from "../../shared/settings-tabs";
 import { googleConnectResultPath, googleConnectResults } from "../../shared/google-calendar";
 
-// Settings is each person's own settings, with no tabs; Company settings is one
-// page per tab, opened by the people who see that tab.
+// Settings is each person's own page, its tabs in the address; Company settings
+// is one page per tab, opened by the people who see that tab, and Developer
+// likewise.
 let role: Role = "admin";
 vi.mock("../../src/app/permissions", () => ({
   usePermissions: () => {
@@ -15,6 +18,7 @@ vi.mock("../../src/app/permissions", () => ({
     return { actor, can: (action: Action) => roleCan(actor, action) };
   },
 }));
+vi.mock("../../src/app/auth", () => ({ useAuth: () => ({ user: { id: "81400000-0000-4000-8000-000000000001", name: "Test User", role } }) }));
 vi.mock("../../src/components/shared", async (original) => ({
   ...(await original<typeof import("../../src/components/shared")>()),
   PageHeader: ({ title, subtitle }: { title: ReactNode; subtitle: ReactNode }) => <header><h1>{title}</h1><p>{subtitle}</p></header>,
@@ -22,6 +26,8 @@ vi.mock("../../src/components/shared", async (original) => ({
 const stub = (name: string) => () => <p>{name} page</p>;
 vi.mock("../../src/features/settings/tabs/company", () => ({ CompanyTab: stub("Company") }));
 vi.mock("../../src/features/settings/tabs/my-settings", () => ({ MySettingsPage: stub("My settings") }));
+vi.mock("../../src/features/settings/tabs/my-profile", () => ({ MyProfile: stub("My profile") }));
+vi.mock("../../src/features/settings/tabs/my-templates", () => ({ MyTemplates: stub("My templates") }));
 vi.mock("../../src/features/settings/tabs/staff", () => ({ StaffTab: stub("Staff") }));
 vi.mock("../../src/features/settings/tabs/records", () => ({
   EventsSettingsTab: stub("Events"), ImportsTab: stub("Imports"), InventorySettingsTab: stub("Inventory"), ListsTab: stub("Lists"),
@@ -33,6 +39,7 @@ vi.mock("../../src/features/settings/tabs/connections", () => ({ ConnectionsTab:
 vi.mock("../../src/features/settings/tabs/app-analytics", () => ({ AppAnalyticsTab: stub("App Analytics") }));
 const { SettingsPage } = await import("../../src/features/settings/settings");
 const { CompanySettingsPage } = await import("../../src/features/settings/company-settings");
+const { DeveloperPage } = await import("../../src/features/settings/developer-page");
 
 function Address() {
   const location = useLocation();
@@ -45,19 +52,61 @@ const open = (path: string, as: Role) => {
       <Route path="/settings" element={<SettingsPage />} />
       <Route path="/company-settings" element={<CompanySettingsPage />} />
       <Route path="/company-settings/:view" element={<CompanySettingsPage />} />
+      <Route path="/developer" element={<DeveloperPage />} />
+      <Route path="/developer/:view" element={<DeveloperPage />} />
     </Routes>
     <Address />
   </MemoryRouter>);
 };
 const address = () => screen.getByTestId("address").textContent;
+afterEach(() => setPolicyMatrix(null));
 
 describe("Settings", () => {
-  it.each(["admin", "salesperson", "part_time_staff"] as const)("is a person's own settings with no tabs for %s", (as) => {
+  const tabs = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+  const openTab = () => screen.getByRole("tab", { selected: true }).textContent;
+
+  // My Templates is for those who may keep templates of their own.
+  it.each([
+    ["admin", ["Settings", "Profile", "My Templates"]],
+    ["salesperson", ["Settings", "Profile", "My Templates"]],
+    ["marketing", ["Settings", "Profile", "My Templates"]],
+    ["kitchen_staff", ["Settings", "Profile"]],
+    ["part_time_staff", ["Settings", "Profile"]],
+  ] as const)("is a person's own page for %s, with Settings open and their other tabs beside it", (as, others) => {
     open("/settings", as);
     expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
     expect(screen.getByText("How Ace CRM works for you.")).toBeTruthy();
     expect(screen.getByText("My settings page")).toBeTruthy();
-    expect(screen.queryAllByRole("tab")).toEqual([]);
+    expect(tabs()).toEqual(others);
+    expect(openTab()).toBe("Settings");
+  });
+
+  it("opens My Templates from its address, only for someone who has it", async () => {
+    const { unmount } = open(myTemplatesLink, "salesperson");
+    expect(openTab()).toBe("My Templates");
+    expect(await screen.findByText("My templates page")).toBeTruthy();
+    unmount();
+    open(myTemplatesLink, "part_time_staff");
+    expect(openTab()).toBe("Settings");
+  });
+
+  it("opens the tab its address names, under the person's name on Profile", async () => {
+    open(myProfileLink, "staff");
+    expect(openTab()).toBe("Profile");
+    expect(screen.getByRole("heading", { name: "Test User" })).toBeTruthy();
+    expect(await screen.findByText("My profile page")).toBeTruthy();
+    expect(screen.queryByText("My settings page")).toBeNull();
+  });
+
+  it("keeps the open tab in the address, and opens Settings for a tab there isn't", async () => {
+    open("/settings?tab=nothing-here", "staff");
+    expect(openTab()).toBe("Settings");
+    fireEvent.click(screen.getByRole("tab", { name: "Profile" }));
+    expect(address()).toBe("/settings?tab=profile");
+    expect(await screen.findByText("My profile page")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Settings" }));
+    expect(address()).toBe("/settings");
+    expect(screen.getByText("My settings page")).toBeTruthy();
   });
 
   it.each(["/settings?view=notifications", "/settings?view=company&tab=notifications"])("opens for the old address %s", (path) => {
@@ -78,7 +127,6 @@ describe("Company settings", () => {
     ["/settings?view=templates", "/company-settings/templates", "Templates page"],
     ["/settings?view=events&tab=automatic-tasks", "/company-settings/events?tab=automatic-tasks", "Events page"],
     ["/settings?view=records&card=locations", "/company-settings/inventory", "Inventory page"],
-    ["/settings?view=analytics", "/company-settings/analytics", "App Analytics page"],
   ])("the old address %s opens %s", (from, to, page) => {
     open(from, "admin");
     expect(address()).toBe(to);
@@ -94,6 +142,34 @@ describe("Company settings", () => {
     expect(address()).toBe("/company-settings/templates");
   });
 
+  it.each([
+    "/settings?view=templates&template=81400000-0000-4000-8000-0000000000aa",
+    "/company-settings/templates?template=81400000-0000-4000-8000-0000000000aa",
+  ])("the old place of a person's own template, %s, opens it under My Templates", async (path) => {
+    open(path, "salesperson");
+    expect(address()).toBe("/settings?template=81400000-0000-4000-8000-0000000000aa&tab=templates");
+    expect(await screen.findByText("My templates page")).toBeTruthy();
+  });
+
+  // A salesperson may change the influencers' company templates by default.
+  it.each(["admin", "sales_manager", "salesperson", "marketing"] as const)("Templates stays for %s, who keeps company templates", (as) => {
+    open("/company-settings/templates", as);
+    expect(address()).toBe("/company-settings/templates");
+    expect(screen.getByText("Templates page")).toBeTruthy();
+  });
+
+  it("Templates opens My Templates for someone who keeps only their own", async () => {
+    setPolicyMatrix({ ...defaultMatrix, salesperson: { ...defaultMatrix.salesperson, marketing_photos: "read" } });
+    open("/company-settings/templates", "salesperson");
+    expect(address()).toBe("/settings?tab=templates");
+    expect(await screen.findByText("My templates page")).toBeTruthy();
+  });
+
+  it("Templates is closed to someone with no templates at all", () => {
+    open("/company-settings/templates", "part_time_staff");
+    expect(screen.getByText("You don't have access to this part of Company Settings.")).toBeTruthy();
+  });
+
   it("sends a person with no tab to their own settings", () => {
     open("/company-settings", "part_time_staff");
     expect(address()).toBe("/settings");
@@ -103,5 +179,38 @@ describe("Company settings", () => {
     open("/company-settings/staff", "sales_manager");
     expect(screen.getByText("You don't have access to this part of Company Settings.")).toBeTruthy();
     expect(screen.queryByText("Staff page")).toBeNull();
+  });
+});
+
+describe("Developer", () => {
+  const old = [
+    ["/company-settings/connections", "/developer/connections", "Connections page"],
+    ["/company-settings/connections?tab=status", "/developer/connections?tab=status", "Connections page"],
+    ["/settings?view=connections&tab=usage", "/developer/connections?tab=usage", "Connections page"],
+    ["/company-settings/analytics", "/developer/analytics", "App Analytics page"],
+    ["/settings?view=analytics", "/developer/analytics", "App Analytics page"],
+  ] as const;
+
+  it.each(old)("the old address %s opens %s for a Software Engineer", (from, to, page) => {
+    open(from, "software_engineer");
+    expect(address()).toBe(to);
+    expect(screen.getByText(page)).toBeTruthy();
+  });
+
+  it.each(old)("the old address %s shows an Admin no access", (from, to, page) => {
+    open(from, "admin");
+    expect(address()).toBe(to);
+    expect(screen.getByText("You don't have access to Developer.")).toBeTruthy();
+    expect(screen.queryByText(page)).toBeNull();
+  });
+
+  it("opens its first tab when the address names none, and shows anyone else no access", () => {
+    const { unmount } = open("/developer", "software_engineer");
+    expect(address()).toBe("/developer/analytics");
+    unmount();
+    open("/developer/nothing-here", "software_engineer").unmount();
+    open("/developer", "technical");
+    expect(address()).toBe("/developer");
+    expect(screen.getByText("You don't have access to Developer.")).toBeTruthy();
   });
 });

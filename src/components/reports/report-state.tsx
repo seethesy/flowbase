@@ -36,6 +36,8 @@ const reasons: Record<MissingReason, ReactNode> = {
   no_complete_costs: <T id="shared.report-state.no-complete-costs">No finished event in this period has its costs marked complete.</T>,
   no_costs: <T id="shared.report-state.no-costs">None of these events has a cost entered yet.</T>,
   no_totals: <T id="shared.report-state.no-totals">None of these records has a total yet.</T>,
+  no_comparable_units: <T id="shared.report-state.no-comparable-units">None of these prices is in a unit that can be compared.</T>,
+  no_lead_times: <T id="shared.report-state.no-lead-times">None of these bookings has an event date on or after the day it was booked.</T>,
   zero_base: <T id="shared.report-state.zero-base">It would be a percentage of zero.</T>,
   no_base: <T id="shared.report-state.no-base">There is nothing earlier to compare with.</T>,
 };
@@ -75,14 +77,16 @@ export function ReportState({ status, words, compact = false }: { status: Report
 }
 
 // The small line under every answer: how many records are behind it, and how
-// many were left out. A report the app has nothing recorded for has no count.
+// many were left out, after the date they are counted by where that isn't said
+// above. A report the app has nothing recorded for has no count.
 export const isCounted = (status: ReportStatus): status is Exclude<Answer, { state: "not_collected" | "not_allowed" }> =>
   hasNumber(status) || status.state === "no_records" || status.state === "not_enough_data";
-export function RecordCount({ status, words }: { status: ReportStatus; words: ReportWords }) {
+export function RecordCount({ status, words, basis }: { status: ReportStatus; words: ReportWords; basis?: ReactNode }) {
   if (!isCounted(status)) return null;
   const out = status.leftOut.reduce((all, { count }) => all + count, 0);
   return (
     <p className="report-count">
+      {basis && <>{basis} · </>}
       <T id="shared.report-state.based-on" values={{ records: words.counted(status.records) }}>{"Based on {records}."}</T>
       {out > 0 && <> <Plural id="shared.report-state.left-out" count={out} one="{count} left out." other="{count} left out." /></>}
     </p>
@@ -97,7 +101,21 @@ export function LeftOutLine({ reason, count }: LeftOut) {
     return <Plural id="shared.report-state.no-costs-left-out" count={count} one="{count} event left out: it has no costs entered yet." other="{count} events left out: they have no costs entered yet." />;
   if (reason === "no_booking_date")
     return <Plural id="shared.report-state.no-booking-date" count={count} one="{count} lead left out: the day it was booked isn't known." other="{count} leads left out: the days they were booked aren't known." />;
+  if (reason === "past_record")
+    return <Plural id="shared.report-state.past-record" count={count} one="{count} lead left out: it was imported from past records, so the day it arrived isn't known." other="{count} leads left out: they were imported from past records, so the days they arrived aren't known." />;
+  if (reason === "no_reply_time")
+    return <Plural id="shared.report-state.no-reply-time" count={count} one="{count} lead left out: when it was first answered isn't known." other="{count} leads left out: when they were first answered isn't known." />;
+  if (reason === "no_lost_date")
+    return <Plural id="shared.report-state.no-lost-date" count={count} one="{count} lead left out: it was imported already lost, so the day it was lost isn't known." other="{count} leads left out: they were imported already lost, so the days they were lost aren't known." />;
+  if (reason === "no_event_date")
+    return <Plural id="shared.report-state.no-event-date" count={count} one="{count} booking left out: its event has no date yet." other="{count} bookings left out: their events have no date yet." />;
+  if (reason === "after_event")
+    return <Plural id="shared.report-state.after-event" count={count} one="{count} booking left out: it was booked after the event." other="{count} bookings left out: they were booked after the event." />;
   if (reason === "no_total")
     return <Plural id="shared.report-state.no-total" count={count} one="{count} record left out: it has no total yet." other="{count} records left out: they have no total yet." />;
+  if (reason === "no_client")
+    return <Plural id="shared.report-state.no-client" count={count} one="{count} event left out: it has no client." other="{count} events left out: they have no client." />;
+  if (reason === "unit_not_comparable")
+    return <Plural id="shared.report-state.unit-not-comparable" count={count} one="{count} price left out: its unit can't be compared." other="{count} prices left out: their units can't be compared." />;
   return <Plural id="shared.report-state.no-date" count={count} one="{count} event left out: it has no date yet." other="{count} events left out: they have no date yet." />;
 }

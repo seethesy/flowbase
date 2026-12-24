@@ -168,6 +168,68 @@ it("shows Guests, Budget, Event Type, Service Style and Client Notes on Details,
     expect(screen.queryByRole("heading", { name: gone })).not.toBeInTheDocument();
 });
 
+it("a lost lead's Details adds what is known of the loss, changed with the rest in Edit", async () => {
+  const user = userEvent.setup();
+  const saved: Record<string, unknown>[] = [];
+  const lost = { ...lead, status: "lost", lostCategory: "Retired Reason", lostCompetitor: "Example Catering", lostBudgetCents: 500_000, lostReason: "Wanted a buffet." };
+  mount({ lead: () => Response.json(lost), proposals: [], update: (body) => { saved.push(body); return Response.json({ ...lost, ...body }); } });
+  const details = (await screen.findByRole("heading", { name: "Details" })).closest("section")!;
+  expect([...details.querySelectorAll(".lead-lost-grid small")].map((label) => label.textContent))
+    .toEqual(["Lost Reason", "Competitor", "Budget When Lost", "Lost Note"]);
+  for (const text of ["Retired Reason", "Example Catering", "$5,000.00", "Wanted a buffet."])
+    expect(within(details).getByText(text)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "Edit" }));
+  const budget = screen.getByRole("textbox", { name: "Budget When Lost" });
+  await user.clear(budget);
+  await user.type(budget, "a lot");
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  expect(await screen.findByText("Enter the budget in dollars, like 5,000.")).toBeInTheDocument();
+  expect(budget).toHaveAttribute("aria-invalid", "true");
+  await user.clear(budget);
+  await user.type(budget, "6000");
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  expect(await within(details).findByText("$6,000.00")).toBeInTheDocument();
+  expect(saved).toEqual([{ lostBudgetCents: 600_000, was: { lostBudgetCents: 500_000 } }]);
+});
+
+it("a lead marked Lost, or taken up again, while the page is in Edit keeps the page's edits and saves only what it shows", async () => {
+  const user = userEvent.setup();
+  const saved: Record<string, unknown>[] = [];
+  let now: Lead = { ...lead, status: "pitching" };
+  mount({
+    lead: () => Response.json(now), proposals: [],
+    status: ({ status, lost = {} }) => { now = { ...now, status: status as Lead["status"], ...(lost as Partial<Lead>) }; return Response.json(now); },
+    update: ({ was, ...body }) => { saved.push({ ...body, was }); now = { ...now, ...body }; return Response.json(now); },
+  });
+  const status = () => screen.findByRole("combobox", { name: "Lead status" });
+  const competitor = () => screen.findByRole("combobox", { name: "Competitor" });
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  const guests = () => screen.getByRole("spinbutton", { name: "Guests" });
+  await user.clear(guests());
+  await user.type(guests(), "90");
+  await choose(user, await status(), "lost");
+  await user.type(await competitor(), "Example Catering");
+  await user.click(screen.getByRole("button", { name: "Mark lost" }));
+  // What was entered in the dialog is in the page's box, beside what was typed before.
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(await competitor()).toHaveValue("Example Catering");
+  expect(guests()).toHaveValue(90);
+  await user.type(await competitor(), " Two");
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  await waitFor(() => expect(saved).toEqual([
+    { guestCount: 90, lostCompetitor: "Example Catering Two", was: { guestCount: 80, lostCompetitor: "Example Catering" } },
+  ]));
+
+  // Taken up again, the lead has no boxes for the loss: what was typed in them is no part of the save.
+  await user.click(await screen.findByRole("button", { name: "Edit" }));
+  await user.type(await screen.findByRole("textbox", { name: "Budget When Lost" }), "a lot");
+  await user.type(guests(), "0");
+  await choose(user, await status(), "pitching");
+  await waitFor(() => expect(screen.queryByRole("textbox", { name: "Budget When Lost" })).toBeNull());
+  await user.click(screen.getByRole("button", { name: "Save Changes" }));
+  await waitFor(() => expect(saved[1]).toEqual({ guestCount: 900, was: { guestCount: 90 } }));
+});
+
 it("shows the Active proposal's chip, or Create Proposal when there is none", async () => {
   mount({ lead: () => Response.json({ ...lead, activeProposal: { id: proposalId, title: "Ortiz wedding proposal" } }), proposals: [] });
   expect((await tile("activeProposal")).getByRole("link", { name: "Ortiz wedding proposal" })).toHaveAttribute("href", `/proposals/${proposalId}`);

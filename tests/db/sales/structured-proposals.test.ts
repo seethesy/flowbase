@@ -11,7 +11,7 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import { DOCX_TYPE, PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } from "../../../shared/proposals";
-import { rich, type DocumentTemplate, type TemplateSummary } from "../../../shared/document-template";
+import { baseProposalContent, rich, type DocumentTemplate, type TemplateSummary } from "../../../shared/document-template";
 import type { StructuredContext } from "../../../shared/structured-document";
 
 // Templates (their versions and the default per type) and
@@ -450,6 +450,35 @@ describe("personal proposal templates", () => {
     const proposal = await newProposal(await newEvent());
     const choices = await sam.send<{ id: string; group: string }[]>("GET", `/api/proposals/${proposal.id}/structured/templates`);
     expect(choices.find((one) => one.id === made.id)?.group).toBe("company");
+  });
+
+  it("New Template starts a personal draft from the base blocks, in the default template's style", async () => {
+    const base = await defaultProposal();
+    const style = await logoStyle(base, base.id);
+    await admin.send("PUT", `/api/document-templates/${base.id}`, { name: base.name, content: { ...base.draft, blocks: base.draft.blocks.slice(1), style } });
+    await admin.send("POST", `/api/document-templates/${base.id}/publish`, {});
+    const mine = await sam.send<DocumentTemplate>("POST", "/api/document-templates/mine", { name: "Sam's own" }, 201);
+    expect(mine).toMatchObject({ owner: { id: people.sam }, styleFrom: { id: base.id }, documentType: "proposal", isDefault: false, canEdit: true, liveVersion: null });
+    expect(mine.draft.style.logo).toEqual(style.logo);
+    expect(mine.draft.blocks.map((block) => block.id)).toEqual(baseProposalContent().blocks.map((block) => block.id));
+    // The company's own list is unchanged, and someone who doesn't write proposals is refused.
+    expect((await templates()).filter((one) => !one.owner && one.documentType === "proposal").map((one) => one.id)).toEqual([base.id]);
+    expect((await kit.call("POST", "/api/document-templates/mine", { name: "Mine" })).status).toBe(403);
+  });
+
+  it("the owner duplicates their own template as it stands; no one else can", async () => {
+    const base = await defaultProposal();
+    const copy = await copyOf(sam, base.id, "Sam's proposal");
+    const blocks = copy.draft.blocks.slice(2);
+    await sam.send("PUT", `/api/document-templates/${copy.id}`, { name: copy.name, content: { ...copy.draft, blocks } });
+    const again = await copyOf(sam, copy.id, "Copy of Sam's proposal");
+    expect(again).toMatchObject({ name: "Copy of Sam's proposal", owner: { id: people.sam }, styleFrom: { id: base.id }, liveVersion: null });
+    expect(again.draft.blocks.map((block) => block.id)).toEqual(blocks.map((block) => block.id));
+    expect((await sue.call("POST", `/api/document-templates/${copy.id}/copy`, { name: "Sue's" })).status).toBe(404);
+    expect((await admin.call("POST", `/api/document-templates/${copy.id}/copy`, { name: "The Admin's" })).status).toBe(404);
+    // Each is on its owner's list only.
+    expect((await sam.send<TemplateSummary[]>("GET", "/api/document-templates")).filter((one) => one.owner).map((one) => one.id).sort()).toEqual([copy.id, again.id].sort());
+    expect((await sue.send<TemplateSummary[]>("GET", "/api/document-templates")).filter((one) => one.owner)).toEqual([]);
   });
 
   it("no one makes personal BEO or invoice templates", async () => {

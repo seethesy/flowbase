@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -203,22 +203,17 @@ describe("communal task list", () => {
     expect(await list(casey)).toHaveLength(3);
   });
 
-  it("claiming makes the user an assignee and tells the overseer", async () => {
+  it("claiming makes the user an assignee and tells nobody", async () => {
     const task = await newTask({ title: "Fold 200 napkins", overseerId: people.lead });
     await drain();
     const claimed = await casey.send<Task>("POST", `/api/tasks/${task.id}/claim`, {}, 200);
     expect(claimed.assignees).toEqual([{ id: people.casey, name: "Casey" }]);
-    // Claiming again changes nothing and tells nobody again.
+    // Claiming again changes nothing.
     await casey.send<Task>("POST", `/api/tasks/${task.id}/claim`, {}, 200);
     await drain();
-    expect(await titlesOf("lead")).toEqual(["Task claimed: Fold 200 napkins"]);
-    // Casey claimed it, so Casey isn't told it was assigned.
-    expect(await notificationsOf("casey")).toEqual([]);
-    const [row] = await db
-      .select()
-      .from(schema.notifications)
-      .where(eq(schema.notifications.userId, people.lead));
-    expect(row).toMatchObject({ type: "task_claimed", body: "Casey took this task." });
+    expect(await db.select().from(schema.notifications)).toEqual([]);
+    expect(await db.select().from(schema.smsOutbox).where(eq(schema.smsOutbox.userId, people.lead))).toEqual([]);
+    expect(await db.select().from(schema.jobs).where(inArray(schema.jobs.type, ["event:task.claimed", "notification.email"]))).toEqual([]);
   });
 
   it("a viewer joins an assigned task without displacing its assignee", async () => {
@@ -243,7 +238,7 @@ describe("communal task list", () => {
     expect(picked.assignees).toEqual([{ id: people.pat, name: "Pat" }]);
     expect(ids(await list(pat, "?mine=true&assigneeId=" + people.pat))).toEqual([task.id]);
     await drain();
-    expect(await titlesOf("lead")).toEqual(["Task claimed: Stack chairs"]);
+    expect(await titlesOf("lead")).toEqual([]);
   });
 
   it("two people may pick up together, and Drop removes only the caller", async () => {
@@ -267,17 +262,11 @@ describe("communal task list", () => {
     expect((await admin.send<Task>("GET", `/api/tasks/${task.id}`)).assignees.map((person) => person.id)).toEqual([people.casey]);
   });
 
-  it("refuses claims on done tasks and tasks the user can't see; no overseer, nobody told", async () => {
+  it("refuses claims on done tasks and tasks the user can't see", async () => {
     const done = await newTask({ title: "Done already", status: "done" });
     expect((await casey.call("POST", `/api/tasks/${done.id}/claim`, {})).status).toBe(409);
     const other = await newTask({ title: "Casey's", assigneeIds: [people.casey] });
     expect((await pat.call("POST", `/api/tasks/${other.id}/claim`, {})).status).toBe(404);
-    const loose = await newTask({ title: "No overseer" });
-    await casey.send<Task>("POST", `/api/tasks/${loose.id}/claim`, {}, 200);
-    await drain();
-    expect(
-      (await db.select().from(schema.notifications)).filter((n) => n.type === "task_claimed"),
-    ).toEqual([]);
   });
 
   it("completing a task works for the assignee and tells the overseer and creator", async () => {

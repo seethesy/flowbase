@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { test, expect, databaseTest, mockBrowserAuth, signedInUser } from "../auth-fixture";
-import { browserDb, seedRecords } from "../database";
-import { fallGala, juniper } from "../fixtures";
+import { browserDb, seedLeads, seedRecords } from "../database";
+import { fallGala, juniper, lead } from "../fixtures";
 import { choose } from "../dropdown";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -10,7 +10,8 @@ import * as s from "../../../worker/db/schema";
 
 // Email templates with fill-in fields. Drafting from the event page
 // fills the fields, highlights the empty ones and opens Gmail's compose
-// window; Company settings › Templates keeps the templates. Invented data only.
+// window; Company settings › Templates keeps the company's templates and
+// Settings › My Templates a person's own. Invented data only.
 
 const seed = () => seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: signedInUser.id }] });
 const header = (page: import("@playwright/test").Page) => page.locator("[data-page-header]").first();
@@ -219,17 +220,16 @@ test("Your fields in the Insert field menu; 1280×800 with the editor open the m
   await expectNoCrowding(section.getByRole("button", { name: "New Email Template" }).locator(".."));
 });
 
-// Personal templates: everyone who drafts keeps their own beside the company's.
-databaseTest("a Salesperson makes a personal template in Company settings › Templates and drafts from it", async ({ page }) => {
+// Personal templates: everyone who drafts keeps their own in My Templates.
+databaseTest("a Salesperson makes a personal template in Settings › My Templates and drafts from it on a lead", async ({ page }) => {
   const seller = seedUsers.find((user) => user.role === "salesperson")!;
-  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), assignedSalespersonId: seller.id }] });
+  const maya = lead({ name: "Maya Ortiz", email: "maya@example.com", eventName: "Ortiz wedding", assignedSalespersonId: seller.id });
+  await seedLeads([maya]);
   await mockBrowserAuth(page, { userId: seller.id });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/company-settings/templates");
-  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-  const section = page.getByRole("region", { name: "Email Templates" });
-  // Company templates are read-only for them, with Make my copy.
-  const company = section.getByRole("group", { name: "Company Templates" });
+  await page.goto("/#/settings?tab=templates");
+  // Company templates are there to copy only.
+  const company = page.getByRole("list", { name: "Company Email Templates" });
   await expect(company.getByText("Proposal sent")).toBeVisible();
   await expect(company.getByRole("button", { name: "Edit Proposal sent" })).toHaveCount(0);
   await company.getByRole("button", { name: "Make My Copy of Proposal sent" }).click();
@@ -239,15 +239,20 @@ databaseTest("a Salesperson makes a personal template in Company settings › Te
   await card.getByRole("textbox", { name: "Name" }).fill("My proposal note");
   await card.getByRole("button", { name: "Save Template" }).click();
   await expect(card).toHaveCount(0);
-  const mine = section.getByRole("group", { name: "My Templates" });
+  const mine = page.getByRole("list", { name: "My Email Templates" });
   await expect(mine.getByText("My proposal note")).toBeVisible();
-  // 1280×800, the row's buttons don't crowd (Edit page is the Admin's; the
-  // editor-open check is the Admin test above).
+  // 1280×800, the rows' buttons don't crowd (Edit page is the Admin's; the
+  // editor-open check is my-templates.spec.ts).
   await expectNoCrowding(company.getByRole("listitem").filter({ hasText: "Proposal sent" }));
   await expectNoCrowding(mine.getByRole("listitem").filter({ hasText: "My proposal note" }));
+  await mine.getByRole("button", { name: "Duplicate My proposal note" }).click();
+  await expect(mine.getByRole("listitem")).toHaveCount(2);
+  await mine.getByRole("button", { name: "Delete Copy of My proposal note" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Delete" }).click();
+  await expect(mine.getByRole("listitem")).toHaveCount(1);
 
-  await page.goto(`/#/events/${fallGala().id}`);
-  await choose(more(page), { label: "Email" });
+  await page.goto(`/#/leads/${maya.id}`);
+  await header(page).getByRole("button", { name: "Email", exact: true }).click();
   const draft = page.getByRole("dialog", { name: "Draft an Email" });
   const picker = draft.getByRole("combobox", { name: "Template" });
   await picker.click();
@@ -256,5 +261,5 @@ databaseTest("a Salesperson makes a personal template in Company settings › Te
   await expect(groups.first()).toHaveAttribute("aria-label", "My Templates");
   await expect(groups.nth(1)).toHaveAttribute("aria-label", "Company Templates");
   await page.getByRole("listbox").last().getByRole("option", { name: "My proposal note" }).click();
-  await expect(draft.getByRole("region", { name: "Preview" })).toContainText("Your proposal for Fall gala");
+  await expect(draft.getByRole("region", { name: "Preview" })).toContainText("Your proposal for Ortiz wedding");
 });

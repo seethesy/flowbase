@@ -23,6 +23,7 @@ import {
   usePhone,
 } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
+import { PersonAvatar } from "../../components/shared/person-avatar";
 import { initials } from "../../components/record-display";
 import { messagesApi } from "../../services/messages";
 import { MAX_MESSAGE_LENGTH, type ChatMessage, type ConversationDetail, type ConversationSummary, type MessagePerson, type QuickPick, type QuickPickRef } from "../../../shared/messages";
@@ -41,11 +42,13 @@ const sameDate = (a: string, b: string) => utcToBusinessTime(new Date(a)).date =
 // Messages from one sender within this gap share a header.
 const GROUP_GAP_MS = 5 * 60_000;
 
-function Avatar({ name, kind, className }: { name: string; kind: ConversationSummary["kind"] | "person"; className?: string }) {
+// A conversation's circle: the other person's in a direct chat.
+function ConversationAvatar({ of, className = "", quiet }: { of: ConversationSummary; className?: string; quiet?: boolean }) {
   return (
-    <span className={`messages-avatar messages-avatar--${kind}${className ? ` ${className}` : ""}`} aria-hidden="true">
-      {kind === "announcement" ? <Megaphone size={16} /> : initials(name) || "?"}
-    </span>
+    <PersonAvatar id={of.otherPerson?.id} name={of.name} quiet={quiet}
+      className={`messages-avatar messages-avatar--${of.kind === "direct" ? "person" : of.kind} ${className}`.trimEnd()}>
+      {of.kind === "announcement" ? <Megaphone size={16} /> : initials(of.name) || "?"}
+    </PersonAvatar>
   );
 }
 
@@ -109,7 +112,7 @@ function ConversationList({ list, loading, error, openId }: { list: Conversation
                 <li key={row.id}>
                   <Link to={`/messages/${row.id}`} className={`messages-row${row.id === openId ? " is-open" : ""}${row.unread ? " has-unread" : ""}`}
                     aria-current={row.id === openId ? "page" : undefined}>
-                    <Avatar name={row.name} kind={row.kind === "direct" ? "person" : row.kind} />
+                    <ConversationAvatar of={row} quiet />
                     <span className="messages-row-text">
                       <span className="messages-row-name">{row.name}</span>
                       <span className="messages-row-preview">
@@ -215,7 +218,7 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
         {phone && (
           <Link to="/messages" className="messages-back" aria-label="Back to Conversations"><ArrowLeft size={20} aria-hidden="true" /></Link>
         )}
-        {conversation && <Avatar name={conversation.name} kind={conversation.kind === "direct" ? "person" : conversation.kind} className="messages-avatar--lg" />}
+        {conversation && <ConversationAvatar of={conversation} className="messages-avatar--lg" />}
         <div className="messages-conversation-title">
           <h2>{conversation?.name ?? "…"}</h2>
           {conversation && (
@@ -345,7 +348,7 @@ function MessageItem({ conversationId, message, admin, announcement, grouped = f
   const label = `${message.sender.name}: ${message.deleted ? "deleted" : message.body.slice(0, 60)}`;
   return (
     <li className={`messages-item${message.mine ? " is-mine" : ""}${grouped ? " is-grouped" : ""}${pinnedList ? " is-pinned-copy" : ""}`} aria-label={label}>
-      {!grouped && !message.mine && <Avatar name={message.sender.name} kind="person" />}
+      {!grouped && !message.mine && <PersonAvatar id={message.sender.id} name={message.sender.name} className="messages-avatar messages-avatar--person">{initials(message.sender.name) || "?"}</PersonAvatar>}
       <div className="messages-item-body">
         {!grouped && (
           <div className="messages-item-head">

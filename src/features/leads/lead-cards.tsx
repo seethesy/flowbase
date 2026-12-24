@@ -1,5 +1,7 @@
 import { fieldAvailable } from "../../../shared/field-availability";
-import { Allowed } from "../../app/permissions";
+import { canReadField } from "../../../shared/fields";
+import { formatCents } from "../../../shared/payments";
+import { Allowed, usePermissions } from "../../app/permissions";
 import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -8,21 +10,24 @@ import {
   leadEventTypeOptions,
   leadOpens,
   type Lead,
+  type LostDetails,
 } from "../../../shared/leads";
 import { leadsApi } from "../../services/leads";
 import { useBusinessSettings } from "../../services/settings";
 import type { PageEdit } from "../../components/shared/page-edit";
 import { Button, Section, InfoItem, RecordBubble } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { ListSelect } from "../common/list-fields";
+import { ListSelect, useArchivedMarks } from "../common/list-fields";
 import { notSet } from "../common/record-facts";
 import { SummaryLine } from "./lead-inbox";
 import type { LeadDraft } from "./lead-edit";
+import { CompetitorBox, LostBudgetBox } from "./lost-details";
 import { RecordWarnings } from "../events/record-warnings";
 import { T, LabelT } from "../../app/copy";
 import "./leads.css";
 
-// The lead page's cards: Details (what the person asked for), possible
+// The lead page's cards: Details (what the person asked for and, on a lost
+// lead, what is known of the loss), possible
 // duplicates (with Merge) and its source payload. The status is the page's status.
 
 // The lead cards, for a page to place in its grid. Null until the lead has
@@ -51,6 +56,8 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, edit, event
 }): LeadCards | null {
   const navigate = useNavigate();
   const eventTypeList = useBusinessSettings().lists.event_type;
+  const marked = useArchivedMarks("lost_reason");
+  const { actor } = usePermissions();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [assigning, setAssigning] = useState(false);
@@ -59,6 +66,8 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, edit, event
   const editsShared = editing && !eventLocked;
   // A budget the viewer may not see comes back empty (null): it isn't shown.
   const budgetHidden = (l.budget as string | null) === null;
+  // What was entered about a lost lead's loss.
+  const showsLost = (key: keyof LostDetails) => actor !== null && canReadField(actor, "leads", key, l);
   const assign = (ids: string[]) => {
     setAssigning(true);
     setError("");
@@ -157,6 +166,20 @@ export function useLeadCards(l: Lead | undefined, { onSaved, reload, edit, event
               input={<textarea aria-label="Client Notes" rows={4} value={draft?.message ?? ""} onChange={(event) => set("message", event.target.value)} />}>
               {l.message ? <span className="lead-client-notes">{l.message}</span> : notSet}</InfoItem>}
           </div>
+          {l.status === "lost" && <div className="info-grid lead-lost-grid">
+            {showsLost("lostCategory") && <InfoItem label={<T id="lead-detail.details.lost-reason">Lost Reason</T>} editing={editing}
+              input={<ListSelect label="Lost Reason" list="lost_reason" value={draft?.lostCategory ?? ""} onChange={(value) => set("lostCategory", value)} />}>
+              {l.lostCategory ? marked(l.lostCategory) : notSet}</InfoItem>}
+            {showsLost("lostCompetitor") && <InfoItem label={<T id="lead-detail.details.competitor">Competitor</T>} editing={editing}
+              input={<CompetitorBox value={draft?.lostCompetitor ?? ""} onChange={(value) => set("lostCompetitor", value)} />}>
+              {l.lostCompetitor || notSet}</InfoItem>}
+            {showsLost("lostBudgetCents") && <InfoItem label={<T id="lead-detail.details.lost-budget">Budget When Lost</T>} editing={editing}
+              input={<LostBudgetBox aria-label="Budget When Lost" value={draft?.lostBudget ?? ""} onChange={(value) => set("lostBudget", value)} {...edit.field("lostBudget")} />}>
+              {typeof l.lostBudgetCents === "number" ? formatCents(l.lostBudgetCents) : notSet}</InfoItem>}
+            {showsLost("lostReason") && <InfoItem wide label={<T id="lead-detail.details.lost-note">Lost Note</T>} editing={editing}
+              input={<textarea aria-label="Lost Note" rows={3} maxLength={1000} value={draft?.lostReason ?? ""} onChange={(event) => set("lostReason", event.target.value)} />}>
+              {l.lostReason ? <span className="lead-client-notes">{l.lostReason}</span> : notSet}</InfoItem>}
+          </div>}
         </Section>
       ),
       payload: l.rawPayload === null || l.rawPayload === undefined ? null : (

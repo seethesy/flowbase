@@ -118,6 +118,19 @@ describe("buildItemInput", () => {
     expect(input.consumable).not.toHaveProperty("unitCostCents");
   });
 
+  it("sends a price's vendor only with a cost that isn't the saved one", () => {
+    const sent = (unitCost: string, over: Partial<ItemFormState> = {}) => buildItemInput(state({
+      kind: "consumable", subtype: "supply", savedCostCents: 2400, ...over,
+      fields: { unitCost, costVendorId: vendorId },
+    })).consumable;
+    expect(sent("26.5")).toMatchObject({ unitCostCents: 2650, costVendorId: vendorId, preferredVendorId: null });
+    for (const kept of [sent("24"), sent("24.00"), sent(""), sent("26.5", { costHidden: true })])
+      expect(kept).not.toHaveProperty("costVendorId");
+    // A new item, or one without a cost, has no saved cost.
+    expect(sent("24", { savedCostCents: null })).toMatchObject({ costVendorId: vendorId });
+    expect(sent("24", { savedCostCents: undefined })).toMatchObject({ costVendorId: vendorId });
+  });
+
   it("builds a bar item without storage and drops a subcategory its category doesn't have", () => {
     const input = buildItemInput(state({
       kind: "consumable", subtype: "bar", housePick: true,

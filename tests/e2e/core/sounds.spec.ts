@@ -2,8 +2,6 @@ import type { Browser, Page } from "@playwright/test";
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
-import { expectNoCrowding } from "../no-crowding";
-import { startEditing } from "../live-edit";
 import { expectHeard, forget, heard, recordSounds, setSounds } from "../sounds";
 import { clients } from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
@@ -134,7 +132,7 @@ async function asUser(browser: Browser, userId: string) {
 }
 
 const badge = (page: Page) => page.locator(".sidebar-badge");
-const profileSwitch = (page: Page, name: string) => page.locator(".profile-dropdown").getByRole("switch", { name });
+const soundSwitch = (page: Page, name: string) => page.locator("#record-panel").getByRole("switch", { name });
 const savedSounds = (page: Page) => page.waitForResponse((response) =>
   response.url().endsWith("/api/auth/sounds") && response.request().method() === "PUT" && response.ok());
 
@@ -146,12 +144,10 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
     await theirs.goto("/#/tasks");
     await expect(theirs.getByRole("navigation", { name: "Main" })).toBeVisible();
     // Presses and page changes are silent; the first press lets the browser play.
-    await theirs.getByRole("button", { name: "Open Profile Menu" }).click();
-    await expect(profileSwitch(theirs, "Sound Effects")).not.toBeChecked();
-    await expect(profileSwitch(theirs, "Message Sounds")).toBeChecked();
-    await theirs.keyboard.press("Escape");
-    await theirs.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Staffing" }).click();
+    await theirs.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Settings" }).click();
     await expect(theirs).not.toHaveURL(/#\/tasks$/);
+    await expect(soundSwitch(theirs, "Sound effects")).not.toBeChecked();
+    await expect(soundSwitch(theirs, "Message sounds")).toBeChecked();
     await expectHeard(theirs, []);
 
     // Admin writes to them from the Messages page.
@@ -173,13 +169,11 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
     expect((await heard(theirs)).filter((sound) => sound !== "message")).toEqual([]);
 
     // The other way round: presses sound, the next message doesn't.
-    await theirs.getByRole("button", { name: "Open Profile Menu" }).click();
     for (const name of ["Message Sounds", "Sound Effects"]) {
       const saved = savedSounds(theirs);
-      await profileSwitch(theirs, name).click();
+      await soundSwitch(theirs, name).click();
       await saved;
     }
-    await theirs.keyboard.press("Escape");
     await forget(theirs);
     await send("Doors open at ten.");
     await expect(badge(theirs)).toHaveText("2", { timeout: 20_000 });
@@ -191,68 +185,45 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
   }
 });
 
-test("each switch plays its own sound when turned on, and the profile menu and Settings follow each other", async ({ page }) => {
+test("each switch on Settings plays its own sound when turned on, and keeps its choice", async ({ page }) => {
   await setSounds(admin, { soundEffects: false, messageSounds: false });
   await page.goto("/#/settings");
-  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Sounds" }) });
-  const setting = (name: string) => card.getByRole("switch", { name });
-  await expect(setting("Message Sounds")).not.toBeChecked();
-  await page.getByRole("button", { name: "Open Profile Menu" }).click();
-  await expect(profileSwitch(page, "Sound Effects")).not.toBeChecked();
-
-  // The menu's switches change the card's, which stays on screen behind it.
+  await expect(soundSwitch(page, "Sound Effects")).not.toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).not.toBeChecked();
+  // The first press lets the browser play.
+  await page.getByRole("heading", { name: "Settings", level: 1 }).click();
   await forget(page);
   let saved = savedSounds(page);
-  await profileSwitch(page, "Sound Effects").click();
+  await soundSwitch(page, "Sound Effects").click();
   await saved;
-  await expect(setting("Sound Effects")).toBeChecked();
-  await expect(setting("Message Sounds")).not.toBeChecked();
+  await expect(soundSwitch(page, "Sound Effects")).toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).not.toBeChecked();
   await expectHeard(page, ["pop"]);
   await forget(page);
   saved = savedSounds(page);
-  await profileSwitch(page, "Message Sounds").click();
+  await soundSwitch(page, "Message Sounds").click();
   await saved;
-  await expect(setting("Message Sounds")).toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
   await expectHeard(page, ["message"]);
-  await page.keyboard.press("Escape");
 
-  // And the card's change the menu's, kept after reloading.
   saved = savedSounds(page);
-  await setting("Sound Effects").click();
+  await soundSwitch(page, "Sound Effects").click();
   await saved;
-  await page.getByRole("button", { name: "Open Profile Menu" }).click();
-  await expect(profileSwitch(page, "Sound Effects")).not.toBeChecked();
   await page.reload();
-  await expect(setting("Message Sounds")).toBeChecked();
-  await expect(setting("Sound Effects")).not.toBeChecked();
+  await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
+  await expect(soundSwitch(page, "Sound Effects")).not.toBeChecked();
 });
 
-test("a failed save switches it back and says so, in the profile menu too", async ({ page }) => {
-  await openTasks(page);
+test("a failed save switches it back and says so", async ({ page }) => {
+  await page.goto("/#/settings");
   await page.route("**/api/auth/sounds", (route) =>
     route.request().method() === "PUT"
       ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "The server could not save it." }) })
       : route.fallback());
-  await page.getByRole("button", { name: "Open Profile Menu" }).click();
-  await expect(profileSwitch(page, "Message Sounds")).toBeChecked();
-  await profileSwitch(page, "Message Sounds").click();
-  await expect(page.locator(".profile-dropdown").getByRole("alert")).toBeVisible();
-  await expect(profileSwitch(page, "Message Sounds")).toBeChecked();
-});
-
-test("Settings › Sounds and the profile menu fit at 1280×800", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings");
-  await page.getByRole("button", { name: "Open Profile Menu" }).click();
-  await expect(profileSwitch(page, "Message Sounds")).toBeVisible();
-  await expectNoCrowding(page.locator(".profile-dropdown"));
-  await page.keyboard.press("Escape");
-
-  await startEditing(page);
-  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Sounds" }) });
-  await expect(card.getByRole("switch", { name: "Sound Effects" })).toBeVisible();
-  await expect(card.getByRole("switch", { name: "Message Sounds" })).toBeVisible();
-  await expectNoCrowding(card);
+  await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
+  await soundSwitch(page, "Message Sounds").click();
+  await expect(page.locator("#record-panel").getByRole("alert")).toBeVisible();
+  await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
 });
 
 test.describe("the first-load sound", () => {

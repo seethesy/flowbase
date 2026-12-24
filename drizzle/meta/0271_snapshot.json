@@ -1,6 +1,6 @@
 {
-  "id": "8dcf61c3-813d-4159-a1e0-31abb8ab1779",
-  "prevId": "fb20ace6-b5ba-431a-8d30-a0191856bcd0",
+  "id": "bc520d29-d905-47e4-b719-c606743091bf",
+  "prevId": "bdc80ae9-575f-41fb-bfe5-68a0476be735",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -481,7 +481,7 @@
       "checkConstraints": {
         "roles_based_on_check": {
           "name": "roles_based_on_check",
-          "value": "\"roles\".\"based_on\" in ('admin', 'technical', 'sales_manager', 'salesperson', 'kitchen_lead', 'kitchen_staff', 'staff', 'part_time_staff', 'marketing')"
+          "value": "\"roles\".\"based_on\" in ('admin', 'technical', 'sales_manager', 'salesperson', 'kitchen_lead', 'kitchen_staff', 'staff', 'part_time_staff', 'marketing', 'software_engineer')"
         }
       },
       "isRLSEnabled": true
@@ -688,6 +688,19 @@
         },
         "animations": {
           "name": "animations",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "picture_id": {
+          "name": "picture_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "show_profile_pictures": {
+          "name": "show_profile_pictures",
           "type": "boolean",
           "primaryKey": false,
           "notNull": true,
@@ -2225,7 +2238,7 @@
       "checkConstraints": {
         "list_values_list_key_check": {
           "name": "list_values_list_key_check",
-          "value": "\"list_values\".\"list_key\" in ('staff_position', 'event_type', 'service_type', 'food_service_style', 'dress_code', 'lead_source', 'vehicle', 'recipe_category', 'allergen', 'dietary_tag', 'rental_category', 'decor_category', 'kitchen_equipment_category', 'ingredient_category', 'supply_category', 'photo_tag', 'cost_category')"
+          "value": "\"list_values\".\"list_key\" in ('staff_position', 'event_type', 'service_type', 'food_service_style', 'dress_code', 'lead_source', 'vehicle', 'recipe_category', 'allergen', 'dietary_tag', 'rental_category', 'decor_category', 'kitchen_equipment_category', 'ingredient_category', 'supply_category', 'photo_tag', 'cost_category', 'lost_reason')"
         }
       },
       "isRLSEnabled": true
@@ -2329,7 +2342,7 @@
       "checkConstraints": {
         "notification_preferences_type_check": {
           "name": "notification_preferences_type_check",
-          "value": "\"notification_preferences\".\"type\" in ('account_email_changed', 'task_assigned', 'task_claimed', 'task_due_soon', 'task_due', 'task_completed', 'lead_assigned', 'staff_assigned', 'staff_unassigned', 'approval_requested', 'approval_decided', 'inventory_conflict', 'production_alert', 'production_urgent', 'offline_reminder', 'addendum_reminder', 'payment_due', 'payment_overdue', 'collector_failure', 'system_health', 'beo_changed', 'availability_conflict', 'announcement', 'pickup_assigned', 'pickup_ready', 'proposal_approved')"
+          "value": "\"notification_preferences\".\"type\" in ('account_email_changed', 'task_assigned', 'task_claimed', 'task_due_soon', 'task_due', 'task_completed', 'lead_assigned', 'inquiry_received', 'proposal_answered', 'staff_assigned', 'staff_unassigned', 'approval_requested', 'approval_decided', 'inventory_conflict', 'production_alert', 'production_urgent', 'offline_reminder', 'addendum_reminder', 'payment_due', 'payment_overdue', 'payment_received', 'collector_failure', 'system_health', 'beo_changed', 'availability_conflict', 'announcement', 'pickup_assigned', 'pickup_ready', 'proposal_approved')"
         }
       },
       "isRLSEnabled": true
@@ -2478,7 +2491,7 @@
       "checkConstraints": {
         "notifications_type_check": {
           "name": "notifications_type_check",
-          "value": "\"notifications\".\"type\" in ('account_email_changed', 'task_assigned', 'task_claimed', 'task_due_soon', 'task_due', 'task_completed', 'lead_assigned', 'staff_assigned', 'staff_unassigned', 'approval_requested', 'approval_decided', 'inventory_conflict', 'production_alert', 'production_urgent', 'offline_reminder', 'addendum_reminder', 'payment_due', 'payment_overdue', 'collector_failure', 'system_health', 'beo_changed', 'availability_conflict', 'announcement', 'pickup_assigned', 'pickup_ready', 'proposal_approved')"
+          "value": "\"notifications\".\"type\" in ('account_email_changed', 'task_assigned', 'task_claimed', 'task_due_soon', 'task_due', 'task_completed', 'lead_assigned', 'inquiry_received', 'proposal_answered', 'staff_assigned', 'staff_unassigned', 'approval_requested', 'approval_decided', 'inventory_conflict', 'production_alert', 'production_urgent', 'offline_reminder', 'addendum_reminder', 'payment_due', 'payment_overdue', 'payment_received', 'collector_failure', 'system_health', 'beo_changed', 'availability_conflict', 'announcement', 'pickup_assigned', 'pickup_ready', 'proposal_approved')"
         }
       },
       "isRLSEnabled": true
@@ -2629,7 +2642,7 @@
       "checkConstraints": {
         "settings_key_check": {
           "name": "settings_key_check",
-          "value": "\"settings\".\"key\" in ('company', 'defaults', 'socials', 'usage')"
+          "value": "\"settings\".\"key\" in ('company', 'defaults', 'socials', 'usage', 'targets')"
         }
       },
       "isRLSEnabled": true
@@ -4692,6 +4705,26 @@
           "notNull": true,
           "default": "'inquiry'"
         },
+        "lost_category": {
+          "name": "lost_category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "lost_competitor": {
+          "name": "lost_competitor",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "lost_budget_cents": {
+          "name": "lost_budget_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "lost_reason": {
           "name": "lost_reason",
           "type": "text",
@@ -4738,6 +4771,12 @@
         "merged_by": {
           "name": "merged_by",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notice_waiting_since": {
+          "name": "notice_waiting_since",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
@@ -4854,6 +4893,22 @@
           "method": "btree",
           "concurrently": false
         },
+        "leads_notice_waiting_idx": {
+          "name": "leads_notice_waiting_idx",
+          "columns": [
+            {
+              "expression": "notice_waiting_since",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "where": "\"leads\".\"notice_waiting_since\" is not null",
+          "concurrently": false
+        },
         "leads_event_idx": {
           "name": "leads_event_idx",
           "columns": [
@@ -4942,6 +4997,10 @@
         "leads_status_check": {
           "name": "leads_status_check",
           "value": "\"leads\".\"status\" in ('inquiry', 'pitching', 'p_creation', 'p_sent', 'negotiation', 'closing', 'closed', 'lost')"
+        },
+        "leads_lost_budget_not_negative": {
+          "name": "leads_lost_budget_not_negative",
+          "value": "\"leads\".\"lost_budget_cents\" >= 0"
         }
       },
       "isRLSEnabled": true
@@ -8617,102 +8676,6 @@
       },
       "isRLSEnabled": true
     },
-    "public.calendar_feeds": {
-      "name": "calendar_feeds",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "updated_at": {
-          "name": "updated_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "created_by": {
-          "name": "created_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "updated_by": {
-          "name": "updated_by",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token": {
-          "name": "token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "calendar_feeds_user_idx": {
-          "name": "calendar_feeds_user_idx",
-          "columns": [
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "with": {},
-          "method": "btree",
-          "where": "\"calendar_feeds\".\"archived_at\" is null",
-          "concurrently": false
-        },
-        "calendar_feeds_token_idx": {
-          "name": "calendar_feeds_token_idx",
-          "columns": [
-            {
-              "expression": "token",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": true
-    },
     "public.calendar_views": {
       "name": "calendar_views",
       "schema": "",
@@ -8820,7 +8783,7 @@
         },
         "calendar_views_role_check": {
           "name": "calendar_views_role_check",
-          "value": "\"calendar_views\".\"role\" in ('admin', 'technical', 'sales_manager', 'salesperson', 'kitchen_lead', 'kitchen_staff', 'staff', 'part_time_staff', 'marketing')"
+          "value": "\"calendar_views\".\"role\" in ('admin', 'technical', 'sales_manager', 'salesperson', 'kitchen_lead', 'kitchen_staff', 'staff', 'part_time_staff', 'marketing', 'software_engineer')"
         }
       },
       "isRLSEnabled": true
@@ -15972,6 +15935,42 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "vendor_id": {
+          "name": "vendor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "vendor_name": {
+          "name": "vendor_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "purchase_unit": {
+          "name": "purchase_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pack_count": {
+          "name": "pack_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "each_size_quantity": {
+          "name": "each_size_quantity",
+          "type": "numeric(14, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "each_size_unit": {
+          "name": "each_size_unit",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -15991,7 +15990,21 @@
           "concurrently": false
         }
       },
-      "foreignKeys": {},
+      "foreignKeys": {
+        "inventory_cost_history_vendor_id_vendors_id_fk": {
+          "name": "inventory_cost_history_vendor_id_vendors_id_fk",
+          "tableFrom": "inventory_cost_history",
+          "columnsFrom": [
+            "vendor_id"
+          ],
+          "tableTo": "vendors",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
@@ -23363,6 +23376,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "staff_id": {
+          "name": "staff_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "task_id": {
           "name": "task_id",
           "type": "uuid",
@@ -23452,6 +23471,21 @@
           "columns": [
             {
               "expression": "proposal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "notes_docs_staff_idx": {
+          "name": "notes_docs_staff_idx",
+          "columns": [
+            {
+              "expression": "staff_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -23595,7 +23629,7 @@
         },
         "notes_docs_place_check": {
           "name": "notes_docs_place_check",
-          "value": "case when \"notes_docs\".\"space\" = 'personal'\n      then \"notes_docs\".\"owner_id\" is not null and num_nonnulls(\"notes_docs\".\"page\", \"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") = 1\n      else \"notes_docs\".\"owner_id\" is null and \"notes_docs\".\"page\" is null and num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") <= 1 end"
+          "value": "case when \"notes_docs\".\"space\" = 'personal'\n      then \"notes_docs\".\"owner_id\" is not null and num_nonnulls(\"notes_docs\".\"page\", \"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") = 1\n      else \"notes_docs\".\"owner_id\" is null and \"notes_docs\".\"page\" is null and num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") <= 1 end"
         },
         "notes_docs_personal_check": {
           "name": "notes_docs_personal_check",
@@ -23603,7 +23637,7 @@
         },
         "notes_docs_pinned_check": {
           "name": "notes_docs_pinned_check",
-          "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") = 0"
+          "value": "not \"notes_docs\".\"pinned\" or num_nonnulls(\"notes_docs\".\"event_id\", \"notes_docs\".\"lead_id\", \"notes_docs\".\"proposal_id\", \"notes_docs\".\"staff_id\", \"notes_docs\".\"task_id\", \"notes_docs\".\"influencer_id\", \"notes_docs\".\"client_id\", \"notes_docs\".\"vendor_id\", \"notes_docs\".\"item_id\", \"notes_docs\".\"tab\") = 0"
         }
       },
       "isRLSEnabled": true

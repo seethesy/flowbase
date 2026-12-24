@@ -47,6 +47,13 @@ databaseTest("records a portal order, then receives part of it on a phone", asyn
     const [stock] = await db.select().from(inventoryStock).where(eq(inventoryStock.itemId, wine.id));
     const [detail] = await db.select().from(inventoryConsumableDetails).where(eq(inventoryConsumableDetails.itemId, wine.id));
     const history = await db.select().from(inventoryCostHistory).where(eq(inventoryCostHistory.itemId, wine.id));
-    return { stock: stock?.quantity, cost: detail.unitCostCents, history: history.map((row) => row.source) };
-  })).toEqual({ stock: 24, cost: 12600, history: ["receiving"] });
+    return { stock: stock?.quantity, cost: detail.unitCostCents,
+      history: history.map((row) => [row.source, row.vendorName, row.purchaseUnit, row.packCount]) };
+  })).toEqual({ stock: 24, cost: 12600, history: [["receiving", "Wine vendor", "case", 12]] });
+  // The price is on the item's page with who it is from and what it bought.
+  await page.goto(`/#/inventory/${wine.id}`);
+  const price = page.locator('[data-block-id="cost-history"]').getByRole("row").filter({ hasText: "$126.00" });
+  await expect(price).toContainText("Wine vendor");
+  await expect(price).toContainText("case of 12");
+  await expect(price).toContainText("Receiving");
 });

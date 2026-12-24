@@ -4,6 +4,7 @@ import type { Role } from "../../../shared/access";
 
 const expected: Record<Role, string[]> = {
   admin: ["My Leads", "My Tasks", "All Tasks", "Upcoming Events", "Working Staff"],
+  software_engineer: ["My Leads", "My Tasks", "All Tasks", "Upcoming Events", "Working Staff"],
   technical: ["My Leads", "My Tasks", "All Tasks", "Upcoming Events", "Working Staff"],
   sales_manager: ["My Leads", "My Tasks", "All Tasks", "Upcoming Events", "Working Staff"],
   salesperson: ["My Leads", "My Tasks", "All Tasks", "Upcoming Events", "Working Staff"],

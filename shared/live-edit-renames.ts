@@ -72,6 +72,12 @@ export const liveEditRenames: LiveEditRenames = {
     "recipes.recipe-form.save-recipe": "recipes.recipe-form.create-recipe",
     // Company settings › Templates' Style is a tab of the builder.
     "templates.style.title": "templates.builder.tab.style",
+    // Each sound switch is a row of Settings' General card.
+    "settings.sounds.effects": "settings.general.sound-effects",
+    "settings.sounds.messages": "settings.general.message-sounds",
+    // A person's own templates moved to Settings › My Templates.
+    "templates.mine.title": "my-templates.proposals.title",
+    "email-templates.make-copy": "my-templates.make-copy",
     // Google Calendar's buttons moved from the calendar to Settings.
     "calendar.google.connect": "settings.google-calendar.connect",
     "calendar.google.reconnect": "settings.google-calendar.reconnect",
@@ -182,6 +188,11 @@ export const liveEditRenames: LiveEditRenames = {
     "recipes.recipe-form.method": "recipes.recipe-form.directions",
     "recipes.recipe-detail.finish": "recipes.notes.finishing-note",
     "recipes.recipe-detail.beo-note": "recipes.notes.beo-note",
+    // The staff page's Employee profile card is Contact, its Staff profile card is Work.
+    "staff.staff-summary.primary-email": "staff.contact.email",
+    "staff.staff-summary.mobile": "staff.contact.phone",
+    "staff.staff-summary.secondary-email": "staff.contact.secondary-email",
+    "staff.staff-profile.work-updates": "staff.contact.work-texts",
     // Rows, photos and content items share the selection bar's words.
     "shared.table-selection.clear": "shared.selection-bar.clear",
     "photos.gallery.clear": "shared.selection-bar.clear",
@@ -211,8 +222,38 @@ export const liveEditRenames: LiveEditRenames = {
     // links and search box the Inventory screen's tabs, shortcut cards and
     // filters replace.
     copy: [
+      // Each notification choice saves as it is made, and the SMS column is named Text.
+      "notifications.settings.save",
+      "notifications.settings.saving",
+      "notifications.settings.sms",
+      // A person's page has no At a glance, no Details card and no staff ID.
+      "staff.glance.has-a-car",
+      "staff.glance.invite-accepted",
+      "staff.glance.invite-pending",
+      "staff.glance.no-car",
+      "staff.glance.phone",
+      "staff.glance.primary",
+      "staff.glance.status",
+      "staff.glance.texts-off",
+      "staff.glance.texts-on",
+      "staff.staff-form.status",
+      "staff.staff-profile.staff-profile",
+      "staff.staff-profile.texts-off",
+      "staff.staff-profile.texts-on",
+      "staff.staff-summary.details",
+      "staff.staff-summary.employee-profile",
+      "staff.staff-summary.staff-id",
+      // Clients & Venues shows its reports.
+      "analytics.clients-venues.coming",
       // The test-data bar of a site that no longer exists.
       "app.dev-site-banner",
+      // Analytics › Operations has reports in place of what it said without any.
+      "analytics.operations.coming",
+      // Each price in an item's Cost history names its own pack, so the heading doesn't name one unit.
+      "inventory-histories.cost-history.cost-per",
+      // Analytics › Overview shows its reports, and a tile says how far its target is.
+      "analytics.overview.coming",
+      "shared.stat-tile.of-target",
       // Company settings › Lists' picker names each list on its chip.
       "settings.list-settings.skills",
       // A list's rows have icon buttons, one set for every list and the skills.
@@ -423,9 +464,50 @@ export const liveEditRenames: LiveEditRenames = {
       "tasks.review-list.one-date",
       "tasks.review-list.record.placeholder",
       "tasks.review-list.untitled",
-      // Sound effects and Message sounds each have a switch of their own.
+      // Sound effects and Message sounds each have a switch of their own, on
+      // Settings. The profile menu is Profile (a tab of Settings) and Sign out.
+      "app-shell.top-header.employee-profile",
+      "app-shell.top-header.manage-users",
+      "app-shell.top-header.message-sounds",
+      "app-shell.top-header.sound-effects",
       "app-shell.top-header.sounds",
+      "nav.employee-profile",
       "settings.sounds.switch",
+      // Settings' switches are rows of the General card with a one-sentence
+      // hint each, and the calendar feed is gone.
+      "settings.animations.hint",
+      "settings.animations.switch",
+      "settings.appearance.hint",
+      "settings.calendar-feed.copied",
+      "settings.calendar-feed.copy",
+      "settings.calendar-feed.copy-failed",
+      "settings.calendar-feed.get-address",
+      "settings.calendar-feed.how-to",
+      "settings.calendar-feed.intro",
+      "settings.calendar-feed.made",
+      "settings.calendar-feed.new-address",
+      "settings.calendar-feed.refresh",
+      "settings.calendar-feed.replace-body",
+      "settings.calendar-feed.replace-confirm",
+      "settings.calendar-feed.replace-title",
+      "settings.calendar-feed.stop",
+      "settings.calendar-feed.stop-body",
+      "settings.calendar-feed.stop-confirm",
+      "settings.calendar-feed.stop-title",
+      "settings.calendar-feed.stopped",
+      "settings.calendar-feed.title",
+      "settings.sounds.hint",
+      "settings.sounds.title",
+      // Settings › My Templates has its own wording for them.
+      "email-templates.group.mine",
+      "email-templates.mine.none",
+      "email-templates.shared",
+      "templates.copy.cancel",
+      "templates.copy.create",
+      "templates.copy.name.placeholder",
+      "templates.copy.open",
+      "templates.mine.hint",
+      "templates.mine.none",
       // The sample-data proposal pipeline, its forms and its sample attachments.
       "forms.record-form.account-owner",
       "forms.record-form.cancel",
@@ -1303,6 +1385,7 @@ export const liveEditRenames: LiveEditRenames = {
       "staff.staff-form.staff-profile",
       "staff.staff-notes.cancel",
       "staff.staff-notes.edit",
+      "staff.staff-notes.notes",
       "staff.staff-notes.save",
       "staff.staff-summary.edit",
       "staff.staff-summary.edit-details",
@@ -1766,7 +1849,11 @@ export const liveEditRenames: LiveEditRenames = {
       // Staff access is always a table (role and actions in columns).
       "users.user-list.assigned-role",
       "users.user-list.primary-email",
-      // Collector, Usage and Operations are Company settings › Connections'
+      // App analytics is Developer's: its tag names Software Engineers, and one
+      // no-access page serves every Developer tab.
+      "settings.analytics.admins-only",
+      "settings.analytics.no-access",
+      // Collector, Usage and Operations are Developer › Connections'
       // sub-tabs, with no page heading of their own.
       "collector-health.collector-health-page.collector-health",
       "collector-health.collector-health-page.recent-site-runs-and-alert",
@@ -1875,6 +1962,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-proposals.proposal-drawer.why-was-it-lost",
       "event-proposals.proposal-form.the-proposal-itself-is-written",
       "events.confirm-lost.reason",
+      "events.confirm-lost.why",
       "events.unsent-alert.proposal",
       "imports.files.column-stage",
       "proposal-page.glance.since",
@@ -1903,8 +1991,18 @@ export const liveEditRenames: LiveEditRenames = {
       "tasks.task-detail.no-notes",
       "vendors.vendor-detail.notes",
       "vendors.vendor-form.notes",
+      // Analytics › Sales has its reports.
+      "analytics.sales.coming",
     ],
     blocks: [
+      // A person's page: Contact and Work have what these cards had.
+      "staff.detail/at-a-glance",
+      "staff.detail/staff-details",
+      "staff.detail/staff-skills",
+      // Each Analytics › Operations report is a block of its own.
+      "analytics.operations/reports",
+      // Analytics › Overview has a block to a report.
+      "analytics.overview/reports",
       // The Operations page shows the BEO in At a glance; its stock, truck and closeout cards are switched off.
       "events.operations/beo",
       "events.operations/staffing",
@@ -2132,6 +2230,14 @@ export const liveEditRenames: LiveEditRenames = {
       // Company's sub-tabs are pages of their own: Notifications
       // (settings.notifications), Defaults (settings.defaults), SMS (settings.sms).
       "settings.company/email-settings",
+      // Settings' switches are one General card, and the calendar feed is gone.
+      "settings.notifications/animations",
+      "settings.notifications/appearance",
+      "settings.notifications/calendar-feed",
+      "settings.notifications/google-calendar",
+      "settings.notifications/sounds",
+      "settings.templates/my-proposal-templates",
+      "settings.templates/my-template-builder",
       "settings.company/defaults",
       "settings.company/sms-settings",
       // Staff's Roles & access (settings.roles) and Navigation
@@ -2181,6 +2287,10 @@ export const liveEditRenames: LiveEditRenames = {
       // (staffing.my-schedule); the Schedule page is the crew planner's.
       "staffing.schedule/my-shifts",
       "staffing.schedule/time-off",
+      // Clients & Venues shows a block to each report.
+      "analytics.clients-venues/reports",
+      // Analytics › Sales has a card to a report.
+      "analytics.sales/reports",
     ],
   },
 };

@@ -5,7 +5,7 @@ import { ArrowDown, ArrowUp, Crosshair, GripVertical, Pencil, Play, Plus, Trash2
 import { T, Plural, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
-import { arrangedGroups, groupPlaces } from "../../app/navigation";
+import { groupPlaces, linkableGroups } from "../../app/navigation";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, FormField, LoadingSkeleton, NoAccess, PageHeader, Section, UploadField, confirmDialog } from "../../components/shared";
@@ -196,10 +196,11 @@ const draftOf = (guide: Guide | undefined): Draft => guide
 // The pages a guide can be about: every page in the navigation, with or without a tab, and the pages
 // outside it people reach from the sidebar's foot.
 function usePageOptions(current: string) {
-  const profile = useCopy("help.editor.page.profile", "Employee Profile");
+  const developer = usePermissions().can("developer.read");
+  const profile = useCopy("help.editor.page.profile", "Profile");
   return useMemo(() => {
     const seen = new Set<string>();
-    const options = arrangedGroups().flatMap((group) => groupPlaces(group).flatMap((tab) => {
+    const options = linkableGroups(developer).flatMap((group) => groupPlaces(group).flatMap((tab) => {
       if (seen.has(tab.to)) return [];
       seen.add(tab.to);
       return [{ value: tab.to, label: `${group.name} › ${tab.name}`, text: `${group.name} ${tab.name}` }];
@@ -207,7 +208,7 @@ function usePageOptions(current: string) {
     if (!seen.has("/profile")) options.push({ value: "/profile", label: profile, text: profile });
     if (current && !options.some((option) => option.value === current)) options.push({ value: current, label: current, text: current });
     return options;
-  }, [current, profile]);
+  }, [developer, current, profile]);
 }
 
 export function GuideEditorPage() {

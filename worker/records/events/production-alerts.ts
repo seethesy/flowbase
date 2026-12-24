@@ -4,7 +4,7 @@ import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../sha
 import { eventsHeadingStatuses } from "../../../shared/leads";
 import { productionPath } from "../../../shared/production";
 import type { DbLike } from "../../db/client";
-import { beos, eventCloseouts, eventShifts, eventStaffSlots, events, jobs, paymentScheduleItems, payments, truckAssignments, users } from "../../db/schema";
+import { beos, eventCloseouts, events, jobs, paymentScheduleItems, payments, users } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
 import { getSettings } from "../settings/settings";
 import { getProductionLists } from "./production";
@@ -17,7 +17,7 @@ export const SCAN_BATCH_SIZE = 25;
 // How many days before its date an event with no BEO raises an alert.
 const BEO_MISSING_DAYS = 3;
 
-type Emission = { key: string; name: string; entityId: string; data: Record<string, unknown> };
+type Emission = { key: string; entityId: string; data: Record<string, unknown> };
 
 // Called by cron and by the production.scan job. Job keys include the source
 // situation and stage, so a repeated scan cannot send the same alert twice.
@@ -26,7 +26,7 @@ type Emission = { key: string; name: string; entityId: string; data: Record<stri
 // quiet scan costs a fixed number of queries per batch.
 export async function scanProductionAlerts(db: DbLike, now = new Date(), onlyEventId?: string) {
   const today = utcToBusinessTime(now).date;
-  const settings = await getSettings(db);
+  const { defaults } = await getSettings(db);
   const end = businessTimeToUtc(addLocalDays(today, 30), "00:00");
   const candidates = onlyEventId ? await db.select().from(events).where(and(eq(events.id, onlyEventId), isNull(events.archivedAt)))
     // Only events the Events heading shows.
@@ -36,7 +36,7 @@ export async function scanProductionAlerts(db: DbLike, now = new Date(), onlyEve
   const managers = await db.select({ id: users.id }).from(users).where(and(eq(users.role, "sales_manager"), eq(users.status, "active"), isNull(users.archivedAt)));
   let count = 0;
   for (let index = 0; index < active.length; index += SCAN_BATCH_SIZE)
-    count += await scanBatch(db, now, today, settings, managers.map((row) => row.id), active.slice(index, index + SCAN_BATCH_SIZE));
+    count += await scanBatch(db, now, today, defaults, managers.map((row) => row.id), active.slice(index, index + SCAN_BATCH_SIZE));
   return count;
 }
 
@@ -54,26 +54,20 @@ async function needingAttention(db: DbLike, rows: (typeof events.$inferSelect)[]
 }
 
 async function scanBatch(db: DbLike, now: Date, today: string,
-  { defaults, company: { crmName } }: Awaited<ReturnType<typeof getSettings>>, managerIds: string[],
+  defaults: Awaited<ReturnType<typeof getSettings>>["defaults"], managerIds: string[],
   batch: (typeof events.$inferSelect)[]) {
   const ids = batch.map((event) => event.id);
-  const tomorrow = batch.filter((event) => utcToBusinessTime(event.startsAt).date === addLocalDays(today, 1)).map((event) => event.id);
-  const [lists, beoRows, scheduledRows, paidRows, slotRows, assignmentRows] = await Promise.all([
+  const [lists, beoRows, scheduledRows, paidRows] = await Promise.all([
     getProductionLists(db, scanner, ids, now),
     db.select({ eventId: beos.eventId }).from(beos).where(and(inArray(beos.eventId, ids), isNull(beos.archivedAt))),
     db.select({ eventId: paymentScheduleItems.eventId, amount: paymentScheduleItems.amountCents }).from(paymentScheduleItems)
       .where(and(inArray(paymentScheduleItems.eventId, ids), isNull(paymentScheduleItems.archivedAt))),
     db.select({ eventId: payments.eventId, amount: payments.amountCents }).from(payments)
       .where(and(inArray(payments.eventId, ids), isNull(payments.archivedAt))),
-    tomorrow.length ? db.select({ eventId: eventShifts.eventId, userId: eventStaffSlots.assigneeId }).from(eventStaffSlots)
-      .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
-      .where(and(inArray(eventShifts.eventId, tomorrow), isNull(eventStaffSlots.archivedAt), isNull(eventShifts.archivedAt))) : [],
-    tomorrow.length ? db.select({ eventId: truckAssignments.eventId, driverId: truckAssignments.driverId, loaderIds: truckAssignments.loaderIds })
-      .from(truckAssignments).where(and(inArray(truckAssignments.eventId, tomorrow), isNull(truckAssignments.archivedAt))) : [],
   ]);
   // First pass: every alert the batch would raise, in the order it raised them.
   const emissions: Emission[] = [];
-  const escalations: { event: typeof events.$inferSelect; initialKey: string; urgent: boolean; title: string; signature: string; firstAt: Date }[] = [];
+  const escalations: { event: typeof events.$inferSelect; initialKey: string; title: string; signature: string; firstAt: Date }[] = [];
   const alertData = (title: string, eventTitle: string, eventId: string) =>
     ({ title, body: `${eventTitle} needs attention.`, link: `/events/${eventId}`, observedAt: now.toISOString() });
   for (const event of batch) {
@@ -89,7 +83,7 @@ async function scanBatch(db: DbLike, now: Date, today: string,
       const opensList = eventDate < today ? []
         : [...new Set([event.productionLeadId, ...managerIds])].filter((id): id is string => Boolean(id));
       const digest = (recipientIds: string[], link: string, key = "") => {
-        if (recipientIds.length) emissions.push({ key: `production:list:${event.id}:${today}${key}`, name: "production.alert_raised", entityId: event.id,
+        if (recipientIds.length) emissions.push({ key: `production:list:${event.id}:${today}${key}`, entityId: event.id,
           data: { recipientIds, title: `Production list: ${event.title}`, body: `${list.percent}% complete · ${list.complete} of ${list.total} items ready.`, link } });
       };
       digest(opensList, productionPath(event.id, eventDate, today));
@@ -102,32 +96,21 @@ async function scanBatch(db: DbLike, now: Date, today: string,
     ));
     for (const item of open) {
       const overdue = item.type === "task" && new Date(item.due) < now;
-      const urgent = overdue || item.type === "shortage";
       const signature = `${item.id}:${item.title}:${item.due}`;
       const initialKey = `production:${event.id}:${signature}:initial`;
-      if (initial.length) emissions.push({ key: initialKey, name: urgent ? "production.urgent_raised" : "production.alert_raised",
-        entityId: event.id, data: { recipientIds: initial, ...alertData(item.title, event.title, event.id) } });
-      if (overdue) escalations.push({ event, initialKey, urgent, title: item.title, signature, firstAt: new Date(item.due) });
+      if (initial.length) emissions.push({ key: initialKey, entityId: event.id, data: { recipientIds: initial, ...alertData(item.title, event.title, event.id) } });
+      if (overdue) escalations.push({ event, initialKey, title: item.title, signature, firstAt: new Date(item.due) });
     }
     if (eventDate <= addLocalDays(today, BEO_MISSING_DAYS) && !beoRows.some((row) => row.eventId === event.id))
-      emissions.push({ key: `production:beo:${event.id}:${eventDate}:missing`, name: "production.alert_raised", entityId: event.id,
+      emissions.push({ key: `production:beo:${event.id}:${eventDate}:missing`, entityId: event.id,
         data: { recipientIds: initial, title: `BEO missing: ${event.title}`, body: "Create the BEO before the event.", link: `/events/${event.id}` } });
     if (eventDate <= addLocalDays(today, defaults.balanceWarningDays)) {
       const scheduled = scheduledRows.filter((row) => row.eventId === event.id);
       const paid = paidRows.filter((row) => row.eventId === event.id);
       const balance = scheduled.reduce((sum, row) => sum + row.amount, 0) - paid.reduce((sum, row) => sum + row.amount, 0);
       if (balance > 0 && scheduled.length)
-        emissions.push({ key: `production:balance:${event.id}:${balance}:${eventDate}`, name: "production.urgent_raised", entityId: event.id,
+        emissions.push({ key: `production:balance:${event.id}:${balance}:${eventDate}`, entityId: event.id,
           data: { recipientIds: initial, title: `Unpaid balance: ${event.title}`, body: "A payment remains outstanding near the event.", link: `/events/${event.id}` } });
-    }
-    if (eventDate === addLocalDays(today, 1)) {
-      const staff = [...new Set([...ids, ...slotRows.filter((row) => row.eventId === event.id).map((row) => row.userId),
-        ...assignmentRows.filter((row) => row.eventId === event.id).flatMap((row) => [row.driverId, ...row.loaderIds])]
-        .filter((id): id is string => Boolean(id)))];
-      for (const userId of staff)
-        emissions.push({ key: `offline:${event.id}:${eventDate}:${userId}`, name: "event.offline_reminder", entityId: event.id,
-          data: { recipientIds: [userId], title: `Open ${event.title} in ${crmName} today`,
-            body: "On its BEO, choose Make available offline to read it without a signal.", link: `/events/${event.id}` } });
     }
   }
   const escalationKey = (row: typeof escalations[number]) => `production:${row.event.id}:${row.signature}:escalated`;
@@ -139,7 +122,7 @@ async function scanBatch(db: DbLike, now: Date, today: string,
   let count = 0;
   const emit = async (emission: Emission) => {
     if (existing.has(emission.key)) return undefined;
-    const job = await emitDomainEvent(db, { name: emission.name, entityId: emission.entityId, data: emission.data,
+    const job = await emitDomainEvent(db, { name: "production.alert_raised", entityId: emission.entityId, data: emission.data,
       idempotencyKey: emission.key });
     if (job) {
       count++;
@@ -154,8 +137,7 @@ async function scanBatch(db: DbLike, now: Date, today: string,
     const payload = stored?.payload as { observedAt?: string } | null | undefined;
     const observedAt = payload?.observedAt ? new Date(payload.observedAt) : stored?.createdAt ?? row.firstAt;
     if (stored && managerIds.length && now.getTime() >= observedAt.getTime() + defaults.productionEscalationHours * 60 * 60_000)
-      await emit({ key: escalationKey(row), name: row.urgent ? "production.urgent_raised" : "production.alert_raised",
-        entityId: row.event.id, data: { recipientIds: managerIds, ...alertData(`Escalated: ${row.title}`, row.event.title, row.event.id) } });
+      await emit({ key: escalationKey(row), entityId: row.event.id, data: { recipientIds: managerIds, ...alertData(`Escalated: ${row.title}`, row.event.title, row.event.id) } });
   }
   return count;
 }

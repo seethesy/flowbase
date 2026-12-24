@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
 import { codeColumnIds, codeColumnsGrid, newRow } from "../../shared/page-grid";
-import { eventPage, operationsPage } from "../../shared/page-layout-defaults";
+import { eventPage, operationsPage, staffPage } from "../../shared/page-layout-defaults";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
 // A saved page layout is read against the cards the page has now: a card the
@@ -31,11 +31,48 @@ describe("a saved Staffing › Schedule layout from before My schedule", () => {
   });
 });
 
-const blocksOf = (cards: string[]) => cards.map((id) => ({ id, h: 8 }));
 const added = (id: string): LayoutBlock => ({ kind: "card", id, x: 0, y: 0, w: 1, h: 1, card: {
   title: "Venue rules", organizer: "card", source: CONTENT_ORGANIZER_SOURCE, filters: [], limit: 10,
   display: { type: "boxes", grid: { rows: [newRow()] }, boxes: [{ id: "words", kind: "text", text: "Call the venue first", x: 0, y: 0, w: 1, h: 1 }] },
 } });
+
+// Settings' switches are one General card at the top, with no title showing.
+describe("a saved Settings layout from before the General card", () => {
+  const row = (height: number, cols = [10000]) => ({ height, cols, merges: [], stacks: [] });
+  const at = (id: string, x: number, y: number): LayoutBlock => ({ kind: "builtin", id, x, y, w: 1, h: 1 });
+  const general: LayoutBlock = { ...at("general", 0, 0), style: { titleHidden: true } };
+
+  it("opens with General first and without the cards it took the place of, the rest as saved", () => {
+    const notifications: LayoutBlock = { ...at("email-settings", 0, 0), hidePhone: true };
+    const saved: LayoutDoc = {
+      ...emptyLayout(),
+      grid: { rows: [row(500), row(200), row(200, [5000, 5000]), row(100, [5000, 5000]), row(180)] },
+      blocks: [notifications, at("google-calendar", 0, 1), at("calendar-feed", 0, 2), at("appearance", 1, 2), at("sounds", 0, 3), at("animations", 1, 3), { ...added("venue-rules"), y: 4 }],
+    };
+    const read = layoutAsRead("settings.notifications", saved);
+    expect(read.blocks).toEqual([general, { ...notifications, y: 1 }, { ...added("venue-rules"), y: 2 }]);
+    expect(read.grid.rows.slice(1)).toEqual([row(500), row(180)]);
+    expect(layoutProblems("settings.notifications", read)).toEqual([]);
+    // Read again as saved, nothing moves.
+    expect(layoutAsRead("settings.notifications", read)).toEqual(read);
+  });
+
+  it("puts General above a layout that only places the notifications", () => {
+    const saved: LayoutDoc = { ...emptyLayout(), grid: { rows: [row(300)] }, blocks: [at("email-settings", 0, 0)] };
+    expect(layoutAsRead("settings.notifications", saved).blocks).toEqual([general, at("email-settings", 0, 1)]);
+  });
+
+  it("keeps the title an Admin turned on, and General where they put it", () => {
+    const saved: LayoutDoc = { ...emptyLayout(), grid: { rows: [row(300), row(200)] }, blocks: [at("email-settings", 0, 0), at("general", 0, 1)] };
+    expect(layoutAsRead("settings.notifications", saved)).toEqual(saved);
+  });
+
+  it("leaves a layout with only header edits to the page's own default", () => {
+    expect(layoutAsRead("settings.notifications", emptyLayout())).toEqual(emptyLayout());
+  });
+});
+
+const blocksOf = (cards: string[]) => cards.map((id) => ({ id, h: 8 }));
 // Every row, column and stack line on the page holds a block.
 const holes = (doc: LayoutDoc) => doc.grid.rows.flatMap((row, y) => row.cols.flatMap((_, x) => {
   const stack = row.stacks.find((each) => each.x === x);
@@ -162,6 +199,27 @@ describe("a saved event page layout with cards the page doesn't have", () => {
   it("keeps a layout saved on the page as it is now", () => {
     const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(Object.keys(eventPage.heights)), { columns: [["staff", "at-a-glance"], Object.keys(eventPage.heights).filter((id) => id !== "staff" && id !== "at-a-glance")] }) };
     expect(layoutAsRead("events.detail", now)).toEqual(now);
+  });
+});
+
+// A person's profile has no At a glance; a saved layout that places it, or a
+// card whose content is on Contact and Work, opens as the page's default.
+describe("a saved profile layout with cards the page doesn't have", () => {
+  const standard = codeColumnIds(staffPage.columns);
+
+  it.each(["at-a-glance", "staff-details", "staff-skills"])("opens with the page's default instead of %s, the Admin's cards under it", (gone) => {
+    const old: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf([gone, ...standard]), { above: [gone], ...staffPage.columns }) };
+    old.blocks.push({ ...added("added-1"), y: old.grid.rows.length });
+    old.grid.rows.push({ height: 260, cols: [10000], merges: [], stacks: [] });
+    const read = layoutAsRead("staff.detail", old);
+    expect(read.blocks.map((block) => block.id)).toEqual([...standard, "added-1"]);
+    expect(holes(read)).toEqual([]);
+    expect(layoutProblems("staff.detail", read)).toEqual([]);
+  });
+
+  it("keeps a layout saved on the page as it is now", () => {
+    const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), { columns: [["staff-positions", "staff-facts"], standard.filter((id) => id !== "staff-positions" && id !== "staff-facts")] }) };
+    expect(layoutAsRead("staff.detail", now)).toEqual(now);
   });
 });
 

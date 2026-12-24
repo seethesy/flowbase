@@ -12,8 +12,11 @@ export function SegmentedControl<V extends string>({
   onChange,
   disabled = false,
   quiet = false,
+  describedBy,
 }: {
   label: string;
+  // The id of what describes the choice, such as a settings row's hint.
+  describedBy?: string;
   value: V;
   options: readonly SegmentedOption<V>[];
   onChange: (value: V) => void;
@@ -34,7 +37,7 @@ export function SegmentedControl<V extends string>({
   };
   return (
     // One control drawn as joined parts (data-joined, for the crowding check).
-    <div className={quiet ? "segmented-control segmented-control--quiet" : "segmented-control"} role="radiogroup" aria-label={label}
+    <div className={quiet ? "segmented-control segmented-control--quiet" : "segmented-control"} role="radiogroup" aria-label={label} aria-describedby={describedBy}
       onKeyDown={onKeyDown} data-joined="">
       {options.map((option, i) => {
         const checked = option.value === value;

@@ -1,4 +1,4 @@
-import type { Actor, Role } from "./access";
+import { isAdminRole, type Actor, type Role } from "./access";
 import type { BeoContact, BeoContent } from "./beo";
 import { policyState } from "./policy-scope";
 
@@ -80,8 +80,6 @@ const kitchen = [
 const adminOnly = [
   "users.manage",
   "settings.manage",
-  "jobs.manage",
-  "ingest.manage",
   "inventory.sections",
   "leads.assign",
   "rentals.approve",
@@ -94,14 +92,21 @@ const adminOnly = [
   // Company settings › Imports: every spreadsheet importer. Outside the Roles &
   // permissions areas, so the matrix can't grant it to another role.
   "imports.run",
-  // Company settings › Connections: outside services' status. Outside the
-  // Roles & permissions areas too: Admin only.
-  "connections.read",
   // Help guides: write, reorder, publish and delete the
   // "How do I…" guides. Outside the Roles & permissions areas: Admin only.
   "help.manage",
-  // Company settings › App analytics: the usage reports and the collection switch.
-  // Outside the Roles & permissions areas: Admin only.
+  // Analytics › Overview: the yearly targets. Outside the Roles & permissions
+  // areas: Admin only, whoever reads the reports.
+  "analytics.targets",
+] as const;
+// The Software Engineer's alone, Admin's too left out. Outside the Roles &
+// permissions areas, so the matrix can't grant them to another role.
+export const engineerOnly = [
+  // Developer › Connections and the data behind it (/api/admin): outside
+  // services, system status, background jobs, collector health, the SMS outbox
+  // and usage.
+  "developer.read",
+  // App analytics: the usage reports and the collection switch.
   "usage.analytics",
 ] as const;
 // Contact details and staff notes, and item and recipe costs: every
@@ -118,10 +123,12 @@ export const actions = [
     ...inventory,
     ...kitchen,
     ...adminOnly,
+    ...engineerOnly,
     ...staffPay,
     ...details,
     // Changing a staff member's role from the staff directory, one by one or in
-    // bulk: Admin and Technical. Only an Admin grants or removes Admin.
+    // bulk: Admin and Technical. Only an Admin grants or removes Admin, and only
+    // a Software Engineer grants or removes Software Engineer.
     "staff.roles",
     // Adding and removing people's skills: Admin; other roles only
     // when an Admin gives them Write on Staff directory in Roles & permissions.
@@ -144,7 +151,6 @@ export const actions = [
     "analytics.read",
     // Role home and read-only operational summaries.
     "home.kitchen",
-    "operations.read",
     "reports.operations.read",
     "rentals.apply_directly",
     // Master inventory changes: staff with this action submit rental
@@ -172,7 +178,7 @@ const grants = (
   Object.fromEntries(allowed.flat().map((action) => [action, allow]));
 
 export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
-  admin: grants(actions),
+  admin: grants(actions.filter((action) => !(engineerOnly as readonly Action[]).includes(action))),
   technical: {
     ...grants(common, sales, inventory, staffPay, details, [
       "staff.roles",
@@ -183,7 +189,6 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
       "tasks.delegate",
       "tasks.triage",
       "tasks.templates",
-      "operations.read",
       "reports.operations.read",
     ]),
   },
@@ -258,6 +263,8 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
     "inventory.consumables.count",
     "inventory.changes.request",
   ]),
+  // Everything an Admin can do, and engineerOnly.
+  software_engineer: grants(actions),
 };
 const defaultCan = (actor: Actor, action: Action): boolean =>
   permissionMap[actor.role]?.[action]?.(actor) ?? false;
@@ -281,7 +288,7 @@ export const builtInCan = defaultCan;
 
 type StockItem = { kind: string; subtype: string | null };
 export function canCountItem(actor: Actor, item: StockItem) {
-  if (actor.role === "admin") return true;
+  if (isAdminRole(actor.role)) return true;
   if (item.kind === "rental") return can(actor, "inventory.rentals.move");
   if (item.kind !== "consumable") return can(actor, "inventory.write");
   return can(
@@ -317,6 +324,7 @@ export const recordScopes: Record<Role, Record<ScopedRecord, Scope>> =
     // Marketing reads every event (Events = Read), not only the
     // ones they work.
     marketing: { client: "none", lead: "none", event: "all", task: "all", analytics: "none" },
+    software_engineer: { client: "all", lead: "all", event: "all", task: "all", analytics: "all" },
   };
 export const clientScope = (actor: Actor): Scope =>
   hooks.get()?.scope(actor, "client") ?? recordScopes[actor.role].client;
@@ -330,7 +338,7 @@ export const eventScope = (actor: Actor): Scope =>
 export const analyticsScope = (actor: Actor): Scope =>
   hooks.get()?.scope(actor, "analytics") ?? recordScopes[actor.role].analytics;
 export const timeReportScope = (actor: Actor): "all" | "own" =>
-  actor.role === "admin" || actor.role === "sales_manager" ? "all" : "own";
+  isAdminRole(actor.role) || actor.role === "sales_manager" ? "all" : "own";
 // Tasks: the Tasks level decides. Own sees the tasks a
 // person is assigned to, oversees or created; Read and Write also see every task
 // (the communal list).
@@ -342,15 +350,15 @@ export const taskScope = (actor: Actor): "all" | "own" =>
 // Approval requests: people see the requests they made and those their
 // role approves; Admin sees all. Only the approver role or Admin decides one.
 export const approvalScope = (actor: Actor): "all" | "own_and_role" =>
-  actor.role === "admin" ? "all" : "own_and_role";
+  isAdminRole(actor.role) ? "all" : "own_and_role";
 // A custom role decides what its based-on role decides.
 export const mayDecideApproval = (actor: Actor, approverRole: string) =>
-  actor.role === "admin" || actor.role === approverRole;
+  isAdminRole(actor.role) || actor.role === approverRole;
 // One of a "needs approval" task's managers, or an Admin, approves it
 // (or sends it back); Admin sees every task waiting for approval.
 export const mayApproveTask = (actor: Actor, managerIds: string[]) =>
-  actor.role === "admin" || managerIds.includes(actor.userId);
-export const approvesEveryTask = (actor: Actor) => actor.role === "admin";
+  isAdminRole(actor.role) || managerIds.includes(actor.userId);
+export const approvesEveryTask = (actor: Actor) => isAdminRole(actor.role);
 export const mayManageTask = (
   actor: Actor,
   task: { createdBy: string | null; managerIds: string[] },
@@ -363,13 +371,13 @@ export const mayOverrideStatus = (
   event: { assignedSalespersonId: string | null },
 ) =>
   can(actor, "events.status") &&
-  (actor.role === "admin" || event.assignedSalespersonId === actor.userId);
+  (isAdminRole(actor.role) || event.assignedSalespersonId === actor.userId);
 // A lead's own page: Admin, or one of the lead's salespeople, may set any
 // status from any status.
 export const mayOverrideLeadStatus = (actor: Actor, salespersonIds: readonly (string | null)[]) =>
-  actor.role === "admin" || salespersonIds.includes(actor.userId);
+  isAdminRole(actor.role) || salespersonIds.includes(actor.userId);
 export const mayCloseLead = (actor: Actor, assignedSalespersonId: string | null) =>
-  actor.role === "admin" || assignedSalespersonId === actor.userId;
+  isAdminRole(actor.role) || assignedSalespersonId === actor.userId;
 
 // The kitchen menu: managers who edit events, and the Kitchen Lead, who
 // plans the quantities.
@@ -380,10 +388,10 @@ export const mayEditKitchenMenu = (actor: Actor) =>
 // schedule, regenerate, line details, removing any line). Everyone else who can
 // see the event searches, checks lines off, adds lines and removes their own
 // unchecked ones.
-export const managesPullList = (actor: Actor) => actor.role === "admin";
+export const managesPullList = (actor: Actor) => isAdminRole(actor.role);
 
 // Only the Admin retries a failed preparation step.
-export const mayRetryPreparationStep = (actor: Actor) => actor.role === "admin";
+export const mayRetryPreparationStep = (actor: Actor) => isAdminRole(actor.role);
 
 // The Admin, the Sales Manager and the Salesperson add and remove pull
 // list lines and regenerate the lists; everyone else who pulls checks lines off.
@@ -393,7 +401,7 @@ export const editsPullList = (actor: Actor) =>
 // Production leads can see their event's full list; operational managers can
 // see all lists and respond to readiness checks.
 export const mayViewAllProduction = (actor: Actor) =>
-  actor.role === "admin" || actor.role === "sales_manager" || actor.role === "technical";
+  isAdminRole(actor.role) || actor.role === "sales_manager" || actor.role === "technical";
 export const mayRespondToReadiness = (actor: Actor, productionLeadId: string | null) =>
   mayViewAllProduction(actor) || productionLeadId === actor.userId;
 
@@ -414,7 +422,7 @@ export const attachmentWriteActions = {
   help_guide: "help.manage",
 } as const satisfies Record<string, Action>;
 
-export const canChangeProtectedDocumentType = (actor: Actor) => actor.role === "admin";
+export const canChangeProtectedDocumentType = (actor: Actor) => isAdminRole(actor.role);
 
 // The BEO as one reader may see it. The single projection every BEO
 // surface uses: the calendar detail, print and offline copies must call this and

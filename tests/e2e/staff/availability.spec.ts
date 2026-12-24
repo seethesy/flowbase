@@ -159,14 +159,14 @@ test("staff pages: Admin sets a no-sign-in person's usual week and an entry, bot
   const staff = await context.newPage();
   await mockBrowserAuth(staff, { userId: staffUser.id });
   await staff.goto(`/#/staff/${kitchenStaff.id}`);
-  await expect(staff.getByRole("heading", { name: "Staff Profile" })).toBeVisible();
+  await expect(staff.getByRole("heading", { name: "Contact", exact: true })).toBeVisible();
   await expect(staff.getByRole("heading", { name: "Availability", exact: true })).toHaveCount(0);
   await staff.goto(`/#/staff/${staffUser.id}`);
   await expect(staff.getByRole("heading", { name: "Availability", exact: true })).toBeVisible();
   await context.close();
 });
 
-test("a staff member marking a day they hold a role tells Admin and Sales Manager once; a free day tells nobody", async ({ browser }) => {
+test("a staff member marks a day they hold a role from My schedule, and nobody is notified", async ({ browser }) => {
   await seed();
   await browserDb(async (db) => {
     await db.update(s.eventStaffSlots).set({ assigneeId: kitchenStaff.id }).where(eq(s.eventStaffSlots.position, "Server"));
@@ -184,13 +184,11 @@ test("a staff member marking a day they hold a role tells Admin and Sales Manage
     await dialog.getByRole("button", { name: "Save" }).click();
     await expect(dialog).toHaveCount(0);
   };
-  const notices = () => browserDb((db) => db.select().from(s.jobs).where(eq(s.jobs.type, "event:staff.unavailable_for_shift")));
-  await mark(addLocalDays(today, 5));
-  expect(await notices()).toHaveLength(0);
+  const jobs = () => browserDb((db) => db.select({ id: s.jobs.id }).from(s.jobs));
+  const before = (await jobs()).length;
   await mark(addLocalDays(today, 3));
-  const jobs = await notices();
-  expect(jobs).toHaveLength(1);
-  expect((jobs[0].payload as { body: string }).body).toContain("Fall gala (Server, 3PM–12AM)");
+  await expect(card.getByRole("table", { name: "Unavailable" }).getByRole("row", { name: new RegExp(formatBusinessWeekdayDate(addLocalDays(today, 3))) })).toBeVisible();
+  expect(await jobs()).toHaveLength(before);
   await context.close();
 });
 

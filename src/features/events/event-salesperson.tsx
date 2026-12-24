@@ -3,8 +3,8 @@ import { useEffect, useId, useMemo, useRef, useState, type DragEvent, type Keybo
 import { useResource } from "../../app/useResource";
 import { T, useCopy } from "../../app/copy";
 import { FloatingPopover } from "../../app/live-edit/floating-popover";
-import { initials } from "../../components/record-display";
 import { ErrorText, RecordBubble } from "../../components/shared";
+import { PersonAvatar } from "../../components/shared/person-avatar";
 import { staffApi } from "../../services/staff";
 import { leadsApi } from "../../services/leads";
 import type { SalespersonRef } from "../../../shared/core-records";
@@ -16,7 +16,7 @@ export function SalespersonName({ id, name, empty }: { id: string | null; name?:
   // A known salesperson is a person bubble to their staff page.
   if (resolved && id) return <span className="event-salesperson-name"><RecordBubble kind="person" id={id}>{resolved}</RecordBubble></span>;
   return <span className="event-salesperson-name">
-    {resolved && <span className="avatar" aria-hidden="true">{initials(resolved)}</span>}
+    {resolved && <PersonAvatar id={id} name={resolved} />}
     {resolved || (id ? <T id="events.salesperson.unknown">Unknown user</T> : empty ?? <T id="events.salesperson.unassigned">Unassigned</T>)}
   </span>;
 }
@@ -181,7 +181,7 @@ export function SalespeoplePicker({ value, onChange, disabled = false, label = "
             onDragEnd={() => setDragging(null)}
             onDragOver={(event) => { if (dragging && dragging !== person.id) { event.preventDefault(); event.stopPropagation(); } }}
             onDrop={(event) => { event.stopPropagation(); onDrop(event, person.id); }}>
-            <span className="avatar" aria-hidden="true">{initials(person.name)}</span>
+            <PersonAvatar id={person.id} name={person.name} quiet />
             <span className="salespeople-bubble__name">{person.name}</span>
             {index === 0
               ? <span className="salespeople-bubble__lead">{leadLabel}</span>
@@ -215,7 +215,7 @@ export function SalespeoplePicker({ value, onChange, disabled = false, label = "
                   className={`salespeople-option${picked ? " is-picked" : ""}${active === index ? " is-active" : ""}`}
                   onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => toggle(person.id)}>
                   <span className="salespeople-option__check" aria-hidden="true">{picked && <Check size={14} />}</span>
-                  <span className="avatar" aria-hidden="true">{initials(person.name)}</span>
+                  <PersonAvatar id={person.id} name={person.name} quiet />
                   <span className="salespeople-option__name">{person.name}</span>
                   {picked && value[0] === person.id && <span className="salespeople-bubble__lead">{leadLabel}</span>}
                 </div>

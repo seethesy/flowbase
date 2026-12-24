@@ -47,10 +47,10 @@ it("seeds repeatable counts, all roles and employment types, event statuses and 
       .from(s.users)
       .where(sql`${s.users.id}::text like 'f0260001-%'`);
     expect(seeded).toHaveLength(seedUsers.length);
-    expect(seedUsers).toHaveLength(16);
+    expect(seedUsers).toHaveLength(18);
     expect(
       new Set(seeded.map((u) => u.role)).size,
-    ).toBe(9);
+    ).toBe(10);
     for (const [table, expected] of [
       ["clients", 35],
       ["client_contacts", 45],

@@ -16,6 +16,7 @@ import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
 import { beoApi } from "../../services/beo";
 import { EventPicker } from "../events/event-picker";
 import type { FlowEvent } from "../../../shared/core-records";
+import { isAdminRole } from "../../../shared/access";
 import { documentPath } from "../../../shared/documents";
 import { rowLinkTip } from "../../components/shared/row-link";
 import { useBackState } from "../../app/back-state";
@@ -171,7 +172,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
   };
   const columns: ColumnDef<Document, unknown>[] = [
     { accessorKey: "name", header: "Name", cell: ({ row }) => <RecordBubble kind="document" id={row.original.id} to={documentPath(row.original)}>{row.original.name}</RecordBubble>, meta: { edit: "text", canEdit: (row) => can("attachments.write") && row.group !== "invoice", onEdit: (row, value) => edit(row.id, { name: value }) } },
-    { accessorKey: "docType", header: "Type", meta: { edit: "select", canEdit: (row) => can("attachments.write") && row.group !== "invoice" && (!row.protected || actor?.role === "admin"),
+    { accessorKey: "docType", header: "Type", meta: { edit: "select", canEdit: (row) => can("attachments.write") && row.group !== "invoice" && (!row.protected || isAdminRole(actor?.role)),
       editOptions: documentTypes.map((entry) => ({ value: entry, label: documentTypeLabels[entry] })),
       onEdit: (row, value) => edit(row.id, { docType: value as DocumentType }) },
       cell: ({ row }) => <span className={`badge document-type-${row.original.docType}`}>{documentTypeLabels[row.original.docType]}{row.original.invoiceStatus && <> <InvoiceStatus status={row.original.invoiceStatus} /></>}</span> },

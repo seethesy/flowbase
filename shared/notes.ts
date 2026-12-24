@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { JSONContent } from "@tiptap/core";
-import { roleKeyOf, roleKeySchema, type Actor } from "./access";
+import { isAdminRole, roleKeyOf, roleKeySchema, type Actor } from "./access";
 import { isRichTextEmpty } from "./rich-text-plain";
 import { id, text, timestamp } from "./schema-primitives";
 import { layoutItemGone, type LayoutDoc } from "./layout";
@@ -8,13 +8,14 @@ import { areaNoteKeySchema } from "./area-notes";
 
 // Notes docs: one notes system. A note belongs to one place: a page, a record
 // (an event, a lead, a proposal, a task, an influencer, a client, a vendor or
-// an inventory item) or a Marketing tab. It is in one of two spaces, chosen
-// when it is made and never changed after.
+// an inventory item), a person's profile or a Marketing tab. It is in one of
+// two spaces, chosen when it is made and never changed after.
 //
 // - Company: everyone who can see the place reads it. On a page (a Note placed
 //   in live edit, or one made on a Notes tab) its edit roles say who may change
 //   it, Admin always; on a record, whoever may edit the record; on a
-//   Marketing tab, everyone who sees Marketing.
+//   Marketing tab, everyone who sees Marketing. On a person's profile only
+//   some who see the profile read them (Contact details).
 // - Personal: only its author ever knows it exists. To everyone else, Admin
 //   included, it answers as a note that isn't there.
 //
@@ -36,6 +37,7 @@ export const notePlaceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("event"), key: id }).strict(),
   z.object({ kind: z.literal("lead"), key: id }).strict(),
   z.object({ kind: z.literal("proposal"), key: id }).strict(),
+  z.object({ kind: z.literal("staff"), key: id }).strict(),
   z.object({ kind: z.literal("task"), key: id }).strict(),
   z.object({ kind: z.literal("influencer"), key: id }).strict(),
   z.object({ kind: z.literal("client"), key: id }).strict(),
@@ -45,8 +47,8 @@ export const notePlaceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("tab"), key: areaNoteKeySchema }).strict(),
 ]);
 export type NotePlace = z.infer<typeof notePlaceSchema>;
-export const notePlaceKinds = ["page", "event", "lead", "proposal", "task", "influencer", "client", "vendor", "item", "tab"] as const satisfies readonly NotePlace["kind"][];
-// A place that is not a page: a record, or a Marketing tab.
+export const notePlaceKinds = ["page", "event", "lead", "proposal", "staff", "task", "influencer", "client", "vendor", "item", "tab"] as const satisfies readonly NotePlace["kind"][];
+// A place that is not a page: a record, a person's profile, or a Marketing tab.
 export type NoteRecordKind = Exclude<NotePlace["kind"], "page">;
 
 // A new note's title until the person types one.
@@ -67,12 +69,12 @@ export type NoteEditRoles = z.infer<typeof noteEditRolesSchema>;
 // Who may change a doc: Admin always, else a role in its edit roles (null:
 // every role). The Worker checks it on every write.
 export const mayEditNote = (actor: Actor, editRoles: string[] | null) =>
-  actor.role === "admin" || editRoles === null || editRoles.includes(roleKeyOf(actor));
+  isAdminRole(actor.role) || editRoles === null || editRoles.includes(roleKeyOf(actor));
 
 // Who may edit a new notes doc: Admin, Technical and Sales
 // Manager. Only an Admin changes a doc's edit roles, in live edit.
 export const defaultNoteEditRoles = ["admin", "technical", "sales_manager"];
-export const mayChangeNoteAccess = (actor: Actor) => actor.role === "admin";
+export const mayChangeNoteAccess = (actor: Actor) => isAdminRole(actor.role);
 
 export const noteTitleSchema = text(200).min(1, "Enter a title.");
 
@@ -106,6 +108,9 @@ export const placeNotesSchema = z.object({
   // Whether the reader may add a Company note here. Everyone who sees the place
   // may add a personal one.
   canAdd: z.boolean(),
+  // False for someone who sees the place but may not read its Company notes:
+  // company is then empty, whatever is stored.
+  readsCompany: z.boolean(),
   company: noteSpaceListSchema,
   personal: noteSpaceListSchema,
 });

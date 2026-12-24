@@ -3,8 +3,8 @@ import { confirmDialog, promptDialog } from "../../components/shared/dialog";
 import { internalArchiveText, internalArchiveTotal } from "../../../shared/core-records";
 import { eventsApi } from "../../services/core";
 
-// The questions Archive and Lost ask, the same on every screen that
-// offers them (event page, Operations page, Events tables, lead inbox).
+// The questions Archive, Canceled and Internal ask, the same on every screen that
+// offers them (event page, Operations page, Events tables).
 
 // Archive: true to go ahead.
 export const confirmArchive = (name: string) =>
@@ -13,18 +13,6 @@ export const confirmArchive = (name: string) =>
     body: <p><T id="events.confirm-archive.body">It leaves Events and Sales lists. You can restore it later.</T></p>,
     confirmLabel: <T id="events.confirm-archive.archive">Archive</T>,
     cancelLabel: <T id="events.confirm-archive.cancel">Cancel</T>,
-  });
-
-// Lost: why (kept as the lead's Lost reason), or null for Cancel. `count` asks
-// once for several selected leads.
-export const confirmLost = (target: { name: string } | { count: number }) =>
-  promptDialog({
-    title: "name" in target
-      ? <T id="events.confirm-lost.title" values={{ name: target.name }}>{"Mark {name} as Lost?"}</T>
-      : <T id="events.confirm-lost.title-many" values={{ count: target.count }}>{"Mark {count} records as Lost?"}</T>,
-    input: { label: <T id="events.confirm-lost.why">Why was it lost? *</T>, ariaLabel: "Why was it lost?", maxLength: 1000, required: true },
-    confirmLabel: <T id="events.confirm-lost.mark-lost">Mark Lost</T>,
-    cancelLabel: <T id="events.confirm-lost.cancel">Cancel</T>,
   });
 
 // Canceling an event, from its page or a table: "" or the reason to go ahead,

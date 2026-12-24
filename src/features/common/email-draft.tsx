@@ -165,7 +165,7 @@ export function EmailDraftCard({ target, onClose }: { target: EmailTarget; onClo
                 ...offered.map((one) => ({ value: one.id, label: one.name, text: one.name, group: one.group === "mine" ? mineGroup : companyGroup }))]}
               onChange={(event) => void pick(event.target.value)} />
           </label>
-          {!offered.length && <p className="muted"><T id="email-draft.no-templates">No email templates yet. They're made in Company Settings › Templates.</T></p>}
+          {!offered.length && <p className="muted"><T id="email-draft.no-templates">No email templates yet. They're made in Settings › My Templates.</T></p>}
           <label className="form-field">
             <span><T id="email-draft.to">To</T></span>
             <input type="email" value={draft.to} onChange={(event) => setTo(event.target.value)} />

@@ -362,7 +362,8 @@ export const templateSummarySchema = z.object({
 });
 export type TemplateSummary = z.infer<typeof templateSummarySchema>;
 
-// POST /api/document-templates/:id/copy (Make my copy of a company proposal template).
+// POST /api/document-templates/:id/copy (Make My Copy of a company proposal
+// template, or a duplicate of one's own) and /mine (a personal one from scratch).
 export const templateCopySchema = z.object({ name: templateNameSchema }).strict();
 export type TemplateCopyInput = z.input<typeof templateCopySchema>;
 

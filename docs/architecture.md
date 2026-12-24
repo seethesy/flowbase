@@ -113,7 +113,7 @@ expose the `assignedElsewhere` signal; the compatibility field stays false.
 | `financials` | Admin, Technical, Sales Manager and the assigned Salesperson |
 | `staff_contact` | Contact details area and the staff member themselves (`subjectUserId`) |
 
-Staff notes (`staff_member.notes`) follow the Contact Details area only.
+Company notes about a person, on their profile and as `staff_member.notes`, follow the Contact Details area only.
 
 `serializeFields` projects existing API shapes, with null for hidden values as
 required by their schemas. `redactFieldHistory` projects stored before/after values

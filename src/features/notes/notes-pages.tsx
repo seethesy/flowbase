@@ -226,6 +226,7 @@ function LinkedRecords({ doc: { place, source, pinned } }: { doc: NoteDoc }) {
       {place.kind === "event" && <li><RecordBubble kind="event" id={place.key!}><T id="notes.doc.event">Event</T></RecordBubble></li>}
       {place.kind === "lead" && <li><RecordBubble kind="lead" id={place.key!}><T id="notes.doc.lead">Lead</T></RecordBubble></li>}
       {place.kind === "proposal" && <li><RecordBubble kind="proposal" id={place.key!}><T id="notes.doc.proposal">Proposal</T></RecordBubble></li>}
+      {place.kind === "staff" && <li><RecordBubble kind="person" id={place.key!}><T id="notes.doc.person">Person</T></RecordBubble></li>}
       {place.kind === "task" && <li><RecordBubble kind="task" id={place.key!}><T id="notes.doc.task">Task</T></RecordBubble></li>}
       {place.kind === "influencer" && <li><RecordBubble kind="influencer" id={place.key!}><T id="notes.doc.influencer">Influencer</T></RecordBubble></li>}
       {place.kind === "client" && <li><RecordBubble kind="client" id={place.key!}><T id="notes.doc.client">Client</T></RecordBubble></li>}

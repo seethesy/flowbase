@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { DbLike } from "../../db/client";
 import { ApiError } from "../../hono";
+import { pictureKey } from "../../attachments/picture-key";
 
 // Permanent delete: an archived record's row goes for good,
 // with the rows it owns (an event's proposals, BEO, pull list, payments, …) and
@@ -98,8 +99,9 @@ const owns: Record<string, Link[]> = {
   users: [
     ...["notification_preferences", "notifications", "sms_outbox", "calendar_views", "sales_views", "task_views",
       "google_calendar_connections", "proposal_edit_locks"].map((table) => ({ table, column: "user_id" })),
-    // Their personal notes.
+    // Their personal notes, and every note about them.
     { table: "notes_docs", column: "owner_id" },
+    { table: "notes_docs", column: "staff_id" },
   ],
   notifications: [{ table: "sms_outbox", column: "notification_id" }],
   google_calendar_connections: [{ table: "google_calendar_event_links", column: "connection_id" }],
@@ -175,7 +177,7 @@ const tableLabels: Record<string, string> = {
   reservations: "event reservations", reservation_conflicts: "event reservations", pull_list_lines: "pull lists",
   closeout_lines: "closeouts", kitchen_menu_lines: "kitchen menus", event_staff_slots: "staffing", event_timeline_entries: "timelines",
   truck_assignments: "trucks", vendor_orders: "orders", inventory_rental_details: "inventory items",
-  inventory_consumable_details: "inventory items", event_bar_tiers: "bar plans", lead_duplicates: "lead matches",
+  inventory_consumable_details: "inventory items", inventory_cost_history: "price history", event_bar_tiers: "bar plans", lead_duplicates: "lead matches",
   leads: "leads", contracts: "contracts", addendums: "addendums", payment_schedule_items: "payment schedules",
 };
 
@@ -246,7 +248,7 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
   // Files: attachments on any of the rows (or a proposal's generated documents, or
   // the PDF a BEO keeps in Documents, which has the BEO's id, with the older files
   // of its event that were archived with it), proposal versions' stored .docx
-  // and PDF, and the PDFs sent for signature.
+  // and PDF, the PDFs sent for signature, and a person's profile picture.
   const keys = new Set<string>();
   const attachmentIds: string[] = [];
   for (const [owner, ids] of found) {
@@ -274,6 +276,12 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
   if (signatures) {
     const rows = (await tx.execute(sql`select file from proposal_signatures where id = any(${uuids(signatures)})`)) as unknown as { file: { key: string } }[];
     for (const row of rows) keys.add(row.file.key);
+  }
+  const people = found.get("users");
+  if (people) {
+    const rows = (await tx.execute(sql`select id, picture_id from users where id = any(${uuids(people)}) and picture_id is not null`)) as unknown as
+      { id: string; picture_id: string }[];
+    for (const row of rows) keys.add(pictureKey(row.id, row.picture_id));
   }
   for (const link of cycles) {
     const ids = found.get(link.table);

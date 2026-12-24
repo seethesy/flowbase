@@ -12,6 +12,7 @@ import {
   type CardFilter,
   contentBoxKinds,
   layoutItemGone,
+  listOnlyFields,
   textVariants,
 } from "../../../shared/layout";
 import { InspectorCheck } from "./inspector-tabs";
@@ -372,7 +373,8 @@ export function CardContent({
   // What the last source switch dropped.
   const [dropped, setDropped] = useState<string[]>([]);
   const source = cardSourceKey(card, recordSource);
-  const fields = source && actor ? readableFields(actor, source) : [];
+  // On a record's own page, not the fields that type keeps for its lists.
+  const fields = source && actor ? readableFields(actor, source).filter((field) => source !== recordSource || !listOnlyFields[source]?.includes(field.key)) : [];
   const update = (changed: CardConfig) => {
     // The old picker switch is retired; Always the same one's
     // record goes with a Fields organizer over a main list, off its record page.

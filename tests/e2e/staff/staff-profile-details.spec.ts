@@ -3,13 +3,13 @@ import { eq } from "drizzle-orm";
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
-import { editRecord, saveRecord } from "../record-page";
+import { editCard, profileCards, saveCard } from "../record-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// Staff profile details: address, notes, staff ID, drives and has a
-// car, on the real Worker and database, as Admin (the default sign-in) and as
-// Part Time Staff.
+// Staff profile details: address, drives and has a car, and the directory's
+// staff ID, on the real Worker and database, as Admin (the default sign-in) and
+// as Part Time Staff.
 
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 
@@ -27,27 +27,25 @@ async function addRobin() {
   return row.id;
 }
 
-test("an Admin sets address, notes, drives and has a car; they show after reload, with the staff ID from the phone", async ({ page }) => {
+test("an Admin sets address, drives and has a car; they show after reload, and the directory filters and exports them with the staff ID", async ({ page }) => {
   const id = await addRobin();
   await page.goto(`/#/staff/${id}`);
   await expect(page.getByRole("heading", { name: "Robin Driver" })).toBeVisible();
   await expect(page.getByText("(202) 555-7714", { exact: true }).first()).toBeVisible();
-  // The page's one Edit: address, drives and has a car in the
-  // Details card and notes in Notes, saved together in one request.
-  await editRecord(page, "staff.detail");
+  await editCard(page, profileCards.contact);
   await page.getByLabel("Address", { exact: true }).fill("12 Example Lane\nSpringfield");
+  await saveCard(page, profileCards.contact);
+  await editCard(page, profileCards.work);
   await choose(page.getByLabel("Drives", { exact: true }), { label: "Yes" });
   await choose(page.getByLabel("Has a Car", { exact: true }), { label: "No" });
-  await page.getByLabel("Notes", { exact: true }).fill("Prefers weekend shifts");
   const saved = page.waitForResponse((r) => r.url().endsWith(`/api/staff/${id}`) && r.request().method() === "PATCH");
-  await saveRecord(page, "staff.detail");
+  await saveCard(page, profileCards.work);
   const response = await saved;
   expect(response.ok()).toBeTruthy();
-  expect(response.request().postDataJSON()).toMatchObject({ drives: true, hasCar: false, notes: "Prefers weekend shifts" });
+  expect(response.request().postDataJSON()).toMatchObject({ drives: true, hasCar: false });
   await page.reload();
   await expect(page.getByText("12 Example Lane")).toBeVisible();
-  await expect(page.getByText("Prefers weekend shifts")).toBeVisible();
-  await expect(page.getByText("7714", { exact: true })).toBeVisible();
+  await expect(page.getByText("7714", { exact: true })).toHaveCount(0);
 
   // Filter the directory by Drives and Has a car.
   await page.goto("/#/staff");
@@ -82,6 +80,6 @@ test("Part Time Staff can't read another person's address or staff ID, but sees 
   await expect(page.getByRole("heading", { name: "Robin Driver" })).toBeVisible();
   await expect(page.getByText("12 Example Lane")).toHaveCount(0);
   await expect(page.getByText("7714", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Edit / })).toHaveCount(0);
   await context.close();
 });

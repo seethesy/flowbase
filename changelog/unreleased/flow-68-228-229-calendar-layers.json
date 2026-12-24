@@ -1,5 +1,4 @@
 [
   { "kind": "New", "text": "The Events calendar has a Truck assignments layer that shows when each truck leaves for an event and when it is back.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-228"] },
-  { "kind": "New", "text": "The Events calendar has an Expected deliveries layer that shows vendor orders on the day they are due to arrive, for those who place orders.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-229"] },
-  { "kind": "New", "text": "Settings › My settings has a Calendar feed card with a private address you can add to Google Calendar or another calendar app to see your events and shifts there.", "area": "Settings", "link": "/settings?view=notifications", "keys": ["FLOW-68"] }
+  { "kind": "New", "text": "The Events calendar has an Expected deliveries layer that shows vendor orders on the day they are due to arrive, for those who place orders.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-229"] }
 ]

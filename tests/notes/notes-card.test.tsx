@@ -22,6 +22,7 @@ const note = (title: string, space: NoteSpace, over: Partial<NoteDoc> = {}): Not
 });
 let notes: NoteDoc[];
 let canAdd: boolean;
+let readsCompany: boolean;
 const summaries = (space: NoteSpace) => {
   const listed = notes.filter((each) => each.space === space).map((each) => noteDocSummarySchema.parse(each));
   return { count: listed.length, notes: listed };
@@ -30,12 +31,13 @@ const summaries = (space: NoteSpace) => {
 beforeEach(() => {
   next = 0;
   canAdd = true;
+  readsCompany = true;
   notes = [note("Event notes", "company"), note("Load-in", "company"), note("Budget worry", "personal")];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const path = String(input);
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
     if (path === `/api/notes/places/event/${place.key}`)
-      return Response.json({ canAdd, company: summaries("company"), personal: summaries("personal") });
+      return Response.json({ canAdd, readsCompany, company: summaries("company"), personal: summaries("personal") });
     if (path === "/api/notes" && init?.method === "POST") {
       const made = note(String(body.title), body.space as NoteSpace, { content: noteFromText("") });
       notes = [made, ...notes];
@@ -131,6 +133,21 @@ it("keeps Company read-only for a reader, who still writes notes of their own", 
   const empty = (await screen.findByText("No personal notes yet")).closest<HTMLElement>(".empty-state")!;
   await user.click(within(empty).getByRole("button", { name: "New Note" }));
   expect(await screen.findByRole("textbox", { name: "Untitled note" })).toBeInTheDocument();
+});
+
+it("gives someone who may not read the Company notes only their own, with no switch and no sign of others", async () => {
+  const user = userEvent.setup();
+  canAdd = false;
+  readsCompany = false;
+  notes = [];
+  show();
+  expect(await screen.findByText("No personal notes yet")).toBeInTheDocument();
+  expect(screen.getByText("Personal")).toBeInTheDocument();
+  expect(screen.queryByRole("radio")).toBeNull();
+  expect(document.body).not.toHaveTextContent("Company");
+  await user.click(screen.getAllByRole("button", { name: "New note" })[0]);
+  expect(await screen.findByRole("textbox", { name: "Untitled note" })).toBeInTheDocument();
+  expect(notes[0].space).toBe("personal");
 });
 
 it("says a space with no notes is empty", async () => {

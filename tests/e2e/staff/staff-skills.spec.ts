@@ -5,7 +5,7 @@ import { choose } from "../dropdown";
 import { chooseList } from "../lists";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { editRecord, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
+import { block, cardPencil, editCard, profileCards, saveCard } from "../record-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
@@ -15,7 +15,9 @@ import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../sha
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 const kitchenStaff = seedUsers.find((user) => user.role === "kitchen_staff")!;
 const escaped = (name: string) => new RegExp(name.replace(/[()]/g, "\\$&"));
-const skillsCard = (page: Page) => page.locator('[data-block-id="staff-skills"]');
+// Skills are part of the profile's Work card.
+const { contact, work } = profileCards;
+const workCard = (page: Page) => block(page, work);
 const rowOf = (page: Page, name: string) => page.getByRole("row", { name: escaped(name) });
 
 const skillId = (name: string) => browserDb(async (db) => {
@@ -34,11 +36,9 @@ async function findInDirectory(page: Page, name: string) {
 test("an Admin adds Bartending and a new skill on the staff page; the directory shows them and filters by category", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/staff/${staffUser.id}`);
-  const card = skillsCard(page);
+  const card = workCard(page);
   await expect(card.getByText("No skills yet.")).toBeVisible();
-  // The page's one Edit: the card has none of its own.
-  await expectNoCardEdit(page, ["staff-skills"]);
-  await editRecord(page, "staff.detail");
+  await editCard(page, work);
   await card.getByRole("button", { name: "Add Bartending", exact: true }).click();
   await card.getByLabel("Note for Bartending").fill("Certified until 2027-06");
   // A new skill, typed with its category, joins the list and the person.
@@ -47,12 +47,11 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   await card.getByRole("button", { name: "Add Skill", exact: true }).click();
   await expect(card.getByRole("button", { name: "Remove Ice carving" })).toBeVisible();
   const saved = page.waitForResponse((response) => response.url().endsWith(`/api/staff/${staffUser.id}/skills`) && response.request().method() === "PUT");
-  await saveRecord(page, "staff.detail");
+  await saveCard(page, work);
   expect((await saved).status()).toBe(200);
   await expect(card.getByText("Bartending")).toBeVisible();
   await expect(card.getByText("Certified until 2027-06")).toBeVisible();
   await expect(card.getByText("Ice carving")).toBeVisible();
-  await expect(page.locator('[data-glance="skills"]')).toContainText("2");
 
   await findInDirectory(page, staffUser.name);
   await expect(rowOf(page, staffUser.name)).toContainText("Bartending");
@@ -65,7 +64,7 @@ test("an Admin adds Bartending and a new skill on the staff page; the directory 
   // editor stays open across pages and takes clicks on controls.
   await page.goto(`/#/staff/${staffUser.id}`);
   await startEditing(page);
-  await expect(card.getByRole("heading", { name: "Skills" })).toBeVisible();
+  await expect(card.getByText("Skills", { exact: true })).toBeVisible();
   await expectNoCrowding(card);
 });
 
@@ -90,15 +89,14 @@ test("a Staff user sees skills but can't add any, their own neither", async ({ b
   const page = await context.newPage();
   await mockBrowserAuth(page, { userId: staffUser.id });
   await page.goto(`/#/staff/${staffUser.id}`);
-  const card = skillsCard(page);
+  const card = workCard(page);
   await expect(card.getByText("Serving")).toBeVisible();
-  await expectNoCardEdit(page, ["staff-skills"]);
-  // Their own page's Edit (their phone and texts) leaves the skills as they are.
-  await editRecord(page, "staff.detail");
+  await expect(cardPencil(page, work)).toHaveCount(0);
+  await editCard(page, contact);
   await expect(card.getByText("Serving")).toBeVisible();
   await expect(card.getByRole("button", { name: /^(Add|Remove) / })).toHaveCount(0);
   await expect(card.getByLabel("New Skill", { exact: true })).toHaveCount(0);
-  await recordHeader(page, "staff.detail").getByRole("button", { name: "Cancel", exact: true }).click();
+  await block(page, contact).getByRole("button", { name: "Cancel", exact: true }).click();
   await page.goto("/#/staff");
   await expect(rowOf(page, staffUser.name)).toContainText("Serving");
   await expect(page.getByRole("combobox", { name: "Add Skill" })).toHaveCount(0);
@@ -114,15 +112,15 @@ test("archiving Grill on Company settings › Lists › Skills keeps it greyed o
   await page.getByRole("button", { name: "Archive Grill", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: "Grill archived." })).toBeVisible();
   await page.goto(`/#/staff/${kitchenStaff.id}`);
-  const card = skillsCard(page);
+  const card = workCard(page);
   await expect(card.locator(".skill-chip.is-archived")).toHaveText("Grill");
-  await editRecord(page, "staff.detail");
+  await editCard(page, work);
   await expect(card.getByRole("button", { name: "Remove Grill" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Add Prep cook" })).toBeVisible();
-  await recordHeader(page, "staff.detail").getByRole("button", { name: "Cancel", exact: true }).click();
+  await card.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.goto(`/#/staff/${staffUser.id}`);
-  await editRecord(page, "staff.detail");
-  await expect(skillsCard(page).getByRole("button", { name: "Add Grill" })).toHaveCount(0);
+  await editCard(page, work);
+  await expect(workCard(page).getByRole("button", { name: "Add Grill" })).toHaveCount(0);
 });
 
 const gala = "c8060000-0000-4000-8000-0000000000a1";

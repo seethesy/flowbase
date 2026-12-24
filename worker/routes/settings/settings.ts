@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { isAdminRole } from "../../../shared/access";
 import { id as uuid } from "../../../shared/schema-primitives";
 import {
   businessDefaultsSchema,
@@ -60,7 +61,7 @@ export function settingsRoutes(options: { withDb?: RunWithDb; isolateCaches?: bo
     c.json(await record(c, (db) => loadFieldAvailability(db))),
   );
   routes.put("/fields", requirePermission("settings.manage"), async (c) => {
-    if (c.get("actor").role !== "admin") throw forbidden();
+    if (!isAdminRole(c.get("actor").role)) throw forbidden();
     const input = await parseBody(c, fieldAvailabilitySchema);
     return c.json(await record(c, (db, actor) => saveFieldAvailability(db, actor, input)));
   });

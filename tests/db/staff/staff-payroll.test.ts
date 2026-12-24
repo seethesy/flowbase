@@ -233,7 +233,7 @@ describe("roles in the directory", () => {
     expect((await tech.call("PATCH", `/api/staff/${people.casey}`, { role: "admin" })).status).toBe(403);
     expect((await tech.call("PATCH", `/api/staff/${people.admin}`, { role: "staff" })).status).toBe(403);
     // Technical still can't change other profile fields.
-    expect((await tech.call("PATCH", `/api/staff/${people.casey}`, { notes: "x" })).status).toBe(403);
+    expect((await tech.call("PATCH", `/api/staff/${people.casey}`, { name: "Casey Changed" })).status).toBe(403);
     expect((await manager.call("PATCH", `/api/staff/${people.casey}`, { role: "staff" })).status).toBe(403);
   });
 });

@@ -16,6 +16,12 @@ describe("a report's numbers", () => {
     expect([14, 14.25, 100 / 3, -0.01].map((value) => formatFigure(value, "percent"))).toEqual(["14%", "14.3%", "33.3%", "0%"]);
     expect(formatFigure(1234, "count")).toBe("1,234");
   });
+  it("writes a unit price with its cents, and up to four places under a dollar", () => {
+    expect([250, 100_000, 50, 100 / 12, -12.5, -0.001].map((cents) => formatFigure(cents, "unit_price"))).toEqual(["$2.50", "$1,000.00", "$0.50", "$0.0833", "-$0.125", "$0.00"]);
+    expect(formatCell(200, "unit_price", false)).toBe("$2.00");
+    expect([0, 250, 250_000].map((tick) => formatTick(tick, "unit_price"))).toEqual(["$0.00", "$2.50", "$2.5K"]);
+    expect(describeChange(changeBetween("money", answer(250), answer(200)), "unit_price")).toBe("+$0.50 (+25%)");
+  });
   it("gives a table cents in every row once one row has them", () => {
     expect(hasCents([100_000, null])).toBe(false);
     expect(hasCents([100_000, 100_050])).toBe(true);
@@ -44,6 +50,10 @@ describe("a chart's scale", () => {
     expect(niceTicks([1_845_000], "money")).toEqual([0, 500_000, 1_000_000, 1_500_000, 2_000_000]);
     expect(niceTicks([3], "count")).toEqual([0, 1, 2, 3]);
     expect(niceTicks([0], "percent")).toEqual([0, 1]);
+  });
+  it("steps by less than a dollar for unit prices", () => {
+    expect(niceTicks([250], "unit_price")).toEqual([0, 100, 200, 300]);
+    expect(niceTicks([8.33], "unit_price")).toEqual([0, 2.5, 5, 7.5, 10]);
   });
   it("goes below zero for a loss", () => {
     expect(niceTicks([-150_000, 740_000], "money")).toEqual([-250_000, 0, 250_000, 500_000, 750_000]);

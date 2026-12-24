@@ -4,6 +4,7 @@ import { email } from "../../../shared/schema-primitives";
 import { T } from "../../app/copy";
 import { refreshCards } from "../custom-card";
 import { isStale } from "../stale-reload";
+import { ApiRequestError } from "../../services/core";
 import { Button } from "../ui/button";
 import { discardChanges } from "./dialog";
 import { UnsavedLeaveGuard, staleMessage } from "./record-edit";
@@ -70,6 +71,12 @@ export class PartlySaved<R> extends Error {
     this.saved = saved;
   }
 }
+
+// The field a refused save names (`field` beside the API's error).
+const refusedField = (cause: unknown): string | null => {
+  const field = cause instanceof ApiRequestError ? (cause.body as { field?: unknown } | null)?.field : null;
+  return typeof field === "string" ? field : null;
+};
 
 // The input for a field, found by its data-edit-field: scrolled to the middle
 // of the screen and focused.
@@ -139,7 +146,12 @@ export function usePageEdit<R extends { id: string }, D>({
   onSaved: (record: R) => void;
   // "client", "venue", "vendor".
   what: string;
-}): PageEdit<D> {
+}): PageEdit<D> & {
+  // Fields of the record another control of the page saved while editing (its
+  // status menu): they become the version Edit started from, and the boxes
+  // whose value that changed show it. Everything else typed stays.
+  adopt: (saved: Partial<R>) => void;
+} {
   // The version Edit started from, and the draft made from it.
   const [base, setBase] = useState<R | null>(null);
   const [draft, setDraftState] = useState<D | null>(null);
@@ -203,7 +215,13 @@ export function usePageEdit<R extends { id: string }, D>({
         setBase(cause.saved as R);
         setError(cause.message);
       } else if (!isStale(cause)) {
-        // Nothing saved: every typed value stays.
+        // Nothing saved: every typed value stays, and the field the server
+        // refused is marked.
+        const field = refusedField(cause);
+        if (field) {
+          setProblem({ field, message: (cause as Error).message });
+          setFocusTurn((turn) => turn + 1);
+        }
         setError((cause as Error).message);
       } else {
         try {
@@ -221,6 +239,13 @@ export function usePageEdit<R extends { id: string }, D>({
       setSaving(false);
     }
   };
+  const adopt = (saved: Partial<R>) => {
+    if (!base) return;
+    const [before, after] = [draftOf(base), draftOf({ ...base, ...saved })];
+    const changed = (Object.keys(after as object) as (keyof D)[]).filter((key) => JSON.stringify(after[key]) !== JSON.stringify(before[key]));
+    setBase((current) => current && { ...current, ...saved });
+    setDraftState((current) => current && { ...current, ...Object.fromEntries(changed.map((key) => [key, after[key]])) });
+  };
   const setDraft = (change: (current: D | null) => D | null) => setDraftState(change);
   const update = <K extends keyof D>(key: K, change: (current: D[K]) => D[K]) =>
     setDraftState((current) => (current ? { ...current, [key]: change(current[key]) } : current));
@@ -237,6 +262,7 @@ export function usePageEdit<R extends { id: string }, D>({
     start,
     cancel,
     submit,
+    adopt,
     set: (key, value) => update(key, () => value),
     update,
     setDraft,

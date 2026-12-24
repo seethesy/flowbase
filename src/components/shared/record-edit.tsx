@@ -27,6 +27,7 @@ export function InfoItem({
   input,
   wide = false,
   required = false,
+  note,
   children,
 }: {
   label: ReactNode;
@@ -36,6 +37,9 @@ export function InfoItem({
   wide?: boolean;
   // Marks the label of a field Save changes needs (with its input only).
   required?: boolean;
+  // One short line under the value or the input: what it is for, or why it
+  // can't be changed here.
+  note?: ReactNode;
   children: ReactNode;
 }) {
   if (editing && input !== undefined)
@@ -43,6 +47,7 @@ export function InfoItem({
       <label className={clsx("info-item info-item--editing", wide && "info-item--wide")}>
         <small className={clsx("field-label", required && "is-required")}>{label}</small>
         {input}
+        {note && <span className="info-item__note">{note}</span>}
       </label>
     );
   return (
@@ -50,6 +55,7 @@ export function InfoItem({
       {/* labels read as labels, values as values. */}
       <small className="field-label">{label}</small>
       <strong className="field-value">{children}</strong>
+      {note && <span className="info-item__note">{note}</span>}
     </div>
   );
 }

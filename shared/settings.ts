@@ -34,6 +34,8 @@ export const listKeys = [
   "photo_tag",
   // What an event's costs are filed under (the Financials card).
   "cost_category",
+  // Why a lead was lost.
+  "lost_reason",
   // A list added here also needs its label and its first values below, and an
   // entry in src/features/settings/lists/list-registry.ts.
 ] as const;
@@ -57,6 +59,7 @@ export const listLabels: Record<ListKey, string> = {
   supply_category: "Supply Categories",
   photo_tag: "Photo Tags",
   cost_category: "Cost Categories",
+  lost_reason: "Lost Reasons",
 };
 
 // The values a fresh database starts with (the seed migration inserts the same
@@ -91,6 +94,7 @@ export const defaultListValues: Record<ListKey, readonly string[]> = {
   supply_category: [],
   photo_tag: defaultPhotoTags,
   cost_category: ["Food", "Drinks", "Staff", "Rentals", "Venue", "Travel", "Other"],
+  lost_reason: ["Price", "Chose Another Caterer", "Date Not Available", "Event Canceled", "No Response", "Other"],
 };
 
 // Which category list an inventory item's category comes from. Bar categories stay
@@ -234,7 +238,7 @@ export const businessDefaultsSchema = z.object({
   balanceWarningDays: days.default(3),
   // Notification types (shared/notifications.ts keys) sent by SMS as
   // well as in the app and by email.
-  urgentNotificationTypes: keyList.default(["staff_assigned", "collector_failure", "production_urgent"]),
+  urgentNotificationTypes: keyList.default(["staff_assigned", "collector_failure"]),
   // SMS messages the app may send in a calendar month; 0 sends none.
   monthlySmsCap: z.number().int().min(0).max(100_000).default(1000),
   hideCompletedTasksAfterDays: z.number().int().min(0).max(90).default(7),
@@ -271,8 +275,9 @@ export type SettingKey = (typeof settingKeys)[number];
 // Every key the settings table stores: the groups above, which GET /api/settings
 // returns, Marketing's social links, which have their own route
 // (worker/records/home/marketing-socials.ts) because marketing.write saves them,
-// and the App analytics collection switch (worker/records/settings/app-usage.ts).
-export const storedSettingKeys = [...settingKeys, "socials", "usage"] as const;
+// the App analytics collection switch (worker/records/settings/app-usage.ts), and
+// Analytics' yearly targets (worker/records/analytics/targets.ts).
+export const storedSettingKeys = [...settingKeys, "socials", "usage", "targets"] as const;
 export const settingSchemas = {
   company: companyProfileSchema,
   defaults: businessDefaultsSchema,

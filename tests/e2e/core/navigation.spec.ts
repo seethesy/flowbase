@@ -190,7 +190,7 @@ test("breadcrumb segments link back up the path", async ({ page, isMobile }) => 
 test("the profile menu closes on an outside click, Escape and navigation", async ({ page }) => {
   await page.goto("/");
   const menuButton = page.getByRole("button", { name: "Open Profile Menu" });
-  const item = page.getByRole("link", { name: "Employee Profile" });
+  const item = page.locator(".profile-dropdown").getByRole("link", { name: "Profile", exact: true });
   await menuButton.click();
   await expect(item).toBeVisible();
   await page.locator("main").click({ position: { x: 5, y: 5 } });
@@ -224,9 +224,8 @@ test("Company settings › Templates reads Workspace / Company settings / Templa
   await seedProposal();
   await page.goto(`/#/proposals/${proposalId}/edit`);
   await expect(page.locator("#main-content h1").first()).toContainText(longTitle);
-  // From the editor (the header's profile menu), then Company settings' Templates tab.
-  await page.getByRole("button", { name: "Open Profile Menu" }).click();
-  await page.getByRole("link", { name: "Manage Users" }).click();
+  // From the editor (a link to Company settings › Staff), then its Templates tab.
+  await page.evaluate(() => (window.location.hash = "#/company-settings/staff"));
   await expect(page).toHaveURL(/#\/company-settings\/staff$/);
   await tabs(page, "Company Settings").filter({ hasText: "Templates" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/templates$/);

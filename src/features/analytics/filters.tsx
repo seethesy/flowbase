@@ -104,7 +104,7 @@ function Field({ name, filter, control, children }: {
 // one of them. An address may write a type in its own capitals: `named` gives the
 // list's.
 const same = (a: string) => (b: { label: string }) => eventTypeKey(a) === eventTypeKey(b.label);
-function useEventTypes() {
+export function useEventTypes() {
   const listed = (useBusinessSettings().lists.event_type ?? []).filter(({ label }) => !isInternalEventType(label));
   return { listed, named: (types: readonly string[]) => types.map((type) => listed.find(same(type))?.label ?? type) };
 }

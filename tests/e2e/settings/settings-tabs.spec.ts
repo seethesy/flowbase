@@ -9,7 +9,7 @@ import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { chooseList, dragHandle } from "../lists";
 
 // Company settings: a sidebar heading with one page per tab.
-const companyTabs = ["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "Connections", "History", "Navigation", "App Analytics"];
+const companyTabs = ["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation"];
 const tabRow = (page: Page) => page.getByRole("navigation", { name: "Company Settings Pages" });
 const tab = (page: Page, name: string) => tabRow(page).getByRole("link", { name, exact: true });
 
@@ -209,9 +209,13 @@ test("Company profile, Defaults, SMS and My notifications each save on their own
   await page.getByRole("button", { name: "Save SMS Settings" }).click();
   await expect(page.getByRole("status").filter({ hasText: "SMS settings saved." })).toBeVisible();
   await page.goto("/#/settings");
-  await expect(page.locator("#record-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(1);
-  await page.getByRole("button", { name: "Save Notification Settings" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Notification settings saved." })).toBeVisible();
+  // My notifications has no Save: a tick saves itself.
+  const overdue = page.getByRole("checkbox", { name: "Task Overdue Email" });
+  await expect(overdue).not.toBeChecked();
+  await overdue.click();
+  await expect(overdue).toBeChecked();
+  await expect(page.getByRole("status").filter({ hasText: "Task Overdue" })).toBeVisible();
+  await expect(page.locator("#record-panel").getByRole("button", { name: /^Save\b/ })).toHaveCount(0);
   await page.goto("/#/company-settings/company");
   await expect(page.getByLabel("Company Name *")).toHaveValue("Example Catering");
   await page.goto("/#/company-settings/company?tab=sms");

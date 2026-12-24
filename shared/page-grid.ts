@@ -317,7 +317,12 @@ export const place = <B extends GridItem>(block: B, slot: Slot): B => {
 };
 // ---- Code default and new built-ins --------------------------------------------------------
 
-export type CodeBlock = { id: string; h: number };
+// `titleHidden`: the block starts with its title off, until the Admin shows it.
+export type CodeBlock = { id: string; h: number; titleHidden?: boolean };
+
+// A built-in as the code places it, before anyone styles it.
+const codeBlock = ({ id, titleHidden }: CodeBlock, { x, y, ...stacked }: Pick<LayoutBlock, "x" | "y" | "at" | "sub">): Extract<LayoutBlock, { kind: "builtin" }> =>
+  ({ kind: "builtin", id, x, y, w: 1, h: 1, ...stacked, ...(titleHidden && { style: { titleHidden } }) });
 
 // A built-in's code height (a <Block>'s h, 8 by default) as a row height:
 // 22.5 px per unit (2.5% of the reference screen), so the default is 180 px.
@@ -331,8 +336,8 @@ export function codeDefaultGrid(builtins: CodeBlock[]): Pick<LayoutDoc, "grid" |
     grid: { rows: rows.length ? rows.map((b) => newRow([SHARE_TOTAL], codeRow(b.h))) : [newRow([SHARE_TOTAL], REFERENCE_SCREEN_PX)] },
     blocks: builtins.map((block, index): LayoutBlock =>
       index < MAX_GRID_ROWS
-        ? { kind: "builtin", id: block.id, x: 0, y: index, w: 1, h: 1 }
-        : { kind: "builtin", id: block.id, x: 0, y: MAX_GRID_ROWS - 1, w: 1, h: 1, hidden: true },
+        ? codeBlock(block, { x: 0, y: index })
+        : { ...codeBlock(block, { x: 0, y: MAX_GRID_ROWS - 1 }), hidden: true },
     ),
   };
 }
@@ -353,7 +358,8 @@ export function codeColumnsGrid(builtins: CodeBlock[], spec: CodeColumns): Pick<
   const named = new Set([...above, ...columns.flat(), ...below.flat()]);
   const rest = codeDefaultGrid(builtins.filter((block) => !named.has(block.id)));
   if (!columns.length) return codeDefaultGrid(builtins);
-  const heightOf = (id: string) => codeRow(builtins.find((block) => block.id === id)!.h);
+  const blockOf = (id: string) => builtins.find((block) => block.id === id)!;
+  const heightOf = (id: string) => codeRow(blockOf(id).h);
   const cols = apportion(spec.columns.flatMap((ids, index) => ids.some(has) ? [spec.weights?.[index] ?? 1] : []), SHARE_TOTAL);
   // A column of one block is a plain cell, the row's height its minimum; a
   // stacked column sizes itself from its sub-rows. So a lone block
@@ -363,19 +369,17 @@ export function codeColumnsGrid(builtins: CodeBlock[], spec: CodeColumns): Pick<
   const height = clampRow(lone.length ? Math.max(...lone) : Math.max(...columns.map((ids) => sum(ids.map(heightOf)))));
   // Full-width rows above the columns, then the columns' row.
   const rows: GridRow[] = above.map((id) => newRow([SHARE_TOTAL], heightOf(id)));
-  const blocks: LayoutBlock[] = above.map((id, y): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 }));
+  const blocks: LayoutBlock[] = above.map((id, y) => codeBlock(blockOf(id), { x: 0, y }));
   const top = rows.length;
   rows.push({
     ...newRow(cols, height),
     stacks: columns.flatMap((ids, x) => (ids.length > 1 ? [{ x, w: 1, rows: ids.map((id) => newLine([SHARE_TOTAL], heightOf(id))) }] : [])),
   });
   columns.forEach((ids, x) =>
-    ids.forEach((id, sub) => blocks.push(ids.length > 1
-      ? { kind: "builtin", id, x: 0, y: top, w: 1, h: 1, at: x, sub }
-      : { kind: "builtin", id, x, y: top, w: 1, h: 1 })),
+    ids.forEach((id, sub) => blocks.push(codeBlock(blockOf(id), ids.length > 1 ? { x: 0, y: top, at: x, sub } : { x, y: top }))),
   );
   below.forEach((ids) => {
-    ids.forEach((id, x) => blocks.push({ kind: "builtin", id, x, y: rows.length, w: 1, h: 1 }));
+    ids.forEach((id, x) => blocks.push(codeBlock(blockOf(id), { x, y: rows.length })));
     rows.push(newRow(apportion(ids.map(() => 1), SHARE_TOTAL), Math.max(...ids.map(heightOf))));
   });
   if (rest.blocks.length) {
@@ -468,10 +472,22 @@ export function withCodeBlocks(doc: LayoutDoc, builtins: CodeBlock[], codeIds?: 
   const bare = !next.blocks.some(blockShown);
   for (const block of builtins) {
     if (next.blocks.some((b) => b.kind === "builtin" && b.id === block.id)) continue;
-    const fresh: LayoutBlock = { kind: "builtin", id: block.id, x: 0, y: 0, w: 1, h: 1 };
+    const fresh = codeBlock(block, { x: 0, y: 0 });
     next = (bare ? null : joinRightColumn(next, fresh, codeRow(block.h))) ?? joinOwnRow(next, fresh, codeRow(block.h));
   }
   return next;
+}
+
+// A built-in that opens a page, on a layout saved before the page had it: a
+// full-width row of its own at the top, every other row and block as saved
+// (withCodeBlocks puts any other new built-in at the foot).
+export function withLeadingBlock(doc: LayoutDoc, block: CodeBlock): LayoutDoc {
+  if (!doc.blocks.length || doc.blocks.some((each) => each.kind === "builtin" && each.id === block.id) || doc.grid.rows.length >= MAX_GRID_ROWS) return doc;
+  return {
+    ...doc,
+    grid: { rows: [newRow([SHARE_TOTAL], codeRow(block.h)), ...doc.grid.rows] },
+    blocks: [codeBlock(block, { x: 0, y: 0 }), ...doc.blocks.map((each) => ({ ...each, y: each.y + 1 }))],
+  };
 }
 
 // ---- Version 4 to version 5 -------------------------------------------------------

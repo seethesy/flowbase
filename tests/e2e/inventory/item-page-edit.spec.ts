@@ -225,6 +225,39 @@ databaseTest("a role without write access to the item sees no Edit", async ({ br
   }
 });
 
+// A new cost can name its vendor, which goes with that price into Cost history;
+// a price nobody recorded a vendor or pack for reads Unknown vendor.
+test("a new cost asks for its vendor and joins Cost history with it, uncrowded at 1280×800 with the page editor open", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const prosecco = consumable("Synthetic prosecco", { details: { purchaseUnit: "case", packCount: 12, unitCostCents: 2400 } });
+  await seedInventory({ items: [prosecco] });
+  await browserDb(async (db) => {
+    await db.insert(s.vendors).values({ name: "Synthetic Harbor Wine", type: "beverage_distributor" });
+    await db.insert(s.inventoryCostHistory).values({ itemId: prosecco.id, unitCostCents: 2400, source: "manual", createdAt: new Date("2026-10-01T15:00:00Z") });
+  });
+  await page.goto(`/#/inventory/${prosecco.id}`);
+  const history = block(page, "cost-history");
+  await expect(history.getByRole("row").filter({ hasText: "$24.00" })).toContainText("Unknown vendor");
+
+  await editRecord(page, pageKey);
+  const purchasing = block(page, "purchasing");
+  const vendor = purchasing.getByRole("combobox", { name: /^Vendor for this price/ });
+  await expect(vendor).toHaveCount(0);
+  await purchasing.getByLabel(/^Unit cost/).fill("30");
+  await choose(vendor, { label: "Synthetic Harbor Wine" });
+  await expectNoCrowding(purchasing);
+  await saveRecord(page, pageKey);
+  const latest = history.getByRole("row").filter({ hasText: "$30.00" });
+  await expect(latest.getByRole("link", { name: "Synthetic Harbor Wine" })).toBeVisible();
+  await expect(latest).toContainText("case of 12");
+  await expect(history.getByRole("row").filter({ hasText: "Unknown vendor" })).toContainText("$24.00");
+  await expectNoCrowding(history);
+  await startEditing(page);
+  await expect(latest).toBeVisible();
+  await expectNoCrowding(history);
+  await cancelEditing(page);
+});
+
 test("the item page doesn't crowd at 1280×800, in Edit and with the page editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const basil = consumable("Synthetic basil", { unit: "oz" });

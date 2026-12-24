@@ -77,10 +77,10 @@ const addPerson = (role: string, id = PERSON_ID) =>
   db.insert(schema.users).values({ id, email: `${id}@example.com`, name: "Role Person", role, mobile: "2025550100", status: "active" });
 
 describe("the roles table", () => {
-  it("holds the nine built-in roles, and existing users, cells and nav settings keep working", async () => {
+  it("holds the ten built-in roles, and existing users, cells and nav settings keep working", async () => {
     const rows = await db.select().from(schema.roleRecords).where(eq(schema.roleRecords.builtIn, true));
     expect(rows.map((row) => row.key).sort()).toEqual([...roles].sort());
-    expect(rows.every((row) => row.basedOn === row.key)).toBe(true);
+    expect(rows.filter((row) => row.basedOn !== row.key).map((row) => [row.key, row.basedOn])).toEqual([["software_engineer", "admin"]]);
     // A user in every built-in role, a permission cell and a sidebar setting.
     for (const [i, role] of roles.entries())
       await addPerson(role, `39300000-0000-4000-8000-0000000001${String(i).padStart(2, "0")}`);

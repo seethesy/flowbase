@@ -60,7 +60,7 @@ it("fills defaults and bounds every business default", () => {
     readinessStartDays: { responsibility: 14, schedule: 14, resource: 14, quantity: 14, data_gap: 14 },
     productionEscalationHours: 24,
     balanceWarningDays: 3,
-    urgentNotificationTypes: ["staff_assigned", "collector_failure", "production_urgent"],
+    urgentNotificationTypes: ["staff_assigned", "collector_failure"],
     monthlySmsCap: 1000,
     hideCompletedTasksAfterDays: 7,
     freeTierLimits: { workerRequests: 100_000, dbQueries: 100_000,
@@ -146,7 +146,7 @@ it("picks the category list for each kind of inventory item", () => {
 
 it("keeps the built-in fallback valid and the seed migrations in step with it", () => {
   expect(businessSettingsSchema.parse(fallbackSettings)).toEqual(fallbackSettings);
-  const rows = ["0021_seed_settings_lists.sql", "0040_recipe_settings_lists.sql", "0070_flow_271_photo_tags.sql", "0092_flow_371_private_event_type.sql", "0185_flow_783_social_sources.sql", "0200_flow_873_internal_event_type.sql", "0215_flow_881_event_financials.sql"]
+  const rows = ["0021_seed_settings_lists.sql", "0040_recipe_settings_lists.sql", "0070_flow_271_photo_tags.sql", "0092_flow_371_private_event_type.sql", "0185_flow_783_social_sources.sql", "0200_flow_873_internal_event_type.sql", "0215_flow_881_event_financials.sql", "0258_flow_1110_lost_reasons.sql"]
     .flatMap((file) => [
       ...readFileSync(`drizzle/${file}`, "utf8").matchAll(/\('([a-z_]+)', '((?:[^']|'')*)', (\d+)\)/g),
     ].map(([, key, label, order]) => [key, label.replaceAll("''", "'"), Number(order)] as const))

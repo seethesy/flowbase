@@ -9,8 +9,9 @@ const pages = [
   ["/company-settings/staff", "Staff and Roles"],
   ["/company-settings/lists", "Lists"], ["/company-settings/events", "Events"],
   ["/company-settings/inventory", "Inventory"], ["/company-settings/imports", "Imports"],
-  ["/company-settings/templates", "Templates"], ["/company-settings/connections", "Connections"],
+  ["/company-settings/templates", "Templates"],
   ["/company-settings/history", "History"], ["/company-settings/navigation", "Navigation"],
+  ["/developer/analytics", "App Analytics"], ["/developer/connections", "Connections"],
   ["/inventory", "Master Inventory"], ["/inventory/bar", "Bar Inventory"],
   ["/inventory/order", "Order Lists"], ["/vendors", "Vendors"],
   ["/kitchen/overview", "Kitchen Overview"], ["/recipes", "Recipes and Menu Items"],
@@ -18,6 +19,9 @@ const pages = [
   ["/events/overview", "Events Calendar"], ["/production", "Production"],
   ["/sales/invoices", "Invoices"],
 ] as const;
+// The Software Engineer opens every page, Developer's tabs too.
+test.use({ signInAs: "software_engineer" });
+
 test("each subtab names itself, keeps subheadings off, and fits with the editor open", async ({ page }) => {
   test.setTimeout(5 * 60_000);
   await page.setViewportSize({ width: 1280, height: 800 });

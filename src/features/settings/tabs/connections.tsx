@@ -15,7 +15,7 @@ import { request } from "../../../services/core";
 import { connectionSecrets, type Connection, type ConnectionService } from "../../../../shared/connections";
 import { formatBusinessDateTime } from "../../../../shared/time";
 
-// Company settings › Connections (Admin): one card per outside service with
+// Developer › Connections: one card per outside service with
 // its status, its latest webhook or lead collector run, and how to set it up.
 // Setup itself stays in Cloudflare and GitHub secrets: no connect buttons.
 const JIRA = "https://sybertechlabs.atlassian.net/browse/";

@@ -8,7 +8,7 @@ import { SubTabs } from "../settings/tabs/sub-tabs";
 
 // Sales › Time Tracking: time and the operational reports, one
 // sub-tab each (?tab=operations). The collector, SMS outbox and usage
-// cards moved to Company settings › Connections. Both blocks stay in the page's one
+// cards moved to Developer › Connections. Both blocks stay in the page's one
 // layout; the one whose sub-tab is closed is left out, as a block the code
 // didn't render.
 export function SalesTimeTrackingPage() {

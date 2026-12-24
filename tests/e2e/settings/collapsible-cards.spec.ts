@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "../auth-fixture";
 import { startEditing, phoneToggle } from "../live-edit";
 
-// Every Settings card has a fold arrow at its top right. Settings
-// cards start open; a fold is remembered on this device.
+// Every Settings card with a title bar has a fold arrow at its top right.
+// Settings cards start open; a fold is remembered on this device.
 
 const card = (page: Page, title: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });

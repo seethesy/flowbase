@@ -221,12 +221,16 @@ export async function parseBody<S extends z.ZodType>(
   schema: S,
 ): Promise<z.output<S>> {
   const parsed = schema.safeParse(await c.req.json().catch(() => undefined));
-  if (!parsed.success)
+  if (!parsed.success) {
+    // The field it is about, so a form can mark it.
+    const issue = parsed.error.issues[0];
     throw new ApiError(
       400,
       "INVALID_REQUEST",
-      parsed.error.issues[0]?.message ?? "Invalid request.",
+      issue?.message ?? "Invalid request.",
+      issue?.path.length ? { field: String(issue.path[0]) } : {},
     );
+  }
   return parsed.data;
 }
 

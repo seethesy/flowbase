@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import postgres from "postgres";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -35,6 +35,7 @@ const as = (who: keyof typeof people) => {
 const admin = as("admin");
 const lead = as("lead");
 const sectionName = "walk-in";
+const directoryVendors = ["Synthetic Harbor Wine", "Synthetic Valley Cellars"];
 const tables = sql`truncate table marketing_orders, vendor_orders, order_lists, approval_requests, audit_log, jobs, consumable_allocations, event_requirements, event_bar_tiers, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, clients, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
@@ -47,6 +48,7 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   await db.execute(tables);
+  await db.delete(schema.vendors).where(inArray(schema.vendors.name, directoryVendors));
   await db.delete(schema.inventoryLocations).where(eq(schema.inventoryLocations.name, sectionName));
   await db.delete(schema.users).where(sql`${schema.users.id} in (${sql.join(Object.values(people).map((id) => sql`${id}`), sql`, `)})`);
   await client.end();
@@ -60,14 +62,17 @@ async function approvedList() {
   const [item] = await insertItems(db, { kind: "consumable", subtype: "bar", name: "Pinot Grigio", unit: "each" });
   await db.insert(schema.inventoryConsumableDetails).values({ itemId: item.id, purchaseUnit: "case", packCount: 12,
     unitCostCents: 12000, storageSectionId: section.id });
-  const line = { itemId: item.id, itemName: "Pinot Grigio", vendorId: null, vendorName: "Wine vendor",
+  return { listId: await approve(item.id), itemId: item.id, sectionId: section.id };
+}
+async function approve(itemId: string, vendor: { id: string | null; name: string } = { id: null, name: "Wine vendor" }) {
+  const line = { itemId, itemName: "Pinot Grigio", vendorId: vendor.id, vendorName: vendor.name,
     orderingInstructions: "", quantity: 3, purchaseUnit: "case", shortage: 36, orderBy: null,
     eventIds: [], eventTitles: [], note: "" };
   const created = await lead("POST", "/api/order-lists", { from: "2026-11-01", to: "2026-11-30" });
   await lead("PUT", `/api/order-lists/${created.body.id}`, { lines: [line] });
   const submitted = await lead("POST", `/api/order-lists/${created.body.id}/submit`);
   expect((await admin("POST", `/api/approvals/${submitted.body.approvalId}/approve`, {})).status).toBe(200);
-  return { listId: created.body.id as string, itemId: item.id, sectionId: section.id };
+  return created.body.id as string;
 }
 const order = { vendorName: "Wine vendor", portalOrderNumber: "WV-4471", orderedOn: "2026-11-03",
   expectedDelivery: "2026-11-10", totalCents: 36000 };
@@ -149,6 +154,86 @@ it("receives 2 of 3 cases into storage as a partial delivery with the actual cos
   const [done] = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:order.received"));
   expect(done).toBeTruthy();
   expect((await lead("POST", `/api/order-lists/${listId}/orders/${orderId}/receive`, { lines: [{ itemId, quantity: 1 }] })).status).toBe(409);
+});
+
+// What a received line adds to the item's cost history.
+const pricesOf = (itemId: string) => db.select().from(schema.inventoryCostHistory)
+  .where(eq(schema.inventoryCostHistory.itemId, itemId)).orderBy(asc(schema.inventoryCostHistory.createdAt));
+const costEvents = () => db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:inventory_item.cost_changed"));
+const directoryVendor = async (name: string) => {
+  const [found] = await db.select().from(schema.vendors).where(eq(schema.vendors.name, name));
+  return found ?? (await db.insert(schema.vendors).values({ name, type: "beverage_distributor" }).returning())[0];
+};
+// Orders 3 cases of the item from the vendor and receives them at the cost.
+async function receiveFrom(itemId: string, vendor: { id: string | null; name: string }, unitCostCents: number | null, quantity = 3) {
+  const listId = await approve(itemId, vendor);
+  const recorded = await admin("POST", `/api/order-lists/${listId}/orders`, { ...order, vendorName: vendor.name });
+  const received = await lead("POST", `/api/order-lists/${listId}/orders/${recorded.body.orders[0].id}/receive`, {
+    lines: [{ itemId, quantity, unitCostCents }], complete: true });
+  expect(received.status).toBe(200);
+}
+
+it("records the order's vendor, the pack and the date with a received price", async () => {
+  const { itemId } = await approvedList();
+  const harbor = await directoryVendor(directoryVendors[0]);
+  await db.update(schema.inventoryConsumableDetails).set({ eachSizeQuantity: 750, eachSizeUnit: "ml" })
+    .where(eq(schema.inventoryConsumableDetails.itemId, itemId));
+  await receiveFrom(itemId, harbor, 12600);
+  const [price, ...rest] = await pricesOf(itemId);
+  expect(rest).toEqual([]);
+  expect(price).toMatchObject({ source: "receiving", previousCents: 12000, unitCostCents: 12600,
+    vendorId: harbor.id, vendorName: directoryVendors[0],
+    purchaseUnit: "case", packCount: 12, eachSizeQuantity: 750, eachSizeUnit: "ml" });
+  expect(Date.now() - price.createdAt.getTime()).toBeLessThan(60_000);
+  // A delivery with no cost entered adds no price.
+  await receiveFrom(itemId, harbor, null);
+  expect(await pricesOf(itemId)).toHaveLength(1);
+});
+
+it("keeps a second vendor's first price at the same cost, and not the same price again", async () => {
+  const { itemId } = await approvedList();
+  const [harbor, valley] = [await directoryVendor(directoryVendors[0]), await directoryVendor(directoryVendors[1])];
+  await receiveFrom(itemId, harbor, 12600);
+  await receiveFrom(itemId, harbor, 12600);
+  expect(await pricesOf(itemId)).toHaveLength(1);
+  await receiveFrom(itemId, valley, 12600);
+  await receiveFrom(itemId, valley, 12600);
+  expect((await pricesOf(itemId)).map((price) => [price.vendorName, price.previousCents, price.unitCostCents])).toEqual([
+    [directoryVendors[0], 12000, 12600],
+    [directoryVendors[1], 12600, 12600],
+  ]);
+  // Recipes cost the same from either vendor, so only the first price recosts them.
+  expect(await costEvents()).toHaveLength(1);
+});
+
+it("records a received price that was typed by hand first, once", async () => {
+  const { itemId } = await approvedList();
+  const harbor = await directoryVendor(directoryVendors[0]);
+  await db.update(schema.inventoryConsumableDetails).set({ unitCostCents: 12600 }).where(eq(schema.inventoryConsumableDetails.itemId, itemId));
+  await db.insert(schema.inventoryCostHistory).values({ itemId, previousCents: 12000, unitCostCents: 12600, source: "manual",
+    vendorId: harbor.id, vendorName: harbor.name, purchaseUnit: "case", packCount: 12, createdAt: new Date("2026-01-05T15:00:00Z") });
+  await receiveFrom(itemId, harbor, 12600);
+  await receiveFrom(itemId, harbor, 12600);
+  expect((await pricesOf(itemId)).map((price) => [price.source, price.unitCostCents])).toEqual([["manual", 12600], ["receiving", 12600]]);
+  // The item cost that already, so no recipe is worked out again.
+  expect(await costEvents()).toHaveLength(0);
+});
+
+it("keeps the same cost from the same vendor when it buys another pack", async () => {
+  const { itemId } = await approvedList();
+  const harbor = await directoryVendor(directoryVendors[0]);
+  await receiveFrom(itemId, harbor, 12600);
+  await db.update(schema.inventoryConsumableDetails).set({ packCount: 15 })
+    .where(eq(schema.inventoryConsumableDetails.itemId, itemId));
+  await receiveFrom(itemId, harbor, 12600);
+  expect((await pricesOf(itemId)).map((price) => price.packCount)).toEqual([12, 15]);
+});
+
+it("records a vendor known only by name, and none for items ordered without one", async () => {
+  const { itemId } = await approvedList();
+  await receiveFrom(itemId, { id: null, name: "Wine vendor" }, 12600);
+  await receiveFrom(itemId, { id: null, name: "Unassigned vendor" }, 12600);
+  expect((await pricesOf(itemId)).map((price) => [price.vendorId, price.vendorName])).toEqual([[null, "Wine vendor"], [null, null]]);
 });
 
 it("closes a short order when nothing more is coming, and stops counting it as on order", async () => {

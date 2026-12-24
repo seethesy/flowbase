@@ -381,7 +381,7 @@ describe("proposal sending, revision, booking and addendum", () => {
     expect(await jobsOf("event:event.preparation")).toHaveLength(1);
   });
 
-  it("keeps a lead's Lost reason, refuses Lost without one, and takes no new version then", async () => {
+  it("keeps the note a lead was marked Lost with, and takes no new version then", async () => {
     const event = await newEvent();
     const { id: leadId } = await leadOf(event);
     const proposal = await newProposal(event);
@@ -389,7 +389,6 @@ describe("proposal sending, revision, booking and addendum", () => {
     await moved(moveLead(leadId, "p_sent", { sent }));
     // Sent: still takes a new version, and the lead stays where it is.
     expect(await upload(proposal, { docx: docx("Second.docx") })).toMatchObject({ currentVersion: 2, leadStatus: "p_sent" });
-    expect(await refusal(moveLead(leadId, "lost"))).toMatchObject({ status: 400, message: "Enter why it was lost." });
     expect((await moved(moveLead(leadId, "lost", { reason: "Went with another caterer" }))).lostReason).toBe("Went with another caterer");
     expect(await refusal(sam.call("POST", `/api/proposals/${proposal.id}/versions`, { docx: docx("Third.docx") })))
       .toMatchObject({ status: 409, message: "This proposal's lead is Lost, so it takes no new versions." });

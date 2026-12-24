@@ -1,0 +1,36 @@
+.picture-crop {
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+/* The square that is kept, with the circle it shows in. */
+.picture-crop__frame {
+  position: relative;
+  width: min(280px, 100%);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--soft);
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.picture-crop__frame[data-grabbed] { cursor: grabbing; }
+.picture-crop__frame:focus-visible { outline: 3px solid var(--focus-ring); outline-offset: 3px; }
+.picture-crop__frame img { position: absolute; max-width: none; pointer-events: none; }
+.picture-crop__frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 80px var(--scrim);
+  pointer-events: none;
+}
+.picture-crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-items);
+  width: min(280px, 100%);
+}
+.picture-crop__zoom .field-label { flex: none; margin: 0; }
+.picture-crop__zoom input { flex: 1; min-width: 0; padding: 0; accent-color: var(--primary); }

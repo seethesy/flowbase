@@ -9,16 +9,16 @@ import { darkBand } from "../../../shared/dark-colors";
 import { builtin, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { generalCard } from "./general-card";
 
-// Dark mode (Settings › Appearance) on the real Worker and database.
+// Dark mode (Settings' Appearance row) on the real Worker and database.
 
-const appearanceCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Appearance" }) });
 const theme = (page: Page) => page.locator("html").getAttribute("data-theme");
 
 async function choose(page: Page, name: "Light" | "Dark" | "Match My Device") {
   await page.goto("/#/settings");
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/appearance") && response.request().method() === "PUT" && response.ok());
-  await appearanceCard(page).getByRole("radio", { name }).click();
+  await generalCard(page).getByRole("radio", { name }).click();
   await saved;
 }
 
@@ -30,7 +30,7 @@ const style = (locator: Locator, property: "color" | "backgroundColor") =>
 test("a new person starts on Match my device; Dark switches at once and follows them to another browser", async ({ page, browser }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/#/settings");
-  const card = appearanceCard(page);
+  const card = generalCard(page);
   await expect(card.getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
   // The choices and their order.
   await expect(card.getByRole("radio")).toHaveText(["Light", "Dark", "Match My Device"]);
@@ -62,7 +62,7 @@ test("on a dark device a new person sees Dark with no choice made, and the app f
   // What the browser kept while Light was where everyone started is no choice.
   await page.addInitScript(() => localStorage.setItem("flowbase.appearance", "light"));
   await page.goto("/#/settings");
-  const card = appearanceCard(page);
+  const card = generalCard(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await expect(card.getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => style(page.locator("body"), "backgroundColor")).toBe("#101214");
@@ -83,8 +83,8 @@ test("on a dark device a new person sees Dark with no choice made, and the app f
 
   await startEditing(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(appearanceCard(page).getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
-  await expectNoCrowding(appearanceCard(page));
+  await expect(generalCard(page).getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
+  await expectNoCrowding(generalCard(page));
 });
 
 test("a browser that remembers nothing shows the sign-in page in the device's mode", async ({ browser }) => {
@@ -112,10 +112,10 @@ test("Light picked on a dark device stays Light there and on every other device"
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await choose(page, "Light");
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
-  await expect(appearanceCard(page).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+  await expect(generalCard(page).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
   // It stays through a reload and a change of the device's setting.
   await page.reload();
-  await expect(appearanceCard(page).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+  await expect(generalCard(page).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
   await expect(page.locator("html")).not.toHaveAttribute("data-theme", "dark");
   await page.emulateMedia({ colorScheme: "light" });
   await page.emulateMedia({ colorScheme: "dark" });
@@ -128,10 +128,10 @@ test("Light picked on a dark device stays Light there and on every other device"
     await mockBrowserAuth(second);
     await second.addInitScript(() => localStorage.setItem("flowbase.appearance", "dark"));
     await second.goto("/#/settings");
-    await expect(appearanceCard(second).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+    await expect(generalCard(second).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
     await expect(second.locator("html")).not.toHaveAttribute("data-theme", "dark");
     await second.reload();
-    await expect(appearanceCard(second).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
+    await expect(generalCard(second).getByRole("radio", { name: "Light" })).toHaveAttribute("aria-checked", "true");
     await expect(second.locator("html")).not.toHaveAttribute("data-theme", "dark");
   } finally {
     await other.close();
@@ -315,7 +315,7 @@ test("Settings fits at 1280×800 in Dark with the editor open", async ({ page })
   await choose(page, "Dark");
   await startEditing(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  const card = appearanceCard(page);
+  const card = generalCard(page);
   await expect(card.getByRole("radio", { name: "Match My Device" })).toBeVisible();
   await expectNoCrowding(card);
 });

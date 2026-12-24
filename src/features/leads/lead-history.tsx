@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { HistoryEntry } from "../../../shared/audit";
 import { leadStatusLabels, type LeadStatus } from "../../../shared/leads";
+import { formatCents } from "../../../shared/payments";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { LabelT, T } from "../../app/copy";
 import { LoadMore, usePagedList } from "../../app/paging";
@@ -39,7 +40,10 @@ const fieldLabels: Record<string, string> = {
   foodServiceStyle: "Service Style",
   socialHandle: "Handle",
   status: "Status",
-  lostReason: "Lost Reason",
+  lostCategory: "Lost Reason",
+  lostCompetitor: "Competitor",
+  lostBudgetCents: "Budget When Lost",
+  lostReason: "Lost Note",
   firstRespondedAt: "First Response",
   salespeople: "Salespeople",
   assignedSalespersonId: "Salesperson",
@@ -64,6 +68,7 @@ const StatusName = ({ status }: { status: LeadStatus }) =>
 // by id, which means nothing on screen, so those only say that they changed.
 function shown(field: string, value: unknown): ReactNode {
   if (value === null || value === undefined || value === "") return "—";
+  if (field === "lostBudgetCents") return formatCents(Number(value));
   if (field === "status" && typeof value === "string" && value in leadStatusLabels) return <StatusName status={value as LeadStatus} />;
   if ((field === "receivedAt" || field === "firstRespondedAt" || field === "archivedAt") && typeof value === "string") return stamp(value);
   if (Array.isArray(value)) return value.length ? value.map((each) => String(each)).join(", ") : "—";

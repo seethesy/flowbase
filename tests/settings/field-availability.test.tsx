@@ -41,7 +41,7 @@ describe("field availability", () => {
   it("Lead lists the inquiry, contact, source and budget fields, and Event lists none of them", () => {
     const lead = recordTypeFields("lead", fieldRegistry).map((field) => field.key);
     const event = recordTypeFields("event", fieldRegistry).map((field) => field.key);
-    const leadOnly = ["name", "email", "phone", "budget", "source", "socialHandle", "channel", "message", "receivedAt", "firstRespondedAt", "lostReason", "needsReview"];
+    const leadOnly = ["name", "email", "phone", "budget", "source", "socialHandle", "channel", "message", "receivedAt", "firstRespondedAt", "lostCategory", "lostCompetitor", "lostBudgetCents", "lostReason", "needsReview"];
     expect(lead).toEqual(expect.arrayContaining(leadOnly));
     for (const key of leadOnly) expect(event, key).not.toContain(key);
     expect(recordTypeFields("lead", fieldRegistry).filter((field) => ["source", "budget"].includes(field.key)).map((field) => field.label)).toEqual(["Budget", "Source"]);
@@ -103,6 +103,21 @@ describe("field availability", () => {
     expect(layoutProblems("events.detail", read).filter((problem) => /Unknown field "/.test(problem.message))).toEqual([]);
     // A lead's own layouts keep the field.
     expect(removedFields.leads).toBeUndefined();
+  });
+
+  it("keeps the staff ID off a person's own page, and in the directory's columns", () => {
+    const box = (field: string, x: number) => ({ id: `box-${field}`, kind: "field" as const, field, x, y: 0, w: 1, h: 1 });
+    const saved = {
+      ...emptyLayout(),
+      fieldBoxes: { "staff-facts": { boxes: [box("mobile", 0), box("employeeId", 1)] } },
+    } as unknown as LayoutDoc;
+    expect(withoutRemovedFields("staff.detail", saved).fieldBoxes["staff-facts"].boxes.map((each) => each.field)).toEqual(["mobile"]);
+    render(
+      <TestAuth>
+        <ColumnPicker source="staff" columns={[{ key: "name" }]} onChange={() => {}} />
+      </TestAuth>,
+    );
+    expect(screen.getByRole("checkbox", { name: "Show Staff ID" })).toBeTruthy();
   });
 
   it("leaves an unavailable field out of the Columns picker", () => {

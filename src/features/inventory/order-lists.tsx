@@ -17,7 +17,7 @@ import { vendorsApi } from "../../services/vendors";
 import { allPages } from "../../services/core";
 import { isPartnerType } from "../../../shared/vendors";
 import { labelFromKey } from "../../../shared/start-case";
-import { isPlaced, mergeOrderLines, outstanding, type OrderLine, type OrderList, type VendorOrder } from "../../../shared/order-lists";
+import { isPlaced, mergeOrderLines, outstanding, unassignedVendor, type OrderLine, type OrderList, type VendorOrder } from "../../../shared/order-lists";
 import { canSeeField } from "../../../shared/visibility";
 import { utcToBusinessTime, addLocalDays, formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
 import "./order-lists.css";
@@ -159,7 +159,7 @@ export function OrderListDetail() {
   const original = (itemId: string) => data.lines.find((line) => line.itemId === itemId);
   const looseName = (line: OrderLineDraft) => {
     const before = original(line.itemId);
-    return line.vendorId === null ? line.vendorName : before && before.vendorId === null ? before.vendorName : "Unassigned vendor";
+    return line.vendorId === null ? line.vendorName : before && before.vendorId === null ? before.vendorName : unassignedVendor;
   };
   const vendorChoices = (line: OrderLineDraft) => {
     const listed = (vendors.data ?? []).filter((vendor) => !isPartnerType(vendor.type) && (!vendor.archivedAt || vendor.id === line.vendorId));

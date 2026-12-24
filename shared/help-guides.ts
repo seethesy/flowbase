@@ -101,6 +101,10 @@ const pagePermissions: [string, Action][] = [
   ["/sops", "sops.read"],
   ["/analytics", "analytics.read"],
   ["/company-settings", "settings.manage"],
+  // Developer's tabs, under their Company settings addresses too.
+  ["/developer", "developer.read"],
+  ["/company-settings/connections", "developer.read"],
+  ["/company-settings/analytics", "developer.read"],
   ["/settings/imports", "settings.manage"],
 ];
 export function guidePagePermission(path: string): Action | undefined {

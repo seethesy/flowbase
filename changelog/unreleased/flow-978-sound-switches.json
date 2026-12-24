@@ -1,5 +1,5 @@
 [
-  { "kind": "Improved", "text": "Sound effects and Message sounds are now two switches in the profile menu and Settings; sound effects start off and message sounds keep your choice.", "area": "Settings", "link": "/settings", "keys": ["FLOW-978"] },
+  { "kind": "Improved", "text": "Sound effects and Message sounds are now two switches in Settings; sound effects start off and message sounds keep your choice.", "area": "Settings", "link": "/settings", "keys": ["FLOW-978"] },
   { "kind": "Fixed", "text": "With sound effects on, every button makes its click sound, and the opening sound plays on refresh whenever your browser allows it.", "area": "Settings", "keys": ["FLOW-979"] },
   { "kind": "Improved", "text": "Changing pages plays a lower, softer sound.", "area": "Settings", "keys": ["FLOW-999"] }
 ]

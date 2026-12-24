@@ -3,14 +3,13 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { ConfirmHost } from "../../src/components/shared/dialog";
-import { confirmArchive, confirmLost } from "../../src/features/events/record-confirm";
+import { confirmArchive } from "../../src/features/events/record-confirm";
 import { draftOf } from "../../src/features/events/event-form";
 import { fieldDef } from "../../shared/fields";
 import { layoutDocSchema, layoutProblems, type LayoutDoc } from "../../shared/layout";
-import { leadStatusChangeSchema } from "../../shared/leads";
 import type { FlowEvent } from "../../shared/core-records";
 
-// People in Event details' Edit, and the events table's actions (Archive column, Archive and Lost questions, Lost with its reason).
+// People in Event details' Edit, and the events table's Archive column and question.
 
 afterEach(cleanup);
 
@@ -35,15 +34,10 @@ describe("people in Event details", () => {
   });
 });
 
-describe("Archive and Lost", () => {
+describe("Archive", () => {
   it("saves the Archive column on the Events table", () => {
     const doc = layoutDocSchema.parse({ version: 1, tables: { "events.event-table": { columns: [{ key: "title" }, { key: "archive" }] } } }) as LayoutDoc;
     expect(layoutProblems("events.overview", doc)).toEqual([]);
-  });
-
-  it("takes a lead's Lost only with a reason", () => {
-    expect(leadStatusChangeSchema.safeParse({ status: "lost" }).success).toBe(false);
-    expect(leadStatusChangeSchema.parse({ status: "lost", reason: "Booked elsewhere" }).reason).toBe("Booked elsewhere");
   });
 
   it("asks before archiving: true for Archive, false for Cancel", async () => {
@@ -58,25 +52,6 @@ describe("Archive and Lost", () => {
     act(() => { answer = confirmArchive("Fall gala"); });
     fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
     await expect(answer).resolves.toBe(true);
-  });
-
-  it("asks why before Lost: the reason when typed, null for Cancel", async () => {
-    render(<ConfirmHost />);
-    let answer!: Promise<string | null>;
-    act(() => { answer = confirmLost({ name: "Fall gala" }); });
-    await screen.findByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
-    expect(screen.getByRole("button", { name: "Mark Lost" })).toBeDisabled();
-    fireEvent.change(await screen.findByRole("textbox", { name: "Why was it lost?" }), { target: { value: "  Went elsewhere " } });
-    fireEvent.click(screen.getByRole("button", { name: "Mark Lost" }));
-    await expect(answer).resolves.toBe("Went elsewhere");
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-
-    act(() => { answer = confirmLost({ count: 3 }); });
-    await screen.findByRole("alertdialog", { name: "Mark 3 records as Lost?" });
-    // The box starts empty for each question.
-    expect(screen.getByRole("textbox", { name: "Why was it lost?" })).toHaveValue("");
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    await expect(answer).resolves.toBeNull();
   });
 
   it("has no window.prompt in the events and leads screens", () => {

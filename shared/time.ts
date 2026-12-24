@@ -58,6 +58,12 @@ export function formatBusinessDate(value: string | Date | null | undefined): str
   return `${MONTHS[date.month - 1]} ${date.day}, ${date.year}`;
 }
 
+// A date in a sentence, its month in full: "December 11, 2026".
+export function formatBusinessLongDate(value: string): string {
+  const date = calendarDate(value);
+  return date ? `${MONTH_NAMES[date.month - 1]} ${date.day}, ${date.year}` : value;
+}
+
 // A stored date or time that reached the screen as plain text (a
 // table cell) in the shared format: "2026-12-08" reads "Dec 8, 2026", an
 // instant "Dec 8, 2026, 6:00 PM" and "23:00" "11:00 PM". Other text is unchanged.

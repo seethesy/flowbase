@@ -218,7 +218,8 @@ export const documentTemplates = pgTable(
     // company templates are ever the default, so the index below is one
     // default company template per type.
     ownerId: uuid("owner_id"),
-    // The company template a personal copy was made from, whose style it follows.
+    // The company template whose style a personal one follows: the one it was
+    // copied from, else the default when it was started from scratch.
     sourceTemplateId: uuid("source_template_id").references((): AnyPgColumn => documentTemplates.id),
   },
   (table) => [
@@ -458,7 +459,7 @@ export const communications = pgTable(
     ),
   ],
 ).enableRLS();
-// Email templates: Company settings › Templates › Email templates. `body`
+// Email templates: Company settings › Templates and Settings › My Templates. `body`
 // is rich text with {{field}} tokens; `shared` false keeps one to its owner.
 // Seeded templates carry a seed_key, so a deleted one is never seeded again.
 export const emailTemplates = pgTable(

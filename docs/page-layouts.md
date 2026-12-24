@@ -39,7 +39,7 @@ layout a page renders exactly as its code does.
 | Inspector tabs; Layout tab | `src/app/live-edit/inspector-tabs.tsx`; `layout-panel.tsx` |
 | Card Content tab, custom cards | `src/app/live-edit/card-builder.tsx`, `src/components/custom-card.tsx` |
 | Field boxes on record pages; a card's edit form in boxes | `src/app/live-edit/field-card.tsx`; `record-editing.tsx`, `src/components/layout-boxes.tsx` |
-| Record pages (Option A layout, At a Glance, page-wide Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
+| Record pages (Option A layout, At a Glance, page-wide Edit, a card's own Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/card-edit.tsx` (`CardEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`) |
 | Which blocks and tables are editable, and how | `shared/layout-editability.ts` |
 | Parts of a built-in card (`CardParts`) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
 | Confirm dialogs (`confirmDialog`) | `src/components/shared/dialog.tsx` |
@@ -254,8 +254,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   joined card has a "New" chip in its name tag until the layout is next
   saved. One the code dropped isn't returned by `GET /api/layout` and its
   cell stays empty.
-  On the Marketing pages, Staffing › Schedule, the BEO page and the proposal
-  page a built-in listed under removed blocks in `shared/live-edit-renames.ts`
+  On the Marketing pages, Staffing › Schedule, the BEO page, the proposal
+  page and Settings a built-in listed under removed blocks in `shared/live-edit-renames.ts`
   closes up instead (`closeUp` in `shared/page-grid.ts`): a row, column or stack
   row only it held goes, a stack left with one line joins its row, the columns
   left share 100% again, and the other cards keep their places.
@@ -266,6 +266,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   the Admin added in a full-width row of its own, in reading order and as tall as
   it was. Its field boxes and chosen At a Glance fields go with the old cards.
   The page takes its columns and each `Block`'s `h` from the same entry.
+  A card that opens its page (`leadingBlocks` in the same file: Settings' General)
+  joins a layout saved without it in a row of its own at the top
+  (`withLeadingBlock`), not at the foot.
 - **A page with no blocks in code** (an empty state such as "Nothing here
   yet") shows that content in view mode while its saved layout shows no
   block, as it does with nothing saved.
@@ -375,7 +378,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
 - **Option A record pages** (the event, client, venue, vendor, inventory
   item, recipe, SOP, order list, note, staff, task, lead and invoice pages): the page's code default is
   `PageGrid` `columns` with At a Glance in a full-width row above
-  (`above: ["at-a-glance"]`, none on the note page), then a wide column and a
+  (`above: ["at-a-glance"]`, none on the note and staff pages), then a wide column and a
   rail (`weights: [2, 1]`; the event page has two equal columns,
   `[1, 1]`, that end level, and more full-width rows `below` them).
   `RecordPageLayout` (`record-page.tsx`) wraps the
@@ -492,7 +495,9 @@ Applies to page blocks and to boxes in cards.
   draws (staged and saved with the page like any wording) and **Show Header**
   saves `style.titleHidden`, which hides that heading on the page and in the
   editor (no longer a Deleted panel entry). A card with no heading shows no
-  Title. A built-in card's block heading (`BlockHeading`, key
+  Title. A `<Block titleHidden>` (Settings' General) starts with its header off:
+  the code default carries `style.titleHidden`, so its page needs `columns`,
+  which draws the grid before anything is saved. A built-in card's block heading (`BlockHeading`, key
   `layout.block-heading.<page>.<block>`) shows only where the Admin renamed it.
 - **Which Record** (`shared/record-picker.ts`): a Fields
   organizer over a main list of records (`source.type: "list"`, boxes; not
@@ -599,7 +604,7 @@ Applies to page blocks and to boxes in cards.
   The card's canvas has no Add menus. One press on a field box selects that
   box (`data-select-direct`, below); a press on the card's frame or header
   selects the card.
-- **Page-wide Edit** (every record page: event, client, venue, vendor, staff,
+- **Page-wide Edit** (every record page but a person's profile: event, client, venue, vendor,
   SOP, inventory item, recipe, task, order list, invoice and influencer): one
   **Edit** in the header (layout item `<page key>.edit`, shown only to whoever
   may change the record) turns every
@@ -629,7 +634,9 @@ Applies to page blocks and to boxes in cards.
   draftOf, checks, save, load, onSaved, what })` holds the draft and returns
   `draft`, `editing`, `dirty`, `saving`, `error`, `problem`, `set`, `update`
   (a list of rows), `field` (spread on an input: `data-edit-field`,
-  `aria-invalid`, `aria-required`), `start`, `cancel` and `submit`; a check is
+  `aria-invalid`, `aria-required`), `start`, `cancel`, `submit` and `adopt`
+  (what another control of the page, such as the lead's status menu, just saved
+  becomes part of the version Edit started from); a check is
   `(draft) => { field, message } | null` (`contactsProblem` checks a contacts
   list); a save in several steps throws `PartlySaved` with the saved record
   when a later step fails. `PageEditActions` is the header's Edit, Cancel and
@@ -643,6 +650,23 @@ Applies to page blocks and to boxes in cards.
   (platform and Remove on one line, the handle on the next). The event and
   Operations pages keep their own draft state (`useEventEdit`) for the same
   behaviour.
+- **A card's own Edit** (a person's profile, `staff.detail`): each card the
+  viewer may change has a pencil in its heading (its layout item is
+  `staff.contact.edit`, `staff.work.edit` or `staff.proposal-bio.edit`), which
+  turns that card alone into a form with **Cancel** and **Save** in its place;
+  the other cards stay as they read, and the header has no Edit. Each card has
+  a `usePageEdit` of its own, with a draft of only its fields, and
+  `CardEditActions` (`src/components/shared/card-edit.tsx`) takes them all, so
+  one card is in Edit at a time: another card's pencil closes the open one,
+  asking first when it has unsaved changes. Save ends with the usual saved
+  message, and leaving the page asks as page-wide Edit does. In Edit the card
+  shows every field it saves, whatever boxes the Admin gave it; a "This
+  record" card on the page stays read-only. A refused save marks the field the
+  server names (`field` in the error answer: `parseBody` in `worker/hono.ts`
+  gives the first problem's), in page-wide Edit too.
+- **Fields only a list shows** (`listOnlyFields` in `shared/layout.ts`: a staff
+  member's staff ID) aren't offered or shown on the record's own page, in its
+  field card or a "This record" card; lists, exports and imports keep them.
 
 ## Tables
 
@@ -1245,7 +1269,8 @@ Each page grid registers its `PageTools` (nested grids too).
   except the ones marked `untabbed`: pages of a heading with no tab (Sales'
   Contracts, Pricing and others). Those keep their address, breadcrumb and
   "Who sees" key, are found by search, and get a tab only where the document
-  names them.
+  names them. Developer (`developerGroup`, `fixed`) is outside the document:
+  `arrangedGroups` puts it last, for a Software Engineer.
 - **Company settings › Navigation** (Admin, `layout.edit`) arranges it, out
   of the editor: a tree of headings and tabs dragged or arrowed into order, a
   name field per row (blank goes back to the default; a built-in's name is its

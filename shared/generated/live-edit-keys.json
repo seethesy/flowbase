@@ -1,7 +1,134 @@
 {
   "version": 1,
   "copy": {
-    "analytics.clients-venues.coming": [],
+    "analytics.cash-flow.as-of": [
+      "date"
+    ],
+    "analytics.cash-flow.balances": [],
+    "analytics.cash-flow.by-month": [],
+    "analytics.cash-flow.by-week": [],
+    "analytics.cash-flow.calculation": [],
+    "analytics.cash-flow.close": [],
+    "analytics.cash-flow.counted.one": [
+      "count"
+    ],
+    "analytics.cash-flow.counted.other": [
+      "count"
+    ],
+    "analytics.cash-flow.deposits": [],
+    "analytics.cash-flow.due-month": [
+      "month"
+    ],
+    "analytics.cash-flow.due-on": [
+      "date"
+    ],
+    "analytics.cash-flow.due-week": [
+      "date"
+    ],
+    "analytics.cash-flow.every": [],
+    "analytics.cash-flow.in-only": [],
+    "analytics.cash-flow.list-total.one": [
+      "amount",
+      "count"
+    ],
+    "analytics.cash-flow.list-total.other": [
+      "amount",
+      "count"
+    ],
+    "analytics.cash-flow.month": [],
+    "analytics.cash-flow.none": [],
+    "analytics.cash-flow.none-yet": [
+      "span"
+    ],
+    "analytics.cash-flow.of-amount": [
+      "amount"
+    ],
+    "analytics.cash-flow.overdue": [],
+    "analytics.cash-flow.overdue-payments": [],
+    "analytics.cash-flow.received": [],
+    "analytics.cash-flow.received-month": [
+      "amount"
+    ],
+    "analytics.cash-flow.received-week": [
+      "amount"
+    ],
+    "analytics.cash-flow.show-by": [],
+    "analytics.cash-flow.six-months": [],
+    "analytics.cash-flow.six-weeks": [],
+    "analytics.cash-flow.still-due": [],
+    "analytics.cash-flow.summary": [
+      "due",
+      "overdue",
+      "span",
+      "total"
+    ],
+    "analytics.cash-flow.summary-due": [
+      "due",
+      "span"
+    ],
+    "analytics.cash-flow.summary-overdue": [
+      "overdue",
+      "span"
+    ],
+    "analytics.cash-flow.title": [],
+    "analytics.cash-flow.undated.one": [
+      "amount",
+      "count"
+    ],
+    "analytics.cash-flow.undated.other": [
+      "amount",
+      "count"
+    ],
+    "analytics.cash-flow.week-of": [],
+    "analytics.client-value.all-time": [
+      "date"
+    ],
+    "analytics.client-value.booked": [],
+    "analytics.client-value.client": [],
+    "analytics.client-value.clients.one": [
+      "count"
+    ],
+    "analytics.client-value.clients.other": [
+      "count"
+    ],
+    "analytics.client-value.counted.one": [
+      "count"
+    ],
+    "analytics.client-value.counted.other": [
+      "count"
+    ],
+    "analytics.client-value.events": [],
+    "analytics.client-value.how": [],
+    "analytics.client-value.how-profit": [],
+    "analytics.client-value.how-repeat": [],
+    "analytics.client-value.last-booking": [],
+    "analytics.client-value.lifetime": [],
+    "analytics.client-value.no-match": [
+      "search"
+    ],
+    "analytics.client-value.none": [],
+    "analytics.client-value.none-in-period": [],
+    "analytics.client-value.period": [],
+    "analytics.client-value.period-activity": [
+      "period"
+    ],
+    "analytics.client-value.profit": [],
+    "analytics.client-value.realized": [],
+    "analytics.client-value.search": [],
+    "analytics.client-value.show": [],
+    "analytics.client-value.summary": [
+      "booked",
+      "clients",
+      "realized"
+    ],
+    "analytics.client-value.summary-booked": [
+      "booked",
+      "clients"
+    ],
+    "analytics.client-value.summary-no-totals": [
+      "clients"
+    ],
+    "analytics.client-value.title": [],
     "analytics.clients-venues.title": [],
     "analytics.coming.title": [],
     "analytics.filters.all-event-types": [],
@@ -22,13 +149,290 @@
       "report"
     ],
     "analytics.filters.period": [],
+    "analytics.forecast.as-of": [
+      "date"
+    ],
+    "analytics.forecast.calculation": [],
+    "analytics.forecast.confirmed": [],
+    "analytics.forecast.counted.one": [
+      "count"
+    ],
+    "analytics.forecast.counted.other": [
+      "count"
+    ],
+    "analytics.forecast.forecast": [],
+    "analytics.forecast.in-no-month": [],
+    "analytics.forecast.month": [],
+    "analytics.forecast.more-leads.one": [
+      "count"
+    ],
+    "analytics.forecast.more-leads.other": [
+      "count"
+    ],
+    "analytics.forecast.no-date.one": [
+      "count"
+    ],
+    "analytics.forecast.no-date.other": [
+      "count"
+    ],
+    "analytics.forecast.no-date.title": [],
+    "analytics.forecast.no-price.one": [
+      "count"
+    ],
+    "analytics.forecast.no-price.other": [
+      "count"
+    ],
+    "analytics.forecast.no-price.title": [],
+    "analytics.forecast.none": [],
+    "analytics.forecast.open": [],
+    "analytics.forecast.passed.one": [
+      "count"
+    ],
+    "analytics.forecast.passed.other": [
+      "count"
+    ],
+    "analytics.forecast.passed.title": [],
+    "analytics.forecast.summary": [
+      "confirmed",
+      "expected",
+      "forecast"
+    ],
+    "analytics.forecast.title": [],
+    "analytics.forecast.unweighted.one": [
+      "amount",
+      "count",
+      "stage"
+    ],
+    "analytics.forecast.unweighted.other": [
+      "amount",
+      "count",
+      "stage"
+    ],
+    "analytics.forecast.weight": [
+      "chance",
+      "count",
+      "stage"
+    ],
+    "analytics.forecast.weighted": [],
+    "analytics.forecast.weights": [
+      "date"
+    ],
+    "analytics.journey.after-proposal": [
+      "closed",
+      "rate",
+      "sent"
+    ],
+    "analytics.journey.between": [
+      "from",
+      "to"
+    ],
+    "analytics.journey.between-stages": [],
+    "analytics.journey.calculation": [],
+    "analytics.journey.closed": [],
+    "analytics.journey.closing": [],
+    "analytics.journey.first-response": [],
+    "analytics.journey.inquiry": [],
+    "analytics.journey.leads-column": [],
+    "analytics.journey.leads.one": [
+      "count"
+    ],
+    "analytics.journey.leads.other": [
+      "count"
+    ],
+    "analytics.journey.lost": [],
+    "analytics.journey.moved-on": [],
+    "analytics.journey.no-proposal": [],
+    "analytics.journey.no-time": [],
+    "analytics.journey.none": [],
+    "analytics.journey.not-lost": [],
+    "analytics.journey.open": [],
+    "analytics.journey.overall": [
+      "closed",
+      "leads",
+      "rate"
+    ],
+    "analytics.journey.proposal-sent": [],
+    "analytics.journey.share": [
+      "leads",
+      "share"
+    ],
+    "analytics.journey.stage": [],
+    "analytics.journey.time": [],
+    "analytics.journey.time-column": [],
+    "analytics.journey.title": [],
+    "analytics.lead-time.0-to-30": [],
+    "analytics.lead-time.181-to-365": [],
+    "analytics.lead-time.31-to-60": [],
+    "analytics.lead-time.61-to-90": [],
+    "analytics.lead-time.91-to-180": [],
+    "analytics.lead-time.after-event": [],
+    "analytics.lead-time.all": [],
+    "analytics.lead-time.bookings": [],
+    "analytics.lead-time.by-season": [],
+    "analytics.lead-time.by-type": [],
+    "analytics.lead-time.calculation": [
+      "few"
+    ],
+    "analytics.lead-time.counted.one": [
+      "count"
+    ],
+    "analytics.lead-time.counted.other": [
+      "count"
+    ],
+    "analytics.lead-time.days-before": [],
+    "analytics.lead-time.event-type": [],
+    "analytics.lead-time.few-bookings": [
+      "bookings"
+    ],
+    "analytics.lead-time.left-out": [],
+    "analytics.lead-time.many-bookings": [
+      "count"
+    ],
+    "analytics.lead-time.median": [],
+    "analytics.lead-time.more": [
+      "count"
+    ],
+    "analytics.lead-time.no-booking-date": [],
+    "analytics.lead-time.no-event-date": [],
+    "analytics.lead-time.none": [],
+    "analytics.lead-time.one-booking": [
+      "count"
+    ],
+    "analytics.lead-time.over-365": [],
+    "analytics.lead-time.season": [],
+    "analytics.lead-time.summary": [
+      "days"
+    ],
+    "analytics.lead-time.summary-few.one": [
+      "count"
+    ],
+    "analytics.lead-time.summary-few.other": [
+      "count"
+    ],
+    "analytics.lead-time.title": [],
+    "analytics.lead-time.too-few": [],
+    "analytics.lead-time.unknown": [],
+    "analytics.lost.10000-and-over": [],
+    "analytics.lost.2500-to-4999": [],
+    "analytics.lost.5000-to-9999": [],
+    "analytics.lost.all-quoted": [
+      "value"
+    ],
+    "analytics.lost.budget": [],
+    "analytics.lost.budget-range": [],
+    "analytics.lost.calculation": [],
+    "analytics.lost.competitor": [],
+    "analytics.lost.event-type": [],
+    "analytics.lost.leads-column": [],
+    "analytics.lost.leads.one": [
+      "count"
+    ],
+    "analytics.lost.leads.other": [
+      "count"
+    ],
+    "analytics.lost.many-leads": [
+      "count"
+    ],
+    "analytics.lost.missing": [
+      "competitor",
+      "reason"
+    ],
+    "analytics.lost.missing-with-budget": [
+      "budget",
+      "competitor",
+      "reason"
+    ],
+    "analytics.lost.none": [],
+    "analytics.lost.none-quoted": [],
+    "analytics.lost.one-lead": [
+      "count"
+    ],
+    "analytics.lost.quoted": [],
+    "analytics.lost.quoted-and-not": [
+      "unquoted",
+      "value"
+    ],
+    "analytics.lost.reason": [],
+    "analytics.lost.some-unquoted": [
+      "leads",
+      "unquoted"
+    ],
+    "analytics.lost.summary.one": [
+      "count"
+    ],
+    "analytics.lost.summary.other": [
+      "count"
+    ],
+    "analytics.lost.title": [],
+    "analytics.lost.under-2500": [],
+    "analytics.lost.unknown": [],
+    "analytics.lost.unquoted": [],
     "analytics.no-access": [],
     "analytics.no-access-tab": [],
-    "analytics.operations.coming": [],
     "analytics.operations.title": [],
-    "analytics.overview.coming": [],
     "analytics.overview.title": [],
     "analytics.own-leads": [],
+    "analytics.partners.bookings": [],
+    "analytics.partners.by-booking-date": [],
+    "analytics.partners.by-event-date": [],
+    "analytics.partners.by-received": [],
+    "analytics.partners.close": [],
+    "analytics.partners.conversion": [],
+    "analytics.partners.counted-events.one": [
+      "count"
+    ],
+    "analytics.partners.counted-events.other": [
+      "count"
+    ],
+    "analytics.partners.counted-leads.one": [
+      "count"
+    ],
+    "analytics.partners.counted-leads.other": [
+      "count"
+    ],
+    "analytics.partners.events": [],
+    "analytics.partners.how": [],
+    "analytics.partners.how-profit": [],
+    "analytics.partners.how-referrals": [],
+    "analytics.partners.how-venues": [],
+    "analytics.partners.leads": [],
+    "analytics.partners.list-bookings": [],
+    "analytics.partners.list-events": [],
+    "analytics.partners.list-leads": [],
+    "analytics.partners.margin": [],
+    "analytics.partners.no-venue-conversion": [],
+    "analytics.partners.none-referrals": [],
+    "analytics.partners.none-venues": [],
+    "analytics.partners.not-collected": [],
+    "analytics.partners.of-decided": [
+      "booked",
+      "decided"
+    ],
+    "analytics.partners.open": [
+      "count"
+    ],
+    "analytics.partners.outcome-booked": [],
+    "analytics.partners.outcome-canceled": [],
+    "analytics.partners.outcome-lost": [],
+    "analytics.partners.outcome-open": [],
+    "analytics.partners.profit": [],
+    "analytics.partners.referrals": [],
+    "analytics.partners.revenue": [],
+    "analytics.partners.same-events": [],
+    "analytics.partners.show": [],
+    "analytics.partners.source": [],
+    "analytics.partners.summary-no-revenue": [],
+    "analytics.partners.summary-referrals": [
+      "revenue"
+    ],
+    "analytics.partners.summary-venues": [
+      "revenue"
+    ],
+    "analytics.partners.title": [],
+    "analytics.partners.unattributed": [],
+    "analytics.partners.untitled": [],
+    "analytics.partners.venue": [],
+    "analytics.partners.venues": [],
     "analytics.period.backwards": [],
     "analytics.period.custom": [],
     "analytics.period.from": [],
@@ -40,10 +444,422 @@
     "analytics.period.this-year": [],
     "analytics.period.to": [],
     "analytics.period.too-long": [],
+    "analytics.pricing-simulator.choose-proposal": [],
+    "analytics.pricing-simulator.dish-not-costed": [],
+    "analytics.pricing-simulator.empty": [],
+    "analytics.pricing-simulator.enter-fixed": [],
+    "analytics.pricing-simulator.enter-guests": [],
+    "analytics.pricing-simulator.enter-price": [],
+    "analytics.pricing-simulator.enter-variable": [],
+    "analytics.pricing-simulator.fixed": [],
+    "analytics.pricing-simulator.fixed-cost": [],
+    "analytics.pricing-simulator.from-event-guests": [],
+    "analytics.pricing-simulator.from-lead-guests": [],
+    "analytics.pricing-simulator.from-recipes": [],
+    "analytics.pricing-simulator.from-recorded": [],
+    "analytics.pricing-simulator.from-recorded-fixed": [],
+    "analytics.pricing-simulator.from-revenue": [],
+    "analytics.pricing-simulator.from-total": [],
+    "analytics.pricing-simulator.guests": [],
+    "analytics.pricing-simulator.hint": [],
+    "analytics.pricing-simulator.internal": [],
+    "analytics.pricing-simulator.margin": [],
+    "analytics.pricing-simulator.menu-not-reviewed": [],
+    "analytics.pricing-simulator.needs-fixed": [],
+    "analytics.pricing-simulator.needs-guests": [],
+    "analytics.pricing-simulator.needs-price": [],
+    "analytics.pricing-simulator.needs-revenue": [],
+    "analytics.pricing-simulator.needs-variable": [],
+    "analytics.pricing-simulator.no-dishes": [],
+    "analytics.pricing-simulator.no-event-costs": [],
+    "analytics.pricing-simulator.no-event-guests": [],
+    "analytics.pricing-simulator.no-guests": [],
+    "analytics.pricing-simulator.no-proposal-costs": [],
+    "analytics.pricing-simulator.no-proposal-guests": [],
+    "analytics.pricing-simulator.no-total": [],
+    "analytics.pricing-simulator.not-negative": [],
+    "analytics.pricing-simulator.original": [],
+    "analytics.pricing-simulator.pick-event": [],
+    "analytics.pricing-simulator.pick-proposal": [],
+    "analytics.pricing-simulator.price": [],
+    "analytics.pricing-simulator.profit": [],
+    "analytics.pricing-simulator.profit-per-guest": [],
+    "analytics.pricing-simulator.proposal": [],
+    "analytics.pricing-simulator.proposal-label": [],
+    "analytics.pricing-simulator.reset": [],
+    "analytics.pricing-simulator.result": [],
+    "analytics.pricing-simulator.results": [],
+    "analytics.pricing-simulator.revenue": [],
+    "analytics.pricing-simulator.said": [
+      "profit"
+    ],
+    "analytics.pricing-simulator.said-changed": [
+      "change",
+      "profit"
+    ],
+    "analytics.pricing-simulator.said-unknown": [
+      "needs"
+    ],
+    "analytics.pricing-simulator.sandbox": [],
+    "analytics.pricing-simulator.servings-not-planned": [],
+    "analytics.pricing-simulator.start-event": [],
+    "analytics.pricing-simulator.start-from": [],
+    "analytics.pricing-simulator.start-proposal": [],
+    "analytics.pricing-simulator.start-typed": [],
+    "analytics.pricing-simulator.title": [],
+    "analytics.pricing-simulator.too-large": [],
+    "analytics.pricing-simulator.type-original": [],
+    "analytics.pricing-simulator.variable": [],
+    "analytics.pricing-simulator.variable-cost": [],
+    "analytics.pricing-simulator.what-if": [],
+    "analytics.pricing-simulator.what-if-profit": [],
+    "analytics.pricing-simulator.whole-guests": [],
     "analytics.profitability.coming": [],
     "analytics.profitability.title": [],
-    "analytics.sales.coming": [],
+    "analytics.repeat-clients.counts": [
+      "again",
+      "before",
+      "of",
+      "period"
+    ],
+    "analytics.repeat-clients.no-base": [
+      "before"
+    ],
+    "analytics.repeat-clients.title": [],
+    "analytics.repeat-clients.unknown-day.one": [
+      "count"
+    ],
+    "analytics.repeat-clients.unknown-day.other": [
+      "count"
+    ],
+    "analytics.reply-times.1-to-2-days": [],
+    "analytics.reply-times.1-to-4-hours": [],
+    "analytics.reply-times.4-to-8-hours": [],
+    "analytics.reply-times.booked": [],
+    "analytics.reply-times.calculation": [
+      "few"
+    ],
+    "analytics.reply-times.few": [
+      "decided",
+      "open"
+    ],
+    "analytics.reply-times.first-reply": [],
+    "analytics.reply-times.leads.one": [
+      "count"
+    ],
+    "analytics.reply-times.leads.other": [
+      "count"
+    ],
+    "analytics.reply-times.less": [
+      "quick",
+      "rest"
+    ],
+    "analytics.reply-times.lost": [],
+    "analytics.reply-times.more": [
+      "quick",
+      "rest"
+    ],
+    "analytics.reply-times.none": [],
+    "analytics.reply-times.none-to-compare": [],
+    "analytics.reply-times.not-answered": [],
+    "analytics.reply-times.of-decided": [
+      "decided",
+      "open"
+    ],
+    "analytics.reply-times.open": [],
+    "analytics.reply-times.over-2-days": [],
+    "analytics.reply-times.overall": [
+      "booked",
+      "decided",
+      "rate"
+    ],
+    "analytics.reply-times.rate": [],
+    "analytics.reply-times.same": [
+      "quick"
+    ],
+    "analytics.reply-times.title": [],
+    "analytics.reply-times.too-few": [],
+    "analytics.reply-times.under-1-hour": [],
+    "analytics.reports.of-events": [
+      "all",
+      "counted"
+    ],
+    "analytics.sales.lead-source": [],
+    "analytics.sales.own-leads": [],
+    "analytics.sales.salesperson": [],
     "analytics.sales.title": [],
+    "analytics.scorecard.average-event-value": [],
+    "analytics.scorecard.average-event-value-how": [],
+    "analytics.scorecard.average-event-value-was": [],
+    "analytics.scorecard.back": [],
+    "analytics.scorecard.bookings": [],
+    "analytics.scorecard.bookings-how": [],
+    "analytics.scorecard.bookings-were": [],
+    "analytics.scorecard.by-event-type": [],
+    "analytics.scorecard.by-month": [],
+    "analytics.scorecard.by-quarter": [],
+    "analytics.scorecard.by-season": [],
+    "analytics.scorecard.change": [],
+    "analytics.scorecard.compare": [],
+    "analytics.scorecard.compare-by": [],
+    "analytics.scorecard.compare-last-year": [],
+    "analytics.scorecard.counted-bookings.one": [
+      "count"
+    ],
+    "analytics.scorecard.counted-bookings.other": [
+      "count"
+    ],
+    "analytics.scorecard.counted-events.one": [
+      "count"
+    ],
+    "analytics.scorecard.counted-events.other": [
+      "count"
+    ],
+    "analytics.scorecard.current.one": [
+      "before",
+      "now"
+    ],
+    "analytics.scorecard.current.other": [
+      "before",
+      "count",
+      "now"
+    ],
+    "analytics.scorecard.elapsed.one": [
+      "before",
+      "now"
+    ],
+    "analytics.scorecard.elapsed.other": [
+      "before",
+      "count",
+      "now"
+    ],
+    "analytics.scorecard.event-type": [],
+    "analytics.scorecard.group-by": [],
+    "analytics.scorecard.incomplete-here": [
+      "count",
+      "period"
+    ],
+    "analytics.scorecard.incomplete.one": [
+      "count",
+      "period"
+    ],
+    "analytics.scorecard.incomplete.other": [
+      "count",
+      "period"
+    ],
+    "analytics.scorecard.margin": [],
+    "analytics.scorecard.margin-how": [],
+    "analytics.scorecard.margin-was": [],
+    "analytics.scorecard.month": [],
+    "analytics.scorecard.no-bookings": [
+      "period"
+    ],
+    "analytics.scorecard.no-events": [
+      "period"
+    ],
+    "analytics.scorecard.no-type": [],
+    "analytics.scorecard.no-type-target.one": [],
+    "analytics.scorecard.no-type-target.other": [
+      "count"
+    ],
+    "analytics.scorecard.not-started": [
+      "period"
+    ],
+    "analytics.scorecard.only": [
+      "types"
+    ],
+    "analytics.scorecard.percent-change": [],
+    "analytics.scorecard.profit": [],
+    "analytics.scorecard.profit-how": [],
+    "analytics.scorecard.profit-was": [],
+    "analytics.scorecard.quarter": [],
+    "analytics.scorecard.revenue": [],
+    "analytics.scorecard.revenue-and-profit": [],
+    "analytics.scorecard.revenue-how": [],
+    "analytics.scorecard.revenue-was": [],
+    "analytics.scorecard.season": [],
+    "analytics.scorecard.set-targets": [],
+    "analytics.scorecard.show": [],
+    "analytics.scorecard.show-one": [],
+    "analytics.scorecard.summary": [
+      "figure",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-both": [
+      "period",
+      "profit",
+      "revenue"
+    ],
+    "analytics.scorecard.summary-down": [
+      "before",
+      "change",
+      "figure",
+      "percentage",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-down-by": [
+      "before",
+      "change",
+      "figure",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-no-bookings": [
+      "period"
+    ],
+    "analytics.scorecard.summary-no-events": [
+      "period"
+    ],
+    "analytics.scorecard.summary-no-profit": [
+      "period",
+      "revenue"
+    ],
+    "analytics.scorecard.summary-same": [
+      "before",
+      "figure",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-unknown": [
+      "figure",
+      "period"
+    ],
+    "analytics.scorecard.summary-up": [
+      "before",
+      "change",
+      "figure",
+      "percentage",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.summary-up-by": [
+      "before",
+      "change",
+      "figure",
+      "period",
+      "value"
+    ],
+    "analytics.scorecard.target": [],
+    "analytics.scorecard.target-how": [],
+    "analytics.scorecard.this-period": [],
+    "analytics.scorecard.year-before": [],
+    "analytics.targets.about": [],
+    "analytics.targets.average-event-value": [],
+    "analytics.targets.bookings": [],
+    "analytics.targets.cancel": [],
+    "analytics.targets.margin": [],
+    "analytics.targets.not-a-number": [],
+    "analytics.targets.profit": [],
+    "analytics.targets.revenue": [],
+    "analytics.targets.save": [],
+    "analytics.targets.title": [],
+    "analytics.targets.year": [],
+    "analytics.targets.year-held": [],
+    "analytics.vendor-prices.all-prices": [],
+    "analytics.vendor-prices.an-unknown-vendor": [],
+    "analytics.vendor-prices.by-hand-before": [],
+    "analytics.vendor-prices.counted.one": [
+      "count"
+    ],
+    "analytics.vendor-prices.counted.other": [
+      "count"
+    ],
+    "analytics.vendor-prices.date": [],
+    "analytics.vendor-prices.down": [
+      "amount",
+      "before"
+    ],
+    "analytics.vendor-prices.each": [],
+    "analytics.vendor-prices.each-column": [],
+    "analytics.vendor-prices.edited-by-hand": [],
+    "analytics.vendor-prices.full-recipe": [],
+    "analytics.vendor-prices.how-change": [],
+    "analytics.vendor-prices.how-flagged": [],
+    "analytics.vendor-prices.how-recipes": [],
+    "analytics.vendor-prices.how-recorded": [],
+    "analytics.vendor-prices.how-source": [],
+    "analytics.vendor-prices.how-unit": [],
+    "analytics.vendor-prices.item": [],
+    "analytics.vendor-prices.latest-by-hand": [
+      "item",
+      "price",
+      "unit",
+      "vendor"
+    ],
+    "analytics.vendor-prices.latest-price": [
+      "item",
+      "price",
+      "unit",
+      "vendor"
+    ],
+    "analytics.vendor-prices.latest-received": [
+      "item",
+      "price",
+      "unit",
+      "vendor"
+    ],
+    "analytics.vendor-prices.more-vendors.one": [
+      "count"
+    ],
+    "analytics.vendor-prices.more-vendors.other": [
+      "count"
+    ],
+    "analytics.vendor-prices.no-amount": [],
+    "analytics.vendor-prices.no-change": [],
+    "analytics.vendor-prices.no-difference": [],
+    "analytics.vendor-prices.no-recipes": [
+      "item"
+    ],
+    "analytics.vendor-prices.none": [],
+    "analytics.vendor-prices.none-by-hand": [
+      "item"
+    ],
+    "analytics.vendor-prices.none-received": [
+      "item"
+    ],
+    "analytics.vendor-prices.not-on-chart": [],
+    "analytics.vendor-prices.nothing-changes": [],
+    "analytics.vendor-prices.one-price": [],
+    "analytics.vendor-prices.only-by-hand": [],
+    "analytics.vendor-prices.only-price": [],
+    "analytics.vendor-prices.only-received": [],
+    "analytics.vendor-prices.pack": [],
+    "analytics.vendor-prices.per-serving": [],
+    "analytics.vendor-prices.per-unit": [
+      "unit"
+    ],
+    "analytics.vendor-prices.per-unit-column": [
+      "unit"
+    ],
+    "analytics.vendor-prices.price": [],
+    "analytics.vendor-prices.price-before": [],
+    "analytics.vendor-prices.prices-to-show": [],
+    "analytics.vendor-prices.received": [],
+    "analytics.vendor-prices.received-before": [],
+    "analytics.vendor-prices.recipe": [],
+    "analytics.vendor-prices.recipes": [],
+    "analytics.vendor-prices.same-as": [
+      "before"
+    ],
+    "analytics.vendor-prices.summary": [
+      "change",
+      "price"
+    ],
+    "analytics.vendor-prices.title": [],
+    "analytics.vendor-prices.unit-not-comparable": [],
+    "analytics.vendor-prices.unknown-vendor": [],
+    "analytics.vendor-prices.up": [
+      "amount",
+      "before"
+    ],
+    "analytics.vendor-prices.vendor": [],
+    "analytics.vendor-prices.what-it-does": [
+      "change",
+      "item",
+      "unit"
+    ],
     "app-shell.app-shell.back-to-dashboard": [],
     "app-shell.app-shell.flowbase-workspace": [
       "crmName"
@@ -60,14 +876,11 @@
     "app-shell.sidebar.logo-alt": [],
     "app-shell.sidebar.workspace": [],
     "app-shell.top-header.back": [],
-    "app-shell.top-header.employee-profile": [],
     "app-shell.top-header.find-clients-leads-events-venues": [],
-    "app-shell.top-header.manage-users": [],
-    "app-shell.top-header.message-sounds": [],
+    "app-shell.top-header.profile": [],
     "app-shell.top-header.search-anything": [],
     "app-shell.top-header.search-your-workspace": [],
     "app-shell.top-header.sign-out": [],
-    "app-shell.top-header.sound-effects": [],
     "app-update.notice.new-version": [
       "crmName"
     ],
@@ -898,22 +1711,19 @@
     "email-templates.delete.title": [],
     "email-templates.edit": [],
     "email-templates.group.company": [],
-    "email-templates.group.mine": [],
     "email-templates.group.others": [],
     "email-templates.hint": [
       "client_first_name"
     ],
     "email-templates.insert-field": [],
     "email-templates.make-company": [],
-    "email-templates.make-copy": [],
-    "email-templates.mine.none": [],
     "email-templates.new": [],
     "email-templates.no-subject": [],
     "email-templates.none": [],
+    "email-templates.own-link": [],
     "email-templates.personal": [
       "owner"
     ],
-    "email-templates.shared": [],
     "email-templates.title": [],
     "event-activity.failed-preparation-steps.failed": [
       "step"
@@ -1688,7 +2498,6 @@
     "events.confirm-lost.title-many": [
       "count"
     ],
-    "events.confirm-lost.why": [],
     "events.content.added-by": [
       "date",
       "name"
@@ -2516,12 +3325,13 @@
     ],
     "inventory-glance.on-request": [],
     "inventory-histories.cost-history.cost-history": [],
-    "inventory-histories.cost-history.cost-per": [
-      "unit"
-    ],
     "inventory-histories.cost-history.no-cost-changes-yet": [],
+    "inventory-histories.cost-history.pack": [],
     "inventory-histories.cost-history.show-older-changes": [],
     "inventory-histories.cost-history.source": [],
+    "inventory-histories.cost-history.unit-cost": [],
+    "inventory-histories.cost-history.unknown-vendor": [],
+    "inventory-histories.cost-history.vendor": [],
     "inventory-histories.cost-history.was": [],
     "inventory-histories.cost-history.when": [],
     "inventory-histories.movement-history.actions": [],
@@ -2642,6 +3452,8 @@
     ],
     "inventory-item-form.item-form-fields.vendor-cost-per-unit": [],
     "inventory-item-form.item-form-fields.vendor-directory": [],
+    "inventory-item-form.item-form-fields.vendor-for-this-price": [],
+    "inventory-item-form.item-form-fields.vendor-for-this-price-hint": [],
     "inventory-item-form.item-form-fields.where-it-sits-at-the": [],
     "inventory-item-form.new-item.create-bar-item": [],
     "inventory-item-form.new-item.create-ingredient": [],
@@ -3117,9 +3929,13 @@
     "lead-dashboard.lead-dashboard-page.your-leads-by-source-channel": [],
     "lead-detail.details.budget": [],
     "lead-detail.details.client-notes": [],
+    "lead-detail.details.competitor": [],
     "lead-detail.details.event-type": [],
     "lead-detail.details.event-type-none": [],
     "lead-detail.details.guests": [],
+    "lead-detail.details.lost-budget": [],
+    "lead-detail.details.lost-note": [],
+    "lead-detail.details.lost-reason": [],
     "lead-detail.details.service-style": [],
     "lead-detail.details.title": [],
     "lead-detail.glance.active-proposal": [],
@@ -3195,6 +4011,12 @@
     "lead-move.contract.proposal": [
       "title"
     ],
+    "lead-move.lost.budget": [],
+    "lead-move.lost.competitor": [],
+    "lead-move.lost.note": [],
+    "lead-move.lost.optional": [],
+    "lead-move.lost.optional-many": [],
+    "lead-move.lost.reason": [],
     "lead-move.no-version.body": [],
     "lead-move.no-version.move": [],
     "lead-move.no-version.title": [],
@@ -3482,6 +4304,26 @@
     "messages.readers.unread": [
       "count"
     ],
+    "my-templates.back": [],
+    "my-templates.company": [],
+    "my-templates.emails.hint": [
+      "client_first_name"
+    ],
+    "my-templates.emails.new": [],
+    "my-templates.emails.none": [],
+    "my-templates.emails.title": [],
+    "my-templates.make-copy": [],
+    "my-templates.proposals.cancel": [],
+    "my-templates.proposals.create": [],
+    "my-templates.proposals.default": [],
+    "my-templates.proposals.hint": [],
+    "my-templates.proposals.name.placeholder": [],
+    "my-templates.proposals.new": [],
+    "my-templates.proposals.none": [],
+    "my-templates.proposals.style-from": [
+      "name"
+    ],
+    "my-templates.proposals.title": [],
     "nav.all-tasks": [],
     "nav.analytics": [],
     "nav.app-analytics": [],
@@ -3499,10 +4341,10 @@
     "nav.content": [],
     "nav.contracts": [],
     "nav.dashboard": [],
+    "nav.developer": [],
     "nav.document": [],
     "nav.documents": [],
     "nav.edit": [],
-    "nav.employee-profile": [],
     "nav.event": [],
     "nav.event-menu": [],
     "nav.events": [],
@@ -3611,6 +4453,7 @@
     "notes.doc.on-tab": [
       "tab"
     ],
+    "notes.doc.person": [],
     "notes.doc.pinned-cards": [],
     "notes.doc.placed-on": [
       "page"
@@ -3709,10 +4552,26 @@
     "notifications.notification-bell.view-date-time": [],
     "notifications.notification-bell.you-re-all-caught-up": [],
     "notifications.notification-settings.urgent": [],
+    "notifications.settings.company-texts-off": [],
+    "notifications.settings.email": [],
     "notifications.settings.hint": [],
-    "notifications.settings.save": [],
-    "notifications.settings.saving": [],
+    "notifications.settings.no-mobile": [],
+    "notifications.settings.not-saved": [
+      "message"
+    ],
+    "notifications.settings.saved": [],
+    "notifications.settings.section.developer": [],
+    "notifications.settings.section.messages": [],
+    "notifications.settings.section.operations": [],
+    "notifications.settings.section.sales": [],
+    "notifications.settings.section.schedule": [],
+    "notifications.settings.section.tasks": [],
+    "notifications.settings.select-all-email": [],
+    "notifications.settings.select-all-text": [],
+    "notifications.settings.text": [],
     "notifications.settings.title": [],
+    "notifications.settings.unselect-all-email": [],
+    "notifications.settings.unselect-all-text": [],
     "operational-reports.operational-reports.events-proposals": [
       "count",
       "count2"
@@ -4644,7 +5503,6 @@
     "settings-fields.table.column.available": [],
     "settings-fields.table.column.field": [],
     "settings-fields.table.required": [],
-    "settings.analytics.admins-only": [],
     "settings.analytics.automation.caption": [],
     "settings.analytics.automation.empty": [],
     "settings.analytics.automation.median": [],
@@ -4674,11 +5532,11 @@
       "days"
     ],
     "settings.analytics.empty": [],
+    "settings.analytics.engineers-only": [],
     "settings.analytics.few-people": [],
     "settings.analytics.intro": [],
     "settings.analytics.journey.caption": [],
     "settings.analytics.journey.title": [],
-    "settings.analytics.no-access": [],
     "settings.analytics.no-earlier": [],
     "settings.analytics.not-set-up": [],
     "settings.analytics.off": [],
@@ -4714,13 +5572,8 @@
     "settings.analytics.workflows.repeats": [],
     "settings.analytics.workflows.title": [],
     "settings.animations.device": [],
-    "settings.animations.hint": [],
-    "settings.animations.switch": [],
     "settings.animations.title": [],
     "settings.appearance.dark": [],
-    "settings.appearance.hint": [
-      "crmName"
-    ],
     "settings.appearance.light": [],
     "settings.appearance.system": [],
     "settings.appearance.title": [],
@@ -4776,28 +5629,6 @@
       "value"
     ],
     "settings.automatic-tasks.suggested-title": [],
-    "settings.calendar-feed.copied": [],
-    "settings.calendar-feed.copy": [],
-    "settings.calendar-feed.copy-failed": [],
-    "settings.calendar-feed.get-address": [],
-    "settings.calendar-feed.how-to": [],
-    "settings.calendar-feed.intro": [
-      "crmName"
-    ],
-    "settings.calendar-feed.made": [],
-    "settings.calendar-feed.new-address": [],
-    "settings.calendar-feed.refresh": [
-      "crmName"
-    ],
-    "settings.calendar-feed.replace-body": [],
-    "settings.calendar-feed.replace-confirm": [],
-    "settings.calendar-feed.replace-title": [],
-    "settings.calendar-feed.stop": [],
-    "settings.calendar-feed.stop-body": [],
-    "settings.calendar-feed.stop-confirm": [],
-    "settings.calendar-feed.stop-title": [],
-    "settings.calendar-feed.stopped": [],
-    "settings.calendar-feed.title": [],
     "settings.company-settings.address": [],
     "settings.company-settings.company-email": [],
     "settings.company-settings.company-name": [],
@@ -4957,6 +5788,7 @@
     "settings.deleted-records.restore": [],
     "settings.deleted-records.search.placeholder": [],
     "settings.deleted-records.title": [],
+    "settings.developer.no-access": [],
     "settings.drink-packages.add-backup": [],
     "settings.drink-packages.add-line": [],
     "settings.drink-packages.add-menu-item": [],
@@ -4987,6 +5819,20 @@
     "settings.event-cards.title": [],
     "settings.events.title": [],
     "settings.fields-grid.reset": [],
+    "settings.general.animations-hint": [],
+    "settings.general.appearance-hint": [
+      "crmName"
+    ],
+    "settings.general.google-calendar-hint": [
+      "crmName"
+    ],
+    "settings.general.message-sounds": [],
+    "settings.general.message-sounds-hint": [],
+    "settings.general.profile-pictures": [],
+    "settings.general.profile-pictures-hint": [],
+    "settings.general.sound-effects": [],
+    "settings.general.sound-effects-hint": [],
+    "settings.general.title": [],
     "settings.google-calendar.connect": [],
     "settings.google-calendar.connected": [
       "crmName"
@@ -4996,9 +5842,7 @@
     "settings.google-calendar.needs-reconnect": [
       "crmName"
     ],
-    "settings.google-calendar.not-connected": [
-      "crmName"
-    ],
+    "settings.google-calendar.not-connected": [],
     "settings.google-calendar.reconnect": [],
     "settings.google-calendar.result-cancelled": [],
     "settings.google-calendar.result-connected": [
@@ -5053,7 +5897,13 @@
     "settings.list-values.delete-all-body": [],
     "settings.list-values.delete-body": [],
     "settings.lists.title": [],
+    "settings.my-profile.sign-out": [],
+    "settings.my-profile.subtitle": [
+      "crmName"
+    ],
     "settings.my-settings.title": [],
+    "settings.my-templates.subtitle": [],
+    "settings.my-templates.title": [],
     "settings.navigation.title": [],
     "settings.ratio-defaults.per-guest-ratio-defaults": [],
     "settings.ratio-defaults.save": [],
@@ -5124,10 +5974,6 @@
     ],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
-    "settings.sounds.effects": [],
-    "settings.sounds.hint": [],
-    "settings.sounds.messages": [],
-    "settings.sounds.title": [],
     "settings.staff.title": [],
     "settings.system.attempts": [
       "attempts",
@@ -5278,6 +6124,10 @@
     "shared.fold-all.collapse": [],
     "shared.fold-all.expand": [],
     "shared.form-drawer.added": [],
+    "shared.funnel.between": [
+      "from",
+      "to"
+    ],
     "shared.funnel.label": [
       "report"
     ],
@@ -5285,6 +6135,7 @@
     "shared.funnel.share": [
       "share"
     ],
+    "shared.group-by.label": [],
     "shared.info-tip.label": [],
     "shared.loading.default": [],
     "shared.no-access.ask-admin": [],
@@ -5318,7 +6169,12 @@
       "position"
     ],
     "shared.report-card.by-booking-date": [],
+    "shared.report-card.by-due-date": [],
     "shared.report-card.by-event-date": [],
+    "shared.report-card.by-event-month": [],
+    "shared.report-card.by-lost-date": [],
+    "shared.report-card.by-price-date": [],
+    "shared.report-card.by-received-date": [],
     "shared.report-card.chart": [],
     "shared.report-card.chart-label": [
       "report"
@@ -5332,6 +6188,12 @@
     "shared.report-card.show-as": [],
     "shared.report-card.table": [],
     "shared.report-card.total": [],
+    "shared.report-state.after-event.one": [
+      "count"
+    ],
+    "shared.report-state.after-event.other": [
+      "count"
+    ],
     "shared.report-state.based-on": [
       "records"
     ],
@@ -5354,6 +6216,13 @@
     "shared.report-state.no-booking-date.other": [
       "count"
     ],
+    "shared.report-state.no-client.one": [
+      "count"
+    ],
+    "shared.report-state.no-client.other": [
+      "count"
+    ],
+    "shared.report-state.no-comparable-units": [],
     "shared.report-state.no-complete-costs": [],
     "shared.report-state.no-costs": [],
     "shared.report-state.no-costs-left-out.one": [
@@ -5368,6 +6237,25 @@
     "shared.report-state.no-date.other": [
       "count"
     ],
+    "shared.report-state.no-event-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-event-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-lead-times": [],
+    "shared.report-state.no-lost-date.one": [
+      "count"
+    ],
+    "shared.report-state.no-lost-date.other": [
+      "count"
+    ],
+    "shared.report-state.no-reply-time.one": [
+      "count"
+    ],
+    "shared.report-state.no-reply-time.other": [
+      "count"
+    ],
     "shared.report-state.no-total.one": [
       "count"
     ],
@@ -5378,9 +6266,23 @@
     "shared.report-state.not-allowed": [],
     "shared.report-state.not-collected": [],
     "shared.report-state.not-enough-data": [],
+    "shared.report-state.past-record.one": [
+      "count"
+    ],
+    "shared.report-state.past-record.other": [
+      "count"
+    ],
     "shared.report-state.retry": [],
+    "shared.report-state.unit-not-comparable.one": [
+      "count"
+    ],
+    "shared.report-state.unit-not-comparable.other": [
+      "count"
+    ],
     "shared.report-state.zero-base": [],
     "shared.report-table.from-step-before": [],
+    "shared.report-table.selected": [],
+    "shared.report-table.show-more": [],
     "shared.restore-beo.body": [],
     "shared.restore-beo.confirm": [],
     "shared.restore-beo.title": [],
@@ -5406,16 +6308,32 @@
       "change",
       "since"
     ],
+    "shared.stat-tile.met": [],
     "shared.stat-tile.no-change": [
       "since"
     ],
-    "shared.stat-tile.of-target": [
-      "share",
-      "target"
+    "shared.stat-tile.no-percentage": [
+      "change"
+    ],
+    "shared.stat-tile.no-target": [],
+    "shared.stat-tile.over": [
+      "gap"
     ],
     "shared.stat-tile.same": [
       "since"
     ],
+    "shared.stat-tile.shown": [],
+    "shared.stat-tile.target": [
+      "target"
+    ],
+    "shared.stat-tile.to-go": [
+      "gap"
+    ],
+    "shared.stat-tile.was": [
+      "since",
+      "was"
+    ],
+    "shared.stat-tile.was-none": [],
     "shared.table-filter.any": [],
     "shared.table-filter.contains": [
       "label"
@@ -5508,27 +6426,43 @@
       "count"
     ],
     "staff.completed-tasks.week": [],
+    "staff.contact.email": [],
+    "staff.contact.email-note": [],
+    "staff.contact.optional.placeholder": [],
+    "staff.contact.phone": [],
+    "staff.contact.saved": [],
+    "staff.contact.secondary-email": [],
+    "staff.contact.title": [],
+    "staff.contact.work-texts": [],
+    "staff.contact.work-texts-off": [],
+    "staff.contact.work-texts-on": [],
     "staff.detail.message": [],
-    "staff.glance.has-a-car": [],
-    "staff.glance.invite-accepted": [],
-    "staff.glance.invite-pending": [],
-    "staff.glance.no-car": [],
-    "staff.glance.phone": [],
-    "staff.glance.primary": [],
-    "staff.glance.status": [],
-    "staff.glance.texts-off": [],
-    "staff.glance.texts-on": [],
     "staff.more.deactivate": [],
     "staff.more.deactivated": [],
     "staff.more.invite-sent": [],
     "staff.more.resend-invite": [],
     "staff.more.sign-in-link-sent": [],
+    "staff.picture.crop-title": [],
+    "staff.picture.frame": [],
+    "staff.picture.remove": [],
+    "staff.picture.remove-ask": [
+      "name"
+    ],
+    "staff.picture.remove-body": [],
+    "staff.picture.remove-own": [],
+    "staff.picture.removed": [],
+    "staff.picture.saved": [],
+    "staff.picture.upload": [],
+    "staff.picture.zoom": [],
+    "staff.profile.changed-by-admin": [],
     "staff.proposal-bio.bio": [],
     "staff.proposal-bio.hint": [],
     "staff.proposal-bio.live": [],
+    "staff.proposal-bio.saved": [],
     "staff.proposal-bio.sent": [
       "when"
     ],
+    "staff.proposal-bio.sent-for-approval": [],
     "staff.proposal-bio.shown-on-proposals": [],
     "staff.proposal-bio.submit": [],
     "staff.proposal-bio.title": [],
@@ -5565,29 +6499,21 @@
     "staff.staff-form.role": [],
     "staff.staff-form.save-email": [],
     "staff.staff-form.sms-consent": [],
-    "staff.staff-form.status": [],
-    "staff.staff-notes.notes": [],
     "staff.staff-profile.no-account": [
       "crmName"
     ],
     "staff.staff-profile.positions": [],
-    "staff.staff-profile.staff-profile": [],
-    "staff.staff-profile.texts-off": [],
-    "staff.staff-profile.texts-on": [],
-    "staff.staff-profile.work-updates": [],
     "staff.staff-summary.address": [],
-    "staff.staff-summary.details": [],
     "staff.staff-summary.drives": [],
-    "staff.staff-summary.employee-profile": [],
     "staff.staff-summary.has-a-car": [],
-    "staff.staff-summary.mobile": [],
     "staff.staff-summary.name": [],
-    "staff.staff-summary.primary-email": [],
-    "staff.staff-summary.secondary-email": [],
-    "staff.staff-summary.staff-id": [],
     "staff.status.active": [],
     "staff.status.inactive": [],
     "staff.status.invited": [],
+    "staff.work.engineer-role": [],
+    "staff.work.own-role": [],
+    "staff.work.saved": [],
+    "staff.work.title": [],
     "staffing-sheet.add-event": [],
     "staffing-sheet.collapsed.filled": [
       "filled",
@@ -6408,10 +7334,6 @@
     "templates.builder.preview-switch": [],
     "templates.builder.publish": [],
     "templates.builder.save": [],
-    "templates.copy.cancel": [],
-    "templates.copy.create": [],
-    "templates.copy.name.placeholder": [],
-    "templates.copy.open": [],
     "templates.list.default": [],
     "templates.list.files-link": [],
     "templates.list.live": [
@@ -6420,9 +7342,6 @@
     "templates.list.personal": [],
     "templates.list.title": [],
     "templates.list.unpublished": [],
-    "templates.mine.hint": [],
-    "templates.mine.none": [],
-    "templates.mine.title": [],
     "templates.new.cancel": [],
     "templates.new.create": [],
     "templates.new.name.placeholder": [],
@@ -6792,7 +7711,6 @@
     "marketing.partners-table.",
     "marketing.social-leads.",
     "messages.emoji.group.",
-    "notifications.settings.",
     "page-header.",
     "page-header.custom.",
     "payroll.exceptions.",
@@ -6821,6 +7739,7 @@
     "settings.list-places.",
     "settings.list-sections.",
     "settings.locations.",
+    "settings.my-settings.",
     "settings.settings-history.",
     "settings.staff-access.",
     "settings.staff.",
@@ -6842,19 +7761,23 @@
   "layout": {
     "analytics.clients-venues": {
       "blocks": [
-        "reports"
+        "client-value",
+        "partners"
       ],
       "fieldCards": []
     },
     "analytics.operations": {
       "blocks": [
-        "reports"
+        "pricing-simulator",
+        "vendor-prices"
       ],
       "fieldCards": []
     },
     "analytics.overview": {
       "blocks": [
-        "reports"
+        "cash-flow",
+        "forecast",
+        "scorecard"
       ],
       "fieldCards": []
     },
@@ -6866,7 +7789,10 @@
     },
     "analytics.sales": {
       "blocks": [
-        "reports"
+        "journey",
+        "lead-time",
+        "lost",
+        "reply-times"
       ],
       "fieldCards": []
     },
@@ -7551,6 +8477,19 @@
       ],
       "fieldCards": []
     },
+    "settings.my-template": {
+      "blocks": [
+        "my-template-builder"
+      ],
+      "fieldCards": []
+    },
+    "settings.my-templates": {
+      "blocks": [
+        "my-email-templates",
+        "my-proposal-templates"
+      ],
+      "fieldCards": []
+    },
     "settings.navigation": {
       "blocks": [
         "navigation"
@@ -7559,13 +8498,9 @@
     },
     "settings.notifications": {
       "blocks": [
-        "animations",
-        "appearance",
-        "calendar-feed",
         "email-settings",
-        "google-calendar",
-        "keyboard-shortcuts",
-        "sounds"
+        "general",
+        "keyboard-shortcuts"
       ],
       "fieldCards": []
     },
@@ -7614,8 +8549,6 @@
       "blocks": [
         "builder",
         "email-templates",
-        "my-proposal-templates",
-        "my-template-builder",
         "templates"
       ],
       "fieldCards": []
@@ -7644,15 +8577,12 @@
     },
     "staff.detail": {
       "blocks": [
-        "at-a-glance",
         "completed-tasks",
         "staff-availability",
-        "staff-details",
         "staff-facts",
         "staff-notes",
         "staff-positions",
-        "staff-proposal",
-        "staff-skills"
+        "staff-proposal"
       ],
       "fieldCards": [
         "staff-facts"
@@ -7815,9 +8745,7 @@
     "analytics.profitability",
     "analytics.sales",
     "company-settings",
-    "company-settings.app-analytics",
     "company-settings.company",
-    "company-settings.connections",
     "company-settings.events",
     "company-settings.history",
     "company-settings.imports",

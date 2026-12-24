@@ -22,6 +22,7 @@ import {
   mayChangeNoteAccess,
 } from "../../../shared/notes";
 import type { VersionContent, VersionEntry, VersionRestore } from "../../../shared/version-history";
+import { seesContacts } from "../../../shared/visibility";
 import { auditVersionRows, pageVersions, readAuditVersion } from "../../audit/versions";
 import type { Db, DbLike } from "../../db/client";
 import { notesDocs, uiLayout, users } from "../../db/schema";
@@ -35,6 +36,7 @@ import { mayWriteVendorNotes } from "../inventory/vendors";
 import { findVisibleLead } from "../leads/leads";
 import { findVisibleClient } from "../sales/clients";
 import { findVisibleProposal } from "../sales/proposals";
+import { findListedStaff } from "../staff/staff";
 import { mayWriteTaskNotes } from "../tasks/tasks";
 import { recordNoteChange, type NoteRow } from "./note-store";
 import { personalVersionRows, readPersonalVersion } from "./personal-versions";
@@ -50,20 +52,25 @@ import { personalVersionRows, readPersonalVersion } from "./personal-versions";
 //   influencer, a client, a vendor or an inventory item): whoever may open the
 //   record (404 otherwise). Whoever may edit the record may change it; a
 //   task's notes are also its assignees' to change.
+// - A Company note about a person, on their profile: whoever reads Contact
+//   details (404 otherwise, for the person themselves too). Whoever manages
+//   users may change it.
 // - A Company note on a Marketing tab: everyone who sees Marketing reads and
 //   changes it.
 //
 // Nothing here changes a note's space or place.
 
-// A place's own rules, which its Company notes follow: `open` answers whether
-// the reader may change them, and throws the place's 404 when they may not
-// open it at all.
+// A place's own rules, which its Company notes follow: `open` throws the
+// place's 404 for someone who may not open it at all, and answers whether the
+// reader may edit it.
 type PlaceRule = {
   name: string;
-  column: "eventId" | "leadId" | "proposalId" | "taskId" | "influencerId" | "clientId" | "vendorId" | "itemId" | "tab";
+  column: "eventId" | "leadId" | "proposalId" | "staffId" | "taskId" | "influencerId" | "clientId" | "vendorId" | "itemId" | "tab";
   open: (db: DbLike, actor: Actor, key: string) => Promise<boolean>;
+  // Who reads its Company notes, when not everyone who opens it does.
+  readCompany?: (actor: Actor) => boolean;
 };
-// A place opened by one permission and a finder, and written by another.
+// A place opened by one permission and a finder, and edited by another.
 const guarded = (name: string, read: Action, write: Action, find: (db: DbLike, actor: Actor, key: string) => Promise<unknown>) =>
   async (db: DbLike, actor: Actor, key: string) => {
     if (!can(actor, read)) throw notFound(name);
@@ -80,6 +87,10 @@ const records: Record<NoteRecordKind, PlaceRule> = {
   event: { name: "Event", column: "eventId", open: guarded("Event", "events.read", "events.write", findVisibleEvent) },
   lead: { name: "Lead", column: "leadId", open: guarded("Lead", "leads.read", "leads.update", findVisibleLead) },
   proposal: { name: "Proposal", column: "proposalId", open: guarded("Proposal", "proposals.read", "proposals.write", findVisibleProposal) },
+  staff: {
+    name: "Staff member", column: "staffId", readCompany: seesContacts,
+    open: guarded("Staff member", "staff.read", "users.manage", (db, _actor, id) => findListedStaff(db, id)),
+  },
   task: { name: "Task", column: "taskId", open: readBy("Task", "tasks.read", mayWriteTaskNotes) },
   influencer: { name: "Influencer", column: "influencerId", open: readBy("Influencer", "marketing.read", mayWriteInfluencerNotes) },
   client: { name: "Client", column: "clientId", open: guarded("Client", "clients.read", "clients.write", findVisibleClient) },
@@ -89,7 +100,13 @@ const records: Record<NoteRecordKind, PlaceRule> = {
   // A Marketing tab's notes are typed by everyone who sees Marketing.
   tab: { name: "Page", column: "tab", open: guarded("Page", "marketing.read", "marketing.read", async () => undefined) },
 };
-const openRecord = (db: DbLike, actor: Actor, kind: NoteRecordKind, key: string) => records[kind].open(db, actor, key);
+const readsCompany = (actor: Actor, kind: NoteRecordKind) => records[kind].readCompany?.(actor) ?? true;
+// Opens the place (its 404 for someone who may not), and answers whether the
+// reader may change its Company notes: whoever reads them and may edit it.
+async function openRecord(db: DbLike, actor: Actor, kind: NoteRecordKind, key: string) {
+  const edits = await records[kind].open(db, actor, key);
+  return edits && readsCompany(actor, kind);
+}
 
 type ListedNote = Omit<NoteRow, "content">;
 // A list leaves the text out.
@@ -101,7 +118,7 @@ const placeOf = (row: ListedNote): NoteDocSummary["place"] => {
   const kind = recordKinds.find((each) => row[records[each].column] !== null);
   return kind ? { kind, key: row[records[kind].column] } : { kind: "page", key: row.page };
 };
-// The pages' notes: on no record and no Marketing tab.
+// The pages' notes: on no record, no person's profile and no Marketing tab.
 const onNoRecord = and(...recordKinds.map((kind) => isNull(notesDocs[records[kind].column])));
 // A record's first note is marked "<kind>:<id>" in `source`, where a page's
 // Note is marked "<page key>:<item id>". A kind is therefore no page key: no
@@ -119,6 +136,7 @@ async function requireReadable(db: DbLike, actor: Actor, row: ListedNote | undef
   }
   const { kind, key } = placeOf(row);
   if (kind === "page") return mayEditNote(actor, row.editRoles);
+  if (!readsCompany(actor, kind)) throw notFound("Note");
   try {
     return await openRecord(db, actor, kind, key!);
   } catch (error) {
@@ -166,8 +184,8 @@ async function toDoc(db: DbLike, row: NoteRow, canEdit: boolean): Promise<NoteDo
 // A page's Company note: its edit roles say who may change it.
 const pageDoc = (db: DbLike, actor: Actor, row: NoteRow) => toDoc(db, row, mayEditNote(actor, row.editRoles));
 
-// A place's notes, each space on its own: the Company notes everyone who sees
-// the place reads, and the reader's own. A record's newest change comes first;
+// A place's notes, each space on its own: the Company notes of whoever may read
+// them there, and the reader's own. A record's newest change comes first;
 // the pages' Company notes, which every Notes tab lists alike, are by title,
 // the pinned one first.
 export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace): Promise<PlaceNotes> {
@@ -176,7 +194,8 @@ export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace)
   const newest = [desc(notesDocs.updatedAt), desc(notesDocs.id)];
   const list = (where: ReturnType<typeof and>, order: typeof newest) =>
     db.select(listedColumns).from(notesDocs).where(and(isNull(notesDocs.archivedAt), where)).orderBy(...order).limit(500);
-  const company = await list(
+  const mayRead = place.kind === "page" || readsCompany(actor, place.kind);
+  const company = !mayRead ? [] : await list(
     and(eq(notesDocs.space, "company"), at ?? onNoRecord),
     at ? newest : [desc(notesDocs.pinned), asc(sql`lower(${notesDocs.title})`), asc(notesDocs.id)],
   );
@@ -189,6 +208,7 @@ export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace)
     ({ count: rows.length, notes: rows.map((row) => summary(row, names, canEdit(row))) });
   return {
     canAdd: mayWrite,
+    readsCompany: mayRead,
     company: listed(company, (row) => (place.kind === "page" ? mayEditNote(actor, row.editRoles) : mayWrite)),
     personal: listed(personal, () => true),
   };

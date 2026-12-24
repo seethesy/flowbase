@@ -14,9 +14,8 @@ import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../sha
 
 // Staff availability against Postgres, through the Worker's routes: the usual
 // week and Unavailable entries, who may set and change whose
-// (Admin and Sales Manager anyone's, everyone else their own), the notice to
-// Admin and Sales Manager when someone becomes unavailable for a shift they
-// hold, and migration 0161 turning time off requests into entries.
+// (Admin and Sales Manager anyone's, everyone else their own), and migration
+// 0161 turning time off requests into entries.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1, onnotice: () => undefined });
@@ -83,8 +82,6 @@ afterAll(async () => {
   await db.delete(schema.users).where(inArray(schema.users.id, Object.values(people)));
   await client.end();
 });
-
-const conflictJobs = () => db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:staff.unavailable_for_shift"));
 
 describe("Unavailable entries", () => {
   it("a whole-day entry for today saves and shows on the person's card, the Grid and the sheet", async () => {
@@ -163,37 +160,14 @@ describe("Unavailable entries", () => {
   });
 });
 
-describe("a notice when someone becomes unavailable for a shift they hold", () => {
-  // Admins and Sales Managers other test files leave in this worker's database are told too.
-  const ours = (ids: string[]) => ids.filter((id) => (Object.values(people) as string[]).includes(id)).sort();
-  it("marking the shift's day notifies Admin and Sales Manager once; a free day notifies nobody", async () => {
-    await as("pat")("/api/schedule/unavailable", 201, "POST", { from: addLocalDays(today, 5), to: addLocalDays(today, 5) });
-    expect(await conflictJobs()).toEqual([]);
+describe("becoming unavailable for a shift someone holds", () => {
+  it("notifies nobody, by entry or by usual week, whoever makes the change", async () => {
     await as("pat")("/api/schedule/unavailable", 201, "POST", { from: galaDay, to: galaDay, note: "Wedding" });
-    const jobs = await conflictJobs();
-    expect(jobs).toHaveLength(1);
-    const payload = jobs[0].payload as { recipientIds: string[]; title: string; body: string; link: string };
-    expect(ours(payload.recipientIds)).toEqual([people.admin, people.manager].sort());
-    expect(payload.title).toBe("Pat is unavailable for a shift");
-    expect(payload.body).toContain("Fall gala (Server, 4PM–11PM)");
-    expect(payload.link).toBe(`/staff/${people.pat}`);
-    // Another entry on the same, already blocked shift tells nobody again.
-    await as("pat")("/api/schedule/unavailable", 201, "POST", { from: galaDay, to: galaDay, startTime: "18:00" });
-    expect(await conflictJobs()).toHaveLength(1);
-  });
-
-  it("part of the day counts only when it overlaps the role's time", async () => {
-    await as("pat")("/api/schedule/unavailable", 201, "POST", { from: galaDay, to: galaDay, endTime: "12:00" });
-    expect(await conflictJobs()).toEqual([]);
-    await as("pat")("/api/schedule/unavailable", 201, "POST", { from: galaDay, to: galaDay, endTime: "17:00" });
-    expect(await conflictJobs()).toHaveLength(1);
-  });
-
-  it("a usual week change notifies too; the Admin who makes it isn't told", async () => {
-    const days: UsualDay[] = Array.from({ length: 7 }, () => off);
-    await as("admin")<PersonAvailability>(`/api/schedule/availability/${people.pat}/week`, 200, "PUT", { days });
-    const [job] = await conflictJobs();
-    expect(ours((job.payload as { recipientIds: string[] }).recipientIds)).toEqual([people.manager]);
+    await as("admin")("/api/schedule/unavailable", 201, "POST", { userId: people.pat, from: galaDay, to: galaDay, endTime: "17:00" });
+    await as("admin")<PersonAvailability>(`/api/schedule/availability/${people.pat}/week`, 200, "PUT", { days: Array.from({ length: 7 }, () => off) });
+    // No job, so no notification, email or text; the shift still shows Pat as unavailable.
+    expect(await db.select().from(schema.jobs)).toEqual([]);
+    expect((await as("manager")<StaffingSheet>("/api/schedule/sheet")).unavailable.map((entry) => entry.userId)).toEqual([people.pat, people.pat]);
   });
 });
 

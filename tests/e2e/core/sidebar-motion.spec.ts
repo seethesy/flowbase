@@ -337,9 +337,9 @@ test.describe("with the Animations switch off", () => {
   test.use({ viewport: { width: 1400, height: 900 }, reducedMotion: "no-preference" });
 
   test("the sidebar and its three buttons change places at once", async ({ page }) => {
-    // The person's own switch, in Settings › Animations.
+    // The person's own switch, a row of Settings' General card.
     await page.goto("/#/settings");
-    const animations = page.locator("section.panel", { has: page.getByRole("heading", { name: "Animations", exact: true }) }).getByRole("switch", { name: "Show Animations" });
+    const animations = page.locator("#record-panel").getByRole("switch", { name: "Animations" });
     await expect(animations).toBeChecked();
     const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/animations") && response.request().method() === "PUT" && response.ok());
     await animations.click();

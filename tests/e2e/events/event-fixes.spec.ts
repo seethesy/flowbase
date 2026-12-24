@@ -138,40 +138,49 @@ test("the Admin adds the Archive column to Events › Overview; a row's Archive 
   await expect.poll(async () => (await eventRow()).archivedAt).toBeNull();
 });
 
-test("Lost from the lead page asks why first, and keeps the reason", async ({ page }) => {
+test("Lost from the lead page asks for a reason, a competitor, a budget and a note, and keeps them", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const maya = lead({ name: "Maya Ortiz", status: "pitching" });
-  await seedLeads([maya]);
+  await seedLeads([maya, lead({ name: "Lou Lost", status: "lost", lostCompetitor: "Example Catering" })]);
   const leadRow = async (id: string) => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, id))))[0];
-  // Cancel keeps the status, and so does an empty reason.
+  // Cancel keeps the status.
   await page.goto(`/#/leads/${maya.id}`);
   const status = page.locator("#main-content").getByRole("combobox", { name: "Lead Status" });
   await choose(status, { label: "Lost" });
   const ask = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
-  await expect(ask.getByRole("textbox", { name: "Why was it lost?" })).toBeVisible();
+  await expect(ask.getByRole("textbox", { name: "Note" })).toBeVisible();
+  await expect(ask).toContainText("Every field is optional");
   await expectNoCrowding(ask);
   await ask.getByRole("button", { name: "Cancel" }).click();
   await expect(ask).toHaveCount(0);
   expect((await leadRow(maya.id)).status).toBe("pitching");
   await choose(status, { label: "Lost" });
-  await expect(ask.getByRole("button", { name: "Mark Lost", exact: true })).toBeDisabled();
+  await ask.getByLabel("Budget", { exact: true }).fill("lots");
+  await ask.getByRole("button", { name: "Mark Lost", exact: true }).click();
+  await expect(ask.getByRole("alert")).toBeVisible();
   expect((await leadRow(maya.id)).status).toBe("pitching");
-  await ask.getByRole("textbox", { name: "Why was it lost?" }).fill("Chose a smaller venue");
+  await choose(ask.getByRole("combobox", { name: "Reason" }), { label: "Chose Another Caterer" });
+  // The competitors other leads name are offered; any other can be typed.
+  await expect(ask.locator("datalist option")).toHaveAttribute("value", "Example Catering");
+  await ask.getByLabel("Competitor", { exact: true }).fill("Example Catering");
+  await ask.getByLabel("Budget", { exact: true }).fill("$5,000");
+  await ask.getByRole("textbox", { name: "Note" }).fill("Chose a smaller venue");
   await ask.getByRole("button", { name: "Mark Lost", exact: true }).click();
   await expect(status).toHaveAttribute("data-value", "lost");
   await expect.poll(async () => {
     const saved = await leadRow(maya.id);
-    return [saved.status, saved.lostReason];
-  }).toEqual(["lost", "Chose a smaller venue"]);
+    return [saved.status, saved.lostCategory, saved.lostCompetitor, saved.lostBudgetCents, saved.lostReason];
+  }).toEqual(["lost", "Chose Another Caterer", "Example Catering", 500_000, "Chose a smaller venue"]);
+  const details = page.locator("section.panel", { has: page.getByRole("heading", { name: "Details", exact: true }) });
+  for (const shown of ["Chose Another Caterer", "Example Catering", "$5,000.00", "Chose a smaller venue"]) await expect(details).toContainText(shown);
 });
 
-test("Lost from the lead inbox asks why first", async ({ page }) => {
+test("Lost from the lead inbox asks the same, and takes nothing entered", async ({ page }) => {
   const maya = lead({ name: "Maya Ortiz" });
   await seedLeads([maya]);
   await page.goto("/#/leads");
   await choose(page.getByRole("combobox", { name: "Status for Maya Ortiz" }), { label: "Lost" });
   const ask = page.getByRole("alertdialog", { name: "Mark Maya Ortiz as Lost?" });
-  await ask.getByRole("textbox", { name: "Why was it lost?" }).fill("Booked elsewhere");
   await ask.getByRole("button", { name: "Mark Lost", exact: true }).click();
   await expect.poll(async () => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, maya.id))))[0].status).toBe("lost");
 });

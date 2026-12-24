@@ -574,15 +574,19 @@ export function Plural({
 // open the editor (inputs carry data-copy-id, see LiveEditLayer).
 export const copyDefaults = new Map<string, string>();
 
+// Plain wording with its placeholders filled; one with no value stays as it is,
+// so a wording read once with useCopy can be filled for each row of a list.
+export const fillCopy = (text: string, values: Record<string, string | number>): string =>
+  splitPlaceholders(text)
+    .map((part) => ("text" in part ? part.text : part.name in values ? String(values[part.name]) : `{${part.name}}`))
+    .join("");
+
 // Visible text that can't be a child span, e.g. an input placeholder. Give the
 // input data-copy-id={id} so the admin can click it to edit the text.
 export function useCopy(id: string, defaultText: string, values?: Record<string, string | number>) {
   const live = useLiveEdit();
   copyDefaults.set(id, defaultText);
-  const all: Record<string, string | number> = { ...values, [CRM_NAME_PLACEHOLDER]: live.crmName };
-  return splitPlaceholders(copyText(live, id, defaultText))
-    .map((part) => ("text" in part ? part.text : part.name in all ? String(all[part.name]) : `{${part.name}}`))
-    .join("");
+  return fillCopy(copyText(live, id, defaultText), { ...values, [CRM_NAME_PLACEHOLDER]: live.crmName });
 }
 
 // A display label a screen takes from a constant map, e.g. a status

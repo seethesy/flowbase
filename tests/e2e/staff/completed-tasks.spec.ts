@@ -53,7 +53,7 @@ test("an Admin sees a person's completed tasks, this week's newest first, and op
   await expect(page.getByText("Someone else's task")).toHaveCount(0);
 });
 
-test("a person sees their own on My profile, and not a colleague's", async ({ browser, isMobile }) => {
+test("a person sees their own on Settings › Profile, and not a colleague's", async ({ browser, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   const seller = personOf("salesperson");
   await finish(seller.id, [{ title: "Call the florist", ago: 0 }]);
@@ -65,7 +65,7 @@ test("a person sees their own on My profile, and not a colleague's", async ({ br
   page.on("request", (request) => { if (request.url().includes("/completed-tasks")) asked.push(request.url()); });
   await page.goto(`/#/staff/${staff.id}`);
   await expect(page.getByRole("heading", { level: 1 })).toContainText(staff.name);
-  await expect(page.getByRole("heading", { name: "Employee Profile" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Contact", exact: true })).toBeVisible();
   await expect(card(page)).toHaveCount(0);
   expect(asked).toEqual([]);
   await page.context().close();

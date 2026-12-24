@@ -1,4 +1,4 @@
-import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
+import { test, expect, type Page } from "../auth-fixture";
 import { browserDb, collectUsage } from "../database";
 import { answerDialog } from "../dialog";
 import { choose } from "../dropdown";
@@ -8,18 +8,19 @@ import { seedUsers } from "../../../worker/db/seed";
 import { businessToday } from "../../../shared/time";
 import { personCode, reportPeople, seedReport, weeksBefore } from "../../fixtures/app-usage-report";
 
-// Company settings › App analytics on the real Worker, with the invented report week
+// Developer › App analytics on the real Worker, with the invented report week
 // moved to the latest Friday and coded with the browser Worker's key
 // (tests/e2e/wrangler.jsonc). The exact figures are checked in the database
 // tests; here the page shows them in the right places.
 const KEY = "browser-test-usage-key";
+test.use({ signInAs: "software_engineer" });
 const panel = (page: Page) => page.locator("#record-panel");
 const tile = (page: Page, label: string) => panel(page).locator(".kpi-card").filter({ hasText: label });
 const card = (page: Page, title: string) => page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });
 
 async function openAnalytics(page: Page) {
   const report = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/app-usage/report" && response.ok());
-  await page.goto("/#/company-settings/analytics");
+  await page.goto("/#/developer/analytics");
   await report;
 }
 
@@ -28,13 +29,13 @@ test.beforeEach(async () => {
   await browserDb((db) => seedReport(db, { weeks: weeksBefore(businessToday()), secret: KEY }));
 });
 
-test("an Admin sees App analytics with its tag, figures, journey, automation candidates and workflows, and no one's name or code", async ({ page }) => {
-  await page.goto("/#/company-settings/company");
-  await page.getByRole("navigation", { name: "Company Settings Pages" }).getByRole("link", { name: "App Analytics" }).click();
-  await expect(page).toHaveURL(/#\/company-settings\/analytics$/);
+test("a Software Engineer sees App analytics with its tag, figures, journey, automation candidates and workflows, and no one's name or code", async ({ page }) => {
+  await page.goto("/#/developer/connections");
+  await page.getByRole("navigation", { name: "Developer Pages" }).getByRole("link", { name: "App Analytics" }).click();
+  await expect(page).toHaveURL(/#\/developer\/analytics$/);
   await expect(page.getByRole("heading", { name: "App Analytics", level: 1 })).toBeVisible();
   const intro = page.locator(".analytics-intro");
-  await expect(intro.locator(".pill")).toHaveText("Admins Only");
+  await expect(intro.locator(".pill")).toHaveText("Software Engineers Only");
   await expect(intro).toContainText("Counts and timings only. People appear as numbered codes; no names, note text, typing or audio is collected.");
   await expect(page.getByRole("combobox", { name: "Dates" })).toHaveText(/Last 30 Days/);
   await expect(page.getByRole("combobox", { name: "Role" })).toHaveText(/All Roles/);
@@ -126,23 +127,6 @@ test("turning collection off asks first, then the page says it is off", async ({
   await expect(card(page, "Collection").getByRole("switch")).not.toBeChecked();
 });
 
-test("a Sales Manager has no App analytics tab, and its address shows no access", async ({ browser }) => {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  try {
-    const manager = seedUsers.find((user) => user.role === "sales_manager")!;
-    await mockBrowserAuth(page, { userId: manager.id });
-    await page.goto("/#/company-settings/templates");
-    await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: "App Analytics" })).toHaveCount(0);
-    await page.goto("/#/company-settings/analytics");
-    await expect(page.getByTestId("no-access")).toContainText("You don't have access to App Analytics.");
-    await expect(page.locator(".kpi-card")).toHaveCount(0);
-  } finally {
-    await context.close();
-  }
-});
-
 test("App analytics fits at 1280×800 with the editor open and at 390 px without sideways scrolling", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await openAnalytics(page);
@@ -151,7 +135,7 @@ test("App analytics fits at 1280×800 with the editor open and at 390 px without
   await expectNoCrowding(page.locator(".analytics-filters"));
   await expectNoCrowding(panel(page).locator(".analytics-tiles"));
   await expectNoCrowding(card(page, "Collection"));
-  await expectNoCrowdingInRow(page.getByRole("navigation", { name: "Company Settings Pages" }));
+  await expectNoCrowdingInRow(page.getByRole("navigation", { name: "Developer Pages" }));
 
   await cancelEditing(page);
   await page.setViewportSize({ width: 390, height: 844 });

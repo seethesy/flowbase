@@ -26,7 +26,7 @@ Before encrypting, the job restores the fresh dump into a throwaway Postgres 17 
 
 A failed check makes the run red, and the dump is still encrypted and uploaded (a partial backup beats none). A failure means the dump can't be trusted for a restore: it stopped partway (the job log names the object it stopped at, never row data), or production is missing tables or migrations that the code expects. Check the job log, then restore the last dump whose check passed into a test project as below before relying on it.
 
-Each run is reported to Flowbase as `POST /api/ingest/backup-runs` (bearer `INGEST_TOKEN_BACKUP`): start and finish time, `passed` or `failed`, dump size, the restore check's result with its table and migration counts, files copied and failed, and a short error summary; no business data. Admins read them at `GET /api/admin/backup-runs` (alerts and the System Status card build on them). A failed report only prints a warning; the backup itself is unaffected.
+Each run is reported to Flowbase as `POST /api/ingest/backup-runs` (bearer `INGEST_TOKEN_BACKUP`): start and finish time, `passed` or `failed`, dump size, the restore check's result with its table and migration counts, files copied and failed, and a short error summary; no business data. A Software Engineer reads them at `GET /api/admin/backup-runs` (alerts and the System Status card build on them). A failed report only prints a warning; the backup itself is unaffected.
 
 ## Uploaded files
 

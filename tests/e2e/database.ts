@@ -90,7 +90,7 @@ export async function resetBrowserDatabase(sections: Section[]) {
     // run that migration's insert again, then the one that names the buttons
     // and cards as the screens do.
     await client.unsafe(readFileSync("drizzle/0171_flow_800_starter_guides.sql", "utf8"));
-    await client.unsafe(readFileSync("drizzle/0251_flow_1003_starter_guide_labels.sql", "utf8"));
+    await client.unsafe(readFileSync("drizzle/0271_flow_1003_starter_guide_labels.sql", "utf8"));
     // ...and the skills migration 0178 seeds.
     for (const [sortOrder, group] of defaultSkills.entries()) {
       const [category] = await db.insert(s.skillCategories).values({ name: group.category, sortOrder }).returning();
@@ -230,7 +230,7 @@ export async function seedRecords(
 // A Company note as the app leaves it, with the first version its History reads.
 // The one a record's form and importer write has its source ("event:<id>").
 type SeedNote = {
-  title: string; text: string | JSONContent; eventId?: string; leadId?: string; proposalId?: string; source?: string;
+  title: string; text: string | JSONContent; eventId?: string; leadId?: string; proposalId?: string; staffId?: string; source?: string;
   taskId?: string; influencerId?: string; clientId?: string; vendorId?: string; itemId?: string; tab?: AreaNoteKey;
   by?: string; at?: Date; editRoles?: string[] | null; pinned?: boolean;
 };
@@ -350,6 +350,9 @@ export async function seedLeads(
         socialHandle: row.socialHandle ?? "",
         status: row.status,
         lostReason: row.lostReason,
+        lostCategory: row.lostCategory,
+        lostCompetitor: row.lostCompetitor,
+        lostBudgetCents: row.lostBudgetCents,
         firstRespondedAt: row.firstRespondedAt
           ? new Date(row.firstRespondedAt)
           : null,

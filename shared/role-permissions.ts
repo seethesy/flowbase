@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { allRoleKeys, baseRole, roleKeyOf, roleKeysBasedOn, roleKeySchema, roles, type Actor, type Role } from "./access";
+import { adminRoles, allRoleKeys, baseRole, builtinRoleLabels, isAdminRole, rolesInclude, roleKeyOf, roleKeysBasedOn, roleKeySchema, roles, type Actor, type Role } from "./access";
 import {
   builtInCan,
   recordScopes,
@@ -21,7 +21,8 @@ import { policyState } from "./policy-scope";
 //           Proposals, Events, BEOs; Tasks: the ones they are assigned to,
 //           oversee or created; Analytics: the sales figures of their leads).
 //   Write — read and write, every record.
-// Admin is locked to Write everywhere, so no one can lock Admins out.
+// Admin and Software Engineer are locked to Write everywhere, so no one can
+// lock them out.
 
 export const levels = ["none", "read", "own", "write"] as const;
 export const levelSchema = z.enum(levels);
@@ -91,8 +92,8 @@ export const areas: readonly AreaDef[] = [
   { key: "recipes_menus", label: "Recipes and Menus", read: ["recipes.read"], write: ["recipes.write"] },
   { key: "documents", label: "Documents", read: ["attachments.read", "sops.read"], write: ["attachments.write", "sops.write"] },
   { key: "marketing_photos", label: "Marketing Photos", read: ["marketing.read"], write: ["marketing.write"] },
-  { key: "reports", label: "Reports", read: ["reports.operations.read", "operations.read"], write: [] },
-  { key: "settings_users", label: "Settings and Users", read: [], write: ["settings.manage", "users.manage", "jobs.manage", "ingest.manage"] },
+  { key: "reports", label: "Reports", read: ["reports.operations.read"], write: [] },
+  { key: "settings_users", label: "Settings and Users", read: [], write: ["settings.manage", "users.manage"] },
   { key: "live_editing", label: "Live Editing (Wording and Layout)", read: [], write: ["copy.edit", "layout.edit"] },
   // What used to be "full-time staff and up". Client, venue, vendor
   // and staff phones and emails (BEOs too), staff addresses, IDs and notes.
@@ -138,7 +139,7 @@ const scopeArea: Record<ScopedRecord, AreaKey> = { client: "clients", lead: "lea
 
 // The level today's rules give a role in an area. This seeds the matrix.
 function seededLevel(role: Role, area: AreaDef): Level {
-  if (role === "admin") return "write";
+  if (isAdminRole(role)) return "write";
   const actor: Actor = { userId: "00000000-0000-4000-8000-000000000000", role };
   const holds = (action: Action) => builtInCan(actor, action);
   const [primaryRead] = area.read;
@@ -172,14 +173,14 @@ export const matrixSchema = z
 // A role's seeded level: a custom role's is its based-on role's.
 export const defaultLevel = (role: string, area: AreaKey): Level => defaultMatrix[baseRole(role)][area];
 
-// Why a matrix can't be saved, or null. Admin must stay at Write everywhere (the
+// Why a matrix can't be saved, or null. Admin and Software Engineer must stay at Write everywhere (the
 // API answers 400), and a level must be one the area offers.
 export function matrixProblem(matrix: Matrix): string | null {
   for (const area of areas) {
-    if (matrix.admin[area.key] !== "write")
-      return `Admin always has Write on ${area.label}.`;
+    for (const role of adminRoles)
+      if (matrix[role][area.key] !== "write") return `${builtinRoleLabels[role]} always has Write on ${area.label}.`;
     for (const role of Object.keys(matrix))
-      if (role !== "admin" && !levelsFor(area).includes(matrix[role][area.key]))
+      if (!isAdminRole(role) && !levelsFor(area).includes(matrix[role][area.key]))
         return `${area.label} has no ${levelLabels[matrix[role][area.key]]} level.`;
   }
   return null;
@@ -199,7 +200,7 @@ export function completeMatrix(
           const saved = partial[role]?.[area.key];
           // Write saved for an area that only has Read any more reads it.
           const stored = saved === "write" && !area.write.length && area.read.length ? "read" : saved;
-          const level = role === "admin" ? "write" : stored && levelsFor(area).includes(stored) ? stored : defaultLevel(role, area.key);
+          const level = isAdminRole(role) ? "write" : stored && levelsFor(area).includes(stored) ? stored : defaultLevel(role, area.key);
           return [area.key, level];
         }),
       ),
@@ -208,13 +209,13 @@ export function completeMatrix(
 }
 
 export const levelOf = (matrix: Matrix, role: string, area: AreaKey): Level =>
-  role === "admin" ? "write" : (matrix[role]?.[area] ?? defaultLevel(role, area));
+  isAdminRole(role) ? "write" : (matrix[role]?.[area] ?? defaultLevel(role, area));
 
 // The matrix's answer for one action, or null where the role keeps its built-in
-// rule (Admin, actions outside the areas, and cells left at their seeded level).
+// rule (Admin, Software Engineer, actions outside the areas, and cells left at their seeded level).
 export function matrixCan(matrix: Matrix, actor: Actor, action: Action): boolean | null {
   const area = areaByAction.get(action);
-  if (!area || actor.role === "admin") return null;
+  if (!area || isAdminRole(actor.role)) return null;
   // A custom role's cells are its own; where one equals its based-on role's
   // seeded level the based-on role's built-in rule answers.
   const level = levelOf(matrix, roleKeyOf(actor), area.key);
@@ -225,7 +226,7 @@ export function matrixCan(matrix: Matrix, actor: Actor, action: Action): boolean
 }
 
 export function matrixScope(matrix: Matrix, actor: Actor, record: ScopedRecord): Scope | null {
-  if (actor.role === "admin") return null;
+  if (isAdminRole(actor.role)) return null;
   const key = scopeArea[record];
   const level = levelOf(matrix, roleKeyOf(actor), key);
   if (level === defaultMatrix[actor.role][key]) return null;
@@ -246,7 +247,7 @@ export const policyMatrix = (): Matrix => current.get() ?? defaultMatrix;
 // role counts through the built-in role it is based on, so an "Owner" role
 // based on Admin is included. A role's Leads or Events level does not decide who is
 // offered.
-export const salespersonBaseRoles = ["admin", "sales_manager", "salesperson", "marketing"] as const satisfies readonly Role[];
+export const salespersonBaseRoles = [...adminRoles, "sales_manager", "salesperson", "marketing"] as const satisfies readonly Role[];
 // A role key nobody stored is never offered.
 export const canBeSalesperson = (role: string) => salespersonRoleKeys().includes(role);
 // Every stored role key whose holders may be picked as Salesperson.
@@ -281,7 +282,7 @@ export const dashboardCards: { key: string; label: string; area: AreaKey }[] = [
 export const DASHBOARD_PAGE_KEY = "dashboard.home";
 
 export const cardShown = (visibleTo: readonly string[] | undefined, role: string) =>
-  !visibleTo || visibleTo.includes(role);
+  !visibleTo || rolesInclude(visibleTo, role);
 
 // A card shows only if it is visible to the role and the role can read its
 // source area.

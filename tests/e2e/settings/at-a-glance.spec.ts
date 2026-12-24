@@ -1,6 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
-import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
 import { browserDb, leadIdOf, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
@@ -44,15 +43,14 @@ const gapUnder = (section: Locator) => section.evaluate((element) => {
   return next.getBoundingClientRect().top - element.getBoundingClientRect().bottom;
 });
 
-test("event, proposal, BEO and staff pages show only the fields, one card gap above the next row", async ({ page }) => {
+test("event, proposal and BEO pages show only the fields, one card gap above the next row", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const beo = await browserDb(async (db) => {
     await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal", stage: "p_creation" });
     const [made] = await db.insert(s.beos).values({ eventId: fallGala().id }).returning();
     return made;
   });
-  const member = seedUsers.find((user) => user.role === "staff")!;
-  for (const path of [eventPath, `/#/proposals/${proposalId}`, `${eventPath}/beo/${beo.id}`, `/#/staff/${member.id}`])
+  for (const path of [eventPath, `/#/proposals/${proposalId}`, `${eventPath}/beo/${beo.id}`])
     await test.step(path, async () => {
       await page.goto(path);
       await expect(glance(page).locator(".glance-tile").first()).toBeVisible();
