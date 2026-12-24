@@ -9,7 +9,7 @@ export const MIN_SHARE = 100;
 export const MAX_GRID_COLUMNS = 12;
 export const MAX_GRID_ROWS = 40;
 // A row's height: a minimum height in px. Rows still grow to fit
-// their content.
+// their content, except a page's row marked fixed (shared/page-grid.ts).
 export const MIN_ROW = 40;
 export const MAX_ROW = 2000;
 // A new row: 180 px (20% of the reference screen).

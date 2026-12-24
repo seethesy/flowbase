@@ -190,6 +190,18 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   columns: shares of the content width in basis points, exactly 10000, each at
   least 1%. Changing one row never changes another. A new row is 180 px; the
   empty grid's one row is 900 px.
+- **A fixed row** (`fixed: true` on a page's row): its height is exact, not a
+  minimum, and what doesn't fit scrolls inside its cards. An Admin makes one by
+  setting a row's height below what its content needs (dragging its lower
+  edge, the arrow keys on it, or an exact px); a height at or over its
+  content's, or Fit content, lets the row grow again (`setLineHeight` and
+  `resizeLine` with the content's measured height, `shared/page-grid-edit.ts`).
+  Only a row with no stack can be fixed (`rowFixed`); a row that holds a stack,
+  a stack's row and a card's own grid always grow. A row drawn at its
+  content's height whatever height it is set to (all its cards folded, At a
+  glance, the code's `fit` blocks) has nothing to scroll: a height set on it
+  leaves its rule as it was (`rowContent`, `grid-canvas.tsx`). Layouts saved
+  without the mark, and every code default, are unchanged.
 - **Merges** join cells next to each other in one row (`{ x, w }`). A cell (or
   merged area) can be split into a **stack** (`{ x, w, rows }`), 2 to 40
   sub-rows each with its own height and columns, never split again.
@@ -265,6 +277,13 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   included: phones keep every row's arrangement), each row
   `minmax(<px>, auto)`, so it grows to fit its tallest element and
   pushes the rows below down. A stack's sub-rows share the row's height.
+  A fixed row (`data-fixed`) is exactly its height instead: every open card
+  in it is as tall as the row, "Fill the whole space" off included, and a
+  card that is its cell's whole content keeps its border and background and
+  scrolls inside itself; any other content scrolls with its cell. With
+  all its cards folded, or drawn at their content's height, it shrinks to
+  them like any other row, and on a
+  narrow record page whose cells go one under another it grows.
 - **Fill**: every element stretches to its cell and the
   card inside fills it, so backgrounds, borders and corners cover the cell;
   content stays at the top. A wrapper with no look of its own (a plain `<div>`
@@ -1094,8 +1113,12 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
 - Over each row (in the gap above it) its columns' percentages with draggable
   dividers (arrow keys 1%, Shift 5%); in the gutter its height ("Row 1 ·
   360"), resized by dragging its lower edge in px at any zoom (arrow keys
-  10 px, Shift 50). Each value is one click from an exact entry; these size
-  labels are 11 px. Empty cells show "+".
+  10 px, Shift 50). The drag starts where the edge is drawn, so a row its
+  content keeps taller than its set height follows the pointer. On a page's
+  grid a row made shorter than its content keeps that height (a fixed row,
+  above): its cards scroll in the editor as on the page, the gutter reads
+  "Row 1 · 200 · scrolls" and the editor says so. Each value is one click
+  from an exact entry; these size labels are 11 px. Empty cells show "+".
 - **Active row**: the row under the pointer or holding the selection
   is tinted and its **quick actions** bar (`row-actions.tsx`) offers **Add
   Row** (Above, Below), **Add Column** (Left, Right), **Delete Column**, Equal
@@ -1340,7 +1363,10 @@ Each page grid registers its `PageTools` (nested grids too).
 - **Nothing runs past a card**: a card's head wraps, its actions
   going under the title (`.section-heading`, `.section-heading-actions`);
   a list row wraps its pills, amount and actions onto a second line (a
-  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`).
+  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`). The scroll
+  box is its table's positioning container, so a column heading only screen
+  readers get (`.sr-only`: Actions, Remove) scrolls with its column and never
+  widens the page.
 - **Field labels and values**: every field label (field boxes,
   At a glance tiles, edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
   and Settings, `dl` key-value lists) is small caps: 10.5 px, weight 600,

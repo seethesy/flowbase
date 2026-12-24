@@ -56,7 +56,7 @@ import { presetStyle } from "../../../shared/card-presets";
 import { BlockContent, blockLook, blockName, blockTextKind, contentHeightBlocks, GridNesting, HiddenHere, pageGap, PageDefaultsStyle, useBlockFolds, useGridFrame } from "./page-grid";
 import { blockVisible } from "../../../shared/block-visibility";
 import { usePageDefaults } from "./app-defaults";
-import { GridCanvas, lineCrumb, MiniToolbar, slotCrumbs, type ItemFrame } from "./grid-canvas";
+import { GridCanvas, lineCrumb, MiniToolbar, rowContent, slotCrumbs, type ItemFrame } from "./grid-canvas";
 import { ADD_MIME, EditorOwner, useEditor, type AddTarget, type AddWhat, type DeletedEntry, type HiddenEntry, type MiniAction, type PageTools, type Selection, type TreeNode } from "./editor-context";
 import { FoldSettings, InspectorCheck, InspectorPortal, VisibilityPanel, VisibleToChecks } from "./inspector-tabs";
 import { applyStyleChange, lockedText, sharedStyle, sharedValue } from "../../../shared/multi-select";
@@ -668,6 +668,7 @@ export default function PageGridEditor({
                 doc={doc}
                 slot={slotOf(block)}
                 run={run}
+                rowContent={() => rowContent(gridKey, slotOf(block))}
                 spacing={looseText ? undefined : {
                   style: block.style,
                   onChange: (style) => patch(block.id, { style }),
@@ -955,6 +956,7 @@ export default function PageGridEditor({
         fillDefault={(_, slot, grid) => fillDefaultOf(slot, grid)}
         levelStacks={recordColumns === "level"}
         folded={contentHeightBlocks(doc.blocks, folds.folded, builtins)}
+        fixedRows
         gridKey={gridKey}
         page={pageTools}
         rootProps={{ "data-page-defaults": layout.pageKey, onDragOver: (event) => dropAdd(event, false), onDrop: (event) => dropAdd(event, true), onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInsertLine(null); } }}
