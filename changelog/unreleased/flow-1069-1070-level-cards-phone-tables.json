@@ -1,4 +1,5 @@
 [
   { "kind": "Fixed", "text": "On Staffing › My schedule, the My shifts and My availability cards now end at the same height, whichever one holds more.", "area": "Staffing", "link": "/staffing/my-schedule", "keys": ["FLOW-1069"] },
-  { "kind": "Improved", "text": "In the page editor, a row dragged shorter than what its cards hold keeps that height, and the cards scroll inside themselves.", "area": "Settings", "keys": ["FLOW-1069"] }
+  { "kind": "Improved", "text": "In the page editor, a row dragged shorter than what its cards hold keeps that height, and the cards scroll inside themselves.", "area": "Settings", "keys": ["FLOW-1069"] },
+  { "kind": "Fixed", "text": "On a phone, Sales › Proposals now fills the screen, with no empty strip on the right: a wide table scrolls inside its own card instead of the whole page.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-1070"] }
 ]

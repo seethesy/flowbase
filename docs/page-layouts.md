@@ -1293,7 +1293,10 @@ Each page grid registers its `PageTools` (nested grids too).
 - **Nothing runs past a card**: a card's head wraps, its actions
   going under the title (`.section-heading`, `.section-heading-actions`);
   a list row wraps its pills, amount and actions onto a second line (a
-  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`).
+  proposal row wraps its title, its Budget and trash can staying beside it); a wide table scrolls inside its card (`.table-scroll`). The scroll
+  box is its table's positioning container, so a column heading only screen
+  readers get (`.sr-only`: Actions, Remove) scrolls with its column and never
+  widens the page.
 - **Field labels and values**: every field label (field boxes,
   At a glance tiles, edit forms, `InfoItem`'s `.field-label`, form fields in cards, dialogs
   and Settings, `dl` key-value lists) is small caps: 10.5 px, weight 600,

@@ -1051,7 +1051,12 @@ button.kpi-card:hover {
   margin-top: 10px;
   color: var(--activity-arrow-fg);
 }
+/* The scroll box is the positioning container for what its table
+   holds: a heading that only screen readers get is absolutely placed,
+   so it scrolls with its column and is cut at the box's edge instead
+   of widening the page. */
 .table-scroll {
+  position: relative;
   width: 100%;
   overflow-x: auto;
 }
