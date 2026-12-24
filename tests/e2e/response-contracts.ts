@@ -113,6 +113,9 @@ import { photoFolderSchema, photoSchema } from "../../shared/photos";
 import { contentAlbumSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
+import {
+  automatedEmailsSchema, clientEmailSchema, proposalSendPdfTicketSchema, proposalSendResultSchema, proposalSendSchema, testEmailSentSchema,
+} from "../../shared/client-emails";
 import { sopSchema, sopSummarySchema } from "../../shared/sops";
 import { historyEntrySchema } from "../../shared/audit";
 import { eventActivitySchema } from "../../shared/event-activity";
@@ -315,6 +318,8 @@ export function responseSchema(
       return leadOwnerSchema.array();
     // The BEO of each linked event.
     if (action === "beos") return leadBeoSchema.array();
+    // The emails the app sent the lead's client; Fix and resend answers the new one.
+    if (action === "emails") return method === "GET" ? clientEmailSchema.array() : clientEmailSchema;
     // The lead's proposals and its status changes.
     if (action === "proposals") return proposalSchema.array();
     if (action === "status-changes") return leadStatusChangeEntrySchema.array();
@@ -465,6 +470,10 @@ export function responseSchema(
     if (!id) return method === "GET" ? proposalSchema.array() : createdProposalSchema;
     // Where the PDF to sign goes; sending it answers the proposal.
     if (action === "signatures" && !path.endsWith("/send")) return signatureTicketSchema;
+    // Send proposal: what the dialog opens with, where a browser-made PDF goes,
+    // and the send, which answers the proposal and its email.
+    if (action === "send" && path.endsWith("/pdf")) return proposalSendPdfTicketSchema;
+    if (action === "send") return method === "GET" ? proposalSendSchema : proposalSendResultSchema;
     // The document editor's lock.
     if (action === "edit-lock") return proposalEditLockSchema;
     // The structured editor's data (current version or New from template).
@@ -654,6 +663,9 @@ export function responseSchema(
     if (action === "activity") return influencerActivityListSchema;
     return !id && method === "GET" ? influencerListSchema : influencerSchema;
   }
+  // Company settings › Templates › Automated emails; Send me a test answers
+  // where the test went.
+  if (resource === "automated-emails") return action === "test" ? testEmailSentSchema : automatedEmailsSchema;
   // Email templates and drafting from an event or an influencer.
   if (resource === "email-templates") {
     if (id === "fill") return emailFillSchema;

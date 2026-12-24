@@ -25,6 +25,7 @@ import { ProposalPdfView, useProposalPdf } from "./proposal-pdf-view";
 import { NotesCard } from "../notes/notes-card";
 import { useProposalMore } from "./proposal-more";
 import { ProposalReviewDialog } from "./proposal-review";
+import { SendProposalButton, SendProposalDialog } from "./proposal-send";
 import { SignatureStatus } from "./signature-status";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { EventDocsMenu } from "../events/event-docs";
@@ -34,8 +35,8 @@ import "../events/event-proposals.css";
 import "./proposal-page.css";
 
 // A proposal's own page (/proposals/:id): the header (Active proposal or Make
-// active, Documents, More), At a glance, the Notes card and the Document with its
-// buttons, one under another. It has no status of its own: its lead's status is
+// active, Send proposal, Documents, More), At a glance, the Notes card and the
+// Document with its buttons, one under another. It has no status of its own: its lead's status is
 // changed on the lead. Its details are edited in the document editor (/edit); the
 // title is also edited in the Sales tracker.
 
@@ -108,6 +109,15 @@ function OneProposalPage({ id }: { id: string }) {
   // Generate BEO: a version read from a file opens its review first.
   const [reviewing, setReviewing] = useState(false);
   const generateBeo = useGenerateBeo({ onNeedsReview: () => setReviewing(true), onChanged: () => { detail.reload(); beo.reload(); }, setError });
+  // Send proposal's dialog: from the header's button, or More › Send again….
+  const [sendOpen, setSendOpen] = useState<{ again: boolean } | null>(null);
+  // The current version's PDF as this page has it, loaded now when its card
+  // was never in view.
+  const versionPdf = async (versionId: string) => {
+    if (currentVersion?.id !== versionId) throw new Error("This proposal has a newer version. Reload the page and send that one.");
+    show();
+    return (await pdf.ready()).blob;
+  };
 
   const run = async (change: () => Promise<ProposalDetail>) => {
     setError("");
@@ -137,7 +147,7 @@ function OneProposalPage({ id }: { id: string }) {
     if (fromInside || window.history.length > 1) navigate(-1);
     else navigate(leadPath(p.leadId, p.eventId), { replace: true });
   };
-  const more = proposalMore(p, { run, onDeleted: leave });
+  const more = proposalMore(p, { run, onDeleted: leave, onSendAgain: () => setSendOpen({ again: true }) });
 
   const makeBeo = () => { if (p.eventId) void generateBeo.generate({ id: p.id, eventId: p.eventId }); };
   // The BEO field: the event's BEO, or the action that makes it, greyed out
@@ -170,9 +180,15 @@ function OneProposalPage({ id }: { id: string }) {
           {p.unfinished && <span className="badge proposal-file-unfinished"><T id="event-proposals.proposal-row.unfinished">Unfinished</T></span>}
         </span>
       }>
-        {/* The record header rule, with Edit in the Document card: Documents
-            (the event's, this proposal marked when it is the active one) and More. */}
+        {/* The record header rule, with Edit in the Document card: Send proposal
+            for whoever writes proposals, Documents (the event's, this proposal
+            marked when it is the active one) and More. */}
         <RecordHeaderActions
+          main={canWrite && (
+            <LayoutItem id="proposal-page.send" name="Send proposal">
+              <SendProposalButton proposal={p} onSend={() => setSendOpen({ again: false })} />
+            </LayoutItem>
+          )}
           documents={p.eventId && <EventDocsMenu eventId={p.eventId} current={p.active ? "proposal" : undefined} />}
           more={more.items}
           moreExtra={more.extra}
@@ -183,6 +199,15 @@ function OneProposalPage({ id }: { id: string }) {
       {reviewing && currentVersion && (
         <ProposalReviewDialog proposalId={p.id} version={currentVersion} canWrite={canWrite}
           onClose={() => setReviewing(false)} onSaved={() => { setReviewing(false); makeBeo(); }} />
+      )}
+      {sendOpen && (
+        <SendProposalDialog proposal={p} again={sendOpen.again} pdf={versionPdf} fileTitle={eventTitle}
+          onClose={() => setSendOpen(null)}
+          onSent={(sent) => {
+            // The proposal is Sent and its lead moved to P Sent.
+            detail.replace(sent.proposal);
+            if (can("leads.read")) lead.reload();
+          }} />
       )}
       <PageGrid pageKey="proposals.detail"
         record={{ source: "proposals", id: p.id, row: p as unknown as Record<string, unknown> }}
@@ -217,6 +242,7 @@ function OneProposalPage({ id }: { id: string }) {
             <DocumentCard file={null} pages={0}>
               <div className="document-card-start">
                 <EmptyState icon={FileText} title={<T id="proposal-page.document.no-version">No version yet.</T>} />
+                {canWrite && <p className="muted"><T id="proposal-send.no-version">Add a version before it can be sent</T></p>}
                 {editable && (
                   <div className="document-card-start__actions">
                     {edit}

@@ -6,6 +6,7 @@ import {
   emailFieldLabels,
   emailFieldsFor,
   emailTemplateInputSchema,
+  fillAutomatically,
   fillText,
   gmailComposeUrl,
   influencerEmailFields,
@@ -104,9 +105,9 @@ describe("filling", () => {
     expect(emailFieldsFor("clients")).not.toContain("influencer_handle");
   });
 
-  it("seeds three Clients and two Influencers templates, each valid", () => {
+  it("seeds four Clients and two Influencers templates, each valid", () => {
     expect(seededEmailTemplates.filter((one) => one.audience === "clients").map((one) => one.name))
-      .toEqual(["Follow-up after inquiry", "Proposal sent", "Deposit reminder"]);
+      .toEqual(["Follow-up after inquiry", "Proposal sent", "We got your inquiry", "Deposit reminder"]);
     expect(seededEmailTemplates.filter((one) => one.audience === "influencers").map((one) => one.name))
       .toEqual(["Invitation to an event", "Thank you and results"]);
     for (const one of seededEmailTemplates) {
@@ -115,6 +116,36 @@ describe("filling", () => {
       const used = [...`${one.subject} ${bodyText(one.body)}`.matchAll(/\{\{(\w+)\}\}/g)].map((match) => match[1]);
       for (const field of used) expect(emailFieldsFor(one.audience)).toContain(field);
     }
+  });
+});
+
+describe("filling with no person to check it", () => {
+  const inquiry = seeded("We got your inquiry");
+  const text = `${inquiry.subject}\n\n${bodyText(inquiry.body)}`;
+
+  it("fills every field of We got your inquiry from the lead", () => {
+    const filled = fillAutomatically(text, {
+      client_first_name: "Olivia", company_name: "Maple Catering", event_type: "your event (Wedding)", event_date: "Oct 10, 2026", salesperson_name: "Jamie Cole",
+    });
+    expect(filled).toContain("Hi Olivia,");
+    expect(filled).toContain("Thank you for reaching out to Maple Catering. We got your inquiry about your event (Wedding) on Oct 10, 2026.");
+    expect(filled).toContain("Jamie Cole will be in touch with you shortly.");
+    expect(filled).not.toMatch(/\{\{|\}\}/);
+  });
+
+  it("a field with no value reads as plain wording, never a blank, a token or a marker", () => {
+    const filled = fillAutomatically(text, { company_name: "Maple Catering" });
+    expect(filled).toContain("Hi there,");
+    expect(filled).toContain("We got your inquiry about your event on the date you have in mind.");
+    // Capitalised where it opens a sentence.
+    expect(filled).toContain("A member of our team will be in touch with you shortly.");
+    expect(filled).not.toMatch(/\{\{|\}\}|\[[A-Z][a-z ]+\]| {2}| [,.]/);
+    expect(missingFields(filled)).toEqual([]);
+  });
+
+  it("leaves no gap where a field with no wording of its own is empty", () => {
+    expect(fillAutomatically("Call {{salesperson_phone}} , or write.\n\n\n\n{{proposal_link}}\nThanks,  {{client_name}}", {})).toBe("Call, or write.\n\nThanks, there");
+    expect(fillAutomatically("{{sender_name}} here.", { your_name: "Mona Manager" })).toBe("Mona Manager here.");
   });
 });
 

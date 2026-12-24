@@ -390,7 +390,9 @@ export async function settingsHistory(
             ? "Marketing social links"
             : settingKey === "usage"
               ? "App analytics collection"
-              : "Defaults"
+              : settingKey === "automated_emails"
+                ? "Automated emails"
+                : "Defaults"
         : listKey
           ? `${listLabels[listKey]}: ${label}`
           : "List value",

@@ -33,6 +33,12 @@
     // Proposals go out for signature without calling DocuSign.
     "DOCUSIGN_ENGINE": "test",
     "DOCUSIGN_CONNECT_HMAC_KEY": "connect-key",
+    // Client emails are stored and marked sent without calling Resend. This is
+    // not production, so they stay in test mode.
+    "EMAIL_ENGINE": "test",
+    "EMAIL_FROM": "Maple Catering <hello@example.com>",
+    "EMAIL_COPY_TO": "inbox@example.com",
+    "EMAIL_WEBHOOK_SECRET": "whsec_YnJvd3Nlci10ZXN0LXNpZ25pbmcta2V5",
     // A made-up key so App analytics can turn usage into codes. Collection
     // still starts off in every test (tests/e2e/database.ts); a spec about
     // it turns it on.

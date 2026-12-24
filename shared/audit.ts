@@ -74,6 +74,8 @@ export type AuditEntity =
   | "document_template"
   // Company settings › Templates › Email templates: created, edited, deleted.
   | "email_template"
+  // An email the app sent to a client: queued, sent again, and each status it reached.
+  | "client_email"
   // Proposals and their versions.
   | "proposal"
   | "contract"

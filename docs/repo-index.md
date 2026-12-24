@@ -60,29 +60,29 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### leads
 
-- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-entry, lead-glance, lead-history, lead-inbox, lead-move, lead-page-state, lead-proposal-redirect, lead-proposals, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
+- `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-emails, lead-entry, lead-glance, lead-history, lead-inbox, lead-move, lead-page-state, lead-proposal-redirect, lead-proposals, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads
 - `worker/routes/leads/`: ingest, leads
-- `worker/records/leads/`: client-link, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads, shared-details
+- `worker/records/leads/`: client-link, inquiry-acknowledgment, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-status, lead-warnings, leads, shared-details
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
-- Tests: `tests/leads/` (15), `tests/db/leads/` (10), `tests/e2e/leads/` (20)
+- Tests: `tests/leads/` (16), `tests/db/leads/` (11), `tests/e2e/leads/` (21)
 
 ### sales
 
-- `src/features/sales/`: active-proposal, clients, create-proposal, delete-proposal, document-page, kept-proposals, last-opened, lead-draft, new-proposal, pricing, proposal-docx, proposal-history, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-template-rules, sales-overview, sales-pipeline, sales-tabs, sales, signature-pdf, signature-status, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
+- `src/features/sales/`: active-proposal, clients, create-proposal, delete-proposal, document-page, kept-proposals, last-opened, lead-draft, new-proposal, pricing, proposal-docx, proposal-history, proposal-library, proposal-more, proposal-page, proposal-pdf-view, proposal-pdf, proposal-review, proposal-send, proposal-template-rules, sales-overview, sales-pipeline, sales-tabs, sales, signature-pdf, signature-status, time-tracking-page, venues, invoices/, proposal-editor/, structured-editor/
 - `worker/routes/sales/`: communications, event-financials, invoices, payments, pricing, proposals, sales
-- `worker/records/sales/`: clients, communications, contracts, event-financials, invoice-documents, invoices, payments, pricing, proposal-copy, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-start, proposal-structured, proposals, sales-overview, sales, salespeople, signature-view, signatures, venues
+- `worker/records/sales/`: client-email-setup, client-emails, clients, communications, contracts, event-financials, invoice-documents, invoices, payments, pricing, proposal-copy, proposal-draft-docx, proposal-drafts, proposal-edit-locks, proposal-generate, proposal-lead, proposal-mapping, proposal-send, proposal-start, proposal-structured, proposals, sales-overview, sales, salespeople, signature-view, signatures, venues
 - Tables: `worker/db/schema/sales.ts`
-- Also owns: `src/services/communications.ts`, `src/services/payments.ts`, `src/services/event-financials.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/event-financials.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
-- Tests: `tests/sales/` (31), `tests/db/sales/` (19), `tests/e2e/sales/` (29)
+- Also owns: `src/services/communications.ts`, `src/services/client-emails.ts`, `src/services/payments.ts`, `src/services/event-financials.ts`, `src/services/proposals.ts`, `src/services/sales.ts`, `src/services/invoices.ts`, `shared/invoices.ts`, `shared/invoice-model.ts`, `shared/tiptap-doc.ts`, `src/services/pricing.ts`, `shared/communications.ts`, `shared/client-emails.ts`, `shared/contracts.ts`, `shared/core-records.ts`, `shared/payments.ts`, `shared/event-financials.ts`, `shared/pipeline.ts`, `shared/pricing.ts`, `shared/proposal-mapping.ts`, `shared/proposal-drafts.ts`, `shared/proposal-pricing.ts`, `shared/proposals.ts`, `shared/pdf-layout.ts`, `shared/file-names.ts`, `shared/sales.ts`, `shared/structured-document.ts`
+- Tests: `tests/sales/` (32), `tests/db/sales/` (21), `tests/e2e/sales/` (30)
 
 ### settings
 
 - `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, company-settings, defaults-draft, drink-packages, event-cards-settings, fields, file-imports, imports, settings-fields, settings, skills-settings, usage-limits, usage, users, tabs/
-- `worker/routes/settings/`: admin, app-usage, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
-- `worker/records/settings/`: app-usage-reports, app-usage, archive, connections, copy, deleted, deletions, document-templates, email-templates, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
+- `worker/routes/settings/`: admin, app-usage, automated-emails, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
+- `worker/records/settings/`: app-usage-reports, app-usage, archive, automated-emails, connections, copy, deleted, deletions, document-templates, email-templates, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
 - Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`, `shared/app-usage.ts`, `shared/app-usage-reports.ts`, `src/services/app-usage.ts`
-- Tests: `tests/settings/` (96), `tests/db/settings/` (31), `tests/e2e/settings/` (80)
+- Tests: `tests/settings/` (97), `tests/db/settings/` (32), `tests/e2e/settings/` (81)
 
 ### staff
 
@@ -113,7 +113,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, row-delete, row-link, row-open, save-on-blur, screen-scale, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (102), `tests/worker/` (67), `tests/e2e/core/` (38)
+- Tests: `tests/core/` (102), `tests/worker/` (68), `tests/e2e/core/` (38)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -138,6 +138,7 @@ Routers mounted in `worker/app.ts`, in mount order (the first match wins). Each 
 | `/api/layout-palette` | `layoutPaletteRoutes` | `worker/routes/settings/layout-palette.ts` | settings |
 | `/api/document-templates` | `documentTemplateRoutes` | `worker/routes/settings/document-templates.ts` | settings |
 | `/api/email-templates` | `emailTemplateRoutes` | `worker/routes/settings/email-templates.ts` | settings |
+| `/api/automated-emails` | `automatedEmailRoutes` | `worker/routes/settings/automated-emails.ts` | settings |
 | `/api/permissions` | `permissionRoutes` | `worker/routes/settings/permissions.ts` | settings |
 | `/api/roles` | `roleRoutes` | `worker/routes/settings/roles.ts` | settings |
 | `/api/notes` | `notesRoutes` | `worker/routes/notes.ts` | documents |

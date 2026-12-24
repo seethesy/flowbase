@@ -257,7 +257,7 @@ export type SettingKey = (typeof settingKeys)[number];
 // returns, Marketing's social links, which have their own route
 // (worker/records/home/marketing-socials.ts) because marketing.write saves them,
 // and the App analytics collection switch (worker/records/settings/app-usage.ts).
-export const storedSettingKeys = [...settingKeys, "socials", "usage"] as const;
+export const storedSettingKeys = [...settingKeys, "socials", "usage", "automated_emails"] as const;
 export const settingSchemas = {
   company: companyProfileSchema,
   defaults: businessDefaultsSchema,

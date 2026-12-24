@@ -35,6 +35,22 @@ export type Bindings = {
   // both, notifications stay in the app and emails are skipped.
   EMAIL_API_KEY?: string;
   EMAIL_FROM?: string;
+  // Emails the app sends to clients (worker/records/sales/client-email-setup.ts):
+  // EMAIL_COPY_TO is the shared inbox every one is copied to; until it,
+  // EMAIL_API_KEY and EMAIL_FROM are all set, nothing is sent to a client.
+  // EMAIL_TEST_MODE "off" sends to clients, and only where APP_ENV is
+  // "production"; anything else sends to the shared inbox only.
+  // EMAIL_WEBHOOK_SECRET (Worker secret) signs Resend's delivery reports.
+  // The two caps bound how many go to one address, and in all, in 24 hours.
+  // EMAIL_ENGINE "test" answers without calling Resend.
+  EMAIL_COPY_TO?: string;
+  EMAIL_TEST_MODE?: string;
+  EMAIL_WEBHOOK_SECRET?: string;
+  EMAIL_RECIPIENT_DAILY_CAP?: string;
+  EMAIL_DAILY_CAP?: string;
+  EMAIL_ENGINE?: string;
+  // "production" only in the production environment.
+  APP_ENV?: string;
   // Per-user Google Calendar sync: the OAuth client (Worker secrets)
   // and GOOGLE_TOKEN_KEY, 32 random bytes in base64 that encrypt refresh tokens.
   // Without all three, Calendar shows Google Calendar as not set up.

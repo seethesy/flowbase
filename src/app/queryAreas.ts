@@ -26,6 +26,9 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "area-notes": ["marketing"],
   "approval-queue": ["approvals", "proposals", "events"],
   attachments: ["documents"],
+  // Company settings › Templates › Automated emails: the switches and how
+  // sending is set up.
+  "automated-emails": ["settings"],
   beo: eventPaperwork,
   beos: eventPaperwork,
   "beo-page-event": eventPaperwork,
@@ -85,6 +88,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "kitchen-event-menu": ["kitchen", "events", "inventory", "record-notes"],
   "kitchen-overview": ["kitchen", "events", "inventory", "tasks"],
   "lead-beos": ["leads", "events"],
+  // The emails the app sent a lead's client, and what became of each.
+  "lead-emails": ["communications", "leads", "clients"],
   "lead-dashboard": ["leads", "events", "proposals"],
   "lead-events": ["leads", "events"],
   "lead-owners": ["users", "staff"],
@@ -104,6 +109,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "production-readiness": production,
   proposal: proposals,
   "proposal-linked-lead": [...proposals, "leads"],
+  // The Send proposal dialog: the version, the client's address and the template.
+  "proposal-send": [...proposals, "leads", "clients", "settings"],
   "proposal-mapping": proposals,
   proposals,
   recipes: ["kitchen", "inventory"],

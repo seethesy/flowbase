@@ -1,10 +1,11 @@
 import type { Bindings } from "../bindings";
 
-// Outbound email for notifications (ADR-12) behind a provider interface,
-// so the provider can change without touching the notification code. The only
-// implementation is Resend's free transactional tier, set up in
-// EMAIL_API_KEY is the Worker secret, EMAIL_FROM the verified sender.
+// Outbound email behind a provider interface (ADR-12), so the provider can
+// change without touching the code that sends. Notifications and the emails
+// the app sends to clients go through Resend: EMAIL_API_KEY is the Worker
+// secret, EMAIL_FROM the verified sender.
 
+export type EmailAttachment = { fileName: string; contentType: string; data: Uint8Array };
 export type EmailMessage = {
   to: string;
   subject: string;
@@ -12,11 +13,20 @@ export type EmailMessage = {
   html: string;
   // Repeating a send with the same key sends nothing new (a retried job).
   idempotencyKey: string;
+  // Copies, files, and the name shown beside the sender's address.
+  cc?: string[];
+  bcc?: string[];
+  replyTo?: string;
+  attachments?: EmailAttachment[];
+  fromName?: string;
+  // Labels the provider hands back with its delivery reports.
+  tags?: Record<string, string>;
 };
 
 export type EmailProvider = {
   name: string;
-  send: (message: EmailMessage) => Promise<void>;
+  // The provider's id of the message, when it gives one.
+  send: (message: EmailMessage) => Promise<{ id: string } | void>;
 };
 
 export class EmailSendError extends Error {
@@ -30,6 +40,21 @@ export class EmailSendError extends Error {
 
 const RESEND_URL = "https://api.resend.com/emails";
 
+// "Name <address>" as its two parts; a bare address has no name.
+export function splitSender(from: string): { name: string; address: string } {
+  const match = /^\s*(.*?)\s*<([^<>]+)>\s*$/.exec(from);
+  return match ? { name: match[1].replace(/^"|"$/g, ""), address: match[2].trim() } : { name: "", address: from.trim() };
+}
+
+// A display name safe inside "Name <address>".
+const displayName = (name: string) => name.replace(/[<>"\r\n]/g, "").trim();
+
+function base64(bytes: Uint8Array): string {
+  let binary = "";
+  for (let at = 0; at < bytes.length; at += 0x8000) binary += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(binary);
+}
+
 // Resend's send-email API. Within 24 hours a request with the same
 // Idempotency-Key returns the first result instead of sending again, so a job
 // retried after the send succeeded doesn't email anyone twice.
@@ -40,23 +65,43 @@ export function resendProvider(
   return {
     name: "resend",
     async send(message) {
+      const sender = splitSender(config.from);
+      const name = message.fromName ? displayName(message.fromName) : "";
       const response = await send(RESEND_URL, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${config.apiKey}`,
           "Content-Type": "application/json",
+          // Resend refuses a request that names no client.
+          "User-Agent": "flowbase-worker",
           // Resend accepts 1–256 characters.
           "Idempotency-Key": message.idempotencyKey.slice(0, 256),
         },
         body: JSON.stringify({
-          from: config.from,
+          from: name ? `${name} <${sender.address}>` : config.from,
           to: [message.to],
+          ...(message.cc?.length ? { cc: message.cc } : {}),
+          ...(message.bcc?.length ? { bcc: message.bcc } : {}),
+          ...(message.replyTo ? { reply_to: message.replyTo } : {}),
           subject: message.subject,
           text: message.text,
           html: message.html,
+          ...(message.attachments?.length
+            ? {
+              attachments: message.attachments.map((file) => ({
+                filename: file.fileName,
+                content_type: file.contentType,
+                content: base64(file.data),
+              })),
+            }
+            : {}),
+          ...(message.tags ? { tags: Object.entries(message.tags).map(([name, value]) => ({ name, value })) } : {}),
         }),
       });
-      if (response.ok) return;
+      if (response.ok) {
+        const answer = (await response.json().catch(() => null)) as { id?: unknown } | null;
+        return typeof answer?.id === "string" ? { id: answer.id } : undefined;
+      }
       // The error body names the problem (e.g. an unverified domain); it never
       // contains the recipient, so it is safe to log.
       const detail = await response.text().catch(() => "");
@@ -76,7 +121,7 @@ export function emailProviderFromEnv(
   return resendProvider({ apiKey: env.EMAIL_API_KEY, from: env.EMAIL_FROM });
 }
 
-const escapeHtml = (value: string) =>
+export const escapeHtml = (value: string) =>
   value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

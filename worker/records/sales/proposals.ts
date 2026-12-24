@@ -9,6 +9,7 @@ import { structuredDocumentSchema, structuredPricing, type DocumentPart, type St
 import type { ProposalPricing } from "../../../shared/proposal-pricing";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
+import type { APP_EMAIL_METHOD } from "../../../shared/client-emails";
 import type { ProposalSentInput } from "../../../shared/contracts";
 import { DOWNLOAD_URL_SECONDS, UPLOAD_URL_SECONDS } from "../../../shared/attachments";
 import {
@@ -958,7 +959,7 @@ export async function activateProposal(db: Db, actor: Actor, env: Partial<Bindin
 // Records when the proposal's current version went out, and how, in the
 // caller's transaction (its lead's status change, or going out for signature).
 // Any saved version can be sent.
-export async function markProposalSent(tx: DbLike, actor: Actor, id: string, input: { sentAt: string; method: ProposalSentInput["method"] | "docusign" }) {
+export async function markProposalSent(tx: DbLike, actor: Actor, id: string, input: { sentAt: string; method: ProposalSentInput["method"] | "docusign" | typeof APP_EMAIL_METHOD }) {
   const proposal = await lockProposal(tx, id);
   if (!proposal.currentVersionId) throw new ApiError(409, "VERSION_REQUIRED", proposalVersionRequired);
   const before = await proposalSnapshot(tx, id);

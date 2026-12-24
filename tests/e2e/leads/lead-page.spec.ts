@@ -14,8 +14,8 @@ import * as s from "../../../worker/db/schema";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { utcToBusinessTime } from "../../../shared/time";
 
-// The lead page, /leads/:id: At a glance, Notes and Communication Log beside
-// Details and Proposals, its status picker and the way back to its event.
+// The lead page, /leads/:id: At a glance, Notes, Communication Log and Emails
+// beside Details and Proposals, its status picker and the way back to its event.
 // These specs check the real fold defaults.
 test.use({ openCards: false });
 
@@ -29,7 +29,7 @@ const box = async (page: Page, id: string) => (await block(page, id).boundingBox
 const seller = seedUsers.find((user) => user.role === "salesperson")!;
 const manager = seedUsers.find((user) => user.role === "sales_manager")!;
 
-test("a lead's page is titled with its Event Name: At a glance, then Notes and Communication Log beside Details and Proposals, with History folded under them", async ({ page }) => {
+test("a lead's page is titled with its Event Name: At a glance, then Notes, Communication Log and Emails beside Details and Proposals, with History folded under them", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const maya = lead({ name: "Maya Ortiz", status: "pitching", eventName: "Ortiz wedding", rawPayload: { form: "synthetic" } });
   await seedLeads([maya]);
@@ -38,18 +38,20 @@ test("a lead's page is titled with its Event Name: At a glance, then Notes and C
   await expect(page).toHaveURL(new RegExp(`#/leads/${maya.id}$`));
   await expect(leadStatus(page)).toHaveAttribute("data-value", "pitching");
   await expect(backLink(page)).toHaveText("← All leads");
-  for (const title of ["Notes", "Communication Log", "Details", "Proposals", "History", "Source payload"])
+  for (const title of ["Notes", "Communication Log", "Emails", "Details", "Proposals", "History", "Source payload"])
     await expect(card(page, title)).toBeVisible();
-  const [glance, notes, log, details, proposals, history, payload] = await Promise.all(
-    ["at-a-glance", "notes", "communication-log", "details", "proposal", "history", "payload"].map((id) => box(page, id)));
+  const [glance, notes, log, emails, details, proposals, history, payload] = await Promise.all(
+    ["at-a-glance", "notes", "communication-log", "emails", "details", "proposal", "history", "payload"].map((id) => box(page, id)));
   expect(notes.y).toBeGreaterThanOrEqual(glance.y + glance.height);
   expect(Math.abs(details.y - notes.y)).toBeLessThanOrEqual(1);
   expect(details.x).toBeGreaterThanOrEqual(notes.x + notes.width);
   expect(log.y).toBeGreaterThanOrEqual(notes.y + notes.height);
   expect(Math.abs(log.x - notes.x)).toBeLessThanOrEqual(1);
+  expect(emails.y).toBeGreaterThanOrEqual(log.y + log.height);
+  expect(Math.abs(emails.x - notes.x)).toBeLessThanOrEqual(1);
   expect(proposals.y).toBeGreaterThanOrEqual(details.y + details.height);
   expect(Math.abs(proposals.x - details.x)).toBeLessThanOrEqual(1);
-  expect(history.y).toBeGreaterThanOrEqual(Math.max(log.y + log.height, proposals.y + proposals.height));
+  expect(history.y).toBeGreaterThanOrEqual(Math.max(emails.y + emails.height, proposals.y + proposals.height));
   expect(payload.y).toBeGreaterThanOrEqual(history.y + history.height);
   // The two under the columns start folded; duplicates have no card without one.
   await expect(card(page, "History").getByRole("button", { name: "Unfold History" })).toBeVisible();
@@ -149,7 +151,7 @@ test("a layout saved with the old cards opens as the default with the added card
   await page.goto(`/#/leads/${maya.id}`);
   await expect(page.getByText("Call back within a day.")).toBeVisible();
   const placed = await page.locator("#main-content .page-grid [data-block-id]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-block-id")));
-  expect([...placed].sort()).toEqual(["at-a-glance", "communication-log", "details", "history", "house-rules", "notes", "proposal"]);
+  expect([...placed].sort()).toEqual(["at-a-glance", "communication-log", "details", "emails", "history", "house-rules", "notes", "proposal"]);
   const [details, notes, added, history] = await Promise.all(["details", "notes", "house-rules", "history"].map((id) => box(page, id)));
   expect(details.x).toBeGreaterThanOrEqual(notes.x + notes.width);
   expect(added.y).toBeGreaterThanOrEqual(history.y + history.height);
@@ -328,7 +330,7 @@ test("the lead page doesn't crowd at 1280×800, in Edit and with the page editor
   await seedLeads([maya]);
   await page.goto(`/#/leads/${maya.id}`);
   await expect(page.getByRole("heading", { name: "Ortiz wedding", level: 1 })).toBeVisible();
-  const cards = ["at-a-glance", "details", "proposal", "communication-log", "notes"];
+  const cards = ["at-a-glance", "details", "proposal", "communication-log", "emails", "notes"];
   await editRecord(page, pageKey);
   await expectNoCrowding(page.locator(".record-page-heading"));
   for (const id of cards) await expectNoCrowding(block(page, id));

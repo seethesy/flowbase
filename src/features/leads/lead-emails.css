@@ -1,0 +1,98 @@
+/* The lead's Emails card (lead-emails.tsx): one email under the other, a thin
+   line between them. Each is two lines at every width: what it was with its
+   status tag on the right, then who it went to, when and who started it. */
+.lead-email-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lead-email {
+  padding: var(--space-3) 0;
+  border-bottom: var(--hairline);
+}
+.lead-email:first-child { padding-top: 0; }
+.lead-email:last-child { padding-bottom: 0; border-bottom: 0; }
+/* The whole row opens the email. */
+.lead-email--openable { cursor: pointer; }
+.lead-email-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--gap-items);
+}
+.lead-email-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--gap-control);
+  min-width: 0;
+}
+.lead-email-label {
+  min-width: 0;
+  margin: 0;
+  padding: 3px 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+button.lead-email-label {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+button.lead-email-label > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--muted);
+}
+/* The tag's icon stands where the bubble's dot would. */
+.lead-email-status { flex: none; }
+.lead-email-status::before { content: none; }
+.lead-email-status > svg { flex: none; }
+.lead-email-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--gap-items);
+  margin-top: 2px;
+}
+.lead-email-meta {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+/* Fix and resend is a row's own button, smaller than a card's. */
+.lead-email-sub .lead-email-resend { min-height: 28px; padding: 3px 10px; }
+/* An automatic email that was not sent: no tag, muted words. */
+.lead-email--quiet .lead-email-label { color: var(--muted); font-weight: 400; }
+/* The opened email: why it did not arrive, its subject and the message as sent. */
+.lead-email-detail {
+  margin-top: var(--space-2);
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--border);
+  cursor: auto;
+}
+.lead-email-reason {
+  margin: 0 0 var(--space-2);
+  color: var(--error);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.lead-email-sent { margin: 0; }
+.lead-email-sent > dd {
+  margin: 0 0 var(--space-2);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.lead-email-sent > dd:last-child { margin-bottom: 0; }
+.lead-email-sent > .lead-email-body { white-space: pre-wrap; }
+@media (max-width: 640px) {
+  .lead-email-sub .lead-email-resend { min-height: 40px; }
+}

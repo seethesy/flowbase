@@ -42,11 +42,14 @@ test("Email › Proposal sent fills the event, highlights the empty field and op
   await expect(preview).toContainText("Nov 14, 2026");
   await expect(preview).toContainText("Test Admin");
   await expect(preview).not.toContainText("{{");
-  // there's no proposal link to fill, so it's highlighted.
+  // Every field of the template has a value, so nothing is highlighted.
+  await expect(preview.locator("mark.email-missing")).toHaveCount(0);
+  // A field with no value stands as its label, highlighted.
+  const message = card.getByRole("textbox", { name: "Message" });
+  await message.fill(`${await message.inputValue()}\n\nSee it here: [Proposal link]`);
   await expect(preview.locator("mark.email-missing", { hasText: "[Proposal link]" })).toBeVisible();
   await expect(preview.getByRole("note")).toContainText("have no value");
   // Typing the value in clears the highlight.
-  const message = card.getByRole("textbox", { name: "Message" });
   await message.fill((await message.inputValue()).replace("[Proposal link]", "https://example.com/p/1"));
   await expect(preview.locator("mark.email-missing")).toHaveCount(0);
   // Gmail's compose window with To, Subject and Body filled.

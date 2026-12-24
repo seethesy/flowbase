@@ -24,6 +24,7 @@ import { emitAddendumReminders } from "../records/sales/contracts";
 import { scanProductionAlerts } from "../records/events/production-alerts";
 import { sendScheduleNotices } from "../records/staff/schedule";
 import { registerGoogleCalendar, sweepGoogleCalendars } from "../records/events/google-calendar";
+import { registerClientEmailSending } from "../records/sales/client-emails";
 import { JobRegistry, runDueJobs, type RunOptions } from "./queue";
 import { withPolicyScope } from "../policy-scope";
 import { utcToBusinessTime } from "../../shared/time";
@@ -43,6 +44,8 @@ export function createJobRegistry(options: NotificationOptions = {}) {
   registerNotifications(registry, options);
   // Per-user Google Calendar copies.
   registerGoogleCalendar(registry);
+  // Emails to clients: the tries after the first.
+  registerClientEmailSending(registry);
   registry.register("production.scan", async (job, { db }) => {
     const payload = job.payload as { eventId?: string } | null;
     await scanProductionAlerts(db, new Date(), payload?.eventId);

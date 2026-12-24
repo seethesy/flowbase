@@ -49,12 +49,18 @@ import type { DocImage } from "../../../../shared/doc-model";
 import { RichField } from "../../sales/structured-editor/rich-field";
 import { RichView } from "../../sales/structured-editor/rich-view";
 import { useWiderThan } from "../../sales/structured-editor/editor-chrome";
+import { AutomatedEmailsPage } from "./automated-emails";
 import { SaveMessages, useSaveState } from "./common";
 import { EmailTemplatesSection } from "./email-templates";
+import { SubTabs } from "./sub-tabs";
 import "../../sales/structured-editor/structured-editor.css";
 import "./templates.css";
 
-// Company settings › Templates (Admin). The templates (left), the selected
+// Company settings › Templates, in sub-tabs: Templates and, for the people who
+// keep the company's email templates (email_templates.manage), Automated
+// emails (automated-emails.tsx). Someone with only the first sees no tab row.
+//
+// Templates (Admin). The templates (left), the selected
 // template's blocks in order (center) and the selected block's settings
 // (right). The list is a column beside the builder on a wide page and
 // a dropdown above it on a narrow one; the builder has Blocks and Style tabs and
@@ -111,6 +117,14 @@ const inListOrder = (rows: TemplateSummary[]) =>
   documentTypes.flatMap((type) => rows.filter((one) => one.documentType === type).sort((a, b) => Number(b.isDefault) - Number(a.isDefault)));
 
 export function TemplatesTab() {
+  const { can } = usePermissions();
+  return <SubTabs copyKey="settings.templates" tabs={[
+    { tab: "templates", name: "Templates", page: <TemplatesPage /> },
+    ...(can("email_templates.manage") ? [{ tab: "automated-emails", name: "Automated emails", page: <AutomatedEmailsPage /> }] : []),
+  ]} />;
+}
+
+function TemplatesPage() {
   const { can } = usePermissions();
   // The Admin keeps the company's document templates; anyone else who writes
   // proposals sees My proposal templates; everyone here, the email templates.
@@ -449,6 +463,8 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
         </div>
         <SaveMessages error={save.error} notice={save.notice} />
         {problems.length > 0 && <ul role="alert" className="error-message">{[...new Set(problems)].map((problem) => <li key={problem}>{problem}</li>)}</ul>}
+        {/* The Blocks and Style panels are inside the page's sub-tab panel,
+            which has the id these tabs name (sub-panel). */}
         <div className="template-builder-bar">
           <Tabs sub label="Template builder" copyKey="templates.builder" tabs={[...builderTabs]} value={tab} onChange={(next) => setTab(next as BuilderTab)} />
           {roomy
@@ -457,7 +473,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
         </div>
         <div className={`template-builder-body${showPanel ? " has-preview" : ""}`}>
           <div className="template-builder-main">
-            <div className="template-builder-columns" role="tabpanel" aria-labelledby="subtab-Blocks" id={tab === "Blocks" ? "sub-panel" : undefined} hidden={tab !== "Blocks"}>
+            <div className="template-builder-columns" role="tabpanel" aria-labelledby="subtab-Blocks" hidden={tab !== "Blocks"}>
               <section className="template-blocks" aria-label="Blocks">
                 <h3><T id="templates.blocks.title">Blocks</T></h3>
                 {mine && <p className="muted"><T id="templates.blocks.hint">Drag a block, or focus it and press Alt+Up or Alt+Down, to move it.</T></p>}
@@ -503,7 +519,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted }: { id: 
                 <Versions template={template} />
               </section>
             </div>
-            <div className="template-builder-style" role="tabpanel" aria-labelledby="subtab-Style" id={tab === "Style" ? "sub-panel" : undefined} hidden={tab !== "Style"}>
+            <div className="template-builder-style" role="tabpanel" aria-labelledby="subtab-Style" hidden={tab !== "Style"}>
               {/* A personal copy's style follows its company template. */}
               {template.styleFrom
                 ? <p className="muted template-style-follows"><T id="templates.style.follows" values={{ name: template.styleFrom.name }}>{"Style follows {name}"}</T></p>

@@ -4,13 +4,29 @@ import { backupRuns, collectorRuns } from "../db/schema";
 import { backupRunSchema } from "../../shared/backup-runs";
 import { createLead } from "../records/leads/leads";
 import { registerCollectorSite, scanCollectorHealth } from "../records/home/collector-health";
-import type { IngestProcessor } from "./receipts";
+import type { IngestProcessor, ReceiptRow } from "./receipts";
+import type { JobContext } from "../jobs/queue";
+import type { LeadIntake } from "../../shared/leads";
+import { acknowledgeInquiry } from "../records/leads/inquiry-acknowledgment";
+import { sendNow } from "../records/sales/client-emails";
 import { thumbtackLead } from "./thumbtack";
 import { websiteInquirySchema } from "../../shared/website-inquiry";
 import { z } from "zod";
 import { recordGithubUsage } from "../records/settings/usage";
 import { connectMessageSchema, statusOfEvent } from "../../shared/signatures";
 import { applyEnvelopeStatus } from "../records/sales/signatures";
+
+// A lead from a machine source. A new one is acknowledged to the client by
+// email where the company has switched that on, in the transaction that made
+// the lead, so a receipt processed again never acknowledges twice. A past lead
+// that is being imported is not acknowledged.
+async function receiveLead(receipt: ReceiptRow, { db, env }: JobContext, lead: LeadIntake) {
+  const queued = await db.transaction(async (tx) => {
+    const made = await createLead(tx, lead);
+    return made.created && !lead.pastImport ? acknowledgeInquiry(tx, env ?? {}, { leadId: made.id, receipt }) : null;
+  });
+  if (queued) await sendNow(db, env ?? {}, queued);
+}
 
 // Turns stored receipts into records, by ingest source. A receipt that
 // doesn't parse fails its job, so it shows in the admin receipts list for replay.
@@ -27,11 +43,11 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
   // Lead collector: one lead per receipt, channel "collector".
   [
     "leads",
-    async (receipt, { db }) => {
+    async (receipt, context) => {
       const { site, raw, sourceRecordId, ...lead } = collectedLeadSchema.parse(
         JSON.parse(receipt.body),
       );
-      await createLead(db, {
+      await receiveLead(receipt, context, {
         ...lead,
         channel: "collector",
         rawPayload: { site, sourceRecordId, ...raw },
@@ -42,10 +58,10 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
   // lead already stored updates that lead (createLead, by source lead id).
   [
     "thumbtack",
-    async (receipt, { db }) => {
+    async (receipt, context) => {
       const lead = thumbtackLead(JSON.parse(receipt.body));
       if (!lead) throw new Error("The Thumbtack payload has no negotiationID.");
-      await createLead(db, lead);
+      await receiveLead(receipt, context, lead);
     },
   ],
   // DocuSign Connect: where a proposal's envelope is. Other events, and
@@ -67,10 +83,10 @@ export const ingestProcessors = new Map<string, IngestProcessor>([
   // submission id again updates the same lead (createLead, by source lead id).
   [
     "website",
-    async (receipt, { db }) => {
+    async (receipt, context) => {
       const inquiry = websiteInquirySchema.parse(JSON.parse(receipt.body));
       const { submissionId, eventDate, ...details } = inquiry;
-      await createLead(db, {
+      await receiveLead(receipt, context, {
         ...details,
         channel: "webhook",
         source: "Website",

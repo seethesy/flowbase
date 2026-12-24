@@ -102,13 +102,13 @@ afterAll(async () => {
 });
 
 describe("seeded templates", () => {
-  it("are written once, three for Clients and two for Influencers", async () => {
+  it("are written once, four for Clients and two for Influencers", async () => {
     const first = await as("admin").list();
     expect(first.filter((one) => one.audience === "clients").map((one) => one.name).sort())
-      .toEqual(["Deposit reminder", "Follow-up after inquiry", "Proposal sent"]);
+      .toEqual(["Deposit reminder", "Follow-up after inquiry", "Proposal sent", "We got your inquiry"]);
     expect(first.filter((one) => one.audience === "influencers").map((one) => one.name).sort())
       .toEqual(["Invitation to an event", "Thank you and results"]);
-    expect(await as("admin").list()).toHaveLength(5);
+    expect(await as("admin").list()).toHaveLength(6);
   });
 
   it("a deleted seeded template stays deleted", async () => {

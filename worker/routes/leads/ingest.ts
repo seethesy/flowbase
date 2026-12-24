@@ -7,7 +7,10 @@ import {
   type AppEnv,
   type RunWithDb,
 } from "../../hono";
+import { deliveryReportOf, verifyEmailEvent } from "../../ingest/email-events";
 import { storeReceipt } from "../../ingest/receipts";
+import { applyDeliveryReport } from "../../records/sales/client-emails";
+import { unchanged } from "../../realtime";
 import {
   INGEST_MAX_BYTES,
   ingestSources,
@@ -22,6 +25,36 @@ async function clientKeyOf(headers: Headers) {
     await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`flowbase:${ip}`)),
   );
   return Array.from(digest.slice(0, 8), (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// The request's body, or null when it is over the size limit.
+async function readBody(c: AppContext): Promise<Uint8Array | null> {
+  const reader = c.req.raw.body?.getReader();
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  if (reader) {
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        length += value.byteLength;
+        if (length > INGEST_MAX_BYTES) {
+          await reader.cancel();
+          return null;
+        }
+        chunks.push(value);
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  const rawBody = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    rawBody.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return rawBody;
 }
 
 // POST /api/ingest/<source>. Nothing is stored unless the sender
@@ -53,31 +86,8 @@ export function ingestRoutes(options: {
     };
     if (source.authenticateBeforeBody && !(await source.authenticate(credentials, c.env ?? {})))
       return fail(c, 401, "UNAUTHENTICATED", "Invalid credentials.");
-    const reader = c.req.raw.body?.getReader();
-    const chunks: Uint8Array[] = [];
-    let length = 0;
-    if (reader) {
-      try {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          length += value.byteLength;
-          if (length > INGEST_MAX_BYTES) {
-            await reader.cancel();
-            return tooLarge();
-          }
-          chunks.push(value);
-        }
-      } finally {
-        reader.releaseLock();
-      }
-    }
-    const rawBody = new Uint8Array(length);
-    let offset = 0;
-    for (const chunk of chunks) {
-      rawBody.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
+    const rawBody = await readBody(c);
+    if (!rawBody) return tooLarge();
     const request = {
       ...credentials,
       body: new TextDecoder().decode(rawBody),
@@ -130,6 +140,28 @@ export function ingestRoutes(options: {
       return fail(c, 429, "RATE_LIMITED", "Too many submissions. Try again later.");
     return c.json(stored, stored.duplicate ? 200 : 202);
   };
+  // Resend's delivery reports for the emails the app sent to clients. An
+  // unsigned or wrongly signed call is refused; a report about an email the
+  // app doesn't hold, or one that changes nothing, is answered and ignored.
+  ingest.post("/email-events", async (c) => {
+    if (Number(c.req.header("Content-Length") ?? 0) > INGEST_MAX_BYTES)
+      return fail(c, 413, "PAYLOAD_TOO_LARGE", "The payload is too large.");
+    const rawBody = await readBody(c);
+    if (!rawBody) return fail(c, 413, "PAYLOAD_TOO_LARGE", "The payload is too large.");
+    const body = new TextDecoder().decode(rawBody);
+    if (!(await verifyEmailEvent(c.env?.EMAIL_WEBHOOK_SECRET, c.req.raw.headers, body)))
+      return fail(c, 401, "UNAUTHENTICATED", "Invalid credentials.");
+    let json: unknown;
+    try {
+      json = JSON.parse(body);
+    } catch {
+      return fail(c, 400, "INVALID_REQUEST", "Invalid request.");
+    }
+    const report = deliveryReportOf(json);
+    const changed = report ? await runDb(options.withDb, c, (db) => applyDeliveryReport(db, report)) : false;
+    if (!changed) unchanged(c);
+    return c.json({ received: true, changed });
+  });
   ingest.post("/:source", handle);
   ingest.post("/:source/:token", handle);
   return ingest;

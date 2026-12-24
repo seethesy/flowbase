@@ -46,6 +46,7 @@ import { copyRoutes } from "./routes/settings/copy";
 import { layoutRoutes } from "./routes/settings/layout";
 import { documentTemplateRoutes } from "./routes/settings/document-templates";
 import { emailTemplateRoutes } from "./routes/settings/email-templates";
+import { automatedEmailRoutes } from "./routes/settings/automated-emails";
 import { layoutPaletteRoutes } from "./routes/settings/layout-palette";
 import { permissionRoutes } from "./routes/settings/permissions";
 import { roleRoutes } from "./routes/settings/roles";
@@ -375,6 +376,7 @@ export function createApp(options: Options = {}) {
   app.route("/api/document-templates", documentTemplateRoutes(options));
   // Email templates and drafting from an event.
   app.route("/api/email-templates", emailTemplateRoutes(options));
+  app.route("/api/automated-emails", automatedEmailRoutes(options));
   app.route("/api/permissions", permissionRoutes(options));
   app.route("/api/roles", roleRoutes(options));
   app.route("/api/notes", notesRoutes(options));

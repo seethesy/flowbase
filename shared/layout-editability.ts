@@ -192,12 +192,12 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("kitchen.photos", "controls", ["filters"]),
   ...parts("kitchen.photos", "photos", ["gallery"]),
   ...parts("leads.contracts", "no-source", ["list"]),
-  // The lead page: the lead's own cards, its proposals, and its conversations
-  // and history.
+  // The lead page: the lead's own cards, its proposals, and its conversations,
+  // the emails the app sent and its history.
   ...parts("leads.detail", "record", ["at-a-glance", "details", "payload"]),
   ...parts("leads.detail", "notes", ["notes"]),
   ...parts("leads.detail", "mixed", ["duplicates", "proposal"]),
-  ...parts("leads.detail", "history", ["communication-log", "history"]),
+  ...parts("leads.detail", "history", ["communication-log", "emails", "history"]),
   ...parts("leads.dashboard", "report", ["totals"]),
   // Sales › Overview's tiles and Needs action.
   ...parts("sales.overview", "report", ["sales-tiles", "needs-action"]),
@@ -286,6 +286,9 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),
+  // Company settings › Templates › Automated emails: how sending is set up,
+  // and each email's switches.
+  ...parts("settings.automated-emails", "controls", ["status", "inquiry-received", "proposal-delivery"]),
   // Event cards and Drink packages: editors with their own
   // controls, on the tabs that replaced Records.
   ...parts("settings.lists", "controls", ["lists"]),

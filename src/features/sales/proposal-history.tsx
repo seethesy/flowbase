@@ -1,3 +1,4 @@
+import { APP_EMAIL_METHOD, APP_EMAIL_METHOD_LABEL } from "../../../shared/client-emails";
 import { pipelineLabels, type PipelineStatus } from "../../../shared/pipeline";
 import type { Proposal, ProposalDetail, ProposalVersion } from "../../../shared/proposals";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
@@ -62,7 +63,8 @@ function VersionRow({ version }: { version: ProposalVersion }) {
 }
 
 const sentMethodLabel = (method: string | null) =>
-  method === "google_docs" ? "Google Docs" : method === "docusign" ? "DocuSign" : method || "other";
+  method === "google_docs" ? "Google Docs" : method === "docusign" ? "DocuSign"
+    : method === APP_EMAIL_METHOD ? APP_EMAIL_METHOD_LABEL : method || "other";
 
 // The statuses it had while proposals had their own, with its versions' field
 // changes, in one list.

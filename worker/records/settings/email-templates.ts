@@ -1,5 +1,6 @@
 import { and, asc, eq, isNull, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
+import { isAutomatedTemplateKey } from "../../../shared/client-emails";
 import {
   emailDraftedSummary,
   emailTemplateInputSchema,
@@ -117,6 +118,9 @@ async function withOwner(db: DbLike, actor: Actor, row: Row) {
 
 const snapshot = (row: Row) => ({ name: row.name, audience: row.audience, subject: row.subject, shared: row.shared });
 
+const usedAutomatically = (what: string) =>
+  new ApiError(409, "TEMPLATE_IN_USE", `An automatic email uses this template, so it can't be ${what}. You can change its wording.`);
+
 // A company template needs its audience's managers; a personal one anyone who
 // drafts that audience's emails.
 const mayCreate = (actor: Actor, audience: EmailAudience, shared: boolean) =>
@@ -139,6 +143,8 @@ export async function updateEmailTemplate(db: Db, actor: Actor, id: string, inpu
   return db.transaction(async (tx) => {
     const before = await findEditable(tx, actor, id);
     if ((values.audience !== before.audience || values.shared !== before.shared) && !mayCreate(actor, values.audience, values.shared)) throw forbidden();
+    if (isAutomatedTemplateKey(before.seedKey) && (!values.shared || values.audience !== before.audience))
+      throw usedAutomatically(values.shared ? "moved to another audience" : "made personal");
     // A seeded or someone else's shared template keeps its owner; making one
     // personal makes it the editor's.
     const ownerId = values.shared ? before.ownerId : actor.userId;
@@ -154,6 +160,7 @@ export async function updateEmailTemplate(db: Db, actor: Actor, id: string, inpu
 export async function archiveEmailTemplate(db: Db, actor: Actor, id: string) {
   await db.transaction(async (tx) => {
     const before = await findEditable(tx, actor, id);
+    if (isAutomatedTemplateKey(before.seedKey)) throw usedAutomatically("deleted");
     await tx.update(emailTemplates).set({ archivedAt: new Date(), updatedBy: actor.userId }).where(eq(emailTemplates.id, id));
     await writeAudit(tx, actor, { entityType: "email_template", entityId: id, action: "archive", before: snapshot(before), after: snapshot(before) });
   });
@@ -216,6 +223,7 @@ export async function emailFillForLead(db: Db, actor: Actor, leadId: string): Pr
       client_first_name: personName.trim().split(/\s+/)[0] ?? "",
       client_name: client?.name ?? personName,
       event_name: leadTitle(lead.eventName, lead.name),
+      event_type: lead.eventType,
       event_date: lead.eventDate ? formatBusinessDate(lead.eventDate) : "",
       event_time: lead.eventDate && lead.startTime ? formatBusinessTime(lead.startTime) : "",
       venue: venue?.name ?? lead.location,
@@ -258,6 +266,7 @@ export async function emailFillForEvent(db: Db, actor: Actor, eventId: string): 
       client_first_name: personName.trim().split(/\s+/)[0] ?? "",
       client_name: event.client?.name ?? personName,
       event_name: event.title,
+      event_type: event.eventType ?? "",
       event_date: event.dateTbd ? "" : formatBusinessDate(event.date),
       event_time: event.dateTbd ? "" : formatBusinessTime(event.startTime),
       venue: event.venue?.name ?? "",
