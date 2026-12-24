@@ -34,7 +34,7 @@ test("an Admin adds a company note without pressing Edit; a manager reads it, an
   // No card of the profile went into Edit for it.
   await expect(page.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Cancel", exact: true })).toHaveCount(0);
-  await space(card, "My notes", 0).click();
+  await space(card, "My Notes", 0).click();
   await newNote(page, card, "Pay review");
   await page.reload();
   await expect(space(card, "Company", 2)).toBeChecked();
@@ -44,11 +44,11 @@ test("an Admin adds a company note without pressing Edit; a manager reads it, an
   await manager.goto(`/#/staff/${helper.id}`);
   const theirs = notesCard(manager);
   await expect(space(theirs, "Company", 2)).toBeChecked();
-  await expect(space(theirs, "My notes", 0)).toBeVisible();
+  await expect(space(theirs, "My Notes", 0)).toBeVisible();
   await expect(theirs.getByText("Food handler until June")).toBeVisible();
   // They read these and change none.
   await expect(theirs.getByRole("textbox")).toHaveCount(0);
-  await expect(theirs.getByRole("button", { name: "New note" })).toHaveCount(0);
+  await expect(theirs.getByRole("button", { name: "New Note" })).toHaveCount(0);
   await expect(manager.getByText("Pay review")).toHaveCount(0);
   await manager.context().close();
 

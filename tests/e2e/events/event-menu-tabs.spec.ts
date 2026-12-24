@@ -15,7 +15,7 @@ const menu = (page: Page) => eventCard(page, "kitchen-menu");
 const tabs = (page: Page) => menu(page).getByRole("tab");
 const removeTab = async (page: Page, tab: "Food" | "Drinks") => {
   await openEventTab(page, "kitchen-menu", tab);
-  await choose(menu(page).getByRole("combobox", { name: `${tab} tab options`, exact: true }), { label: "Remove" });
+  await choose(menu(page).getByRole("combobox", { name: `${tab} Tab Options`, exact: true }), { label: "Remove" });
 };
 const question = (page: Page, tab: "Food" | "Drinks") => page.getByRole("alertdialog", { name: `Remove ${tab} from this event?` });
 
@@ -59,7 +59,7 @@ test("removing both tabs leaves the empty card with Add, and adding one back bri
     await expect(menu(page).getByRole("tab", { name: tab, exact: true })).toHaveCount(0);
   }
   await expect(menu(page)).toContainText("This event has no food or drinks.");
-  const add = menu(page).getByRole("combobox", { name: "Add a tab to Menu" });
+  const add = menu(page).getByRole("combobox", { name: "Add a Tab to Menu" });
   await expect(add).toBeVisible();
   await page.reload();
   await expect(menu(page)).toContainText("This event has no food or drinks.");
@@ -76,8 +76,8 @@ databaseTest("someone who can't edit the event sees the tabs with no Add or Remo
   await mockBrowserAuth(page, { userId: staff.id });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(tabs(page)).toHaveText(["Food", "Drinks"]);
-  await expect(menu(page).getByRole("combobox", { name: /tab options$/ })).toHaveCount(0);
-  await expect(menu(page).getByRole("combobox", { name: "Add a tab to Menu" })).toHaveCount(0);
+  await expect(menu(page).getByRole("combobox", { name: /Tab Options$/ })).toHaveCount(0);
+  await expect(menu(page).getByRole("combobox", { name: "Add a Tab to Menu" })).toHaveCount(0);
 });
 
 databaseTest("a Kitchen Lead's Food tab shows the kitchen's fuller menu", async ({ page }) => {
@@ -99,7 +99,7 @@ test("on a phone the tabs and Add stay inside the card", async ({ page }) => {
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(tabs(page)).toHaveText(["Food"]);
   const edge = (await menu(page).boundingBox())!;
-  for (const control of [tabs(page).first(), menu(page).getByRole("combobox", { name: "Add a tab to Menu" })]) {
+  for (const control of [tabs(page).first(), menu(page).getByRole("combobox", { name: "Add a Tab to Menu" })]) {
     await expect(control).toBeVisible();
     const box = (await control.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(edge.x - 1);

@@ -34,7 +34,7 @@ export function EventFinancialsCard({ event, sees, canEdit, onEvent, onPaid }: {
   const alone = !sees.payments && invoice === "hidden";
   return (
     <Section title={<T id="event-financials.event-financials-section.financials">Financials</T>}>
-      {sees.profit && <LayoutItem id="events.financials-card.profit" name="Revenue, cost and profit">
+      {sees.profit && <LayoutItem id="events.financials-card.profit" name="Revenue, Cost and Profit">
         {event.status === "finished"
           ? <EventProfit event={event} />
           : <p className="muted financials-later"><T id="event-financials.card.later">Revenue, cost and profit appear when the event is Finished.</T></p>}

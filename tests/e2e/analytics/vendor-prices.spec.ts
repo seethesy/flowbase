@@ -58,11 +58,11 @@ test("Received hides the manual edits, on the chart and in the table", async ({ 
   await expect(points(page, "solid")).toHaveCount(2);
   await show(card(page), "Table");
   await expect(prices(page)).toHaveCount(2);
-  await expect(prices(page).filter({ hasText: "Edited by Hand" })).toHaveCount(0);
+  await expect(prices(page).filter({ hasText: "Edited By Hand" })).toHaveCount(0);
   await show(card(page), "All Prices");
   await expect(prices(page)).toHaveCount(4);
-  await expect(prices(page).filter({ hasText: "Edited by Hand" })).toHaveCount(2);
-  await expect(prices(page).last()).toContainText("Unknown vendor");
+  await expect(prices(page).filter({ hasText: "Edited By Hand" })).toHaveCount(2);
+  await expect(prices(page).last()).toContainText("Unknown Vendor");
   await expect(prices(page).last()).toContainText("Unit not comparable");
 });
 
@@ -70,7 +70,7 @@ test("the prices before a change stay in the table after it, and another item ca
   await seedPrices();
   await page.goto(`/#/inventory/${prosecco.id}`);
   await editRecord(page, "inventory.detail");
-  await block(page, "purchasing").getByLabel(/^Unit cost/).fill("30");
+  await block(page, "purchasing").getByLabel(/^Unit Cost/).fill("30");
   await saveRecord(page, "inventory.detail");
   await openCard(page);
   await show(card(page), "Table");

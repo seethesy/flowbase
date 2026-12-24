@@ -34,7 +34,7 @@ export function EventTruckSection({ event }: { event: FlowEvent }) {
   const [error, setError] = useState("");
   const [conflict, setConflict] = useState("");
   const [busy, setBusy] = useState(false);
-  if (log.error) return <Section title={<T id="event-trucks.event-truck-section.truck-log">Truck log</T>}><ErrorText message={log.error} /></Section>;
+  if (log.error) return <Section title={<T id="event-trucks.event-truck-section.truck-log">Truck Log</T>}><ErrorText message={log.error} /></Section>;
   if (!log.data) return <LoadingSkeleton />;
   const data = log.data;
   const assigned = new Set(data.assignments.map((assignment) => assignment.truckId));
@@ -58,15 +58,15 @@ export function EventTruckSection({ event }: { event: FlowEvent }) {
       else setError(message);
     } finally { setBusy(false); }
   };
-  return <Section title={<T id="event-trucks.event-truck-section.truck-log">Truck log</T>}>
+  return <Section title={<T id="event-trucks.event-truck-section.truck-log">Truck Log</T>}>
     <ErrorText message={error} />
     {data.missingDriverWarning && <p role="alert" className="warning-message">{data.missingDriverWarning}</p>}
     <PageGrid pageKey="events.trucks">
-    <Block id="assignments" name="Truck assignments" h={12}>
+    <Block id="assignments" name="Truck Assignments" h={12}>
     <ul className="planning-list">
       {data.trucks.map((truck) => <li key={truck.id} className="planning-row">
         <strong>{truck.name}</strong>
-        {data.canEdit ? <Dropdown aria-label={`${truck.name} status`} value={truck.status}
+        {data.canEdit ? <Dropdown aria-label={`${truck.name} Status`} value={truck.status}
           onChange={(e) => void update(() => preparationApi.setTruckStatus(event.id, truck.id, e.target.value as typeof truck.status))}>
           {truckStatuses.map((status) => <option key={status} value={status}>{status.replaceAll("_", " ")}</option>)}
         </Dropdown> : <span>{truck.status.replaceAll("_", " ")}</span>}
@@ -81,14 +81,14 @@ export function EventTruckSection({ event }: { event: FlowEvent }) {
         onClick={() => void update(() => preparationApi.removeTruckAssignment(event.id, assignment.id))}><T id="event-trucks.event-truck-section.remove">Remove</T></Button>}
     </div>)}
     </Block>
-    {data.canEdit && <Block id="add-truck" name="Add truck" h={12}>
+    {data.canEdit && <Block id="add-truck" name="Add Truck" h={12}>
       <div className="form-grid">
         <FormField label={<T id="event-trucks.event-truck-section.truck">Truck</T>}><Dropdown value={truckId} onChange={(e) => { setTruckId(e.target.value); setConflict(""); }}>
           <option value="">Choose a truck</option>
           {data.trucks.filter((truck) => !assigned.has(truck.id)).map((truck) => <option key={truck.id} value={truck.id}>{truck.name}</option>)}
         </Dropdown></FormField>
         <FormField label={<T id="event-trucks.event-truck-section.departure">Departure</T>}><DateTimeInput aria-label="Departure" value={departsAt} onChange={(e) => { setDepartsAt(e.target.value); setConflict(""); }} /></FormField>
-        <FormField label={<T id="event-trucks.event-truck-section.back-at-warehouse">Back at warehouse</T>}><DateTimeInput aria-label="Back at warehouse" value={returnsAt} onChange={(e) => { setReturnsAt(e.target.value); setConflict(""); }} /></FormField>
+        <FormField label={<T id="event-trucks.event-truck-section.back-at-warehouse">Back At Warehouse</T>}><DateTimeInput aria-label="Back At Warehouse" value={returnsAt} onChange={(e) => { setReturnsAt(e.target.value); setConflict(""); }} /></FormField>
         <FormField label={<T id="event-trucks.event-truck-section.driver-2">Driver</T>}><Dropdown value={driverId} onChange={(e) => setDriverId(e.target.value)}>
           <option value="">Unassigned</option>
           {(staff.data ?? []).filter((person) => person.active).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
@@ -97,21 +97,21 @@ export function EventTruckSection({ event }: { event: FlowEvent }) {
           {(staff.data ?? []).filter((person) => person.active).map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
         </Dropdown></FormField>
       </div>
-      <Button disabled={busy || !truckId} onClick={() => void assign(false)}><T id="event-trucks.event-truck-section.assign-truck">Assign truck</T></Button>
+      <Button disabled={busy || !truckId} onClick={() => void assign(false)}><T id="event-trucks.event-truck-section.assign-truck">Assign Truck</T></Button>
       {conflict && <div role="alert" className="warning-message"><p>{conflict}</p>
-        <Button disabled={busy} onClick={() => void assign(true)}><T id="event-trucks.event-truck-section.acknowledge-and-assign">Acknowledge and assign</T></Button>
+        <Button disabled={busy} onClick={() => void assign(true)}><T id="event-trucks.event-truck-section.acknowledge-and-assign">Acknowledge and Assign</T></Button>
         <Button variant="outline" onClick={() => setConflict("")}><T id="event-trucks.event-truck-section.cancel">Cancel</T></Button>
       </div>}
-      <div className="form-grid"><FormField label={<T id="event-trucks.event-truck-section.add-truck">Add truck</T>}><input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></FormField>
+      <div className="form-grid"><FormField label={<T id="event-trucks.event-truck-section.add-truck">Add Truck</T>}><input value={name} onChange={(e) => setName(e.target.value)} maxLength={100} /></FormField>
         <Button disabled={busy || !name.trim()} onClick={() => void update(async () => {
           const next = await preparationApi.addTruck(event.id, name.trim()); setName(""); return next;
-        })}><T id="event-trucks.event-truck-section.add-truck">Add truck</T></Button></div>
+        })}><T id="event-trucks.event-truck-section.add-truck">Add Truck</T></Button></div>
     </Block>}
-    <Block id="pull-lines" name="Pull-list lines by truck" h={12}>
+    <Block id="pull-lines" name="Pull-List Lines By Truck" h={12}>
     <ErrorText message={pull.error} />
     {pull.loading && !pull.data && <LoadingSkeleton />}
     {pull.data && pull.data.lists.flatMap((each) => each.lines).length > 0 && <div>
-      <h3><T id="event-trucks.event-truck-section.pull-list-lines-by-truck">Pull-list lines by truck</T></h3>
+      <h3><T id="event-trucks.event-truck-section.pull-list-lines-by-truck">Pull-List Lines By Truck</T></h3>
       {pull.data.lists.flatMap((each) => each.lines).map((line) => <div key={line.id} className="planning-row">
         <span>{line.name}</span>
         <Dropdown aria-label={`Truck for ${line.name}`} disabled={!data.canEdit || busy}

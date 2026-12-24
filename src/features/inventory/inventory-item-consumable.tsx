@@ -39,32 +39,32 @@ export function ItemConsumableSection({
     : null;
   return (
     <>
-      <h3 className="form-subheading"><T id="inventory-item-form.item-form-fields.purchasing-and-units">Purchasing and units</T></h3>
+      <h3 className="form-subheading"><T id="inventory-item-form.item-form-fields.purchasing-and-units">Purchasing and Units</T></h3>
       <div className="form-grid">
         <UnitSelect
-          label={<T id="inventory-item-form.item-form-fields.purchase-unit">Purchase unit</T>}
+          label={<T id="inventory-item-form.item-form-fields.purchase-unit">Purchase Unit</T>}
           value={fields.purchaseUnit}
           onChange={set("purchaseUnit")}
         />
         {fields.purchaseUnit === "case" && (
-          <FormField label={<T id="inventory-item-form.item-form-fields.items-per-case">Items per case</T>}>
+          <FormField label={<T id="inventory-item-form.item-form-fields.items-per-case">Items Per Case</T>}>
             <FieldInput form={form} name="packCount" type="number" />
           </FormField>
         )}
         <FormField
-          label={<T id="inventory-item-form.item-form-fields.one-each-is-about">One each is about</T>}
+          label={<T id="inventory-item-form.item-form-fields.one-each-is-about">One Each Is About</T>}
           hint={<T id="inventory-item-form.item-form-fields.e-g-750-ml-a">e.g. 750 ml a bottle, or 8 oz a chicken breast</T>}
         >
           <FieldInput form={form} name="eachSizeQuantity" type="number" />
         </FormField>
         <UnitSelect
-          label={<T id="inventory-item-form.item-form-fields.each-size-unit">Each size unit</T>}
+          label={<T id="inventory-item-form.item-form-fields.each-size-unit">Each Size Unit</T>}
           value={fields.eachSizeUnit}
           onChange={set("eachSizeUnit")}
           optional="Not set"
         />
         <UnitSelect
-          label={<T id="inventory-item-form.item-form-fields.recipe-unit">Recipe unit</T>}
+          label={<T id="inventory-item-form.item-form-fields.recipe-unit">Recipe Unit</T>}
           value={fields.recipeUnit}
           onChange={set("recipeUnit")}
           optional="Not set"
@@ -75,21 +75,21 @@ export function ItemConsumableSection({
           </p>
         ) : (
           <FormField
-            label={<T id="inventory-item-form.item-form-fields.unit-cost-per" values={{ unitLabel: unitLabel(fields.purchaseUnit as Unit) }}>{"Unit cost ($ per {unitLabel})"}</T>}
+            label={<T id="inventory-item-form.item-form-fields.unit-cost-per" values={{ unitLabel: unitLabel(fields.purchaseUnit as Unit) }}>{"Unit Cost ($ Per {unitLabel})"}</T>}
           >
             <FieldInput form={form} name="unitCost" type="number" />
           </FormField>
         )}
         {!costHidden && isNewCost(fields.unitCost, savedCostCents) && (
           <FormField
-            label={<T id="inventory-item-form.item-form-fields.vendor-for-this-price">Vendor for this price</T>}
+            label={<T id="inventory-item-form.item-form-fields.vendor-for-this-price">Vendor for This Price</T>}
             hint={<T id="inventory-item-form.item-form-fields.vendor-for-this-price-hint">Kept in the cost history with this price. Left blank, no vendor is recorded.</T>}
           >
             <Dropdown
               value={fields.costVendorId}
               onChange={(e) => set("costVendorId")(e.target.value)}
             >
-              <option value="">Not recorded</option>
+              <option value="">Not Recorded</option>
               {vendorOptions.filter((vendor) => !vendor.archivedAt).map((vendor) => (
                 <option key={vendor.id} value={vendor.id}>
                   {vendor.name}
@@ -98,7 +98,7 @@ export function ItemConsumableSection({
             </Dropdown>
           </FormField>
         )}
-        <FormField label={<T id="inventory-item-form.item-form-fields.vendor-directory">Vendor directory</T>}>
+        <FormField label={<T id="inventory-item-form.item-form-fields.vendor-directory">Vendor Directory</T>}>
           <Dropdown
             value={fields.preferredVendorId}
             onChange={(e) => set("preferredVendorId")(e.target.value)}
@@ -112,17 +112,17 @@ export function ItemConsumableSection({
           </Dropdown>
         </FormField>
         {!fields.preferredVendorId && (
-          <FormField label={isBar ? <T id="inventory-item-form.item-form-fields.distributor">Distributor</T> : <T id="inventory-item-form.item-form-fields.preferred-vendor">Preferred vendor</T>}>
+          <FormField label={isBar ? <T id="inventory-item-form.item-form-fields.distributor">Distributor</T> : <T id="inventory-item-form.item-form-fields.preferred-vendor">Preferred Vendor</T>}>
             <FieldInput form={form} name="preferredVendor" />
           </FormField>
         )}
         <FormField
-          label={<T id="inventory-item-form.item-form-fields.par-level" values={{ unitLabel: unitLabel(fields.unit as Unit) }}>{"Par level ({unitLabel})"}</T>}
+          label={<T id="inventory-item-form.item-form-fields.par-level" values={{ unitLabel: unitLabel(fields.unit as Unit) }}>{"Par Level ({unitLabel})"}</T>}
         >
           <FieldInput form={form} name="parLevel" type="number" />
         </FormField>
         {!isBar && <>
-        <FormField label={subtype === "ingredient" ? <T id="inventory-item-form.item-form-fields.storage-area">Storage area</T> : <T id="inventory-item-form.item-form-fields.location">Location</T>}>
+        <FormField label={subtype === "ingredient" ? <T id="inventory-item-form.item-form-fields.storage-area">Storage Area</T> : <T id="inventory-item-form.item-form-fields.location">Location</T>}>
           <Dropdown
             value={storageSectionId}
             onChange={(e) => set("storageSectionId")(e.target.value)}
@@ -136,7 +136,7 @@ export function ItemConsumableSection({
           </Dropdown>
         </FormField>
         <FormField
-          label={<T id="inventory-item-form.item-form-fields.shelf-order">Shelf order</T>}
+          label={<T id="inventory-item-form.item-form-fields.shelf-order">Shelf Order</T>}
           hint={<T id="inventory-item-form.item-form-fields.where-it-sits-at-the">Where it sits there; count mode follows this order</T>}
         >
           <FieldInput form={form} name="storageOrder" type="number" />

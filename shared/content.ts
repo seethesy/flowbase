@@ -17,7 +17,7 @@ export const contentStatusSchema = z.enum(contentStatuses);
 export type ContentStatus = z.infer<typeof contentStatusSchema>;
 export const contentStatusLabels: Record<ContentStatus, string> = {
   new: "New",
-  ready_to_post: "Ready to post",
+  ready_to_post: "Ready to Post",
   posted: "Posted",
 };
 // The filter buttons on the page: All, New, Ready to post, Posted. New is

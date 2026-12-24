@@ -79,7 +79,7 @@ for (const role of ["admin", "salesperson"] as const) {
     ).toBeVisible();
     // The page's Edit in the header, then Save changes.
     await editRecord(page, "venues.detail");
-    await block(page, "venue-facts").getByLabel("Parking notes", { exact: true }).fill(`Verified by ${role}`);
+    await block(page, "venue-facts").getByLabel("Parking Notes", { exact: true }).fill(`Verified by ${role}`);
     await saveRecord(page, "venues.detail");
     await page.reload();
     await expect(
@@ -136,7 +136,7 @@ for (const role of ["admin", "salesperson"] as const) {
     // The lead opens the lead page, where its status changes.
     await page.getByRole("link", { name: "Seed wedding inquiry", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#/leads/${seedId(20, 1)}$`));
-    const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead status" });
+    const status = page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" });
     await status.click();
     await page.getByRole("option", { name: "Pitching" }).click();
     await expect(status).toHaveAttribute("data-value", "pitching");
@@ -159,7 +159,7 @@ for (const role of ["admin", "salesperson"] as const) {
     // items kept at the Warehouse.
     await page.goto("/#/inventory");
     await choose(
-      page.getByRole("combobox", { name: "Start stock count" }),
+      page.getByRole("combobox", { name: "Start Stock Count" }),
       { label: "Warehouse" },
     );
     const line = page.getByRole("listitem", {

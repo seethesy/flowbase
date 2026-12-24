@@ -48,18 +48,18 @@ test("a column's header, width, alignment and long text apply after reload and i
 
   // The Guests header selects its column and shows its inspector.
   const content = await selectColumn(page, eventsTable(page), "guests");
-  await expect(inspector(page).getByRole("tablist", { name: "Guests column settings" })).toBeVisible();
-  await expect(content.getByRole("textbox", { name: "Column header" })).toHaveAttribute("placeholder", "Guests");
+  await expect(inspector(page).getByRole("tablist", { name: "Guests Column Settings" })).toBeVisible();
+  await expect(content.getByRole("textbox", { name: "Column Header" })).toHaveAttribute("placeholder", "Guests");
   await expectNoCrowding(content);
 
   // Head count, Width M, Align right.
-  await content.getByRole("textbox", { name: "Column header" }).fill("Head count");
+  await content.getByRole("textbox", { name: "Column Header" }).fill("Head count");
   await content.getByRole("group", { name: "Width" }).getByRole("button", { name: "M", exact: true }).click();
   await content.getByRole("group", { name: "Align" }).getByRole("button", { name: "Right", exact: true }).click();
   // The Venue column (the address with no venue) is cut at Width S.
   const venue = await selectColumn(page, eventsTable(page), "venue");
   await venue.getByRole("group", { name: "Width" }).getByRole("button", { name: "S", exact: true }).click();
-  await venue.getByRole("group", { name: "Long text" }).getByRole("button", { name: "Cut to one line", exact: true }).click();
+  await venue.getByRole("group", { name: "Long Text" }).getByRole("button", { name: "Cut to One Line", exact: true }).click();
   await saveAndExit(page);
   await page.reload();
 
@@ -79,7 +79,7 @@ test("a column's header, width, alignment and long text apply after reload and i
   // Clearing Header brings back the default.
   await startEditing(page);
   const again = await selectColumn(page, eventsTable(page), "guests");
-  await again.getByRole("textbox", { name: "Column header" }).fill("");
+  await again.getByRole("textbox", { name: "Column Header" }).fill("");
   await saveAndExit(page);
   await expect(eventsTable(page).getByRole("columnheader", { name: /^Guests/ })).toBeVisible();
   await expect(eventsTable(page).getByRole("columnheader", { name: /Head count/ })).toHaveCount(0);
@@ -102,8 +102,8 @@ test("Events › Overview's Columns list reads as its headers, once each, and No
   expect(trimmed.some((name) => name.includes("("))).toBe(false);
   await expectNoCrowding(content.locator(".layout-columns-editor"));
   // No + Add column; checking a Not shown entry adds the column.
-  await expect(content.getByRole("combobox", { name: "Add column" })).toHaveCount(0);
-  await content.getByRole("list", { name: "Not shown" }).getByRole("checkbox", { name: "Show Archive", exact: true }).click();
+  await expect(content.getByRole("combobox", { name: "Add Column" })).toHaveCount(0);
+  await content.getByRole("list", { name: "Not Shown" }).getByRole("checkbox", { name: "Show Archive", exact: true }).click();
   await expect(content.getByRole("list", { name: "Columns" }).getByRole("checkbox", { name: "Show Archive", exact: true })).toBeChecked();
   await expect(eventsTable(page).getByRole("columnheader", { name: /Archive/ })).toBeVisible();
 });
@@ -132,21 +132,21 @@ test("a Table organizer sorts, pages, searches and exports, keeps its columns, a
   await expect(card.locator("tbody tr").first()).toContainText("Fall gala");
   await card.getByRole("columnheader", { name: /Guests/ }).getByRole("button").click();
   await expect(card.locator("tbody tr").first()).toContainText("Winter brunch");
-  await expect(card.getByRole("combobox", { name: "Rows per page" })).toBeVisible();
+  await expect(card.getByRole("combobox", { name: "Rows Per Page" })).toBeVisible();
   await expect(card.getByRole("button", { name: "Export CSV" })).toBeVisible();
 
   // Its inspector says Columns, not Fields, with the built-in Columns list.
   await startEditing(page);
   const content = await blockTab(page, "Upcoming", "Content");
-  const settings = content.getByRole("group", { name: "Card content" });
+  const settings = content.getByRole("group", { name: "Card Content" });
   await expect(settings.getByRole("group", { name: "Columns" })).toBeVisible();
   await expect(settings.getByRole("group", { name: "Fields" })).toHaveCount(0);
-  await expect(settings.getByRole("list", { name: "Not shown" })).toBeVisible();
+  await expect(settings.getByRole("list", { name: "Not Shown" })).toBeVisible();
   await expectNoCrowding(settings.getByRole("group", { name: "Columns" }));
 
   // A column renamed in the organizer shows on the page and in its export.
   const column = await selectColumn(page, card, "guestCount");
-  await column.getByRole("textbox", { name: "Column header" }).fill("Head count");
+  await column.getByRole("textbox", { name: "Column Header" }).fill("Head count");
   await expectNoCrowding(column);
   await saveAndExit(page);
   await expect(card.getByRole("columnheader", { name: /Head count/ })).toBeVisible();

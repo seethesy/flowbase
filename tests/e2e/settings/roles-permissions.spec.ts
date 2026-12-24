@@ -31,7 +31,7 @@ test("an Admin removes Inventory from Staff, and the change applies", async ({ p
   await expect(cell).toContainText("Read");
 
   await choose(cell, { label: "None" });
-  await bar.getByRole("button", { name: "Save permissions" }).click();
+  await bar.getByRole("button", { name: "Save Permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
   await expect(bar).toHaveCount(0);
 
@@ -45,14 +45,14 @@ test("an Admin removes Inventory from Staff, and the change applies", async ({ p
 
   // Put the seeded rules back for the next scenario.
   await choose(cell, { label: "Read" });
-  await page.getByRole("button", { name: "Save permissions" }).click();
+  await page.getByRole("button", { name: "Save Permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 });
 
 test("hiding a dashboard card for a role hides it on their dashboard", async ({ page, browser }) => {
   await page.goto(rolesTab);
   await choose(page.getByLabel("Working Staff for Sales Manager", { exact: true }), { label: "Hidden" });
-  await page.getByRole("button", { name: "Save permissions" }).click();
+  await page.getByRole("button", { name: "Save Permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 
   const context = await browser.newContext();
@@ -69,7 +69,7 @@ test("hiding a dashboard card for a role hides it on their dashboard", async ({ 
 
   await page.goto(rolesTab);
   await choose(page.getByLabel("Working Staff for Sales Manager", { exact: true }), { label: "Visible" });
-  await page.getByRole("button", { name: "Save permissions" }).click();
+  await page.getByRole("button", { name: "Save Permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 });
 
@@ -80,44 +80,44 @@ databaseTest("a Sales Manager's Company settings is Templates alone", async ({ p
   await mockBrowserAuth(page, { userId: salesManager.id });
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const [path, message] of [
-    [rolesTab, "You don't have access to this part of Company settings."],
+    [rolesTab, "You don't have access to this part of Company Settings."],
     ["/#/company-settings/connections?tab=usage", "You don't have access to Developer."],
     ["/#/settings/collector", "You don't have access to Developer."],
   ]) {
     await page.goto(path);
     await expect(page.getByTestId("no-access")).toContainText(message);
-    for (const name of ["Roles", "Areas", "Navigation", "Collector health", "Usage", "Limits"])
+    for (const name of ["Roles", "Areas", "Navigation", "Collector Health", "Usage", "Limits"])
       await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
   }
-  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company Settings" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/templates$/);
   await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
   // One tab alone needs no row of tabs.
-  await expect(page.getByRole("navigation", { name: "Company settings pages" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Company Settings Pages" })).toHaveCount(0);
 });
 
 test("an Admin creates, renames, assigns, removes and restores a role", async ({ page }) => {
   await page.goto(rolesTab);
   const roles = page.getByRole("table", { name: "Roles" });
   await expect(roles).toBeVisible();
-  await expect(roles.getByRole("row", { name: /^Staff Built-in Staff / })).toBeVisible();
-  await page.getByRole("button", { name: "Add role" }).click();
+  await expect(roles.getByRole("row", { name: /^Staff Built-In Staff / })).toBeVisible();
+  await page.getByRole("button", { name: "Add Role" }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Event Captain");
   await choose(page.getByLabel("Based on"), { label: "Staff" });
-  await page.getByRole("button", { name: "Save role" }).click();
+  await page.getByRole("button", { name: "Save Role" }).click();
   const row = roles.getByRole("row", { name: /Event Captain/ });
   await expect(row).toContainText("Staff");
   await expect(page.getByLabel("Inventory and Bar for Event Captain", { exact: true })).toContainText("Read");
 
   await row.getByRole("button", { name: "Rename" }).click();
   await page.getByRole("textbox", { name: "Name" }).fill("Event Lead");
-  await page.getByRole("button", { name: "Save role" }).click();
+  await page.getByRole("button", { name: "Save Role" }).click();
   await expect(roles.getByRole("row", { name: /Event Lead/ })).toBeVisible();
   await expect(page.getByLabel("Inventory and Bar for Event Lead", { exact: true })).toBeVisible();
 
   await page.goto("/#/company-settings/staff");
   // Staff access shows ten people a page; a longer list is searched.
-  const search = page.locator("section.panel", { hasText: "Staff access" }).getByRole("textbox", { name: "Search", exact: true });
+  const search = page.locator("section.panel", { hasText: "Staff Access" }).getByRole("textbox", { name: "Search", exact: true });
   await expect(page.getByLabel(/^Role for /).first()).toBeVisible();
   if (await search.count()) await search.fill(staff.name);
   await choose(page.getByLabel(`Role for ${staff.name}`), { label: "Event Lead" });
@@ -127,21 +127,21 @@ test("an Admin creates, renames, assigns, removes and restores a role", async ({
   await expect(assigned).toContainText("1 user");
   await assigned.getByRole("button", { name: "Remove" }).click();
   await expect(page.getByRole("listitem").and(page.getByText(staff.name, { exact: true }))).toBeVisible();
-  await choose(page.getByLabel("Move to role"), { label: "Staff" });
-  await page.getByRole("button", { name: "Move and remove" }).click();
+  await choose(page.getByLabel("Move to Role"), { label: "Staff" });
+  await page.getByRole("button", { name: "Move and Remove" }).click();
   await expect(page.getByRole("table", { name: "Roles" }).getByRole("row", { name: /Event Lead/ })).toHaveCount(0);
   await page.goto("/#/company-settings/history");
-  const archivedRole = page.locator("section.panel", { has: page.getByRole("heading", { name: "Archived roles" }) })
+  const archivedRole = page.locator("section.panel", { has: page.getByRole("heading", { name: "Archived Roles" }) })
     .getByRole("listitem").filter({ hasText: "Event Lead" });
   await expect(archivedRole).toBeVisible();
-  await archivedRole.getByRole("button", { name: "Restore role" }).click();
+  await archivedRole.getByRole("button", { name: "Restore Role" }).click();
   await page.goto(rolesTab);
   await expect(page.getByRole("table", { name: "Roles" }).getByRole("row", { name: /Event Lead/ })).toBeVisible();
 });
 
 // Only a Software Engineer gives and takes the Software Engineer role; an Admin
 // sees who has it, and nothing on those people's rows gives or takes access.
-const staffAccess = (page: Page) => page.locator("section.panel", { hasText: "Staff access" });
+const staffAccess = (page: Page) => page.locator("section.panel", { hasText: "Staff Access" });
 async function accessRow(page: Page, name: string) {
   await page.goto("/#/company-settings/staff");
   await staffAccess(page).getByRole("textbox", { name: "Search", exact: true }).fill(name);
@@ -165,7 +165,7 @@ test("an Admin sees who is a Software Engineer and can't give, take or change it
   await expect(row.getByRole("button", { name: "Deactivate" })).toHaveCount(0);
   const other = await accessRow(page, staff.name);
   expect(await roleOptions(page, other.getByRole("combobox", { name: `Role for ${staff.name}` }))).not.toContain("Software Engineer");
-  const invite = page.locator("section.panel", { hasText: "Invite a user" });
+  const invite = page.locator("section.panel", { hasText: "Invite a User" });
   expect(await roleOptions(page, invite.getByRole("combobox", { name: "Role" }))).not.toContain("Software Engineer");
   await startEditing(page);
   await expectNoCrowding(staffAccess(page).locator(".filter-row").first());
@@ -173,7 +173,7 @@ test("an Admin sees who is a Software Engineer and can't give, take or change it
 
   // Built in, locked to Write, and nothing on it to rename or remove.
   await page.goto(rolesTab);
-  const role = page.getByRole("table", { name: "Roles" }).getByRole("row", { name: /^Software Engineer Built-in/ });
+  const role = page.getByRole("table", { name: "Roles" }).getByRole("row", { name: /^Software Engineer Built-In/ });
   await expect(role).toBeVisible();
   await expect(role.getByRole("button")).toHaveCount(0);
   await expect(page.getByLabel("Inventory and Bar for Software Engineer: Write, locked")).toBeVisible();

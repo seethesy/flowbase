@@ -77,7 +77,7 @@ export function MarketingEventsTable() {
       header: "Menu",
       accessorFn: (row) => (row.menuDishes === null ? "" : `${row.menuDishes} dishes`),
       cell: ({ row }) => row.original.menuDishes === null
-        ? <Link className="marketing-list__link" to={`/kitchen/events/${row.original.id}`}><T id="marketing-events.menu.add">Add menu</T></Link>
+        ? <Link className="marketing-list__link" to={`/kitchen/events/${row.original.id}`}><T id="marketing-events.menu.add">Add Menu</T></Link>
         : <Link className="marketing-list__link" to={`/kitchen/events/${row.original.id}`}>
             <T id="marketing-events.menu.dishes" values={{ count: row.original.menuDishes }}>{"{count} dishes"}</T>
           </Link>,
@@ -90,19 +90,19 @@ export function MarketingEventsTable() {
         <Link className="marketing-list__link" to={`/events/${row.original.id}/operations?tab=timeline`}>
           {row.original.scheduleCount
             ? <T id="marketing-events.schedule.entries" values={{ count: row.original.scheduleCount }}>{"{count} entries"}</T>
-            : <T id="marketing-events.schedule.add">Add schedule</T>}
+            : <T id="marketing-events.schedule.add">Add Schedule</T>}
         </Link>
       ),
     },
     // Not shown by default; an Admin adds it in the table's Columns,
     // and a saved column set with it keeps it.
-    { id: "designs", header: "Canva designs", accessorFn: (row) => row.designCount, cell: ({ row }) => row.original.designCount || "—", meta: { defaultHidden: true } },
+    { id: "designs", header: "Canva Designs", accessorFn: (row) => row.designCount, cell: ({ row }) => row.original.designCount || "—", meta: { defaultHidden: true } },
   ];
   return (
     <>
       <FilterBar table="marketing.events-table" state={filters} views={false}
         actions={can("events.write") && (
-          <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-events.new-event">New event</T></Button>
+          <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-events.new-event">New Event</T></Button>
         )}>
         <FilterItem id="search" name="Search">
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-events.search.placeholder" />

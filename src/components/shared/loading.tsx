@@ -84,7 +84,7 @@ export function LoadingIndicator({ label, compact = false }: { label?: ReactNode
     <div
       className={`loading-indicator${compact ? " loading-indicator--compact" : ""}${shown ? " loading-indicator--shown" : ""}`}
       role="status"
-      aria-label="Loading records"
+      aria-label="Loading Records"
       data-loading=""
     >
       {shown && <span className="loading-spinner" aria-hidden="true" />}
@@ -152,7 +152,7 @@ export function PlaceholderBar({ width = 100, className }: { width?: number; cla
 // The status line a placeholder region announces once.
 export function PlaceholderStatus({ label }: { label?: ReactNode }) {
   return (
-    <span className="sr-only" role="status" aria-label="Loading records">
+    <span className="sr-only" role="status" aria-label="Loading Records">
       {label ?? <T id="shared.loading.default">Loading…</T>}
     </span>
   );

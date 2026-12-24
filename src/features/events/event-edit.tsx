@@ -267,7 +267,7 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
     <ListSelect label={label} list={list} value={draft[key] ?? ""} onChange={(value) => set(key, value)} />
   );
   const titleInput = locked ? null : (
-    <input className="record-title-input" aria-label="Event name" value={draft.title} maxLength={200} required
+    <input className="record-title-input" aria-label="Event Name" value={draft.title} maxLength={200} required
       data-edit-field="title" data-missing={missing.title ? "" : undefined} aria-invalid={missing.title ? true : undefined}
       aria-describedby={missing.title ? "event-name-error" : undefined} onChange={(event) => set("title", event.target.value)} />
   );
@@ -286,13 +286,13 @@ export function useEventEdit({ id, event, leadAccess, onChange, onSaved }: {
     inputs: {
       title: null, status: null, date: null, startsAt: null, endsAt: null, venue: null, address: null, client: null, eventNotes: null, documents: null, paymentMethod: null,
       eventType: locked ? null : <EventTypePicker value={draft.eventType ?? ""} onChange={(value) => void setEventType(value)} />,
-      serviceType: listInput("serviceType", "Service type", "service_type"),
-      foodServiceStyle: locked ? null : listInput("foodServiceStyle", "Food service style", "food_service_style"),
+      serviceType: listInput("serviceType", "Service Type", "service_type"),
+      foodServiceStyle: locked ? null : listInput("foodServiceStyle", "Food Service Style", "food_service_style"),
       guestCount: locked ? null : countInput("guestCount", "Guests"),
       servingsCount: countInput("servingsCount", "Servings"),
-      arrivalTime: timeInput("arrivalTime", "Arrival at venue"),
+      arrivalTime: timeInput("arrivalTime", "Arrival At Venue"),
       dressCode: <>
-        <input aria-label="Dress code" list="dress-code-presets" value={draft.dressCode ?? ""} onChange={(event) => set("dressCode", event.target.value)} />
+        <input aria-label="Dress Code" list="dress-code-presets" value={draft.dressCode ?? ""} onChange={(event) => set("dressCode", event.target.value)} />
         <ListSuggestions id="dress-code-presets" list="dress_code" />
       </>,
       salespeople: salespeoplePicker,
@@ -342,7 +342,7 @@ export function useOwnSavingCards(page: "event" | "operations", shown: readonly 
   const names: Record<typeof page, Record<string, string>> = {
     event: {
       "event-notes": notes,
-      "guest-restrictions": useCopy("events.guest-restrictions.title", "Guest restrictions"),
+      "guest-restrictions": useCopy("events.guest-restrictions.title", "Guest Restrictions"),
       "kitchen-menu": useCopy("event-preparation.event-kitchen-menu-section.kitchen-menu", "Menu"),
       staff: useCopy("event-staffing.title", "Staffing"),
       "pull-list": useCopy("event-pull-list.title", "Pull List"),

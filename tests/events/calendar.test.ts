@@ -229,7 +229,7 @@ describe("calendar layers", () => {
 
   it("lists Production tasks, Staff shifts, Kitchen, Tasks, Truck assignments and Expected deliveries; no Tentative holds", () => {
     expect(calendarLayers.map((layer) => calendarLayerLabels[layer])).toEqual([
-      "Production tasks", "Staff shifts", "Kitchen", "Tasks", "Truck assignments", "Expected deliveries",
+      "Production Tasks", "Staff Shifts", "Kitchen", "Tasks", "Truck Assignments", "Expected Deliveries",
     ]);
     // Kitchen and Expected deliveries only for those who may see them.
     expect(calendarLayerPermissions).toEqual({ kitchen: ["events.read", "recipes.read"], deliveries: ["order_lists.write"] });
@@ -282,7 +282,7 @@ describe("calendar layers", () => {
   it("puts a day-before setup shift on its own date, at New York times", () => {
     const shift = toCalendarEntries(calendar, on("shifts")).at(-1);
     expect(shift).toMatchObject({
-      title: "Setup day: Fall gala · 3/4 staffed",
+      title: "Setup Day: Fall gala · 3/4 staffed",
       start: "2026-09-16T14:00",
       end: "2026-09-16T18:00",
       extendedProps: { path: `/events/${galaId}` },

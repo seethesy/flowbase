@@ -2,6 +2,7 @@ import { createElement, type ReactNode } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { codeColumnIds, type CodeColumns } from "../../../shared/page-grid";
+import { labelFromKey } from "../../../shared/start-case";
 import { CardPlaceholder, PlaceholderRegion, type CardPlaceholderVariant } from "./loading";
 
 // One card of a record page's placeholder: the Block id and name the page's
@@ -9,12 +10,12 @@ import { CardPlaceholder, PlaceholderRegion, type CardPlaceholderVariant } from 
 export type RecordPlaceholderCard = { id: string; name: string; h?: number; variant?: CardPlaceholderVariant };
 
 // A page's cards from its code-default columns, each named after its id
-// ("item-facts" is "Item facts"); At a glance draws as stat
+// ("item-facts" is "Item Facts"); At a glance draws as stat
 // tiles straight on the page, with no card.
 export const placeholderCardsOf = (columns: CodeColumns): RecordPlaceholderCard[] =>
   codeColumnIds(columns).map((id) => ({
     id,
-    name: id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " "),
+    name: labelFromKey(id),
     variant: id === "at-a-glance" ? "stat" : undefined,
   }));
 

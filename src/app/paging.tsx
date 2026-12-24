@@ -97,7 +97,7 @@ export function usePagedList<T>(
 // "Load more" under a paged list; nothing when the list is complete.
 export function LoadMore({
   list,
-  label = <T id="paging.load-more.load-more">Load more</T>,
+  label = <T id="paging.load-more.load-more">Load More</T>,
 }: {
   list: { hasMore: boolean; loadingMore: boolean; loadMore: () => void };
   label?: ReactNode;

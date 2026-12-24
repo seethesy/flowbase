@@ -87,14 +87,14 @@ test("a lead at Negotiation has no row", async ({ page }) => {
 test("an event saved from the New event form shows Confirmed in the list", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/events/overview?date=2027-04-02");
-  await page.getByRole("button", { name: "New event" }).click();
-  const form = page.getByRole("dialog", { name: "New event" });
+  await page.getByRole("button", { name: "New Event" }).click();
+  const form = page.getByRole("dialog", { name: "New Event" });
   // The form asks for no status.
   await expect(form.getByRole("combobox", { name: "Status" })).toHaveCount(0);
   await form.getByRole("textbox", { name: "Title" }).fill("Walk-in luncheon");
   await form.getByLabel("Date", { exact: true }).fill("2027-04-02");
-  await setTime(form, "Start time", "12:00");
-  await form.getByRole("button", { name: "Create event" }).click();
+  await setTime(form, "Start Time", "12:00");
+  await form.getByRole("button", { name: "Create Event" }).click();
   await expect(page.getByRole("heading", { name: "Walk-in luncheon", level: 1 })).toBeVisible();
   const [row] = await browserDb((db) => db.select().from(events).where(eq(events.title, "Walk-in luncheon")));
   expect(row).toMatchObject({ status: "preparation", leadId: null });

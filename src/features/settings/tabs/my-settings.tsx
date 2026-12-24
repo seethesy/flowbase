@@ -13,9 +13,9 @@ const columns = { above: ["general"], columns: [["email-settings", "keyboard-sho
 export function MySettingsPage() {
   return <PageGrid pageKey="settings.notifications" columns={columns}>
     <Block id="general" name="General" h={generalCard.h} titleHidden={generalCard.titleHidden} fold={false}><GeneralCard /></Block>
-    <Block id="email-settings" name="My notifications" h={14}>
-      <EmailSettings collapsible title={<T id="settings.settings-page.email-settings">My notifications</T>} />
+    <Block id="email-settings" name="My Notifications" h={14}>
+      <EmailSettings collapsible title={<T id="settings.settings-page.email-settings">My Notifications</T>} />
     </Block>
-    <Block id="keyboard-shortcuts" name="Keyboard shortcuts" h={18}><KeyboardShortcutsCard /></Block>
+    <Block id="keyboard-shortcuts" name="Keyboard Shortcuts" h={18}><KeyboardShortcutsCard /></Block>
   </PageGrid>;
 }

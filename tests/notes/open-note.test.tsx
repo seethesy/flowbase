@@ -107,7 +107,7 @@ describe("an open note", () => {
     type("Mine too");
     await pass(AUTOSAVE_MS * 2);
     expect(api.save).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole("button", { name: "Overwrite with mine" }));
+    fireEvent.click(screen.getByRole("button", { name: "Overwrite With Mine" }));
     await pass(0);
     expect(api.save).toHaveBeenLastCalledWith(doc.id, expect.objectContaining({ content: noteFromText("Mine too"), force: true }));
     expect(screen.queryByRole("alert")).toBeNull();
@@ -119,7 +119,7 @@ describe("an open note", () => {
     show();
     type("Mine");
     await pass(AUTOSAVE_MS);
-    fireEvent.click(screen.getByRole("button", { name: "Reload theirs" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reload Theirs" }));
     await pass(0);
     expect(editor()).toHaveValue("Theirs");
     type("Theirs and mine");
@@ -144,7 +144,7 @@ describe("an open note", () => {
     api.rename.mockResolvedValue({ ...doc, title: "Weekly plan", updatedAt: at(7) });
     api.save.mockResolvedValue({ ...doc, title: "Weekly plan", content: noteFromText("Changed"), updatedAt: at(8) });
     show();
-    const title = screen.getByRole("textbox", { name: "Note title" });
+    const title = screen.getByRole("textbox", { name: "Note Title" });
     type("Changed");
     fireEvent.change(title, { target: { value: "Weekly plan" } });
     fireEvent.blur(title);

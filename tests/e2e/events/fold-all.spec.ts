@@ -8,7 +8,7 @@ import { boxOf } from "../settings/page-grid-helpers";
 test.use({ openCards: false });
 
 const expand = (page: Page) => page.getByRole("button", { name: "Expand", exact: true });
-const titles = ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"];
+const titles = ["Notes", "Guest Restrictions", "Menu", "Staffing", "Pull List", "Financials"];
 const collapse = (page: Page) => page.getByRole("button", { name: "Collapse", exact: true });
 // Every event card has mounted and registered its fold before the control is
 // used.
@@ -66,7 +66,7 @@ test("on an Event page it sits at the right end of the back arrow's row and swit
 test("it is reachable and operable by keyboard with a visible focus ring", async ({ page }) => {
   await openEvent(page);
   // The back row holds only "← All events", then the control.
-  await page.locator("#main-content .page-top-row").getByRole("link", { name: "← All events", exact: true }).focus();
+  await page.locator("#main-content .page-top-row").getByRole("link", { name: "← All Events", exact: true }).focus();
   await page.keyboard.press("Tab");
   const control = page.locator("#main-content button.fold-all");
   await expect(control).toBeFocused();

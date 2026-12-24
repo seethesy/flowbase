@@ -75,6 +75,7 @@ export const inlineSpacing: SpacingDefaults = { padding: { top: 0, right: 0, bot
 export const boxSpacing: SpacingDefaults = { padding: { top: 4, right: 6, bottom: 4, left: 6 }, radius: 6 };
 const all = (px: number): Sides => ({ top: px, right: px, bottom: px, left: px });
 const sideNames = ["top", "right", "bottom", "left"] as const;
+const sideLabels = { top: "Top", right: "Right", bottom: "Bottom", left: "Left" } as const;
 const customKeys = ["paddingPx", "margin", "borderWidth", "borderStyle", "radiusPx"] as const;
 export const hasCustomSpacing = (style: BlockStyle | undefined) => customKeys.some((key) => style?.[key] !== undefined);
 const presetNames: Record<SpacingPreset, string> = { compact: "Compact", fit: "Fit", spacious: "Spacious" };
@@ -94,7 +95,7 @@ function SidesControl({ label, value, max, perSide, onChange }: { label: string;
       {sideNames.map((side) => (
         <div key={side} className="layout-px-row">
           <span>{side}</span>
-          <Stepper label={`${label} ${side} px`} value={value[side]} min={0} max={max} onChange={(px) => onChange({ ...value, [side]: px })} />
+          <Stepper label={`${label} ${sideLabels[side]} px`} value={value[side]} min={0} max={max} onChange={(px) => onChange({ ...value, [side]: px })} />
         </div>
       ))}
     </div>
@@ -167,11 +168,11 @@ export function SpacingField({
         <div className="layout-px-panel">
           <SidesControl label="Padding" value={padding} max={SPACING_MAX.padding} perSide={perSide} onChange={(value) => change({ paddingPx: value, padding: undefined })} />
           <SidesControl label="Margin" value={margin} max={SPACING_MAX.margin} perSide={perSide} onChange={(value) => change({ margin: value })} />
-          <SidesControl label="Border width" value={borderWidth} max={SPACING_MAX.border} perSide={perSide} onChange={(value) => change({ borderWidth: value })} />
+          <SidesControl label="Border Width" value={borderWidth} max={SPACING_MAX.border} perSide={perSide} onChange={(value) => change({ borderWidth: value })} />
           <div className="layout-px-row">
-            <span>Border style</span>
+            <span>Border Style</span>
             <Dropdown
-              aria-label="Border style"
+              aria-label="Border Style"
               value={style?.borderStyle ?? "solid"}
               options={borderStyleOptions.map((option) => ({ value: option, label: { solid: "Solid", dashed: "Dashed", none: "None" }[option] }))}
               onValueChange={(value) => change({ borderStyle: value as BlockStyle["borderStyle"], borderWidth: borderWidth })}
@@ -186,7 +187,7 @@ export function SpacingField({
                 if (event.target.checked) change({ paddingPx: all(padding.top), margin: all(margin.top), ...(style?.borderWidth && { borderWidth: all(borderWidth.top) }) });
               }}
             />
-            Link sides
+            Link Sides
           </label>
         </div>
       )}
@@ -214,7 +215,7 @@ export function SizePick<V extends string = NonNullable<BlockStyle["titleSize"]>
   if ("percent" in props) return <PercentSize {...props} />;
   const { label, value, names = { small: "S", normal: "M", large: "L" } as Record<V, string>, options = titleSizeOptions as unknown as readonly V[], selected, onChange, exact } = props;
   return <><Choice label={label} value={value} options={options} names={names} selected={selected} onChange={onChange} />
-    {exact && <Stepper label={`${label} exact`} {...exact} />}</>;
+    {exact && <Stepper label={`${label} Exact`} {...exact} />}</>;
 }
 
 function PercentSize({ label, value, onApply, suffix, px = false }: Omit<PercentSizeProps, "percent">) {
@@ -258,7 +259,7 @@ export function TextStyleControls({ kind, style, onChange }: { kind: TextKind; s
   const set = (patch: Partial<FontStyle>) => onChange(withFont(style, { ...font, ...(kind === "heading" && style?.titleSize && !font.size ? { size: style.titleSize } : {}), ...patch }));
   const sizes = TEXT_SIZES[kind];
   return (
-    <div className="layout-text-style" role="group" aria-label="Text size">
+    <div className="layout-text-style" role="group" aria-label="Text Size">
       <fieldset className="layout-style-choice">
         <legend>Size</legend>
         {textSizeOptions.map((option) => (
@@ -274,9 +275,9 @@ export function TextStyleControls({ kind, style, onChange }: { kind: TextKind; s
           </button>
         ))}
       </fieldset>
-      <p className="muted layout-inspector-hint">Exact sizes, bold, italic and the rest are set for each kind of text in Page defaults.</p>
+      <p className="muted layout-inspector-hint">Exact sizes, bold, italic and the rest are set for each kind of text in Page Defaults.</p>
       <button type="button" className="layout-px-sides-toggle" disabled={!style?.font && !(kind === "heading" && style?.titleSize)} onClick={() => onChange(withFont(style, undefined))}>
-        Default text
+        Default Text
       </button>
     </div>
   );
@@ -285,24 +286,24 @@ export function TextStyleControls({ kind, style, onChange }: { kind: TextKind; s
 // The Advanced text controls (in Page defaults): an
 // exact size, bold, italic, underline, strikethrough, highlight, align, line
 // height and letter case for one kind of text. `name` prefixes each control's
-// accessible name ("Body text bold").
+// accessible name ("Body Text Bold").
 export type AdvancedLook = { px?: number; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; highlight?: string; align?: (typeof textAlignOptions)[number]; lineHeight?: number; upper?: boolean };
 export function AdvancedText({ name, look, basePx, onChange, sizeLocked }: { name: string; look: AdvancedLook; basePx: number; onChange: (look: AdvancedLook) => void; sizeLocked?: string }) {
   const set = (patch: Partial<AdvancedLook>) => onChange({ ...look, ...patch });
   const check = (key: "bold" | "italic" | "underline" | "strike", label: string) => (
     <label key={key} className="layout-inspector-check">
-      <RoundCheck aria-label={`${name} ${label.toLowerCase()}`} checked={Boolean(look[key])} onChange={(event) => set({ [key]: event.target.checked || undefined })} />
+      <RoundCheck aria-label={`${name} ${label}`} checked={Boolean(look[key])} onChange={(event) => set({ [key]: event.target.checked || undefined })} />
       <span>{label}</span>
     </label>
   );
   return (
-    <div className="layout-px-panel layout-text-advanced" role="group" aria-label={`${name} advanced`}>
+    <div className="layout-px-panel layout-text-advanced" role="group" aria-label={`${name} Advanced`}>
       <div className="layout-px-row">
-        <span>Exact size</span>
+        <span>Exact Size</span>
         {sizeLocked ? (
           <span className="muted">{`${look.px ?? basePx} px · ${sizeLocked}`}</span>
         ) : (
-          <HalfStepper label={`${name} exact size px`} value={look.px ?? basePx} min={TEXT_PX.min} max={TEXT_PX.max} onChange={(px) => set({ px })} />
+          <HalfStepper label={`${name} Exact Size px`} value={look.px ?? basePx} min={TEXT_PX.min} max={TEXT_PX.max} onChange={(px) => set({ px })} />
         )}
       </div>
       <div className="layout-text-checks">
@@ -311,21 +312,21 @@ export function AdvancedText({ name, look, basePx, onChange, sizeLocked }: { nam
         {check("underline", "Underline")}
         {check("strike", "Strikethrough")}
       </div>
-      <ColorField label={`${name} highlight`} value={look.highlight} onChange={(highlight) => set({ highlight })} />
-      <Choice label={`${name} align`} value={look.align} options={textAlignOptions} names={{ left: "Left", center: "Center", right: "Right" }} onChange={(align) => set({ align })} />
+      <ColorField label={`${name} Highlight`} value={look.highlight} onChange={(highlight) => set({ highlight })} />
+      <Choice label={`${name} Align`} value={look.align} options={textAlignOptions} names={{ left: "Left", center: "Center", right: "Right" }} onChange={(align) => set({ align })} />
       <div className="layout-px-row">
-        <span>Line height</span>
+        <span>Line Height</span>
         <Dropdown
-          aria-label={`${name} line height`}
+          aria-label={`${name} Line Height`}
           value={look.lineHeight ? String(look.lineHeight) : ""}
           options={[{ value: "", label: "Default" }, ...lineHeights.map((value) => ({ value: String(value), label: String(value) }))]}
           onValueChange={(value) => set({ lineHeight: value ? Number(value) : undefined })}
         />
       </div>
       <div className="layout-px-row">
-        <span>Letter case</span>
+        <span>Letter Case</span>
         <Dropdown
-          aria-label={`${name} letter case`}
+          aria-label={`${name} Letter Case`}
           value={look.upper ? "upper" : "typed"}
           options={[{ value: "typed", label: "Aa" }, { value: "upper", label: "AA" }]}
           onValueChange={(value) => set({ upper: value === "upper" || undefined })}

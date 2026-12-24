@@ -40,7 +40,7 @@ const trail = (path: string, who: Actor | null = admin, from?: string) =>
 describe("navigation groups", () => {
   it("lists the headings and moved tabs in order", () => {
     expect(navigationGroups.map((group) => group.name)).toEqual([
-      "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company settings",
+      "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company Settings",
     ]);
     expect(headings(admin)).toHaveLength(11);
     // No Approvals tab.
@@ -49,7 +49,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
     // BEOs on Events and on Documents too.
     expect(tabs(admin, "Events")).toEqual(["Overview", "Production", "BEOs"]);
-    expect(tabs(admin, "Staffing")).toEqual(["My schedule", "Schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
+    expect(tabs(admin, "Staffing")).toEqual(["My Schedule", "Schedule", "Staff Directory", "SOPs", "Payroll", "Notes"]);
     expect(tabs(admin, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
     expect(tabs(admin, "Kitchen")).toEqual(["Overview", "Recipes", "Ingredients", "Menus", "Packages", "Photos"]);
     // Influencers, Content (was Photos), Partners, Events (was Movies
@@ -60,7 +60,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     expect(tabs(admin, "Analytics")).toEqual(["Overview", "Sales", "Profitability", "Clients & Venues", "Operations"]);
     // How the business works, last.
-    expect(tabs(admin, "Company settings")).toEqual([
+    expect(tabs(admin, "Company Settings")).toEqual([
       "Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation",
     ]);
   });
@@ -69,12 +69,12 @@ describe("navigation groups", () => {
     const engineer = actor("software_engineer");
     const same = [...headings(admin), "Developer"];
     expect(headings(engineer)).toEqual(same);
-    expect(tabs(engineer, "Developer")).toEqual(["App analytics", "Connections"]);
-    expect(tabs(engineer, "Company settings")).toEqual(tabs(admin, "Company settings"));
+    expect(tabs(engineer, "Developer")).toEqual(["App Analytics", "Connections"]);
+    expect(tabs(engineer, "Company Settings")).toEqual(tabs(admin, "Company Settings"));
     for (const role of roles.filter((each) => each !== "software_engineer")) expect(headings(actor(role)), role).not.toContain("Developer");
     try {
       setNavLayout({ version: 1, groups: [{ id: "company-settings", tabs: [] }, { id: "messages", tabs: [] }] });
-      expect(headings(engineer).slice(0, 2)).toEqual(["Company settings", "Messages"]);
+      expect(headings(engineer).slice(0, 2)).toEqual(["Company Settings", "Messages"]);
       expect(headings(engineer).at(-1)).toBe("Developer");
     } finally {
       setNavLayout(null);
@@ -84,13 +84,13 @@ describe("navigation groups", () => {
     expect(manifest.nav.filter((key) => key.startsWith("developer") || /connections|app-analytics/.test(key))).toEqual([]);
     // Only someone who opens it picks its pages for a button or a guide.
     expect(linkableGroups(true).at(-1)?.name).toBe("Developer");
-    expect(linkableGroups(false).at(-1)?.name).toBe("Company settings");
+    expect(linkableGroups(false).at(-1)?.name).toBe("Company Settings");
   });
 
   it("shows each role the Company settings tabs its access opens, and no heading without one", () => {
     // Templates holds the company's email templates, which they may change some of.
-    for (const role of ["sales_manager", "salesperson"] as const) expect(tabs(actor(role), "Company settings"), role).toEqual(["Templates"]);
-    for (const role of ["staff", "part_time_staff", "kitchen_staff"] as const) expect(headings(actor(role)), role).not.toContain("Company settings");
+    for (const role of ["sales_manager", "salesperson"] as const) expect(tabs(actor(role), "Company Settings"), role).toEqual(["Templates"]);
+    for (const role of ["staff", "part_time_staff", "kitchen_staff"] as const) expect(headings(actor(role)), role).not.toContain("Company Settings");
   });
 
   it("hides tabs a role can't open, and headings left with none", () => {
@@ -103,9 +103,9 @@ describe("navigation groups", () => {
     expect(tabs(staff, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     expect(tabs(staff, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
     // Payroll is Admin and Technical only; Schedule is for those who edit it.
-    expect(tabs(staff, "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Notes"]);
-    expect(tabs(salesperson, "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Notes"]);
-    expect(tabs(actor("technical"), "Staffing")).toEqual(["My schedule", "Staff directory", "SOPs", "Payroll", "Notes"]);
+    expect(tabs(staff, "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Notes"]);
+    expect(tabs(salesperson, "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Notes"]);
+    expect(tabs(actor("technical"), "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Payroll", "Notes"]);
     expect(headings(staff)).toHaveLength(9);
     // Signed out, only pages that need no permission remain.
     expect(visibleGroups(null).map((group) => group.name)).toEqual(["Dashboard", "Documents"]);
@@ -189,11 +189,11 @@ describe("navigation groups", () => {
     expect(at("/documents/overview")).toBe("Documents › Overview");
     expect(at("/documents")).toBe("Documents › Documents");
     expect(at("/settings")).toBeNull();
-    expect(at("/company-settings/company")).toBe("Company settings › Company");
-    expect(at("/developer/analytics")).toBe("Developer › App analytics");
+    expect(at("/company-settings/company")).toBe("Company Settings › Company");
+    expect(at("/developer/analytics")).toBe("Developer › App Analytics");
     expect(at("/developer/connections")).toBe("Developer › Connections");
     // The import pages keep their own addresses.
-    expect(at("/settings/imports/kitchen_inventory")).toBe("Company settings › Imports");
+    expect(at("/settings/imports/kitchen_inventory")).toBe("Company Settings › Imports");
   });
 
   // The record pages under an `also` prefix keep their tab, but
@@ -212,7 +212,7 @@ describe("navigation groups", () => {
     expect(at("/inventory/order/approvals")).toBe("Inventory › Order");
     for (const removed of ["/clients", "/venues", "/events", "/calendar", "/day-of", "/reports", "/reports/overview", "/purchasing", "/kitchen/orders", "/crm/cus-1"])
       expect(at(removed)).toBeNull();
-    expect(trail("/events")).toEqual(["Workspace>/", "Page not found"]);
+    expect(trail("/events")).toEqual(["Workspace>/", "Page Not Found"]);
     // An old address below /inventory reads as an item id, like any unknown item.
     expect(trail("/inventory/orders")).toEqual(["Workspace>/", "Inventory>/inventory", "Item"]);
   });
@@ -276,16 +276,16 @@ describe("breadcrumb trail", () => {
 
   it("names sub-pages without loading a record", () => {
     // The Counts list is gone; count mode sits under Inventory.
-    expect(trail("/inventory/counts/c-1")).toEqual(["Workspace>/", "Inventory>/inventory", "Stock count"]);
+    expect(trail("/inventory/counts/c-1")).toEqual(["Workspace>/", "Inventory>/inventory", "Stock Count"]);
     expect(trail("/sops/new").at(-1)).toBe("New SOP");
     expect(trail("/settings/operations")).toEqual(["Workspace>/", "Settings>/settings", "Operations"]);
     // An importer, opened from Company settings › Imports, links back there.
-    expect(trail("/settings/imports/kitchen_inventory")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Imports>/company-settings/imports", "Import"]);
+    expect(trail("/settings/imports/kitchen_inventory")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Imports>/company-settings/imports", "Import"]);
     // One import's page.
-    expect(trail("/settings/imports/log/0d0c3a4e-1111-4222-8333-944455556666")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Imports>/company-settings/imports", "Import record"]);
+    expect(trail("/settings/imports/log/0d0c3a4e-1111-4222-8333-944455556666")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Imports>/company-settings/imports", "Import Record"]);
     // The bulk file imports name themselves under Company settings › Imports.
-    expect(trail("/settings/imports/files/proposals")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Imports>/company-settings/imports", "Import proposals"]);
-    expect(trail("/settings/imports/files/beos")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Imports>/company-settings/imports", "Import BEOs"]);
+    expect(trail("/settings/imports/files/proposals")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Imports>/company-settings/imports", "Import Proposals"]);
+    expect(trail("/settings/imports/files/beos")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Imports>/company-settings/imports", "Import BEOs"]);
     expect(breadcrumbTrail("/inventory/bar", admin).some((crumb) => crumb.record)).toBe(false);
   });
 
@@ -307,29 +307,29 @@ describe("kitchen event menu breadcrumb", () => {
   });
 
   it("reads Workspace / Kitchen / the event, with Kitchen linking to its Overview", () => {
-    expect(trail(menu)).toEqual(["Workspace>/", "Kitchen>/kitchen/overview", "Event menu"]);
+    expect(trail(menu)).toEqual(["Workspace>/", "Kitchen>/kitchen/overview", "Event Menu"]);
     expect(breadcrumbTrail(menu, admin).at(-1)).toEqual({
       copyId: "event-menu",
-      label: "Event menu",
+      label: "Event Menu",
       record: { kind: "events", id: "e0000000-0000-4000-8000-000000000854" },
     });
     expect(trail(`${menu}/`)).toEqual(trail(menu));
     expect(matchNavigation(menu)?.tab.to).toBe("/kitchen/overview");
-    for (const who of [admin, salesperson, staff, null]) expect(trail(menu, who)).not.toContain("Page not found");
+    for (const who of [admin, salesperson, staff, null]) expect(trail(menu, who)).not.toContain("Page Not Found");
   });
 
   it("shows Not available to someone who may not see events or Kitchen › Overview", () => {
     const marketing = actor("marketing");
     setPolicyMatrix({ ...defaultMatrix, marketing: { ...defaultMatrix.marketing, events: "none" } });
-    expect(trail(menu, marketing)).toEqual(["Workspace>/", "Not available"]);
+    expect(trail(menu, marketing)).toEqual(["Workspace>/", "Not Available"]);
     setPolicyMatrix(null);
     setNavHidden({ ...emptyNavHidden(), part_time_staff: ["kitchen.overview"] });
-    expect(trail(menu, staff)).toEqual(["Workspace>/", "Not available"]);
+    expect(trail(menu, staff)).toEqual(["Workspace>/", "Not Available"]);
   });
 
   it("keeps Page not found for a wrong address under Kitchen, and no page at /kitchen/events", () => {
-    expect(trail("/kitchen/nothing-here")).toEqual(["Workspace>/", "Page not found"]);
-    expect(trail("/kitchen/events")).toEqual(["Workspace>/", "Page not found"]);
+    expect(trail("/kitchen/nothing-here")).toEqual(["Workspace>/", "Page Not Found"]);
+    expect(trail("/kitchen/events")).toEqual(["Workspace>/", "Page Not Found"]);
   });
 });
 
@@ -344,25 +344,25 @@ describe("breadcrumbs name where a page lives", () => {
     [`/events/${id}/operations`, ["Workspace", "Events", "[Event]", "Operations"], "events"],
     [`/events/${id}/beo/b-1`, ["Workspace", "Events", "BEOs", "[BEO]"], "beos"],
     [`/events/${id}/beo/b-1/edit`, ["Workspace", "Events", "BEOs", "[BEO]", "Edit"], "beos"],
-    [`/kitchen/events/${id}`, ["Workspace", "Kitchen", "[Event menu]"], "events"],
+    [`/kitchen/events/${id}`, ["Workspace", "Kitchen", "[Event Menu]"], "events"],
     [`/leads/${id}`, ["Workspace", "Sales", "Leads", "[Lead]"], "leads"],
     [`/proposals/${id}`, ["Workspace", "Sales", "Proposals", "[Proposal]"], "proposals"],
     [`/proposals/${id}/edit`, ["Workspace", "Sales", "Proposals", "[Proposal]", "Edit"], "proposals"],
     [`/sales/invoices/${id}`, ["Workspace", "Sales", "Invoices", "[Invoice]"], "invoices"],
     [`/clients/${id}`, ["Workspace", "Sales", "Network", "[Client]"], "clients"],
     [`/venues/${id}`, ["Workspace", "Sales", "Network", "[Venue]"], "venues"],
-    [`/staff/${id}`, ["Workspace", "Staffing", "Staff directory", "[Staff member]"], "staff"],
+    [`/staff/${id}`, ["Workspace", "Staffing", "Staff Directory", "[Staff Member]"], "staff"],
     [`/sops/${id}`, ["Workspace", "Staffing", "SOPs", "[SOP]"], "sops"],
     [`/notes/${id}`, ["Workspace", "Staffing", "Notes", "[Note]"], "notes"],
     [`/tasks/${id}`, ["Workspace", "Dashboard", "Tasks", "[Task]"], "tasks"],
     [`/inventory/${id}`, ["Workspace", "Inventory", "[Item]"], "inventory"],
-    [`/inventory/orders/${id}`, ["Workspace", "Inventory", "Order", "[Order list]"], "order-lists"],
+    [`/inventory/orders/${id}`, ["Workspace", "Inventory", "Order", "[Order List]"], "order-lists"],
     [`/vendors/${id}`, ["Workspace", "Inventory", "Vendors", "[Vendor]"], "vendors"],
     [`/recipes/${id}`, ["Workspace", "Kitchen", "Recipes", "[Recipe]"], "recipes"],
     [`/marketing/influencers/${id}`, ["Workspace", "Marketing", "Influencers", "[Influencer]"], "influencers"],
     [`/documents/${id}`, ["Workspace", "Documents", "[Document]"], "documents"],
-    [`/help/guides/${id}`, ["Workspace", "Help & resources", "Manage guides", "[Guide]"], "guides"],
-    [`/help/guides/${id}/edit`, ["Workspace", "Help & resources", "Manage guides", "[Guide]", "Edit"], "guides"],
+    [`/help/guides/${id}`, ["Workspace", "Help & Resources", "Manage Guides", "[Guide]"], "guides"],
+    [`/help/guides/${id}/edit`, ["Workspace", "Help & Resources", "Manage Guides", "[Guide]", "Edit"], "guides"],
   ];
   const labels = (path: string, who: Actor | null = admin, from?: string) =>
     breadcrumbTrail(path, who, from).map((crumb) => (crumb.record ? `[${crumb.label}]` : crumb.label));
@@ -380,7 +380,7 @@ describe("breadcrumbs name where a page lives", () => {
     expect(trail(`/proposals/${id}/edit`)).toEqual(["Workspace>/", "Sales>/sales/pipeline", "Proposals>/proposals", `Proposal>/proposals/${id}`, "Edit"]);
     expect(trail(`/events/${id}/beo/b-1/edit`)).toEqual(["Workspace>/", "Events>/events/overview", "BEOs>/events/beos", `BEO>/events/${id}/beo/b-1`, "Edit"]);
     expect(trail(`/inventory/${id}`)).toEqual(["Workspace>/", "Inventory>/inventory", "Item"]);
-    expect(trail("/help/guides/new/edit").at(-1)).toBe("New guide");
+    expect(trail("/help/guides/new/edit").at(-1)).toBe("New Guide");
   });
 
   it("links every crumb but the last, which is the current page", () => {
@@ -397,8 +397,8 @@ describe("breadcrumbs name where a page lives", () => {
   });
 
   it("names Company settings' tab, and Settings alone", () => {
-    expect(trail("/company-settings/templates")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Templates"]);
-    expect(trail("/company-settings/staff?tab=roles")).toEqual(["Workspace>/", "Company settings>/company-settings/company", "Staff"]);
+    expect(trail("/company-settings/templates")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Templates"]);
+    expect(trail("/company-settings/staff?tab=roles")).toEqual(["Workspace>/", "Company Settings>/company-settings/company", "Staff"]);
     expect(trail("/settings")).toEqual(["Workspace>/", "Settings"]);
   });
 
@@ -419,10 +419,10 @@ describe("breadcrumbs name where a page lives", () => {
 
   it("shows Not available for a record the person may not read", () => {
     setPolicyMatrix({ ...defaultMatrix, part_time_staff: { ...defaultMatrix.part_time_staff, tasks: "none" } });
-    expect(labels(`/tasks/${id}`, staff)).toEqual(["Workspace", "Not available"]);
+    expect(labels(`/tasks/${id}`, staff)).toEqual(["Workspace", "Not Available"]);
     expect(labels(`/events/${id}/beo/b-1`, admin)).toEqual(["Workspace", "Events", "BEOs", "[BEO]"]);
     setPolicyMatrix({ ...defaultMatrix, marketing: { ...defaultMatrix.marketing, beos: "none" } });
-    expect(labels(`/events/${id}/beo/b-1`, actor("marketing"))).toEqual(["Workspace", "Not available"]);
+    expect(labels(`/events/${id}/beo/b-1`, actor("marketing"))).toEqual(["Workspace", "Not Available"]);
   });
 
   it("cuts a record's name to 40 characters with an ellipsis", () => {

@@ -7,7 +7,7 @@ export const documentTypes = ["proposal", "contract", "beo", "invoice", "menu", 
 export const documentTypeSchema = z.enum(documentTypes);
 export type DocumentType = z.infer<typeof documentTypeSchema>;
 export const documentTypeLabels: Record<DocumentType, string> = {
-  proposal: "Proposals", contract: "Contracts", beo: "BEOs", invoice: "Invoices & receipts",
+  proposal: "Proposals", contract: "Contracts", beo: "BEOs", invoice: "Invoices & Receipts",
   menu: "Menus", photo: "Photos", sop: "SOPs", template: "Templates", other: "Other",
 };
 export const documentVersionSchema = z.object({

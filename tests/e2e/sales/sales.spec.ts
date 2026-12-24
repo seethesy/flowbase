@@ -12,16 +12,16 @@ test("sales tracker filters, saved views, export and the lead's live status", as
   const proposalId = "f0000000-0000-4000-8000-000000000001";
   await browserDb(async (db) => { await db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" }); });
   await page.goto("/#/sales/analytics");
-  await expect(page.getByRole("heading", { name: "Sales tracker" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sales Tracker" })).toBeVisible();
   await choose(page.getByRole("combobox", { name: "Type" }), "Proposal");
   await expect(page.getByRole("table").getByText("Gala proposal")).toBeVisible();
   await page.getByRole("textbox", { name: "Search", exact: true }).fill("Gala");
   // The Saved views menu from Leads (the views stay on the server).
-  await page.getByRole("combobox", { name: "Saved views" }).click();
+  await page.getByRole("combobox", { name: "Saved Views" }).click();
   await page.getByRole("textbox", { name: "Name this view" }).fill("Gala proposals");
   await page.getByRole("textbox", { name: "Name this view" }).press("Enter");
   // The trigger, not its open list, which carries the same name.
-  const savedViews = page.getByRole("combobox", { name: "Saved views" });
+  const savedViews = page.getByRole("combobox", { name: "Saved Views" });
   await expect.poll(() => optionTexts(savedViews)).toContain("Gala proposals");
   await page.reload();
   await choose(savedViews, { label: "Gala proposals" });
@@ -67,13 +67,13 @@ test("the client page has no Proposal tracker, and Sales reports list by lead st
   // The client page has no Proposal tracker.
   await page.goto(`/#/clients/${juniper().id}`);
   await expect(page.getByRole("heading", { name: juniper().name, level: 1 })).toBeVisible();
-  await expect(page.getByText("Proposal tracker")).toHaveCount(0);
+  await expect(page.getByText("Proposal Tracker")).toHaveCount(0);
   await page.goto("/#/sales/analytics?view=reports");
-  await expect(page.getByRole("heading", { name: "Sales reports" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sales Reports" })).toBeVisible();
   await expect(page.getByRole("table").first().getByText("Closed")).toBeVisible();
 });
 
-// sentence-case types, the client once and no leading "· ", the
+// named types, the client once and no leading "· ", the
 // Include finished and lost checkbox, Export CSV in the table toolbar, and the
 // page reading Sales tracker throughout; at 1280 with the editor open.
 test("the Sales tracker shows plain values, a finished-and-lost checkbox and its export in the table toolbar", async ({ page }) => {
@@ -82,9 +82,9 @@ test("the Sales tracker shows plain values, a finished-and-lost checkbox and its
   await seedLeads([kevin]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/sales/analytics");
-  await expect(page.getByRole("heading", { name: "Sales tracker", level: 1 })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Sales tracker" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("main").getByRole("link", { name: "Sales reports" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Sales Tracker", level: 1 })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Sales Tracker" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("main").getByRole("link", { name: "Sales Reports" })).toHaveCount(0);
   const table = page.getByRole("table");
   const leadRow = table.getByRole("row").filter({ hasText: "Kevin Example" });
   await expect(leadRow.getByRole("cell").first()).toHaveText("Lead");
@@ -97,7 +97,7 @@ test("the Sales tracker shows plain values, a finished-and-lost checkbox and its
   await expect(clientRow.getByRole("link")).toHaveText(juniper().name);
   // The finished event shows only with the checkbox on.
   await expect(table.getByText(fallGala().title)).toHaveCount(0);
-  const history = page.getByRole("checkbox", { name: "Include finished and lost events" });
+  const history = page.getByRole("checkbox", { name: "Include Finished and Lost Events" });
   await history.check();
   await expect(table.getByText(fallGala().title).first()).toBeVisible();
   await history.uncheck();

@@ -186,7 +186,7 @@ export function SalespeoplePicker({ value, onChange, disabled = false, label = "
             {index === 0
               ? <span className="salespeople-bubble__lead">{leadLabel}</span>
               : !disabled && (
-                <button type="button" className="salespeople-bubble__star" aria-label={`Make ${person.name} lead`} title={`Make ${person.name} the lead salesperson`}
+                <button type="button" className="salespeople-bubble__star" aria-label={`Make ${person.name} Lead`} title={`Make ${person.name} the Lead Salesperson`}
                   onClick={() => makeLead(person.id)}><Star size={12} aria-hidden="true" /></button>
               )}
             {!disabled && (

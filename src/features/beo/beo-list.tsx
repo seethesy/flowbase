@@ -79,7 +79,7 @@ export function BeoList() {
     { id: "updated", header: "Updated", accessorFn: (row) => row.updatedAt, cell: ({ row }) => day(row.original.updatedAt) },
     // Added by an Admin in Columns.
     { id: "guests", header: "Guests", accessorFn: (row) => row.guestCount ?? "—", meta: { defaultHidden: true } },
-    { id: "editedBy", header: "Last edited by", accessorFn: (row) => row.lastEditedBy?.name ?? "—", meta: { defaultHidden: true } },
+    { id: "editedBy", header: "Last Edited By", accessorFn: (row) => row.lastEditedBy?.name ?? "—", meta: { defaultHidden: true } },
     {
       id: "pdf",
       header: "Saved PDF",

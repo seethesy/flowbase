@@ -49,7 +49,7 @@ function useSaving() {
   return { error, save };
 }
 
-// Light (to start), Dark, or Match my device. Paper stays light.
+// Light, Dark, or Match My Device (to start). Paper stays light.
 function AppearanceRow() {
   const [appearance, choose] = useAppearance();
   const { error, save } = useSaving();
@@ -57,7 +57,7 @@ function AppearanceRow() {
   const options: { value: Appearance; label: string }[] = [
     { value: "light", label: useCopy("settings.appearance.light", "Light") },
     { value: "dark", label: useCopy("settings.appearance.dark", "Dark") },
-    { value: "system", label: useCopy("settings.appearance.system", "Match my device") },
+    { value: "system", label: useCopy("settings.appearance.system", "Match My Device") },
   ];
   return (
     <SettingRow name={<T id="settings.appearance.title">Appearance</T>}

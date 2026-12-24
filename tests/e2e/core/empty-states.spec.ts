@@ -35,16 +35,16 @@ test("an empty All tasks card shows the clipboard, No tasks yet. and New task, a
   await expect(look.locator(".empty-state__icon svg.lucide-clipboard-list")).toBeVisible();
   await expect(look.locator(".empty-state__text")).toHaveText("No tasks yet.");
   await expect(look.locator("p")).toHaveCount(1);
-  const add = look.getByRole("button", { name: "New task", exact: true });
+  const add = look.getByRole("button", { name: "New Task", exact: true });
   await expect(add).toHaveClass(/btn-outline/);
   await expectCentred(card, look);
   const emptyHeight = await height(cell);
 
   // The empty card's own New task adds the first one; the card keeps its size.
   await add.click();
-  const form = page.getByRole("dialog", { name: "New task" });
+  const form = page.getByRole("dialog", { name: "New Task" });
   await form.getByRole("textbox", { name: "Title" }).fill("Confirm the florist");
-  await form.getByRole("button", { name: "Create task" }).click();
+  await form.getByRole("button", { name: "Create Task" }).click();
   await expect(card.locator("tbody tr")).toHaveCount(1);
   await expect(empty(card)).toHaveCount(0);
   expect(await height(cell)).toBe(emptyHeight);
@@ -63,8 +63,8 @@ test("an empty Clients table shows people, No clients yet. and New client", asyn
   const look = empty(page.locator(".table-card"));
   await expect(look.locator(".empty-state__icon svg.lucide-users")).toBeVisible();
   await expect(look.locator(".empty-state__text")).toHaveText("No clients yet.");
-  await look.getByRole("button", { name: "New client", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "New client" })).toBeVisible();
+  await look.getByRole("button", { name: "New Client", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "New Client" })).toBeVisible();
 });
 
 test("a filtered Clients table says no clients match, and Clear filters brings the rows back", async ({ page }) => {
@@ -76,7 +76,7 @@ test("a filtered Clients table says no clients match, and Clear filters brings t
   const look = empty(table);
   await expect(look.locator(".empty-state__text")).toHaveText("No clients match these filters.");
   await expect(look.locator(".empty-state__icon svg.lucide-search")).toBeVisible();
-  await look.getByRole("button", { name: "Clear filters", exact: true }).click();
+  await look.getByRole("button", { name: "Clear Filters", exact: true }).click();
   await expect(table.getByText("Juniper & Co.")).toBeVisible();
   await expect(page.getByPlaceholder(/Search clients/)).toHaveValue("");
   await expect(empty(table)).toHaveCount(0);
@@ -88,7 +88,7 @@ test("someone who can't add clients sees the empty Clients table with no New cli
   await page.goto("/#/company-settings/staff?tab=roles");
   const cell = page.getByLabel("Clients for Salesperson", { exact: true });
   await choose(cell, { label: "Read" });
-  await page.getByRole("button", { name: "Save permissions" }).click();
+  await page.getByRole("button", { name: "Save Permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 
   const context = await browser.newContext();
@@ -97,12 +97,12 @@ test("someone who can't add clients sees the empty Clients table with no New cli
   await other.goto("/#/sales/network");
   const look = empty(other.locator(".table-card"));
   await expect(look.locator(".empty-state__text")).toHaveText("No clients yet.");
-  await expect(other.getByRole("button", { name: "New client", exact: true })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: "New Client", exact: true })).toHaveCount(0);
   await context.close();
 
   // The Worker keeps the matrix in memory: put the seeded rule back.
   await choose(cell, { label: "Own" });
-  await page.getByRole("button", { name: "Save permissions" }).click();
+  await page.getByRole("button", { name: "Save Permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 });
 

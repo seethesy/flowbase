@@ -30,7 +30,7 @@ test("draws events as chips at their New York times, month by month, and never a
   const canceled = { ...gala(), id: "e0000000-0000-4000-8000-0000000000f2", title: "Canceled dinner", status: "canceled" as const };
   await seedRecords({ clients: [juniper()], events: [gala(), pitching, canceled] });
   await page.goto("/#/events/overview?date=2026-09-17");
-  await expect(page.getByRole("heading", { name: "Events calendar", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Events Calendar", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "September 2026" })).toBeVisible();
   const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
   await expect(day.locator(".calendar-event.calendar-status-preparation")).toContainText("Fall gala");
@@ -61,13 +61,13 @@ test("draws events as chips at their New York times, month by month, and never a
 
 test("the sidebar opens the calendar", async ({ page, isMobile }) => {
   await page.goto("/");
-  if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+  if (isMobile) await page.getByRole("button", { name: "Open Navigation" }).click();
   // Events opens its first tab, Overview.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Events", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Events calendar", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Events Calendar", level: 1 })).toBeVisible();
   await expect(page.locator(".fc-dayGridMonth-view")).toBeVisible();
   await expect(page).toHaveURL(/#\/events\/overview$/);
-  const tabs = page.getByRole("navigation", { name: "Events pages" });
+  const tabs = page.getByRole("navigation", { name: "Events Pages" });
   await expect(tabs.getByRole("link")).toHaveText(["Overview", "Production", "BEOs"]);
 });
 
@@ -84,7 +84,7 @@ test("offers Month, Week, Day and Schedule, and no Day-of tab", async ({ page })
   await expect(page.locator(".fc-timeGridWeek-view")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sep 13, 2026 – Sep 19, 2026" })).toBeVisible();
   await expect(page.locator(".fc-timeGridWeek-view .calendar-event")).toContainText("Fall gala");
-  await page.getByRole("button", { name: "Next week", exact: true }).click();
+  await page.getByRole("button", { name: "Next Week", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sep 20, 2026 – Sep 26, 2026" })).toBeVisible();
   await expect(page.locator(".fc-timeGridWeek-view .calendar-event")).toHaveCount(0);
 
@@ -92,7 +92,7 @@ test("offers Month, Week, Day and Schedule, and no Day-of tab", async ({ page })
   await page.getByRole("button", { name: "Previous day" }).click();
   await expect(page.getByRole("heading", { name: "Wed, Sep 23, 2026" })).toBeVisible();
 
-  await expect(page.getByRole("navigation", { name: "Events pages" })).not.toContainText("Day-of");
+  await expect(page.getByRole("navigation", { name: "Events Pages" })).not.toContainText("Day-of");
 });
 
 // Confirmed events are filled chips; pending ones are a dot and text.
@@ -191,10 +191,10 @@ test("the events table lists the events in view and follows navigation and filte
   await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Week" }).click();
   await expect(row).toBeVisible();
   await expect(table.getByRole("row", { name: /Harvest brunch/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Next week", exact: true }).click();
+  await page.getByRole("button", { name: "Next Week", exact: true }).click();
   await expect(table.getByRole("row", { name: /Harvest brunch/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
-  await page.getByRole("button", { name: "Previous week", exact: true }).click();
+  await page.getByRole("button", { name: "Previous Week", exact: true }).click();
 
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await expect(table.getByRole("row", { name: /Fall gala/ })).toHaveCount(0);
@@ -229,14 +229,14 @@ test("toggles calendar layers through the layers dropdown without reloading the 
   await expect(eventDay).toContainText("Fall gala");
   // The layers are one dropdown, not a row of check toggles.
   const layers = page.getByRole("combobox", { name: "Layers" });
-  await expect(layers).toHaveText("Show: 0 layers");
+  await expect(layers).toHaveText("Show: 0 Layers");
   await expect(page.locator(".calendar-layer-toggle")).toHaveCount(0);
   // Production tasks, Staff shifts, Kitchen, Tasks, Truck assignments and
   // Expected deliveries; no Tentative holds.
   await layers.click();
   const list = page.getByRole("listbox");
   await expect(list).toHaveAttribute("aria-multiselectable", "true");
-  const all = ["Production tasks", "Staff shifts", "Kitchen", "Tasks", "Truck assignments", "Expected deliveries"];
+  const all = ["Production Tasks", "Staff Shifts", "Kitchen", "Tasks", "Truck Assignments", "Expected Deliveries"];
   await expect(list.getByRole("option")).toHaveText(all);
   for (const layer of all) {
     const option = list.getByRole("option", { name: layer, exact: true });
@@ -251,31 +251,31 @@ test("toggles calendar layers through the layers dropdown without reloading the 
   });
 
   // The setup shift is on the day before, at its New York times.
-  await choose(layers, ["Staff shifts"]);
+  await choose(layers, ["Staff Shifts"]);
   const shift = setupDay.locator(".calendar-shift");
-  await expect(shift).toContainText("Setup day: Fall gala · 1/2 staffed");
+  await expect(shift).toContainText("Setup Day: Fall gala · 1/2 staffed");
   await expect(shift).toContainText(/2:00/);
   await expect(eventDay.locator(".calendar-shift")).toHaveCount(0);
 
   // Several layers can be on at once, and they show at once.
   // The kitchen menu on its event's day at the food-ready time.
-  await choose(layers, ["Staff shifts", "Production tasks", "Kitchen"]);
+  await choose(layers, ["Staff Shifts", "Production Tasks", "Kitchen"]);
   await expect(eventDay.locator(".calendar-production")).toContainText("Production: Prep crudités");
   const kitchen = eventDay.locator(".calendar-kitchen");
   await expect(kitchen).toContainText("Kitchen: Fall gala · 0 items");
   await expect(kitchen).toContainText(/4:30/);
-  await expect(layers).toHaveText("Show: 3 layers");
+  await expect(layers).toHaveText("Show: 3 Layers");
   await expect(page).toHaveURL(/layers=production%2Cshifts%2Ckitchen/);
   await kitchen.click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}\\?tab=kitchen-menu$`));
   await page.goBack();
 
   // Turning a layer off hides only its entries.
-  await choose(layers, ["Production tasks", "Kitchen"]);
+  await choose(layers, ["Production Tasks", "Kitchen"]);
   await expect(page.locator(".calendar-shift")).toHaveCount(0);
   await expect(page.locator(".calendar-production")).toHaveCount(1);
   await expect(page.locator(".calendar-kitchen")).toHaveCount(1);
-  await expect(layers).toHaveText("Show: 2 layers");
+  await expect(layers).toHaveText("Show: 2 Layers");
   await choose(layers, []);
   await expect(page.locator(".calendar-layer")).toHaveCount(0);
   await expect(eventDay).toContainText("Fall gala");
@@ -284,10 +284,10 @@ test("toggles calendar layers through the layers dropdown without reloading the 
   ).toBe("first");
 
   // The address keeps the layers that are on.
-  await choose(layers, ["Staff shifts"]);
+  await choose(layers, ["Staff Shifts"]);
   await expect(page).toHaveURL(/layers=shifts/);
   await page.reload();
-  await expect(layers).toHaveText("Show: 1 layer");
+  await expect(layers).toHaveText("Show: 1 Layer");
   await expect(setupDay.locator(".calendar-shift")).toBeVisible();
 });
 
@@ -318,18 +318,18 @@ test("shows truck busy windows and expected deliveries on their own layers, with
     (window as unknown as { calendarLoad: string }).calendarLoad = "first";
   });
   // The truck from departure (1 PM, New York) on its event's day.
-  await choose(layers, ["Truck assignments"]);
+  await choose(layers, ["Truck Assignments"]);
   const truck = page.locator('.fc-daygrid-day[data-date="2026-09-17"] .calendar-truck');
   await expect(truck).toContainText("Truck A: Fall gala");
   await expect(truck).toContainText(/1:00/);
   await expect(page.locator(".calendar-delivery")).toHaveCount(0);
   // The order all day on its expected delivery date.
-  await choose(layers, ["Truck assignments", "Expected deliveries"]);
+  await choose(layers, ["Truck Assignments", "Expected Deliveries"]);
   const delivery = page.locator('.fc-daygrid-day[data-date="2026-09-15"] .calendar-delivery');
   await expect(delivery).toContainText("Delivery: Harbor Produce · HP-1042");
-  await expect(layers).toHaveText("Show: 2 layers");
+  await expect(layers).toHaveText("Show: 2 Layers");
   await expect(page).toHaveURL(/layers=trucks%2Cdeliveries/);
-  await choose(layers, ["Expected deliveries"]);
+  await choose(layers, ["Expected Deliveries"]);
   await expect(page.locator(".calendar-truck")).toHaveCount(0);
   await expect(delivery).toBeVisible();
   await choose(layers, []);
@@ -339,7 +339,7 @@ test("shows truck busy windows and expected deliveries on their own layers, with
   ).toBe("first");
   // On a phone a tap selects the day instead.
   if (isMobile) return;
-  await choose(layers, ["Truck assignments"]);
+  await choose(layers, ["Truck Assignments"]);
   await truck.click();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/operations$`));
 });
@@ -352,8 +352,8 @@ databaseTest("offers Expected deliveries only to those who may see the order lis
   await page.goto("/#/events/overview?date=2026-09-17&layers=none");
   await page.getByRole("combobox", { name: "Layers" }).click();
   const options = page.getByRole("listbox").getByRole("option");
-  await expect(options.filter({ hasText: "Truck assignments" })).toHaveCount(1);
-  await expect(options.filter({ hasText: "Expected deliveries" })).toHaveCount(0);
+  await expect(options.filter({ hasText: "Truck Assignments" })).toHaveCount(1);
+  await expect(options.filter({ hasText: "Expected Deliveries" })).toHaveCount(0);
 });
 
 // The viewer's tasks are a layer; turning it off hides them all.
@@ -370,7 +370,7 @@ test("shows the viewer's tasks on the Tasks layer, on by default, and hides them
   await page.goto("/#/events/overview?date=2026-09-17");
   const layers = page.getByRole("combobox", { name: "Layers" });
   // The built-in default view: Tasks on, nothing written into the address.
-  await expect(layers).toHaveText("Show: 1 layer");
+  await expect(layers).toHaveText("Show: 1 Layer");
   await expect(page.locator(".calendar-task")).toContainText("Task: Polish the chafing dishes");
   await expect(page).toHaveURL(/date=2026-09-17$/);
   await choose(layers, []);
@@ -383,13 +383,13 @@ test("opens with the layers in the address checked in the layers dropdown", asyn
   await seedSchedules();
   await page.goto("/#/events/overview?date=2026-09-17&layers=kitchen");
   const layers = page.getByRole("combobox", { name: "Layers" });
-  await expect(layers).toHaveText("Show: 1 layer");
+  await expect(layers).toHaveText("Show: 1 Layer");
   await expect(page.locator(".calendar-kitchen")).toContainText("Kitchen: Fall gala");
   await layers.click();
   const list = page.getByRole("listbox");
   await expect(list.getByRole("option", { name: "Kitchen" })).toHaveAttribute("aria-selected", "true");
-  await expect(list.getByRole("option", { name: "Production tasks" })).toHaveAttribute("aria-selected", "false");
-  await expect(list.getByRole("option", { name: "Staff shifts" })).toHaveAttribute("aria-selected", "false");
+  await expect(list.getByRole("option", { name: "Production Tasks" })).toHaveAttribute("aria-selected", "false");
+  await expect(list.getByRole("option", { name: "Staff Shifts" })).toHaveAttribute("aria-selected", "false");
 });
 
 // Every filter is a multi-select; OR within, AND across; the address
@@ -447,25 +447,25 @@ databaseTest("opens a Kitchen Staff user with the kitchen default, with no perso
   await page.goto("/#/events/overview?date=2026-09-17");
   const layers = page.getByRole("combobox", { name: "Layers" });
   // The kitchen default: Kitchen and Tasks.
-  await expect(layers).toHaveText("Show: 2 layers");
+  await expect(layers).toHaveText("Show: 2 Layers");
   await expect(page.locator(".calendar-kitchen")).toContainText("Kitchen: Fall gala");
 
   // No saved-view controls; changing the layers lasts only in the
   // address, so a fresh visit opens with the role's default again.
   await expect(page.getByRole("button", { name: /default view|Clear my view/ })).toHaveCount(0);
   await expect(page.getByTestId("calendar-views")).toHaveCount(0);
-  await choose(layers, ["Staff shifts"]);
+  await choose(layers, ["Staff Shifts"]);
   await expect(page.locator(".calendar-shift")).toHaveCount(2);
   await page.goto("about:blank");
   await page.goto("/#/events/overview?date=2026-09-17");
-  await expect(layers).toHaveText("Show: 2 layers");
+  await expect(layers).toHaveText("Show: 2 Layers");
 });
 
 test("the Admin saves a role's default view", async ({ page }) => {
   await seedSchedules();
   await page.goto("/#/events/overview?date=2026-09-17&layers=shifts");
   // Role defaults sit in the Saved views menu.
-  await choose(page.getByRole("combobox", { name: "Saved views" }), "salesperson");
+  await choose(page.getByRole("combobox", { name: "Saved Views" }), "salesperson");
   await expect(page.getByRole("status").filter({ hasText: "Saved as the default view for Salesperson." })).toBeVisible();
   const saved = await browserDb((db) => db.select().from(s.calendarViews).where(eq(s.calendarViews.role, "salesperson")));
   expect(saved.map((row) => row.filter.layers)).toEqual([["shifts"]]);
@@ -482,7 +482,7 @@ databaseTest("a salesperson opens with their role's default view", async ({ page
   );
   await mockBrowserAuth(page, { userId: salesperson.id });
   await page.goto("/#/events/overview?date=2026-09-17");
-  await expect(page.getByRole("combobox", { name: "Layers" })).toHaveText("Show: 1 layer");
+  await expect(page.getByRole("combobox", { name: "Layers" })).toHaveText("Show: 1 Layer");
   await expect(page.locator(".calendar-shift")).toBeVisible();
 });
 
@@ -617,8 +617,8 @@ test("This week and Next week are cards side by side with their own counts", asy
   await page.goto("/#/events/overview?date=2026-12-02");
   const thisWeek = page.getByTestId("calendar-this-week");
   const nextWeek = page.getByTestId("calendar-next-week");
-  await expect(thisWeek.getByRole("heading", { name: "This week" })).toBeVisible();
-  await expect(nextWeek.getByRole("heading", { name: "Next week" })).toBeVisible();
+  await expect(thisWeek.getByRole("heading", { name: "This Week" })).toBeVisible();
+  await expect(nextWeek.getByRole("heading", { name: "Next Week" })).toBeVisible();
   // One row, side by side, above the events table.
   const [a, b, table] = await Promise.all([thisWeek.boundingBox(), nextWeek.boundingBox(), page.locator(".calendar-events-table").boundingBox()]);
   expect(Math.abs(a!.y - b!.y)).toBeLessThanOrEqual(1);
@@ -665,7 +665,7 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
   // Every layer fits its row of the open Layers list. The editor makes page
   // controls inert, so the list is checked before it opens.
   await page.getByRole("combobox", { name: "Layers" }).click();
-  await expect(page.getByRole("listbox").last().getByRole("option", { name: "Expected deliveries" })).toBeVisible();
+  await expect(page.getByRole("listbox").last().getByRole("option", { name: "Expected Deliveries" })).toBeVisible();
   await expectNoCrowding(page.getByRole("listbox").last());
   await page.keyboard.press("Escape");
   await startEditing(page);

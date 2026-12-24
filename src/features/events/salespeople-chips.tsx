@@ -20,7 +20,7 @@ export function SalespeopleChips({ people, onChange, disabled = false, empty }: 
 }) {
   const list = people ?? [];
   const owners = useResource(["lead-owners"], leadsApi.owners, { reference: true, enabled: Boolean(onChange) });
-  const add = useCopy("events.salespeople.add-person", "Add salesperson");
+  const add = useCopy("events.salespeople.add-person", "Add Salesperson");
   if (!onChange && !list.length) return <>{empty}</>;
   const ids = list.map((person) => person.id);
   return (

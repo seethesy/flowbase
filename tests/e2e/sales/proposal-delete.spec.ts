@@ -25,7 +25,7 @@ async function seedProposal() {
 test("deletes a proposal from Sales › Proposals and restores it from Company settings › History", async ({ page }) => {
   await seedProposal();
   await page.goto("/#/proposals");
-  const table = page.getByRole("table", { name: "Proposal files" });
+  const table = page.getByRole("table", { name: "Proposal Files" });
   await expect(table.getByRole("row", { name: /Gala proposal/ })).toBeVisible();
 
   // The row's Delete is outlined red (red text and border, no fill).
@@ -35,7 +35,7 @@ test("deletes a proposal from Sales › Proposals and restores it from Company s
   await page.goto("/#/proposals");
   await table.getByRole("button", { name: "Delete Gala proposal" }).click();
   await expect(page.getByText('"Gala proposal" and all its versions will be deleted.', { exact: false })).toBeVisible();
-  await page.getByRole("button", { name: "Delete proposal" }).click();
+  await page.getByRole("button", { name: "Delete Proposal" }).click();
   await expect(table).toHaveCount(0);
   await expect(page.getByText("No proposals", { exact: true })).toBeVisible();
 
@@ -45,12 +45,12 @@ test("deletes a proposal from Sales › Proposals and restores it from Company s
   await page.goto("/#/company-settings/history");
   const archived = page.getByRole("row", { name: /Gala proposal/ });
   await expect(archived).toContainText("Proposal");
-  await expect(archived.getByRole("button", { name: "Delete Gala proposal permanently" })).toBeVisible();
+  await expect(archived.getByRole("button", { name: "Delete Gala proposal Permanently" })).toBeVisible();
   await archived.getByRole("button", { name: "Restore Gala proposal" }).click();
   await expect(page.getByText("Nothing has been deleted.")).toBeVisible();
 
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(glanceTile(page, "proposal").getByRole("link", { name: "Gala proposal" })).toBeVisible();
   await page.goto("/#/proposals");
-  await expect(page.getByRole("table", { name: "Proposal files" }).getByRole("row", { name: /Gala proposal/ })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Proposal Files" }).getByRole("row", { name: /Gala proposal/ })).toBeVisible();
 });

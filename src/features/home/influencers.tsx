@@ -118,7 +118,7 @@ export function FavoriteStar({ influencer, onChanged, large = false }: { influen
   };
   return (
     <button type="button" className={large ? "influencer-star influencer-star--large" : "influencer-star"} aria-label={label} aria-pressed={influencer.favorite}
-      title={influencer.favorite ? "Favorite" : "Not a favorite"} disabled={!influencer.canEdit || busy} onClick={toggle} onKeyDown={(event) => event.stopPropagation()}>
+      title={influencer.favorite ? "Favorite" : "Not a Favorite"} disabled={!influencer.canEdit || busy} onClick={toggle} onKeyDown={(event) => event.stopPropagation()}>
       <Star size={large ? 26 : 24} aria-hidden />
     </button>
   );
@@ -147,14 +147,14 @@ export function MarketingInfluencers() {
   const influencers = useResource(["influencers", "list"], () => influencersApi.list());
   const socialLeads = useResource(["marketing", "social-leads"], influencersApi.socialLeads, { enabled: view === "social-leads" });
   const influencersLabel = useCopy("marketing.influencers.view.influencers", "Influencers");
-  const socialLeadsLabel = useCopy("marketing.influencers.view.social-leads", "Social leads");
+  const socialLeadsLabel = useCopy("marketing.influencers.view.social-leads", "Social Leads");
   return (
     <>
       <PageHeader pageKey="marketing.influencers" foldAll={false} title={<T id="marketing-area.influencers.title">Influencers</T>} eyebrow={marketingEyebrow}>
         {/* The tab's Canva designs on Overview. */}
-        <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="influencers" /></LayoutItem>
+        <LayoutItem id="marketing-tab.links" name="Designs Link"><MarketingTabLinks tab="influencers" /></LayoutItem>
         {/* a quiet switch: it changes the list, it isn't a filter. */}
-        <LayoutItem id="marketing.influencers.view" name="Influencers or Social leads">
+        <LayoutItem id="marketing.influencers.view" name="Influencers or Social Leads">
           <SegmentedControl quiet label="View" value={view} onChange={setView}
             options={[{ value: "influencers", label: influencersLabel }, { value: "social-leads", label: socialLeadsLabel }]} />
         </LayoutItem>
@@ -231,13 +231,13 @@ function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: 
     },
     {
       id: "workedWithUs",
-      header: "Worked with us",
+      header: "Worked With Us",
       accessorFn: (row) => (row.workedWithUs ? "Yes" : "—"),
     },
     { id: "eventCount", header: "Events", accessorKey: "eventCount", meta: { numeric: true } },
     {
       id: "lastEventAt",
-      header: "Last event",
+      header: "Last Event",
       accessorFn: (row) => (row.lastEventAt ? formatBusinessDate(row.lastEventAt) : "—"),
       meta: { csv: (row) => row.lastEventAt ?? "" },
     },
@@ -257,7 +257,7 @@ function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: 
     },
     {
       id: "totalRevenueCents",
-      header: "Total revenue",
+      header: "Total Revenue",
       accessorFn: (row) => row.totalRevenueCents ?? 0,
       meta: { defaultHidden: true, numeric: true, csv: (row) => (row.totalRevenueCents === null ? "" : (row.totalRevenueCents / 100).toFixed(2)) },
       cell: ({ row }) => (row.original.totalRevenueCents === null ? <span className="muted">—</span> : centsLabel(row.original.totalRevenueCents)),
@@ -273,7 +273,7 @@ function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: 
     <>
       <FilterBar table="marketing.influencers" state={filters} views={false}
         actions={<Allowed action="marketing.write">
-          <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.add">New influencer</T></Button>
+          <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.add">New Influencer</T></Button>
         </Allowed>}>
         <FilterItem id="search" name="Search">
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.influencers.search.placeholder" />
@@ -359,7 +359,7 @@ function SocialLeadsTable({ list, onAdd }: { list: Loaded<SocialLead[]>; onAdd: 
     <>
       <FilterBar table="marketing.social-leads" state={filters} views={false}
         actions={<Allowed action="leads.create">
-          <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.new-social-lead">New social lead</T></Button>
+          <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.new-social-lead">New Social Lead</T></Button>
         </Allowed>}>
         <FilterItem id="search" name="Search">
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.social-leads.search.placeholder" />
@@ -398,35 +398,35 @@ export function ChannelRows({ channels, onChange, field }: {
       {channels.map((row, index) => (
         <div className={needsLink(row.platform) ? "channel-row channel-row--link" : "channel-row"} key={row.key} role="group" aria-label={`Channel ${index + 1}`}>
           <FormField label={<T id="influencer-form.platform">Platform</T>}>
-            <Dropdown aria-label={`Channel ${index + 1} platform`} value={row.platform}
+            <Dropdown aria-label={`Channel ${index + 1} Platform`} value={row.platform}
               options={influencerPlatforms.map((platform) => ({ value: platform, label: influencerPlatformLabels[platform] }))}
               onValueChange={(value) => setChannel(row.key, { platform: influencerPlatformSchema.parse(value) })} />
           </FormField>
           <FormField label={<T id="influencer-form.handle">Handle</T>}>
-            <input aria-label={`Channel ${index + 1} handle`} placeholder={handlePlaceholder} data-copy-id="influencer-form.handle.placeholder" value={row.handle} maxLength={120}
+            <input aria-label={`Channel ${index + 1} Handle`} placeholder={handlePlaceholder} data-copy-id="influencer-form.handle.placeholder" value={row.handle} maxLength={120}
               {...field?.(`channels.${row.key}.handle`, true)}
               onChange={(event) => setChannel(row.key, { handle: event.target.value })} />
           </FormField>
           <FormField label={<T id="influencer-form.followers">Followers</T>}>
-            <input aria-label={`Channel ${index + 1} followers`} type="number" min={0} inputMode="numeric" value={row.followers ?? ""}
+            <input aria-label={`Channel ${index + 1} Followers`} type="number" min={0} inputMode="numeric" value={row.followers ?? ""}
               onChange={(event) => setChannel(row.key, { followers: event.target.value === "" ? null : Math.max(0, Math.floor(Number(event.target.value))) })} />
           </FormField>
           <FormField label={<T id="influencer-form.read-on">Read on</T>}>
-            <input aria-label={`Channel ${index + 1} read on`} type="date" value={row.followersReadOn ?? ""} onChange={(event) => setChannel(row.key, { followersReadOn: event.target.value || null })} />
+            <input aria-label={`Channel ${index + 1} Read on`} type="date" value={row.followersReadOn ?? ""} onChange={(event) => setChannel(row.key, { followersReadOn: event.target.value || null })} />
           </FormField>
           {needsLink(row.platform) && (
-            <FormField label={<T id="influencer-form.link">Profile link</T>}>
-              <input aria-label={`Channel ${index + 1} link`} type="url" value={row.link} onChange={(event) => setChannel(row.key, { link: event.target.value })} />
+            <FormField label={<T id="influencer-form.link">Profile Link</T>}>
+              <input aria-label={`Channel ${index + 1} Link`} type="url" value={row.link} onChange={(event) => setChannel(row.key, { link: event.target.value })} />
             </FormField>
           )}
-          <Button type="button" variant="ghost" aria-label={`Remove channel ${index + 1}`} onClick={() => onChange(channels.filter((other) => other.key !== row.key))}>
+          <Button type="button" variant="ghost" aria-label={`Remove Channel ${index + 1}`} onClick={() => onChange(channels.filter((other) => other.key !== row.key))}>
             <T id="influencer-form.remove-channel">Remove</T>
           </Button>
         </div>
       ))}
       {channels.length < MAX_CHANNELS && (
         <Button type="button" variant="outline" onClick={() => onChange([...channels, newChannel(channels.length ? "tiktok" : "instagram")])}>
-          <Plus size={14} aria-hidden /><T id="influencer-form.add-channel">Add channel</T>
+          <Plus size={14} aria-hidden /><T id="influencer-form.add-channel">Add Channel</T>
         </Button>
       )}
     </div>
@@ -485,11 +485,11 @@ export function InfluencerForm({ onClose, onSaved }: { onClose: () => void; onSa
   };
   return (
     <FormDrawer add size="lg" onClose={onClose}
-      title={<T id="influencer-form.add">New influencer</T>}
+      title={<T id="influencer-form.add">New Influencer</T>}
       onSubmit={save} error={error} saving={saving}
       // Nothing red until the first Create influencer.
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="influencer-form.save">Create influencer</T>} cancelLabel={<T id="influencer-form.cancel">Cancel</T>}>
+      saveLabel={<T id="influencer-form.save">Create Influencer</T>} cancelLabel={<T id="influencer-form.cancel">Cancel</T>}>
       <RequiredGroup>
         <AddField label={<T id="influencer-form.name">Name</T>} htmlFor="new-influencer-name" required
           error={nameMissing ? <T id="influencer-form.name-missing">Enter a name.</T> : undefined} errorId="new-influencer-name-error">
@@ -526,10 +526,10 @@ export function InfluencerForm({ onClose, onSaved }: { onClose: () => void; onSa
           </label>
           <label className="checkbox-filter">
             <RoundCheck checked={workedWithUs} onChange={(event) => setWorkedWithUs(event.target.checked)} />
-            <T id="influencer-form.worked-with-us">Worked with us</T>
+            <T id="influencer-form.worked-with-us">Worked With Us</T>
           </label>
         </div>
-        <AddField label={<T id="influencer-form.photo-url">Photo link</T>} htmlFor="new-influencer-photoUrl">{input("photoUrl", "url")}</AddField>
+        <AddField label={<T id="influencer-form.photo-url">Photo Link</T>} htmlFor="new-influencer-photoUrl">{input("photoUrl", "url")}</AddField>
       </OptionalGroup>
     </FormDrawer>
   );

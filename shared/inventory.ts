@@ -54,9 +54,9 @@ export const inventoryListOf = (item: {
 export const stockTrackingSchema = z.enum(["returned", "used_up", "not_stocked"]);
 export type StockTracking = z.infer<typeof stockTrackingSchema>;
 export const stockTrackingLabels: Record<StockTracking, string> = {
-  returned: "Returned after events",
-  used_up: "Used up at events",
-  not_stocked: "Not stocked",
+  returned: "Returned After Events",
+  used_up: "Used Up At Events",
+  not_stocked: "Not Stocked",
 };
 export const stockTrackingOf = (kind: ItemKind): StockTracking =>
   kind === "rental" ? "returned" : kind === "consumable" ? "used_up" : "not_stocked";
@@ -111,10 +111,10 @@ export const itemFlags = [
 export const itemFlagSchema = z.enum(itemFlags);
 export type ItemFlag = z.infer<typeof itemFlagSchema>;
 export const itemFlagLabels: Record<ItemFlag, string> = {
-  needs_category: "Needs category",
-  needs_count: "Needs count",
-  needs_cost: "Needs cost",
-  confirm_location: "Confirm location",
+  needs_category: "Needs Category",
+  needs_count: "Needs Count",
+  needs_cost: "Needs Cost",
+  confirm_location: "Confirm Location",
 };
 
 export const ratioBasisSchema = z.enum(["per_guest", "per_table", "per_event"]);
@@ -235,6 +235,8 @@ export const rentalDetailsSchema = z.object({
         colors.length,
       "Each color must be unique.",
     ),
+  // Text a new rental is made with becomes the item's first Company note.
+  // Ignored on update: notes are written on the item's Notes card.
   notes: text(5000).default(""),
   assemblyNotes: text(5000).default(""),
   bufferDaysBefore: z.number().int().min(0).max(30).default(1),
@@ -518,7 +520,7 @@ export const sectionKindSchema = z.enum(["location", "storage"]);
 export type SectionKind = z.infer<typeof sectionKindSchema>;
 export const sectionKindLabels: Record<SectionKind, string> = {
   location: "Locations",
-  storage: "Kitchen storage",
+  storage: "Kitchen Storage",
 };
 export const sectionInputSchema = z.object({
   name: z.string().trim().min(1, "Name is required.").max(100),
@@ -569,9 +571,9 @@ export const movementTypeLabels: Record<MovementType, string> = {
   adjust: "Adjustment",
   count: "Count",
   transfer: "Transfer",
-  pull: "Pulled for event",
-  return: "Returned from event",
-  damage_loss: "Damage / loss",
+  pull: "Pulled for Event",
+  return: "Returned From Event",
+  damage_loss: "Damage / Loss",
   consume: "Used",
 };
 // Which way each type moves stock; adjustments, counts, transfers and corrections
@@ -712,7 +714,7 @@ export const countLineInputSchema = z.object({
 export type CountLineInput = z.input<typeof countLineInputSchema>;
 // A count's reason is optional, picked from the row's ⋯ menu; a count
 // with none is recorded as "Count".
-export const countReasons = ["Damaged", "Spoiled or expired", "Used", "Missing", "Found"] as const;
+export const countReasons = ["Damaged", "Spoiled or Expired", "Used", "Missing", "Found"] as const;
 export const countReason = (reason: string) => reason.trim() || "Count";
 // The stepper's step for an item: the bar rounding step, else 1.
 export const countStepOf = (line: { subtype: string | null; category: string }) =>
@@ -772,7 +774,7 @@ export const costSourceSchema = z.enum(["manual", "receiving"]);
 export const costSourceLabels: Record<
   z.infer<typeof costSourceSchema>,
   string
-> = { manual: "Edited by hand", receiving: "Receiving" };
+> = { manual: "Edited By Hand", receiving: "Receiving" };
 export const costChangeSchema = z.object({
   id,
   previousCents: z.number().int().nullable(),

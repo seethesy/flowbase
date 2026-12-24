@@ -135,24 +135,24 @@ export function TaskList() {
         <T id="task-lists.task-list.tasks">← Tasks</T>
       </TrailBackLink>
       <PageHeader pageKey="tasks.all"
-        title={communal ? <T id="task-lists.task-list.team-tasks">Team tasks</T> : <T id="task-lists.task-list.all-tasks">All tasks</T>}
+        title={communal ? <T id="task-lists.task-list.team-tasks">Team Tasks</T> : <T id="task-lists.task-list.all-tasks">All Tasks</T>}
         subtitle={
           communal
             ? <T id="task-lists.task-list.every-open-task-on-the">Every open task on the team. Claim one to take it on.</T>
             : <T id="task-lists.task-list.your-tasks-and-the-open">{"Your tasks and the open unassigned ones. Pick one up to take it on."}</T>
         }
       >
-        <Button shortcut="new-task" onClick={() => setAdding(true)}><T id="task-lists.task-list.new-task">New task</T></Button>
+        <Button shortcut="new-task" onClick={() => setAdding(true)}><T id="task-lists.task-list.new-task">New Task</T></Button>
       </PageHeader>
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.all">
-      <Block id="list" name="Task list" h={24}>
+      <Block id="list" name="Task List" h={24}>
       {/* the filters sit in the task table; its server-kept saved
           views are on the right of the filter row. */}
       <FilterBar table="tasks.all.table" state={filters} views={false} actions={savedViews}>
-        <FilterItem id="mine" name="Whose tasks">
+        <FilterItem id="mine" name="Whose Tasks">
           <Dropdown
-            aria-label="Whose tasks"
+            aria-label="Whose Tasks"
             value={filter.mine ?? ""}
             onChange={(e) => change("mine", e.target.value)}
           >
@@ -188,7 +188,7 @@ export function TaskList() {
             value={filter.due ?? ""}
             onChange={(e) => change("due", e.target.value)}
           >
-            <option value="">Any due date</option>
+            <option value="">Any Due Date</option>
             {taskDueBuckets.map((option) => (
               <option key={option} value={option}>
                 {taskDueBucketLabels[option]}
@@ -202,10 +202,10 @@ export function TaskList() {
             options={taskStatuses.map((option) => ({ value: option, label: taskStatusLabels[option] }))} />
         </FilterItem>
         {!filter.status && (
-          <FilterItem id="include-done" name="Include done" keys={["includeDone"]}>
+          <FilterItem id="include-done" name="Include Done" keys={["includeDone"]}>
             <label className="checkbox-filter">
               <RoundCheck checked={Boolean(filter.includeDone)} onChange={(e) => change("includeDone", e.target.checked ? "true" : "")} />
-              <T id="task-lists.task-list.include-done">Include done</T>
+              <T id="task-lists.task-list.include-done">Include Done</T>
             </label>
           </FilterItem>
         )}
@@ -221,7 +221,7 @@ export function TaskList() {
         </div>
       ) : (
         <EmptyState icon={ClipboardList} title={<T id="task-lists.task-list.no-tasks">No tasks yet.</T>}
-          action={{ label: <T id="task-lists.task-list.new-task">New task</T>, onClick: () => setAdding(true) }} />
+          action={{ label: <T id="task-lists.task-list.new-task">New Task</T>, onClick: () => setAdding(true) }} />
       )}
       </Block>
       </PageGrid>
@@ -274,7 +274,7 @@ export function EventTasksEmpty({ suggested, onGenerate }: {
           }}>{"{tasks} from {templates} match this event."}</T>
         </span>}
       </>}
-      action={onGenerate && { label: <T id="task-lists.event-tasks-section.generate-tasks">Generate tasks</T>, onClick: onGenerate }} />
+      action={onGenerate && { label: <T id="task-lists.event-tasks-section.generate-tasks">Generate Tasks</T>, onClick: onGenerate }} />
   );
 }
 

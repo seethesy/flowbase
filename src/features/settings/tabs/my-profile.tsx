@@ -13,6 +13,6 @@ export function MyProfile() {
   return <>
     {user && <StaffProfile id={user.id} heading={false} />}
     {user && <NotificationSettings />}
-    <Button onClick={() => void auth?.signOut()}><T id="settings.my-profile.sign-out">Sign out</T></Button>
+    <Button onClick={() => void auth?.signOut()}><T id="settings.my-profile.sign-out">Sign Out</T></Button>
   </>;
 }

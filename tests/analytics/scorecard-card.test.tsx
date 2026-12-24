@@ -72,11 +72,11 @@ async function open(search = april, role: Role = "admin") {
       </MemoryRouter>
     </TestAuth>,
   );
-  await screen.findByRole("group", { name: "Chart or table" }).catch(() => null);
+  await screen.findByRole("group", { name: "Chart or Table" }).catch(() => null);
   await screen.findByRole("radiogroup", { name: "Group By" });
 }
 const summary = () => document.querySelector(".scorecard__summary")!.textContent;
-const card = () => screen.getAllByRole("heading", { level: 2 }).find((heading) => / by (Month|Quarter|Season|Event Type)$/.test(heading.textContent ?? ""))!;
+const card = () => screen.getAllByRole("heading", { level: 2 }).find((heading) => / By (Month|Quarter|Season|Event Type)$/.test(heading.textContent ?? ""))!;
 const tile = (name: string) => screen.getByRole("button", { name }).closest<HTMLElement>("section")!;
 const press = async (role: "button" | "radio" | "switch", name: string) => user.click(screen.getByRole(role, { name }));
 const legend = () => within(screen.getAllByRole("list")[0]).getAllByRole("listitem").map((item) => item.textContent);
@@ -90,10 +90,10 @@ describe("the scorecard's tiles", () => {
     targets.years[2026] = { ...noTargets, revenue: 21_000_00 * 4, bookings: 61 };
     await open();
     // Last April had $10,000 of last year's $21,000.
-    expect(tile("Revenue")).toHaveTextContent("Revenue Shown$12,000+$2,000 (+20%)April 2025: $10,000Target $40,000 · $28,000 to goBy event date · Based on 2 finished events.".replace("Revenue Shown", "RevenueShown"));
-    expect(tile("Profit")).toHaveTextContent("Profit$2,500+$500 (+25%)April 2025: $2,000No target set.By event date · Based on 2 finished events.");
+    expect(tile("Revenue")).toHaveTextContent("Revenue Shown$12,000+$2,000 (+20%)April 2025: $10,000Target $40,000 · $28,000 to goBy Event Date · Based on 2 finished events.".replace("Revenue Shown", "RevenueShown"));
+    expect(tile("Profit")).toHaveTextContent("Profit$2,500+$500 (+25%)April 2025: $2,000No target set.By Event Date · Based on 2 finished events.");
     expect(tile("Margin")).toHaveTextContent("Margin20.8%+0.8 pointsApril 2025: 20%No target set.");
-    expect(tile("Bookings")).toHaveTextContent("Bookings2+2 (percentage: not enough data)April 2025: noneTarget 5 · 3 to goBy booking date · Based on 2 bookings.");
+    expect(tile("Bookings")).toHaveTextContent("Bookings2+2 (percentage: not enough data)April 2025: noneTarget 5 · 3 to goBy Booking Date · Based on 2 bookings.");
     expect(tile("Average Event Value")).toHaveTextContent("Average Event Value$4,000");
     expect(summary()).toBe("April revenue was $12,000, up $2,000 (20%) from last April.");
   });
@@ -145,23 +145,23 @@ describe("a report on its way", () => {
     await user.click(await screen.findByRole("button", { name: "Show only Wedding" }));
     expect(screen.getByTestId("address")).toHaveTextContent("&type=Wedding");
     expect(tile("Revenue")).toHaveTextContent("$12,000");
-    expect(screen.getByText("2026 · By event date")).toBeVisible();
+    expect(screen.getByText("2026 · By Event Date")).toBeVisible();
   });
 });
 
 describe("what the chart shows", () => {
   it("changes in place from a tile or from Show, and the filters stay", async () => {
     await open(`${april}&type=Wedding`);
-    expect(card()).toHaveTextContent("Revenue by Month");
+    expect(card()).toHaveTextContent("Revenue By Month");
     await press("button", "Profit");
-    expect(card()).toHaveTextContent("Profit by Month");
+    expect(card()).toHaveTextContent("Profit By Month");
     expect(summary()).toBe("April profit was $2,000, the same as last April. Event types: Wedding.");
     expect(screen.getByRole("button", { name: "Profit" })).toHaveAttribute("aria-pressed", "true");
     expect(tile("Profit")).toHaveTextContent("Shown");
     expect(tile("Revenue")).not.toHaveTextContent("Shown");
     await user.click(screen.getByRole("combobox", { name: "Show" }));
     await user.click(screen.getByRole("option", { name: "Margin" }));
-    expect(card()).toHaveTextContent("Margin by Month");
+    expect(card()).toHaveTextContent("Margin By Month");
     expect(summary()).toBe("April margin was 25%, up 5 points from last April. Event types: Wedding.");
     expect(screen.getByTestId("address")).toHaveTextContent(`${april}&type=Wedding`);
   });
@@ -170,7 +170,7 @@ describe("what the chart shows", () => {
     await open(`${april}&type=Wedding`);
     await press("button", "Bookings");
     await press("button", "Compare Revenue and Profit");
-    expect(card()).toHaveTextContent("Revenue and Profit by Month");
+    expect(card()).toHaveTextContent("Revenue and Profit By Month");
     expect(summary()).toBe("April revenue was $8,000 and profit was $2,000. Event types: Wedding.");
     await waitFor(() => expect(legend()).toEqual(["Revenue", "Profit", "April 2026"]));
     await press("radio", "Table");
@@ -178,7 +178,7 @@ describe("what the chart shows", () => {
     expect(row("April 2026")).toEqual(["Selected", "$8,000", "$2,000"]);
     expect(row("Total")).toEqual(["Total", "$31,000", "$8,000"]);
     await press("button", "Show One Metric");
-    expect(card()).toHaveTextContent("Bookings by Month");
+    expect(card()).toHaveTextContent("Bookings By Month");
     // Still a table.
     expect(row("April 2026")).toEqual(["Selected", "2"]);
   });
@@ -211,36 +211,36 @@ describe("what the chart shows", () => {
     expect(screen.getByText("December 2026 isn't over: its first 24 days are compared with Dec 1 to Dec 24, 2025.")).toBeVisible();
     const by = async (name: string) => user.click(within(screen.getByRole("radiogroup", { name: "Compare By" })).getByRole("radio", { name }));
     await by("Quarter");
-    expect(card()).toHaveTextContent("Revenue by Quarter");
+    expect(card()).toHaveTextContent("Revenue By Quarter");
     // Group By goes on offering what it would show.
     await press("radio", "Event Type");
     const time = within(screen.getByRole("radiogroup", { name: "Group By" })).getByRole("radio", { name: "Quarter" });
     await user.click(time);
-    expect(card()).toHaveTextContent("Revenue by Quarter");
+    expect(card()).toHaveTextContent("Revenue By Quarter");
     expect(row("Q2 2026")).toEqual(["Selected", "$12,000", "$10,000", "+$2,000", "+20%", "$10,000"]);
     await by("Season");
-    expect(card()).toHaveTextContent("Revenue by Season");
+    expect(card()).toHaveTextContent("Revenue By Season");
     expect(within(table()).getAllByRole("row").slice(1, 6).map((each) => cells(each)[0].replace("Selected", ""))).toEqual(["Winter 2026", "", "Summer 2026", "Fall 2026", "Winter 2027"]);
-    expect(screen.getByText("December 2025 to February 2027 · By event date")).toBeVisible();
+    expect(screen.getByText("December 2025 to February 2027 · By Event Date")).toBeVisible();
     expect(screen.getByTestId("address")).toHaveTextContent(april);
     // A margin moves in points, with no percentage of a percentage.
     await press("button", "Margin");
-    expect(head()).toEqual(["Season", "This period", "The year before", "Change"]);
+    expect(head()).toEqual(["Season", "This Period", "The Year Before", "Change"]);
   });
 
   it("goes by event type, opens one, and comes back", async () => {
     await open();
     await press("radio", "Event Type");
-    expect(card()).toHaveTextContent("Revenue by Event Type");
+    expect(card()).toHaveTextContent("Revenue By Event Type");
     await press("radio", "Table");
     expect(within(table()).getAllByRole("row").slice(1).map(cells)).toEqual([["Wedding", "$8,000"], ["Corporate", "$4,000"], ["Total", "$12,000"]]);
     await press("button", "Show only Wedding");
     expect(screen.getByTestId("address")).toHaveTextContent(`${april}&type=Wedding`);
-    await waitFor(() => expect(card()).toHaveTextContent("Revenue by Month"));
+    await waitFor(() => expect(card()).toHaveTextContent("Revenue By Month"));
     expect(screen.getByRole("combobox", { name: "Show" })).toHaveFocus();
     await press("button", "Back to Overview");
     expect(screen.getByTestId("address").textContent).toBe(april);
-    expect(card()).toHaveTextContent("Revenue by Event Type");
+    expect(card()).toHaveTextContent("Revenue By Event Type");
     expect(screen.queryByRole("button", { name: "Back to Overview" })).toBeNull();
   });
 
@@ -274,7 +274,7 @@ describe("Set Targets", () => {
     // The year is held until this one is saved.
     expect(form.getByRole("combobox", { name: "Year" })).toBeDisabled();
     await user.type(form.getByLabelText("Margin (%)"), "30");
-    await user.click(form.getByRole("button", { name: "Save targets" }));
+    await user.click(form.getByRole("button", { name: "Save Targets" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(saved).toEqual([{ path: "/api/analytics/targets/2026", body: { ...noTargets, revenue: 2_100_000, margin: 30, updatedAt: null } }]);
     await waitFor(() => expect(tile("Revenue")).toHaveTextContent("Target $10,000 · $2,000 over"));
@@ -291,7 +291,7 @@ describe("Set Targets", () => {
     await user.click(screen.getByRole("option", { name: "2025" }));
     expect(form.getByLabelText("Bookings for the Year")).toHaveValue("40");
     await user.clear(form.getByLabelText("Bookings for the Year"));
-    await user.click(form.getByRole("button", { name: "Save targets" }));
+    await user.click(form.getByRole("button", { name: "Save Targets" }));
     await waitFor(() => expect(saved).toEqual([{ path: "/api/analytics/targets/2025", body: { ...noTargets, updatedAt: "2026-01-02T00:00:00.000Z" } }]));
   });
 
@@ -304,7 +304,7 @@ describe("Set Targets", () => {
     await press("button", "Set Targets");
     const form = within(await screen.findByRole("dialog"));
     fireEvent.change(await form.findByLabelText(box), { target: { value: typed } });
-    await user.click(form.getByRole("button", { name: "Save targets" }));
+    await user.click(form.getByRole("button", { name: "Save Targets" }));
     expect(await form.findByRole("alert")).toHaveTextContent(message);
     expect(form.getByLabelText(box)).toHaveAttribute("aria-invalid", "true");
     expect(saved).toEqual([]);
@@ -317,7 +317,7 @@ describe("Set Targets", () => {
     await user.type(await form.findByLabelText("Bookings for the Year"), "40");
     targets = { years: { 2026: { ...noTargets, bookings: 55 } }, updatedAt: "2026-12-24T16:59:00.000Z" };
     refuse = Response.json({ error: { code: STALE_CODE, message: "The targets changed since you opened them.", requestId: "c4000000-0000-4000-8000-000000000001" } }, { status: 409 });
-    await user.click(form.getByRole("button", { name: "Save targets" }));
+    await user.click(form.getByRole("button", { name: "Save Targets" }));
     expect(await form.findByRole("alert")).toHaveTextContent("The targets changed since you opened them.");
     await waitFor(() => expect(form.getByLabelText("Bookings for the Year")).toHaveValue("55"));
   });

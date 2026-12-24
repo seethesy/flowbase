@@ -4,15 +4,18 @@ import { isAdminRole, roleKeyOf, roleKeySchema, type Actor } from "./access";
 import { isRichTextEmpty } from "./rich-text-plain";
 import { id, text, timestamp } from "./schema-primitives";
 import { layoutItemGone, type LayoutDoc } from "./layout";
+import { areaNoteKeySchema } from "./area-notes";
 
-// Notes docs: one notes system. A note belongs to one place: a page, an event,
-// a lead, a proposal or a person's profile. It is in one of two spaces, chosen
-// when it is made and never changed after.
+// Notes docs: one notes system. A note belongs to one place: a page, a record
+// (an event, a lead, a proposal, a task, an influencer, a client, a vendor or
+// an inventory item), a person's profile or a Marketing tab. It is in one of
+// two spaces, chosen when it is made and never changed after.
 //
 // - Company: everyone who can see the place reads it. On a page (a Note placed
 //   in live edit, or one made on a Notes tab) its edit roles say who may change
-//   it, Admin always; on a record, the roles that may edit the record. On a
-//   person's profile only some who see the profile read them (Contact details).
+//   it, Admin always; on a record, whoever may edit the record; on a
+//   Marketing tab, everyone who sees Marketing. On a person's profile only
+//   some who see the profile read them (Contact details).
 // - Personal: only its author ever knows it exists. To everyone else, Admin
 //   included, it answers as a note that isn't there.
 //
@@ -35,8 +38,17 @@ export const notePlaceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("lead"), key: id }).strict(),
   z.object({ kind: z.literal("proposal"), key: id }).strict(),
   z.object({ kind: z.literal("staff"), key: id }).strict(),
+  z.object({ kind: z.literal("task"), key: id }).strict(),
+  z.object({ kind: z.literal("influencer"), key: id }).strict(),
+  z.object({ kind: z.literal("client"), key: id }).strict(),
+  z.object({ kind: z.literal("vendor"), key: id }).strict(),
+  z.object({ kind: z.literal("item"), key: id }).strict(),
+  // A Marketing tab: its notes show on Marketing › Notes under Tab notes.
+  z.object({ kind: z.literal("tab"), key: areaNoteKeySchema }).strict(),
 ]);
 export type NotePlace = z.infer<typeof notePlaceSchema>;
+export const notePlaceKinds = ["page", "event", "lead", "proposal", "staff", "task", "influencer", "client", "vendor", "item", "tab"] as const satisfies readonly NotePlace["kind"][];
+// A place that is not a page: a record, a person's profile, or a Marketing tab.
 export type NoteRecordKind = Exclude<NotePlace["kind"], "page">;
 
 // A new note's title until the person types one.
@@ -70,9 +82,10 @@ export const noteDocSummarySchema = z.object({
   id,
   title: z.string(),
   space: z.enum(noteSpaces),
-  // The place it belongs to. Key: the record's id, or a personal note's
-  // heading; null for the pages' Company notes, which every Notes tab lists.
-  place: z.object({ kind: z.enum(["page", "event", "lead", "proposal", "staff"]), key: z.string().nullable() }),
+  // The place it belongs to. Key: the record's id, the Marketing tab's key, or
+  // a personal note's heading; null for the pages' Company notes, which every
+  // Notes tab lists.
+  place: z.object({ kind: z.enum(notePlaceKinds), key: z.string().nullable() }),
   pinned: z.boolean(),
   // Who may edit a Company note on a page; null on any other note.
   editRoles: noteEditRolesSchema,
@@ -102,6 +115,12 @@ export const placeNotesSchema = z.object({
   personal: noteSpaceListSchema,
 });
 export type PlaceNotes = z.infer<typeof placeNotesSchema>;
+
+// GET /api/notes/tabs: the Marketing tabs that hold notes for the reader, with
+// how many Company notes and how many of their own.
+export const tabNoteCountSchema = z.object({ key: areaNoteKeySchema, company: z.number().int().min(0), personal: z.number().int().min(0) });
+export type TabNoteCount = z.infer<typeof tabNoteCountSchema>;
+export const tabNoteCountsSchema = z.array(tabNoteCountSchema);
 
 export const noteCreateSchema = z
   .object({ title: noteTitleSchema, space: z.enum(noteSpaces), place: notePlaceSchema })

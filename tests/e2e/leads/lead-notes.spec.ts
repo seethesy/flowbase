@@ -28,7 +28,7 @@ test("Company shows the lead's notes; a personal note shows to no one else, on t
   const mine = notesCard(manager);
   await expect(space(mine, "Company", 1)).toBeChecked();
   await expect(noteText(mine, "Lead notes")).toHaveText("Wants the garden room");
-  await space(mine, "My notes", 0).click();
+  await space(mine, "My Notes", 0).click();
   await newNote(manager, mine, "Price ceiling");
   await typeNote(manager, mine, "Price ceiling", "Will not go over the quote");
   // The person's own note isn't the table's either.
@@ -39,7 +39,7 @@ test("Company shows the lead's notes; a personal note shows to no one else, on t
   await page.goto(`/#/leads/${record.id}`);
   const card = notesCard(page);
   await expect(space(card, "Company", 1)).toBeChecked();
-  await space(card, "My notes", 0).click();
+  await space(card, "My Notes", 0).click();
   await expect(card.getByText("No personal notes yet")).toBeVisible();
   await expect(page.getByText("Price ceiling")).toHaveCount(0);
   // A newer Company note takes over the table's cell.
@@ -55,7 +55,7 @@ test("a lead keeps its notes once it has an event, and the event's card starts w
   const record = maya();
   await seed(record);
   await page.goto(`/#/leads/${record.id}`);
-  await choose(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" }), { label: "Closing" });
+  await choose(page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" }), { label: "Closing" });
   await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
   await page.locator(".app-toast").getByRole("link", { name: "Open" }).click();
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
@@ -69,11 +69,11 @@ test("a lead keeps its notes once it has an event, and the event's card starts w
 test("what is typed in New lead's Notes is the new lead's first note", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.goto("/#/leads");
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New Lead" });
   await form.getByRole("textbox", { name: "Name", exact: true }).fill("Casey Caller");
   await form.getByRole("textbox", { name: "Notes", exact: true }).fill("Asked about a spring date");
-  await form.getByRole("button", { name: "Create lead" }).click();
+  await form.getByRole("button", { name: "Create Lead" }).click();
   await expect(form).toHaveCount(0);
   await page.goto("/#/leads");
   await expect(tableRow(page, "Casey Caller").locator(".lead-notes-cell")).toHaveText("Asked about a spring date");

@@ -23,10 +23,10 @@ const ColumnChrome = lazy(() => import("./column-chrome").then((module) => ({ de
 // registry field of the table's source it shows (its meta.field).
 export type CodeColumn = { key: string; header: string; hidden?: boolean; field?: string };
 
-// A table's name in the editor: "Events table", or "Table" with no source.
+// A table's name in the editor: "Events Table", or "Table" with no source.
 export const tableName = (tableKey: string) => {
   const source = layoutTables[tableKey]?.source;
-  return source ? `${fieldRegistry[source].label} table` : "Table";
+  return source ? `${fieldRegistry[source].label} Table` : "Table";
 };
 
 
@@ -125,7 +125,7 @@ export function useTableLayout(tableKey: string, codeColumns: CodeColumn[], page
     setColumns(next);
   };
   const columnLabel = (key: string, header?: string) =>
-    `${header?.trim() || codeColumns.find((column) => column.key === key)?.header || (target?.source ? fieldDef(target.source, key)?.label : undefined) || key} column`;
+    `${header?.trim() || codeColumns.find((column) => column.key === key)?.header || (target?.source ? fieldDef(target.source, key)?.label : undefined) || key} Column`;
   const columnHeader = (key: string, content: ReactNode) => {
     if (!editing || !layout) return content;
     const config = columns.find((column) => column.key === key) ?? { key };
@@ -149,7 +149,7 @@ export function useTableLayout(tableKey: string, codeColumns: CodeColumn[], page
         chrome={
           <ColumnChrome
             label={label}
-            defaultHeader={columnLabel(key).replace(/ column$/, "")}
+            defaultHeader={columnLabel(key).replace(/ Column$/, "")}
             config={config}
             onChange={(patch) => changeColumn(key, patch)}
             moves={picks && !locked && index >= 0 ? { left: blocked(-1), right: blocked(1), onMove: (step) => moveColumn(key, step) } : undefined}

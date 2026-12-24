@@ -259,7 +259,7 @@ describe("drafting from an event", () => {
     await db.update(schema.users).set({ mobile: "" }).where(sql`${schema.users.id} = ${people.manager}`);
     const fill = await as("manager").fill(eventId);
     expect(fill.values.your_phone).toBe("");
-    expect(missingFields(fillText("{{your_phone}}", fill.values))).toEqual(["Your phone"]);
+    expect(missingFields(fillText("{{your_phone}}", fill.values))).toEqual(["Your Phone"]);
   });
 
   it("Staff without clients access can't fill from an event", async () => {

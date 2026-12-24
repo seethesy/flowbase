@@ -69,7 +69,7 @@ function SourceFilter({ value, onChange }: { value: PriceSource; onChange: (sour
   const names = useSourceNames();
   return (
     <span className="vendor-prices__source">
-      <SegmentedControl quiet label={useCopy("analytics.vendor-prices.prices-to-show", "Prices to show")} value={value} onChange={onChange}
+      <SegmentedControl quiet label={useCopy("analytics.vendor-prices.prices-to-show", "Prices to Show")} value={value} onChange={onChange}
         options={[
           { value: "all", label: useCopy("analytics.vendor-prices.all-prices", "All Prices") },
           { value: "receiving", label: names.receiving },
@@ -84,7 +84,7 @@ function PriceCard({ status, item, source = "all", history, report, controls }: 
   status: ReportStatus; item?: string; source?: PriceSource; history?: VendorPrices; report?: PriceReport; controls?: ReactNode;
 }) {
   const names = useSourceNames();
-  const unknown = useCopy("analytics.vendor-prices.unknown-vendor", "Unknown vendor");
+  const unknown = useCopy("analytics.vendor-prices.unknown-vendor", "Unknown Vendor");
   const category = useCopy("analytics.vendor-prices.date", "Date");
   const day = (at: string) => utcToBusinessTime(new Date(at)).date;
   const dates = report?.prices.map(({ at }) => day(at)) ?? [];

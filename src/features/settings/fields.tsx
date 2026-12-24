@@ -65,11 +65,11 @@ export function FieldsCard() {
   return (
     <Section title={<T id="settings-fields.page.title">Fields</T>} collapsible>
       <LayoutRow rowKey="fields.hint"><p className="settings-hint"><T id="settings-fields.page.subtitle">Choose which fields each record type offers in layouts, tables, cards and Edit mode. Stored values are kept.</T></p></LayoutRow>
-      <LayoutRow rowKey="fields.switch"><LayoutItem id="settings.fields.record-type" name="Record type"><SegmentedControl label="Record type" value={type} onChange={setType}
+      <LayoutRow rowKey="fields.switch"><LayoutItem id="settings.fields.record-type" name="Record Type"><SegmentedControl label="Record Type" value={type} onChange={setType}
         options={fieldRecordTypes.map((value) => ({ value, label: fieldRecordTypeLabels[value] }))} /></LayoutItem></LayoutRow>
       <ErrorText message={stored.error || error} />
       {!draft ? <LoadingSkeleton /> : (
-        <div className="table-card"><div className="table-scroll"><table aria-label={`${fieldRecordTypeLabels[type]} fields`}>
+        <div className="table-card"><div className="table-scroll"><table aria-label={`${fieldRecordTypeLabels[type]} Fields`}>
           <thead><tr>
             <th><T id="settings-fields.table.column.field">Field</T></th>
             <th><T id="settings-fields.table.column.available">Available</T></th>
@@ -85,7 +85,7 @@ export function FieldsCard() {
                       <RoundCheck
                         checked={available}
                         disabled={Boolean(field.required)}
-                        aria-label={`${field.label} available`}
+                        aria-label={`${field.label} Available`}
                         onChange={(event) => toggle(type, field.key, event.target.checked)}
                       />
                       {field.required && <small className="muted"><T id="settings-fields.table.required">Required: always available</T></small>}

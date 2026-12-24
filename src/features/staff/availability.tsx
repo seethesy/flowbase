@@ -68,12 +68,12 @@ export function UnavailableDialog({ people, userId, date, entry, onClose, onSave
   const [note, setNote] = useState(entry?.note ?? "");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const allDay = useCopy("availability.dialog.all-day", "All day");
-  const partOfDay = useCopy("availability.dialog.part-of-day", "Part of the day");
-  const noSignIn = useCopy("availability.dialog.no-sign-in", "No sign-in");
+  const allDay = useCopy("availability.dialog.all-day", "All Day");
+  const partOfDay = useCopy("availability.dialog.part-of-day", "Part of the Day");
+  const noSignIn = useCopy("availability.dialog.no-sign-in", "No Sign-In");
   const save = async () => {
     setError("");
-    if (part === "part" && !start && !end) { setError("Enter when they can't work, or choose All day."); return; }
+    if (part === "part" && !start && !end) { setError("Enter when they can't work, or choose All Day."); return; }
     setSaving(true);
     const times = part === "part" ? { startTime: start || null, endTime: end || null } : { startTime: null, endTime: null };
     const fields = { from, to: to < from ? from : to, ...times, note: note.trim() };
@@ -91,7 +91,7 @@ export function UnavailableDialog({ people, userId, date, entry, onClose, onSave
   };
   return (
     <Dialog open onClose={() => !saving && onClose()} size="md" className="availability-dialog"
-      title={entry ? <T id="availability.dialog.edit-title">Edit unavailable</T> : <T id="availability.dialog.add-title">Add unavailable</T>}
+      title={entry ? <T id="availability.dialog.edit-title">Edit Unavailable</T> : <T id="availability.dialog.add-title">Add Unavailable</T>}
       actions={<>
         <Button variant="outline" disabled={saving} onClick={onClose}><T id="availability.dialog.cancel">Cancel</T></Button>
         <Button shortcut="save" disabled={saving} onClick={() => void save()}><T id="availability.dialog.save">Save</T></Button>
@@ -105,7 +105,7 @@ export function UnavailableDialog({ people, userId, date, entry, onClose, onSave
       )}
       <div className="availability-dates">
         <FormField label={<T id="availability.dialog.from">From</T>}>
-          <input type="date" aria-label="Unavailable from" value={from}
+          <input type="date" aria-label="Unavailable From" value={from}
             onChange={(event) => { const value = event.target.value; if (value) { setFrom(value); if (to < value) setTo(value); } }} />
         </FormField>
         <FormField label={<T id="availability.dialog.to">To</T>}>
@@ -119,14 +119,14 @@ export function UnavailableDialog({ people, userId, date, entry, onClose, onSave
           <SegmentedControl label="Hours" value={part} onChange={setPart}
             options={[{ value: "all", label: allDay }, { value: "part", label: partOfDay }]} />
           {part === "part" && <>
-            <TimeInput aria-label="Unavailable from time" value={start} onChange={(event) => setStart(event.target.value)} />
+            <TimeInput aria-label="Unavailable From Time" value={start} onChange={(event) => setStart(event.target.value)} />
             <span><T id="availability.dialog.until">to</T></span>
-            <TimeInput aria-label="Unavailable until time" value={end} onChange={(event) => setEnd(event.target.value)} />
+            <TimeInput aria-label="Unavailable Until Time" value={end} onChange={(event) => setEnd(event.target.value)} />
           </>}
         </div>
       </div>
       {part === "part" && <p className="settings-hint"><T id="availability.dialog.part-hint">Leave the first time empty for "until", or the second for "from".</T></p>}
-      <FormField label={<T id="availability.dialog.note">Note (optional)</T>}>
+      <FormField label={<T id="availability.dialog.note">Note (Optional)</T>}>
         <input aria-label="Note" value={note} maxLength={500} onChange={(event) => setNote(event.target.value)} />
       </FormField>
       <ErrorText message={error} />
@@ -135,15 +135,15 @@ export function UnavailableDialog({ people, userId, date, entry, onClose, onSave
 }
 
 // ---------------------------------------------------------------------------
-// Edit usual week: seven rows, each All day, Hours (two times) or Not available.
+// Edit usual week: seven rows, each All Day, Hours (two times) or Not Available.
 
 function UsualWeekDialog({ userId, days: initial, onClose }: { userId: string; days: UsualDay[]; onClose: () => void }) {
   const [days, setDays] = useState<UsualDay[]>(initial);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
-  const allDay = useCopy("availability.week.all-day", "All day");
+  const allDay = useCopy("availability.week.all-day", "All Day");
   const hours = useCopy("availability.week.hours", "Hours");
-  const off = useCopy("availability.week.not-available", "Not available");
+  const off = useCopy("availability.week.not-available", "Not Available");
   const set = (index: number, change: Partial<UsualDay>) => setDays(days.map((day, i) => (i === index ? { ...day, ...change } : day)));
   const save = async () => {
     setError("");
@@ -162,7 +162,7 @@ function UsualWeekDialog({ userId, days: initial, onClose }: { userId: string; d
   };
   return (
     <Dialog open onClose={() => !saving && onClose()} size="md" className="availability-dialog"
-      title={<T id="availability.week.title">Usual week</T>}
+      title={<T id="availability.week.title">Usual Week</T>}
       actions={<>
         <Button variant="outline" disabled={saving} onClick={onClose}><T id="availability.week.cancel">Cancel</T></Button>
         <Button shortcut="save" disabled={saving} onClick={() => void save()}><T id="availability.week.save">Save</T></Button>
@@ -175,9 +175,9 @@ function UsualWeekDialog({ userId, days: initial, onClose }: { userId: string; d
               onChange={(mode) => set(i, mode === "hours" ? { mode, from: days[i].from ?? "17:00", to: days[i].to ?? "23:00" } : { mode })}
               options={[{ value: "all", label: allDay }, { value: "hours", label: hours }, { value: "off", label: off }]} />
             {days[i].mode === "hours" && <span className="usual-week-times">
-              <TimeInput aria-label={`${name} from`} value={days[i].from} onChange={(event) => set(i, { from: event.target.value || null })} />
+              <TimeInput aria-label={`${name} From`} value={days[i].from} onChange={(event) => set(i, { from: event.target.value || null })} />
               <span><T id="availability.week.to">to</T></span>
-              <TimeInput aria-label={`${name} until`} value={days[i].to} onChange={(event) => set(i, { to: event.target.value || null })} />
+              <TimeInput aria-label={`${name} Until`} value={days[i].to} onChange={(event) => set(i, { to: event.target.value || null })} />
             </span>}
           </div>
         ))}
@@ -212,15 +212,15 @@ export function AvailabilityCard({ userId, title }: { userId?: string; title: Re
     <div className="availability-card" data-guide="staff.availability">
     <Section title={title}
       action={loaded && <span className="availability-actions">
-        <Button variant="outline" onClick={() => setWeek(true)}><T id="availability.edit-week">Edit usual week</T></Button>
-        <Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /><T id="availability.add">Add unavailable</T></Button>
+        <Button variant="outline" onClick={() => setWeek(true)}><T id="availability.edit-week">Edit Usual Week</T></Button>
+        <Button onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /><T id="availability.add">Add Unavailable</T></Button>
       </span>}>
       <ErrorText message={error} />
       {data.error ? <ErrorText message={data.error} /> : !loaded ? <LoadingSkeleton /> : (
         <div className="availability-columns">
           <div className="availability-week">
-            <h4><T id="availability.week.heading">Usual week</T></h4>
-            <table className="availability-table" aria-label="Usual week">
+            <h4><T id="availability.week.heading">Usual Week</T></h4>
+            <table className="availability-table" aria-label="Usual Week">
               <thead><tr>
                 <th><T id="availability.week.column.day">Day</T></th>
                 <th><T id="availability.week.column.usually">Usually</T></th>
@@ -231,7 +231,7 @@ export function AvailabilityCard({ userId, title }: { userId?: string; title: Re
                   <tr key={name} data-day={name}>
                     <td>{name}</td>
                     <td>{days[i].mode === "off"
-                      ? <span className="availability-pill is-off"><T id="availability.week.not-available-pill">Not available</T></span>
+                      ? <span className="availability-pill is-off"><T id="availability.week.not-available-pill">Not Available</T></span>
                       : <span className="availability-pill"><T id="availability.week.available-pill">Available</T></span>}</td>
                     <td>{usualDayLabel(days[i])}</td>
                   </tr>

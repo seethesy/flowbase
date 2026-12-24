@@ -8,7 +8,7 @@ import { seedUsers } from "../../worker/db/seed";
 export const notesCard = (page: Page) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: "Notes", exact: true }) }).first();
 // A side of the switch, by how many notes it has.
-export const space = (scope: Locator, name: "Company" | "My notes", count: number) =>
+export const space = (scope: Locator, name: "Company" | "My Notes", count: number) =>
   scope.getByRole("radio", { name: `${name} · ${count}`, exact: true });
 export const noteText = (scope: Locator, title: string) => scope.getByRole("textbox", { name: title, exact: true });
 
@@ -24,21 +24,22 @@ export async function openAs(browser: Browser, role: (typeof seedUsers)[number][
 
 // A new note's title is ready to be typed over, in a card or on its own page.
 export async function nameNote(page: Page, title: string, scope: Locator = page.locator("#main-content")) {
-  await expect(scope.getByRole("textbox", { name: "Note title" })).toBeFocused();
+  await expect(scope.getByRole("textbox", { name: "Note Title" })).toBeFocused();
   await page.keyboard.type(title);
   await page.keyboard.press("Enter");
   await expect(noteText(scope, title)).toBeVisible();
 }
 // A new note in the space that shows.
 export async function newNote(page: Page, scope: Locator, title: string) {
-  await scope.getByRole("button", { name: "New note" }).first().click();
+  await scope.getByRole("button", { name: "New Note" }).first().click();
   await nameNote(page, title, scope);
 }
 
 // A note made on a Notes tab, open on its own page.
 export async function newTabNote(page: Page, heading: "staffing" | "marketing" | "documents", title: string) {
   await page.goto(`/#/${heading}/notes`);
-  await page.getByRole("button", { name: "New note" }).click();
+  // The list's own button: Marketing's Tab notes card has one too.
+  await page.locator("section.notes-list").getByRole("button", { name: "New Note" }).click();
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
   await nameNote(page, title);
 }

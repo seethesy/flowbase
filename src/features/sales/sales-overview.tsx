@@ -22,7 +22,7 @@ export function SalesOverview() {
   const { can } = usePermissions();
   return (
     <>
-      <PageHeader pageKey="sales.overview" title={<T id="heading-overview.sales.title">Sales overview</T>} eyebrow={<T id="heading-overview.sales.eyebrow">Sales</T>} />
+      <PageHeader pageKey="sales.overview" title={<T id="heading-overview.sales.title">Sales Overview</T>} eyebrow={<T id="heading-overview.sales.eyebrow">Sales</T>} />
       {can("leads.read") ? <SalesReport /> : <PageGrid pageKey="sales.overview" withheld>{null}</PageGrid>}
     </>
   );
@@ -35,12 +35,12 @@ function SalesReport() {
   const overview = useResource(["sales-overview"], salesApi.overview);
   return (
     <PageGrid pageKey="sales.overview">
-      <Block id="sales-tiles" name="Sales tiles" h={6}>
+      <Block id="sales-tiles" name="Sales Tiles" h={6}>
         {overview.error ? <ErrorText message={overview.error} /> : !overview.data ? <LoadingSkeleton /> : <SalesTiles data={overview.data} />}
       </Block>
-      <Block id="needs-action" name="Needs action" h={10}>
-        <Section title={<T id="sales.overview.needs-action">Needs action</T>}
-          action={<Link to="/leads"><T id="sales.overview.see-all-leads">See all leads</T></Link>}>
+      <Block id="needs-action" name="Needs Action" h={10}>
+        <Section title={<T id="sales.overview.needs-action">Needs Action</T>}
+          action={<Link to="/leads"><T id="sales.overview.see-all-leads">See All Leads</T></Link>}>
           {overview.data && <NeedsAction items={overview.data.needsAction} />}
         </Section>
       </Block>
@@ -54,7 +54,7 @@ function SalesTiles({ data }: { data: Overview }) {
     <div className="kpi-grid sales-overview-tiles">
       {data.bookedThisMonth && (
         <KpiCard
-          label={<T id="sales.overview.booked-this-month">Booked this month</T>}
+          label={<T id="sales.overview.booked-this-month">Booked This Month</T>}
           value={data.bookedThisMonth.count}
           icon={<Trophy size={19} />}
           comparison={data.bookedThisMonth.cents === null
@@ -65,7 +65,7 @@ function SalesTiles({ data }: { data: Overview }) {
       )}
       {data.pipelineCents !== null && (
         <KpiCard
-          label={<T id="sales.overview.pipeline-value">Pipeline value</T>}
+          label={<T id="sales.overview.pipeline-value">Pipeline Value</T>}
           value={dollars(data.pipelineCents)}
           icon={<CircleDollarSign size={19} />}
           comparison={<T id="sales.overview.open-proposals">Open proposals</T>}
@@ -83,7 +83,7 @@ function SalesTiles({ data }: { data: Overview }) {
       )}
       {data.eventsNext7Days !== null && (
         <KpiCard
-          label={<T id="sales.overview.events-next-7-days">Events in the next 7 days</T>}
+          label={<T id="sales.overview.events-next-7-days">Events in the Next 7 Days</T>}
           value={data.eventsNext7Days}
           icon={<CalendarDays size={19} />}
           comparison={<T id="sales.overview.booked-events">Booked events</T>}
@@ -97,7 +97,7 @@ function SalesTiles({ data }: { data: Overview }) {
 function NeedsAction({ items }: { items: Overview["needsAction"] }) {
   if (!items.length) return <EmptyState icon={Check} title={<T id="sales.overview.nothing-needs-action">Nothing needs action.</T>} />;
   return (
-    <ul className="sales-needs-action" aria-label="Needs action">
+    <ul className="sales-needs-action" aria-label="Needs Action">
       {items.map((item) => (
         <li key={`${item.kind}:${item.id}`}>
           {item.kind === "proposal" ? <RecordBubble kind="proposal" id={item.id} to={proposalPath(item.id)}>{item.title}</RecordBubble>

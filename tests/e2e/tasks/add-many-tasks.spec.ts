@@ -22,7 +22,7 @@ const pending = () => ({ ...fallGala(), status: "pending" as const, date: "2027-
 const eventTasks = (eventId: string) => browserDb((db) => db.select().from(taskRows).where(eq(taskRows.eventId, eventId)));
 // The event's Tasks card on Operations (block frames exist only while editing).
 const tasksCard = (page: Page) => page.locator('[data-hub-section="tasks"]').first();
-const newTask = (page: Page) => page.getByRole("dialog", { name: "New task" });
+const newTask = (page: Page) => page.getByRole("dialog", { name: "New Task" });
 const strip = (page: Page) => newTask(page).getByRole("region", { name: "For All Rows" });
 const names = (page: Page) => newTask(page).getByRole("textbox", { name: "Task", exact: true });
 const addMany = (page: Page) => newTask(page).getByRole("radio", { name: "Add Many" }).click();
@@ -35,7 +35,7 @@ const paste = (page: Page, text: string) => page.evaluate((copied) => {
 
 test("New task opens on Add One with its two tabs, and each keeps what was typed", async ({ page }) => {
   await page.goto("/#/tasks");
-  await page.locator(".page-header-right").first().getByRole("button", { name: "New task" }).click();
+  await page.locator(".page-header-right").first().getByRole("button", { name: "New Task" }).click();
   await expect(newTask(page).getByRole("radio")).toHaveText(["Add One", "Add Many"]);
   await expect(newTask(page).getByRole("radio", { name: "Add One" })).toBeChecked();
   await expect(newTask(page).getByRole("button", { name: /several/i })).toHaveCount(0);
@@ -57,7 +57,7 @@ test("Add Many creates the ticked rows with the shared due and assignee on the e
   // Opened from the event, the event is the record.
   await expect(strip(page)).toContainText("Fall gala");
   await choose(strip(page).getByRole("combobox", { name: "Due", exact: true }), { label: "Pick a date…" });
-  await strip(page).getByLabel("Due date").fill("2027-03-12");
+  await strip(page).getByLabel("Due Date").fill("2027-03-12");
   await choose(strip(page).getByRole("combobox", { name: "Assignee", exact: true }), [admin.id]);
   await names(page).last().click();
   for (const title of ["Buy ice", "Call the florist", "Pack linens", "Seat plan"]) {
@@ -93,10 +93,10 @@ test("Add Many flags a name already open on the event, pastes a list as rows and
   await page.goto("/#/tasks");
   const header = page.locator(".page-header-right").first();
   await startEditing(page);
-  await expect(header.getByRole("button", { name: "New task" })).toBeVisible();
+  await expect(header.getByRole("button", { name: "New Task" })).toBeVisible();
   await expectNoCrowding(header);
   await cancelEditing(page);
-  await header.getByRole("button", { name: "New task" }).click();
+  await header.getByRole("button", { name: "New Task" }).click();
   await addMany(page);
   await expectNoCrowding(strip(page));
   await choose(strip(page).getByRole("combobox", { name: "Record" }), `event:${event.id}`);
@@ -129,7 +129,7 @@ test("Add Many flags a name already open on the event, pastes a list as rows and
 test("Add Many on a phone keeps every control on screen and wraps a row's chips under its name", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/tasks");
-  await page.getByRole("button", { name: "New task" }).first().click();
+  await page.getByRole("button", { name: "New Task" }).first().click();
   await addMany(page);
   await names(page).last().focus();
   await paste(page, "Confirm the linen order with the rental vendor\nPrint menus");

@@ -15,7 +15,7 @@ test("global search finds a misspelled lead and opens it", async ({ page }) => {
       queries.push(url.searchParams.get("q") ?? "");
   });
   await page.goto("/#/");
-  await page.getByRole("button", { name: "Search anything" }).click();
+  await page.getByRole("button", { name: "Search Anything" }).click();
   const box = page.getByPlaceholder(
     "Search pages, clients, leads, events, venues, items, vendors, recipes…",
   );
@@ -30,7 +30,7 @@ test("global search finds a misspelled lead and opens it", async ({ page }) => {
     page.getByRole("heading", { name: "Maya Ortiz", level: 1 }),
   ).toBeVisible();
 
-  await page.getByRole("button", { name: "Search anything" }).click();
+  await page.getByRole("button", { name: "Search Anything" }).click();
   await box.fill("nobody");
   await expect(page.getByText("No matching pages or records")).toBeVisible();
 });
@@ -44,7 +44,7 @@ test("global search finds a misspelled recipe and opens its page", async ({ page
       .returning({ id: schema.recipes.id }),
   );
   await page.goto("/#/");
-  await page.getByRole("button", { name: "Search anything" }).click();
+  await page.getByRole("button", { name: "Search Anything" }).click();
   await page
     .getByPlaceholder("Search pages, clients, leads, events, venues, items, vendors, recipes…")
     .fill("tuscan chiken");
@@ -58,7 +58,7 @@ test("global search finds a misspelled recipe and opens its page", async ({ page
 });
 
 const openSearch = async (page: import("@playwright/test").Page) => {
-  await page.getByRole("button", { name: "Search anything" }).click();
+  await page.getByRole("button", { name: "Search Anything" }).click();
   return page.getByPlaceholder("Search pages, clients, leads, events, venues, items, vendors, recipes…");
 };
 

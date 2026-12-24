@@ -50,8 +50,8 @@ function Harness({ initial = "", required = false, compact = false, onSave = () 
   </form>;
 }
 
-const hour = () => screen.getByRole("combobox", { name: "Start time hour" });
-const minute = () => screen.getByRole("combobox", { name: "Start time minute" });
+const hour = () => screen.getByRole("combobox", { name: "Start time Hour" });
+const minute = () => screen.getByRole("combobox", { name: "Start time Minute" });
 
 describe("TimeInput", () => {
   it("takes 7, Tab, 30, Tab, P from the keyboard and stores 19:30", async () => {

@@ -9,7 +9,7 @@ import { eventTabStateSchema } from "./event-tabs";
 // and "Show only when": a card shows only if all of
 // them allow it. Ids are the event page's block ids.
 
-export const eventCardGroups = ["Event", "Food & drinks", "Operations", "Sales", "Marketing"] as const;
+export const eventCardGroups = ["Event", "Food & Drinks", "Operations", "Sales", "Marketing"] as const;
 export type EventCardGroup = (typeof eventCardGroups)[number];
 
 export type EventCard = { id: string; name: string; group: EventCardGroup };
@@ -17,8 +17,8 @@ export type EventCard = { id: string; name: string; group: EventCardGroup };
 // dropdown and in the defaults.
 export const eventCards: readonly EventCard[] = [
   { id: "event-notes", name: "Notes", group: "Event" },
-  { id: "guest-restrictions", name: "Guest restrictions", group: "Event" },
-  { id: "kitchen-menu", name: "Menu", group: "Food & drinks" },
+  { id: "guest-restrictions", name: "Guest Restrictions", group: "Event" },
+  { id: "kitchen-menu", name: "Menu", group: "Food & Drinks" },
   { id: "pull-list", name: "Pull List", group: "Operations" },
   { id: "staff", name: "Staffing", group: "Operations" },
   // An internal event has no such card, so its Cards menu doesn't list it.
@@ -29,7 +29,7 @@ export const eventCards: readonly EventCard[] = [
   // The Canva designs tagged with the event. Listed so it
   // can be hidden on one event; it shows only while a design is tagged, so the
   // Cards menu greys it out on an event with none.
-  { id: "canva-designs", name: "Canva designs", group: "Marketing" },
+  { id: "canva-designs", name: "Canva Designs", group: "Marketing" },
   // Who was tagged on the event and the posts they made. With
   // no choice it follows the event: shown on a marketing event or one
   // with someone tagged, hidden on the others (hiddenCardsOf).

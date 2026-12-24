@@ -21,9 +21,9 @@ const PNG = Buffer.from(
 const MB = 1024 * 1024;
 const path = `/#/events/${fallGala().id}/operations`;
 const card = (page: Page) => page.locator('[data-hub-section="files"]').first();
-const tiles = (page: Page) => card(page).getByRole("list", { name: "Files, photos and videos" }).getByRole("listitem");
+const tiles = (page: Page) => card(page).getByRole("list", { name: "Files, Photos and Videos" }).getByRole("listitem");
 const tile = (page: Page, name: string) => tiles(page).filter({ hasText: name });
-const viewSwitch = (page: Page) => card(page).getByRole("radiogroup", { name: "Show files as" });
+const viewSwitch = (page: Page) => card(page).getByRole("radiogroup", { name: "Show Files As" });
 
 const typeOf = { photo: "image/png", video: "video/webm", file: "application/pdf" };
 const item = (kind: EventContentItem["kind"], fileName: string, extra: Partial<EventContentItem> = {}): EventContentItem => {
@@ -148,7 +148,7 @@ test("a PDF, a photo and a video dropped on the card together show as three tile
   await expect(tile(page, "Ballroom.png")).toContainText("Photo · ");
   await expect(tile(page, "Ballroom.png").locator("img")).toBeVisible();
   await expect(tile(page, "Walkthrough.webm")).toContainText("Video · ");
-  await expect(card(page).getByRole("list", { name: "Files being added" })).toHaveCount(0);
+  await expect(card(page).getByRole("list", { name: "Files Being Added" })).toHaveCount(0);
   // The photo and the video went to the event's album, the PDF to the event only.
   expect(added).toEqual([
     { fileName: "Floor plan.pdf", album: undefined },
@@ -162,7 +162,7 @@ test("List shows Name, Type, Size, Added By and Added, and stays chosen after a 
   await open(page);
   await expect(viewSwitch(page).getByRole("radio", { name: "Gallery" })).toBeChecked();
   await viewSwitch(page).getByRole("radio", { name: "List" }).click();
-  const table = card(page).getByRole("table", { name: "Files, photos and videos" });
+  const table = card(page).getByRole("table", { name: "Files, Photos and Videos" });
   await expect(table.getByRole("columnheader")).toHaveText(["Name", "Type", "Size", "Added By", "Added", "Actions"]);
   await expect(table.getByRole("row", { name: /Floor plan/ }).getByRole("cell")).toContainText(["Floor plan.pdf", "PDF", "320 KB", "Avery Sample", "Nov 20, 2026"]);
   await page.reload();
@@ -173,13 +173,13 @@ test("List shows Name, Type, Size, Added By and Added, and stays chosen after a 
 test("a file over the limit is refused with the limit while the others are added", async ({ page }) => {
   await mockContent(page, []);
   await open(page);
-  await card(page).getByLabel("Upload files").setInputFiles([
+  await card(page).getByLabel("Upload Files").setInputFiles([
     { name: "Too big.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(26 * MB) },
     { name: "Floor plan.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4 sample") },
     { name: "Ballroom.png", mimeType: "image/png", buffer: PNG },
   ]);
   await expect(tiles(page)).toHaveCount(2);
-  const refused = card(page).getByRole("list", { name: "Files being added" }).getByRole("listitem");
+  const refused = card(page).getByRole("list", { name: "Files Being Added" }).getByRole("listitem");
   await expect(refused).toHaveCount(1);
   await expect(refused).toContainText("Too big.pdf");
   await expect(refused).toContainText("PDFs, Word and Excel files can be at most 25 MB.");
@@ -243,7 +243,7 @@ test("on a phone the gallery is two tiles across and the list scrolls inside the
   expect(three.x).toBe(one.x);
   expect(three.y).toBeGreaterThan(one.y);
   await viewSwitch(page).getByRole("radio", { name: "List" }).click();
-  await expect(card(page).getByRole("table", { name: "Files, photos and videos" })).toBeVisible();
+  await expect(card(page).getByRole("table", { name: "Files, Photos and Videos" })).toBeVisible();
   const scroll = await card(page).locator(".event-content__table").evaluate((node) => ({ inner: node.scrollWidth, outer: node.clientWidth }));
   expect(scroll.inner).toBeGreaterThan(scroll.outer);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -256,5 +256,5 @@ test("the card at 1280×800 with the editor open", async ({ page }) => {
   await expect(tiles(page)).toHaveCount(3);
   await startEditing(page);
   await expectNoCrowding(card(page).locator(".section-heading"));
-  await expectNoCrowding(card(page).getByRole("list", { name: "Files, photos and videos" }));
+  await expectNoCrowding(card(page).getByRole("list", { name: "Files, Photos and Videos" }));
 });

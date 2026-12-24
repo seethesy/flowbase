@@ -279,7 +279,7 @@ export const conflictStateSchema = z.enum(conflictStates);
 export type ConflictState = z.infer<typeof conflictStateSchema>;
 export const conflictStateLabels: Record<ConflictState, string> = {
   open: "Open",
-  accepted: "Risk accepted",
+  accepted: "Risk Accepted",
   resolved: "Resolved",
 };
 
@@ -294,11 +294,11 @@ export const resolutionMethods = [
 export const resolutionMethodSchema = z.enum(resolutionMethods);
 export type ResolutionMethod = z.infer<typeof resolutionMethodSchema>;
 export const resolutionMethodLabels: Record<ResolutionMethod, string> = {
-  substitute: "Substituted another item",
-  sub_rent: "Sub-rented from a vendor",
-  adjust: "Adjusted the quantity",
-  accept_risk: "Accepted the risk",
-  cleared: "Cleared on its own",
+  substitute: "Substituted Another Item",
+  sub_rent: "Sub-Rented From a Vendor",
+  adjust: "Adjusted the Quantity",
+  accept_risk: "Accepted the Risk",
+  cleared: "Cleared on Its Own",
 };
 
 export const conflictResolutionSchema = z.object({

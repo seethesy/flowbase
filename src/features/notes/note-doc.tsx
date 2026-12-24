@@ -60,7 +60,7 @@ export function NoteTitle({ note, className, selected = false }: { note: OpenNot
   useEffect(() => () => void save(), [save]);
   return (
     <>
-      <input ref={input} className={className ?? "note-title"} aria-label="Note title" data-note-title="" data-typing={draft === null ? undefined : ""} value={draft ?? note.doc.title} maxLength={200}
+      <input ref={input} className={className ?? "note-title"} aria-label="Note Title" data-note-title="" data-typing={draft === null ? undefined : ""} value={draft ?? note.doc.title} maxLength={200}
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => void save()}
         onKeyDown={(event) => {

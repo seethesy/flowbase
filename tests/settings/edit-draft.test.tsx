@@ -54,7 +54,7 @@ function mount() {
     </QueryClientProvider>,
   );
 }
-const notice = () => screen.queryByRole("region", { name: "Unsaved changes" });
+const notice = () => screen.queryByRole("region", { name: "Unsaved Changes" });
 
 beforeEach(() => localStorage.clear());
 
@@ -87,13 +87,13 @@ describe("keeping and reading drafts", () => {
       { layoutPending: { "events.detail": null, "venues.list": null }, pending: titleEdit, navLayoutPending: { version: 1, groups: [] } as never },
       {
         bases: { layouts: { "events.detail": "2026-12-01T10:00:00.000Z", "venues.list": null }, copy: { "test.draft.title": null }, nav: "111" },
-        names: { "events.detail": "Event page", "venues.list": "Venues" },
+        names: { "events.detail": "Event Page", "venues.list": "Venues" },
       },
     );
     expect(draftChanges(made, { layouts: { "events.detail": "2026-12-01T10:00:00.000Z", "venues.list": null }, copy: {}, nav: "111" })).toEqual([]);
     expect(
       draftChanges(made, { layouts: { "events.detail": "2026-12-02T09:00:00.000Z", "venues.list": null }, copy: { "test.draft.title": "Inbox!" }, nav: "222" }),
-    ).toEqual(["Event page", "Wording", "Menu"]);
+    ).toEqual(["Event Page", "Wording", "Menu"]);
   });
 });
 
@@ -103,9 +103,9 @@ describe("the notice on Edit page", () => {
     mount();
     expect(screen.getByRole("heading")).toHaveTextContent("Inbox");
     startEditing();
-    const region = await screen.findByRole("region", { name: "Unsaved changes" });
+    const region = await screen.findByRole("region", { name: "Unsaved Changes" });
     expect(region).toHaveTextContent(/^You have 1 unsaved change from /);
-    fireEvent.click(within(region).getByRole("button", { name: "Pick up where I left off" }));
+    fireEvent.click(within(region).getByRole("button", { name: "Pick Up Where I Left Off" }));
     expect(notice()).toBeNull();
     expect(screen.getByRole("heading")).toHaveTextContent("Lead inbox");
     expect(screen.getByText("1 unsaved change")).toBeInTheDocument();
@@ -116,7 +116,7 @@ describe("the notice on Edit page", () => {
     writeDraft(USER, draft({ pending: titleEdit }));
     mount();
     startEditing();
-    fireEvent.click(await screen.findByRole("button", { name: "Throw them away" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Throw Them Away" }));
     expect(notice()).toBeNull();
     expect(localStorage.getItem(KEY)).toBeNull();
     expect(screen.getByRole("heading")).toHaveTextContent("Inbox");

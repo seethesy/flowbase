@@ -14,7 +14,7 @@ vi.mock("../../src/features/tasks/task-review-list", () => ({
   TaskReviewDialog: (props: TaskReviewDialogProps) => {
     reviews.push(props);
     return (
-      <div role="dialog" aria-label="Review tasks">
+      <div role="dialog" aria-label="Review Tasks">
         <ul>{props.rows.map((row) => <li key={row.key}>{row.title}</li>)}</ul>
         <p>{props.note}</p>
         <button type="button" onClick={props.onClose}>Cancel</button>
@@ -122,7 +122,7 @@ function selectNotes() {
 describe("Taskify", () => {
   it("is the first button on the bar", () => {
     mount();
-    const buttons = screen.getByRole("toolbar", { name: "Quick actions" }).querySelectorAll("[data-bar-button]");
+    const buttons = screen.getByRole("toolbar", { name: "Quick Actions" }).querySelectorAll("[data-bar-button]");
     expect(buttons[0]).toBe(taskify());
     expect(taskify()).toHaveAccessibleName("Taskify");
   });
@@ -130,10 +130,10 @@ describe("Taskify", () => {
   it("lights up with the selected lines and opens the list with one unticked row each, saying where they came from", async () => {
     mount();
     selectNotes();
-    await waitFor(() => expect(taskify()).toHaveAccessibleName("Taskify 2 selected lines"));
+    await waitFor(() => expect(taskify()).toHaveAccessibleName("Taskify 2 Selected Lines"));
     expect(taskify()).toHaveClass("is-lit");
     press(taskify());
-    const dialog = await screen.findByRole("dialog", { name: "Review tasks" });
+    const dialog = await screen.findByRole("dialog", { name: "Review Tasks" });
     expect(dialog).toHaveTextContent("Call the florist");
     expect(dialog).toHaveTextContent("Made from 2 selected lines in Planning notes.");
     const review = reviews.at(-1)!;
@@ -156,7 +156,7 @@ describe("Taskify", () => {
     box.focus();
     box.setSelectionRange(0, "Buy ice\nPack linens".length);
     press(taskify());
-    await screen.findByRole("dialog", { name: "Review tasks" });
+    await screen.findByRole("dialog", { name: "Review Tasks" });
     expect(reviews.at(-1)!.rows.map((row) => row.title)).toEqual(["Buy ice", "Pack linens"]);
     expect(screen.getByRole("dialog")).toHaveTextContent("Made from 2 selected lines in Event notes.");
   });
@@ -168,7 +168,7 @@ describe("Taskify", () => {
     selectNotes();
     await waitFor(() => expect(taskify()).toHaveClass("is-lit"));
     press(taskify());
-    await screen.findByRole("dialog", { name: "Review tasks" });
+    await screen.findByRole("dialog", { name: "Review Tasks" });
     expect(reviews.at(-1)!.shared.record).toEqual({ kind: "event", id: eventId, title: "Fall gala" });
   });
 
@@ -177,11 +177,11 @@ describe("Taskify", () => {
     press(taskify());
     const menu = await screen.findByRole("menu", { name: "Taskify" });
     expect(menu).toHaveTextContent("Tasks go to no record");
-    const fromSelection = screen.getByRole("menuitem", { name: /From selection/ });
+    const fromSelection = screen.getByRole("menuitem", { name: /From Selection/ });
     expect(fromSelection).toHaveAttribute("aria-disabled", "true");
     press(fromSelection);
     expect(screen.queryByRole("dialog")).toBeNull();
-    expect(screen.getByRole("menuitem", { name: /Say the tasks/ })).toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: /Say the Tasks/ })).toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("menu")).toBeNull();
     expect(created).toBe(0);
@@ -192,15 +192,15 @@ describe("Taskify", () => {
     selectNotes();
     await waitFor(() => expect(taskify()).toHaveClass("is-lit"));
     press(document.querySelector<HTMLButtonElement>("[data-bar-slot='taskify-menu']")!);
-    expect(await screen.findByRole("menuitem", { name: /From selection/ })).not.toHaveAttribute("aria-disabled");
-    expect(screen.getByRole("menuitem", { name: /Say the tasks/ })).toBeInTheDocument();
+    expect(await screen.findByRole("menuitem", { name: /From Selection/ })).not.toHaveAttribute("aria-disabled");
+    expect(screen.getByRole("menuitem", { name: /Say the Tasks/ })).toBeInTheDocument();
   });
 });
 
 describe("Taskify by voice", () => {
   async function sayTasks() {
     press(taskify());
-    press(await screen.findByRole("menuitem", { name: /Say the tasks/ }));
+    press(await screen.findByRole("menuitem", { name: /Say the Tasks/ }));
     press(await screen.findByRole("button", { name: "Stop" }));
     return screen.findByRole("textbox", { name: "Transcript" });
   }
@@ -218,8 +218,8 @@ describe("Taskify by voice", () => {
     // No audio is held once the transcript is there; the microphone is released.
     expect(tracks[0].stop).toHaveBeenCalled();
     expect(screen.getByRole("button", { name: "Again" })).toBeInTheDocument();
-    press(screen.getByRole("button", { name: "Make tasks" }));
-    const dialog = await screen.findByRole("dialog", { name: "Review tasks" });
+    press(screen.getByRole("button", { name: "Make Tasks" }));
+    const dialog = await screen.findByRole("dialog", { name: "Review Tasks" });
     expect(dialog).toHaveTextContent("Made from what you said.");
     const review = reviews.at(-1)!;
     expect(review.rows.map((row) => [row.title, row.ticked])).toEqual([
@@ -233,8 +233,8 @@ describe("Taskify by voice", () => {
     mount();
     const transcript = await sayTasks();
     fireEvent.change(transcript, { target: { value: "Order rentals. Friday at two." } });
-    press(screen.getByRole("button", { name: "Make tasks" }));
-    await screen.findByRole("dialog", { name: "Review tasks" });
+    press(screen.getByRole("button", { name: "Make Tasks" }));
+    await screen.findByRole("dialog", { name: "Review Tasks" });
     const [row] = reviews.at(-1)!.rows;
     expect(row.title).toBe("Order rentals");
     expect(row.due?.time).toBe("14:00");

@@ -63,6 +63,7 @@ import { AtAGlance, UnlessInGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { centsLabel, kindLabels, subtypeLabel } from "./inventory-labels";
 import "./vendors.css";
+import { NotesCard } from "../notes/notes-card";
 import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
 import { MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
@@ -106,7 +107,7 @@ export function VendorList() {
       name: current.name, type: current.type, portalUrl: current.portalUrl,
       orderCutoff: current.orderCutoff, deliveryDays: current.deliveryDays,
       minimumOrderCents: current.minimumOrderCents, leadTimeDays: current.leadTimeDays,
-      orderingInstructions: current.orderingInstructions, notes: current.notes,
+      orderingInstructions: current.orderingInstructions,
       ...change,
     });
     vendors.reload();
@@ -126,7 +127,7 @@ export function VendorList() {
       name: current.name, type: current.type, portalUrl: current.portalUrl,
       orderCutoff: current.orderCutoff, deliveryDays: current.deliveryDays,
       minimumOrderCents: current.minimumOrderCents, leadTimeDays: current.leadTimeDays,
-      orderingInstructions: current.orderingInstructions, notes: current.notes,
+      orderingInstructions: current.orderingInstructions,
       contacts: next,
     });
     vendors.reload();
@@ -146,7 +147,7 @@ export function VendorList() {
     },
     {
       id: "deliveryDays",
-      header: "Delivery days",
+      header: "Delivery Days",
       accessorFn: (vendor) => daysLabel(vendor.deliveryDays),
       cell: ({ row }) => <DaysText days={row.original.deliveryDays} />,
       meta: { edit: "select", editMultiple: true, editValue: (row) => row.deliveryDays.join(","),
@@ -156,13 +157,13 @@ export function VendorList() {
     },
     {
       id: "orderCutoff",
-      header: "Order cutoff",
+      header: "Order Cutoff",
       accessorFn: (vendor) => vendor.orderCutoff || "—",
       meta: { edit: "text", editValue: (row) => row.orderCutoff, canEdit: () => can("inventory.write"), onEdit: (row, value) => edit(row, { orderCutoff: value }) },
     },
     {
       id: "leadTime",
-      header: "Lead time",
+      header: "Lead Time",
       accessorFn: (vendor) => leadTimeLabel(vendor.leadTimeDays),
       meta: { edit: "number", editValue: (row) => row.leadTimeDays?.toString() ?? "", canEdit: () => can("inventory.write"),
         onEdit: (row, value) => edit(row, { leadTimeDays: value === "" ? null : Number(value) }) },
@@ -170,7 +171,7 @@ export function VendorList() {
     // The minimum order and the main contact's phone.
     {
       id: "minOrder",
-      header: "Min order",
+      header: "Min Order",
       accessorFn: (vendor) => (vendor.minimumOrderCents == null ? "—" : `$${Math.round(vendor.minimumOrderCents / 100)}`),
       meta: { edit: "number", editValue: (row) => (row.minimumOrderCents == null ? "" : String(row.minimumOrderCents / 100)),
         canEdit: () => can("inventory.write"),
@@ -201,7 +202,7 @@ export function VendorList() {
         {(can("inventory.write") || can("marketing.write")) && (
           <Button onClick={() => setCreate(true)}>
             <Plus size={16} />
-            <T id="vendors.vendor-list.new-vendor">New vendor</T>
+            <T id="vendors.vendor-list.new-vendor">New Vendor</T>
           </Button>
         )}
       </InventoryHeading>
@@ -218,13 +219,13 @@ export function VendorList() {
             <FilterItem id="types" name="Type">
               <MultiFilter label="Type" options={optionsOf(vendorTypeLabels, vendorTypeSchema.options)} value={types} onChange={setTypes} />
             </FilterItem>
-            <FilterItem id="archived" name="Show archived">
+            <FilterItem id="archived" name="Show Archived">
               <label className="checkbox-filter">
                 <RoundCheck
                   checked={archived}
                   onChange={(e) => setArchived(e.target.checked)}
                 />
-                <T id="vendors.vendor-list.show-archived">Show archived</T>
+                <T id="vendors.vendor-list.show-archived">Show Archived</T>
               </label>
             </FilterItem>
             <span className="result-count">
@@ -298,7 +299,7 @@ function VendorContactRows({
               <fieldset
                 className="form-group"
                 key={contact.key}
-                aria-label={`Vendor contact ${index + 1}`}
+                aria-label={`Vendor Contact ${index + 1}`}
               >
                 <div className="form-grid">
                   {(["name", "role", "email", "phone"] as const).map((key) => (
@@ -306,7 +307,7 @@ function VendorContactRows({
                       key={key}
                       label={
                         {
-                          name: "Contact name *",
+                          name: "Contact Name *",
                           role: "Role",
                           email: "Email",
                           phone: "Phone",
@@ -334,7 +335,7 @@ function VendorContactRows({
                     )
                   }
                 >
-                  <T id="vendors.vendor-form.remove-contact">Remove contact</T>
+                  <T id="vendors.vendor-form.remove-contact">Remove Contact</T>
                 </Button>
               </fieldset>
             ))}
@@ -348,7 +349,7 @@ function VendorContactRows({
                 ])
               }
             >
-              <Plus size={14} /><T id="vendors.vendor-form.add-contact">{" Add contact"}</T>
+              <Plus size={14} /><T id="vendors.vendor-form.add-contact">{" Add Contact"}</T>
             </Button>
           </>
         )}
@@ -367,7 +368,6 @@ type VendorDraft = {
   minimumOrder: string;
   leadTimeDays: string;
   orderingInstructions: string;
-  notes: string;
   contacts: VendorContactRow[] | null;
   // The partner fields.
   handles: VendorHandle[];
@@ -383,7 +383,6 @@ const vendorDraftOf = (vendor: VendorRecord): VendorDraft => ({
   minimumOrder: dollars(vendor.minimumOrderCents),
   leadTimeDays: vendor.leadTimeDays === null ? "" : String(vendor.leadTimeDays),
   orderingInstructions: vendor.orderingInstructions,
-  notes: vendor.notes,
   contacts: vendor.contacts?.map((contact) => ({ ...contact, key: contact.id })) ?? null,
   handles: vendor.handles.map((handle) => ({ ...handle })),
   marketingStatus: vendor.marketingStatus,
@@ -398,17 +397,17 @@ const vendorChecks: EditCheck<VendorDraft>[] = [
   },
   (draft) => {
     const checked = vendorFieldsSchema.shape.portalUrl.safeParse(draft.portalUrl);
-    return !checked.success && { field: "portalUrl", message: `Ordering facts › Vendor portal: ${checked.error.issues[0]?.message ?? "Enter the portal address, starting with https://."}` };
+    return !checked.success && { field: "portalUrl", message: `Ordering Facts › Vendor Portal: ${checked.error.issues[0]?.message ?? "Enter the portal address, starting with https://."}` };
   },
   (draft) => {
     const amount = Number(draft.minimumOrder);
     return draft.minimumOrder.trim() !== "" && !(Number.isFinite(amount) && amount >= 0 && amount <= 1_000_000) &&
-      { field: "minimumOrder", message: "Ordering facts › Minimum order: enter an amount from $0 to $1,000,000." };
+      { field: "minimumOrder", message: "Ordering Facts › Minimum Order: enter an amount from $0 to $1,000,000." };
   },
   (draft) => {
     const days = Number(draft.leadTimeDays);
     return draft.leadTimeDays.trim() !== "" && !(Number.isInteger(days) && days >= 0 && days <= 365) &&
-      { field: "leadTimeDays", message: "Ordering facts › Lead time: enter whole days from 0 to 365." };
+      { field: "leadTimeDays", message: "Ordering Facts › Lead Time: enter whole days from 0 to 365." };
   },
   (draft) => contactsProblem(draft.contacts, { list: "contacts", card: "Contacts", row: "Vendor contact" }),
 ];
@@ -423,7 +422,6 @@ const saveVendorDraft = (vendor: VendorRecord, draft: VendorDraft) =>
     minimumOrderCents: draft.minimumOrder.trim() ? Math.round(Number(draft.minimumOrder) * 100) : null,
     leadTimeDays: draft.leadTimeDays.trim() ? Number(draft.leadTimeDays) : null,
     orderingInstructions: draft.orderingInstructions,
-    notes: draft.notes,
     handles: draft.handles,
     marketingStatus: draft.marketingStatus,
     ...(draft.accountNumber !== null && { accountNumber: draft.accountNumber }),
@@ -465,7 +463,6 @@ export function VendorForm({
         ? ""
         : String(vendor.leadTimeDays),
     orderingInstructions: vendor?.orderingInstructions ?? "",
-    notes: vendor?.notes ?? "",
   });
   const [deliveryDays, setDeliveryDays] = useState<Weekday[]>(
     vendor?.deliveryDays ?? [],
@@ -514,7 +511,6 @@ export function VendorForm({
         ? Number(fields.leadTimeDays)
         : null,
       orderingInstructions: fields.orderingInstructions,
-      notes: fields.notes,
       ...(accountNumber !== null && { accountNumber }),
       ...(contacts !== null && {
         contacts: contacts.map(({ id, name, role, email, phone }) => ({
@@ -548,18 +544,18 @@ export function VendorForm({
     }
   };
   // New vendor is an add form: Name in the Required box, then Type, the
-  // ordering facts, Delivery days, Ordering instructions and Notes, and
-  // Contacts last. A partner type has no ordering, so those fields stay out.
+  // ordering facts, Delivery days and Ordering instructions, and Contacts
+  // last. Notes are written on the vendor's page. A partner type has no ordering, so those fields stay out.
   return (
     <FormDrawer
       add={!vendor}
       onClose={onClose}
-      title={vendor ? <T id="vendors.vendor-form.edit-vendor">Edit vendor</T> : <T id="vendors.vendor-form.new-vendor">New vendor</T>}
+      title={vendor ? <T id="vendors.vendor-form.edit-vendor">Edit Vendor</T> : <T id="vendors.vendor-form.new-vendor">New Vendor</T>}
       onSubmit={save}
       error={error}
       saving={saving}
       footerNote={vendor ? undefined : <RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={vendor ? <T id="vendors.vendor-form.save-vendor">Save vendor</T> : <T id="vendors.vendor-form.create-vendor">Create vendor</T>}
+      saveLabel={vendor ? <T id="vendors.vendor-form.save-vendor">Save Vendor</T> : <T id="vendors.vendor-form.create-vendor">Create Vendor</T>}
       cancelLabel={<T id="vendors.vendor-form.cancel">Cancel</T>}
     >
       <RequiredGroup>
@@ -606,12 +602,12 @@ export function VendorForm({
         </fieldset>
       )}
       <div className="form-grid">
-        {shows("portalUrl") && (<FormField label={<T id="vendors.vendor-form.vendor-portal-url">Vendor portal URL</T>}
+        {shows("portalUrl") && (<FormField label={<T id="vendors.vendor-form.vendor-portal-url">Vendor Portal URL</T>}
           hint={<T id="vendors.vendor-form.portal-passwords">Portal passwords are never stored here.</T>}>
           {field("portalUrl", "url")}
         </FormField>
         )}
-        {shows("accountNumber") && (<FormField label={<T id="vendors.vendor-form.account-number">Account number</T>}>
+        {shows("accountNumber") && (<FormField label={<T id="vendors.vendor-form.account-number">Account Number</T>}>
           {accountNumber === null ? (
             <p className="muted">{hiddenNote}</p>
           ) : (
@@ -622,18 +618,18 @@ export function VendorForm({
           )}
         </FormField>
         )}
-        {shows("orderCutoff") && <FormField label={<T id="vendors.vendor-form.order-cutoff">Order cutoff</T>}>{field("orderCutoff")}</FormField>}
-        {shows("minimumOrderCents") && (<FormField label={<T id="vendors.vendor-form.minimum-order">Minimum order ($)</T>}>
+        {shows("orderCutoff") && <FormField label={<T id="vendors.vendor-form.order-cutoff">Order Cutoff</T>}>{field("orderCutoff")}</FormField>}
+        {shows("minimumOrderCents") && (<FormField label={<T id="vendors.vendor-form.minimum-order">Minimum Order ($)</T>}>
           {field("minimumOrder", "number")}
         </FormField>
         )}
-        {shows("leadTimeDays") && (<FormField label={<T id="vendors.vendor-form.lead-time-days">Lead time (days)</T>}>
+        {shows("leadTimeDays") && (<FormField label={<T id="vendors.vendor-form.lead-time-days">Lead Time (Days)</T>}>
           {field("leadTimeDays", "number")}
         </FormField>
         )}
       </div>
       {!partnerType && <fieldset className="form-group">
-        <legend><T id="vendors.vendor-form.delivery-days">Delivery days</T></legend>
+        <legend><T id="vendors.vendor-form.delivery-days">Delivery Days</T></legend>
         {weekdaySchema.options.map((day) => (
           <label className="checkbox-filter" key={day}>
             <RoundCheck
@@ -650,19 +646,11 @@ export function VendorForm({
           </label>
         ))}
       </fieldset>}
-      {shows("orderingInstructions") && (<FormField label={<T id="vendors.vendor-form.ordering-instructions">Ordering instructions</T>}>
+      {shows("orderingInstructions") && (<FormField label={<T id="vendors.vendor-form.ordering-instructions">Ordering Instructions</T>}>
         <textarea
           rows={3}
           value={fields.orderingInstructions}
           onChange={(e) => set("orderingInstructions")(e.target.value)}
-        />
-      </FormField>
-      )}
-      {(partnerType || shows("notes")) && (<FormField label={<T id="vendors.vendor-form.notes">Notes</T>}>
-        <textarea
-          rows={2}
-          value={fields.notes}
-          onChange={(e) => set("notes")(e.target.value)}
         />
       </FormField>
       )}
@@ -697,7 +685,7 @@ export function VendorDetail() {
   });
   const back = (
     <TrailBackLink to="/vendors">
-      <T id="vendors.vendor-detail.all-vendors">← All vendors</T>
+      <T id="vendors.vendor-detail.all-vendors">← All Vendors</T>
     </TrailBackLink>
   );
   // A 403 is the no-access page; other errors keep the error line.
@@ -709,7 +697,7 @@ export function VendorDetail() {
   const { draft, set } = edit;
   // marketing.write alone keeps a partner a partner (as the vendor form does).
   const typeOptions = can("inventory.write") ? vendorTypeSchema.options : partnerVendorTypes;
-  const text = (key: "portalUrl" | "orderCutoff" | "orderingInstructions" | "notes", label: string, rows = 0) =>
+  const text = (key: "portalUrl" | "orderCutoff" | "orderingInstructions", label: string, rows = 0) =>
     draft &&
     (rows ? (
       <textarea aria-label={label} rows={rows} value={draft[key]} onChange={(event) => set(key, event.target.value)} {...edit.field(key)} />
@@ -725,14 +713,14 @@ export function VendorDetail() {
             options={typeOptions.map((option) => ({ value: option, label: vendorTypeLabels[option] }))}
             onValueChange={(next) => set("type", vendorTypeSchema.parse(next))} />
         ),
-        portalUrl: text("portalUrl", "Vendor portal URL"),
+        portalUrl: text("portalUrl", "Vendor Portal URL"),
         // Hidden from this user: shown as its note, not editable.
         accountNumber: draft.accountNumber === null ? null : (
-          <input aria-label="Account number" value={draft.accountNumber} onChange={(event) => set("accountNumber", event.target.value)} />
+          <input aria-label="Account Number" value={draft.accountNumber} onChange={(event) => set("accountNumber", event.target.value)} />
         ),
-        orderCutoff: text("orderCutoff", "Order cutoff"),
+        orderCutoff: text("orderCutoff", "Order Cutoff"),
         deliveryDays: (
-          <span className="info-item-inputs" role="group" aria-label="Delivery days">
+          <span className="info-item-inputs" role="group" aria-label="Delivery Days">
             {weekdaySchema.options.map((day) => (
               <label className="checkbox-filter" key={day}>
                 <RoundCheck
@@ -747,15 +735,14 @@ export function VendorDetail() {
           </span>
         ),
         minimumOrderCents: (
-          <input aria-label="Minimum order ($)" type="number" step="any" min={0} value={draft.minimumOrder}
+          <input aria-label="Minimum Order ($)" type="number" step="any" min={0} value={draft.minimumOrder}
             onChange={(event) => set("minimumOrder", event.target.value)} {...edit.field("minimumOrder")} />
         ),
         leadTimeDays: (
-          <input aria-label="Lead time (days)" type="number" min={0} max={365} value={draft.leadTimeDays}
+          <input aria-label="Lead Time (Days)" type="number" min={0} max={365} value={draft.leadTimeDays}
             onChange={(event) => set("leadTimeDays", event.target.value)} {...edit.field("leadTimeDays")} />
         ),
-        orderingInstructions: text("orderingInstructions", "Ordering instructions", 3),
-        notes: text("notes", "Notes", 2),
+        orderingInstructions: text("orderingInstructions", "Ordering Instructions", 3),
         marketingStatus: (
           <Dropdown aria-label="Status for Marketing" variant="field" value={draft.marketingStatus}
             options={vendorMarketingStatusSchema.options.map((option) => ({ value: option, label: vendorMarketingStatusLabels[option] }))}
@@ -775,7 +762,7 @@ export function VendorDetail() {
       <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
       <PageHeader pageKey="vendors.detail" eyebrowAside={<EditingMark edit={edit} />}
         title={draft
-          ? <RecordTitleInput label="Vendor name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
+          ? <RecordTitleInput label="Vendor Name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
           : v.name}
         titleAside={<>
           <span className="badge neutral"><LabelT id="labels.vendor-type" value={v.type}>{vendorTypeLabels[v.type]}</LabelT></span>
@@ -798,8 +785,8 @@ export function VendorDetail() {
       <RecordPageLayout pageKey="vendors.detail">
         <RecordEditing source="vendors" editor={editor}>
         <PageGrid pageKey="vendors.detail" record={{ source: "vendors", id: v.id, row }}
-          columns={{ above: ["at-a-glance"], columns: [["vendor-items"], ["vendor-marketing", "ordering-instructions", "vendor-facts", "vendor-contacts"]], weights: [2, 1] }}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+          columns={{ above: ["at-a-glance"], columns: [["vendor-items", "notes"], ["vendor-marketing", "ordering-instructions", "vendor-facts", "vendor-contacts"]], weights: [2, 1] }}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <AtAGlance source="vendors" row={row} values={{
             orderCutoff: v.orderCutoff || "—",
             deliveryDays: <DaysText days={v.deliveryDays} />,
@@ -827,39 +814,38 @@ export function VendorDetail() {
           </>)}
         </Section>
         </Block>}
-        {!partner && <Block id="ordering-instructions" name="Ordering instructions" w={6} h={8}>
-        <Section title={<T id="vendors.vendor-detail.ordering-instructions">Ordering instructions</T>}>
+        {!partner && <Block id="ordering-instructions" name="Ordering Instructions" w={6} h={8}>
+        <Section title={<T id="vendors.vendor-detail.ordering-instructions">Ordering Instructions</T>}>
           {draft ? (
-            <InfoItem wide label={<T id="vendors.vendor-detail.ordering-instructions">Ordering instructions</T>} editing input={factInput("orderingInstructions")}>{v.orderingInstructions || "—"}</InfoItem>
+            <InfoItem wide label={<T id="vendors.vendor-detail.ordering-instructions">Ordering Instructions</T>} editing input={factInput("orderingInstructions")}>{v.orderingInstructions || "—"}</InfoItem>
           ) : (
             <p className="vendor-text">{v.orderingInstructions || "—"}</p>
           )}
         </Section>
         </Block>}
-        <Block id="vendor-facts" name={partner ? "Facts" : "Ordering facts"} w={6} h={16}>
+        <Block id="vendor-facts" name={partner ? "Facts" : "Ordering Facts"} w={6} h={16}>
         <FieldCard cardKey="vendor-facts" source="vendors" row={row}
-          title={<T id="vendors.vendor-detail.ordering">Ordering facts</T>}
-          fields={["portalUrl", "accountNumber", "orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays", "notes"]}>
-        <Section title={<T id="vendors.vendor-detail.ordering">Ordering facts</T>}>
+          title={<T id="vendors.vendor-detail.ordering">Ordering Facts</T>}
+          fields={["portalUrl", "accountNumber", "orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"]}>
+        <Section title={<T id="vendors.vendor-detail.ordering">Ordering Facts</T>}>
           {draft ? (
             <div className="info-grid">
               <InfoItem label={<T id="vendors.vendor-form.type">Type</T>} editing input={factInput("type")}>{vendorTypeLabels[v.type]}</InfoItem>
               {!partner && <>
-              <InfoItem label={<T id="vendors.vendor-detail.vendor-portal">Vendor portal</T>} editing input={factInput("portalUrl")}>{v.portalUrl || "—"}</InfoItem>
-              <InfoItem label={<T id="vendors.vendor-detail.account-number">Account number</T>} editing input={factInput("accountNumber")}>
+              <InfoItem label={<T id="vendors.vendor-detail.vendor-portal">Vendor Portal</T>} editing input={factInput("portalUrl")}>{v.portalUrl || "—"}</InfoItem>
+              <InfoItem label={<T id="vendors.vendor-detail.account-number">Account Number</T>} editing input={factInput("accountNumber")}>
                 {v.accountNumber === null ? <span className="muted">{hiddenNote}</span> : v.accountNumber || "—"}
               </InfoItem>
-              <InfoItem label={<T id="vendors.vendor-detail.order-cutoff">Order cutoff</T>} editing input={factInput("orderCutoff")}>{v.orderCutoff || "—"}</InfoItem>
-              <InfoItem label={<T id="vendors.vendor-detail.minimum-order">Minimum order</T>} editing input={factInput("minimumOrderCents")}>{centsLabel(v.minimumOrderCents)}</InfoItem>
-              <InfoItem label={<T id="vendors.vendor-detail.lead-time">Lead time</T>} editing input={factInput("leadTimeDays")}>{leadTimeLabel(v.leadTimeDays)}</InfoItem>
-              <InfoItem wide label={<T id="vendors.vendor-detail.delivery-days">Delivery days</T>} editing input={factInput("deliveryDays")}><DaysText days={v.deliveryDays} /></InfoItem>
+              <InfoItem label={<T id="vendors.vendor-detail.order-cutoff">Order Cutoff</T>} editing input={factInput("orderCutoff")}>{v.orderCutoff || "—"}</InfoItem>
+              <InfoItem label={<T id="vendors.vendor-detail.minimum-order">Minimum Order</T>} editing input={factInput("minimumOrderCents")}>{centsLabel(v.minimumOrderCents)}</InfoItem>
+              <InfoItem label={<T id="vendors.vendor-detail.lead-time">Lead Time</T>} editing input={factInput("leadTimeDays")}>{leadTimeLabel(v.leadTimeDays)}</InfoItem>
+              <InfoItem wide label={<T id="vendors.vendor-detail.delivery-days">Delivery Days</T>} editing input={factInput("deliveryDays")}><DaysText days={v.deliveryDays} /></InfoItem>
               </>}
-              <InfoItem wide label={<T id="vendors.vendor-detail.notes">Notes</T>} editing input={factInput("notes")}>{v.notes || "—"}</InfoItem>
             </div>
           ) : (<>
           {/* a partner has no ordering facts. */}
           {!partner && <>
-          <small><T id="vendors.vendor-detail.vendor-portal">Vendor portal</T></small>
+          <small><T id="vendors.vendor-detail.vendor-portal">Vendor Portal</T></small>
           <p>
             {v.portalUrl ? (
               <a href={v.portalUrl} target="_blank" rel="noreferrer">
@@ -869,7 +855,7 @@ export function VendorDetail() {
               "—"
             )}
           </p>
-          <small><T id="vendors.vendor-detail.account-number">Account number</T></small>
+          <small><T id="vendors.vendor-detail.account-number">Account Number</T></small>
           <p>
             {v.accountNumber === null ? (
               <span className="muted">{hiddenNote}</span>
@@ -878,17 +864,20 @@ export function VendorDetail() {
             )}
           </p>
           {/* what At a glance shows isn't repeated here. */}
-          <UnlessInGlance source="vendors" field="orderCutoff"><small><T id="vendors.vendor-detail.order-cutoff">Order cutoff</T></small>
+          <UnlessInGlance source="vendors" field="orderCutoff"><small><T id="vendors.vendor-detail.order-cutoff">Order Cutoff</T></small>
           <p>{v.orderCutoff || "—"}</p></UnlessInGlance>
-          <UnlessInGlance source="vendors" field="deliveryDays"><small><T id="vendors.vendor-detail.delivery-days">Delivery days</T></small>
+          <UnlessInGlance source="vendors" field="deliveryDays"><small><T id="vendors.vendor-detail.delivery-days">Delivery Days</T></small>
           <p><DaysText days={v.deliveryDays} /></p></UnlessInGlance>
-          <UnlessInGlance source="vendors" field="minimumOrderCents"><small><T id="vendors.vendor-detail.minimum-order">Minimum order</T></small>
+          <UnlessInGlance source="vendors" field="minimumOrderCents"><small><T id="vendors.vendor-detail.minimum-order">Minimum Order</T></small>
           <p>{centsLabel(v.minimumOrderCents)}</p></UnlessInGlance>
-          <UnlessInGlance source="vendors" field="leadTimeDays"><small><T id="vendors.vendor-detail.lead-time">Lead time</T></small>
+          <UnlessInGlance source="vendors" field="leadTimeDays"><small><T id="vendors.vendor-detail.lead-time">Lead Time</T></small>
           <p>{leadTimeLabel(v.leadTimeDays)}</p></UnlessInGlance>
           </>}
-          <small><T id="vendors.vendor-detail.notes">Notes</T></small>
-          <p className="vendor-text">{v.notes || "—"}</p>
+          {/* A partner's one fact; its notes are on the Notes card. */}
+          {partner && <>
+          <small><T id="vendors.vendor-form.type">Type</T></small>
+          <p>{vendorTypeLabels[v.type]}</p>
+          </>}
           </>)}
         </Section>
         </FieldCard>
@@ -920,6 +909,8 @@ export function VendorDetail() {
           )}
         </Section>
         </Block>
+        {/* Its notes save by themselves, apart from the page's Edit. */}
+        <Block id="notes" name="Notes" w={12} h={8}><NotesCard place={{ kind: "vendor", key: v.id }} /></Block>
         <Block id="vendor-items" name="Items" w={12} h={10}>
       <Section title={<T id="vendors.vendor-detail.items-they-supply">Items</T>}>
         {v.items.length ? (
@@ -929,7 +920,7 @@ export function VendorDetail() {
                 <RecordBubble kind="item" id={item.id}>{item.name}</RecordBubble>
                 <small>
                   {item.relation === "sub_rental"
-                    ? <T id="vendors.vendor-detail.sub-rental">Sub-rental</T>
+                    ? <T id="vendors.vendor-detail.sub-rental">Sub-Rental</T>
                     : item.subtype
                       ? subtypeLabel(item.subtype)
                       : <LabelT id="labels.item-kind" value={item.kind}>{kindLabels[item.kind]}</LabelT>}

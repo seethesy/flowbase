@@ -49,11 +49,11 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await mockProposalStorage(page);
   await page.goto("/#/settings/imports/files/proposals");
-  await page.getByLabel("Proposal files").setInputFiles([
+  await page.getByLabel("Proposal Files").setInputFiles([
     { name: "Holiday Party.pdf", mimeType: PDF_TYPE, buffer: Buffer.from(await syntheticPdf(syntheticBulletedProposal("•"))) },
     { name: "Old scan.pdf", mimeType: PDF_TYPE, buffer: Buffer.from(await syntheticScanPdf()) },
   ]);
-  const review = page.getByRole("table", { name: "Proposal files" });
+  const review = page.getByRole("table", { name: "Proposal Files" });
   const holiday = review.getByRole("row", { name: "Holiday Party.pdf", exact: true });
   const scan = review.getByRole("row", { name: "Old scan.pdf", exact: true });
 
@@ -62,9 +62,9 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   await expect(scan).toContainText("Couldn't read (no text layer)");
 
   // No event matches, so the file creates its lead, prefilled from the PDF.
-  await expect(holiday.getByRole("combobox", { name: "Event for Holiday Party.pdf" })).toContainText("Create new lead");
-  await expect(holiday.getByRole("combobox", { name: "Lead status for Holiday Party.pdf" })).toContainText("P Creation");
-  const lead = review.getByRole("group", { name: "New lead for Holiday Party.pdf" });
+  await expect(holiday.getByRole("combobox", { name: "Event for Holiday Party.pdf" })).toContainText("Create New Lead");
+  await expect(holiday.getByRole("combobox", { name: "Lead Status for Holiday Party.pdf" })).toContainText("P Creation");
+  const lead = review.getByRole("group", { name: "New Lead for Holiday Party.pdf" });
   await expect(lead.getByLabel("Client for Holiday Party.pdf")).toHaveValue("Morgan Testwell");
   await expect(lead.getByLabel("Email for Holiday Party.pdf")).toHaveValue("morgan@example.test");
   await expect(lead.getByLabel("Date for Holiday Party.pdf")).toHaveValue("2026-12-05");
@@ -75,8 +75,8 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   await lead.getByLabel("Title for Holiday Party.pdf").fill("Testwell Holiday Party");
   await expect(lead.getByRole("alert")).toHaveCount(0);
   // The scan gave no date; it is skipped.
-  await expect(review.getByRole("group", { name: "New lead for Old scan.pdf" }).getByRole("alert")).toHaveText("The new lead needs a date.");
-  await page.getByRole("button", { name: "Import proposals" }).click();
+  await expect(review.getByRole("group", { name: "New Lead for Old scan.pdf" }).getByRole("alert")).toHaveText("The new lead needs a date.");
+  await page.getByRole("button", { name: "Import Proposals" }).click();
   await expect(page.getByText("Give every new lead a title and a date before importing.")).toBeVisible();
   await choose(scan.getByRole("combobox", { name: "Event for Old scan.pdf" }), "skip");
 
@@ -84,22 +84,22 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   await holiday.getByRole("button", { name: "Review Holiday Party.pdf" }).click();
   const drawer = page.getByRole("dialog", { name: "Review Holiday Party.pdf" });
   // Its text shows what the drawer holds when the review isn't there.
-  await expect(drawer).toContainText("Review and map", { timeout: 15_000 });
-  await expect(drawer.getByLabel("Proposal total (USD) *")).toHaveValue("8770.30");
+  await expect(drawer).toContainText("Review and Map", { timeout: 15_000 });
+  await expect(drawer.getByLabel("Proposal Total (USD) *")).toHaveValue("8770.30");
   await expect(drawer.getByLabel("Client", { exact: true })).toHaveValue("Morgan Testwell");
-  await expect(drawer.getByRole("region", { name: "Proposal document" })).toContainText("CATERING QUOTE");
+  await expect(drawer.getByRole("region", { name: "Proposal Document" })).toContainText("CATERING QUOTE");
   await drawer.getByRole("button", { name: "Done" }).click();
 
-  await page.getByRole("button", { name: "Import proposals" }).click();
+  await page.getByRole("button", { name: "Import Proposals" }).click();
   // The summary counts and lists the created lead, and downloads as CSV.
   await expect(page.getByRole("status").filter({ hasText: "created" })).toHaveText("1 leads created, 0 created, 0 versions added, 0 replaced, 1 skipped, 0 failed.");
-  const summary = page.getByRole("table", { name: "Import summary" });
-  await expect(summary.getByRole("row", { name: /Holiday Party\.pdf/ })).toContainText("Created lead");
+  const summary = page.getByRole("table", { name: "Import Summary" });
+  await expect(summary.getByRole("row", { name: /Holiday Party\.pdf/ })).toContainText("Created Lead");
   await expect(summary.getByRole("row", { name: /Holiday Party\.pdf/ })).toContainText("Testwell Holiday Party");
-  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download summary (CSV)" }).click()]);
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Download Summary (CSV)" }).click()]);
   const csv = await readFile((await download.path())!, "utf8");
   expect(csv).toContain("Holiday Party.pdf");
-  expect(csv).toContain("Created lead");
+  expect(csv).toContain("Created Lead");
 
   // The lead at P Creation, its new client, its proposal and the reviewed mapping.
   const [created] = await browserDb((db) => db.select({ id: s.leads.id, status: s.leads.status, guestCount: s.leads.guestCount, clientId: s.leads.clientId })

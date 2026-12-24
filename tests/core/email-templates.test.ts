@@ -59,7 +59,7 @@ describe("filling", () => {
     for (const audience of ["clients", "influencers"] as const) {
       const offered = emailFieldsFor(audience);
       expect(offered).toEqual(expect.arrayContaining(["your_name", "your_email", "your_phone", "your_title"]));
-      expect(offered.map((field) => emailFieldLabels[field])).toEqual(expect.arrayContaining(["Your name", "Your email", "Your phone", "Your title"]));
+      expect(offered.map((field) => emailFieldLabels[field])).toEqual(expect.arrayContaining(["Your Name", "Your Email", "Your Phone", "Your Title"]));
     }
     // Sender name is now Your name, so it isn't offered twice.
     expect(emailFieldsFor("influencers")).not.toContain("sender_name");
@@ -69,23 +69,23 @@ describe("filling", () => {
     expect(fillText("Warmly, {{sender_name}}", { your_name: "Maria Market" })).toBe("Warmly, Maria Market");
     expect(fillText("Warmly, {{sender_name}}", { sender_name: "Maria Market" })).toBe("Warmly, Maria Market");
     const empty = fillText("Warmly, {{sender_name}}", {});
-    expect(empty).toBe("Warmly, [Your name]");
-    expect(missingFields(empty)).toEqual(["Your name"]);
+    expect(empty).toBe("Warmly, [Your Name]");
+    expect(missingFields(empty)).toEqual(["Your Name"]);
   });
 
   it("a Your field with no value is highlighted like any other", () => {
     const filled = fillText("Call {{your_phone}}", { ...values, your_phone: "" });
-    expect(filled).toBe("Call [Your phone]");
-    expect(previewParts(filled)).toEqual([{ text: "Call ", missing: false }, { text: "[Your phone]", missing: true }]);
+    expect(filled).toBe("Call [Your Phone]");
+    expect(previewParts(filled)).toEqual([{ text: "Call ", missing: false }, { text: "[Your Phone]", missing: true }]);
   });
 
   it("a field with no value shows as its label and is highlighted", () => {
     const filled = fillText("Call me at {{salesperson_phone}} about {{ venue }}.", values);
-    expect(filled).toBe("Call me at [Salesperson phone] about [Venue].");
-    expect(missingFields(filled)).toEqual(["Salesperson phone", "Venue"]);
+    expect(filled).toBe("Call me at [Salesperson Phone] about [Venue].");
+    expect(missingFields(filled)).toEqual(["Salesperson Phone", "Venue"]);
     expect(previewParts(filled)).toEqual([
       { text: "Call me at ", missing: false },
-      { text: "[Salesperson phone]", missing: true },
+      { text: "[Salesperson Phone]", missing: true },
       { text: " about ", missing: false },
       { text: "[Venue]", missing: true },
       { text: ".", missing: false },

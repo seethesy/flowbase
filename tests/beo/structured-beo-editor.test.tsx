@@ -65,39 +65,39 @@ const section = (name: string) => screen.findByRole("region", { name });
 
 it("shows the event's guest restrictions first, to read and not to change", async () => {
   mount(beoView({ content: { guestRestrictions: { allergies: ["Peanuts"], dietary: [], detail: "Synthetic: plate theirs first", noneReported: null, updatedAt: now } } }));
-  const page = await section("BEO document");
-  const [card] = await within(page).findAllByRole("region", { name: "Guest restrictions" });
-  for (const text of ["Peanuts", "Synthetic: plate theirs first", "From the event"]) expect(within(card).getByText(text)).toBeInTheDocument();
+  const page = await section("BEO Document");
+  const [card] = await within(page).findAllByRole("region", { name: "Guest Restrictions" });
+  for (const text of ["Peanuts", "Synthetic: plate theirs first", "From the Event"]) expect(within(card).getByText(text)).toBeInTheDocument();
   expect(within(card).queryByRole("textbox")).toBeNull();
-  expect(within(card).queryByText("Not printing")).toBeNull();
+  expect(within(card).queryByText("Not Printing")).toBeNull();
 });
 
 it("holds every section, line and note of an older BEO, with no version, status or approval", async () => {
   mount(beoView());
-  const page = await section("BEO document");
+  const page = await section("BEO Document");
   const holds = async (name: string, ...texts: string[]) => {
     const card = within(await within(page).findByRole("region", { name }));
     for (const text of texts) expect(card.getAllByText((_, node) => Boolean(node?.textContent?.includes(text))).length, `${name}: ${text}`).toBeGreaterThan(0);
     return card;
   };
-  const summary = await holds("Event summary", "Pat Example", "Vic Example", "Cam Example", "All black", "Sam Sample", "Truck 2", "Full service · Plated", "70");
-  expect(await summary.findByLabelText("Set up from hour")).toHaveValue("3");
-  expect(summary.getByLabelText("Breakdown to hour")).toHaveValue("11");
+  const summary = await holds("Event Summary", "Pat Example", "Vic Example", "Cam Example", "All black", "Sam Sample", "Truck 2", "Full service · Plated", "70");
+  expect(await summary.findByLabelText("Set Up From Hour")).toHaveValue("3");
+  expect(summary.getByLabelText("Breakdown to Hour")).toHaveValue("11");
   expect(summary.getByLabelText("Components")).toHaveValue("food, drinks");
-  expect(summary.getByLabelText("Transportation notes")).toHaveValue("Load Friday");
+  expect(summary.getByLabelText("Transportation Notes")).toHaveValue("Load Friday");
   await holds("Menu", "Sample chicken", "64", "Sauce on the side", "nut", "GF");
   await holds("Drinks", "Mock lemonade");
   await holds("Staff", "Robin Sample", "Alex Sample", "Serve dinner", "Server 1", "Jo Sample");
-  expect((await holds("Setup & decor", "Loading dock", "Ramp down")).getByLabelText("Setup details")).toHaveValue("Linens on all tables");
-  await holds("Cleanup checklist", "Kitchen", "Wipe counters");
+  expect((await holds("Setup & Decor", "Loading dock", "Ramp down")).getByLabelText("Setup Details")).toHaveValue("Linens on all tables");
+  await holds("Cleanup Checklist", "Kitchen", "Wipe counters");
   const timeline = await holds("Timeline", "until 6:00 PM", "at Patio", "Bar");
   for (const value of ["Cocktail hour", "Ice first"]) expect(timeline.getByDisplayValue(value)).toBeInTheDocument();
-  await holds("Run of show", "Toast", "Host", "Mic ready");
+  await holds("Run of Show", "Toast", "Host", "Mic ready");
   await holds("Layout", "Patio", "Tables in rows", "Back door", "Lot B");
-  await holds("Inventory pull lists", "Warehouse", "Chafing dish", "4");
-  expect((await holds("Additional notes")).getByRole("textbox", { name: "Additional notes" })).toHaveValue("Bring extra ice");
+  await holds("Inventory Pull Lists", "Warehouse", "Chafing dish", "4");
+  expect((await holds("Additional Notes")).getByRole("textbox", { name: "Additional Notes" })).toHaveValue("Bring extra ice");
   expect(within(page).getByRole("region", { name: "Photos" })).toBeInTheDocument();
-  expect(within(page).getByRole("region", { name: "Custom sections" })).toBeInTheDocument();
+  expect(within(page).getByRole("region", { name: "Custom Sections" })).toBeInTheDocument();
 
   expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
   expect(screen.queryByRole("button", { name: /version|approv|submit/i })).not.toBeInTheDocument();
@@ -106,7 +106,7 @@ it("holds every section, line and note of an older BEO, with no version, status 
 
 it("saves nothing when it is opened and left without a change", async () => {
   const { user } = mount(beoView());
-  await screen.findByRole("textbox", { name: "Additional notes" });
+  await screen.findByRole("textbox", { name: "Additional Notes" });
   await user.click(screen.getByRole("link", { name: "Elsewhere" }));
   expect(await screen.findByText("Another page")).toBeInTheDocument();
   expect(writes()).toEqual([]);
@@ -114,7 +114,7 @@ it("saves nothing when it is opened and left without a change", async () => {
 
 it("saves the BEO's own text to the BEO, over the one that was opened", async () => {
   const { user } = mount(beoView());
-  const notes = await screen.findByRole("textbox", { name: "Additional notes" });
+  const notes = await screen.findByRole("textbox", { name: "Additional Notes" });
   await waitFor(() => expect(notes).toBeEnabled());
   await user.clear(notes);
   await user.type(notes, "Bring dry ice");
@@ -146,36 +146,36 @@ it("changes the event's guest count from an older BEO", async () => {
 it("says who is editing, and lets a second person take over", async () => {
   const { user } = mount(beoView(), { holder: { id: "c0000000-0000-4000-8000-0000000000b2", name: "Robin Sample" } });
   expect(await screen.findByText(/Robin Sample is editing this BEO/)).toBeInTheDocument();
-  expect(screen.getByRole("textbox", { name: "Additional notes" })).toBeDisabled();
-  await user.click(screen.getByRole("button", { name: "Take over" }));
-  await user.click(within(await screen.findByRole("dialog", { name: "Take over editing?" })).getByRole("button", { name: "Take over" }));
-  await waitFor(() => expect(screen.getByRole("textbox", { name: "Additional notes" })).toBeEnabled());
+  expect(screen.getByRole("textbox", { name: "Additional Notes" })).toBeDisabled();
+  await user.click(screen.getByRole("button", { name: "Take Over" }));
+  await user.click(within(await screen.findByRole("dialog", { name: "Take over editing?" })).getByRole("button", { name: "Take Over" }));
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Additional Notes" })).toBeEnabled());
 });
 
 const everySection = [
-  "Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Cleanup checklist", "Timeline", "Run of show", "Layout", "Inventory pull lists", "Photos", "Custom sections", "Additional notes",
+  "Event Summary", "Menu", "Drinks", "Staff", "Setup & Decor", "Cleanup Checklist", "Timeline", "Run of Show", "Layout", "Inventory Pull Lists", "Photos", "Custom Sections", "Additional Notes",
 ];
 it("shows every section of a BEO with almost nothing in it, each marked as not printing", async () => {
   mount(emptyBeoView());
-  const page = await section("BEO document");
-  await within(page).findByRole("region", { name: "Event summary" });
-  for (const name of everySection) expect(within(within(page).getByRole("region", { name })).getByText("Not printing"), name).toBeInTheDocument();
-  expect(within(page).getByRole("textbox", { name: "Additional notes" })).toHaveValue("");
+  const page = await section("BEO Document");
+  await within(page).findByRole("region", { name: "Event Summary" });
+  for (const name of everySection) expect(within(within(page).getByRole("region", { name })).getByText("Not Printing"), name).toBeInTheDocument();
+  expect(within(page).getByRole("textbox", { name: "Additional Notes" })).toHaveValue("");
   expect(screen.getByRole("button", { name: "Save" })).toBeInTheDocument();
 });
 
 it("takes the mark off a section as soon as it has something in it, and puts it back once it is empty again", async () => {
   const { user } = mount(emptyBeoView());
-  const notes = await screen.findByRole("textbox", { name: "Additional notes" });
+  const notes = await screen.findByRole("textbox", { name: "Additional Notes" });
   await waitFor(() => expect(notes).toBeEnabled());
-  const card = within(await section("Additional notes"));
+  const card = within(await section("Additional Notes"));
   await user.type(notes, "TBD");
-  expect(card.getByText("Not printing")).toBeInTheDocument();
+  expect(card.getByText("Not Printing")).toBeInTheDocument();
   await user.clear(notes);
   await user.type(notes, "Bring ice");
-  expect(card.queryByText("Not printing")).not.toBeInTheDocument();
+  expect(card.queryByText("Not Printing")).not.toBeInTheDocument();
   await user.clear(notes);
-  expect(card.getByText("Not printing")).toBeInTheDocument();
+  expect(card.getByText("Not Printing")).toBeInTheDocument();
 });
 
 it("marks each custom section and locked text with nothing in it, and none that has something", async () => {
@@ -191,9 +191,9 @@ it("marks each custom section and locked text with nothing in it, and none that 
       { id: "c2", title: "Loading", content: paragraph(""), lines: [] },
     ] },
   } } });
-  const custom = within(await section("Custom sections"));
-  expect(custom.getAllByText("Not printing")).toHaveLength(1);
-  expect(within(container.querySelector<HTMLElement>("#custom-c2")!).getByText("Not printing")).toBeInTheDocument();
-  expect(within(await section("Locked text")).getAllByText("Not printing")).toHaveLength(1);
-  expect(within(await section("Menu")).queryByText("Not printing")).not.toBeInTheDocument();
+  const custom = within(await section("Custom Sections"));
+  expect(custom.getAllByText("Not Printing")).toHaveLength(1);
+  expect(within(container.querySelector<HTMLElement>("#custom-c2")!).getByText("Not Printing")).toBeInTheDocument();
+  expect(within(await section("Locked Text")).getAllByText("Not Printing")).toHaveLength(1);
+  expect(within(await section("Menu")).queryByText("Not Printing")).not.toBeInTheDocument();
 });

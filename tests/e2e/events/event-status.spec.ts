@@ -24,7 +24,7 @@ const training = () => ({
 });
 const four = ["Pending", "Confirmed", "Finished", "Canceled"];
 const overview = "/#/events/overview?date=2026-09-17";
-const pageStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+const pageStatus = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Event Status" });
 const rowStatus = (page: Page, title: string) => page.locator(".calendar-events-table").getByRole("combobox", { name: `Status for ${title}` });
 const statusOf = async (id: string) => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, id))))[0].status;
 const leadOf = async (eventId: string) => (await browserDb((db) => db.select().from(s.leads).where(eq(s.leads.id, leadIdOf(eventId)))))[0];
@@ -33,7 +33,7 @@ const leadOf = async (eventId: string) => (await browserDb((db) => db.select().f
 async function answerWithReason(page: Page, reason: string) {
   const ask = page.getByRole("alertdialog", { name: "Cancel this event?" });
   await expect(ask).toContainText("Its lead moves to Lost.");
-  const confirm = ask.getByRole("button", { name: "Mark canceled" });
+  const confirm = ask.getByRole("button", { name: "Mark Canceled" });
   await expect(confirm).toBeDisabled();
   await ask.getByRole("textbox", { name: "Reason" }).fill(reason);
   await confirm.click();
@@ -42,7 +42,7 @@ async function answerWithReason(page: Page, reason: string) {
 
 // Confirmed moves the event's lead to Closed, which asks about the missing
 // payment first.
-const answerUnpaid = (page: Page) => page.getByRole("alertdialog").getByRole("button", { name: "Already sent" }).click();
+const answerUnpaid = (page: Page) => page.getByRole("alertdialog").getByRole("button", { name: "Already Sent" }).click();
 
 test("a client event and an internal one offer the same four statuses on their pages, uncrowded with the editor open", async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -62,7 +62,7 @@ test("canceling an event with a lead asks first: keeping it changes nothing, con
   await seedRecords({ clients: [juniper()], events: [gala()] });
   await page.goto(`/#/events/${gala().id}`);
   await choose(pageStatus(page), "canceled");
-  await page.getByRole("alertdialog", { name: "Cancel this event?" }).getByRole("button", { name: "Keep it" }).click();
+  await page.getByRole("alertdialog", { name: "Cancel this event?" }).getByRole("button", { name: "Keep It" }).click();
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await expect(pageStatus(page)).toHaveAttribute("data-value", "preparation");
   expect(await statusOf(gala().id)).toBe("preparation");

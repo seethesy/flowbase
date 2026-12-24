@@ -123,12 +123,12 @@ describe("pressing keys", () => {
 describe("the buttons they press", () => {
   it("shows the keys in the tooltip, and follows a change", () => {
     onDevice("Win32");
-    render(<><Button shortcut="new-task">New task</Button><Button shortcut="save" title="Save the event">Save</Button><Button title="Plain">Other</Button></>);
-    expect(screen.getByRole("button", { name: "New task" }).title).toBe("New task (N)");
+    render(<><Button shortcut="new-task">New Task</Button><Button shortcut="save" title="Save the event">Save</Button><Button title="Plain">Other</Button></>);
+    expect(screen.getByRole("button", { name: "New Task" }).title).toBe("New Task (N)");
     expect(screen.getByRole("button", { name: "Save" }).title).toBe("Save the event (Ctrl+S)");
     expect(screen.getByRole("button", { name: "Other" }).title).toBe("Plain");
     act(() => applyShortcuts({ "new-task": "t", save: null }));
-    expect(screen.getByRole("button", { name: "New task" }).title).toBe("New task (T)");
+    expect(screen.getByRole("button", { name: "New Task" }).title).toBe("New Task (T)");
     expect(screen.getByRole("button", { name: "Save" }).title).toBe("Save the event");
   });
 

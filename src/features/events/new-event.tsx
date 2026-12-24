@@ -13,7 +13,7 @@ export function NewEventButton() {
   const navigate = useNavigate();
   return (
     <Allowed action="events.write">
-      <Button data-guide="events.new-event" onClick={() => setOpen(true)}><T id="events-screen.calendar.new-event">New event</T></Button>
+      <Button data-guide="events.new-event" onClick={() => setOpen(true)}><T id="events-screen.calendar.new-event">New Event</T></Button>
       {open && <EventForm onClose={() => setOpen(false)} onSaved={(event) => navigate(`/events/${event.id}`)} />}
     </Allowed>
   );

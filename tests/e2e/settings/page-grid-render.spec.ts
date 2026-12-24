@@ -82,7 +82,7 @@ for (const viewport of [
       expectFills(await boxOf(viewBlock(page, KEY, "gallery")), cellBox(m, { x: 0, y: 1, w: 1 }), `${pass} list`);
       // No guides, labels or controls in view mode.
       await expect(page.locator(".layout-divider, .layout-grid-cell, .layout-line-guides, .layout-mini-toolbar")).toHaveCount(0);
-      await expect(page.getByRole("toolbar", { name: "Page layout" })).toHaveCount(0);
+      await expect(page.getByRole("toolbar", { name: "Page Layout" })).toHaveCount(0);
     }
   });
 
@@ -181,10 +181,10 @@ test("a track whose only blocks are absent collapses; the other rows keep their 
   await expect(viewBlock(page, "clients.detail", "client-facts")).toBeVisible();
   const screen = await screenHeight(page);
   // The hidden block's row collapses; 40% and 40% hold. The page's other cards
-  // (At a glance, Events, Communications), missing from the saved layout, take
-  // rows of their own at the bottom.
+  // (At a glance, Events, Notes, Communications), missing from the saved
+  // layout, take rows of their own at the bottom.
   const m = await measure(grid);
-  expect(m.rows).toHaveLength(5);
+  expect(m.rows).toHaveLength(6);
   for (const id of ["client-facts", "contacts"])
     expect((await boxOf(viewBlock(page, "clients.detail", id))).height, id).toBeGreaterThanOrEqual(screen * 0.4 - 1);
   await expect(viewBlock(page, "clients.detail", "files")).toHaveCount(0);
@@ -196,7 +196,7 @@ test("a track whose only blocks are absent collapses; the other rows keep their 
   await other.goto(`/#/clients/${juniper().id}`);
   await expect(viewBlock(other, "clients.detail", "client-facts")).toBeVisible();
   await expect(viewBlock(other, "clients.detail", "contacts")).toHaveCount(0);
-  expect((await measure(viewGrid(other, "clients.detail"))).rows).toHaveLength(4);
+  expect((await measure(viewGrid(other, "clients.detail"))).rows).toHaveLength(5);
   await context.close();
 });
 
@@ -218,9 +218,10 @@ test("a client page's grid spans the full content width, in view and edit mode",
   await edit(page);
   const frame = await measure(editGrid(page, "clients.detail"));
   expect(Math.abs(frame.box.width - (await contentWidth(page)))).toBeLessThanOrEqual(1);
-  // The authored rows, then the page's other cards (At a glance included) in
-  // rows of their own at the bottom (a one-column layout).
-  expect(frame.rows).toHaveLength(6);
+  // The authored rows, then the page's other cards (At a glance, Notes,
+  // Communications and Files) in rows of their own at the bottom (a
+  // one-column layout).
+  expect(frame.rows).toHaveLength(7);
   expectRowsAtLeast(frame.rows.slice(0, 3), [30, 30, 30], await screenHeight(page), "edit");
 });
 

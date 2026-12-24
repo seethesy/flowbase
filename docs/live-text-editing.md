@@ -12,19 +12,19 @@ for anyone adding or changing screen text.
   `GET /api/copy` returns every override; `PUT /api/copy` saves a batch in one
   transaction; `DELETE /api/copy/:key` resets one key to its default. Saving needs
   `copy.edit` (Admin only). Overrides render as text, never HTML.
-- In the header, the Admin's **Edit page** button turns on edit mode (
+- In the header, the Admin's **Edit Page** button turns on edit mode (
   it was a pencil): every string gets a dashed outline, a click opens an inline
   editor (a click on text inside a button or link edits it and doesn't press
   it; it shows the words only, never the internal wording key), a dot
   marks strings that differ from their default, and the editor's top
   bar replaces the header with **Undo** / **Redo**, **Cancel** and **Save
-  changes ▾** (Save and keep editing, Save and exit), saving wording, layouts and
+  changes ▾** (Save and Keep Editing, Save and Exit), saving wording, layouts and
   the sidebar together (docs/page-layouts.md, "The editor (Workspace Builder)").
   Leaving a page with unsaved edits asks Save, Discard or Stay. Saved wording
   shows for everyone at once.
 - The page editor needs a window at least 1024px wide (`EDITOR_MIN_WIDTH` in
   `src/app/live-edit/editor-width.ts`, the one place to change it). Narrower,
-  the Edit page button is hidden and `setEditing(true)` does nothing, whichever
+  the Edit Page button is hidden and `setEditing(true)` does nothing, whichever
   button or link asks. Narrowing the window while editing keeps the editor and
   its unsaved changes and shows "Editing needs a wider window. Widen the window,
   or Save or Cancel."; Save and Cancel still work. Other editing (forms, a
@@ -46,7 +46,7 @@ native `<option>` labels and server-generated text (notification messages).
 - Live values go in `{placeholders}`, filled from `values` (text or elements).
   Never build a sentence by concatenating strings around `<T>`: the Admin edits the
   whole sentence. In the editor each `{name}` shows as a chip with a readable
-  label ("client name") and an ✕ that removes it; **Insert value ▾** puts one of
+  label ("client name") and an ✕ that removes it; **Insert Value ▾** puts one of
   the default's values back at the cursor, once or several times (
   `src/app/live-edit/wording-editor.tsx`). An edit may leave any value out but
   may only use the default's values: `{foo}` is refused ("{foo} isn't a value
@@ -74,7 +74,7 @@ native `<option>` labels and server-generated text (notification messages).
 
 ## The app's name
 
-The CRM is called what Company settings › Company says (CRM Name), so no visible
+The CRM is called what Company Settings › Company says (CRM Name), so no visible
 text writes a name out. `shared/crm-name.ts` holds the default, the rules and the
 placeholder; use:
 
@@ -88,7 +88,7 @@ placeholder; use:
 - **The Worker** (emails, calendars, PDFs, notifications): `loadCrmName(db)` from
   `worker/records/settings/crm-name.ts`, which never reads the isolate's cached
   settings.
-- **What's new** (`changelog/unreleased/`): `{crmName}`.
+- **What's New** (`changelog/unreleased/`): `{crmName}`.
 - **Short errors and hints**: usually clearer without a name ("Pick a page.").
 
 `tests/core/crm-name.test.ts` fails when a string in `src/`, `worker/` or `shared/`
@@ -177,7 +177,7 @@ Admin's edit silently: the row stays in the database and nothing reads it.
   and in edit mode the string gets a warning dot and "Update for new {…}". An
   override that only leaves values out still fits (`placeholdersMatch`
   is a subset check). Save refuses an edit that uses an unknown placeholder.
-  "Use original" restores the default text, chips included.
+  "Use Original" restores the default text, chips included.
 - **Line breaks.** Saved wording loses leading and trailing line breaks
   (`copyTextSchema`); spaces are kept as typed. Migration 0067 cleaned older rows.
 
@@ -195,14 +195,14 @@ up their unsaved changes on this device.
   editor shell). The draft also keeps what the edits were made against: each
   page's saved layout `updatedAt` (and the page's name), each edited
   wording's saved text, and a fingerprint of the saved menu.
-- On the next **Edit page** by the same Admin on the same device, with
+- On the next **Edit Page** by the same Admin on the same device, with
   nothing staged yet, the top bar shows "You have N unsaved changes from
-  <time>." with **Pick up where I left off** and **Throw them away**. Pick up
+  <time>." with **Pick Up Where I Left Off** and **Throw Them Away**. Pick up
   applies the draft as pending edits (one Undo step); nothing is saved until
   Save changes. If another Admin saved one of those pages, wording or the menu
-  since, the notice names them, and after Pick up the top bar says "Check
+  since, the notice names them, and after Pick Up the top bar says "Check
   before saving: …" until the changes are saved or dropped.
-- Save, Cancel and Throw them away clear the draft; undoing every change
+- Save, Cancel and Throw Them Away clear the draft; undoing every change
   clears it too. Drafts older than 7 days are dropped. Nothing is sent to the
   server until Save (no new endpoint). Storage errors (private windows) fail
   silently; editing still works.
@@ -211,16 +211,16 @@ up their unsaved changes on this device.
 - Tests: `tests/settings/edit-draft.test.tsx`; Playwright
   `tests/e2e/settings/edit-draft.spec.ts`.
 
-## Deleting words and Reset wording
+## Deleting words and Reset Wording
 
 - Static wording on a page grid can be deleted from the wording editor
-  (**Delete text**): it is saved in the page's layout (`LayoutDoc.texts`, by
+  (**Delete Text**): it is saved in the page's layout (`LayoutDoc.texts`, by
   wording key), not in `ui_copy`, so the words stay and `<T>` renders nothing
   for that key on that page until it is restored from the Deleted tab. A
   control's words, status pills, table headers and headings with their own
   Delete heading don't offer it. See docs/page-layouts.md.
 - There is no Words panel: words are edited on the page
-  (double-click). The editor panel's Deleted tab has **Reset wording…**: the
+  (double-click). The editor panel's Deleted tab has **Reset Wording…**: the
   count of changed texts on this page and, after a confirm, each put back to
   its default (staged until Save), and the orphans. In edit mode `<T>`
   registers its default in `copyDefaults` for this. Editable words show a

@@ -29,7 +29,7 @@ const show = (tasks: CompletedTasks) => {
   vi.spyOn(staffApi, "completedTasks").mockResolvedValue(tasks);
   render(<QueryClientProvider client={queryClient}><TestAuth><MemoryRouter><CompletedTasksCard id={person} /></MemoryRouter></TestAuth></QueryClientProvider>);
 };
-const listed = () => within(screen.getByRole("list", { name: "Completed tasks" })).getAllByRole("listitem").map((row) => row.textContent);
+const listed = () => within(screen.getByRole("list", { name: "Completed Tasks" })).getAllByRole("listitem").map((row) => row.textContent);
 
 it("starts the week on Monday and the month on the 1st, at midnight in New York", () => {
   // Sunday evening in New York, already Monday in UTC.
@@ -56,9 +56,9 @@ it("keeps a task with no finishing time to All Time", () => {
 it("opens on This Month, and the switch picks what the list shows", async () => {
   const user = userEvent.setup();
   show(some);
-  await screen.findByRole("list", { name: "Completed tasks" });
+  await screen.findByRole("list", { name: "Completed Tasks" });
   expect(screen.getByRole("radio", { name: "This Month" })).toBeChecked();
-  expect(within(screen.getByRole("list", { name: "Completed tasks counted" })).getAllByRole("listitem").map((count) => count.textContent)).toEqual(["This Week1", "This Month2", "All Time1,480"]);
+  expect(within(screen.getByRole("list", { name: "Completed Tasks Counted" })).getAllByRole("listitem").map((count) => count.textContent)).toEqual(["This Week1", "This Month2", "All Time1,480"]);
   expect(listed()).toEqual([expect.stringContaining("Order linens"), expect.stringContaining("Count chafers")]);
   expect(screen.getByRole("link", { name: /Juniper Gala/ })).toHaveAttribute("href", `/events/${event.id}`);
   await user.click(screen.getByRole("radio", { name: "This Week" }));

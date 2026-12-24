@@ -51,21 +51,21 @@ const fontPx = (page: Page, id: string, selector: string) =>
 test("in edit mode a button and a link select and don't act; outside edit mode they do", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/proposals");
-  const newProposal = page.getByRole("button", { name: "New proposal", exact: true });
+  const newProposal = page.getByRole("button", { name: "New Proposal", exact: true });
   await startEditing(page);
   // Header buttons belong to the page header; a click selects the Header.
   const header = page.locator("[data-selectable]").and(page.getByRole("group", { name: "Header", exact: true }));
   await newProposal.click();
   await expect(header).toHaveAttribute("data-selected", "true");
-  await expect(page.getByRole("dialog", { name: "New proposal" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "New Proposal" })).toHaveCount(0);
   await cancelEditing(page);
   await newProposal.click();
-  await expect(page.getByRole("dialog", { name: "New proposal" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "New Proposal" })).toBeVisible();
 
   await page.goto("/#/recipes/client");
   // Print opens the print dialog over the page.
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
-  const print = page.getByRole("button", { name: "Print all dishes" });
+  const print = page.getByRole("button", { name: "Print All Dishes" });
   await startEditing(page);
   await print.click();
   await expect(page).toHaveURL(/#\/recipes\/client$/);
@@ -81,7 +81,7 @@ test("a double click on a heading edits its words; typing on a selected heading 
   await seedBar(page);
   await startEditing(page);
   await select(page, editBlock(page, KEY, "heading-1"), "Card");
-  const heading = editBlock(page, KEY, "heading-1").getByRole("textbox", { name: "Heading text" });
+  const heading = editBlock(page, KEY, "heading-1").getByRole("textbox", { name: "Heading Text" });
   // One click selects; the words stay read-only.
   await heading.click();
   await expect(heading).toHaveAttribute("readonly", "");
@@ -95,7 +95,7 @@ test("a double click on a heading edits its words; typing on a selected heading 
   await cancelEditing(page);
 
   // App wording: a double click opens the word editor, as does typing on it.
-  const editor = page.getByRole("dialog", { name: "Edit text" });
+  const editor = page.getByRole("dialog", { name: "Edit Text" });
   await startEditing(page);
   const words = await selectElement(page, "Header");
   await words.locator("[data-copy-id]").first().dblclick();
@@ -134,9 +134,9 @@ test("an element's Content tab has S/M/L only; words saved with an exact size, i
   await selectInside(page, editBlock(page, KEY, "text-1"), "Card 2", "Text");
   const content = await inspectorTab(page, "Content");
   await expect(content.getByRole("button", { name: /^Advanced/ })).toHaveCount(0);
-  await expect(content.getByRole("spinbutton", { name: /Exact size/ })).toHaveCount(0);
+  await expect(content.getByRole("spinbutton", { name: /Exact Size/ })).toHaveCount(0);
   await expect(content.getByRole("checkbox", { name: "Italic" })).toHaveCount(0);
-  await content.getByRole("button", { name: "Default text" }).click();
+  await content.getByRole("button", { name: "Default Text" }).click();
   await saveAndExit(page);
   await page.reload();
   await expect(viewBlock(page, KEY, "text-1").locator(".layout-box-text")).toHaveCSS("font-style", "normal");
@@ -147,7 +147,7 @@ test("a note can't be typed into after one click or a key; a double click opens 
   await seedBar(page);
   await startEditing(page);
   await select(page, editBlock(page, KEY, "note-1"), "Note");
-  const note = editBlock(page, KEY, "note-1").getByRole("textbox", { name: "Note text" });
+  const note = editBlock(page, KEY, "note-1").getByRole("textbox", { name: "Note Text" });
   await note.click();
   await page.keyboard.type("zz");
   await expect(note).toHaveValue("Bar note");
@@ -190,7 +190,7 @@ test("selecting an organizer adds content into it; Esc goes back to the page", a
   await page.reload();
   await startEditing(page);
   const add = await openPanel(page, "Add");
-  await expect(add.getByText("Adding to:")).toContainText("Event page");
+  await expect(add.getByText("Adding to:")).toContainText("Event Page");
   await select(page, editBlock(page, "events.detail", "card-facts"), "Facts");
   // Selecting brings the Inspector forward; the Add panel keeps the selection.
   await openPanel(page, "Add");
@@ -198,7 +198,7 @@ test("selecting an organizer adds content into it; Esc goes back to the page", a
   await add.getByRole("tab", { name: "Content" }).click();
   await add.getByRole("button", { name: "Heading", exact: true }).click();
   // It goes in at once, at the end of the organizer (here its first empty cell).
-  const words = page.locator(".layout-organizer-canvas").getByRole("textbox", { name: /Heading text$/ });
+  const words = page.locator(".layout-organizer-canvas").getByRole("textbox", { name: /Heading Text$/ });
   await expect(words).toBeVisible();
   // It starts with no words, its kind only a placeholder.
   await expect(words).toHaveValue("");
@@ -216,7 +216,7 @@ test("selecting an organizer adds content into it; Esc goes back to the page", a
   await expect(again.getByText("Adding to:")).toContainText("Facts");
   await page.keyboard.press("Escape");
   // Esc clears the card's selection, so Add goes to the page.
-  await expect((await openPanel(page, "Add")).getByText("Adding to:")).toContainText("Event page");
+  await expect((await openPanel(page, "Add")).getByText("Adding to:")).toContainText("Event Page");
   await cancelEditing(page);
 });
 
@@ -226,7 +226,7 @@ test("a Button set to a Flowbase page opens it in view mode", async ({ page }) =
   await selectInside(page, editBlock(page, KEY, "button-1"), "Card 3", "Button");
   const content = await inspectorTab(page, "Content");
   // A Button goes to a Flowbase page unless set to a web link.
-  await choose(content.getByRole("combobox", { name: "Flowbase page" }), "/sales/overview");
+  await choose(content.getByRole("combobox", { name: "Flowbase Page" }), "/sales/overview");
   await saveAndExit(page);
   await viewBlock(page, KEY, "button-1").getByRole("link", { name: "Go to sales" }).click();
   await expect(page).toHaveURL(/#\/sales\/overview/);
@@ -245,7 +245,7 @@ test("the word editor and each inspector tab have no crowded controls at 1280 x 
   }
   const words = await selectElement(page, "Header");
   await words.locator("[data-copy-id]").first().dblclick();
-  const editor = page.getByRole("dialog", { name: "Edit text" });
+  const editor = page.getByRole("dialog", { name: "Edit Text" });
   await expectNoCrowding(editor);
   // The check fails on crowded controls: a second button pulled over Done.
   await editor.evaluate((element) => {

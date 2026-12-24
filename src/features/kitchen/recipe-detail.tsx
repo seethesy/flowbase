@@ -57,16 +57,16 @@ function TagsSection({ recipe, form }: { recipe: Recipe; form?: ReactNode }) {
   const markAllergen = useArchivedMarks("allergen");
   const markDietaryTag = useArchivedMarks("dietary_tag");
   return (
-    <Section title={<T id="recipes.tags-section.allergens-and-dietary-tags">Allergens and dietary tags</T>}>
+    <Section title={<T id="recipes.tags-section.allergens-and-dietary-tags">Allergens and Dietary Tags</T>}>
       {form ?? <>
       <small><T id="recipes.tags-section.allergens">Allergens</T></small>
       <p>{markedList(recipe.allergens, markAllergen) || <T id="recipes.tags-section.none">None</T>}</p>
       {/* the note beside the allergen tags. */}
       {recipe.allergenNote && <>
-        <small><T id="recipes.tags-section.allergen-note">Allergen note</T></small>
+        <small><T id="recipes.tags-section.allergen-note">Allergen Note</T></small>
         <p className="recipe-allergen-note">{recipe.allergenNote}</p>
       </>}
-      <small><T id="recipes.tags-section.dietary-tags">Dietary tags</T></small>
+      <small><T id="recipes.tags-section.dietary-tags">Dietary Tags</T></small>
       <p>{markedList(recipe.dietaryTags, markDietaryTag) || <T id="recipes.tags-section.none">None</T>}</p>
       </>}
     </Section>
@@ -125,11 +125,11 @@ function IngredientsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: Re
           {recipe.cost && (
             <tfoot>
               <tr>
-                <th colSpan={3}><T id="recipes.ingredients-section.batch-cost">Batch cost</T></th>
+                <th colSpan={3}><T id="recipes.ingredients-section.batch-cost">Batch Cost</T></th>
                 <th colSpan={2}>{notCosted ? <T id="recipes.ingredients-section.not-costed">Not costed</T> : centsLabel(recipe.cost.batchCents)}</th>
               </tr>
               <tr>
-                <th colSpan={3}><T id="recipes.ingredients-section.per-serving">Per serving</T></th>
+                <th colSpan={3}><T id="recipes.ingredients-section.per-serving">Per Serving</T></th>
                 <th colSpan={2}>
                   {notCosted
                     ? <T id="recipes.ingredients-section.not-costed">Not costed</T>
@@ -143,7 +143,7 @@ function IngredientsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: Re
         </table>
       ) : (
         <EmptySection line={<T id="recipes.ingredients-section.no-ingredients-yet">No ingredients yet.</T>}
-          add={<T id="recipes.ingredients-section.add-ingredients">Add ingredients</T>} onAdd={onAdd} />
+          add={<T id="recipes.ingredients-section.add-ingredients">Add Ingredients</T>} onAdd={onAdd} />
       )}
       {recipe.cost && recipe.cost.noCostLines > 0 && (
         <p className="muted">
@@ -172,7 +172,7 @@ function DirectionsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: Rea
           </ol>
         ) : (
           <EmptySection line={<T id="recipes.recipe-detail.no-directions-yet">No directions yet.</T>}
-            add={<T id="recipes.recipe-detail.add-directions">Add directions</T>} onAdd={onAdd} />
+            add={<T id="recipes.recipe-detail.add-directions">Add Directions</T>} onAdd={onAdd} />
         ))}
       </Section>
     </JumpTarget>
@@ -229,12 +229,12 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
         </p>
       )}
       {result?.ok && (
-        <table className="stock-table" aria-label="Scaled ingredients">
+        <table className="stock-table" aria-label="Scaled Ingredients">
           <thead>
             <tr>
               <th><T id="recipes.scale-section.ingredient">Ingredient</T></th>
               <th><T id="recipes.scale-section.quantity">Quantity</T></th>
-              <th><T id="recipes.scale-section.purchase-units">Purchase units</T></th>
+              <th><T id="recipes.scale-section.purchase-units">Purchase Units</T></th>
             </tr>
           </thead>
           <tbody>
@@ -269,7 +269,7 @@ export function RecipeDetail() {
   const recipe = useResource(["recipes", id], () => recipesApi.get(id));
   const back = (
     <TrailBackLink to="/recipes">
-      <T id="recipes.recipe-detail.recipe-book">← Recipe book</T>
+      <T id="recipes.recipe-detail.recipe-book">← Recipe Book</T>
     </TrailBackLink>
   );
   // A 403 is the no-access page; other errors keep the error line.
@@ -341,7 +341,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
       <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
       <PageHeader pageKey="recipes.detail" eyebrowAside={<EditingMark edit={edit} />}
         title={draft
-          ? <RecordTitleInput label="Recipe name" value={draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
+          ? <RecordTitleInput label="Recipe Name" value={draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
           : r.name}
         titleAside={<>
         <RecipeKindPill kind="recipe" />
@@ -354,7 +354,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
         <RecordHeaderActions
           edit={edit.canEdit && <LayoutItem id="recipes.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>}
           more={[
-          { id: "kitchen-card", text: "Kitchen card", label: <T id="recipes.recipe-detail.kitchen-card">Kitchen card</T>,
+          { id: "kitchen-card", text: "Kitchen Card", label: <T id="recipes.recipe-detail.kitchen-card">Kitchen Card</T>,
             onSelect: () => navigate(`/print/recipes/${r.id}`) },
           can("recipes.write") && (r.archivedAt
             ? { id: "restore", kind: "restore", text: "Restore", label: <T id="recipes.recipe-detail.restore">Restore</T>,
@@ -384,7 +384,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
       <RecordPageLayout pageKey="recipes.detail">
       <PageGrid pageKey="recipes.detail"
         columns={recipeColumns}>
-      <Block id="at-a-glance" name="At a glance" h={4}>
+      <Block id="at-a-glance" name="At a Glance" h={4}>
         <AtAGlance source="recipes" row={r as unknown as Record<string, unknown>}
           labels={{ category: <T id="recipes.glance.course">Course</T> }}
           values={{
@@ -417,16 +417,16 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
           </p>}
           <small><T id="recipes.recipe-detail.yield">Yield</T></small>
           <p>{r.yield ? <T id="recipes.recipe-detail.servings" values={{ Number: Number(r.yield.servings) }}>{"{Number} servings"}</T> : <T id="recipes.recipe-detail.not-set">Not set</T>}</p>
-          <small><T id="recipes.recipe-detail.portion-size">Portion size</T></small>
+          <small><T id="recipes.recipe-detail.portion-size">Portion Size</T></small>
           <p>{r.yield?.portionSize || "—"}</p>
           </>}
         </Section>
       </Block>
-      <Block id="tags" name="Allergens and dietary tags" w={6} h={10}><TagsSection recipe={r} form={parts && form(<RecipeTagFields edit={parts} />)} /></Block>
+      <Block id="tags" name="Allergens and Dietary Tags" w={6} h={10}><TagsSection recipe={r} form={parts && form(<RecipeTagFields edit={parts} />)} /></Block>
       <Block id="ingredients" name="Ingredients" h={16}>
         <IngredientsSection recipe={r} onAdd={onAdd} form={parts && form(<RecipeIngredientFields edit={parts} recipe={r} showCost={!r.costHidden} />)} />
       </Block>
-      <Block id="associated-items" name="Associated items" h={18}>
+      <Block id="associated-items" name="Associated Items" h={18}>
         <JumpTarget id={sectionIds.associated}>
         <AssociatedItemsSection source="recipe" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
           onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field}

@@ -64,7 +64,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
   const [dragging, setDragging] = useState(false);
   const uploads = useUploads(eventId, content.data, () => content.reload());
   const input = useRef<HTMLInputElement>(null);
-  const viewLabel = useCopy("events.content.view", "Show files as");
+  const viewLabel = useCopy("events.content.view", "Show Files As");
   const galleryLabel = useCopy("events.content.gallery", "Gallery");
   const listLabel = useCopy("events.content.list", "List");
 
@@ -149,7 +149,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
   return (
     <div className={clsx("event-content", dragging && "is-dragging")} {...drop}>
       <Section title={<T id="events.content.title">Content and Files</T>} action={<>
-        <LayoutItem id="event-content.view" name="Gallery or list">
+        <LayoutItem id="event-content.view" name="Gallery or List">
           <SegmentedControl quiet label={viewLabel} value={view} onChange={(next) => { setView(next); writeView(actor?.userId, next); }}
             options={[{ value: "gallery", label: galleryLabel, icon: <LayoutGrid size={14} /> }, { value: "list", label: listLabel, icon: <List size={14} /> }]} />
         </LayoutItem>
@@ -158,10 +158,10 @@ export function EventContentCard({ eventId }: { eventId: string }) {
         </LayoutItem>}
       </>}>
         <ErrorText message={content.error || error} />
-        {mayAdd && <LayoutItem id="event-content.drop" name="Drop area">
+        {mayAdd && <LayoutItem id="event-content.drop" name="Drop Area">
           <AddFiles files={Boolean(content.data?.mayAddFiles)} accept={accept} uploads={uploads} />
         </LayoutItem>}
-        {!content.error && <LayoutItem id="event-content.items" name="Files, photos and videos">
+        {!content.error && <LayoutItem id="event-content.items" name="Files, Photos and Videos">
           {!content.data ? <LinesPlaceholder />
             : !items.length ? <p className="muted event-content__empty">
               {!mayAdd ? <T id="events.content.none">No files, photos or videos yet.</T>
@@ -171,13 +171,13 @@ export function EventContentCard({ eventId }: { eventId: string }) {
             : view === "gallery" ? <Gallery items={items} actions={actions} />
             : <FileTable items={items} actions={actions} />}
         </LayoutItem>}
-        <LayoutItem id="event-content.album" name="Album link">
+        <LayoutItem id="event-content.album" name="Album Link">
           <p className="event-content__album">
             <Link className="card-link" to={`/marketing?album=${encodeURIComponent(eventAlbumId(eventId))}`}><T id="events.content.album">Open the Album in Marketing</T></Link>
           </p>
         </LayoutItem>
       </Section>
-      {mayAdd && <input ref={input} type="file" hidden multiple accept={accept} aria-label="Upload files"
+      {mayAdd && <input ref={input} type="file" hidden multiple accept={accept} aria-label="Upload Files"
         onChange={(event) => {
           uploads.add([...(event.target.files ?? [])]);
           event.target.value = "";
@@ -234,7 +234,7 @@ function useUploads(eventId: string, may: EventContent | undefined, onAdded: () 
 function AddFiles({ files, accept, uploads }: { files: boolean; accept: string; uploads: ReturnType<typeof useUploads> }) {
   return (
     <>
-      <UploadDropZone className="event-content__drop" label="Add files to this event" multiple accept={accept} onFiles={uploads.add}
+      <UploadDropZone className="event-content__drop" label="Add Files to This Event" multiple accept={accept} onFiles={uploads.add}
         prompt={<>
           {files ? <T id="events.content.drop">Drop files, photos or videos here, or</T> : <T id="events.content.drop-media">Drop photos or videos here, or</T>}
           {" "}<strong><T id="events.content.choose">choose files</T></strong>
@@ -243,7 +243,7 @@ function AddFiles({ files, accept, uploads }: { files: boolean; accept: string; 
           ? <T id="events.content.limits">Photos and videos up to 200 MB each; PDFs, Word and Excel files up to 25 MB each.</T>
           : <T id="events.content.limits-media">Photos and videos up to 200 MB each.</T>} />
       {uploads.adding.length > 0 && (
-        <ul className="event-content__adding" aria-label="Files being added">
+        <ul className="event-content__adding" aria-label="Files Being Added">
           {uploads.adding.map((one) => (
             <li key={one.key} data-state={one.state}>
               <span className="event-content__adding-name">{one.name}</span>
@@ -323,7 +323,7 @@ function ItemMenu({ item, actions }: { item: EventContentItem; actions: ItemActi
 
 function Gallery({ items, actions }: ItemsProps) {
   return (
-    <ul className="event-content__gallery" aria-label="Files, photos and videos">
+    <ul className="event-content__gallery" aria-label="Files, Photos and Videos">
       {items.map((item) => (
         <li key={item.id} data-kind={item.kind}>
           <OpenItem item={item} actions={actions} className="event-content__picture">
@@ -348,7 +348,7 @@ function Gallery({ items, actions }: ItemsProps) {
 function FileTable({ items, actions }: ItemsProps) {
   return (
     <TableScroll className="event-content__table">
-      <table aria-label="Files, photos and videos">
+      <table aria-label="Files, Photos and Videos">
         <thead><tr>
           <th><T id="events.content.column-name">Name</T></th>
           <th><T id="events.content.column-type">Type</T></th>

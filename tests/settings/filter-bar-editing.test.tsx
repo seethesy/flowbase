@@ -68,7 +68,7 @@ describe("a filter off its bar", () => {
     await waitFor(() => expect(filteringBy()).toBe("gala|Ana|tasks"));
     cleanup();
     mount({});
-    fireEvent.click(screen.getByRole("button", { name: "Clear all filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear All Filters" }));
     expect(filteringBy()).toBe("||kitchen");
   });
 
@@ -81,10 +81,10 @@ describe("a filter off its bar", () => {
 });
 
 describe("the bar's inspector", () => {
-  it.each([["a table's bar", TABLE, " filter"], ["a bar of row items", undefined, ""], ["a table with no fields of its own", "marketing.orders-table", " filter"]])(
+  it.each([["a table's bar", TABLE, " Filter"], ["a bar of row items", undefined, ""], ["a table with no fields of its own", "marketing.orders-table", " Filter"]])(
     "lists, hides, deletes and puts back every filter of %s", async (_, table, suffix) => {
       mount({ table, editing: true });
-      fireEvent.pointerDown(await screen.findByRole("group", { name: "Filter bar" }));
+      fireEvent.pointerDown(await screen.findByRole("group", { name: "Filter Bar" }));
       const list = await screen.findByRole("group", { name: "Filters" });
       for (const name of ["Search", "Owner", "Layers"]) expect(within(list).getByRole("button", { name: `Hide ${name}${suffix}` })).toBeTruthy();
       fireEvent.click(within(list).getByRole("button", { name: `Hide Search${suffix}` }));
@@ -99,7 +99,7 @@ describe("the bar's inspector", () => {
       expect(filteringBy()).toBe("||kitchen");
       expect(within(list).queryByRole("button", { name: `Hide Owner${suffix}` })).toBeNull();
       // Put back where it was, working as before.
-      fireEvent.click(within(list).getByRole("combobox", { name: "Add filter" }));
+      fireEvent.click(within(list).getByRole("combobox", { name: "Add Filter" }));
       fireEvent.click(await screen.findByRole("option", { name: "Owner" }));
       await waitFor(() => expect(shown()).toEqual(["Search", "Owner", "Layers"]));
       fireEvent.change(within(bar()).getByRole("textbox", { name: "Owner" }), { target: { value: "Ben" } });
@@ -108,9 +108,9 @@ describe("the bar's inspector", () => {
 
   it("offers a deleted filter once when the table also has a field of that name", async () => {
     mount({ table: TABLE, editing: true, ownerName: "Email", doc: { ...emptyLayout(), tableFilters: { [TABLE]: [{ id: "owner", deleted }] } } });
-    fireEvent.pointerDown(await screen.findByRole("group", { name: "Filter bar" }));
+    fireEvent.pointerDown(await screen.findByRole("group", { name: "Filter Bar" }));
     const list = await screen.findByRole("group", { name: "Filters" });
-    fireEvent.click(within(list).getByRole("combobox", { name: "Add filter" }));
+    fireEvent.click(within(list).getByRole("combobox", { name: "Add Filter" }));
     fireEvent.click(await screen.findByRole("option", { name: "Email" }));
     await waitFor(() => expect(shown()).toEqual(["Search", "Owner", "Layers"]));
   });

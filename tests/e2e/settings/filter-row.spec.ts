@@ -54,9 +54,9 @@ test("folding the organizer hides its filters too", async ({ page }) => {
   await page.reload();
   const block = page.locator('.page-grid[data-page-layout="reports.time"] [data-block-id="by-date"]');
   await expect(block.locator(".filter-row")).toBeVisible();
-  await block.getByRole("button", { name: "Fold Time by date" }).click();
+  await block.getByRole("button", { name: "Fold Time By Date" }).click();
   await expect(block.locator(".filter-row")).toBeHidden();
-  await block.getByRole("button", { name: "Unfold Time by date" }).click();
+  await block.getByRole("button", { name: "Unfold Time By Date" }).click();
   await expect(block.locator(".filter-row")).toBeVisible();
 });
 
@@ -68,7 +68,7 @@ test("on All BEOs: Clear resets the filters, and a filter row that wraps clear o
   await browserDb((db) => db.insert(s.beos).values([{ eventId: gala.id }, { eventId: winter.id }]));
   await page.goto("/#/beos");
   const filterRow = page.locator('.filter-row[data-block="list"]');
-  const clear = filterRow.getByRole("button", { name: "Clear all filters" });
+  const clear = filterRow.getByRole("button", { name: "Clear All Filters" });
   await expect(clear).toBeDisabled();
   const when = filterRow.getByRole("combobox", { name: "When", exact: true });
   await choose(when, "past");
@@ -89,7 +89,7 @@ test("on All BEOs: Clear resets the filters, and a filter row that wraps clear o
 test("on Inventory › Bar: two categories, Clear resets search and filters, and the row with the editor open", async ({ page }) => {
   await page.goto("/#/inventory/bar");
   const filterRow = page.locator('.filter-row[data-block="list"]');
-  const clear = filterRow.getByRole("button", { name: "Clear all filters" });
+  const clear = filterRow.getByRole("button", { name: "Clear All Filters" });
   await expect(clear).toBeDisabled();
   const category = filterRow.getByRole("combobox", { name: "Category", exact: true });
   const options = await optionTexts(category);
@@ -114,17 +114,17 @@ test("on Inventory › Bar: two categories, Clear resets search and filters, and
 test("a saved view on one table doesn't appear on another table of the page", async ({ page }) => {
   await page.goto("/#/sales/time-tracking?view=by-date");
   const byDate = page.locator('.filter-row[data-block="by-date"]');
-  await byDate.getByRole("combobox", { name: "Saved views" }).click();
+  await byDate.getByRole("combobox", { name: "Saved Views" }).click();
   await page.getByRole("textbox", { name: "Name this view" }).fill("Last month");
   await page.getByRole("textbox", { name: "Name this view" }).press("Enter");
-  await expect(byDate.getByRole("combobox", { name: "Saved views" })).toHaveText("Last month");
+  await expect(byDate.getByRole("combobox", { name: "Saved Views" })).toHaveText("Last month");
   // By event shows Time by event, another table with its own views.
-  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "By event" }).click();
+  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "By Event" }).click();
   const effort = page.locator('.filter-row[data-block="effort"]');
-  await effort.getByRole("combobox", { name: "Saved views" }).click();
+  await effort.getByRole("combobox", { name: "Saved Views" }).click();
   await expect(page.getByRole("listbox").last().getByRole("option", { name: "Last month" })).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "By date" }).click();
-  await byDate.getByRole("combobox", { name: "Saved views" }).click();
+  await page.getByRole("group", { name: "View" }).getByRole("button", { name: "By Date" }).click();
+  await byDate.getByRole("combobox", { name: "Saved Views" }).click();
   await expect(page.getByRole("listbox").last().getByRole("option", { name: "Last month" })).toBeVisible();
 });

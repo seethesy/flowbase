@@ -67,10 +67,10 @@ test("At a glance reads as on the event page", async ({ page }) => {
 
 test("a note written here is on the event page, and one written there is here", async ({ page }) => {
   await open(page);
-  await newNote(page, notesCard(page), "Load-in");
-  await typeNote(page, notesCard(page), "Load-in", "Ramp at the back");
+  await newNote(page, notesCard(page), "Load-In");
+  await typeNote(page, notesCard(page), "Load-In", "Ramp at the back");
   await page.goto(eventPath);
-  await expect(noteText(notesCard(page), "Load-in")).toHaveText("Ramp at the back");
+  await expect(noteText(notesCard(page), "Load-In")).toHaveText("Ramp at the back");
   await browserDb((db) => insertNote(db, { title: "Rain plan", text: "Tent by noon", eventId: fallGala().id }));
   await page.goto(path);
   await page.reload();
@@ -139,7 +139,7 @@ test("on a phone the cards stack in order with no sideways scroll", async ({ pag
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
-const stockCards = ["Equipment holds", "Vendor rental requests", "Consumable needs", "Truck log", "Closeout and returns"];
+const stockCards = ["Equipment Holds", "Vendor Rental Requests", "Consumable Needs", "Truck Log", "Closeout and Returns"];
 
 for (const role of ["admin", "sales_manager", "kitchen_lead", "staff"] as const)
   databaseTest(`the page has no stock, truck or closeout card for a ${role.replace("_", " ")}`, async ({ page }) => {

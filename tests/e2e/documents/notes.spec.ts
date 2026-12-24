@@ -54,7 +54,7 @@ test("the Notes tabs list the same docs, and the pinned one fills every Notes ca
   // Rename, then delete with Undo.
   await page.goto("/#/documents/notes");
   await rows.filter({ hasText: "Kitchen rules" }).getByRole("button", { name: "Rename" }).click();
-  await page.getByLabel("New title for Kitchen rules").fill("Kitchen house rules");
+  await page.getByLabel("New Title for Kitchen rules").fill("Kitchen house rules");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(rows.filter({ hasText: "Kitchen house rules" })).toHaveCount(1);
   // The row's Delete is outlined red, not filled.
@@ -120,7 +120,7 @@ test("a note's History views an older version and restores it, and the restore c
   await expect(entries.first()).toContainText("Current");
   await expect(entries.nth(1)).toContainText("Created the note");
   await entries.nth(1).getByRole("button", { name: "View" }).click();
-  const view = page.getByRole("dialog", { name: /^Version from/ });
+  const view = page.getByRole("dialog", { name: /^Version From/ });
   await expect(view.locator(".note-doc-view")).toHaveText("Unlock the front door");
   await view.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(view).toHaveCount(0);
@@ -160,7 +160,7 @@ databaseTest("someone who reads a note opens its History from the Notes tab and 
   await expect(dialog.getByRole("button", { name: "Restore", exact: true })).toHaveCount(0);
   await expectNoCrowding(entries.first());
   await entries.nth(1).getByRole("button", { name: "View" }).click();
-  const view = page.getByRole("dialog", { name: /^Version from/ });
+  const view = page.getByRole("dialog", { name: /^Version From/ });
   await expect(view.locator(".note-doc-view")).toHaveText("Unlock the front door");
   await expect(view.getByRole("button", { name: "Restore", exact: true })).toHaveCount(0);
 });
@@ -173,9 +173,9 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
   });
   const manager = await openAs(browser, "sales_manager");
   await manager.goto("/#/staffing/notes");
-  await space(list(manager), "My notes", 0).click();
+  await space(list(manager), "My Notes", 0).click();
   await expect(list(manager).getByText("No personal notes yet")).toBeVisible();
-  await manager.getByRole("button", { name: "New note" }).click();
+  await manager.getByRole("button", { name: "New Note" }).click();
   await expect(manager).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
   await nameNote(manager, "Shift swaps");
   await typeNote(manager, notePage(manager), "Shift swaps", "Ask Sam about Sunday");
@@ -188,7 +188,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
     // Each tab opens on Company.
     await expect(space(list(manager), "Company", 2)).toBeChecked();
     await expect(rowsOf(manager)).toHaveText([/^Bar rules/, /^Kitchen rules/]);
-    await space(list(manager), "My notes", heading === "staffing" ? 1 : 0).click();
+    await space(list(manager), "My Notes", heading === "staffing" ? 1 : 0).click();
     if (heading !== "staffing") {
       await expect(list(manager).getByText("No personal notes yet")).toBeVisible();
       continue;
@@ -202,10 +202,10 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
   const marketer = await openAs(browser, "marketing");
   for (const other of [page, marketer]) {
     await other.goto("/#/staffing/notes");
-    await space(list(other), "My notes", 0).click();
+    await space(list(other), "My Notes", 0).click();
     await expect(list(other).getByText("No personal notes yet")).toBeVisible();
     await other.goto(address);
-    await expect(other.getByRole("heading", { name: "Page not found", level: 1 })).toBeVisible();
+    await expect(other.getByRole("heading", { name: "Page Not Found", level: 1 })).toBeVisible();
     await expect(other.getByText("Shift swaps")).toHaveCount(0);
   }
   await marketer.context().close();
@@ -214,7 +214,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
 test("a note's page has the card's six controls, saves by itself and opens History", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await newTabNote(page, "marketing", "Autumn plan");
-  const toolbar = notePage(page).getByRole("toolbar", { name: "Autumn plan formatting" });
+  const toolbar = notePage(page).getByRole("toolbar", { name: "Autumn plan Formatting" });
   await expect(toolbar.getByRole("button")).toHaveCount(6);
   await expect(notePage(page).getByRole("button", { name: /^save/i })).toHaveCount(0);
   await typeNote(page, notePage(page), "Autumn plan", "Pumpkin tasting in October");
@@ -233,7 +233,7 @@ test("Marketing › Notes at 1280×800 with the page editor open is uncrowded, i
     await insertNote(db, { title: "Kitchen rules", text: "Hairnets on" });
   });
   await page.goto("/#/marketing/notes");
-  await expect(page.getByRole("heading", { name: "Tab notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tab Notes" })).toBeVisible();
   await expect(rowsOf(page)).toHaveCount(2);
   await startEditing(page);
   await expect(rowsOf(page)).toHaveCount(2);

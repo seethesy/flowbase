@@ -90,13 +90,13 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
     <Allowed action="clients.write">
       {!open ? (
         link ? <button type="button" className="link-button quick-client-link" onClick={() => setOpen(true)}>
-          <Plus size={16} aria-hidden="true" /><T id="events.quick-client.new-client">New client</T>
+          <Plus size={16} aria-hidden="true" /><T id="events.quick-client.new-client">New Client</T>
         </button> : <Button type="button" variant="outline" className="quick-client-button" onClick={() => setOpen(true)}>
-          <Plus size={14} aria-hidden="true" /><T id="events.quick-client.new-client">New client</T>
+          <Plus size={14} aria-hidden="true" /><T id="events.quick-client.new-client">New Client</T>
         </Button>
       ) : (
-        <div className="quick-client" role="group" aria-label="Create client">
-          <AddField label={<T id="events.quick-client.name">Client name</T>} htmlFor={`${id}-name`} required
+        <div className="quick-client" role="group" aria-label="Create Client">
+          <AddField label={<T id="events.quick-client.name">Client Name</T>} htmlFor={`${id}-name`} required
             error={nameMissing && !name.trim() ? <T id="events.quick-client.name-missing">Give the client a name.</T> : undefined}
             errorId={`${id}-name-error`}>
             <input id={`${id}-name`} value={name} onChange={(e) => setName(e.target.value)} aria-required="true"
@@ -104,23 +104,23 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
               aria-describedby={nameMissing && !name.trim() ? `${id}-name-error` : undefined} />
           </AddField>
           <AddField label={<T id="events.quick-client.type">Type</T>} htmlFor={`${id}-type`}>
-            <Dropdown id={`${id}-type`} aria-label="Client type" value={kind} onChange={(e) => setKind(e.target.value as Client["kind"])}>
+            <Dropdown id={`${id}-type`} aria-label="Client Type" value={kind} onChange={(e) => setKind(e.target.value as Client["kind"])}>
               <option value="organization">Organization</option>
               <option value="person">Person</option>
             </Dropdown>
           </AddField>
-          {kind === "organization" && <AddField label={<T id="events.quick-client.contact-name">Contact name</T>} htmlFor={`${id}-contact`}
+          {kind === "organization" && <AddField label={<T id="events.quick-client.contact-name">Contact Name</T>} htmlFor={`${id}-contact`}
             error={showContactMissing ? <T id="events.quick-client.contact-missing">Add the contact's name for this email or phone.</T> : undefined}
             errorId={`${id}-contact-error`}>
-            <input id={`${id}-contact`} aria-label="Contact name" value={contactName} onChange={(e) => setContactName(e.target.value)}
+            <input id={`${id}-contact`} aria-label="Contact Name" value={contactName} onChange={(e) => setContactName(e.target.value)}
               aria-invalid={showContactMissing || undefined}
               aria-describedby={showContactMissing ? `${id}-contact-error` : undefined} />
           </AddField>}
           <AddField label={<T id="events.quick-client.email">Email</T>} htmlFor={`${id}-email`}>
-            <input id={`${id}-email`} aria-label="Client email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input id={`${id}-email`} aria-label="Client Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </AddField>
           <AddField label={<T id="events.quick-client.phone">Phone</T>} htmlFor={`${id}-phone`}>
-            <input id={`${id}-phone`} aria-label="Client phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <input id={`${id}-phone`} aria-label="Client Phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
           </AddField>
           {duplicate && (
             <p role="alert" className="error-message">
@@ -132,7 +132,7 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
             <Button type="button" disabled={saving && !added} aria-disabled={added || undefined} className={added ? "btn-added" : undefined}
               onClick={() => { if (!added) void save(duplicate); }}>
               {added ? <><Check size={16} strokeWidth={3} className="btn-added__check" /><T id="shared.form-drawer.added">Added</T></>
-                : duplicate ? <T id="events.quick-client.add-anyway">Add anyway</T> : <T id="events.quick-client.add-client">Add client</T>}
+                : duplicate ? <T id="events.quick-client.add-anyway">Add Anyway</T> : <T id="events.quick-client.add-client">Add Client</T>}
             </Button>
             <Button type="button" variant="outline" onClick={reset} disabled={added}>
               <T id="events.quick-client.cancel">Cancel</T>

@@ -7,7 +7,7 @@ import { isRemovedAddress, removedAddresses, removedItemAddresses } from "../../
 
 // The old addresses that only forwarded to a newer page are gone.
 const tabs = (page: Page, heading: string) =>
-  page.getByRole("navigation", { name: `${heading} pages` }).getByRole("link");
+  page.getByRole("navigation", { name: `${heading} Pages` }).getByRole("link");
 const escaped = (path: string) => path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
 
 test("every removed address shows Not found and stays where it is", async ({ page }) => {
@@ -19,7 +19,7 @@ test("every removed address shows Not found and stays where it is", async ({ pag
       await expect(page.getByRole("alert"), path).toContainText("not found");
     } else {
       // The router's catch-all: Page not found.
-      await expect(page.getByRole("heading", { name: "Page not found", level: 1 }), path).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Page Not Found", level: 1 }), path).toBeVisible();
     }
   }
 });
@@ -47,7 +47,7 @@ test("a client's page goes back to Network, and an event's keeps Overview highli
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/clients/${juniper().id}`);
   await expect(page.getByRole("heading", { name: juniper().name, level: 1 })).toBeVisible();
-  await page.getByRole("link", { name: "← All clients" }).click();
+  await page.getByRole("link", { name: "← All Clients" }).click();
   await expect(page).toHaveURL(/#\/sales\/network$/);
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(tabs(page, "Events").filter({ hasText: "Overview" })).toHaveAttribute("aria-current", "page");

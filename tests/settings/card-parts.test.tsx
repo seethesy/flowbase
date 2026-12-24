@@ -13,17 +13,17 @@ import { TestAuth } from "../auth-provider";
 // Every part of a built-in card is a layout item. Company settings ›
 // Records' Event cards (a parts block) and the dashboard's My Leads (a card
 // builder card, not one of parts) stand in for the real pages.
-const deleted = { at: "2026-12-04T09:00:00.000Z", by: "Admin", name: "Save event cards" };
+const deleted = { at: "2026-12-04T09:00:00.000Z", by: "Admin", name: "Save Event Cards" };
 const layoutOf = (doc: LayoutDoc | null, editing = false, update = vi.fn(), pageKey = "settings.events"): PageLayout =>
   ({ pageKey, record: null, saved: doc, doc, editing, update, reset: vi.fn(), dirty: false });
 
 // A card whose body is one <form>, like the Event cards card.
 const card = (
-  <Section title={<T id="test.event-cards.title">Event cards</T>} action={<LayoutItem id="test.event-cards.help" name="Help"><button type="button">Help</button></LayoutItem>}>
+  <Section title={<T id="test.event-cards.title">Event Cards</T>} action={<LayoutItem id="test.event-cards.help" name="Help"><button type="button">Help</button></LayoutItem>}>
     <form>
       <p className="settings-hint"><T id="test.event-cards.hint">Which cards an event page shows until someone changes it on that event.</T></p>
       <fieldset><legend>Planning</legend></fieldset>
-      <div className="form-actions"><button type="submit"><T id="test.event-cards.save">Save event cards</T></button></div>
+      <div className="form-actions"><button type="submit"><T id="test.event-cards.save">Save Event Cards</T></button></div>
     </form>
   </Section>
 );
@@ -42,7 +42,7 @@ describe("a built-in card's parts", () => {
     expect(parts()).toEqual(["test.event-cards.hint", "fieldset", "test.event-cards.save"]);
     // Long words make a short name.
     expect(screen.getByRole("group", { name: "Which cards an event page shows until…" })).toBeTruthy();
-    expect(screen.getByRole("group", { name: "Save event cards" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Save Event Cards" })).toBeTruthy();
   });
 
   it("leaves a card that is not one of parts as the code draws it", () => {
@@ -68,17 +68,17 @@ describe("a built-in card's parts", () => {
   it("moves a part up or down within its card", async () => {
     const update = vi.fn();
     mount(layoutOf(null, true, update));
-    fireEvent.pointerDown(screen.getByRole("group", { name: "Save event cards" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Move Save event cards up" }));
+    fireEvent.pointerDown(screen.getByRole("group", { name: "Save Event Cards" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Move Save Event Cards Up" }));
     expect(update.mock.calls[0][0](emptyLayout()).rows[PARTS].order).toEqual(["test.event-cards.save", "test.event-cards.hint"]);
-    expect(screen.getByRole("button", { name: "Move Save event cards down" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move Save Event Cards Down" })).toBeDisabled();
   });
 
   it("warns that deleting a part that acts stops what it does", async () => {
     mount(layoutOf(null, true));
-    fireEvent.pointerDown(screen.getByRole("group", { name: "Save event cards" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Delete Save event cards" }));
-    expect(await screen.findByText(/This removes Save event cards from this card: what it does stops working here until you restore it\./)).toBeTruthy();
+    fireEvent.pointerDown(screen.getByRole("group", { name: "Save Event Cards" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete Save Event Cards" }));
+    expect(await screen.findByText(/This removes Save Event Cards from this card: what it does stops working here until you restore it\./)).toBeTruthy();
     expect(actsOnPress(<p><T id="a.b">Hint</T></p>)).toBe(false);
     expect(actsOnPress(<div><button type="submit">Go</button></div>)).toBe(true);
   });
@@ -100,7 +100,7 @@ describe("a built-in card's parts", () => {
     expect(document.querySelector(".section-heading [data-row-item]")).toBeNull();
     expect(document.querySelector('.layout-part[data-row-item="test.event-cards.help"]')).toBeTruthy();
     fireEvent.pointerDown(screen.getByRole("group", { name: "Help" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Move Help to the card's heading" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Move Help to the Card's Heading" }));
     const back = update.mock.calls[0][0](doc);
     expect(back.rows["test.event-cards.title.actions"].items["test.event-cards.help"]).toEqual({});
     // Outside a card of parts every button stays in the heading.
@@ -111,7 +111,7 @@ describe("a built-in card's parts", () => {
     const update = vi.fn();
     mount(layoutOf(null, true, update));
     fireEvent.pointerDown(screen.getByRole("group", { name: "Help" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Move Help into the card" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Move Help Into the Card" }));
     const moved = update.mock.calls[0][0](emptyLayout());
     expect(moved.rows["test.event-cards.title.actions"].items["test.event-cards.help"]).toEqual({ inCard: true });
     expect(moved.rows[PARTS].order).toEqual(["test.event-cards.help"]);
@@ -120,8 +120,8 @@ describe("a built-in card's parts", () => {
   it("parts a block's own content, leaving a Section inside it whole", () => {
     mount(layoutOf(null, true, vi.fn(), "events.closeout"), "finish", (
       <CardParts rowKey="finish.parts">
-        <p><T id="test.closeout.final-notes">Final notes</T></p>
-        <button type="button"><T id="test.closeout.close-out">Close out event</T></button>
+        <p><T id="test.closeout.final-notes">Final Notes</T></p>
+        <button type="button"><T id="test.closeout.close-out">Close Out Event</T></button>
         <Section title={<T id="test.closeout.inner">Inner</T>}><p>Body</p></Section>
       </CardParts>
     ));
@@ -134,7 +134,7 @@ describe("a built-in card's parts", () => {
       <CardParts rowKey="event-notes.parts">
         <div className="event-hub-section">
           <Section title={<T id="test.notes">Notes</T>}>
-            <LayoutItem id="test.notes-body" name="Notes body"><p>Body</p></LayoutItem>
+            <LayoutItem id="test.notes-body" name="Notes Body"><p>Body</p></LayoutItem>
           </Section>
         </div>
       </CardParts>

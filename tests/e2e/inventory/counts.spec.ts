@@ -25,7 +25,7 @@ test("counts with − / + on a phone, saves each row on its own and resumes", as
   await seed();
   const start = async () => {
     await page.goto("/#/kitchen/ingredients");
-    await choose(page.getByRole("combobox", { name: "Start stock count" }), fridge.id);
+    await choose(page.getByRole("combobox", { name: "Start Stock Count" }), fridge.id);
   };
   await start();
   await expect(page.getByRole("heading", { name: `Count: ${fridge.name}` })).toBeVisible();
@@ -33,7 +33,7 @@ test("counts with − / + on a phone, saves each row on its own and resumes", as
   await expect(lines.locator("strong")).toHaveText(["Heavy Cream", "Butter"]);
   await expect(page.getByText("0 of 2 counted")).toBeVisible();
   // In system and par stay hidden while counting.
-  await expect(page.getByText(/In system/)).toHaveCount(0);
+  await expect(page.getByText(/In System/)).toHaveCount(0);
 
   // + and − change the number by 1; typing works.
   const cream = page.getByRole("listitem", { name: "Heavy Cream" });
@@ -51,7 +51,7 @@ test("counts with − / + on a phone, saves each row on its own and resumes", as
   await expect(page.getByRole("listitem", { name: "Heavy Cream" }).getByRole("spinbutton")).toHaveValue("12");
 
   // Not counted hides what this count already counted; search narrows.
-  await page.getByRole("button", { name: "Not counted" }).click();
+  await page.getByRole("button", { name: "Not Counted" }).click();
   await expect(page.getByRole("listitem", { name: "Heavy Cream" })).toHaveCount(0);
   await page.getByRole("button", { name: "All" }).click();
   await page.getByPlaceholder("Search items").fill("butter");
@@ -76,7 +76,7 @@ test("counts with − / + on a phone, saves each row on its own and resumes", as
 
   // Finish lists each counted item with system, counted and difference.
   await page.getByRole("button", { name: "Finish" }).click();
-  const summary = page.getByRole("dialog").getByRole("table", { name: "Counted items" });
+  const summary = page.getByRole("dialog").getByRole("table", { name: "Counted Items" });
   await expect(summary.getByRole("row", { name: /Heavy Cream/ })).toContainText("15 qt");
   await expect(summary.getByRole("row", { name: /Heavy Cream/ })).toContainText("12 qt");
   await expect(summary.getByRole("row", { name: /Heavy Cream/ })).toContainText("−3");
@@ -87,7 +87,7 @@ test("counts with − / + on a phone, saves each row on its own and resumes", as
 test("the location dropdown switches to another location's count", async ({ page }) => {
   await seed();
   await page.goto("/#/kitchen/ingredients");
-  await choose(page.getByRole("combobox", { name: "Start stock count" }), fridge.id);
+  await choose(page.getByRole("combobox", { name: "Start Stock Count" }), fridge.id);
   await expect(page.getByRole("heading", { name: `Count: ${fridge.name}` })).toBeVisible();
   await choose(page.getByRole("combobox", { name: "Location" }), pantry.id);
   await expect(page.getByRole("heading", { name: `Count: ${pantry.name}` })).toBeVisible();
@@ -99,7 +99,7 @@ test("count mode with the editor open at 1280×800 is uncrowded", async ({ page,
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await page.goto("/#/kitchen/ingredients");
-  await choose(page.getByRole("combobox", { name: "Start stock count" }), fridge.id);
+  await choose(page.getByRole("combobox", { name: "Start Stock Count" }), fridge.id);
   // Starting the count saves it and then opens its page. Wait for that page:
   // while editing, a move to another page is blocked, so clicking
   // Edit page before the count opens leaves the editor on the ingredients list.

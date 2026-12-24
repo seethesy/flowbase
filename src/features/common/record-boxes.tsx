@@ -141,10 +141,10 @@ export function DateBoxes({ draft, onChange, required = false, missing = {} }: {
     </EditBox>
     <div className="edit-box-pair">
       <EditBox label={<T id="record-boxes.start">Start</T>} field="startTime" error={missing.startTime}>
-        <TimeInput aria-label="Start time" compact required={required} value={draft.startTime} onChange={(event) => onChange({ startTime: event.target.value })} />
+        <TimeInput aria-label="Start Time" compact required={required} value={draft.startTime} onChange={(event) => onChange({ startTime: event.target.value })} />
       </EditBox>
       <EditBox label={<T id="record-boxes.end">End</T>}>
-        <TimeInput aria-label="End time" compact value={draft.endTime} onChange={(event) => onChange({ endTime: event.target.value })} />
+        <TimeInput aria-label="End Time" compact value={draft.endTime} onChange={(event) => onChange({ endTime: event.target.value })} />
       </EditBox>
     </div>
   </>;

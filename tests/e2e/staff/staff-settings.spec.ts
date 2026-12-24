@@ -37,7 +37,7 @@ test("filters the staff directory by position and exports the filtered list", as
   ).toBeVisible();
   await choose(page.getByLabel("Position", { exact: true }), ["Server"]);
   await expect(page.getByText("1 staff", { exact: true })).toBeVisible();
-  await page.getByLabel("Show inactive").check();
+  await page.getByLabel("Show Inactive").check();
   await expect(page.getByText("2 staff", { exact: true })).toBeVisible();
 
   const download = page.waitForEvent("download");
@@ -48,7 +48,7 @@ test("filters the staff directory by position and exports the filtered list", as
     .replace(/^\ufeff/, "")
     .trimEnd()
     .split("\r\n");
-  expect(lines[0]).toBe("Name,Positions,Skills,Role,Phone,Email,Status,Staff ID,Address,Drives,Has a car");
+  expect(lines[0]).toBe("Name,Positions,Skills,Role,Phone,Email,Status,Staff ID,Address,Drives,Has a Car");
   expect(lines).toHaveLength(3);
   expect(lines.join("\n")).toContain(server.email);
   expect(lines.join("\n")).toContain(inactiveServer.email);
@@ -73,7 +73,7 @@ test("a list value Admin adds in Settings is offered in the event page's Edit, a
 
   await openEventWithRecordCard(page, fallGala().id, "Service", ["serviceType"]);
   await editEvent(page);
-  await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "Service type", exact: true }))).toEqual(["—", "Full Service", "Drop-off"]);
+  await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "Service Type", exact: true }))).toEqual(["—", "Full Service", "Drop-off"]);
   await cancelEvent(page);
 
   await page.goto("/#/company-settings/lists");
@@ -87,5 +87,5 @@ test("a list value Admin adds in Settings is offered in the event page's Edit, a
   await expect(page.getByText("Drop-off archived.", { exact: true })).toBeVisible();
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
-  await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "Service type", exact: true }))).toEqual(["—", "Full Service"]);
+  await expect.poll(() => optionTexts(page.getByRole("combobox", { name: "Service Type", exact: true }))).toEqual(["—", "Full Service"]);
 });

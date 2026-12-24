@@ -96,7 +96,7 @@ describe("count mode", () => {
     mount();
     const row = await screen.findByRole("listitem", { name: "Synthetic wine" });
     // In system and par are hidden while counting.
-    expect(screen.queryByText(/In system/)).toBeNull();
+    expect(screen.queryByText(/In System/)).toBeNull();
     expect(screen.queryByText(/Par/)).toBeNull();
     const input = within(row).getByRole("spinbutton", { name: "Count of Synthetic wine (each)" });
     fireEvent.click(within(row).getByRole("button", { name: "Increase Synthetic wine" }));
@@ -120,7 +120,7 @@ describe("count mode", () => {
 
     // Finish lists each counted item with system, counted and difference.
     fireEvent.click(screen.getByRole("button", { name: "Finish" }));
-    const summary = await screen.findByRole("table", { name: "Counted items" });
+    const summary = await screen.findByRole("table", { name: "Counted Items" });
     const creamLine = within(summary).getByRole("row", { name: /Synthetic cream/ });
     expect(creamLine.textContent).toContain("15 qt");
     expect(creamLine.textContent).toContain("12 qt");
@@ -132,15 +132,15 @@ describe("count mode", () => {
     const row = await screen.findByRole("listitem", { name: "Synthetic cream" });
     fireEvent.change(within(row).getByRole("spinbutton", { name: "Count of Synthetic cream (qt)" }), { target: { value: "10" } });
     fireEvent.click(within(row).getByRole("button", { name: "More for Synthetic cream" }));
-    await choose(userEvent.setup(), within(row).getByRole("combobox", { name: "Reason" }), "Spoiled or expired");
-    await waitFor(() => expect(saves).toEqual([{ itemId: cream, quantity: 10, reason: "Spoiled or expired" }]));
+    await choose(userEvent.setup(), within(row).getByRole("combobox", { name: "Reason" }), "Spoiled or Expired");
+    await waitFor(() => expect(saves).toEqual([{ itemId: cream, quantity: 10, reason: "Spoiled or Expired" }]));
   });
 
   it("Not counted hides items already counted, and search narrows the list", async () => {
     current = { ...current, lines: [line(cream, "Synthetic cream", { counted: { quantity: 12, difference: -3, reason: "Count", countedBy: null, countedAt: "2026-12-07T10:01:00.000Z" } }), current.lines[1]] };
     mount();
     await screen.findByRole("listitem", { name: "Synthetic cream" });
-    fireEvent.click(screen.getByRole("button", { name: "Not counted" }));
+    fireEvent.click(screen.getByRole("button", { name: "Not Counted" }));
     expect(screen.queryByRole("listitem", { name: "Synthetic cream" })).toBeNull();
     expect(screen.getByRole("listitem", { name: "Synthetic wine" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "All" }));

@@ -44,7 +44,7 @@ describe("Dropdown", () => {
     render(<Searchable />);
     const trigger = screen.getByRole("combobox", { name: "People" });
     await user.click(trigger);
-    const search = screen.getByRole("searchbox", { name: "Search options" });
+    const search = screen.getByRole("searchbox", { name: "Search Options" });
     expect(search).toHaveFocus();
     await user.type(search, "BL");
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Blair"]);
@@ -75,7 +75,7 @@ describe("Dropdown", () => {
       await user.tab();
       await user.keyboard("{Enter}");
       expect(hidden).toEqual([false]);
-      expect(screen.getByRole("searchbox", { name: "Search options" })).toHaveFocus();
+      expect(screen.getByRole("searchbox", { name: "Search Options" })).toHaveFocus();
     } finally {
       spy.mockRestore();
     }
@@ -234,18 +234,18 @@ describe("Dropdown", () => {
     function Layers() {
       const [on, setOn] = useState<string[]>(["holds"]);
       return (
-        <Dropdown multiple checkboxes aria-label="Layers" value={on} summary={`Show: ${on.length} layers`} onValueChange={setOn}>
-          <option value="production">Production tasks</option>
+        <Dropdown multiple checkboxes aria-label="Layers" value={on} summary={`Show: ${on.length} Layers`} onValueChange={setOn}>
+          <option value="production">Production Tasks</option>
           <option value="holds">Tentative holds</option>
         </Dropdown>
       );
     }
     render(<Layers />);
     const trigger = screen.getByRole("combobox", { name: "Layers" });
-    expect(trigger).toHaveTextContent("Show: 1 layers");
+    expect(trigger).toHaveTextContent("Show: 1 Layers");
     await user.click(trigger);
     const holds = screen.getByRole("option", { name: "Tentative holds" });
-    const production = screen.getByRole("option", { name: "Production tasks" });
+    const production = screen.getByRole("option", { name: "Production Tasks" });
     // The box comes first, checked for a chosen option, and there's no trailing check mark.
     expect(holds.firstElementChild).toHaveClass("fb-select-option__box", "is-checked");
     expect(production.firstElementChild).toHaveClass("fb-select-option__box");
@@ -255,7 +255,7 @@ describe("Dropdown", () => {
     expect(screen.getByRole("listbox")).toBeInTheDocument();
     expect(production).toHaveAttribute("aria-selected", "true");
     expect(production.firstElementChild).toHaveClass("is-checked");
-    expect(trigger).toHaveTextContent("Show: 2 layers");
+    expect(trigger).toHaveTextContent("Show: 2 Layers");
   });
 
   it("keeps the trailing check mark and no box without checkboxes", async () => {
@@ -291,8 +291,8 @@ describe("Dropdown", () => {
 
   it("shows status options as their colored pills", async () => {
     const user = userEvent.setup();
-    render(<StatusSelect label="Lead status" value="pitching" onChange={() => {}} />);
-    const trigger = screen.getByRole("combobox", { name: "Lead status" });
+    render(<StatusSelect label="Lead Status" value="pitching" onChange={() => {}} />);
+    const trigger = screen.getByRole("combobox", { name: "Lead Status" });
     expect(trigger.querySelector(".status-pill--pitching")).toHaveTextContent("Pitching");
     await user.click(trigger);
     const closing = screen.getByRole("option", { name: "Closing" });
@@ -327,11 +327,11 @@ describe("Dropdown", () => {
     }
     const { unmount } = render(<Categories creatable={false} />);
     await user.click(screen.getByRole("combobox", { name: "Category" }));
-    expect(screen.queryByRole("textbox", { name: "Add option" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Add Option" })).not.toBeInTheDocument();
     unmount();
     render(<Categories creatable />);
     await user.click(screen.getByRole("combobox", { name: "Category" }));
-    await user.type(screen.getByRole("textbox", { name: "Add option" }), "Furniture{Enter}");
+    await user.type(screen.getByRole("textbox", { name: "Add Option" }), "Furniture{Enter}");
     expect(onCreate).toHaveBeenCalledWith("Furniture");
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Furniture");
   });

@@ -229,7 +229,7 @@ export function Dropdown(props: DropdownProps) {
   const [createError, setCreateError] = useState("");
   const typed = useRef({ text: "", at: 0 });
   const addPlaceholder = useCopy("shared.dropdown.add.placeholder", "Add…");
-  const searchLabel = useCopy("shared.dropdown.search", "Search options");
+  const searchLabel = useCopy("shared.dropdown.search", "Search Options");
 
   // Uncontrolled use (defaultValue) keeps its own value, like a native select.
   const [inner, setInner] = useState<string>(
@@ -580,7 +580,7 @@ export function Dropdown(props: DropdownProps) {
                 }}
               >
                 <input
-                  aria-label={creatable.placeholder ?? "Add option"}
+                  aria-label={creatable.placeholder ?? "Add Option"}
                   placeholder={creatable.placeholder ?? addPlaceholder}
                   data-copy-id="shared.dropdown.add.placeholder"
                   value={draft}

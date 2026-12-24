@@ -106,7 +106,7 @@ describe("My Proposal Templates", () => {
     expect(row(mine, "Garden parties").textContent).toContain("Draft");
     expect(row(mine, "Weddings").textContent).toContain("Live v3");
     expect(within(row(mine, "Weddings")).getByRole("link", { name: "Edit Weddings" }).getAttribute("href")).toBe(myTemplateLink(ids.live));
-    const companys = screen.getByRole("list", { name: "Company proposal templates" });
+    const companys = screen.getByRole("list", { name: "Company Proposal Templates" });
     expect(within(companys).getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual(["Make My Copy of Base default proposal"]);
     expect(screen.getByText("Only you see and use these. Start from scratch or from a company template.")).toBeTruthy();
   });
@@ -126,7 +126,7 @@ describe("My Proposal Templates", () => {
   it("Make My Copy opens the new draft in the builder, and closing it comes back", async () => {
     const { address } = open();
     fireEvent.click(await screen.findByRole("button", { name: "Make My Copy of Base default proposal" }));
-    const name = await screen.findByRole("textbox", { name: "Template name" }, { timeout: 5000 }) as HTMLInputElement;
+    const name = await screen.findByRole("textbox", { name: "Template Name" }, { timeout: 5000 }) as HTMLInputElement;
     expect(name.value).toBe("Copy of Base default proposal");
     expect(address()).toBe(myTemplateLink(ids.made));
     expect(sent).toEqual([{ method: "POST", path: `/api/document-templates/${company.id}/copy`, body: { name: "Copy of Base default proposal" } }]);
@@ -138,7 +138,7 @@ describe("My Proposal Templates", () => {
   it("New Template takes a name and opens the builder", async () => {
     const { address } = open();
     fireEvent.click(await screen.findByRole("button", { name: "New Template" }));
-    fireEvent.change(screen.getByRole("textbox", { name: "Name of your template" }), { target: { value: "Tastings" } });
+    fireEvent.change(screen.getByRole("textbox", { name: "Name of Your Template" }), { target: { value: "Tastings" } });
     fireEvent.click(screen.getByRole("button", { name: "Create" }));
     await waitFor(() => expect(address()).toBe(myTemplateLink(ids.made)));
     expect(sent).toEqual([{ method: "POST", path: "/api/document-templates/mine", body: { name: "Tastings" } }]);
@@ -146,9 +146,9 @@ describe("My Proposal Templates", () => {
 
   it("asks before closing the builder with unsaved changes, but not after deleting the template", async () => {
     const { address } = open(myTemplateLink(ids.draft));
-    fireEvent.change(await screen.findByRole("textbox", { name: "Template name" }, { timeout: 5000 }), { target: { value: "Garden lunches" } });
+    fireEvent.change(await screen.findByRole("textbox", { name: "Template Name" }, { timeout: 5000 }), { target: { value: "Garden lunches" } });
     fireEvent.click(screen.getByRole("link", { name: "Back to My Templates" }));
-    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep editing" }));
+    fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Keep Editing" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(address()).toBe(myTemplateLink(ids.draft));
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
@@ -165,7 +165,7 @@ describe("My Email Templates", () => {
     const mine = () => screen.getByRole("list", { name: "My Email Templates" });
     await screen.findByRole("list", { name: "My Email Templates" });
     fireEvent.click(within(mine()).getByRole("button", { name: "Edit Checking in" }));
-    const card = await screen.findByRole("dialog", { name: "Edit email template" });
+    const card = await screen.findByRole("dialog", { name: "Edit Email Template" });
     expect((within(card).getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Checking in");
     fireEvent.click(within(card).getByRole("button", { name: "Cancel" }));
     fireEvent.click(within(mine()).getByRole("button", { name: "Duplicate Checking in" }));
@@ -178,11 +178,11 @@ describe("My Email Templates", () => {
 
   it("Make My Copy starts a personal one with the company's wording", async () => {
     open();
-    const companys = await screen.findByRole("list", { name: "Company email templates" });
+    const companys = await screen.findByRole("list", { name: "Company Email Templates" });
     expect(within(companys).queryByRole("button", { name: /^(Edit|Delete)/ })).toBeNull();
     fireEvent.click(within(companys).getByRole("button", { name: "Make My Copy of Proposal sent" }));
-    const card = await screen.findByRole("dialog", { name: "New email template" });
-    fireEvent.click(within(card).getByRole("button", { name: "Save template" }));
+    const card = await screen.findByRole("dialog", { name: "New Email Template" });
+    fireEvent.click(within(card).getByRole("button", { name: "Save Template" }));
     await waitFor(() => expect(sent).toHaveLength(1));
     expect(sent[0]).toMatchObject({ path: "/api/email-templates", body: { name: "Proposal sent", subject: "Your event", shared: false } });
   });
@@ -191,8 +191,8 @@ describe("My Email Templates", () => {
     role = "sales_manager";
     open();
     fireEvent.click(await screen.findByRole("button", { name: "New Email Template" }));
-    const card = await screen.findByRole("dialog", { name: "New email template" });
-    expect((within(card).getByRole("checkbox", { name: "Shared with everyone" }) as HTMLInputElement).checked).toBe(false);
+    const card = await screen.findByRole("dialog", { name: "New Email Template" });
+    expect((within(card).getByRole("checkbox", { name: "Shared With Everyone" }) as HTMLInputElement).checked).toBe(false);
   });
 });
 
@@ -212,7 +212,7 @@ describe("Company settings › Templates", () => {
     open("/company-settings/templates", <TemplatesTab />);
     const list = await screen.findByRole("region", { name: "Templates" });
     await waitFor(() => expect(list.textContent).toContain("Base default proposal"));
-    const section = screen.getByRole("region", { name: "Email templates" });
+    const section = screen.getByRole("region", { name: "Email Templates" });
     expect(await within(section).findByText("Kim's note")).toBeTruthy();
     expect(within(section).getByText("Proposal sent")).toBeTruthy();
     expect(within(section).queryByText("Checking in")).toBeNull();
@@ -228,7 +228,7 @@ describe("Company settings › Templates", () => {
     role = "sales_manager";
     emails = emails.map((one) => (one.shared ? { ...one, canEdit: true } : one));
     open("/company-settings/templates", <TemplatesTab />);
-    const section = screen.getByRole("region", { name: "Email templates" });
+    const section = screen.getByRole("region", { name: "Email Templates" });
     expect(await within(section).findByRole("button", { name: "Edit Proposal sent" })).toBeTruthy();
     expect(within(section).queryByText("Checking in")).toBeNull();
     expect(screen.queryByRole("region", { name: "Templates" })).toBeNull();

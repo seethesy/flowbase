@@ -12,7 +12,7 @@ import { editorBar, editorPanel, inspector, openPanel, startEditing } from "../l
 
 const KEY = "inventory.bar";
 const PATH = "/#/inventory/bar";
-const tabs = (page: Page) => page.getByRole("tablist", { name: "Editor panel tabs" });
+const tabs = (page: Page) => page.getByRole("tablist", { name: "Editor Panel Tabs" });
 
 async function seed(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -29,7 +29,7 @@ test("one panel docked on the left with Inspector, Add, Grid and Deleted tabs, a
   await expect(panel).toHaveAttribute("data-mode", "docked");
   await expect(tabs(page).getByRole("tab")).toHaveText(["Inspector", "Add", "Grid", "Deleted"]);
   await expect(tabs(page).getByRole("tab", { name: "Inspector" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("navigation", { name: "Editor tools" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Editor Tools" })).toHaveCount(0);
   await expect(page.locator(".editor-rail")).toHaveCount(0);
   // On the left edge, under the top bar, 360 px wide; the page sits to its right.
   const box = (await panel.boundingBox())!;
@@ -60,15 +60,15 @@ test("Float detaches the whole panel and Dock puts it back on the left", async (
   await startEditing(page);
   const panel = editorPanel(page);
   await expect(panel.getByRole("button", { name: /^(Float|Dock) / })).toHaveCount(1);
-  await panel.getByRole("button", { name: "Float editor panel" }).click();
+  await panel.getByRole("button", { name: "Float Editor Panel" }).click();
   await expect(panel).toHaveAttribute("data-mode", "floating");
   // Every tab floats with it.
-  await expect(panel.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab")).toHaveCount(4);
-  await expect(page.getByRole("separator", { name: "Resize editor panel" })).toHaveCount(0);
-  await panel.getByRole("button", { name: "Dock editor panel" }).click();
+  await expect(panel.getByRole("tablist", { name: "Editor Panel Tabs" }).getByRole("tab")).toHaveCount(4);
+  await expect(page.getByRole("separator", { name: "Resize Editor Panel" })).toHaveCount(0);
+  await panel.getByRole("button", { name: "Dock Editor Panel" }).click();
   await expect(panel).toHaveAttribute("data-mode", "docked");
   expect((await panel.boundingBox())!.x).toBeLessThanOrEqual(1);
-  await expect(page.getByRole("separator", { name: "Resize editor panel" })).toHaveAttribute("aria-valuenow", "360");
+  await expect(page.getByRole("separator", { name: "Resize Editor Panel" })).toHaveAttribute("aria-valuenow", "360");
 });
 
 test("no Structure or Words panel anywhere; words are still edited on the page by double-click", async ({ page }) => {
@@ -76,11 +76,11 @@ test("no Structure or Words panel anywhere; words are still edited on the page b
   await startEditing(page);
   for (const name of ["Structure", "Words"]) {
     await expect(page.getByRole("tab", { name, exact: true })).toHaveCount(0);
-    await expect(page.getByRole("tabpanel", { name: `${name} panel` })).toHaveCount(0);
-    await expect(page.getByRole("complementary", { name: `${name} panel` })).toHaveCount(0);
+    await expect(page.getByRole("tabpanel", { name: `${name} Panel` })).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: `${name} Panel` })).toHaveCount(0);
   }
-  await page.locator(".page-zoom").getByText("New bar item", { exact: true }).first().dblclick();
-  await expect(page.getByRole("dialog", { name: "Edit text" })).toBeVisible();
+  await page.locator(".page-zoom").getByText("New Bar Item", { exact: true }).first().dblclick();
+  await expect(page.getByRole("dialog", { name: "Edit Text" })).toBeVisible();
 });
 
 test("the left group reads Undo, Redo, the Page dropdown with the current page, and Preview as", async ({ page }) => {
@@ -90,7 +90,7 @@ test("the left group reads Undo, Redo, the Page dropdown with the current page, 
   const left = editorBar(page).locator(".editor-top-left");
   const names = await left.locator(":scope > button, :scope > .editor-page-menu > button, :scope > label").evaluateAll((elements) =>
     elements.map((element) => element.getAttribute("aria-label") ?? element.querySelector("span")?.textContent?.trim() ?? ""));
-  expect(names.slice(0, 4)).toEqual(["Undo", "Redo", "Page: Staffing › Notes", "Preview as"]);
+  expect(names.slice(0, 4)).toEqual(["Undo", "Redo", "Page: Staffing › Notes", "Preview As"]);
   const button = editorBar(page).getByRole("button", { name: /^Page: / });
   await expect(button).toHaveText("Staffing › Notes");
   await expect(button).toHaveAttribute("title", "Staffing › Notes");
@@ -103,7 +103,7 @@ test("the left group reads Undo, Redo, the Page dropdown with the current page, 
   expect(cut).toEqual(["ellipsis", "nowrap", "hidden"]);
   // The menu still checks the current page.
   await button.click();
-  await expect(page.getByRole("dialog", { name: "Page menu" }).getByRole("menuitemradio", { name: "Staffing › Notes" })).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByRole("dialog", { name: "Page Menu" }).getByRole("menuitemradio", { name: "Staffing › Notes" })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   await expectNoCrowding(editorBar(page));
 });
@@ -111,7 +111,7 @@ test("the left group reads Undo, Redo, the Page dropdown with the current page, 
 test("no breadcrumb or status line, even after a row resize; zoom's first option reads Fit width", async ({ page }) => {
   await seed(page);
   await startEditing(page);
-  await expect(editorBar(page).getByRole("group", { name: "Zoom" }).getByRole("button").first()).toHaveText("Fit width");
+  await expect(editorBar(page).getByRole("group", { name: "Zoom" }).getByRole("button").first()).toHaveText("Fit Width");
   const grid = await openPanel(page, "Grid");
   const height = grid.getByRole("textbox", { name: "Row 1 height (px)" });
   await height.fill("320");

@@ -63,10 +63,10 @@ describe("Vendor Price History", () => {
     expect(screen.getByRole("combobox", { name: "Item" })).toHaveTextContent("Prosecco");
     expect(get).toHaveBeenCalledExactlyOnceWith(prosecco);
     expect(summary()).toBe("Prosecco is $2.50 per bottle from Harbor Wine, up $0.50 (25%) on the price before it.");
-    expect(document.querySelector(".report-covers")).toHaveTextContent("Mar 1 to Mar 4, 2026 · By the day a price was recorded");
+    expect(document.querySelector(".report-covers")).toHaveTextContent("Mar 1 to Mar 4, 2026 · By the Day a Price Was Recorded");
     await waitFor(() => expect(document.querySelectorAll(".recharts-line")).toHaveLength(3));
     expect([...document.querySelectorAll(".report-legend li")].map((entry) => entry.textContent))
-      .toEqual(["Harbor Wine", "Summit Beverage", "Unknown vendor", "Received", "Edited by Hand"]);
+      .toEqual(["Harbor Wine", "Summit Beverage", "Unknown Vendor", "Received", "Edited By Hand"]);
     expect([points("solid").length, points("hollow").length]).toEqual([2, 1]);
     // Neither of the page's filters touches it.
     expect(screen.getByTestId("ignored")).toHaveTextContent("period,event_type");
@@ -79,8 +79,8 @@ describe("Vendor Price History", () => {
     expect(rowsOf("Vendor Price History")).toEqual([
       ["Mar 4, 2026", "Harbor Wine", "case of 12", "$30.00", "$2.50", "Received"],
       ["Mar 3, 2026", "Summit Beverage", "case of 15", "$30.00", "$2.00", "Received"],
-      ["Mar 2, 2026", "Unknown vendor", "case of 12", "$21.60", "$1.80", "Edited by Hand"],
-      ["Mar 1, 2026", "Unknown vendor", "—", "$19.00", "Unit not comparable", "Edited by Hand"],
+      ["Mar 2, 2026", "Unknown Vendor", "case of 12", "$21.60", "$1.80", "Edited By Hand"],
+      ["Mar 1, 2026", "Unknown Vendor", "—", "$19.00", "Unit not comparable", "Edited By Hand"],
     ]);
     expect(screen.getByRole("columnheader", { name: "Per bottle" })).toBeVisible();
     // A vendor with a record opens it.
@@ -104,8 +104,8 @@ describe("Vendor Price History", () => {
     await show("Table");
     expect(rowsOf("Vendor Price History").map((row) => row.at(-1))).toEqual(["Received", "Received"]);
     // The other way round one price is left, with nothing before it to compare.
-    await only("Edited by Hand");
-    expect(rowsOf("Vendor Price History").map((row) => row.at(-1))).toEqual(["Edited by Hand", "Edited by Hand"]);
+    await only("Edited By Hand");
+    expect(rowsOf("Vendor Price History").map((row) => row.at(-1))).toEqual(["Edited By Hand", "Edited By Hand"]);
     expect(summary()).toBe("Prosecco's latest price edited by hand is $1.80 per bottle from an unknown vendor, its only price edited by hand so far.");
     expect(screen.getByText("There is only one price to go by, so there is no change to work out.")).toBeVisible();
   });
@@ -151,7 +151,7 @@ describe("Vendor Price History", () => {
     expect(await screen.findByText("2 more vendors are in the table.")).toBeVisible();
     await waitFor(() => expect(document.querySelectorAll(".recharts-line")).toHaveLength(3));
     // The one price left is from a vendor with no line: no empty chart.
-    await only("Edited by Hand");
+    await only("Edited By Hand");
     expect(document.querySelector("svg.recharts-surface")).toBeNull();
     expect(screen.getByText("These prices are from vendors the chart has no line for. They are in the table.")).toBeVisible();
     await show("Table");
@@ -164,7 +164,7 @@ describe("Vendor Price History", () => {
     expect(await screen.findByText(/None of these prices is in a unit that can be compared\./)).toBeVisible();
     expect(screen.getByText("There is no price to compare, so there is no change to work out.")).toBeVisible();
     await show("Table");
-    expect(rowsOf("Vendor Price History")).toEqual([["Mar 1, 2026", "Unknown vendor", "—", "$19.00", "Unit not comparable", "Edited by Hand"]]);
+    expect(rowsOf("Vendor Price History")).toEqual([["Mar 1, 2026", "Unknown Vendor", "—", "$19.00", "Unit not comparable", "Edited By Hand"]]);
   });
 
   it("asks for another item when it is picked, keeping the card's controls meanwhile", async () => {
@@ -191,7 +191,7 @@ describe("Vendor Price History", () => {
     get.mockResolvedValue({ ...history, prices: [price(1, 2400)] });
     const { unmount } = open();
     await screen.findByText(/^Based on/);
-    await only("Edited by Hand");
+    await only("Edited By Hand");
     expect(screen.getByText("No price edited by hand for Prosecco yet.")).toBeVisible();
     expect(screen.queryByRole("radio", { name: "Table" })).toBeNull();
     unmount();

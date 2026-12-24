@@ -52,7 +52,7 @@ export function ClientValueReport() {
   const [search, setSearch] = useState("");
   const load = useResource(["analytics", "clients", range.from, range.to, ...types], () => clientReportsApi.clients({ ...range, types }));
   const searchFor = useCopy("analytics.client-value.search", "Search clients");
-  const showLabel = useCopy("analytics.client-value.show", "Show activity from");
+  const showLabel = useCopy("analytics.client-value.show", "Show Activity From");
   const views = [
     { value: "lifetime", label: useCopy("analytics.client-value.lifetime", "Lifetime") },
     { value: "period", label: useCopy("analytics.client-value.period", "Selected Period") },

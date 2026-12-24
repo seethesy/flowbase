@@ -80,13 +80,13 @@ for (const dark of [false, true]) {
     await expect(other.getByRole("button", { name: "Average Event Value" })).toHaveAttribute("aria-pressed", "false");
     await expect(chosen.getByText("Shown", { exact: true })).toBeVisible();
     await expect(other.getByText("Shown", { exact: true })).toHaveCount(0);
-    for (const words of ["+$500 (+33.3%)", "2025: $1,500", "Target $10,000 · $8,000 to go", "By event date"]) await expect(chosen).toContainText(words);
-    for (const words of ["-$900 (-10.8%)", "2025: $8,300", "No target set.", "By event date"]) await expect(other).toContainText(words);
+    for (const words of ["+$500 (+33.3%)", "2025: $1,500", "Target $10,000 · $8,000 to go", "By Event Date"]) await expect(chosen).toContainText(words);
+    for (const words of ["-$900 (-10.8%)", "2025: $8,300", "No target set.", "By Event Date"]) await expect(other).toContainText(words);
     await expect(chosen.locator("[data-move] .lucide-arrow-up")).toBeVisible();
     await expect(other.locator("[data-move] .lucide-arrow-down")).toBeVisible();
     expect(drawn.moves).toEqual([drawn.good, drawn.bad]);
     expect(drawn.good).not.toBe(drawn.bad);
-    await expect(example(page, "funnel").getByRole("list", { name: "From lead to booking: steps" }).getByRole("listitem")).toHaveCount(5);
+    await expect(example(page, "funnel").getByRole("list", { name: "From lead to booking: Steps" }).getByRole("listitem")).toHaveCount(5);
 
     // A report with no number says why, and draws nothing.
     for (const [state, words] of [
@@ -156,7 +156,7 @@ test("a stack's total, a row's name and a tile are buttons that open what is beh
 
   // The row with nothing to open is named, and is no button.
   await expect(openers("rows-pick")).toHaveText(["Wedding", "Corporate holiday party", "Bar and bat mitzvah", "Cocktail reception", "Drop-off"]);
-  await expect(plot(page, "rows-pick").getByText("No event type")).toBeVisible();
+  await expect(plot(page, "rows-pick").getByText("No Event Type")).toBeVisible();
   await press("rows-pick", "Open Wedding");
   await expect(opened).toHaveText("Opened: Wedding");
   await enter("rows-pick", "Open Cocktail reception");

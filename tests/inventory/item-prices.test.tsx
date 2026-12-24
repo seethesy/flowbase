@@ -40,8 +40,8 @@ function server(history: CostChange[] = []) {
   return sent;
 }
 const mount = (node: React.ReactNode) => render(<TestAuth><MemoryRouter>{node}</MemoryRouter></TestAuth>);
-const cost = () => screen.getByLabelText(/^Unit cost/);
-const picker = () => screen.queryByRole("combobox", { name: /^Vendor for this price/ });
+const cost = () => screen.getByLabelText(/^Unit Cost/);
+const picker = () => screen.queryByRole("combobox", { name: /^Vendor for This Price/ });
 
 // The item page's Purchasing card in Edit, with the page's save.
 function PurchasingEdit({ item }: { item: InventoryItem }) {
@@ -63,7 +63,7 @@ it("asks who a price is from only once the cost differs from the saved one, and 
   // No cost is no price.
   expect(picker()).not.toBeInTheDocument();
   await user.type(cost(), "30");
-  expect(picker()).toHaveTextContent("Not recorded");
+  expect(picker()).toHaveTextContent("Not Recorded");
   expect(screen.getByText("Kept in the cost history with this price. Left blank, no vendor is recorded.")).toBeInTheDocument();
 
   // Left blank, the item's own vendor isn't sent for the price.
@@ -74,7 +74,7 @@ it("asks who a price is from only once the cost differs from the saved one, and 
 
   // The directory's live vendors, though the item's own is archived.
   await user.click(picker()!);
-  expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Not recorded", "Synthetic Harbor Wine"]);
+  expect((await screen.findAllByRole("option")).map((option) => option.textContent)).toEqual(["Not Recorded", "Synthetic Harbor Wine"]);
   await user.click(screen.getByRole("option", { name: "Synthetic Harbor Wine" }));
   await user.click(screen.getByRole("button", { name: "Save" }));
   await waitFor(() => expect(sent).toHaveLength(2));
@@ -99,7 +99,7 @@ it("asks a new item's vendor for its first price once it has a cost", async () =
   await user.type(cost(), "4.50");
   await user.click(picker()!);
   await user.click(await screen.findByRole("option", { name: "Synthetic Harbor Wine" }));
-  await user.click(screen.getByRole("button", { name: "Create ingredient" }));
+  await user.click(screen.getByRole("button", { name: "Create Ingredient" }));
   await waitFor(() => expect(sent).toHaveLength(1));
   expect(sent[0]).toMatchObject({ method: "POST", consumable: { unitCostCents: 450, costVendorId: harborId, preferredVendorId: null } });
 });
@@ -107,7 +107,7 @@ it("asks a new item's vendor for its first price once it has a cost", async () =
 it("shows neither the cost nor its vendor to someone who can't see costs", () => {
   server();
   mount(<PurchasingEdit item={{ ...prosecco, consumable: { ...prosecco.consumable!, unitCostCents: null, costHidden: true } }} />);
-  expect(screen.queryByLabelText(/^Unit cost/)).not.toBeInTheDocument();
+  expect(screen.queryByLabelText(/^Unit Cost/)).not.toBeInTheDocument();
   expect(picker()).not.toBeInTheDocument();
 });
 
@@ -124,14 +124,14 @@ it("lists each price with its own vendor and pack, and an older one under Unknow
   ]);
   mount(<CostHistory item={prosecco} version={0} />);
   const table = await screen.findByRole("table");
-  expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["When", "Unit cost", "Was", "Vendor", "Pack", "Source"]);
+  expect(within(table).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["When", "Unit Cost", "Was", "Vendor", "Pack", "Source"]);
   // Each cell also holds its column's name, which only a narrow card shows.
   const rows = within(table).getAllByRole("row").slice(1).map((row) =>
     within(row).getAllByRole("cell").slice(1).map((cell) => cell.lastChild?.textContent));
   expect(rows).toEqual([
     ["$30.00", "$25.00", "Synthetic Harbor Wine", "case of 15 × 750 ml", "Receiving"],
-    ["$25.00", "$24.00", "Corner shop", "lb", "Edited by hand"],
-    ["$24.00", "—", "Unknown vendor", "—", "Edited by hand"],
+    ["$25.00", "$24.00", "Corner shop", "lb", "Edited By Hand"],
+    ["$24.00", "—", "Unknown Vendor", "—", "Edited By Hand"],
   ]);
   // A vendor of the directory opens its page; a name alone has none.
   expect(within(table).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([`/vendors/${harborId}`]);

@@ -2,6 +2,8 @@ import { lazy, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Pin, PinOff, Plus, StickyNote } from "lucide-react";
 import { newNoteTitle, type NoteDoc, type NoteDocSummary, type NoteHeading, type NotePlace, type NoteSpace } from "../../../shared/notes";
+import { areaNoteTab, type AreaNoteKey } from "../../../shared/area-notes";
+import { designTabNames, type DesignTab } from "../../../shared/marketing";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { T } from "../../app/copy";
@@ -74,7 +76,7 @@ function NoteRow({ note, onDelete }: { note: NoteDocSummary; onDelete: () => Pro
               void act(() => notesApi.rename(note.id, renaming.trim())).then(() => setRenaming(null));
             }}
           >
-            <input aria-label={`New title for ${note.title}`} value={renaming} maxLength={200} autoFocus onChange={(event) => setRenaming(event.target.value)} />
+            <input aria-label={`New Title for ${note.title}`} value={renaming} maxLength={200} autoFocus onChange={(event) => setRenaming(event.target.value)} />
             <Button shortcut="save" type="submit" disabled={!renaming.trim()}><T id="notes.list.save-title">Save</T></Button>
             <Button type="button" variant="ghost" onClick={() => setRenaming(null)}><T id="notes.list.cancel">Cancel</T></Button>
           </form>
@@ -141,7 +143,7 @@ function NotesTab({ heading }: { heading: NoteHeading }) {
       setBusy(false);
     }
   };
-  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New note</T></>;
+  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New Note</T></>;
   const shown = notes.data?.[space].notes;
   return (
     <>
@@ -154,7 +156,7 @@ function NotesTab({ heading }: { heading: NoteHeading }) {
       {/* One layout for the three tabs. Marketing's adds its tabs' notes above
           the list. */}
       <PageGrid pageKey="notes.list">
-        {heading === "marketing" && can("marketing.read") && <Block id="tab-notes" name="Tab notes" h={12}><TabNotes /></Block>}
+        {heading === "marketing" && can("marketing.read") && <Block id="tab-notes" name="Tab Notes" h={12}><TabNotes /></Block>}
         <Block id="notes-list" name="Notes" h={20}>
           <section className="panel notes-list">
             {notes.data && (
@@ -225,6 +227,12 @@ function LinkedRecords({ doc: { place, source, pinned } }: { doc: NoteDoc }) {
       {place.kind === "lead" && <li><RecordBubble kind="lead" id={place.key!}><T id="notes.doc.lead">Lead</T></RecordBubble></li>}
       {place.kind === "proposal" && <li><RecordBubble kind="proposal" id={place.key!}><T id="notes.doc.proposal">Proposal</T></RecordBubble></li>}
       {place.kind === "staff" && <li><RecordBubble kind="person" id={place.key!}><T id="notes.doc.person">Person</T></RecordBubble></li>}
+      {place.kind === "task" && <li><RecordBubble kind="task" id={place.key!}><T id="notes.doc.task">Task</T></RecordBubble></li>}
+      {place.kind === "influencer" && <li><RecordBubble kind="influencer" id={place.key!}><T id="notes.doc.influencer">Influencer</T></RecordBubble></li>}
+      {place.kind === "client" && <li><RecordBubble kind="client" id={place.key!}><T id="notes.doc.client">Client</T></RecordBubble></li>}
+      {place.kind === "vendor" && <li><RecordBubble kind="vendor" id={place.key!}><T id="notes.doc.vendor">Vendor</T></RecordBubble></li>}
+      {place.kind === "item" && <li><RecordBubble kind="item" id={place.key!}><T id="notes.doc.item">Inventory Item</T></RecordBubble></li>}
+      {place.kind === "tab" && <li><T id="notes.doc.tab-notes" values={{ tab: designTabNames[areaNoteTab(place.key as AreaNoteKey) as DesignTab] }}>{"Tab Notes of Marketing › {tab}"}</T></li>}
       {pinned && <li><T id="notes.doc.pinned-cards">Shows in the Notes cards (pinned)</T></li>}
       {!source && !pinned && !place.key && <li className="muted"><T id="notes.doc.no-links">Not placed on a page.</T></li>}
     </ul>
@@ -238,8 +246,8 @@ function NotePageFrame({ title, aside, note, links }: { title: ReactNode; aside?
       <RecordPageLayout pageKey="notes.doc">
       <PageGrid pageKey="notes.doc" columns={{ columns: [["note"], ["linked-records"]], weights: [2, 1] }}>
         <Block id="note" name="Note" h={24}><section className="panel note-doc-page">{note}</section></Block>
-        <Block id="linked-records" name="Linked records" h={6}>
-          <Section title={<T id="notes.doc.linked-records">Linked records</T>}>{links}</Section>
+        <Block id="linked-records" name="Linked Records" h={6}>
+          <Section title={<T id="notes.doc.linked-records">Linked Records</T>}>{links}</Section>
         </Block>
       </PageGrid>
       </RecordPageLayout>

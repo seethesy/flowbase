@@ -66,6 +66,7 @@ import { labelMatches } from "../../../shared/text-search";
 import { contains } from "../core/text-search";
 import { findItem } from "../inventory/inventory-items";
 import { findSop } from "./sops";
+import { recordNotesOf, recordNotesSql, writeFirstNoteText } from "../notes/record-notes";
 import { groupBy, indexBy, keyset, type Page, type PageRequest, type SortKey } from "../core/paging";
 
 // Task engine. This is the service every module uses to create and
@@ -122,6 +123,8 @@ function searchWhere(actor: Actor, search: string) {
   return or(
     contains(tasks.title, search),
     contains(sql`coalesce(${tasks.position}, '')`, search),
+    // The task's Company notes; personal notes are never searched.
+    contains(recordNotesSql("task", tasks.id), search),
     sql`exists (select 1 from ${events} where ${events.id} = ${tasks.eventId} and ${and(visibleEvents(actor), contains(events.title, search))})`,
     person(taskAssignees),
     person(taskManagers),
@@ -188,6 +191,16 @@ async function findTaskRow(
 // For other modules (attachments): the task, if the actor may see it.
 export const findVisibleTask = (db: DbLike, actor: Actor, id: string) =>
   findTaskRow(db, actor, id);
+
+// The task's Notes card: whoever may open the task reads its Company notes
+// (404 otherwise). Whoever may change tasks and manages this one, or is
+// assigned to it, writes them.
+export async function mayWriteTaskNotes(db: DbLike, actor: Actor, id: string): Promise<boolean> {
+  const row = await findTaskRow(db, actor, id);
+  if (!can(actor, "tasks.write")) return false;
+  if (mayManageTask(actor, { createdBy: row.createdBy, managerIds: await managerIdsOf(db, id) })) return true;
+  return (await assigneeIdsOf(db, id)).includes(actor.userId);
+}
 
 async function assigneeIdsOf(db: DbLike, taskId: string) {
   const rows = await db
@@ -320,7 +333,6 @@ function snapshotOf(
   return {
     title: row.title,
     description: row.description,
-    notes: row.notes,
     type: row.type,
     status: row.status,
     priority: row.priority,
@@ -432,7 +444,6 @@ export async function createTasks(
       id,
       title: input.title,
       description: input.description,
-      notes: input.notes ?? "",
       type: input.type,
       status: input.status,
       priority: input.priority,
@@ -473,6 +484,8 @@ export async function createTasks(
     after: snapshotOf(rowById.get(id)!, input.assigneeIds, managerIds, input.checklist.map((label) => ({ label, done: false }))),
   })));
   for (const { id, input } of planned) {
+    // Notes typed with a new task are its first Company note.
+    await writeFirstNoteText(db, actor, "task", id, input.notes);
     await emitAssigned(db, actor, id, input.assigneeIds, []);
     if (input.status === "done") await emitCompleted(db, actor, id);
   }
@@ -514,7 +527,6 @@ export async function updateTask(
   const before = await taskSnapshot(db, id, row);
   const currentManagers = before.managerIds;
   if (actor && changing.length && !mayManageTask(actor, { createdBy: row.createdBy, managerIds: currentManagers })) throw forbidden();
-  if (actor && patch.notes !== undefined && !mayManageTask(actor, { createdBy: row.createdBy, managerIds: currentManagers }) && !before.assigneeIds.includes(actor.userId)) throw forbidden();
   const current = before.assigneeIds;
   const next = patch.assigneeIds ?? current;
   const added = next.filter((userId) => !current.includes(userId));
@@ -552,7 +564,6 @@ export async function updateTask(
   const fields = {
     title: patch.title,
     description: patch.description,
-    notes: patch.notes,
     type: patch.type,
     status,
     needsApproval: patch.needsApproval,
@@ -1048,7 +1059,9 @@ export async function getTask(db: DbLike, actor: Actor, id: string): Promise<Tas
   return {
     ...summary,
     description: row.description,
-    notes: row.notes,
+    // The Company notes as one text, for the screens that only read them;
+    // they are written on the task's Notes card.
+    notes: await recordNotesOf(db, "task", id),
     checklist: checklist.map((item) => ({
       id: item.id,
       label: item.label,

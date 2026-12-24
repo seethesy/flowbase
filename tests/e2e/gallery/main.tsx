@@ -45,11 +45,11 @@ const average: ReportData = {
 };
 // Each vendor has days of its own: one price to a row, the hollow ones edited by hand.
 const prices: ReportData = {
-  category: "Date", unit: "unit_price", series: colorSeries([{ key: "harbor", name: "Harbor Wine" }, { key: "summit", name: "Summit Beverage" }, { key: "unknown", name: "Unknown vendor" }]),
+  category: "Date", unit: "unit_price", series: colorSeries([{ key: "harbor", name: "Harbor Wine" }, { key: "summit", name: "Summit Beverage" }, { key: "unknown", name: "Unknown Vendor" }]),
   rows: ([["Jan 12, 2026", "unknown", 195], ["Feb 3, 2026", "summit", 210], ["Mar 9, 2026", "harbor", 200], ["May 1, 2026", "summit", 216.6667], ["Jun 18, 2026", "harbor", 225], ["Sep 2, 2026", "harbor", 250]] as const)
     .map(([label, vendor, cents]) => ({ key: label, label, values: { [vendor]: cents } })),
 };
-const recorded = { solid: "Received", hollow: "Edited by Hand", hollowRows: new Set(["Jan 12, 2026", "Jun 18, 2026"]) };
+const recorded = { solid: "Received", hollow: "Edited By Hand", hollowRows: new Set(["Jan 12, 2026", "Jun 18, 2026"]) };
 const mix: ReportData = foldSeries({
   category: "Month", unit: "money", totals: "sum",
   series: [...three, { key: "nonprofit", name: "Nonprofit" }, { key: "school", name: "School" }],
@@ -69,20 +69,20 @@ const compared: ReportData = {
 };
 // Bars with a line under each, one of them for a value that isn't known, and a table with columns of its own.
 const noted: ReportData = {
-  category: "First reply", unit: "percent", series: colorSeries([{ key: "rate", name: "Booked rate" }]),
-  columns: [{ key: "booked", name: "Booked", unit: "count" }, { key: "lost", name: "Lost", unit: "count" }, { key: "open", name: "Still open", unit: "count" }],
-  rows: ([["Under 1 hour", 60, 6, 4, 2], ["1 to 2 working days", 25, 2, 6, 0], ["Over 2 working days", null, 1, 2, 9]] as const).map(([label, rate, booked, lost, open]) => ({
+  category: "First Reply", unit: "percent", series: colorSeries([{ key: "rate", name: "Booked Rate" }]),
+  columns: [{ key: "booked", name: "Booked", unit: "count" }, { key: "lost", name: "Lost", unit: "count" }, { key: "open", name: "Still Open", unit: "count" }],
+  rows: ([["Under 1 Hour", 60, 6, 4, 2], ["1 to 2 Working Days", 25, 2, 6, 0], ["Over 2 Working Days", null, 1, 2, 9]] as const).map(([label, rate, booked, lost, open]) => ({
     key: label, label, values: { rate, booked, lost, open }, unknown: "Too few to compare",
     note: rate === null ? `${booked + lost} decided, ${open} open: too few to compare` : `of ${booked + lost} decided, ${open} open`,
   })),
 };
 // How far ahead of their events the bookings are made, beside the median of each type.
 const ahead: ReportData = {
-  category: "Days before the event", unit: "count", series: colorSeries([{ key: "bookings", name: "Bookings" }]),
+  category: "Days Before the Event", unit: "count", series: colorSeries([{ key: "bookings", name: "Bookings" }]),
   rows: ([["0 to 30", 4], ["31 to 60", 7], ["61 to 90", 12], ["91 to 180", 21], ["181 to 365", 9], ["Over 365", 2]] as const).map(([label, bookings]) => ({ key: label, label, values: { bookings } })),
 };
 const medians: ReportData = {
-  category: "Event type", unit: "days", series: colorSeries([{ key: "median", name: "Median lead time" }]),
+  category: "Event type", unit: "days", series: colorSeries([{ key: "median", name: "Median Lead Time" }]),
   columns: ahead.rows.map(({ key }) => ({ key, name: key, unit: "count" as const })),
   rows: ([["Wedding", 184, 41], ["Corporate holiday party", 45.5, 12], ["Drop-off", null, 2]] as const).map(([label, median, count]) => ({
     key: label, label, values: { median, ...Object.fromEntries(ahead.rows.map(({ key }, index) => [key, index])) },
@@ -111,7 +111,7 @@ const weeks: ReportData = {
   rows: ([["Mar 2", 4000, 6000], ["Mar 9", 2500, 0], ["Mar 16", 8000, 12500], ["Mar 23", 0, 9000], ["Mar 30", 0, 0], ["Apr 6", 3000, 15000]] as const)
     .map(([label, deposits, balances]) => ({ key: label, label, values: { deposits: deposits * 100, balances: balances * 100 } })),
 };
-const opening: ReportData = { ...byType, rows: [...byType.rows, { key: "", label: "No event type", values: { value: 48000 } }] };
+const opening: ReportData = { ...byType, rows: [...byType.rows, { key: "", label: "No Event Type", values: { value: 48000 } }] };
 const flat: ReportData = { ...profit, rows: byMonth({ profit: months.map(() => 0) }) };
 
 const words: ReportWords = {
@@ -151,9 +151,9 @@ function Gallery() {
       <Named name="stacked"><ReportCard {...shared} title="Revenue by event type" status={value(98295000)} data={mix} chart={{ form: "stacked" }} summary="Weddings are 40% of revenue." /></Named>
       <Named name="rows"><ReportCard {...shared} title="Average event value" basis="booking_date" status={value(990000)} data={byType} chart={{ form: "bar", rows: true }} summary="A wedding is worth the most, at $18,450." /></Named>
       <Named name="rows-grouped"><ReportCard {...shared} title="Booked and lost" basis="booking_date" status={value(63)} data={compared} chart={{ form: "bar", rows: true }} summary="37 leads were booked and 26 were lost." /></Named>
-      <Named name="rows-noted"><ReportCard {...shared} title="Booked rate" basis="received_date" status={value(21)} data={noted} chart={{ form: "bar", rows: true }} summary="60% of leads answered within an hour were booked." /></Named>
-      <Named name="pair"><ReportCard {...shared} title="Lead time" basis="booking_date" status={value(55)} data={medians} chart={{ form: "bar", rows: true }} summary="The median booking was made 120 days before its event."
-        second={{ first: "Median lead time by event type", heading: "All bookings by days before the event", data: ahead, chart: { form: "bar", rows: true } }} /></Named>
+      <Named name="rows-noted"><ReportCard {...shared} title="Booked Rate" basis="received_date" status={value(21)} data={noted} chart={{ form: "bar", rows: true }} summary="60% of leads answered within an hour were booked." /></Named>
+      <Named name="pair"><ReportCard {...shared} title="Lead Time" basis="booking_date" status={value(55)} data={medians} chart={{ form: "bar", rows: true }} summary="The median booking was made 120 days before its event."
+        second={{ first: "Median Lead Time By Event Type", heading: "All Bookings By Days Before the Event", data: ahead, chart: { form: "bar", rows: true } }} /></Named>
       <Named name="funnel"><ReportCard {...shared} title="From lead to booking" basis="booking_date" status={value(24)} data={steps} chart={{ form: "funnel" }} summary="24 of 120 leads were booked (20%)."
         more={{ set: 1, controls: <button type="button" className="btn btn-outline">Salesperson</button> }} /></Named>
       <Named name="funnel-detail"><ReportCard {...shared} title="Where leads stop" basis="received_date" status={value(24)} data={steps} summary="24 of 120 leads were booked (20%)."

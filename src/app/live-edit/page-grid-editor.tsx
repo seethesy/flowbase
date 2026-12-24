@@ -5,8 +5,9 @@ import { createPortal } from "react-dom";
 import { EyeOff, Lock, Pencil, Unlock } from "lucide-react";
 import { useLiveEdit } from "../copy";
 import { Button } from "../../components/ui/button";
-import { builtinCard, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
+import { builtinCard, isSingleRowPage, layoutItemGone, MAX_BLOCKS, MAX_CARDS, recordPages, tableOfKey, type BoxGrid, type CardConfig, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
 import { changeDeletedItem, layoutItems } from "../../../shared/layout-deletion";
+import { labelFromKey } from "../../../shared/start-case";
 import {
   boxGridOf,
   defaultBoxGrid,
@@ -56,7 +57,7 @@ import { presetStyle } from "../../../shared/card-presets";
 import { BlockContent, blockLook, blockName, blockTextKind, contentHeightBlocks, GridNesting, HiddenHere, pageGap, PageDefaultsStyle, useBlockFolds, useGridFrame } from "./page-grid";
 import { blockVisible } from "../../../shared/block-visibility";
 import { usePageDefaults } from "./app-defaults";
-import { GridCanvas, lineCrumb, MiniToolbar, slotCrumbs, type ItemFrame } from "./grid-canvas";
+import { GridCanvas, lineCrumb, MiniToolbar, rowContent, slotCrumbs, type ItemFrame } from "./grid-canvas";
 import { ADD_MIME, EditorOwner, useEditor, type AddTarget, type AddWhat, type DeletedEntry, type HiddenEntry, type MiniAction, type PageTools, type Selection, type TreeNode } from "./editor-context";
 import { FoldSettings, InspectorCheck, InspectorPortal, VisibilityPanel, VisibleToChecks } from "./inspector-tabs";
 import { applyStyleChange, lockedText, sharedStyle, sharedValue } from "../../../shared/multi-select";
@@ -122,11 +123,8 @@ const newCard = (recordSource: SourceKey | null, display: "table" | "boxes" = "t
 };
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-// A hidden element's name in Hidden items, from its id ("new-event": "New event").
-const idName = (id: string) => {
-  const words = (id.split(".").pop() ?? id).replace(/[-_]+/g, " ").trim();
-  return words.charAt(0).toUpperCase() + words.slice(1);
-};
+// A hidden element's name in Hidden items, from its id ("new-event": "New Event").
+const idName = (id: string) => labelFromKey(id.split(".").pop() ?? id);
 
 // Content other than a Divider never sits loose on the page; added
 // there, it comes in a new Card.
@@ -195,7 +193,7 @@ export default function PageGridEditor({
         ? [{ key: `table/${key}`, name: tableName(tableOfKey(layout.pageKey, key) ?? key), show: () => commit({ ...doc, tables: { ...doc.tables, [key]: { ...table, hidden: undefined } } }) }]
         : []),
     ...Object.entries(doc.rows ?? {}).flatMap(([rowKey, row]) => [
-      ...(row.hidden ? [{ key: `row/${rowKey}`, name: "Filter bar", show: () => commit({ ...doc, rows: { ...doc.rows, [rowKey]: { ...row, hidden: undefined } } }) }] : []),
+      ...(row.hidden ? [{ key: `row/${rowKey}`, name: "Filter Bar", show: () => commit({ ...doc, rows: { ...doc.rows, [rowKey]: { ...row, hidden: undefined } } }) }] : []),
       ...Object.entries(row.items ?? {}).flatMap(([id, item]) =>
         item.hidden && !layoutItemGone(item)
           ? [{
@@ -388,7 +386,7 @@ export default function PageGridEditor({
     const base = { id: "edit", label: "Edit", name: `Edit ${name}`, icon: <Pencil size={14} aria-hidden="true" /> };
     if (block.kind === "text" && block.variant === "divider") return { ...base, disabled: "A divider has no words." };
     if (block.kind === "text")
-      return { ...base, label: "Edit words", onClick: () => document.querySelector<HTMLTextAreaElement>(`[data-block-id="${block.id}"] textarea`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })) };
+      return { ...base, label: "Edit Words", onClick: () => document.querySelector<HTMLTextAreaElement>(`[data-block-id="${block.id}"] textarea`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })) };
     if (isGlance(block) || block.kind === "card" || builtinCard(layout.pageKey, block.id, block.data) || blockPartKind(layout.pageKey, block.id) || fieldCardsOf(block).length)
       return { ...base, onClick: () => editor?.showInspector("content") };
     const reason = blockFixedReason(layout.pageKey, block.id);
@@ -643,7 +641,7 @@ export default function PageGridEditor({
           {/* A card holding a table: its columns are the table's, one press away. */}
           {block.kind === "builtin" && (blockParts[`${layout.pageKey}/${block.id}`]?.tables ?? []).map((tableKey) => (
             <Button key={tableKey} variant="outline" className="layout-edit-columns" onClick={() => selectTable(block.id, tableKey)}>
-              Edit columns
+              Edit Columns
             </Button>
           ))}
         </>
@@ -668,6 +666,7 @@ export default function PageGridEditor({
                 doc={doc}
                 slot={slotOf(block)}
                 run={run}
+                rowContent={() => rowContent(gridKey, slotOf(block))}
                 spacing={looseText ? undefined : {
                   style: block.style,
                   onChange: (style) => patch(block.id, { style }),
@@ -684,7 +683,7 @@ export default function PageGridEditor({
                   ? "It still shows on phones while no other card on the page does." : undefined}
               />
               {/* can people collapse the card, and how it starts (not text; a Note can; At a glance never folds). */}
-              {(block.kind !== "text" || block.variant === "note") && !isGlance(block) && <FoldSettings fold={block.fold} onChange={(fold) => patch(block.id, { fold })} />}
+              {(block.kind !== "text" || block.variant === "note") && !isGlance(block) && <FoldSettings fold={block.fold} pageFolds={!isSingleRowPage(layout.pageKey)} onChange={(fold) => patch(block.id, { fold })} />}
             </>
           ),
           // The organizer's inner grid has its own Grid tab.
@@ -782,7 +781,7 @@ export default function PageGridEditor({
       x: stack.x,
       key: `stack:${y}.${stack.x}`,
       kind: elementName("stack"),
-      label: `Stack: row ${y + 1}, ${stack.w > 1 ? `columns ${stack.x + 1}–${stack.x + stack.w}` : `column ${stack.x + 1}`}`,
+      label: `Stack: Row ${y + 1}, ${stack.w > 1 ? `columns ${stack.x + 1}–${stack.x + stack.w}` : `column ${stack.x + 1}`}`,
       children: slots.filter((slot) => slot.at === stack.x).map(cellNode),
     }));
     const cells = slots.filter((slot) => slot.at === undefined).map((slot) => ({ ...cellNode(slot), x: slot.x }));
@@ -796,7 +795,7 @@ export default function PageGridEditor({
   const readingOrder = allSlots(doc.grid).flatMap((slot) => occupants(doc, slot));
   const hiddenEntries: HiddenEntry[] = [
     ...hidden.map((block) => ({ key: `block/${block.id}`, name: blockName(block, builtins), kind: "Card", show: () => restore(block.id, false) })),
-    ...hiddenElements.map((element) => ({ key: element.key, name: element.name, kind: element.key.startsWith("table/") ? "Table" : element.key.startsWith("row/") ? "Filter bar" : "Button", show: element.show })),
+    ...hiddenElements.map((element) => ({ key: element.key, name: element.name, kind: element.key.startsWith("table/") ? "Table" : element.key.startsWith("row/") ? "Filter Bar" : "Button", show: element.show })),
   ];
   const deletedEntries: DeletedEntry[] = [
     ...layoutItems(doc)
@@ -817,7 +816,7 @@ export default function PageGridEditor({
   const pageTools: PageTools = {
         pageKey: layout.pageKey,
         // A page grid nested in a card (an event's Timeline tab) by its own name.
-        label: nested ? idName(layout.pageKey) : "This page",
+        label: nested ? idName(layout.pageKey) : "This Page",
         main: !nested,
         refusal,
         add,
@@ -867,7 +866,7 @@ export default function PageGridEditor({
         canReset: Boolean(layout.saved || layout.dirty),
         reset: () => {
           layout.reset();
-          say("The page is back to its original layout. Save changes keeps it.");
+          say("The page is back to its original layout. Save Changes keeps it.");
         },
       };
 
@@ -925,12 +924,12 @@ export default function PageGridEditor({
   };
 
   const toolbar = (
-    <div className="layout-toolbar" role="toolbar" aria-label="Page layout">
+    <div className="layout-toolbar" role="toolbar" aria-label="Page Layout">
       {placing && (
-        <span className="layout-picker" role="group" aria-label="Where it goes">
+        <span className="layout-picker" role="group" aria-label="Where It Goes">
           <span>Pick an empty cell, or</span>
           <Button variant="outline" onClick={() => place(placing, "bottom")}>
-            New row at bottom
+            New Row At Bottom
           </Button>
           <Button variant="ghost" onClick={() => setPlacing(null)}>
             Cancel
@@ -955,10 +954,11 @@ export default function PageGridEditor({
         fillDefault={(_, slot, grid) => fillDefaultOf(slot, grid)}
         levelStacks={recordColumns === "level"}
         folded={contentHeightBlocks(doc.blocks, folds.folded, builtins)}
+        fixedRows
         gridKey={gridKey}
         page={pageTools}
         rootProps={{ "data-page-defaults": layout.pageKey, onDragOver: (event) => dropAdd(event, false), onDrop: (event) => dropAdd(event, true), onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInsertLine(null); } }}
-        label="Page grid"
+        label="Page Grid"
         main={!nested}
         maxColumns={nested ? undefined : MAX_PAGE_COLUMNS}
         doc={doc}
@@ -1003,11 +1003,11 @@ export default function PageGridEditor({
               <ConditionalTag source={conditionSource} conditions={block.showWhen} />
               {hiddenHere.has(block.id) && (
                 <span className="nav-hidden-badge layout-block-badge layout-hidden-here" title="Hidden on this event (Cards menu)">
-                  Hidden on this event
+                  Hidden on This Event
                 </span>
               )}
               {mark?.kind === "dimmed" && (
-                <span className="nav-hidden-badge layout-block-badge" title={hiddenFrom.length ? `Hidden from: ${hiddenFrom.join(", ")}` : "Your role can't see this card"}>
+                <span className="nav-hidden-badge layout-block-badge" title={hiddenFrom.length ? `Hidden From: ${hiddenFrom.join(", ")}` : "Your role can't see this card"}>
                   Hidden
                 </span>
               )}
@@ -1017,7 +1017,7 @@ export default function PageGridEditor({
                   type="button"
                   className="layout-roles-label"
                   data-edit-chrome=""
-                  title={`Hidden from: ${hiddenFrom.join(", ")}`}
+                  title={`Hidden From: ${hiddenFrom.join(", ")}`}
                   aria-label={`${hiddenFromText(hiddenFrom)}${hiddenFrom.length > 2 ? `: ${hiddenFrom.join(", ")}` : ""}. Change who sees ${name}`}
                   onClick={() => {
                     editor?.select(selectionFor(block, item.slot, slotCrumbs(doc, item.slot)));
@@ -1053,7 +1053,7 @@ export default function PageGridEditor({
                   ) : block.kind === "text" ? (
                     <CanvasTextInput
                       className={`layout-text-input layout-text-input--${block.variant}`}
-                      label={`${variantNames[block.variant]} text`}
+                      label={`${variantNames[block.variant]} Text`}
                       value={block.text}
                       placeholder={contentPlaceholder(block.variant)}
                       single={block.variant === "button"}

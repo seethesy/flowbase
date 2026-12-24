@@ -35,7 +35,7 @@ export function AddCardsDialog({ cards, error, layout, onChange, onClose }: {
   const [heading, setHeading] = useState<string | null>(null);
   // What was on the Dashboard when the dialog opened, to count the changes.
   const [before] = useState(() => new Set(layout.columns.flat()));
-  const searchLabel = useCopy("dashboard.library.search", "Find cards by name or page");
+  const searchLabel = useCopy("dashboard.library.search", "Find Cards By Name or Page");
   const chipsLabel = useCopy("dashboard.library.pages", "Pages");
   const closeLabel = useCopy("dashboard.library.close", "Close");
 
@@ -54,7 +54,7 @@ export function AddCardsDialog({ cards, error, layout, onChange, onClose }: {
     onChange(!placeOf(layout, id) ? showCard(layout, id) : isLibraryCard(id) ? removeCard(layout, id) : hideCard(layout, id));
 
   return (
-    <Dialog open onClose={onClose} size="lg" className="add-cards" title={<T id="dashboard.library.title">Add cards</T>}
+    <Dialog open onClose={onClose} size="lg" className="add-cards" title={<T id="dashboard.library.title">Add Cards</T>}
       actions={<>
         <span className="add-cards__count" role="status">
           {added > 0 && <Plural id="dashboard.library.added-count" count={added} one="{count} card added" other="{count} cards added" />}
@@ -69,7 +69,7 @@ export function AddCardsDialog({ cards, error, layout, onChange, onClose }: {
       {error ? <ErrorText message={error} /> : !cards ? <LoadingSkeleton /> : <>
         <div className="add-cards__chips" role="group" aria-label={chipsLabel}>
           <button type="button" className="pill add-cards__chip" aria-pressed={!heading} onClick={() => setHeading(null)}>
-            <T id="dashboard.library.all-pages">All pages</T>
+            <T id="dashboard.library.all-pages">All Pages</T>
           </button>
           {headings.map(([id, name]) => (
             <button key={id} type="button" className="pill add-cards__chip" aria-pressed={heading === id} onClick={() => setHeading(id)}>{name}</button>
@@ -98,7 +98,7 @@ export function AddCardsDialog({ cards, error, layout, onChange, onClose }: {
             </ul>
           ) : (
             <EmptyState icon={LayoutGrid} title={<T id="dashboard.library.no-match">No cards match</T>}
-              action={{ label: <T id="dashboard.library.clear-search">Clear search</T>, onClick: () => { setSearch(""); setHeading(null); } }} />
+              action={{ label: <T id="dashboard.library.clear-search">Clear Search</T>, onClick: () => { setSearch(""); setHeading(null); } }} />
           )}
         </div>
       </>}

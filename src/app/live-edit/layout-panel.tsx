@@ -25,6 +25,7 @@ export function LayoutPanel<D extends GridDoc>({
   onPhone,
   phoneHint,
   spacing,
+  rowContent,
 }: {
   // The element's spacing, with the canvas overlay while it's in use.
   spacing?: { style: BlockStyle | undefined; onChange: (style: BlockStyle | undefined) => void; defaults: SpacingDefaults; target: () => HTMLElement | null };
@@ -37,6 +38,9 @@ export function LayoutPanel<D extends GridDoc>({
   onFill: (fill: boolean) => void;
   locked: boolean;
   onLock: (locked: boolean) => void;
+  // A page's grid: the height the row's content needs now, so a row set
+  // shorter than it keeps that height and scrolls.
+  rowContent?: () => number | undefined;
   // Page blocks only: shown on phones.
   phone?: boolean;
   onPhone?: (shown: boolean) => void;
@@ -48,19 +52,19 @@ export function LayoutPanel<D extends GridDoc>({
     <>
       {line &&
         (slot.w === 1 ? (
-          <SizePick percent label="Width in this row" value={width} suffix="%" onApply={(basis) => run(setColumnShare(doc, slot, slot.x, basis))} />
+          <SizePick percent label="Width in This Row" value={width} suffix="%" onApply={(basis) => run(setColumnShare(doc, slot, slot.x, basis))} />
         ) : (
           <p className="muted layout-inspector-hint">{`Width in this row: ${pct(width)}% (merged across ${slot.w} columns; set each column in the Grid panel).`}</p>
         ))}
-      {line && <SizePick percent px label="Row height" value={line.height} suffix="px" onApply={(height) => run(setLineHeight(doc, slot, height))} />}
+      {line && <SizePick percent px label="Row Height" value={line.height} suffix="px" onApply={(height) => run(setLineHeight(doc, slot, height, rowContent?.()))} />}
       <InspectorCheck
-        label="Fill the whole space"
+        label="Fill the Whole Space"
         checked={fill}
         onChange={onFill}
         hint={fill ? "Fills its cell, as tall as the tallest card in its row." : "Keeps its own height: its row's set height at least."}
       />
       {spacing && <SpacingWithOverlay {...spacing} />}
-      {onPhone && <InspectorCheck label="Show on phones" checked={Boolean(phone)} onChange={onPhone} hint={phoneHint} />}
+      {onPhone && <InspectorCheck label="Show on Phones" checked={Boolean(phone)} onChange={onPhone} hint={phoneHint} />}
       <InspectorCheck label="Locked" checked={locked} onChange={onLock} hint={locked ? "Can't be moved, resized or deleted until unlocked." : undefined} />
     </>
   );

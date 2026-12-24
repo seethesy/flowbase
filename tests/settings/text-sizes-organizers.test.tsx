@@ -81,7 +81,7 @@ describe("the text size control", () => {
     expect(screen.queryByRole("spinbutton")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Size L (26 px)" }));
     expect(spy).toHaveBeenLastCalledWith({ font: { size: "large", italic: true } });
-    fireEvent.click(screen.getByRole("button", { name: "Default text" }));
+    fireEvent.click(screen.getByRole("button", { name: "Default Text" }));
     expect(spy).toHaveBeenLastCalledWith(undefined);
   });
   it("sets a kind of text's exact size, italic and align in the page's Advanced", () => {
@@ -91,9 +91,9 @@ describe("the text size control", () => {
       return <AdvancedText name="Body text" look={look} basePx={13} onChange={(next) => { setLook(next); spy(next); }} />;
     }
     render(<Advanced />);
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Body text exact size px" }), { target: { value: "14" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Body text Exact Size px" }), { target: { value: "14" } });
     expect(spy).toHaveBeenLastCalledWith({ px: 14 });
-    fireEvent.click(screen.getByRole("checkbox", { name: "Body text bold" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Body text Bold" }));
     expect(spy).toHaveBeenLastCalledWith({ px: 14, bold: true });
   });
   it("shows a heading's older S/M/L as chosen", () => {
@@ -139,25 +139,25 @@ describe("where a clicked Add tile goes", () => {
   const pageTools = (label: string, main: boolean): PageTools => ({ pageKey: label, label, main, refusal: () => undefined, startAdd: vi.fn(), placing: false } as unknown as PageTools);
   const organizer: OrganizerTools = { label: "Fields of Event details", ownerKey: "block:events.detail:card-1", refusal: () => undefined, startAdd: vi.fn(), add: vi.fn(), placing: false };
   const grids = [
-    { key: "page:events.detail", page: pageTools("This page", true) },
+    { key: "page:events.detail", page: pageTools("This Page", true) },
     { key: "page:events.timeline", page: pageTools("Timeline", false) },
     { key: "card:events.detail:Fields of Event details", organizer },
   ] as unknown as GridHandle[];
   it("is the selected organizer, a selected nested grid, else the page", () => {
-    expect(addDestination(grids, { key: "block:events.detail:card-1", gridKey: "page:events.detail" }, "Event page")?.label).toBe("Fields of Event details");
-    expect(addDestination(grids, { key: "box:x:heading-1", gridKey: "card:events.detail:Fields of Event details" }, "Event page")?.label).toBe("Fields of Event details");
-    expect(addDestination(grids, { key: "cell:page:events.timeline:0:0", gridKey: "page:events.timeline" }, "Event page")?.label).toBe("Timeline");
-    expect(addDestination(grids, null, "Event page")?.label).toBe("Event page");
-    expect(addDestination(grids, { key: "block:events.detail:notes", gridKey: "page:events.detail" }, "Event page")?.label).toBe("Event page");
+    expect(addDestination(grids, { key: "block:events.detail:card-1", gridKey: "page:events.detail" }, "Event Page")?.label).toBe("Fields of Event details");
+    expect(addDestination(grids, { key: "box:x:heading-1", gridKey: "card:events.detail:Fields of Event details" }, "Event Page")?.label).toBe("Fields of Event details");
+    expect(addDestination(grids, { key: "cell:page:events.timeline:0:0", gridKey: "page:events.timeline" }, "Event Page")?.label).toBe("Timeline");
+    expect(addDestination(grids, null, "Event Page")?.label).toBe("Event Page");
+    expect(addDestination(grids, { key: "block:events.detail:notes", gridKey: "page:events.detail" }, "Event Page")?.label).toBe("Event Page");
   });
   it("keeps organizers out of organizers", () => {
-    const into = addDestination(grids, { key: "block:events.detail:card-1" }, "Event page")!;
+    const into = addDestination(grids, { key: "block:events.detail:card-1" }, "Event Page")!;
     expect(into.refusal({ kind: "text", variant: "heading" })).toBeUndefined();
     expect(into.refusal({ kind: "fields" })).toMatch(/can't go inside another organizer/);
   });
   it("names the page", () => {
-    expect(pageLabel("Event")).toBe("Event page");
-    expect(pageLabel("This page")).toBe("This page");
+    expect(pageLabel("Event")).toBe("Event Page");
+    expect(pageLabel("This Page")).toBe("This Page");
   });
 });
 

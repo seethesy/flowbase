@@ -61,7 +61,7 @@ test("a folded card alone on its row leaves no gap; in a shared row only it shri
 
   // Ratio defaults alone on its row folds to its header; Categories starts
   // one gap below it.
-  await fold(page, "Per-guest ratio defaults");
+  await fold(page, "Per-Guest Ratio Defaults");
   await expect(block(page, "ratio-defaults")).toHaveAttribute("data-folded", "true");
   const company = await boxOf(block(page, "ratio-defaults"));
   expect(company.height).toBeLessThan(before.company.height);
@@ -73,7 +73,7 @@ test("a folded card alone on its row leaves no gap; in a shared row only it shri
   expect(Math.abs(defaults.y - (company.y + company.height + GAP))).toBeLessThanOrEqual(1);
 
   // Categories folds to its header; Locations beside it keeps its height.
-  await fold(page, "Categories and types");
+  await fold(page, "Categories and Types");
   const folded = await boxes(page);
   expect(folded.defaults.height).toBeLessThan(before.defaults.height);
   expect(Math.abs(folded.defaults.y - folded.email.y)).toBeLessThanOrEqual(1);
@@ -96,8 +96,8 @@ test("in live edit folding changes no row or column size and saves nothing", asy
   const grid = editGrid(page, KEY);
   await expect(grid).toBeVisible();
   const open = await measure(grid);
-  await fold(page, "Per-guest ratio defaults");
-  await fold(page, "Categories and types");
+  await fold(page, "Per-Guest Ratio Defaults");
+  await fold(page, "Categories and Types");
   const folded = await measure(grid);
   expect(folded.rows).toEqual(open.rows);
   expect(folded.cols).toEqual(open.cols);

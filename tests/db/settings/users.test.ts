@@ -297,21 +297,22 @@ it("Keyboard shortcuts start as the defaults and are saved per person, not per b
   expect(after.updatedAt).toEqual(before.updatedAt);
 });
 
-it("Appearance starts Light and is saved per person, not per browser", async () => {
+it("Appearance starts on Match my device and is saved per person, not per browser", async () => {
   const invited = await inviteUser(db, admin, input);
   const actor = (await resolveUser(db, identity))!;
   const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
   const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
-  // A new person defaults to Light.
-  expect(before.appearance).toBe("light");
-  expect(await userAppearance(db, actor)).toEqual({ appearance: "light" });
+  // A new person has made no choice: Match my device.
+  expect(before.appearance).toBe("system");
+  expect(await userAppearance(db, actor)).toEqual({ appearance: "system" });
   // Saved on their user, so another browser reads Dark after sign-in.
   expect(await saveAppearance(db, actor, "dark")).toEqual({ appearance: "dark" });
   expect(await userAppearance(db, { ...actor })).toEqual({ appearance: "dark" });
-  await saveAppearance(db, actor, "system");
-  expect(await userAppearance(db, actor)).toEqual({ appearance: "system" });
+  // Light is a choice like Dark, and it stays.
+  await saveAppearance(db, actor, "light");
+  expect(await userAppearance(db, actor)).toEqual({ appearance: "light" });
   // Only their own record.
-  expect(await userAppearance(db, { userId: other.id, role: "part_time_staff" })).toEqual({ appearance: "light" });
+  expect(await userAppearance(db, { userId: other.id, role: "part_time_staff" })).toEqual({ appearance: "system" });
   // Anything else is refused by the database.
   await expect(db.update(schema.users).set({ appearance: "sepia" as "light" }).where(eq(schema.users.id, invited.id))).rejects.toThrow();
   // It leaves updated_at alone, so an open staff edit doesn't go stale.

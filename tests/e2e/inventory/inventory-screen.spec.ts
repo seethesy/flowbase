@@ -9,12 +9,12 @@ const spirit = (options: Parameters<typeof consumable>[1] = {}) => consumable("S
 
 test("the tabs read Inventory | Bar Inventory | Order | Vendors | Photos, each under the Inventory heading", async ({ page }) => {
   await page.goto("/#/inventory");
-  await expect(page.getByRole("navigation", { name: "Inventory pages" }).getByRole("link"))
+  await expect(page.getByRole("navigation", { name: "Inventory Pages" }).getByRole("link"))
     .toHaveText(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
   // Photos has its own "Inventory photos" heading, so it is not in the loop below.
   for (const path of ["/inventory", "/inventory/bar", "/inventory/order", "/vendors"]) {
     await page.goto(`/#${path}`);
-    await expect(page.getByRole("heading", { name: /^(Master inventory|Bar inventory|Order lists|Vendors)$/, level: 1 })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /^(Master Inventory|Bar Inventory|Order Lists|Vendors)$/, level: 1 })).toBeVisible();
   }
   await expect(page.getByText("Stock & Supplies", { exact: false })).toHaveCount(0);
 });
@@ -24,7 +24,7 @@ test("bar items appear only on the Bar Inventory tab, with no location", async (
   await page.goto("/#/inventory");
   await expect(page.getByRole("row", { name: /Chiavari Chair/ })).toContainText("Rental");
   await expect(page.getByRole("row", { name: /Synthetic spirit/ })).toHaveCount(0);
-  await page.getByRole("navigation", { name: "Inventory pages" }).getByRole("link", { name: "Bar Inventory" }).click();
+  await page.getByRole("navigation", { name: "Inventory Pages" }).getByRole("link", { name: "Bar Inventory" }).click();
   await expect(page).toHaveURL(/#\/inventory\/bar$/);
   await expect(page.getByRole("row", { name: /Synthetic spirit/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Chiavari Chair/ })).toHaveCount(0);
@@ -39,7 +39,7 @@ test("the Order tab lists order lists and what each list needs reordered", async
     spirit({ onHand: 1, details: { parLevel: 6 } }),
   ] });
   await page.goto("/#/inventory/order");
-  await expect(page.getByText("Page not found")).toHaveCount(0);
+  await expect(page.getByText("Page Not Found")).toHaveCount(0);
   await expect(page.getByText("How an order list moves:")).toBeVisible();
   const master = page.locator("#reorder-master");
   await expect(master.getByRole("row", { name: /Synthetic napkins/ })).toContainText("8");
@@ -48,8 +48,8 @@ test("the Order tab lists order lists and what each list needs reordered", async
   await expect(page.locator("#reorder-bar").getByRole("row", { name: /Synthetic spirit/ })).toBeVisible();
   await expect(page.locator("#kitchen")).toContainText("Nothing needs reordering");
 
-  await page.getByRole("button", { name: "New order list", exact: true }).click();
-  await page.getByRole("dialog", { name: "New order list" }).getByRole("button", { name: "Build list" }).click();
+  await page.getByRole("button", { name: "New Order List", exact: true }).click();
+  await page.getByRole("dialog", { name: "New Order List" }).getByRole("button", { name: "Build List" }).click();
   await expect(page).toHaveURL(/#\/inventory\/orders\/[0-9a-f-]{36}$/);
   await page.goto("/#/inventory/order");
   await expect(page.getByRole("row", { name: /Draft/ })).toBeVisible();
@@ -65,8 +65,8 @@ test("Below par only shows the items under par on Inventory", async ({ page }) =
   ] });
   await page.goto("/#/inventory");
   await expect(page.getByRole("row", { name: /Synthetic napkins/ })).toContainText("Low");
-  await expect(page.getByRole("row", { name: /Synthetic foil/ })).toContainText("In stock");
-  await page.getByLabel("Below par only").check();
+  await expect(page.getByRole("row", { name: /Synthetic foil/ })).toContainText("In Stock");
+  await page.getByLabel("Below Par Only").check();
   await expect(page.getByRole("row", { name: /Synthetic napkins/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Synthetic foil/ })).toHaveCount(0);
   await expect(page.getByRole("row", { name: /Chiavari Chair/ })).toHaveCount(0);
@@ -76,5 +76,5 @@ test("Company settings › Imports shows a card per importer, with Never run unt
   await page.goto("/#/company-settings/imports");
   const cards = page.getByRole("list", { name: "Importers" });
   await expect(cards.getByRole("listitem").first()).toContainText(/Never run|Last run/);
-  await expect(cards.getByRole("link", { name: "Import file" }).first()).toBeVisible();
+  await expect(cards.getByRole("link", { name: "Import File" }).first()).toBeVisible();
 });

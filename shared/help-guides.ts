@@ -15,14 +15,14 @@ import { id, text, timestamp } from "./schema-primitives";
 // Renaming a key here or on a screen needs a data migration that rewrites the
 // stored steps (help_guides.steps), like a renamed wording key.
 export const guideTargets: Record<string, { label: string; path: string }> = {
-  "leads.new-lead": { label: "New lead", path: "/leads" },
-  "proposals.new-proposal": { label: "New proposal", path: "/proposals" },
-  "events.new-event": { label: "New event", path: "/events/overview" },
+  "leads.new-lead": { label: "New Lead", path: "/leads" },
+  "proposals.new-proposal": { label: "New Proposal", path: "/proposals" },
+  "events.new-event": { label: "New Event", path: "/events/overview" },
   "beos.new-beo": { label: "New BEO", path: "/events/beos" },
-  "inventory.start-count": { label: "Start stock count", path: "/inventory" },
-  "inventory.new-order-list": { label: "New order list", path: "/inventory/order" },
-  "kitchen.events": { label: "Kitchen menus (upcoming events)", path: "/kitchen/overview" },
-  "staff.availability": { label: "My availability", path: "/profile" },
+  "inventory.start-count": { label: "Start Stock Count", path: "/inventory" },
+  "inventory.new-order-list": { label: "New Order List", path: "/inventory/order" },
+  "kitchen.events": { label: "Kitchen Menus (Upcoming Events)", path: "/kitchen/overview" },
+  "staff.availability": { label: "My Availability", path: "/profile" },
 };
 export const guideKeyPattern = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
 export const guideTargetLabel = (key: string) => guideTargets[key]?.label ?? key;

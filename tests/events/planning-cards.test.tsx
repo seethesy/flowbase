@@ -67,7 +67,7 @@ describe("the ops page's inventory cards", () => {
       return /\/(reservations|conflicts|requirements|rental-requests)(\?|$)/.test(url) ? Response.json([]) : new Promise<Response>(() => undefined);
     });
     show(<EventStockCards event={event} canEdit={false} sections={["inventory", "trucks", "closeout"]} />);
-    for (const name of ["Equipment holds", "Vendor rental requests", "Consumable needs", "Truck log", "Closeout and returns"])
+    for (const name of ["Equipment Holds", "Vendor Rental Requests", "Consumable Needs", "Truck Log", "Closeout and Returns"])
       await waitFor(() => expect(screen.getByRole("heading", { name })).toBeInTheDocument());
   });
 });

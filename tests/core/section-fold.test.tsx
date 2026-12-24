@@ -15,26 +15,26 @@ beforeEach(() => window.localStorage.clear());
 
 it("folds a card to its title bar and back", async () => {
   const user = userEvent.setup();
-  mount(<Section title="Company profile" collapsible><p>Company name</p></Section>);
+  mount(<Section title="Company profile" collapsible><p>Company Name</p></Section>);
   const arrow = screen.getByRole("button", { name: "Fold Company profile" });
   expect(arrow).toHaveAttribute("aria-expanded", "true");
-  expect(screen.getByText("Company name")).toBeVisible();
+  expect(screen.getByText("Company Name")).toBeVisible();
   await user.click(arrow);
   expect(screen.getByRole("heading", { name: "Company profile" })).toBeVisible();
-  expect(screen.getByText("Company name")).not.toBeVisible();
+  expect(screen.getByText("Company Name")).not.toBeVisible();
   const unfold = screen.getByRole("button", { name: "Unfold Company profile" });
   expect(unfold).toHaveAttribute("aria-expanded", "false");
   await user.click(unfold);
-  expect(screen.getByText("Company name")).toBeVisible();
+  expect(screen.getByText("Company Name")).toBeVisible();
 });
 
 it("toggles from the keyboard and names the body it controls", async () => {
   const user = userEvent.setup();
-  mount(<Section title="Lists" collapsible><p>Event types</p></Section>);
+  mount(<Section title="Lists" collapsible><p>Event Types</p></Section>);
   await user.tab();
   const arrow = screen.getByRole("button", { name: "Fold Lists" });
   expect(arrow).toHaveFocus();
-  expect(document.getElementById(arrow.getAttribute("aria-controls")!)).toContainElement(screen.getByText("Event types"));
+  expect(document.getElementById(arrow.getAttribute("aria-controls")!)).toContainElement(screen.getByText("Event Types"));
   await user.keyboard("{Enter}");
   expect(arrow).toHaveAttribute("aria-expanded", "false");
   await user.keyboard(" ");

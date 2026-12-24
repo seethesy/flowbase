@@ -34,7 +34,7 @@ function columnsOf(data: ReportData, form: TableForm, pick?: RowPick): RecordCol
       opens: (row) => opening(pick, row), totalOpens: pick?.all,
     });
   if (form === "funnel")
-    columns.push({ key: "share", name: <T id="shared.report-table.from-step-before">From the step before</T>, unit: "percent", read: (row) => shareOfBefore(data, data.rows.indexOf(row)) });
+    columns.push({ key: "share", name: <T id="shared.report-table.from-step-before">From the Step Before</T>, unit: "percent", read: (row) => shareOfBefore(data, data.rows.indexOf(row)) });
   // A target worked out for a month is rarely whole dollars: it brings no cents.
   if (data.target && "byRow" in data.target)
     columns.push({ key: "target", name: data.target.name, unit: data.unit, whole: true, read: (row) => targetAt(data.target, row.key), total: data.target.total });

@@ -38,9 +38,9 @@ const number = (value: number) => value.toLocaleString("en-US", { maximumFractio
 export type InventoryCard = "holds" | "rentals" | "needs";
 
 const cardTitles: Record<InventoryCard, ReactNode> = {
-  holds: <T id="event-planning.planning-sections.equipment-holds">Equipment holds</T>,
-  rentals: <T id="event-planning.rental-requests-section.vendor-rental-requests">Vendor rental requests</T>,
-  needs: <T id="event-planning.planning-sections.consumable-needs">Consumable needs</T>,
+  holds: <T id="event-planning.planning-sections.equipment-holds">Equipment Holds</T>,
+  rentals: <T id="event-planning.rental-requests-section.vendor-rental-requests">Vendor Rental Requests</T>,
+  needs: <T id="event-planning.planning-sections.consumable-needs">Consumable Needs</T>,
 };
 
 export function EventInventoryCard(props: { event: FlowEvent; canEdit: boolean; card: InventoryCard }) {
@@ -109,7 +109,7 @@ function PlanningCard({
   };
   const open = (conflicts.data ?? []).filter((conflict) => conflict.state !== "resolved");
   if (card === "holds") return (
-      <Section title={<T id="event-planning.planning-sections.equipment-holds">Equipment holds</T>}>
+      <Section title={<T id="event-planning.planning-sections.equipment-holds">Equipment Holds</T>}>
         <ErrorText message={error} />
         {open.map((conflict) => (
           <ConflictCard
@@ -136,7 +136,7 @@ function PlanningCard({
         </ul>
         {canEdit && (
           <AddLine
-            label="Hold equipment"
+            label="Hold Equipment"
             options={rentalItems}
             onAdd={(itemId, quantity) =>
               act(() => planningApi.placeHold(event.id, { itemId, quantity }))
@@ -157,7 +157,7 @@ function PlanningCard({
   if (card === "needs") return (
     <>
       <ErrorText message={error} />
-      <Section title={<T id="event-planning.planning-sections.consumable-needs">Consumable needs</T>}>
+      <Section title={<T id="event-planning.planning-sections.consumable-needs">Consumable Needs</T>}>
         <ul className="planning-list">
           {otherNeeds.map((need) => (
             <NeedRow
@@ -180,7 +180,7 @@ function PlanningCard({
         </ul>
         {canEdit && (
           <AddLine
-            label="Add need"
+            label="Add Need"
             options={consumables}
             allowPerGuest
             onAdd={(itemId, quantity, basis) =>
@@ -226,37 +226,37 @@ function RentalRequestsSection({ requests, canEdit, onSave }: {
     } catch (cause) { setError((cause as Error).message); }
   };
   return (
-    <Section title={<T id="event-planning.rental-requests-section.vendor-rental-requests">Vendor rental requests</T>}>
+    <Section title={<T id="event-planning.rental-requests-section.vendor-rental-requests">Vendor Rental Requests</T>}>
       <ErrorText message={error} />
       {!requests.length && <p className="muted"><T id="event-planning.rental-requests-section.no-vendor-rentals-are-held">None yet</T></p>}
       {requests.map((request) => (
         <article key={request.vendorId} className="rental-request-document" data-print={printing === request.vendorId}>
-          <h3><T id="event-planning.rental-requests-section.rental-request" values={{ vendorName: request.vendorName }}>{"Rental request: {vendorName}"}</T></h3>
+          <h3><T id="event-planning.rental-requests-section.rental-request" values={{ vendorName: request.vendorName }}>{"Rental Request: {vendorName}"}</T></h3>
           <p><strong><T id="event-planning.rental-requests-section.event">Event:</T></strong> {request.eventTitle} · {date(request.eventDate)}</p>
           {canEdit ? (
             <div className="rental-request-controls">
-              <label><T id="event-planning.rental-requests-section.status">{"Status "}</T><Dropdown aria-label={`${request.vendorName} request status`} value={request.status}
+              <label><T id="event-planning.rental-requests-section.status">{"Status "}</T><Dropdown aria-label={`${request.vendorName} Request Status`} value={request.status}
                 onChange={(event) => void save(request, { status: event.target.value as RentalRequest["status"] })}>
                 {rentalRequestStatuses.map((status) => <option key={status} value={status}>{status}</option>)}
               </Dropdown></label>
-              <label><T id="event-planning.rental-requests-section.fulfillment">{"Fulfillment "}</T><Dropdown aria-label={`${request.vendorName} fulfillment`} value={request.method}
+              <label><T id="event-planning.rental-requests-section.fulfillment">{"Fulfillment "}</T><Dropdown aria-label={`${request.vendorName} Fulfillment`} value={request.method}
                 onChange={(event) => void save(request, { method: event.target.value as RentalRequest["method"] })}>
                 <option value="delivery">Delivery</option><option value="pickup">Pickup</option>
               </Dropdown></label>
-              <label><T id="event-planning.rental-requests-section.delivery-or-pickup-details">{"Delivery or pickup details "}</T><input aria-label={`${request.vendorName} delivery details`}
+              <label><T id="event-planning.rental-requests-section.delivery-or-pickup-details">{"Delivery or Pickup Details "}</T><input aria-label={`${request.vendorName} Delivery Details`}
                 defaultValue={request.details} onBlur={(event) => {
                   if (event.target.value !== request.details) void save(request, { details: event.target.value });
                 }} /></label>
             </div>
           ) : <p>{request.status} · {request.method}: {request.details || <T id="event-planning.rental-requests-section.details-to-confirm">Details to confirm</T>}</p>}
           <p className="rental-request-print-details"><strong>{request.method === "delivery" ? <T id="event-planning.rental-requests-section.delivery">Delivery:</T> : <T id="event-planning.rental-requests-section.pickup">Pickup:</T>}</strong> {request.details || <T id="event-planning.rental-requests-section.details-to-confirm">Details to confirm</T>}</p>
-          <table><thead><tr><th><T id="event-planning.rental-requests-section.item">Item</T></th><th><T id="event-planning.rental-requests-section.quantity">Quantity</T></th><th><T id="event-planning.rental-requests-section.rental-dates">Rental dates</T></th></tr></thead>
+          <table><thead><tr><th><T id="event-planning.rental-requests-section.item">Item</T></th><th><T id="event-planning.rental-requests-section.quantity">Quantity</T></th><th><T id="event-planning.rental-requests-section.rental-dates">Rental Dates</T></th></tr></thead>
             <tbody>{request.lines.map((line) => <tr key={line.itemId}><td>{line.name}</td><td>{number(line.quantity)}</td>
               <td>{date(line.from)}–{date(line.through)}</td></tr>)}</tbody></table>
           <div className="rental-request-actions">
-            <Button variant="outline" onClick={() => setPrinting(request.vendorId)}><Printer size={14} /><T id="event-planning.rental-requests-section.print-request">{" Print request"}</T></Button>
+            <Button variant="outline" onClick={() => setPrinting(request.vendorId)}><Printer size={14} /><T id="event-planning.rental-requests-section.print-request">{" Print Request"}</T></Button>
             <Button variant="outline" onClick={() => void navigator.clipboard.writeText(rentalRequestText(request))}>
-              <Copy size={14} /><T id="event-planning.rental-requests-section.copy-text">{" Copy text"}</T></Button>
+              <Copy size={14} /><T id="event-planning.rental-requests-section.copy-text">{" Copy Text"}</T></Button>
           </div>
         </article>
       ))}
@@ -438,7 +438,7 @@ function ConflictCard({
     else onResolve({ method, itemId, note });
   };
   return (
-    <div className={`planning-conflict ${conflict.kind}`} role="group" aria-label={`${conflict.itemName} conflict`}>
+    <div className={`planning-conflict ${conflict.kind}`} role="group" aria-label={`${conflict.itemName} Conflict`}>
       <p>
         <strong>{conflict.kind === "conflict" ? <T id="event-planning.conflict-card.conflict">Conflict:</T> : <T id="event-planning.conflict-card.warning">Warning:</T>}</strong> {conflict.itemName}
         {conflict.kitName ? <T id="event-planning.conflict-card.in" values={{ kitName: conflict.kitName }}>{" (in {kitName})"}</T> : ""}{conflict.state === "accepted" ? <T id="event-planning.conflict-card.is-short-of-risk-accepted" values={{ number: number(conflict.shortfall), number2: number(conflict.allocated), number3: number(conflict.quantity) }}>{" is {number} short ({number2} of {number3}, risk accepted)."}</T> : <T id="event-planning.conflict-card.is-short-of" values={{ number: number(conflict.shortfall), number2: number(conflict.allocated), number3: number(conflict.quantity) }}>{" is {number} short ({number2} of {number3})."}</T>}
@@ -463,7 +463,7 @@ function ConflictCard({
             ))}
           </Dropdown>
           {needsItem && (
-            <Dropdown aria-label="Replacement item" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+            <Dropdown aria-label="Replacement Item" value={itemId} onChange={(e) => setItemId(e.target.value)}>
               <option value="">Choose an item</option>
               {rentals
                 .filter((rental) => rental.id !== conflict.itemId)
@@ -476,7 +476,7 @@ function ConflictCard({
           )}
           {method === "adjust" && (
             <input
-              aria-label="New quantity"
+              aria-label="New Quantity"
               type="number"
               min={0}
               step="any"

@@ -143,14 +143,14 @@ describe("rental, kit and service catalogs", () => {
           ...input.rental,
           internalCostCents: undefined,
           replacementCostCents: undefined,
-          notes: "Keep clean",
+          dimensions: "9 × 100 inches",
         },
       },
     );
     expect(changed.rental).toMatchObject({
       internalCostCents: 100,
       replacementCostCents: 500,
-      notes: "Keep clean",
+      dimensions: "9 × 100 inches",
     });
     const proposer = signedInAs(people.lead, "technical");
     await proposer.send(
@@ -1329,8 +1329,8 @@ describe("count mode", () => {
     // A count with no reason is recorded as "Count"; a reason
     // picked from the row's ⋯ menu is recorded as it is.
     expect(recounted.lines[0].counted?.reason).toBe("Count");
-    const withReason = await saveLine(started.id, { itemId: sugar.id, quantity: 17, reason: "Spoiled or expired" });
-    expect(withReason.lines[0].counted).toMatchObject({ quantity: 17, reason: "Spoiled or expired" });
+    const withReason = await saveLine(started.id, { itemId: sugar.id, quantity: 17, reason: "Spoiled or Expired" });
+    expect(withReason.lines[0].counted).toMatchObject({ quantity: 17, reason: "Spoiled or Expired" });
 
     await saveLine(started.id, { itemId: rice.id, quantity: 5 });
     const done = await admin.send<StockCount>(

@@ -54,8 +54,8 @@ test("ten proposal files land on their events, after one match is changed", asyn
   await seedRecords({ clients: [juniper()], events: [luana, acmeThisYear, acmeNextYear, garden, testwood, brightside] });
   await mockProposalStorage(page);
   await page.goto("/#/company-settings/imports");
-  await page.getByRole("link", { name: "Proposal files" }).click();
-  await page.getByLabel("Proposal files").setInputFiles([
+  await page.getByRole("link", { name: "Proposal Files" }).click();
+  await page.getByLabel("Proposal Files").setInputFiles([
     word("Luana_ Holiday Party 12.5.docx"), pdf("Luana_ Holiday Party 12.5.pdf"),
     word("Acme Gala 11.14.docx"),
     word("Acme Gala 11.13.docx"), pdf("Acme Gala 11.13.pdf"),
@@ -64,7 +64,7 @@ test("ten proposal files land on their events, after one match is changed", asyn
     word("Brightside Retreat 3.3.docx"),
     pdf("Mystery.pdf"),
   ]);
-  const review = page.getByRole("table", { name: "Proposal files" });
+  const review = page.getByRole("table", { name: "Proposal Files" });
   const row = (label: string) => review.getByRole("row", { name: label, exact: true });
   // Seven file rows, the header, and Mystery.pdf's new-lead fields.
   await expect(review.getByRole("row")).toHaveCount(9);
@@ -75,22 +75,22 @@ test("ten proposal files land on their events, after one match is changed", asyn
   await expect(row("Sample Garden Lunch 6.12.docx").locator(".status-pill")).toHaveText("Closed");
   const mystery = row("Mystery.pdf");
   // An unmatched file defaults to Create new lead, and can't be read for a date.
-  await expect(mystery.getByRole("combobox", { name: "Event for Mystery.pdf" })).toContainText("Create new lead");
-  await expect(review.getByRole("group", { name: "New lead for Mystery.pdf" }).getByRole("alert")).toHaveText("The new lead needs a date.");
+  await expect(mystery.getByRole("combobox", { name: "Event for Mystery.pdf" })).toContainText("Create New Lead");
+  await expect(review.getByRole("group", { name: "New Lead for Mystery.pdf" }).getByRole("alert")).toHaveText("The new lead needs a date.");
 
   // The unmatched file stops Confirm until it is given a lead or skipped.
-  await page.getByRole("button", { name: "Import proposals" }).click();
+  await page.getByRole("button", { name: "Import Proposals" }).click();
   await expect(page.getByText("Give every new lead a title and a date before importing.")).toBeVisible();
   await choose(mystery.getByRole("combobox", { name: "Event for Mystery.pdf" }), "skip");
   // Change one match: this year's Acme file belongs to the Testwood reunion.
   await choose(row("Acme Gala 11.14.docx").getByRole("combobox", { name: "Event for Acme Gala 11.14.docx" }), testwood.id);
-  await page.getByRole("button", { name: "Import proposals" }).click();
+  await page.getByRole("button", { name: "Import Proposals" }).click();
 
-  const summary = page.getByRole("table", { name: "Import summary" });
+  const summary = page.getByRole("table", { name: "Import Summary" });
   await expect(page.getByRole("status").filter({ hasText: "created" })).toHaveText("5 created, 1 versions added, 0 replaced, 1 skipped, 0 failed.");
   await expect(summary.getByRole("row")).toHaveCount(8);
   await expect(summary.getByRole("row", { name: /Mystery\.pdf/ })).toContainText("Skipped");
-  await expect(summary.getByRole("row", { name: /Testwood Reunion 5\.8\.docx/ })).toContainText("Version added");
+  await expect(summary.getByRole("row", { name: /Testwood Reunion 5\.8\.docx/ })).toContainText("Version Added");
 
   // One proposal per lead; this year's Acme gala got none.
   const titles = async (record: SeedEvent) =>
@@ -129,7 +129,7 @@ test("five BEOs, Word and PDF, land on their events after review", async ({ page
   });
 
   await page.goto("/#/settings/imports/files/beos");
-  await page.getByLabel("BEO files").setInputFiles([
+  await page.getByLabel("BEO Files").setInputFiles([
     // Matched by the BEO's own title and date.
     { name: "harbor.docx", mimeType: DOCX_TYPE, buffer: Buffer.from(syntheticBeoDocx()) },
     // By name.
@@ -139,7 +139,7 @@ test("five BEOs, Word and PDF, land on their events after review", async ({ page
     // Fall gala already has a BEO.
     { name: "Fall gala 11.14.docx", mimeType: DOCX_TYPE, buffer: Buffer.from(syntheticBeoDocx("BEO Fall gala")) },
   ]);
-  const review = page.getByRole("table", { name: "BEO files" });
+  const review = page.getByRole("table", { name: "BEO Files" });
   const row = (name: string) => review.getByRole("row", { name, exact: true });
   await expect(review.getByRole("row")).toHaveCount(6);
   await expect(row("harbor.docx").getByRole("combobox", { name: "Event for harbor.docx" })).toContainText("Sample Harbor Reunion");
@@ -159,7 +159,7 @@ test("five BEOs, Word and PDF, land on their events after review", async ({ page
   await choose(row("Fall gala 11.14.docx").getByRole("combobox", { name: "Existing BEO for Fall gala 11.14.docx" }), "replace");
   await page.getByRole("button", { name: "Import BEOs" }).click();
   await expect(page.getByRole("status").filter({ hasText: "created" })).toHaveText("4 created, 0 versions added, 1 replaced, 0 skipped, 0 failed.");
-  await expect(page.getByRole("table", { name: "Import summary" }).getByRole("row")).toHaveCount(6);
+  await expect(page.getByRole("table", { name: "Import Summary" }).getByRole("row")).toHaveCount(6);
   expect(stored.sort()).toEqual([fallGala().id, harbor.id, brunch.id, lunch.id, picnic.id].sort());
 
   const cues = async (eventId: string) =>

@@ -146,10 +146,10 @@ export const navigationGroups: NavGroup[] = [
     name: "Staffing",
     tabs: [
       // Each person's own shifts and availability, for everyone on Staffing.
-      { copyId: "my-schedule", name: "My schedule", to: "/staffing/my-schedule", visible: "staff.read" },
+      { copyId: "my-schedule", name: "My Schedule", to: "/staffing/my-schedule", visible: "staff.read" },
       // The crew planner: only those who may edit the schedule.
       { copyId: "schedule", name: "Schedule", to: "/staffing/schedule", visible: (actor) => can(actor, "staff.read") && editsSchedule(actor) },
-      { copyId: "staff-directory", name: "Staff directory", to: "/staff", visible: "staff.read" },
+      { copyId: "staff-directory", name: "Staff Directory", to: "/staff", visible: "staff.read" },
       { copyId: "sops", name: "SOPs", to: "/sops", visible: "sops.read" },
       // Pay: Admin and Technical by default (the Staff pay area).
       { copyId: "payroll", name: "Payroll", to: "/staffing/payroll", visible: "staff.pay.read" },
@@ -262,7 +262,7 @@ export const navigationGroups: NavGroup[] = [
   // (adminAlwaysSees in shared/nav-visibility.ts).
   {
     copyId: "company-settings",
-    name: "Company settings",
+    name: "Company Settings",
     tabs: [
       { copyId: "company", name: "Company", to: companySettingsLink("company"), visible: "settings.manage" },
       // People (users.manage), and roles and access for the Admin.
@@ -295,7 +295,7 @@ export const developerGroup: NavGroup = {
   fixed: true,
   tabs: [
     // Counts and timings of how the app is used.
-    { copyId: "app-analytics", name: "App analytics", to: developerLink("analytics"), visible: "usage.analytics" },
+    { copyId: "app-analytics", name: "App Analytics", to: developerLink("analytics"), visible: "usage.analytics" },
     // Outside services' status and setup steps.
     { copyId: "connections", name: "Connections", to: developerLink("connections"), visible: "developer.read" },
   ],
@@ -390,29 +390,29 @@ export function arrangedGroups(removed = false): NavGroup[] {
 // Pages outside the headings: the bottom of the sidebar.
 export const otherPages: Record<string, NavLabel> = {
   "/settings": { copyId: "settings", label: "Settings" },
-  "/help": { copyId: "help-resources", label: "Help & resources" },
+  "/help": { copyId: "help-resources", label: "Help & Resources" },
 };
 
 // Pages below a tab that aren't records.
 const subPages: Record<string, NavLabel> = {
-  "/leads/dashboard": { copyId: "lead-dashboard", label: "Lead dashboard" },
-  "/tasks/all": { copyId: "all-tasks", label: "All tasks" },
+  "/leads/dashboard": { copyId: "lead-dashboard", label: "Lead Dashboard" },
+  "/tasks/all": { copyId: "all-tasks", label: "All Tasks" },
   "/tasks/templates": { copyId: "templates", label: "Templates" },
   // The approval queue, a tab of Inventory › Order.
   "/inventory/order/approvals": { copyId: "approvals", label: "Approvals" },
   "/sops/new": { copyId: "new-sop", label: "New SOP" },
-  "/recipes/client": { copyId: "client-recipe-book", label: "Client recipe book" },
-  "/settings/collector": { copyId: "collector-health", label: "Collector health" },
+  "/recipes/client": { copyId: "client-recipe-book", label: "Client Recipe Book" },
+  "/settings/collector": { copyId: "collector-health", label: "Collector Health" },
   "/settings/usage": { copyId: "usage", label: "Usage" },
   "/settings/operations": { copyId: "operations", label: "Operations" },
   // The bulk file imports, below Company settings › Imports.
-  "/settings/imports/files/proposals": { copyId: "import-proposals", label: "Import proposals" },
+  "/settings/imports/files/proposals": { copyId: "import-proposals", label: "Import Proposals" },
   "/settings/imports/files/beos": { copyId: "import-beos", label: "Import BEOs" },
   // Help › Manage guides, and a guide being written.
-  "/help/guides": { copyId: "manage-guides", label: "Manage guides" },
-  "/help/guides/new": { copyId: "new-guide", label: "New guide" },
+  "/help/guides": { copyId: "manage-guides", label: "Manage Guides" },
+  "/help/guides/new": { copyId: "new-guide", label: "New Guide" },
   // Every released version, below Help & resources.
-  "/help/changelog": { copyId: "whats-new", label: "What's new" },
+  "/help/changelog": { copyId: "whats-new", label: "What's New" },
 };
 
 // `<base>/<id>` is a record page. Named kinds are looked up for their name; the
@@ -471,23 +471,23 @@ const recordBases: Record<string, RecordBase> = {
   "/vendors": { kind: "vendors", copyId: "vendor", label: "Vendor" },
   "/inventory": { kind: "inventory", copyId: "item", label: "Item" },
   "/recipes": { kind: "recipes", copyId: "recipe", label: "Recipe" },
-  "/staff": { kind: "staff", copyId: "staff-member", label: "Staff member" },
+  "/staff": { kind: "staff", copyId: "staff-member", label: "Staff Member" },
   // An event's kitchen menu, under Kitchen › Overview.
-  "/kitchen/events": { kind: "events", copyId: "event-menu", label: "Event menu" },
+  "/kitchen/events": { kind: "events", copyId: "event-menu", label: "Event Menu" },
   "/tasks": { kind: "tasks", copyId: "task", label: "Task" },
   "/sops": { kind: "sops", copyId: "sop", label: "SOP" },
   "/sales/invoices": { kind: "invoices", copyId: "invoice", label: "Invoice" },
   "/proposals": { kind: "proposals", copyId: "proposal", label: "Proposal" },
-  "/inventory/orders": { kind: "order-lists", copyId: "order-list", label: "Order list" },
+  "/inventory/orders": { kind: "order-lists", copyId: "order-list", label: "Order List" },
   "/notes": { kind: "notes", copyId: "note", label: "Note" },
   "/marketing/influencers": { kind: "influencers", copyId: "influencer", label: "Influencer" },
   "/documents": { kind: "documents", copyId: "document", label: "Document" },
   // A help guide's page.
   "/help/guides": { kind: "guides", copyId: "guide", label: "Guide" },
-  "/inventory/counts": { copyId: "stock-count", label: "Stock count" },
+  "/inventory/counts": { copyId: "stock-count", label: "Stock Count" },
   "/settings/imports": { copyId: "import", label: "Import" },
   // One import's own page.
-  "/settings/imports/log": { copyId: "import-record", label: "Import record" },
+  "/settings/imports/log": { copyId: "import-record", label: "Import Record" },
 };
 // A BEO belongs to its event (/events/<event id>/beo/<BEO id>) but is listed
 // under Events › BEOs, its own list; its name is its event's.
@@ -651,7 +651,7 @@ export function breadcrumbTrail(
   const [pathname] = address.split("?");
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
   const crumbs: Crumb[] = [{ copyId: "workspace", label: "Workspace", to: "/" }];
-  const notAvailable = () => finish([crumbs[0], { copyId: "not-available", label: "Not available" }]);
+  const notAvailable = () => finish([crumbs[0], { copyId: "not-available", label: "Not Available" }]);
   const match = matchNavigation(path, preferredGroup);
   let covered: string;
   // A page hidden from the role names no heading or tab.
@@ -670,7 +670,7 @@ export function breadcrumbTrail(
     covered = match.prefix;
   } else {
     const other = Object.keys(otherPages).find((prefix) => owns(prefix, path));
-    if (!other) return finish([...crumbs, { copyId: "page-not-found", label: "Page not found" }]);
+    if (!other) return finish([...crumbs, { copyId: "page-not-found", label: "Page Not Found" }]);
     crumbs.push({ ...otherPages[other], to: other });
     covered = other;
   }
@@ -704,5 +704,5 @@ const finish = (crumbs: Crumb[]) =>
 // The sidebar's bottom links: each person's own Settings (the gear), and Help.
 export const secondaryPages = [
   { copyId: "settings", name: "Settings", to: "/settings" },
-  { copyId: "help-resources", name: "Help & resources", to: "/help" },
+  { copyId: "help-resources", name: "Help & Resources", to: "/help" },
 ] as const;

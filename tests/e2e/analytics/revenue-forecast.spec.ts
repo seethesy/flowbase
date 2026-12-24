@@ -55,7 +55,7 @@ test("the table shows each month's four numbers, the same as the chart's", async
   const { month } = await seedForecast();
   await page.goto("/#/analytics/overview");
   await expect(card(page)).toContainText("$11,000 is forecast for the next twelve months: $10,000 already booked and $1,000 expected from open proposals.");
-  await expect(card(page)).toContainText("By event month");
+  await expect(card(page)).toContainText("By Event Month");
   await expect(card(page)).toContainText("P Sent 25%, from 40 decided leads");
 
   // The third month, from the keyboard.
@@ -64,11 +64,11 @@ test("the table shows each month's four numbers, the same as the chart's", async
   await expect(tip).toBeVisible();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect(tip).toHaveText(`${month}Confirmed$10,000Open proposals, weighted$1,000Forecast$11,000`);
+  await expect(tip).toHaveText(`${month}Confirmed$10,000Open Proposals, Weighted$1,000Forecast$11,000`);
 
   await card(page).getByRole("radio", { name: "Table" }).click();
   const table = card(page).getByRole("table", { name: "Revenue Forecast" });
-  await expect(table.getByRole("columnheader")).toHaveText(["Month", "Confirmed", "Open proposals", "Open proposals, weighted", "Forecast"]);
+  await expect(table.getByRole("columnheader")).toHaveText(["Month", "Confirmed", "Open Proposals", "Open Proposals, Weighted", "Forecast"]);
   const numbers = (name: string) => table.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) }).getByRole("cell");
   // In a narrow card each number follows its column's name.
   for (const row of [month, "Total"]) await expect(numbers(row)).toHaveText([/(^|\s)\$10,000$/, /(^|\s)\$4,000$/, /(^|\s)\$1,000$/, /(^|\s)\$11,000$/], { useInnerText: true });
@@ -79,12 +79,12 @@ test("a line under the chart lists the leads it counts, and each opens its lead"
   const { unpriced, undated } = await seedForecast();
   await page.goto("/#/analytics/overview");
   await card(page).getByRole("button", { name: "1 open lead has no event date" }).click();
-  const dialog = page.getByRole("dialog", { name: "Open leads with no event date" });
+  const dialog = page.getByRole("dialog", { name: "Open Leads With No Event Date" });
   await expect(dialog.getByRole("link", { name: "Synthetic banquet" })).toHaveAttribute("href", new RegExp(`/leads/${undated}$`));
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
   await card(page).getByRole("button", { name: "1 open lead has no price" }).click();
-  await page.getByRole("dialog", { name: "Open leads with no price" }).getByRole("link", { name: "Synthetic picnic" }).click();
+  await page.getByRole("dialog", { name: "Open Leads With No Price" }).getByRole("link", { name: "Synthetic picnic" }).click();
   await expect(page).toHaveURL(new RegExp(`#/leads/${unpriced}$`));
 });
 
@@ -146,7 +146,7 @@ test("on a phone nothing scrolls sideways: the chart, the table and a list of le
   expect(await table.evaluate((element) => element.parentElement!.scrollWidth <= element.parentElement!.clientWidth + 1)).toBe(true);
 
   await card(page).getByRole("button", { name: lines[0] }).click();
-  const dialog = page.getByRole("dialog", { name: "Open leads with no price" });
+  const dialog = page.getByRole("dialog", { name: "Open Leads With No Price" });
   await expect(dialog.getByRole("link")).toHaveCount(12);
   await expectNoCrowding(dialog);
   expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);

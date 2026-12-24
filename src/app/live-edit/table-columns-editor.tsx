@@ -27,7 +27,7 @@ export function ColumnsSection({
   const target = layoutTables[tableKey];
   const reset = (
     <Button variant="ghost" disabled={!custom} onClick={onReset}>
-      Reset columns
+      Reset Columns
     </Button>
   );
   // A table with no source has no fields to pick: only its columns'

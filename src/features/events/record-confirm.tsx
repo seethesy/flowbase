@@ -21,8 +21,8 @@ export const confirmArchive = (name: string) =>
 export const confirmCancelEvent = (losesLead: boolean): Promise<string | null> => {
   const labels = {
     title: <T id="events.cancel-event.title">Cancel this event?</T>,
-    confirmLabel: <T id="events.confirm-canceled.confirm">Mark canceled</T>,
-    cancelLabel: <T id="events.confirm-canceled.keep">Keep it</T>,
+    confirmLabel: <T id="events.confirm-canceled.confirm">Mark Canceled</T>,
+    cancelLabel: <T id="events.confirm-canceled.keep">Keep It</T>,
   };
   return losesLead
     ? promptDialog({
@@ -42,7 +42,7 @@ export const confirmMakeInternal = (archived: string) =>
   confirmDialog({
     title: <T id="events.confirm-internal.title">Make this an internal event?</T>,
     body: <p><T id="events.confirm-internal.body" values={{ archived }}>{"{archived} will be archived. An internal event has no client, proposal or invoice, and stays off Leads, Pipeline and Sales."}</T></p>,
-    confirmLabel: <T id="events.confirm-internal.confirm">Archive and make internal</T>,
+    confirmLabel: <T id="events.confirm-internal.confirm">Archive and Make Internal</T>,
     cancelLabel: <T id="events.confirm-internal.cancel">Cancel</T>,
   });
 
@@ -52,8 +52,8 @@ export const confirmClientEvent = () =>
   confirmDialog({
     title: <T id="events.confirm-client-event.title">Make this a client event?</T>,
     body: <p><T id="events.confirm-client-event.body">It stops being internal: it can have proposals, an invoice and payments again, and shows on Leads, Pipeline and Sales.</T></p>,
-    confirmLabel: <T id="events.confirm-client-event.confirm">Make it a client event</T>,
-    cancelLabel: <T id="events.confirm-client-event.cancel">Keep it internal</T>,
+    confirmLabel: <T id="events.confirm-client-event.confirm">Make It a Client Event</T>,
+    cancelLabel: <T id="events.confirm-client-event.cancel">Keep It Internal</T>,
   });
 
 // True when turning Internal on may go ahead: nothing to archive, or the

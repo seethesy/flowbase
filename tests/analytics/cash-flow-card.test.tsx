@@ -63,7 +63,7 @@ describe("the Cash Flow card", () => {
   it("says what it covers, what is due apart from what is overdue, and that expenses are not in it", async () => {
     open();
     expect(await screen.findByText("$3,500 is still due: $3,000 in the next six weeks, and $500 overdue.")).toBeVisible();
-    expect(within(card()).getByText("As of December 23, 2026 · By due date")).toBeVisible();
+    expect(within(card()).getByText("As of December 23, 2026 · By Due Date")).toBeVisible();
     expect(within(card()).getByText(IN_ONLY)).toBeVisible();
     expect(within(card()).getByText("Received so far this week: $200.")).toBeVisible();
     expect(within(card()).getByText("Based on 4 scheduled payments.")).toBeVisible();
@@ -74,7 +74,7 @@ describe("the Cash Flow card", () => {
 
   it("puts overdue first, then six weeks, with received in a column of its own and no net", async () => {
     await openTable();
-    expect(within(table()).getAllByRole("columnheader").slice(0, 5).map((head) => head.textContent)).toEqual(["Week of", "Deposits", "Remaining balances", "Still due", "Received"]);
+    expect(within(table()).getAllByRole("columnheader").slice(0, 5).map((head) => head.textContent)).toEqual(["Week of", "Deposits", "Remaining Balances", "Still Due", "Received"]);
     expect(rows()).toEqual([
       ["Overdue", "$0", "$500", "$500", "—"],
       ["Dec 21", "$400", "$600", "$1,000", "$200"],
@@ -90,7 +90,7 @@ describe("the Cash Flow card", () => {
 
   it("shows the same payments by month at once, without asking again", async () => {
     await openTable();
-    expect(within(card()).getByRole("radiogroup", { name: "Show payments by" })).toBeVisible();
+    expect(within(card()).getByRole("radiogroup", { name: "Show Payments By" })).toBeVisible();
     await user.click(screen.getByRole("radio", { name: "By Month" }));
     expect(rows()).toEqual([
       ["Overdue", "$0", "$500", "$500", "—"],
@@ -111,7 +111,7 @@ describe("the Cash Flow card", () => {
   it("opens the payments behind a week, by mouse and by keyboard, and gives the focus back", async () => {
     await openTable();
     await user.click(opener(/Open the payments due the week of Dec 21/));
-    const dialog = screen.getByRole("dialog", { name: "Due the week of Dec 21, 2026" });
+    const dialog = screen.getByRole("dialog", { name: "Due the Week of Dec 21, 2026" });
     expect(dialog).toHaveTextContent("$1,000 still owed on 2 scheduled payments.");
     expect(listed()).toEqual([
       "Synthetic event 2INV-1224$400Deposit · Due Dec 24, 2026",
@@ -134,11 +134,11 @@ describe("the Cash Flow card", () => {
   it("opens the overdue payments, and every payment from the total row; a week with none has nothing to open", async () => {
     await openTable();
     await user.click(opener(/Open the overdue payments/));
-    expect(screen.getByRole("dialog", { name: "Overdue payments" })).toHaveTextContent("$500 still owed on 1 scheduled payment.");
+    expect(screen.getByRole("dialog", { name: "Overdue Payments" })).toHaveTextContent("$500 still owed on 1 scheduled payment.");
     expect(listed()).toEqual(["Synthetic event 1$500Balance · Due Dec 15, 2026 Overdue"]);
     await user.keyboard("{Escape}");
     await user.click(opener(/Open every payment still due/));
-    expect(screen.getByRole("dialog", { name: "Every payment still due" })).toHaveTextContent("$3,500 still owed on 4 scheduled payments.");
+    expect(screen.getByRole("dialog", { name: "Every Payment Still Due" })).toHaveTextContent("$3,500 still owed on 4 scheduled payments.");
     expect(listed()).toHaveLength(4);
     await user.keyboard("{Escape}");
     expect(within(table()).queryByRole("button", { name: /the week of Jan 4/ })).toBeNull();

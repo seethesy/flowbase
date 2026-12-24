@@ -25,4 +25,4 @@ export function roleMark(visibleTo: readonly string[] | undefined, roles: readon
 }
 // One or two roles are named; more are counted ("Hidden from 3 roles").
 export const hiddenFromText = (names: readonly string[]) =>
-  `Hidden from ${names.length > 2 ? `${names.length} roles` : names.join(" and ")}`;
+  `Hidden From ${names.length > 2 ? `${names.length} roles` : names.join(" and ")}`;

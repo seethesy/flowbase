@@ -48,7 +48,7 @@ it("shows all time first, the best client on top, and the period's activity by i
   ]);
   expect(screen.getByText("All time, as of December 23, 2026")).toBeVisible();
   await user.click(screen.getByRole("radio", { name: "Selected Period" }));
-  expect(screen.getByText("Activity in April 2026, not lifetime · By event date")).toBeVisible();
+  expect(screen.getByText("Activity in April 2026, not lifetime · By Event Date")).toBeVisible();
   expect(await rows()).toEqual([["Juniper Example", "$2,000", "$2,000", "$1,500", "1", "Mar 5, 2026"]]);
   await user.click(screen.getByRole("radio", { name: "Lifetime" }));
   expect(await rows()).toHaveLength(2);

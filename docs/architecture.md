@@ -43,7 +43,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 | ADR-15 | SMS: provider interface with a stub provider (an outbox) now; Twilio adapter is deferred (it costs money). |
 | ADR-16 | Proposal intake: the Google Docs proposal exported as .docx, parsed in the browser + template rules + manual review/mapping. Optional PDF stored for reference. No AI. |
 | ADR-17 | Printable documents (BEO, client recipe book, order list) are generated in the browser: printing, previews and the PDFs and Word files people download. The Worker keeps a PDF of three of them in Documents (ADR-09): the invoice, the BEO and the client recipe book. The invoice's and the BEO's use the browser's own model and renderer (`shared/invoice-model.ts`, `shared/proposal-model.ts`, `shared/doc-pdf.ts`). |
-| ADR-18 | Offline: vite-plugin-pwa (Workbox) keeps the app; a BEO is kept on a device only when someone presses Make available offline on it, as a read-only copy (the BEO, its PDF and its photos) in IndexedDB (Dexie). Copies are brought up to date each time the app opens online, and go when the BEO is deleted or closed to the person, the day after its event ends, or on sign-out. Works in a normal Safari tab. |
+| ADR-18 | Offline: vite-plugin-pwa (Workbox) keeps the app; a BEO is kept on a device only when someone presses Make Available Offline on it, as a read-only copy (the BEO, its PDF and its photos) in IndexedDB (Dexie). Copies are brought up to date each time the app opens online, and go when the BEO is deleted or closed to the person, the day after its event ends, or on sign-out. Works in a normal Safari tab. |
 | ADR-19 | Calendar: FullCalendar standard (MIT) views only + ICS subscription feed. |
 | ADR-20 | Venue layouts: uploaded images + notes per layout area, with optional Excalidraw annotation (lazy-loaded). |
 | ADR-21 | CI: the existing GitHub Actions workflow + Worker tests + DB integration tests on a Postgres service container. Flowbase CI never uses secrets. Flowbase is public (ADR-27), so its CI runs on GitHub-hosted runners at no cost and does not use the account's 2,000 free Actions minutes/month; those minutes cover the private ops repo's schedules (collector, backups). |
@@ -64,7 +64,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 3. One task engine: communal, delegated, kitchen, production, truck-loading and miscellaneous tasks are all `Task` records with a `type`.
 4. One approval engine: rental Master changes, order lists and profile changes. Proposals and BEOs need no approval: a proposal can be recorded as sent as soon as it has a version, and an event's BEO is always current.
 5. Client-facing views are projections of internal records (field-visibility rules), not copies.
-6. Uploaded proposal versions and signed contracts are immutable. An event has one BEO, always current: every edit saves to it and is logged, and importing another replaces it (the old one moves to Deleted records).
+6. Uploaded proposal versions and signed contracts are immutable. An event has one BEO, always current: every edit saves to it and is logged, and importing another replaces it (the old one moves to Deleted Records).
 7. Automations suggest; humans confirm. Automations are idempotent; "Regenerate" shows a diff and never duplicates.
 8. Money in integer cents; times stored in UTC, shown in America/New_York.
 9. Card data never touches Flowbase (at most "card on file: yes/no" + last 4).
@@ -80,7 +80,7 @@ Use the business's terms: **Client** (prototype: Customer), **Proposal** (protot
 event status override rule. `worker/policy.ts` re-exports it;
 `src/app/permissions.tsx` provides `usePermissions` and `Allowed` to hide actions.
 Role and employment type remain independent stored fields; employment type never
-changes access. What was "full-time or above" (FT+) is the Contact details
+changes access. What was "full-time or above" (FT+) is the Contact Details
 and Costs areas of Roles & permissions, seeded Read for every role but Part Time Staff.
 
 Routes own action checks: every concrete staff API endpoint attaches
@@ -113,13 +113,13 @@ expose the `assignedElsewhere` signal; the compatibility field stays false.
 | `financials` | Admin, Technical, Sales Manager and the assigned Salesperson |
 | `staff_contact` | Contact details area and the staff member themselves (`subjectUserId`) |
 
-Company notes about a person, on their profile and as `staff_member.notes`, follow the Contact details area only.
+Company notes about a person, on their profile and as `staff_member.notes`, follow the Contact Details area only.
 
 `serializeFields` projects existing API shapes, with null for hidden values as
 required by their schemas. `redactFieldHistory` projects stored before/after values
 through those same field paths and drops changes with identical visible values.
 Search includes sensitive columns in matching only when `canSeeField` allows them.
-Raw lead payloads follow the Contact details area because they contain unclassified
+Raw lead payloads follow the Contact Details area because they contain unclassified
 source data. Record modules do not inspect roles for visibility.
 
 Document builders use `serializeFields` and `serializeFieldGroups` with a view
@@ -263,4 +263,4 @@ An open screen shows another user's committed change without navigating.
   requests and Hyperdrive queries from Cloudflare's GraphQL Analytics API. Without
   it, each isolate counts in memory and writes all metrics in one upsert at most
   once a minute and at the end of each cron run; counts in an evicted isolate are
-  lost, so Company settings › usage marks the figure as an estimate.
+  lost, so Company Settings › usage marks the figure as an estimate.

@@ -72,29 +72,29 @@ test("a BEO that no proposal gave opens in the same editor with everything it ho
   await page.goto(editorOf(beoId));
   // The proposal editor's toolbar, colour key and Sections rail.
   await expect(page.locator(".structured-editor-head").getByRole("button", { name: "Preview" })).toBeVisible();
-  await expect(page.getByRole("list", { name: "Colour key" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Colour Key" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText([
-    "Guest restrictions", "Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Cleanup checklist", "Timeline", "Run of show", "Layout", "Inventory pull lists",
-    "Photos", "Custom sections", "Additional notes",
+    "Guest Restrictions", "Event Summary", "Menu", "Drinks", "Staff", "Setup & Decor", "Cleanup Checklist", "Timeline", "Run of Show", "Layout", "Inventory Pull Lists",
+    "Photos", "Custom Sections", "Additional Notes",
   ]);
   // No version, status or approval.
   await expect(page.locator(".structured-editor-head .badge")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /approv|new version/i })).toHaveCount(0);
 
-  const summary = section(page, "Event summary");
-  await expect(summary.getByLabel("Set up from hour")).toHaveValue("3");
+  const summary = section(page, "Event Summary");
+  await expect(summary.getByLabel("Set Up From Hour")).toHaveValue("3");
   await expect(summary.getByLabel("Components")).toHaveValue("food, drinks");
   await expect(summary.getByLabel("Transportation notes")).toHaveValue("Synthetic: load Friday");
-  await expect(section(page, "Setup & decor").getByLabel("Setup details")).toHaveValue("Synthetic: linens on all tables");
-  await expect(section(page, "Setup & decor")).toContainText("Cocktail hour");
+  await expect(section(page, "Setup & Decor").getByLabel("Setup details")).toHaveValue("Synthetic: linens on all tables");
+  await expect(section(page, "Setup & Decor")).toContainText("Cocktail hour");
   await expect(section(page, "Layout")).toContainText("Ballroom");
-  await expect(section(page, "Additional notes").getByRole("textbox")).toHaveValue("Synthetic: bring extra ice");
-  await expect(section(page, "Cleanup checklist")).toContainText("Strip linens");
+  await expect(section(page, "Additional Notes").getByRole("textbox")).toHaveValue("Synthetic: bring extra ice");
+  await expect(section(page, "Cleanup Checklist")).toContainText("Strip linens");
   const timeline = section(page, "Timeline");
-  await expect(timeline.getByLabel("What happens in timeline row 1")).toHaveValue("Guests arrive");
-  await expect(timeline.getByLabel("Who or notes for timeline row 1")).toHaveValue("Synthetic greeters at the gate");
+  await expect(timeline.getByLabel("What Happens in Timeline Row 1")).toHaveValue("Guests arrive");
+  await expect(timeline.getByLabel("Who or Notes for Timeline Row 1")).toHaveValue("Synthetic greeters at the gate");
   await expect(timeline).toContainText("until 6:00 PM");
-  const run = page.getByRole("table", { name: "Run of show" });
+  const run = page.getByRole("table", { name: "Run of Show" });
   await expect(run.getByRole("row")).toHaveCount(3);
   await expect(run.getByRole("row").nth(1)).toContainText("Doors open");
   await expect(run.getByRole("row").nth(2)).toContainText("Toasts");
@@ -111,12 +111,12 @@ test("the BEO's own times and notes are saved with Save, a custom section beside
   await page.setViewportSize({ width: 1280, height: 800 });
   const beoId = await seedBeo();
   await page.goto(editorOf(beoId));
-  const notes = section(page, "Additional notes").getByRole("textbox");
+  const notes = section(page, "Additional Notes").getByRole("textbox");
   await expect(notes).toBeEnabled();
   await notes.fill("Synthetic: bring dry ice");
-  await setTime(section(page, "Event summary"), "Breakdown from", "23:00");
-  await page.getByRole("button", { name: "Custom section", exact: true }).click();
-  await page.getByLabel("Title of custom section 1").fill("Synthetic parking");
+  await setTime(section(page, "Event Summary"), "Breakdown From", "23:00");
+  await page.getByRole("button", { name: "Custom Section", exact: true }).click();
+  await page.getByLabel("Title of Custom Section 1").fill("Synthetic parking");
   await page.locator(".back-link").click();
   const leave = page.getByRole("dialog", { name: "Leave without saving?" });
   await leave.getByRole("button", { name: "Cancel" }).click();
@@ -124,9 +124,9 @@ test("the BEO's own times and notes are saved with Save, a custom section beside
   await saveButton(page).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   await page.reload();
-  await expect(section(page, "Additional notes").getByRole("textbox")).toHaveValue("Synthetic: bring dry ice");
-  await expect(section(page, "Event summary").getByLabel("Breakdown from hour")).toHaveValue("11");
-  await expect(page.getByLabel("Title of custom section 1")).toHaveValue("Synthetic parking");
+  await expect(section(page, "Additional Notes").getByRole("textbox")).toHaveValue("Synthetic: bring dry ice");
+  await expect(section(page, "Event Summary").getByLabel("Breakdown From Hour")).toHaveValue("11");
+  await expect(page.getByLabel("Title of Custom Section 1")).toHaveValue("Synthetic parking");
   // One BEO, with a log entry for each change.
   const rows = await browserDb((db) => db.select({ id: s.beos.id, notes: s.beos.additionalNotes, breakdown: s.beos.breakdownStart }).from(s.beos));
   expect(rows).toEqual([{ id: beoId, notes: "Synthetic: bring dry ice", breakdown: "23:00" }]);
@@ -141,21 +141,21 @@ test("a second person sees who is editing this BEO and can take over", async ({ 
   }));
   await page.goto(editorOf(beoId));
   await expect(page.getByText(/is editing this BEO \(since .*\)\. You're viewing it read-only\./)).toBeVisible();
-  await expect(section(page, "Additional notes").getByRole("textbox")).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Edit run of show" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Take over" }).click();
-  await page.getByRole("dialog", { name: "Take over editing?" }).getByRole("button", { name: "Take over" }).click();
-  await expect(section(page, "Additional notes").getByRole("textbox")).toBeEnabled();
-  await expect(page.getByRole("button", { name: "Edit run of show" })).toBeVisible();
+  await expect(section(page, "Additional Notes").getByRole("textbox")).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Edit Run of Show" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Take Over" }).click();
+  await page.getByRole("dialog", { name: "Take over editing?" }).getByRole("button", { name: "Take Over" }).click();
+  await expect(section(page, "Additional Notes").getByRole("textbox")).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Edit Run of Show" })).toBeVisible();
 });
 
 test("the editor's cards on this BEO are not crowded at 1280×800 with the page editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(editorOf(await seedBeo()));
-  await expect(section(page, "Additional notes").getByRole("textbox")).toBeEnabled();
+  await expect(section(page, "Additional Notes").getByRole("textbox")).toBeEnabled();
   await startEditing(page);
   await expectNoCrowding(page.locator(".structured-editor-head"));
-  for (const name of ["Event summary", "Setup & decor", "Cleanup checklist", "Timeline", "Run of show", "Layout", "Additional notes"])
+  for (const name of ["Event Summary", "Setup & Decor", "Cleanup Checklist", "Timeline", "Run of Show", "Layout", "Additional Notes"])
     await expectNoCrowding(section(page, name));
 });
 
@@ -175,8 +175,8 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
 
   // The phone layout: section chips on top, Preview and Save in the bar.
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("button"))
-    .toHaveText(["Restrictions", "Summary", "Menu", "Drinks", "Staff", "Setup", "Cleanup", "Timeline", "Run of show", "Layout", "Pull lists", "Photos", "Notes"]);
-  await expect(page.getByRole("region", { name: "Bottom bar" }).getByRole("button")).toHaveText(["Preview", "Save"]);
+    .toHaveText(["Restrictions", "Summary", "Menu", "Drinks", "Staff", "Setup", "Cleanup", "Timeline", "Run of Show", "Layout", "Pull Lists", "Photos", "Notes"]);
+  await expect(page.getByRole("region", { name: "Bottom Bar" }).getByRole("button")).toHaveText(["Preview", "Save"]);
 
   const item = page.getByRole("checkbox", { name: "Strip linens" });
   await item.click();
@@ -202,7 +202,7 @@ test("a layout image can be uploaded and is shown, and Annotate opens the drawin
   await expect(area.getByRole("img", { name: /ballroom\.png/ })).toBeVisible();
   await area.getByRole("button", { name: "Annotate" }).click();
   const editor = page.getByRole("dialog", { name: "Annotate Ballroom" });
-  await expect(editor.getByRole("button", { name: "Save annotation" })).toBeVisible();
+  await expect(editor.getByRole("button", { name: "Save Annotation" })).toBeVisible();
   await editor.getByRole("button", { name: "Cancel" }).click();
   await expect(editor).toHaveCount(0);
 });

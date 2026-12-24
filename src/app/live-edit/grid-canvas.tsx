@@ -17,8 +17,10 @@ import { useLiveEdit } from "../copy";
 import { screenScale } from "../../components/shared/screen-scale";
 import {
   blockShown,
+  clampRow,
   getLine,
   inStack,
+  lineFixed,
   MAX_GRID_COLUMNS,
   MAX_ROW,
   MIN_ROW,
@@ -49,6 +51,7 @@ import {
   mergeAreaProblem,
   occupant,
   placeName,
+  resizedMessage,
   resizeLine,
   setColumnShare,
   setLineHeight,
@@ -130,6 +133,16 @@ export function measureGrid(gridKey: string) {
   };
 }
 
+// The height a page row's content needs, measured as Fit content does;
+// undefined for a stack's row, which always grows, and for a row drawn at its
+// content's height whatever height it is set to (`data-shrunk`: folded
+// cards, At a glance, the code's `fit` blocks), which has nothing to scroll.
+export function rowContent(gridKey: string, ref: LineRef) {
+  if (inStack(ref)) return undefined;
+  const row = rowElement(gridKey, ref.y);
+  return row?.dataset.shrunk ? undefined : contentHeight(row);
+}
+
 // A grid's row on screen, by the grid's key.
 export const rowElement = (gridKey: string, y: number) =>
   document.querySelector<HTMLElement>(`[role="group"][data-grid-key="${CSS.escape(gridKey)}"] > .grid-row[data-row="${y}"]`);
@@ -171,7 +184,9 @@ type Carry = { id: string; to: Slot | null; pointer: boolean; between?: number }
 // `scale` is the live-edit zoom's screen px per layout px when the drag began,
 // so a drag at 75% moves a divider as far as the pointer went.
 type ColumnDrag = { ref: LineRef; index: number; startX: number; pairPx: number; start: number[]; first: number; scale: number };
-type EdgeDrag = { ref: LineRef; startY: number; start: number; height: number; scale: number };
+// `content`: the height the line's content needs, where a row set shorter
+// than it keeps that height and scrolls (a page's rows).
+type EdgeDrag = { ref: LineRef; startY: number; start: number; height: number; scale: number; content?: number };
 type Exact = { ref: LineRef; index: number | "height" };
 // No divider inside a merged area or a stack: the boundary between columns
 // `index` and `index + 1` is covered there, and an element sits across it.
@@ -217,6 +232,7 @@ export function GridCanvas<I extends GridItem>({
   organizer,
   multiSelect = false,
   folded,
+  fixedRows = false,
 }: {
   // What an element without its own Fill setting does,
   // per element on a record page (a card in a column doesn't fill).
@@ -225,6 +241,9 @@ export function GridCanvas<I extends GridItem>({
   levelStacks?: boolean;
   // Elements folded to their header here; a line of only those shrinks to them.
   folded?: ReadonlySet<string>;
+  // A page's grid: a row set shorter than its content keeps that height and
+  // its cards scroll inside it (a row's `fixed`).
+  fixedRows?: boolean;
   gridKey: string;
   label: string;
   main: boolean;
@@ -299,6 +318,7 @@ export function GridCanvas<I extends GridItem>({
       maxColumns,
       run: run as GridHandle["run"],
       commit: commit as GridHandle["commit"],
+      rowContent: fixedRows ? (ref) => rowContent(gridKey, ref) : undefined,
       page,
       organizer,
       selectAll: multiSelect
@@ -324,14 +344,14 @@ export function GridCanvas<I extends GridItem>({
     }),
     // selectionFor and crumbs are rebuilt each render; doc stands for them.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [gridKey, label, main, maxColumns, doc, names, run, commit, page, organizer, multiSelect, editor?.selectGroup, editor?.selection?.key, parentSelection?.key, parentSelection?.label],
+    [gridKey, label, main, maxColumns, doc, names, run, commit, fixedRows, page, organizer, multiSelect, editor?.selectGroup, editor?.selection?.key, parentSelection?.key, parentSelection?.label],
   );
   useRegisterGrid(editor ? handle : null);
 
   // While a divider or an edge is dragged, the grid draws the draft.
   let view: GridDoc<I> = doc;
   if (columnDrag) view = dragLineDivider(view, columnDrag.ref, columnDrag.index, columnDrag.first);
-  if (edgeDrag) view = resizeLine(view, edgeDrag.ref, edgeDrag.height);
+  if (edgeDrag) view = resizeLine(view, edgeDrag.ref, edgeDrag.height, edgeDrag.content);
   const slots = useMemo(() => allSlots(view.grid), [view.grid]);
   const slotByKey = useMemo(() => new Map(slots.map((slot) => [slotKey(slot), slot])), [slots]);
 
@@ -753,29 +773,38 @@ export function GridCanvas<I extends GridItem>({
     const cols = getLine(next.grid, ref)!.cols;
     say(`${capital(lineNoun(ref))}: column ${index + 1} ${pct(cols[index])}%, column ${index + 2} ${pct(cols[index + 1])}%.`);
   };
-  const heightMessage = (ref: LineRef, height: number) => `${capital(lineNoun(ref))} is ${height} px tall; the other rows keep theirs.`;
+  // What a row's content needs, where setting it shorter makes it scroll.
+  const contentOf = (ref: LineRef) => (fixedRows ? rowContent(gridKey, ref) : undefined);
+  // Where a row's lower edge is drawn: a row its content keeps taller than
+  // its set height is resized from there, so the edge follows the pointer.
+  const drawnHeight = (ref: LineRef, content: number | undefined) => {
+    const height = getLine(doc.grid, ref)!.height;
+    return content === undefined || lineFixed(doc.grid, ref) ? height : clampRow(Math.max(height, content));
+  };
   const onEdgeDown = (event: ReactPointerEvent<HTMLElement>, ref: LineRef) => {
     if (event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.focus();
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    const height = getLine(doc.grid, ref)!.height;
-    setEdgeDrag({ ref, startY: event.clientY, start: height, height, scale: screenScale(event.currentTarget) });
+    const content = contentOf(ref);
+    const height = drawnHeight(ref, content);
+    setEdgeDrag({ ref, startY: event.clientY, start: height, height, scale: screenScale(event.currentTarget), content });
   };
   const onEdgeMove = (event: ReactPointerEvent<HTMLElement>) => {
     if (!edgeDrag) return;
     // Rows are layout px, so the drag counts layout px at any zoom.
     const height = edgeDrag.start + (event.clientY - edgeDrag.startY) / edgeDrag.scale;
-    const next = getLine(resizeLine(doc, edgeDrag.ref, height).grid, edgeDrag.ref)!.height;
+    const draft = resizeLine(doc, edgeDrag.ref, height, edgeDrag.content);
+    const next = getLine(draft.grid, edgeDrag.ref)!.height;
     if (next !== edgeDrag.height) {
       setEdgeDrag({ ...edgeDrag, height: next });
-      say(heightMessage(edgeDrag.ref, next));
+      say(resizedMessage(draft, edgeDrag.ref));
     }
   };
   const onEdgeUp = (event: ReactPointerEvent<HTMLElement>) => {
     if (!edgeDrag) return;
-    if (edgeDrag.height !== edgeDrag.start) commit(resizeLine(doc, edgeDrag.ref, edgeDrag.height));
+    if (edgeDrag.height !== edgeDrag.start) commit(resizeLine(doc, edgeDrag.ref, edgeDrag.height, edgeDrag.content));
     // A click between rows (on the lower edge, not dragged) is a
     // click on empty space: it clears the selection.
     else if (Math.abs(event.clientY - edgeDrag.startY) < 3) {
@@ -789,9 +818,10 @@ export function GridCanvas<I extends GridItem>({
     const delta = event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0;
     if (!delta) return;
     event.preventDefault();
-    const next = resizeLine(doc, ref, getLine(doc.grid, ref)!.height + delta);
+    const content = contentOf(ref);
+    const next = resizeLine(doc, ref, drawnHeight(ref, content) + delta, content);
     commit(next);
-    say(heightMessage(ref, getLine(next.grid, ref)!.height));
+    say(resizedMessage(next, ref));
   };
   const applyExact = (target: Exact, value: string) => {
     setExact(null);
@@ -801,7 +831,7 @@ export function GridCanvas<I extends GridItem>({
     if (!line) return;
     if (target.index === "height") {
       // A row's height is px.
-      if (Math.round(number) !== line.height) run(setLineHeight(doc, target.ref, number));
+      if (Math.round(number) !== line.height) run(setLineHeight(doc, target.ref, number, contentOf(target.ref)));
       return;
     }
     const basis = Math.round(number * 100);
@@ -851,6 +881,8 @@ export function GridCanvas<I extends GridItem>({
     // A stack's rows show their dividers and lower edge; their exact sizes are
     // in the Grid panel, so no label sits over the stack's cells.
     const sub = inStack(ref);
+    // A row set shorter than its content says so beside its height.
+    const scrolls = lineFixed(view.grid, ref) && !(folded?.size && lineFolded(items, ref, folded));
     const active = !sub && activeRow === ref.y;
     return (
       <div
@@ -859,7 +891,7 @@ export function GridCanvas<I extends GridItem>({
         data-active-row={active ? "true" : undefined}
       >
         {!sub && (
-          <div className="layout-row-actions" role="toolbar" aria-label={`Row ${ref.y + 1} actions`}>
+          <div className="layout-row-actions" role="toolbar" aria-label={`Row ${ref.y + 1} Actions`}>
             <RowActionButtons
               actions={rowActions(doc as GridDoc, ref.y, names, () => contentHeight(rowElement(gridKey, ref.y)), held, maxColumns)}
               onRun={(result) => run(result as GridResult<GridDoc<I>>)}
@@ -890,7 +922,7 @@ export function GridCanvas<I extends GridItem>({
               role="separator"
               tabIndex={0}
               aria-orientation="vertical"
-              aria-label={`Divider between column ${index + 1} and column ${index + 2} of ${lineNoun(ref)}`}
+              aria-label={`Divider Between Column ${index + 1} and Column ${index + 2} of ${lineNoun(ref)}`}
               aria-valuenow={Number(pct(line.cols[index]))}
               aria-valuemin={1}
               aria-valuemax={Number(pct(line.cols[index] + line.cols[index + 1] - 100))}
@@ -906,8 +938,8 @@ export function GridCanvas<I extends GridItem>({
           {sameExact(exact, ref, "height") ? (
             exactInput({ ref, index: "height" }, line.height, `${noun} height (px)`)
           ) : (
-            <button type="button" aria-label={`${noun} height: ${line.height} px. Exact px…`} title="Exact px…" onClick={() => setExact({ ref, index: "height" })}>
-              {`${noun} · ${line.height}`}
+            <button type="button" aria-label={`${noun} height: ${line.height} px${scrolls ? ", its content scrolls" : ""}. Exact px…`} title="Exact px…" onClick={() => setExact({ ref, index: "height" })}>
+              {`${noun} · ${line.height}${scrolls ? " · scrolls" : ""}`}
             </button>
           )}
         </span>}
@@ -917,11 +949,11 @@ export function GridCanvas<I extends GridItem>({
           role="separator"
           tabIndex={0}
           aria-orientation="horizontal"
-          aria-label={`Lower edge of ${lineNoun(ref)}`}
+          aria-label={`Lower Edge of ${lineNoun(ref)}`}
           aria-valuenow={line.height}
           aria-valuemin={MIN_ROW}
           aria-valuemax={MAX_ROW}
-          aria-valuetext={`${noun} ${line.height} px`}
+          aria-valuetext={`${noun} ${line.height} px${scrolls ? ", its content scrolls" : ""}`}
           onPointerDown={(event) => onEdgeDown(event, ref)}
           onPointerMove={onEdgeMove}
           onPointerUp={onEdgeUp}
@@ -949,7 +981,7 @@ export function GridCanvas<I extends GridItem>({
         data-drop-target={isTarget ? (preview?.ok ? "ok" : "refused") : undefined}
         tabIndex={0}
         role="button"
-        aria-label={`${placing ? "Place here: " : ""}Empty ${slot.w > 1 ? "merged area" : "cell"}, ${where}`}
+        aria-label={`${placing ? "Place Here: " : ""}Empty ${slot.w > 1 ? "merged area" : "cell"}, ${where}`}
         onPointerDown={(event) => {
           if (handled.has(event.nativeEvent)) return;
           handled.add(event.nativeEvent);

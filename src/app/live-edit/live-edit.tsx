@@ -41,7 +41,7 @@ export function LiveEditControls() {
   // No page editing on a phone or tablet-width window (editor-width.ts).
   if (!live.canEdit || live.editing || !fits) return null;
   return (
-    <button type="button" className="live-edit-toggle" aria-label="Edit page" title="Edit page" onClick={() => live.setEditing(true)}>
+    <button type="button" className="live-edit-toggle" aria-label="Edit Page" title="Edit Page" onClick={() => live.setEditing(true)}>
       <Pencil size={16} aria-hidden="true" />
     </button>
   );
@@ -114,7 +114,7 @@ function EditMoveGuard() {
   useEffect(() => {
     if (blocker.state !== "blocked") return;
     blocker.reset();
-    announce?.("While editing, use the Page menu to open another page.", true);
+    announce?.("While editing, use the Page Menu to open another page.", true);
   }, [blocker, announce]);
   useEffect(() => {
     if (!dirty) return;
@@ -150,8 +150,8 @@ export function OrphanList() {
   const count = orphans ? orphans.copy.length + orphans.blocks.length : 0;
   const act = (action: OrphanAction) => resolve.mutate(action);
   return (
-    <section className="live-edit-orphans" aria-label="Saved edits that no longer match a screen">
-      <h5>{`Saved edits that no longer match a screen (${count})`}</h5>
+    <section className="live-edit-orphans" aria-label="Saved Edits That No Longer Match a Screen">
+      <h5>{`Saved Edits That No Longer Match a Screen (${count})`}</h5>
       {!count ? (
         <p className="muted">Every saved edit matches a screen.</p>
       ) : (
@@ -163,7 +163,7 @@ export function OrphanList() {
                 key={`copy:${orphan.key}`}
                 label={`"${orphan.text}"`}
                 detail={orphan.key}
-                moveLabel="New wording key"
+                moveLabel="New Wording Key"
                 busy={resolve.isPending}
                 onDelete={() => act({ action: "delete", type: "copy", key: orphan.key })}
                 onMove={(to) => act({ action: "move", type: "copy", key: orphan.key, to })}
@@ -172,9 +172,9 @@ export function OrphanList() {
             {orphans!.blocks.map((orphan) => (
               <OrphanRow
                 key={`block:${orphan.pageKey}/${orphan.id}`}
-                label={orphan.kind === "fieldCard" ? `Field card ${orphan.id}` : `Block ${orphan.id}`}
+                label={orphan.kind === "fieldCard" ? `Field Card ${orphan.id}` : `Block ${orphan.id}`}
                 detail={orphan.pageKey}
-                moveLabel="New block id"
+                moveLabel="New Block Id"
                 busy={resolve.isPending}
                 onDelete={() => act({ action: "delete", type: "block", pageKey: orphan.pageKey, id: orphan.id })}
                 onMove={(to) => act({ action: "move", type: "block", pageKey: orphan.pageKey, id: orphan.id, to })}
@@ -222,7 +222,7 @@ function OrphanRow({
       ) : (
         <span className="live-edit-orphan-actions">
           <Button variant="outline" disabled={busy} onClick={() => setMoving(true)}>
-            Move to key
+            Move to Key
           </Button>
           <Button variant="destructive" disabled={busy} onClick={onDelete}>
             Delete

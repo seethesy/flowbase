@@ -29,7 +29,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/documents/`: attachments, content, documents, photos
 - `worker/records/documents/`: content, documents, event-content, photos
 - Also owns: `src/services/attachments.ts`, `src/services/documents.ts`, `src/services/photos.ts`, `src/services/content.ts`, `shared/attachments.ts`, `shared/content.ts`, `shared/documents.ts`, `shared/doc-model.ts`, `shared/doc-layout.ts`, `shared/doc-pdf.ts`, `shared/file-names.ts`, `shared/photos.ts`, `src/features/notes/**`, `worker/records/notes/**`, `worker/routes/notes.ts`, `src/services/notes.ts`, `shared/notes.ts`, `shared/version-history.ts`
-- Tests: `tests/documents/` (19), `tests/db/documents/` (4), `tests/e2e/documents/` (5)
+- Tests: `tests/documents/` (19), `tests/db/documents/` (4), `tests/e2e/documents/` (6)
 
 ### events
 
@@ -43,10 +43,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### home
 
 - `src/features/home/`: action-bar-button, action-bar-place, action-bar, action-popup, add-cards-dialog, bottom-bars, changelog-data, collector-health, content-library, content-upload, dashboard-columns, dashboard, dictate-switch, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, library-card-pages, library-card, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notification-settings, notifications, operational-reports, page-location, pin-event-tabs, pinned-record, pull-lists-popup, search, selected-text, tab-notes, taskify, tasks-popup, use-bar-place, voice-capture, voice-panel, whats-new
-- `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
-- `worker/records/home/`: action-bar-pin, area-notes, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
-- Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `shared/dashboard-cards.ts`, `shared/dashboard-library.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
-- Tests: `tests/home/` (15), `tests/db/home/` (14), `tests/e2e/home/` (15)
+- `worker/routes/home/`: help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
+- `worker/records/home/`: action-bar-pin, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
+- Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `shared/dashboard-cards.ts`, `shared/dashboard-library.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
+- Tests: `tests/home/` (16), `tests/db/home/` (15), `tests/e2e/home/` (15)
 
 ### inventory
 
@@ -90,7 +90,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/settings/`: admin, app-usage, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
 - `worker/records/settings/`: app-usage-reports, app-usage, archive, connections, copy, crm-name, deleted, deletions, document-templates, email-templates, engineer-role, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
 - Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/crm-name.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`, `shared/app-usage.ts`, `shared/app-usage-reports.ts`, `src/services/app-usage.ts`
-- Tests: `tests/settings/` (107), `tests/db/settings/` (34), `tests/e2e/settings/` (86)
+- Tests: `tests/settings/` (108), `tests/db/settings/` (35), `tests/e2e/settings/` (88)
 
 ### staff
 
@@ -99,7 +99,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/staff/`: availability, completed-tasks, profile-pictures, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
 - Tables: `worker/db/schema/staff.ts`
 - Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/profile-pictures.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/profile-pictures.ts`, `shared/picture-file.ts`, `shared/completed-tasks.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`, `shared/time-reports.ts`
-- Tests: `tests/staff/` (13), `tests/db/staff/` (11), `tests/e2e/staff/` (18)
+- Tests: `tests/staff/` (13), `tests/db/staff/` (11), `tests/e2e/staff/` (19)
 
 ### tasks
 
@@ -121,7 +121,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/components/shared/`: add-form, auto-grow-textarea, card-edit, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, person-avatar, record-bubble, record-edit, record-header, record-placeholder, reorder-list, roving-focus, row-delete, row-link, row-open, save-on-blur, screen-scale, selection-bar, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (108), `tests/worker/` (71), `tests/e2e/core/` (43)
+- Tests: `tests/core/` (108), `tests/worker/` (72), `tests/e2e/core/` (45)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -184,7 +184,6 @@ Routers mounted in `worker/app.ts`, in mount order (the first match wins). Each 
 | `/api/operational-reports` | `operationalReportRoutes` | `worker/routes/home/operational-reports.ts` | home |
 | `/api/analytics` | `analyticsRoutes` | `worker/routes/analytics/analytics.ts` | analytics |
 | `/api/home` | `homeRoutes` | `worker/routes/home/home.ts` | home |
-| `/api/area-notes` | `areaNoteRoutes` | `worker/routes/home/area-notes.ts` | home |
 | `/api/help-guides` | `helpGuideRoutes` | `worker/routes/home/help-guides.ts` | home |
 | `/api/marketing` | `marketingRoutes` | `worker/routes/home/marketing.ts` | home |
 | `/api/influencers` | `influencerRoutes` | `worker/routes/home/influencers.ts` | home |
@@ -324,5 +323,5 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 
 Shared by several areas, or app-wide. Changing one runs the full Playwright suite in CI. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`.
 
-- `shared/`: `shared/access.ts`, `shared/animations.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-document.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/beo-model.ts`, `shared/block-visibility.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/image-size.ts`, `shared/lead-journey.ts`, `shared/nav-icon-names.ts`, `shared/offline-beos.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/page-layout-defaults.ts`, `shared/phone.ts`, `shared/policy-scope.ts`, `shared/policy.ts`, `shared/proposal-model.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/sales-reports.ts`, `shared/schema-primitives.ts`, `shared/shortcut-rules.ts`, `shared/shortcuts.ts`, `shared/signatures.ts`, `shared/sounds.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
+- `shared/`: `shared/access.ts`, `shared/animations.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-document.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/beo-model.ts`, `shared/block-visibility.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/image-size.ts`, `shared/lead-journey.ts`, `shared/nav-icon-names.ts`, `shared/offline-beos.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/page-layout-defaults.ts`, `shared/phone.ts`, `shared/policy-scope.ts`, `shared/policy.ts`, `shared/proposal-model.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/sales-reports.ts`, `shared/schema-primitives.ts`, `shared/shortcut-rules.ts`, `shared/shortcuts.ts`, `shared/signatures.ts`, `shared/sounds.ts`, `shared/start-case.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
 - `src/services/`: `src/services/associated-items.ts`, `src/services/auth.ts`, `src/services/core.ts` (app-wide), `src/services/csv.ts`, `src/services/email-templates.ts`, `src/services/leads-financials.ts`, `src/services/roles.ts`

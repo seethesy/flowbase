@@ -677,29 +677,26 @@ describe("events", () => {
     expect(await admin.get<FlowEvent[]>("/api/events")).toHaveLength(4);
   });
 
-  it("saves shared Marketing notes for anyone who sees Marketing", async () => {
-    expect(await admin.get("/api/area-notes/marketing.socials")).toMatchObject({ body: "", updatedAt: null });
-    const response = await admin.call("PUT", "/api/area-notes/marketing.socials", { body: "Post the fall menu Friday." });
-    expect(response.status).toBe(200);
-    expect(await admin.get("/api/area-notes/marketing.socials")).toMatchObject({ body: "Post the fall menu Friday." });
-    expect((await admin.call("GET", "/api/area-notes/sales.network")).status).toBe(404);
-  });
-
-  it("lists every tab note with text, in the tabs' order, for Marketing › Notes", async () => {
-    // The signed-in Admin as a user row, so the note can name who saved it.
+  it("keeps a Marketing tab's notes as Company notes, counted per tab for Marketing › Notes", async () => {
+    // The signed-in Admin as a user row, so a note can name who wrote it.
     await db.insert(schema.users).values({ id: people.admin, email: "admin@records-notes.example", name: "Avery Admin", role: "admin", mobile: "2025550704", status: "active" }).onConflictDoNothing();
-    expect(await admin.get("/api/area-notes")).toEqual([]);
-    await admin.call("PUT", "/api/area-notes/marketing.orders", { body: "Synthetic: reorder flyers." });
-    await admin.call("PUT", "/api/area-notes/marketing.events", { body: "Synthetic: movie night popcorn." });
-    // Blank text is saved trimmed (empty) and not listed.
-    await admin.call("PUT", "/api/area-notes/marketing.seo", { body: "   " });
-    const listed = await admin.get<{ key: string; body: string; updatedByName: string | null }[]>("/api/area-notes");
-    expect(listed.map((note) => [note.key, note.body])).toEqual([
-      ["marketing.events", "Synthetic: movie night popcorn."],
-      ["marketing.orders", "Synthetic: reorder flyers."],
+    await db.execute(sql`delete from notes_docs where tab is not null`);
+    const socials = "/api/notes/places/tab/marketing.socials";
+    expect(await admin.get<PlaceNotes>(socials)).toMatchObject({ company: { count: 0, notes: [] }, personal: { count: 0 }, canAdd: true });
+    expect(await admin.get("/api/notes/tabs")).toEqual([]);
+    await admin.post("/api/notes", { title: "Reorder flyers", space: "company", place: { kind: "tab", key: "marketing.orders" } });
+    await admin.post("/api/notes", { title: "Posting plan", space: "company", place: { kind: "tab", key: "marketing.socials" } });
+    await admin.post("/api/notes", { title: "My reminders", space: "personal", place: { kind: "tab", key: "marketing.socials" } });
+    const listed = await admin.get<PlaceNotes>(socials);
+    expect(listed.company.notes.map((note) => [note.title, note.createdBy])).toEqual([["Posting plan", "Avery Admin"]]);
+    expect(listed.personal.notes.map((note) => note.title)).toEqual(["My reminders"]);
+    // In the tabs' order; a tab with no note is left out.
+    expect(await admin.get("/api/notes/tabs")).toEqual([
+      { key: "marketing.socials", company: 1, personal: 1 },
+      { key: "marketing.orders", company: 1, personal: 0 },
     ]);
-    expect(listed[0].updatedByName).not.toBeNull();
-    expect(await admin.get("/api/area-notes/marketing.seo")).toMatchObject({ body: "" });
+    // Not a Marketing tab.
+    expect((await admin.call("GET", "/api/notes/places/tab/sales.network")).status).toBe(404);
   });
 
   it("filters exactly the requested New York dates across daylight saving", async () => {

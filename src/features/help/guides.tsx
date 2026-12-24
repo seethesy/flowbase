@@ -39,7 +39,7 @@ export function GuidePage() {
   };
   return (
     <>
-      <TrailBackLink to="/help"><T id="help.guide.back">← Help & resources</T></TrailBackLink>
+      <TrailBackLink to="/help"><T id="help.guide.back">← Help & Resources</T></TrailBackLink>
       <PageHeader pageKey="help.guide" title={data?.title ?? <T id="help.guide.title">Guide</T>}
         subtitle={data && <span className="guide-meta">
           {data.area} · <Plural id="help.guide.steps" count={data.steps.length} one="{count} step" other="{count} steps" />
@@ -64,7 +64,7 @@ export function GuidePage() {
                 <Button variant="outline" asChild>
                   <Link to={data.path}><T id="help.guide.go-to" values={{ page: data.area }}>{"Go to {page} →"}</T></Link>
                 </Button>
-                <Button onClick={() => tryIt(0)}><Play size={14} aria-hidden="true" /><T id="help.guide.try-it">Try it out</T></Button>
+                <Button onClick={() => tryIt(0)}><Play size={14} aria-hidden="true" /><T id="help.guide.try-it">Try It Out</T></Button>
               </div>
               <ol className="guide-steps">
                 {data.steps.map((step, index) => (
@@ -75,8 +75,8 @@ export function GuidePage() {
                         <strong>{step.title}</strong>
                         {step.target && (
                           <button type="button" className="link-button guide-show-me" onClick={() => tryIt(index)}
-                            aria-label={`Show me step ${index + 1}`}>
-                            <T id="help.guide.show-me">Show me</T>
+                            aria-label={`Show Me Step ${index + 1}`}>
+                            <T id="help.guide.show-me">Show Me</T>
                           </button>
                         )}
                       </div>
@@ -133,17 +133,17 @@ export function ManageGuidesPage() {
   };
   return (
     <>
-      <TrailBackLink to="/help"><T id="help.manage.back">← Help & resources</T></TrailBackLink>
-      <PageHeader pageKey="help.guides" title={<T id="help.manage.title">Manage guides</T>}
-        subtitle={<T id="help.manage.subtitle">The How do I… list on Help, in this order. Drag to reorder.</T>}>
-        <Button onClick={() => navigate("/help/guides/new/edit")}><Plus size={14} aria-hidden="true" /><T id="help.manage.new">New guide</T></Button>
+      <TrailBackLink to="/help"><T id="help.manage.back">← Help & Resources</T></TrailBackLink>
+      <PageHeader pageKey="help.guides" title={<T id="help.manage.title">Manage Guides</T>}
+        subtitle={<T id="help.manage.subtitle">The How Do I… list on Help, in this order. Drag to reorder.</T>}>
+        <Button onClick={() => navigate("/help/guides/new/edit")}><Plus size={14} aria-hidden="true" /><T id="help.manage.new">New Guide</T></Button>
       </PageHeader>
       <PageGrid pageKey="help.guides">
         <Block id="guides" name="Guides" h={16}>
           <Section title={<T id="help.manage.guides">Guides</T>}>
             <ErrorText message={error || guides.error} />
             {!guides.data ? <LoadingSkeleton /> : !rows.length
-              ? <p className="muted"><T id="help.manage.empty">No guides yet. Add the first with New guide.</T></p>
+              ? <p className="muted"><T id="help.manage.empty">No guides yet. Add the first with New Guide.</T></p>
               : <ul className="guide-manage-list" aria-label="Guides">
                 {rows.map((row, index) => (
                   <li key={row.id} draggable
@@ -163,8 +163,8 @@ export function ManageGuidesPage() {
                       ? <span className="badge success"><T id="help.manage.published">Published</T></span>
                       : <span className="badge guide-draft"><T id="help.manage.draft">Draft</T></span>}
                     <span className="guide-manage-moves">
-                      <Button variant="ghost" size="icon" aria-label={`Move ${row.title} up`} disabled={index === 0} onClick={() => void reorder(index, index - 1)}><ArrowUp size={14} /></Button>
-                      <Button variant="ghost" size="icon" aria-label={`Move ${row.title} down`} disabled={index === rows.length - 1} onClick={() => void reorder(index, index + 1)}><ArrowDown size={14} /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`Move ${row.title} Up`} disabled={index === 0} onClick={() => void reorder(index, index - 1)}><ArrowUp size={14} /></Button>
+                      <Button variant="ghost" size="icon" aria-label={`Move ${row.title} Down`} disabled={index === rows.length - 1} onClick={() => void reorder(index, index + 1)}><ArrowDown size={14} /></Button>
                       <Button variant="destructive-ghost" size="icon" aria-label={`Delete ${row.title}`} onClick={() => void remove(row)}><Trash2 size={14} /></Button>
                     </span>
                   </li>
@@ -293,34 +293,34 @@ function GuideEditor({ id }: { id: string }) {
   const roleOptions = storedRoles().filter((role) => !role.archived).map((role) => ({ value: role.key, label: role.label, text: role.label }));
   return (
     <>
-      <TrailBackLink to="/help/guides"><T id="help.editor.back">← Manage guides</T></TrailBackLink>
-      <PageHeader pageKey="help.guide-editor" title={creating ? <T id="help.editor.new-title">New guide</T> : <T id="help.editor.edit-title">Edit guide</T>}>
+      <TrailBackLink to="/help/guides"><T id="help.editor.back">← Manage Guides</T></TrailBackLink>
+      <PageHeader pageKey="help.guide-editor" title={creating ? <T id="help.editor.new-title">New Guide</T> : <T id="help.editor.edit-title">Edit Guide</T>}>
         {!creating && <Button variant="outline" asChild><Link to={`/help/guides/${id}`}><T id="help.editor.preview">Preview</T></Link></Button>}
       </PageHeader>
       <PageGrid pageKey="help.guide-editor">
         <Block id="guide" name="Guide" h={30}>
           <Section title={<T id="help.editor.guide">Guide</T>}>
             <form className="guide-editor" onSubmit={save}>
-              <FormField label={<T id="help.editor.title">Title (the question)</T>}>
+              <FormField label={<T id="help.editor.title">Title (the Question)</T>}>
                 <input required maxLength={200} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
               </FormField>
               <div className="guide-editor-row">
                 <FormField label={<T id="help.editor.area">Area</T>}>
                   <input required maxLength={100} value={draft.area} onChange={(e) => set({ area: e.target.value })} />
                 </FormField>
-                <FormField label={<T id="help.editor.page">Page it's about</T>}>
-                  <Dropdown searchable aria-label="Page it's about" value={draft.path} options={pageOptions}
+                <FormField label={<T id="help.editor.page">Page It's About</T>}>
+                  <Dropdown searchable aria-label="Page It's About" value={draft.path} options={pageOptions}
                     onValueChange={(path) => set({ path })} />
                 </FormField>
-                <FormField label={<T id="help.editor.roles">Who sees it</T>}>
-                  <Dropdown multiple checkboxes aria-label="Who sees it" value={draft.roles} options={roleOptions}
+                <FormField label={<T id="help.editor.roles">Who Sees It</T>}>
+                  <Dropdown multiple checkboxes aria-label="Who Sees It" value={draft.roles} options={roleOptions}
                     placeholder={everyone} summary={draft.roles.length ? draft.roles.map(roleLabelOf).join(", ") : everyone}
                     onValueChange={(roles) => set({ roles })} />
                 </FormField>
               </div>
               <label className="checkbox-filter guide-published">
                 <RoundCheck checked={draft.published} onChange={(e) => set({ published: e.target.checked })} />
-                <T id="help.editor.published">Published (shown on Help)</T>
+                <T id="help.editor.published">Published (Shown on Help)</T>
               </label>
               <h3 className="guide-editor-steps-title"><T id="help.editor.steps">Steps</T></h3>
               <ol className="guide-editor-steps">
@@ -328,48 +328,48 @@ function GuideEditor({ id }: { id: string }) {
                   <li key={step.key} className="guide-editor-step" aria-label={`Step ${index + 1}`}>
                     <div className="guide-editor-step-head">
                       <span className="guide-step-number" aria-hidden="true">{index + 1}</span>
-                      <input className="guide-editor-step-title" required maxLength={200} aria-label={`Step ${index + 1} title`}
+                      <input className="guide-editor-step-title" required maxLength={200} aria-label={`Step ${index + 1} Title`}
                         value={step.title} onChange={(e) => setStep(index, { title: e.target.value })} />
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Move step ${index + 1} up`} disabled={index === 0} onClick={() => moveStep(index, index - 1)}><ArrowUp size={14} /></Button>
-                      <Button type="button" variant="ghost" size="icon" aria-label={`Move step ${index + 1} down`} disabled={index === draft.steps.length - 1} onClick={() => moveStep(index, index + 1)}><ArrowDown size={14} /></Button>
-                      <Button type="button" variant="destructive-ghost" size="icon" aria-label={`Delete step ${index + 1}`} disabled={draft.steps.length === 1}
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Move Step ${index + 1} Up`} disabled={index === 0} onClick={() => moveStep(index, index - 1)}><ArrowUp size={14} /></Button>
+                      <Button type="button" variant="ghost" size="icon" aria-label={`Move Step ${index + 1} Down`} disabled={index === draft.steps.length - 1} onClick={() => moveStep(index, index + 1)}><ArrowDown size={14} /></Button>
+                      <Button type="button" variant="destructive-ghost" size="icon" aria-label={`Delete Step ${index + 1}`} disabled={draft.steps.length === 1}
                         onClick={() => set({ steps: draft.steps.filter((_, at) => at !== index) })}><X size={14} /></Button>
                     </div>
-                    <RichTextEditor label={`Step ${index + 1} text`} value={step.content} onChange={(content) => setStep(index, { content })} />
+                    <RichTextEditor label={`Step ${index + 1} Text`} value={step.content} onChange={(content) => setStep(index, { content })} />
                     <div className="guide-points-at">
                       {step.target
                         ? <span className="guide-target-pill"><Crosshair size={12} aria-hidden="true" />
                           <T id="help.editor.points-at" values={{ target: guideTargetLabel(step.target.key) }}>{"Points at: {target}"}</T>
-                          <button type="button" className="guide-target-clear" aria-label={`Clear step ${index + 1} target`} onClick={() => setStep(index, { target: null })}><X size={12} /></button>
+                          <button type="button" className="guide-target-clear" aria-label={`Clear Step ${index + 1} Target`} onClick={() => setStep(index, { target: null })}><X size={12} /></button>
                         </span>
                         : <span className="muted"><T id="help.editor.points-at-none">Points at nothing yet</T></span>}
-                      <Button type="button" variant="outline" onClick={() => pick(index)}><T id="help.editor.pick">Pick on page</T></Button>
+                      <Button type="button" variant="outline" onClick={() => pick(index)}><T id="help.editor.pick">Pick on Page</T></Button>
                     </div>
                     {step.screenshotUrl && (
                       <div className="guide-editor-shot">
                         <img src={step.screenshotUrl} alt={step.title} />
                         <Button type="button" variant="ghost" onClick={() => setStep(index, { screenshotId: null, screenshotUrl: null })}>
-                          <T id="help.editor.remove-screenshot">Remove screenshot</T>
+                          <T id="help.editor.remove-screenshot">Remove Screenshot</T>
                         </Button>
                       </div>
                     )}
                     {creating
                       ? <p className="muted"><T id="help.editor.save-first">Save the guide first to add screenshots.</T></p>
-                      : <UploadField heading={<T id="help.editor.screenshot">Screenshot</T>} label={`Step ${index + 1} screenshot`}
+                      : <UploadField heading={<T id="help.editor.screenshot">Screenshot</T>} label={`Step ${index + 1} Screenshot`}
                         accept="image/png,image/jpeg,image/webp" disabled={uploading !== null}
                         onFiles={(files) => void upload(index, files[0])} />}
                   </li>
                 ))}
               </ol>
               <Button type="button" variant="outline" onClick={() => set({ steps: [...draft.steps, blankStep()] })}>
-                <Plus size={14} aria-hidden="true" /><T id="help.editor.add-step">Add step</T>
+                <Plus size={14} aria-hidden="true" /><T id="help.editor.add-step">Add Step</T>
               </Button>
               <ErrorText message={error} />
               <div className="card-edit-actions">
                 <Button type="button" variant="ghost" onClick={() => navigate(creating ? "/help/guides" : `/help/guides/${id}`)}>
                   <T id="help.editor.cancel">Cancel</T>
                 </Button>
-                <Button shortcut="save" type="submit" disabled={busy || (!creating && !guide.data)}>{busy ? <T id="help.editor.saving">Saving…</T> : <T id="help.editor.save">Save guide</T>}</Button>
+                <Button shortcut="save" type="submit" disabled={busy || (!creating && !guide.data)}>{busy ? <T id="help.editor.saving">Saving…</T> : <T id="help.editor.save">Save Guide</T>}</Button>
               </div>
             </form>
           </Section>

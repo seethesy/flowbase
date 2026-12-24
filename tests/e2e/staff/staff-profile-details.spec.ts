@@ -37,7 +37,7 @@ test("an Admin sets address, drives and has a car; they show after reload, and t
   await saveCard(page, profileCards.contact);
   await editCard(page, profileCards.work);
   await choose(page.getByLabel("Drives", { exact: true }), { label: "Yes" });
-  await choose(page.getByLabel("Has a car", { exact: true }), { label: "No" });
+  await choose(page.getByLabel("Has a Car", { exact: true }), { label: "No" });
   const saved = page.waitForResponse((r) => r.url().endsWith(`/api/staff/${id}`) && r.request().method() === "PATCH");
   await saveCard(page, profileCards.work);
   const response = await saved;
@@ -51,7 +51,7 @@ test("an Admin sets address, drives and has a car; they show after reload, and t
   await page.goto("/#/staff");
   // Each picks any of Yes, No and Not set.
   await choose(page.getByLabel("Drives", { exact: true }), ["yes"]);
-  await choose(page.getByLabel("Has a car", { exact: true }), ["no"]);
+  await choose(page.getByLabel("Has a Car", { exact: true }), ["no"]);
   await expect(page.getByText("1 staff", { exact: true })).toBeVisible();
   await expect(page.getByRole("row", { name: /Robin Driver/ })).toBeVisible();
   await expect(page.getByRole("row", { name: /Robin Driver/ })).toContainText("(202) 555-7714");
@@ -59,7 +59,7 @@ test("an Admin sets address, drives and has a car; they show after reload, and t
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Export CSV" }).click();
   const lines = (await readFile((await (await download).path())!, "utf8")).replace(/^\ufeff/, "").trimEnd().split("\r\n");
-  expect(lines[0]).toContain("Staff ID,Address,Drives,Has a car");
+  expect(lines[0]).toContain("Staff ID,Address,Drives,Has a Car");
   expect(lines[1]).toContain("7714");
   expect(lines[1]).toContain("202-555-7714");
   expect(lines[1]).toContain("Yes,No");

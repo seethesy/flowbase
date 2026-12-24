@@ -41,7 +41,7 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
 
   // Listed in Sales › Proposals, Active, with its PDF; the row opens the page.
   await page.goto("/#/proposals");
-  const table = page.getByRole("table", { name: "Proposal files" });
+  const table = page.getByRole("table", { name: "Proposal Files" });
   const listed = table.getByRole("row", { name: "Open Gala menu", exact: true });
   await expect(listed.getByText("Active", { exact: true })).toBeVisible();
   await expect(listed.locator(".proposal-file-type")).toHaveText(["PDF"]);
@@ -54,8 +54,8 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
   await createProposal(page, "Buffet option");
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Buffet option", level: 1 })).toBeVisible();
-  await page.getByRole("button", { name: "Make Buffet option the active proposal" }).click();
-  await expect(page.locator(".page-heading").getByText("Active proposal", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Make Buffet option the Active Proposal" }).click();
+  await expect(page.locator(".page-heading").getByText("Active Proposal", { exact: true })).toBeVisible();
   await page.goto("/#/proposals");
   await expect(page.getByText(/more than one proposal|it should only have one/)).toHaveCount(0);
   await expect(table.getByRole("row", { name: "Open Buffet option", exact: true }).getByText("Active", { exact: true })).toBeVisible();
@@ -63,10 +63,10 @@ test("uploads a PDF proposal from Documents and marks one Active proposal per ev
 
   // Make Active on the proposal page moves the mark back.
   await page.goto(firstUrl);
-  await page.getByRole("button", { name: "Make Gala menu the active proposal" }).click();
-  await expect(page.getByRole("button", { name: "Make Gala menu the active proposal" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Make Gala menu the Active Proposal" }).click();
+  await expect(page.getByRole("button", { name: "Make Gala menu the Active Proposal" })).toHaveCount(0);
   await openLeadPage(page, fallGala().id);
   const cards = page.locator(".proposal-row");
   await expect(cards.filter({ hasText: "Gala menu" }).getByText("Active", { exact: true })).toBeVisible();
-  await expect(cards.filter({ hasText: "Buffet option" }).getByRole("button", { name: "Make Buffet option the active proposal" })).toBeVisible();
+  await expect(cards.filter({ hasText: "Buffet option" }).getByRole("button", { name: "Make Buffet option the Active Proposal" })).toBeVisible();
 });

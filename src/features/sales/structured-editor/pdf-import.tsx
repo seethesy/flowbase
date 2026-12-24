@@ -64,7 +64,7 @@ export function PdfImportNotice({ fileName, read, beside, onBeside }: { fileName
       </p>
       <Button variant="outline" aria-expanded={beside} onClick={() => onBeside(!beside)}>
         <FileText size={14} aria-hidden />
-        {beside ? <T id="structured-editor.pdf.hide">Hide original</T> : <T id="structured-editor.pdf.view">View original</T>}
+        {beside ? <T id="structured-editor.pdf.hide">Hide Original</T> : <T id="structured-editor.pdf.view">View Original</T>}
       </Button>
     </div>
   );
@@ -90,7 +90,7 @@ export function PdfBeside({ version }: { version: ProposalVersion }) {
   return (
     <aside className="pdf-import-original" aria-label="Original PDF">
       <h3><T id="structured-editor.pdf.original">Original PDF</T></h3>
-      <ProposalPdfView label="Original PDF pages" pdf={pdf} />
+      <ProposalPdfView label="Original PDF Pages" pdf={pdf} />
     </aside>
   );
 }

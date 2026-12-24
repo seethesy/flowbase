@@ -14,7 +14,7 @@ test("part-time kitchen staff can read venues without creation or user managemen
     page.getByRole("heading", { name: "Venues", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("0 venues", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "New venue" })).toHaveCount(0);
-  await page.getByRole("button", { name: "Open profile menu" }).click();
+  await expect(page.getByRole("button", { name: "New Venue" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Open Profile Menu" }).click();
   await expect(page.locator(".profile-dropdown").getByRole("link")).toHaveText(["Profile"]);
 });

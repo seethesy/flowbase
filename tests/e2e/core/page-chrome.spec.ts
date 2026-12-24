@@ -37,7 +37,7 @@ test("Leads shows the Sales tabs, then its title once, and Skip to content only 
   const title = header(page).getByRole("heading", { name: "Leads", level: 1 });
   await expect(title).toBeVisible();
   await expect(header(page).locator(".eyebrow")).toHaveCount(0);
-  const tabs = page.getByRole("navigation", { name: "Sales pages" });
+  const tabs = page.getByRole("navigation", { name: "Sales Pages" });
   // Its tab and its title.
   await expect(tabs.getByText("Leads", { exact: true })).toHaveCount(1);
   await expect(page.locator("#main-content").getByText("Leads", { exact: true })).toHaveCount(2);
@@ -57,9 +57,9 @@ test("Leads shows the Sales tabs, then its title once, and Skip to content only 
 test("Company settings' tabs sit above Business settings", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/company");
-  const title = page.getByRole("heading", { name: "Business settings", level: 1 });
+  const title = page.getByRole("heading", { name: "Business Settings", level: 1 });
   await expect(title).toBeVisible();
-  const tabs = page.getByRole("navigation", { name: "Company settings pages" });
+  const tabs = page.getByRole("navigation", { name: "Company Settings Pages" });
   expect((await box(tabs)).y + (await box(tabs)).height).toBeLessThanOrEqual((await box(title)).y + 1);
   await startEditing(page);
   await expectNoCrowdingInRow(tabs);
@@ -148,5 +148,5 @@ test("Contracts, Payment and Payroll say what belongs there", async ({ page }) =
 test("the notifications panel with nothing in it has no date & time toggle", async ({ page }) => {
   await page.goto("/#/");
   await page.getByRole("button", { name: /Notifications/ }).first().click();
-  await expect(page.getByText("View date & time")).toHaveCount(0);
+  await expect(page.getByText("View Date & Time")).toHaveCount(0);
 });

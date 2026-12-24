@@ -112,7 +112,6 @@ const influencerFields = {
   photoUrl: text(1000),
   email,
   phone: text(40),
-  notes: text(10_000),
   favorite: z.boolean(),
   workedWithUs: z.boolean(),
   channels: influencerChannelInputSchema.array().max(MAX_CHANNELS, `Add at most ${MAX_CHANNELS} channels.`),
@@ -126,7 +125,9 @@ export const influencerInputSchema = z
     photoUrl: influencerFields.photoUrl.default(""),
     email: influencerFields.email.default(""),
     phone: influencerFields.phone.default(""),
-    notes: influencerFields.notes.default(""),
+    // Notes typed with a new influencer are its first Company note; after
+    // that they are written on the page's Notes card.
+    notes: text(10_000).default(""),
     favorite: influencerFields.favorite.default(false),
     workedWithUs: influencerFields.workedWithUs.default(false),
     channels: influencerFields.channels.default([]),
@@ -149,6 +150,7 @@ export const influencerSchema = z.object({
   photoUrl: z.string(),
   email: z.string().nullable(),
   phone: z.string().nullable(),
+  // The Company notes as one text, read-only.
   notes: z.string(),
   favorite: z.boolean(),
   // Set by hand, or true once they are tagged on an event.

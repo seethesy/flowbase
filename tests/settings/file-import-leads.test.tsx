@@ -63,6 +63,6 @@ describe("a new lead from a file", () => {
 
   it("lists a created lead in the summary CSV", () => {
     expect(outcomesCsv([{ file: "sample.pdf", event: "Sample Party", outcome: "created_lead", detail: "" }]))
-      .toBe("File,Event,Outcome,Detail\r\nsample.pdf,Sample Party,Created lead,");
+      .toBe("File,Event,Outcome,Detail\r\nsample.pdf,Sample Party,Created Lead,");
   });
 });

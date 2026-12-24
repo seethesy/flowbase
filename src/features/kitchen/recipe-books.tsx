@@ -65,24 +65,24 @@ export function ClientRecipeBook() {
     finally { setSaving(false); }
   };
   return <>
-    <TrailBackLink to="/recipes"><T id="recipe-books.client-recipe-book.recipe-book">← Recipe book</T></TrailBackLink>
-    <PageHeader pageKey="recipes.client-book" title={<T id="recipe-books.client-recipe-book.client-recipe-book">Client recipe book</T>} subtitle={<T id="recipe-books.client-recipe-book.choose-dishes-to-show-your">Choose dishes to show your client or save as a branded PDF.</T>}>
+    <TrailBackLink to="/recipes"><T id="recipe-books.client-recipe-book.recipe-book">← Recipe Book</T></TrailBackLink>
+    <PageHeader pageKey="recipes.client-book" title={<T id="recipe-books.client-recipe-book.client-recipe-book">Client Recipe Book</T>} subtitle={<T id="recipe-books.client-recipe-book.choose-dishes-to-show-your">Choose dishes to show your client or save as a branded PDF.</T>}>
       {/* one Print button that says what it prints: the selected
           dishes, else the category, else every dish. */}
       <LayoutItem id="recipe-books.print" name="Print"><Button variant={selected.length ? "default" : "outline"} onClick={printer.print}>
-        {selected.length ? <T id="recipe-books.client-recipe-book.print-selected" values={{ selectedCount: selected.length }}>{"Print {selectedCount} selected"}</T>
-          : category ? <T id="recipe-books.client-recipe-book.print-category">Print category</T>
-            : <T id="recipe-books.client-recipe-book.print-all-dishes">Print all dishes</T>}
+        {selected.length ? <T id="recipe-books.client-recipe-book.print-selected" values={{ selectedCount: selected.length }}>{"Print {selectedCount} Selected"}</T>
+          : category ? <T id="recipe-books.client-recipe-book.print-category">Print Category</T>
+            : <T id="recipe-books.client-recipe-book.print-all-dishes">Print All Dishes</T>}
       </Button></LayoutItem>
       {can("attachments.write") && <Button variant="outline" disabled={saving} onClick={() => void saveBook()}><T id="recipe-books.client-recipe-book.save-to-menus">Save PDF to Menus</T></Button>}
     </PageHeader>
-    {saved && <p role="status"><T id="recipe-books.client-recipe-book.saved-to-menus">Saved. The PDF is on Kitchen › Menus under Recipe books.</T> <Link to="/kitchen/menus"><T id="recipe-books.client-recipe-book.open-menus">Open menus</T></Link></p>}
+    {saved && <p role="status"><T id="recipe-books.client-recipe-book.saved-to-menus">Saved. The PDF is on Kitchen › Menus under Recipe Books.</T> <Link to="/kitchen/menus"><T id="recipe-books.client-recipe-book.open-menus">Open Menus</T></Link></p>}
     <ErrorText message={saveError} />
     <PageGrid pageKey="recipes.client-book">
     <Block id="dishes" name="Dishes" h={30}>
     <FilterBar state={filters} views={false}>
       <FilterItem id="recipe-books.category" name="Category" keys={["category"]}><Dropdown aria-label="Category" value={category} onChange={(e) => { setCategory(e.target.value); setSelected([]); }}>
-        <option value="">All categories</option>
+        <option value="">All Categories</option>
         {categories.map((value) => <option key={value} value={value}>{markCategory(value)}</option>)}
       </Dropdown></FilterItem>
       <span className="result-count"><T id="recipe-books.client-recipe-book.dishes" values={{ dishesCount: dishes.length }}>{"{dishesCount} dishes"}</T></span>

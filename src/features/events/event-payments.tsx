@@ -135,7 +135,7 @@ export function EventPaymentHistory({ event, onSaved }: { event: FlowEvent; onSa
               }
             >
               <Plus size={14} />
-              <T id="event-payments.event-payments-section.add-scheduled-payment">Add scheduled payment</T>
+              <T id="event-payments.event-payments-section.add-scheduled-payment">Add Scheduled Payment</T>
             </Button>
             <Button onClick={() => setPayForm(true)}>
               <Plus size={14} />
@@ -220,7 +220,7 @@ export function EventPaymentHistory({ event, onSaved }: { event: FlowEvent; onSa
                 {data.canEdit && <td className="payments-actions">
                   <Button
                     variant="destructive-ghost"
-                    aria-label={`Remove payment of ${formatCents(row.payment.amountCents)}`}
+                    aria-label={`Remove Payment of ${formatCents(row.payment.amountCents)}`}
                     onClick={() => change(() => paymentsApi.archivePayment(event.id, row.id))}
                   >
                     <Trash2 size={14} />
@@ -255,7 +255,7 @@ export function EventPaymentHistory({ event, onSaved }: { event: FlowEvent; onSa
             <Plural id="event-payments.history.paid-schedule" count={paid.length} one="{count} scheduled payment is paid" other="{count} scheduled payments are paid" />
           </Button>
           {showPaid && (
-            <ul className="payments-paid" aria-label="Paid scheduled payments">
+            <ul className="payments-paid" aria-label="Paid Scheduled Payments">
               {paid.map((item) => (
                 <li key={item.id}>
                   <span><ScheduleName item={item} /> <small className="muted">{joined([formatCents(item.amountCents), dueOn(item)])}</small></span>
@@ -328,7 +328,7 @@ function ScheduleItemDrawer({
   return (
     <FormDrawer
       onClose={onClose}
-      title={form.id ? <T id="event-payments.schedule-item-drawer.edit-scheduled-payment">Edit scheduled payment</T> : <T id="event-payments.schedule-item-drawer.add-scheduled-payment">Add scheduled payment</T>}
+      title={form.id ? <T id="event-payments.schedule-item-drawer.edit-scheduled-payment">Edit Scheduled Payment</T> : <T id="event-payments.schedule-item-drawer.add-scheduled-payment">Add Scheduled Payment</T>}
       onSubmit={async () => {
         const cents = dollarsToCents(draft.amount);
         if (cents === null || cents <= 0)
@@ -370,7 +370,7 @@ function ScheduleItemDrawer({
             onChange={(e) => set("amount", e.target.value)}
           />
         </FormField>
-        <FormField label={<T id="event-payments.schedule-item-drawer.due-date">Due date</T>}>
+        <FormField label={<T id="event-payments.schedule-item-drawer.due-date">Due Date</T>}>
           <input
             type="date"
             value={draft.dueDate}
@@ -421,7 +421,7 @@ function PaymentDrawer({
     amount: <T id="event-payments.payment-drawer.amount-missing">Enter an amount greater than $0.</T>,
     receivedOn: <T id="event-payments.payment-drawer.date-missing">Enter the date received.</T>,
   };
-  const nameOf: Record<PaymentRequired, string> = { amount: "Amount", receivedOn: "Date received" };
+  const nameOf: Record<PaymentRequired, string> = { amount: "Amount", receivedOn: "Date Received" };
   const errorProps = (key: PaymentRequired) => ({ error: shows(key) ? errorOf[key] : undefined, errorId: `${id}-${key}-error` });
   const invalid = (key: PaymentRequired) => ({ "aria-invalid": shows(key) || undefined, "aria-describedby": shows(key) ? `${id}-${key}-error` : undefined });
   return (
@@ -469,7 +469,7 @@ function PaymentDrawer({
               {...invalid("amount")}
             />
           </AddField>
-          <AddField label={<T id="event-payments.payment-drawer.date-received">Date received</T>} htmlFor={`${id}-receivedOn`} required {...errorProps("receivedOn")}>
+          <AddField label={<T id="event-payments.payment-drawer.date-received">Date Received</T>} htmlFor={`${id}-receivedOn`} required {...errorProps("receivedOn")}>
             <input
               id={`${id}-receivedOn`}
               type="date"

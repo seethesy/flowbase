@@ -48,7 +48,7 @@ export function TrackingNotice({ placement = "shell" }: { placement?: "shell" | 
     void trackingNoticeApi.dismiss().catch(() => undefined);
   };
   return (
-    <aside className={`demo-callout tracking-notice tracking-notice--${placement}${more ? " is-open" : ""}`} aria-label="Time tracking and usage">
+    <aside className={`demo-callout tracking-notice tracking-notice--${placement}${more ? " is-open" : ""}`} aria-label="Time Tracking and Usage">
       <Timer size={14} aria-hidden="true" className="tracking-notice-icon" />
       <p>
         <T id="tracking-notice.tracking-notice.summary">Time tracking and click counts are on. Typing is never kept.</T>{" "}
@@ -58,7 +58,7 @@ export function TrackingNotice({ placement = "shell" }: { placement?: "shell" | 
         {more && <FullText />}
       </p>
       <Button variant="outline" onClick={dismiss}>
-        <T id="tracking-notice.tracking-notice.got-it">Got it</T>
+        <T id="tracking-notice.tracking-notice.got-it">Got It</T>
       </Button>
     </aside>
   );

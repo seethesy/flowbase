@@ -17,8 +17,8 @@ const saveItem = (page: Page) => saveRecord(page, "inventory.detail");
 const newCategory = async (dialog: Locator, name: string) => {
   const category = dialog.getByRole("combobox", { name: "Category", exact: true });
   await category.click();
-  await dialog.getByRole("textbox", { name: "Add option" }).fill(name);
-  await dialog.getByRole("button", { name: "New category" }).click();
+  await dialog.getByRole("textbox", { name: "Add Option" }).fill(name);
+  await dialog.getByRole("button", { name: "New Category" }).click();
   await expect(category).toContainText(name);
 };
 
@@ -40,8 +40,8 @@ test("New item asks for Item under the field, hides its hints behind ⓘ and sho
     if (request.method() === "POST" && request.url().endsWith("/api/inventory/items")) posted.push(request.url());
   });
   await page.goto("/#/inventory");
-  await page.getByRole("button", { name: "New item", exact: true }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New item" });
+  await page.getByRole("button", { name: "New Item", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New Item" });
   await expect(dialog.locator(".drawer-head p")).toHaveCount(0);
   await expect(dialog.getByText("Saved to Flowbase.")).toHaveCount(0);
   const required = dialog.getByRole("region", { name: "Required" });
@@ -54,19 +54,19 @@ test("New item asks for Item under the field, hides its hints behind ⓘ and sho
   await expect(dialog.getByRole("button", { name: "About Tier" })).toHaveAccessibleDescription("e.g. Standard, Premium");
   // A rental isn't scaled by guests: no Ratio.
   await expect(dialog.getByLabel("Ratio", { exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole("combobox", { name: "Ratio basis" })).toHaveCount(0);
+  await expect(dialog.getByRole("combobox", { name: "Ratio Basis" })).toHaveCount(0);
   // A used-up Master item (a supply) is: Ratio and Ratio basis under Optional.
-  await choose(dialog.getByRole("combobox", { name: "Stock tracking", exact: true }), "used_up");
+  await choose(dialog.getByRole("combobox", { name: "Stock Tracking", exact: true }), "used_up");
   const optional = dialog.getByRole("region", { name: "Optional" });
   await expect(optional.getByLabel("Ratio", { exact: true })).toBeVisible();
-  await expect(optional.getByRole("combobox", { name: "Ratio basis" })).toBeVisible();
+  await expect(optional.getByRole("combobox", { name: "Ratio Basis" })).toBeVisible();
   await expect(optional.getByRole("button", { name: "About Ratio" })).toHaveAccessibleDescription("e.g. 2 per guest; leave empty for category default");
   await expect(dialog.locator("small")).toHaveCount(0);
-  await choose(dialog.getByRole("combobox", { name: "Stock tracking", exact: true }), "not_stocked");
+  await choose(dialog.getByRole("combobox", { name: "Stock Tracking", exact: true }), "not_stocked");
   await expect(dialog.getByLabel("Ratio", { exact: true })).toHaveCount(0);
   // Nothing red before the first press; then the message under Item.
   await expect(dialog.getByText("Enter the item's name.")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Create item" }).click();
+  await dialog.getByRole("button", { name: "Create Item" }).click();
   await expect(required.getByText("Enter the item's name.")).toBeVisible();
   await expect(required.getByRole("textbox", { name: "Item", exact: true })).toBeFocused();
   await expect(dialog.getByRole("alert").filter({ hasText: "1 required field is empty." })).toBeVisible();
@@ -76,13 +76,13 @@ test("New item asks for Item under the field, hides its hints behind ⓘ and sho
 test("New ingredient puts Name in the Required box, reads Create ingredient and has no Ratio", async ({ page }) => {
   await seedInventory();
   await page.goto("/#/kitchen/ingredients");
-  await page.getByRole("button", { name: "New ingredient", exact: true }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New ingredient" });
+  await page.getByRole("button", { name: "New Ingredient", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New Ingredient" });
   await expect(dialog.getByRole("region", { name: "Required" }).getByRole("textbox", { name: "Name", exact: true })).toBeVisible();
   await expect(dialog.locator(".drawer-head p")).toHaveCount(0);
   await expect(dialog.getByLabel("Ratio", { exact: true })).toHaveCount(0);
   await expect(dialog.locator("small")).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Create ingredient" }).click();
+  await dialog.getByRole("button", { name: "Create Ingredient" }).click();
   await expect(dialog.getByText("Enter the item's name.")).toBeVisible();
 });
 
@@ -92,17 +92,17 @@ test("New ingredient puts Name in the Required box, reads Create ingredient and 
 test("New item doesn't crowd at 1280×800", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/inventory");
-  await page.getByRole("button", { name: "New item", exact: true }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New item" });
-  await dialog.getByRole("button", { name: "Create item" }).click();
+  await page.getByRole("button", { name: "New Item", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New Item" });
+  await dialog.getByRole("button", { name: "Create Item" }).click();
   await expectNoCrowding(dialog.getByRole("region", { name: "Required" }));
   for (const label of await dialog.locator(".add-field__label, .form-field--tipped").all()) await expectNoCrowding(label);
   await expectNoCrowding(dialog.locator(".form-actions"));
-  await expect(dialog.getByRole("button", { name: "Create item" })).toBeInViewport();
+  await expect(dialog.getByRole("button", { name: "Create Item" })).toBeInViewport();
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(dialog).toHaveCount(0);
   await startEditing(page);
-  await expectNoCrowding(page.getByRole("button", { name: "New item", exact: true }).first().locator(".."));
+  await expectNoCrowding(page.getByRole("button", { name: "New Item", exact: true }).first().locator(".."));
 });
 
 // A role whose new Master items need approval (Staff) still sees Submit for
@@ -111,11 +111,11 @@ databaseTest("Staff's New item reads Submit for approval and sends the item for 
   const staffUser = seedUsers.find((user) => user.role === "staff")!;
   await mockBrowserAuth(page, { userId: staffUser.id });
   await page.goto("/#/inventory");
-  await page.getByRole("button", { name: "New item", exact: true }).first().click();
-  const dialog = page.getByRole("dialog", { name: "New item" });
-  await expect(dialog.getByRole("button", { name: "Create item" })).toHaveCount(0);
+  await page.getByRole("button", { name: "New Item", exact: true }).first().click();
+  const dialog = page.getByRole("dialog", { name: "New Item" });
+  await expect(dialog.getByRole("button", { name: "Create Item" })).toHaveCount(0);
   await dialog.getByLabel("Item", { exact: true }).fill("Synthetic proposed lantern");
-  await dialog.getByRole("button", { name: "Submit for approval" }).click();
+  await dialog.getByRole("button", { name: "Submit for Approval" }).click();
   await expect(dialog.getByRole("status")).toHaveText("Submitted for Admin approval. The published item is unchanged until approval.");
   const requests = await browserDb((db) => db.select().from(s.approvalRequests));
   expect(requests.filter((request) => request.requesterId === staffUser.id && request.status === "pending")).toHaveLength(1);
@@ -135,14 +135,14 @@ test("edits rental details and maintains separate color stock on one item", asyn
     .getByLabel("Dimensions", { exact: true })
     .fill("18 × 18 × 36 inches");
   await page
-    .getByLabel("Assembly notes", { exact: true })
+    .getByLabel("Assembly Notes", { exact: true })
     .fill("Attach cushion");
-  await page.getByLabel("Buffer days before", { exact: true }).fill("2");
-  await page.getByLabel("Internal cost ($)", { exact: true }).fill("12.50");
-  await page.getByLabel("Replacement cost ($)", { exact: true }).fill("80");
+  await page.getByLabel("Buffer Days Before", { exact: true }).fill("2");
+  await page.getByLabel("Internal Cost ($)", { exact: true }).fill("12.50");
+  await page.getByLabel("Replacement Cost ($)", { exact: true }).fill("80");
   await page.getByLabel(/^Colors/).fill("Gold\nSilver");
   await expect(
-    page.getByLabel("Price ($ per unit)", { exact: true }),
+    page.getByLabel("Price ($ Per Unit)", { exact: true }),
   ).toBeEnabled();
   await saveItem(page);
   await page.reload();
@@ -150,7 +150,7 @@ test("edits rental details and maintains separate color stock on one item", asyn
     page.getByText("18 × 18 × 36 inches", { exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Attach cushion", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Record movement" }).click();
+  await page.getByRole("button", { name: "Record Movement" }).click();
   await choose(dialog
     .getByRole("combobox", { name: "Color", exact: true }), "Silver");
   await choose(dialog
@@ -182,33 +182,33 @@ test("creates and edits fixed, per-person and quoted services with includes and 
     ["Florals", "quote"],
   ]) {
     await page.goto("/#/inventory");
-    await page.getByRole("button", { name: "New item", exact: true }).first().click();
+    await page.getByRole("button", { name: "New Item", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Item", { exact: true }).fill(name);
     // Master items read "Rental"; Stock tracking makes one a service.
     await choose(dialog
-      .getByRole("combobox", { name: "Stock tracking", exact: true }), "not_stocked");
+      .getByRole("combobox", { name: "Stock Tracking", exact: true }), "not_stocked");
     if (basis === "quote")
-      await dialog.getByLabel("Priced by quote", { exact: true }).check();
+      await dialog.getByLabel("Priced By Quote", { exact: true }).check();
     else {
       await dialog.getByLabel("Price ($)", { exact: true }).fill("3.50");
       await choose(dialog
         .getByRole("combobox", { name: "Priced", exact: true }), basis);
     }
     await dialog
-      .getByRole("button", { name: "Add component", exact: true })
+      .getByRole("button", { name: "Add Component", exact: true })
       .click();
     await choose(dialog
       .getByRole("combobox", { name: "Component 1", exact: true }), chairs().id);
-    await dialog.getByLabel("Component 1 quantity", { exact: true }).fill("2");
+    await dialog.getByLabel("Component 1 Quantity", { exact: true }).fill("2");
     await dialog
-      .getByRole("button", { name: "Add per-person add-on", exact: true })
+      .getByRole("button", { name: "Add Per-Person Add-On", exact: true })
       .click();
-    await dialog.getByLabel("Add-on 1 name", { exact: true }).fill("Upgrade");
+    await dialog.getByLabel("Add-On 1 Name", { exact: true }).fill("Upgrade");
     await dialog
-      .getByLabel("Add-on 1 price ($ per guest)", { exact: true })
+      .getByLabel("Add-On 1 Price ($ Per Guest)", { exact: true })
       .fill("0.50");
-    await dialog.getByRole("button", { name: "Create item" }).click();
+    await dialog.getByRole("button", { name: "Create Item" }).click();
     await expect(dialog).toHaveCount(0);
     await expect(
       page.getByRole("heading", { name, exact: true }),
@@ -230,7 +230,7 @@ test("creates and edits fixed, per-person and quoted services with includes and 
     ).toBeVisible();
     if (basis === "quote")
       await expect(
-        page.getByText("Priced by quote", { exact: true }),
+        page.getByText("Priced By Quote", { exact: true }),
       ).toBeVisible();
   }
 });
@@ -240,49 +240,49 @@ test("creates a decor kit and a used-up Master item, filters below par and count
 }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto("/#/inventory");
-  await page.getByRole("button", { name: "New item", exact: true }).first().click();
+  await page.getByRole("button", { name: "New Item", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Item", { exact: true }).fill("Candles");
-  await choose(dialog.getByRole("combobox", { name: "Stock tracking", exact: true }), "used_up");
+  await choose(dialog.getByRole("combobox", { name: "Stock Tracking", exact: true }), "used_up");
   await expect(dialog.getByRole("combobox", { name: "Subtype", exact: true })).toHaveCount(0);
-  await dialog.getByLabel(/^Par level/).fill("10");
+  await dialog.getByLabel(/^Par Level/).fill("10");
   await choose(dialog.getByLabel(/^Location/), { label: "Warehouse" });
-  await dialog.getByRole("button", { name: "Create item" }).click();
+  await dialog.getByRole("button", { name: "Create Item" }).click();
   await expect(dialog).toHaveCount(0);
   // Saving opens the new item's page.
   await expect(page.getByRole("heading", { name: "Candles", level: 1 })).toBeVisible();
   await page.goto("/#/inventory");
   await expect(page.getByRole("row", { name: /Candles/ })).toContainText("Rental");
-  await page.getByLabel("Below par only").check();
+  await page.getByLabel("Below Par Only").check();
   await expect(
     page.getByRole("button", { name: "Candles", exact: true }).first(),
   ).toBeVisible();
-  await choose(page.getByRole("combobox", { name: "Start stock count" }), { label: "Warehouse" });
+  await choose(page.getByRole("combobox", { name: "Start Stock Count" }), { label: "Warehouse" });
   await expect(page).toHaveURL(/#\/inventory\/counts\/[0-9a-f-]{36}$/);
   // The list stays drawn until the count page has loaded.
   await expect(page.getByRole("heading", { name: "Count: Warehouse" })).toBeVisible();
   await expect(page.getByText("Candles", { exact: true })).toBeVisible();
   await page.goto("/#/inventory");
-  await page.getByRole("button", { name: "New item", exact: true }).first().click();
+  await page.getByRole("button", { name: "New Item", exact: true }).first().click();
   await dialog
     .getByLabel("Item", { exact: true })
     .fill("Centerpiece Candle Set");
   await choose(dialog
     .getByRole("combobox", { name: "Subtype", exact: true }), "decor");
   await dialog
-    .getByRole("button", { name: "Add component", exact: true })
+    .getByRole("button", { name: "Add Component", exact: true })
     .click();
   await choose(dialog
     .getByRole("combobox", { name: "Component 1", exact: true }), chairs().id);
   await dialog
-    .getByRole("button", { name: "Add component", exact: true })
+    .getByRole("button", { name: "Add Component", exact: true })
     .click();
   await choose(dialog
     .getByRole("combobox", { name: "Component 2", exact: true }), { label: "Candles" });
-  await dialog.getByRole("button", { name: "Create item" }).click();
+  await dialog.getByRole("button", { name: "Create Item" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
-    page.getByRole("heading", { name: "Kit components", exact: true }),
+    page.getByRole("heading", { name: "Kit Components", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Candles", exact: true }),
@@ -310,8 +310,8 @@ test("transfers stock between locations from the item page", async ({
 
   await page.getByRole("button", { name: "Transfer", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  await choose(dialog.getByLabel(/^From location/), { label: "Warehouse" });
-  await choose(dialog.getByLabel(/^To location/), { label: "Jamie's - Garage" });
+  await choose(dialog.getByLabel(/^From Location/), { label: "Warehouse" });
+  await choose(dialog.getByLabel(/^To Location/), { label: "Jamie's - Garage" });
   await dialog.getByLabel("Quantity (each)").fill("10");
   await dialog.getByRole("button", { name: "Transfer", exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -324,8 +324,8 @@ test("transfers stock between locations from the item page", async ({
   await expect(stock.getByRole("row", { name: "Total 50 each" })).toBeVisible();
 
   await page.getByRole("button", { name: "Transfer", exact: true }).click();
-  await choose(dialog.getByLabel(/^From location/), { label: "Cozy Cafe" });
-  await choose(dialog.getByLabel(/^To location/), { label: "Vendor" });
+  await choose(dialog.getByLabel(/^From Location/), { label: "Cozy Cafe" });
+  await choose(dialog.getByLabel(/^To Location/), { label: "Vendor" });
   await dialog.getByLabel("Quantity (each)").fill("11");
   await dialog.getByRole("button", { name: "Transfer", exact: true }).click();
   await expect(dialog.getByRole("alert")).toContainText("Cozy Cafe only has 10");
@@ -335,50 +335,50 @@ test("creates, edits and filters ingredients", async ({ page }) => {
   await seedInventory();
   await page.goto("/#/kitchen/ingredients");
   await page
-    .getByRole("button", { name: "New ingredient", exact: true }).first().click();
+    .getByRole("button", { name: "New Ingredient", exact: true }).first().click();
   let dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("Heavy Cream");
   await newCategory(dialog, "Dairy");
-  await choose(dialog.getByLabel(/^Stock unit/), "qt");
-  await choose(dialog.getByLabel(/^Purchase unit/), "case");
-  await dialog.getByLabel("Items per case", { exact: true }).fill("6");
-  await dialog.getByLabel(/^One each is about/).fill("1");
-  await choose(dialog.getByLabel(/^Each size unit/), "qt");
+  await choose(dialog.getByLabel(/^Stock Unit/), "qt");
+  await choose(dialog.getByLabel(/^Purchase Unit/), "case");
+  await dialog.getByLabel("Items Per Case", { exact: true }).fill("6");
+  await dialog.getByLabel(/^One Each Is About/).fill("1");
+  await choose(dialog.getByLabel(/^Each Size Unit/), "qt");
   // A recipe unit the cream can't be converted to is flagged.
-  await choose(dialog.getByLabel(/^Recipe unit/), "lb");
+  await choose(dialog.getByLabel(/^Recipe Unit/), "lb");
   await expect(dialog.getByRole("status")).toContainText(
     "Can't convert lb to case for this item.",
   );
-  await choose(dialog.getByLabel(/^Recipe unit/), "cup");
+  await choose(dialog.getByLabel(/^Recipe Unit/), "cup");
   await expect(dialog.getByRole("status")).toHaveCount(0);
-  await dialog.getByLabel(/^Unit cost/).fill("24");
-  await dialog.getByLabel(/^Par level/).fill("6");
-  await choose(dialog.getByLabel(/^Storage area/), { label: "Fridge" });
+  await dialog.getByLabel(/^Unit Cost/).fill("24");
+  await dialog.getByLabel(/^Par Level/).fill("6");
+  await choose(dialog.getByLabel(/^Storage Area/), { label: "Fridge" });
   // Allergens are set on dishes, not ingredients.
   await expect(dialog.getByRole("group", { name: "Allergens" })).toHaveCount(0);
-  await dialog.getByRole("button", { name: "Create ingredient" }).click();
+  await dialog.getByRole("button", { name: "Create Ingredient" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(page.getByText("case of 6 × 1 qt")).toBeVisible();
   await expect(page.getByText("$24.00")).toBeVisible();
 
   await page
-    .getByRole("button", { name: "New ingredient", exact: true }).first().click();
+    .getByRole("button", { name: "New Ingredient", exact: true }).first().click();
   dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("Romaine");
   await newCategory(dialog, "Produce");
-  await choose(dialog.getByLabel(/^Purchase unit/), "lb");
-  await dialog.getByLabel("Preferred vendor", { exact: true }).fill("Farm Co");
-  await dialog.getByRole("button", { name: "Create ingredient" }).click();
+  await choose(dialog.getByLabel(/^Purchase Unit/), "lb");
+  await dialog.getByLabel("Preferred Vendor", { exact: true }).fill("Farm Co");
+  await dialog.getByRole("button", { name: "Create Ingredient" }).click();
   await expect(dialog).toHaveCount(0);
 
   await choose(page.getByRole("combobox", { name: "Category", exact: true }), ["Dairy"]);
   await expect(page.getByRole("button", { name: "Heavy Cream" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Romaine" })).toHaveCount(0);
   await choose(page.getByRole("combobox", { name: "Category", exact: true }), []);
-  await page.getByLabel("Below par only").check();
+  await page.getByLabel("Below Par Only").check();
   await expect(page.getByRole("button", { name: "Heavy Cream" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Romaine" })).toHaveCount(0);
-  await page.getByLabel("Below par only").uncheck();
+  await page.getByLabel("Below Par Only").uncheck();
   await page.getByRole("textbox", { name: "Vendor", exact: true }).fill("farm");
   await expect(page.getByRole("button", { name: "Romaine" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Heavy Cream" })).toHaveCount(
@@ -392,7 +392,7 @@ test("creates, edits and filters ingredients", async ({ page }) => {
   ).toBeVisible();
   // The preferred vendor is edited in the Purchasing card, in the page's Edit.
   await editItem(page);
-  await page.getByLabel("Preferred vendor", { exact: true }).fill("Sysco");
+  await page.getByLabel("Preferred Vendor", { exact: true }).fill("Sysco");
   await saveItem(page);
   await expect(page.getByText("Sysco", { exact: true })).toBeVisible();
   await expect(page.getByText("Fridge", { exact: true })).toBeVisible();
@@ -410,11 +410,11 @@ test("records and corrects a stock movement from the item page", async ({
   ).toBeVisible();
   await expect(page.getByText("No stock movements yet.")).toBeVisible();
 
-  await page.getByRole("button", { name: "Record movement" }).click();
+  await page.getByRole("button", { name: "Record Movement" }).click();
   const dialog = page.getByRole("dialog");
   await choose(dialog.getByLabel(/^Type/), "damage_loss");
   await choose(dialog.getByLabel(/^Location/), { label: "Warehouse" });
-  await dialog.getByLabel("Quantity out (each)").fill("2");
+  await dialog.getByLabel("Quantity Out (each)").fill("2");
   await dialog.getByLabel("Reason", { exact: true }).fill("Broken legs");
   await dialog.getByRole("button", { name: "Record", exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -423,20 +423,20 @@ test("records and corrects a stock movement from the item page", async ({
   ).toBeVisible();
   const history = page.locator(".movement-table");
   await expect(history.getByRole("row")).toHaveCount(2);
-  await expect(history.getByRole("row").nth(1)).toContainText("Damage / loss");
+  await expect(history.getByRole("row").nth(1)).toContainText("Damage / Loss");
   await expect(history.getByRole("row").nth(1)).toContainText("−2");
   await expect(history.getByRole("row").nth(1)).toContainText("Broken legs");
 
   // The correction is a new, linked movement; the original stays.
   await history.getByRole("button", { name: /^Correct the damage/ }).click();
-  await expect(dialog.getByLabel(/^Should have been/)).toHaveValue("-2");
-  await dialog.getByLabel(/^Should have been/).fill("-3");
-  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await expect(dialog.getByLabel(/^Should Have Been/)).toHaveValue("-2");
+  await dialog.getByLabel(/^Should Have Been/).fill("-3");
+  await dialog.getByRole("button", { name: "Save Correction" }).click();
   await expect(dialog.getByRole("alert")).toHaveText(
     "Give a reason for the correction.",
   );
   await dialog.getByLabel("Reason *").fill("Found a third");
-  await dialog.getByRole("button", { name: "Save correction" }).click();
+  await dialog.getByRole("button", { name: "Save Correction" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(
     stock.getByRole("row", { name: "Warehouse 37 each" }),
@@ -455,18 +455,18 @@ test("explains that an item with stock history can't change its stock unit", asy
 }) => {
   await seedInventory({ items: [chairs()] });
   await page.goto(`/#/inventory/${chairs().id}`);
-  await page.getByRole("button", { name: "Record movement" }).click();
+  await page.getByRole("button", { name: "Record Movement" }).click();
   const dialog = page.getByRole("dialog");
   await choose(dialog.getByLabel(/^Type/), "damage_loss");
   await choose(dialog.getByLabel(/^Location/), { label: "Warehouse" });
-  await dialog.getByLabel("Quantity out (each)").fill("1");
+  await dialog.getByLabel("Quantity Out (each)").fill("1");
   await dialog.getByLabel("Reason", { exact: true }).fill("Broken leg");
   await dialog.getByRole("button", { name: "Record", exact: true }).click();
   await expect(dialog).toHaveCount(0);
 
   await editItem(page);
-  await choose(page.getByLabel("Stock unit", { exact: true }), "dozen");
-  await recordHeader(page, "inventory.detail").getByRole("button", { name: "Save changes", exact: true }).click();
+  await choose(page.getByLabel("Stock Unit", { exact: true }), "dozen");
+  await recordHeader(page, "inventory.detail").getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "stock history is recorded in each, so its stock unit can't change",
   );
@@ -474,5 +474,5 @@ test("explains that an item with stock history can't change its stock unit", asy
   // tests/db/core/concurrency.test.ts.)
   await page.reload();
   await editItem(page);
-  await expect(page.getByLabel("Stock unit", { exact: true })).toHaveAttribute("data-value", "each");
+  await expect(page.getByLabel("Stock Unit", { exact: true })).toHaveAttribute("data-value", "each");
 });

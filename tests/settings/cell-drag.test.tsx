@@ -24,7 +24,7 @@ function Canvas({ gridKey, start, main = false, inner }: { gridKey: string; star
   const [doc, setDoc] = useState(start);
   return (
     <GridCanvas<Item>
-      gridKey={gridKey} label={main ? "Page grid" : "Inside Notes: grid"} main={main} doc={doc} commit={setDoc} names={names}
+      gridKey={gridKey} label={main ? "Page Grid" : "Inside Notes: Grid"} main={main} doc={doc} commit={setDoc} names={names}
       colGap={0} rowGap={0} className="page-grid" crumbs={[]} parentSelection={main ? null : card} multiSelect={main}
       selectionFor={(item, slot, crumbs) => ({ ...card, key: `block:${item.id}`, label: names(item.id), slot, crumbs })}
       renderItem={(item, frame) => (
@@ -64,7 +64,7 @@ function drag(from: Element, to: Element) {
   fireEvent.pointerMove(window, point(to, 150, 150));
   fireEvent.pointerUp(window, point(to, 150, 150));
 }
-const page = () => screen.getByRole("group", { name: "Page grid" });
+const page = () => screen.getByRole("group", { name: "Page Grid" });
 const cell = (y: number, x: number) => document.querySelector(`[data-empty-cell][data-grid-key="page:p"][data-slot-key="${y - 1}:${x - 1}"]`)!;
 const picked = () => [...document.querySelectorAll('[data-empty-cell][data-picked="true"]')].map((element) => element.getAttribute("data-slot-key"));
 const heading = () => document.querySelector(".editor-grid-of")?.textContent;
@@ -112,7 +112,7 @@ describe("dragging across cells", () => {
   });
 
   it("works in the map, where Shift-click takes in more", async () => {
-    const map = screen.getByRole("region", { name: "Layout map" });
+    const map = screen.getByRole("region", { name: "Layout Map" });
     const small = (y: number, x: number) => within(map).getByRole("button", { name: `Empty cell, row ${y}, column ${x}` });
     drag(small(2, 1), small(2, 2));
     expect(picked()).toEqual(["1:0", "1:1"]);
@@ -125,18 +125,18 @@ describe("dragging across cells", () => {
   });
 
   it("follows the selection: a card's own grid under its name, with cells picked in it, then the page's", () => {
-    expect(heading()).toBe("Grid: Page grid");
+    expect(heading()).toBe("Grid: Page Grid");
     const frame = page().querySelector<HTMLElement>('[data-item-id="notes"]')!;
     fireEvent.focus(frame);
     expect(heading()).toBe("Grid: Notes");
-    const map = screen.getByRole("region", { name: "Layout map" });
+    const map = screen.getByRole("region", { name: "Layout Map" });
     fireEvent.click(within(map).getByRole("button", { name: "Empty cell, row 1, column 1" }));
     fireEvent.click(within(map).getByRole("button", { name: "Empty cell, row 2, column 1" }), { shiftKey: true });
     expect(screen.getByText("2 cells selected.")).toBeInTheDocument();
     // The card stays selected, so its grid stays open.
     expect(frame).toHaveAttribute("data-selected", "true");
     fireEvent.click(cell(2, 1));
-    expect(heading()).toBe("Grid: Page grid");
+    expect(heading()).toBe("Grid: Page Grid");
   });
 });
 

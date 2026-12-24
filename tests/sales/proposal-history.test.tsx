@@ -46,7 +46,7 @@ it("lists every version with its files, when it was sent, and what changed, newe
   const imported = within(versions[1]).getByRole("link", { name: "imported.pdf" });
   expect(imported).toHaveAttribute("href", "https://files.example/imported.pdf");
   expect(imported).toHaveAttribute("target", "_blank");
-  const log = within(within(dialog).getByRole("list", { name: "Change log" })).getAllByRole("listitem");
+  const log = within(within(dialog).getByRole("list", { name: "Change Log" })).getAllByRole("listitem");
   expect(log.map((row) => row.querySelector("span")!.textContent)).toEqual([
     "Version 2: guests: 40 → 45", "Status: P Creation → P Sent · Emailed", "Created in P Creation",
   ]);

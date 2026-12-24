@@ -51,7 +51,7 @@ export function CardPartsList({ blockId, name, kind }: { blockId: string; name: 
       <p className="muted">What {name} does is set by {crmName}. {partKinds[kind]}</p>
       <h4 className="layout-inspector-subhead">Parts</h4>
       {parts.length ? (
-        <ul className="layout-parts-list" aria-label={`${name} parts`}>
+        <ul className="layout-parts-list" aria-label={`${name} Parts`}>
           {parts.map((part) => (
             <li key={part.key}>
               <Button variant="outline" onClick={() => {

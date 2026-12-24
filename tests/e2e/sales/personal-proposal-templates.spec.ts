@@ -40,14 +40,14 @@ test("a salesperson copies the default proposal template, publishes it and start
   // The copy's builder has no style settings; the style follows the company's.
   await page.getByRole("tab", { name: "Style" }).click();
   await expect(page.getByText("Style follows Base default proposal")).toBeVisible();
-  await expect(page.getByText("Body font")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Make default" })).toHaveCount(0);
+  await expect(page.getByText("Body Font")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Make Default" })).toHaveCount(0);
   await page.getByRole("tab", { name: "Blocks" }).click();
   await page.getByRole("button", { name: "Remove Photos" }).click();
   // Leaving with unsaved changes asks first.
   const back = page.getByRole("link", { name: "Back to My Templates" });
   await back.click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Keep editing" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Keep Editing" }).click();
   await expect(name).toHaveValue("Sam's proposal");
   await page.getByRole("button", { name: "Publish", exact: true }).click();
   await expect(page.getByText("Live version 1")).toBeVisible();
@@ -68,14 +68,14 @@ test("a salesperson copies the default proposal template, publishes it and start
   // New from template asks which template, the company default first.
   await page.goto(`/#/proposals/${proposalId}/edit?new=template`);
   const picker = page.getByRole("dialog", { name: "Start from which template?" });
-  await expect(picker.getByRole("region", { name: "Company templates" }).getByRole("button", { name: /Base default proposal/ })).toBeVisible();
+  await expect(picker.getByRole("region", { name: "Company Templates" }).getByRole("button", { name: /Base default proposal/ })).toBeVisible();
   await expectNoCrowding(picker);
-  await picker.getByRole("region", { name: "My templates" }).getByRole("button", { name: "Sam's proposal" }).click();
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
+  await picker.getByRole("region", { name: "My Templates" }).getByRole("button", { name: "Sam's proposal" }).click();
+  await expect(page.getByRole("navigation", { name: "Proposal and Version" })).toContainText("New from template");
   await expect(page.getByRole("region", { name: "Contract" })).toBeVisible();
   await expect(page.getByRole("region", { name: "PHOTOS", exact: true })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`), { timeout: 30_000 });
   const [row] = await browserDb((db) => db.select({ template: documentTemplates.name, owner: documentTemplates.ownerId })
     .from(proposalVersions)
@@ -89,7 +89,7 @@ test("a salesperson starts one from scratch, duplicates it and deletes it", asyn
   await mockBrowserAuth(page, { userId: seller().id });
   await page.goto("/#/settings?tab=templates");
   await page.getByRole("button", { name: "New Template" }).click();
-  await page.getByRole("textbox", { name: "Name of your template" }).fill("Garden parties");
+  await page.getByRole("textbox", { name: "Name of Your Template" }).fill("Garden parties");
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Garden parties");
   await page.getByRole("link", { name: "Back to My Templates" }).click();
@@ -119,7 +119,7 @@ test("a link to the old place of a personal template opens it under My Templates
   }
   // Company settings › Templates has the company's only, and says where theirs are.
   await page.goto("/#/company-settings/templates");
-  await expect(page.getByRole("region", { name: "Email templates" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Email Templates" })).toBeVisible();
   await expect(page.getByText("Copy of Base default proposal")).toHaveCount(0);
   await page.getByRole("link", { name: "Your own templates are in Settings › My Templates" }).click();
   await expect(page.getByRole("list", { name: "My Proposal Templates" })).toContainText("Copy of Base default proposal");
@@ -130,6 +130,6 @@ test("with only the default template, New from template starts at once", async (
   await browserDb((db) => db.insert(proposals).values({ id: proposalId, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" }));
   await mockBrowserAuth(page);
   await page.goto(`/#/proposals/${proposalId}/edit?new=template`);
-  await expect(page.getByRole("navigation", { name: "Proposal and version" })).toContainText("New from template");
+  await expect(page.getByRole("navigation", { name: "Proposal and Version" })).toContainText("New from template");
   await expect(page.getByRole("dialog", { name: "Start from which template?" })).toHaveCount(0);
 });

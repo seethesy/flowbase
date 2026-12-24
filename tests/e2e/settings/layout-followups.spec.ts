@@ -20,8 +20,8 @@ test("adds Guests, hides Source and resizes a column on Leads, for everyone", as
   await picker.getByRole("checkbox", { name: "Show Guests" }).click();
   await picker.getByRole("checkbox", { name: "Show Source" }).click();
   // Guests goes to the far right; move it left twice.
-  await picker.getByRole("button", { name: "Move Guests left" }).click();
-  await picker.getByRole("button", { name: "Move Guests left" }).click();
+  await picker.getByRole("button", { name: "Move Guests Left" }).click();
+  await picker.getByRole("button", { name: "Move Guests Left" }).click();
   await expect(page.getByRole("columnheader", { name: "Source" })).toHaveCount(0);
   await expect(page.getByRole("columnheader", { name: "Guests" })).toBeVisible();
 
@@ -52,7 +52,7 @@ test("the Leads inbox's Rows per page default comes from its table inspector", a
   await expect(rows(page)).toHaveCount(12);
   await startEditing(page);
   const content = await tableSettings(page);
-  await choose(content.getByRole("combobox", { name: "Rows per page default" }), "10");
+  await choose(content.getByRole("combobox", { name: "Rows Per Page Default" }), "10");
   await saveAndExit(page);
   await expect(rows(page)).toHaveCount(10);
 

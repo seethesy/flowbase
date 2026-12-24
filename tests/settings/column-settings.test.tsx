@@ -131,10 +131,11 @@ describe("the Columns list", () => {
     mount("events.event-table", eventCode);
     const shown = names(screen.getByRole("list", { name: "Columns" }));
     expect(shown).toEqual(eventCode.filter((column) => !column.hidden).map((column) => column.header));
-    const all = [...shown, ...names(screen.getByRole("list", { name: "Not shown" }))];
+    const all = [...shown, ...names(screen.getByRole("list", { name: "Not Shown" }))];
     expect(new Set(all.map((name) => name.toLowerCase())).size).toBe(all.length);
-    // The fields its code columns show aren't offered again.
-    for (const label of ["Guests (Events)", "Salesperson", "Event type"]) expect(all).not.toContain(label);
+    // The fields its code columns show aren't offered again: Event Type is listed once, as its column.
+    for (const label of ["Guests (Events)", "Salesperson"]) expect(all).not.toContain(label);
+    expect(all.filter((name) => name === "Event Type")).toHaveLength(1);
     expect(all.some((name) => name.includes("("))).toBe(false);
   });
 
@@ -160,9 +161,9 @@ describe("the Columns list", () => {
 
   it("has no + Add column: checking a Not shown entry adds it", () => {
     const { shown, onChange } = mount("events.event-table", eventCode);
-    expect(screen.queryByRole("combobox", { name: "Add column" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Add Column" })).toBeNull();
     expect(screen.queryByText("+ Add column")).toBeNull();
-    fireEvent.click(within(screen.getByRole("list", { name: "Not shown" })).getByRole("checkbox", { name: "Show Archive" }));
+    fireEvent.click(within(screen.getByRole("list", { name: "Not Shown" })).getByRole("checkbox", { name: "Show Archive" }));
     expect(onChange).toHaveBeenLastCalledWith([...shown, { key: "archive" }]);
   });
 

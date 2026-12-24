@@ -128,7 +128,7 @@ export function StaffSkills({ member, draft, onDraft }: {
             <dd className="skill-chips">
               {skills.map((skill) => (
                 <span key={skill.id} className="skill-chip-with-note">
-                  <SkillChip skill={skill} title={skill.archived ? "Archived skill" : undefined} />
+                  <SkillChip skill={skill} title={skill.archived ? "Archived Skill" : undefined} />
                   {skill.note && <small className="skill-note">{skill.note}</small>}
                 </span>
               ))}
@@ -148,7 +148,7 @@ export function StaffSkills({ member, draft, onDraft }: {
     onDraft((rows) => rows.map((row) => (row.skillId === skillId ? { ...row, note } : row)));
   return (
     <div className="staff-skills-edit">
-      <input className="skill-find" type="search" aria-label="Find a skill" placeholder={findPlaceholder}
+      <input className="skill-find" type="search" aria-label="Find a Skill" placeholder={findPlaceholder}
         data-copy-id="staff.skills.find.placeholder" value={query} onChange={(event) => setQuery(event.target.value)} />
       <ErrorText message={error || catalog.error} />
       <dl className="skill-groups is-editing">
@@ -185,12 +185,12 @@ export function StaffSkills({ member, draft, onDraft }: {
         </div>
       )}
       <form className="skill-new" noValidate onSubmit={(event) => { event.preventDefault(); void addNew(); }}>
-        <input aria-label="New skill" value={newName} maxLength={100} placeholder={newPlaceholder}
+        <input aria-label="New Skill" value={newName} maxLength={100} placeholder={newPlaceholder}
           data-copy-id="staff.skills.new.placeholder" onChange={(event) => setNewName(event.target.value)} />
         <Dropdown variant="field" aria-label="Category" value={newSkillCategory}
           options={activeCategories.map((category) => ({ value: category.id, label: category.name }))}
           onValueChange={setNewCategory} />
-        <Button type="submit" variant="outline" disabled={saving}><Plus size={14} aria-hidden="true" /><T id="staff.skills.add-new">Add skill</T></Button>
+        <Button type="submit" variant="outline" disabled={saving}><Plus size={14} aria-hidden="true" /><T id="staff.skills.add-new">Add Skill</T></Button>
       </form>
     </div>
   );

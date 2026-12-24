@@ -14,10 +14,10 @@ async function remove(page: Page, name: string, permanent = false) {
   // A block on the page is deleted from its mini toolbar; a deleted one for
   // good from the Deleted panel.
   if (permanent) await openPanel(page, "Deleted");
-  const button = page.getByRole("button", { name: `${permanent ? "Delete forever" : "Delete"} ${name}`, exact: true });
+  const button = page.getByRole("button", { name: `${permanent ? "Delete Forever" : "Delete"} ${name}`, exact: true });
   // A table or the page subtitle is selected first; its Delete is
   // in its mini toolbar. Page blocks expose Delete through theirs too.
-  if (name.endsWith(" table") || name === "Page subtitle") {
+  if (name.endsWith(" table") || name === "Page Subtitle") {
     const element = name.endsWith(" table")
       ? page.locator(`[data-layout-table="${name.replace(/ table$/, "")}"]`).first()
       : page.locator("[data-selectable]").and(page.getByRole("group", { name, exact: true })).first();
@@ -27,7 +27,7 @@ async function remove(page: Page, name: string, permanent = false) {
   }
   else if (!permanent && !(await button.count())) await tool(page, name, `Delete ${name}`);
   await button.click();
-  const dialog = page.getByRole("dialog", { name: `${permanent ? "Delete forever" : "Delete"} ${name}?`, exact: true });
+  const dialog = page.getByRole("dialog", { name: `${permanent ? "Delete Forever" : "Delete"} ${name}?`, exact: true });
   if (permanent) await expect(dialog.getByText(/This can't be undone/)).toBeVisible();
   await dialog.getByRole("button", { name: "Confirm", exact: true }).click();
 }
@@ -64,7 +64,7 @@ for (const entry of [
   for (const name of [entry.name, "Note", "Lifecycle custom"]) await remove(page, name);
   // The Deleted panel lists them with who deleted them and when.
   const panel = await openPanel(page, "Deleted");
-  const tray = panel.getByRole("list", { name: "Deleted on this page" });
+  const tray = panel.getByRole("list", { name: "Deleted on This Page" });
   await expect(tray.getByText(/Deleted by/)).toHaveCount(3);
   await expect(panel.getByRole("heading", { name: "Hidden (0)", exact: true }).first()).toBeVisible();
   await save(page);
@@ -92,9 +92,9 @@ for (const entry of [
   await page.reload(); await edit(page);
   // This page comes first in the Deleted panel; cards that hold a page of
   // their own (Staff, Timeline, …) follow with their own lists and Reset.
-  const thisPage = (await openPanel(page, "Deleted")).getByRole("region", { name: "This page" });
+  const thisPage = (await openPanel(page, "Deleted")).getByRole("region", { name: "This Page" });
   await expect(thisPage.getByRole("heading", { name: "Deleted (0)", exact: true })).toBeVisible();
-  await thisPage.getByRole("button", { name: "Reset this page to the original…", exact: true }).click();
+  await thisPage.getByRole("button", { name: "Reset This Page to the Original…", exact: true }).click();
   // The question is the app's centered dialog.
   const reset = page.getByRole("alertdialog", { name: "Reset page layout?" });
   await expect(reset.getByText(/Permanently removed built-in items return/)).toBeVisible();
@@ -119,7 +119,7 @@ test("independent table, section header and optional field deletion preserves th
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   expect((await saved("staff.list")).tables["staff.staff-directory"].deleted).toBeTruthy();
   await edit(page);
-  const tray = (await openPanel(page, "Deleted")).getByRole("list", { name: "Deleted on this page" });
+  const tray = (await openPanel(page, "Deleted")).getByRole("list", { name: "Deleted on This Page" });
   await expect(tray.getByRole("button", { name: /^Restore / })).toHaveCount(1);
   await tray.getByRole("button", { name: /^Restore / }).first().click(); await save(page);
   await expect(page.getByRole("table")).toBeVisible();

@@ -41,7 +41,7 @@ function RentalPlanning({ item }: { item: InventoryItem }) {
   return (
     <>
       <Section title={<T id="inventory-planning.rental-planning.availability">Availability</T>}>
-        <form className="planning-add" aria-label="Availability range" onSubmit={(e) => e.preventDefault()}>
+        <form className="planning-add" aria-label="Availability Range" onSubmit={(e) => e.preventDefault()}>
           <label>
             <T id="inventory-planning.rental-planning.from">{"From "}</T><input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </label>
@@ -56,7 +56,7 @@ function RentalPlanning({ item }: { item: InventoryItem }) {
         {valid && !availability.error && !figures && <LoadingSkeleton />}
         {valid && figures && (
           <>
-            <table className="stock-table" aria-label="Availability for the range">
+            <table className="stock-table" aria-label="Availability for the Range">
               <tbody>
                 <tr>
                   <th scope="row"><T id="inventory-planning.rental-planning.owned">Owned</T></th>
@@ -67,7 +67,7 @@ function RentalPlanning({ item }: { item: InventoryItem }) {
                   <td>{figures.onRequest ? <T id="inventory-planning.rental-planning.available-on-request">Available on request</T> : quantityLabel(figures.available ?? 0, item.unit)}</td>
                 </tr>
                 <tr>
-                  <th scope="row"><T id="inventory-planning.rental-planning.available-with-tentative-holds">Available with tentative holds</T></th>
+                  <th scope="row"><T id="inventory-planning.rental-planning.available-with-tentative-holds">Available With Tentative Holds</T></th>
                   <td>
                     {figures.onRequest
                       ? <T id="inventory-planning.rental-planning.available-on-request">Available on request</T>
@@ -76,7 +76,7 @@ function RentalPlanning({ item }: { item: InventoryItem }) {
                 </tr>
               </tbody>
             </table>
-            <h3><T id="inventory-planning.rental-planning.holds-in-this-range">Holds in this range</T></h3>
+            <h3><T id="inventory-planning.rental-planning.holds-in-this-range">Holds in This Range</T></h3>
             <ul className="planning-list">
               {figures.holds.map((hold) => (
                 <li className="planning-row" key={hold.id}>
@@ -101,7 +101,7 @@ function RentalPlanning({ item }: { item: InventoryItem }) {
           </>
         )}
       </Section>
-      <Section title={<T id="inventory-planning.rental-planning.open-conflicts">Open conflicts</T>}>
+      <Section title={<T id="inventory-planning.rental-planning.open-conflicts">Open Conflicts</T>}>
         <ErrorText message={conflicts.error} />
         {!conflicts.error && !conflicts.data && <LoadingSkeleton />}
         {conflicts.data && (
@@ -141,7 +141,7 @@ function ConsumablePlanning({ item }: { item: InventoryItem }) {
       {!allocations.error && !allocations.data && <LoadingSkeleton />}
       {allocations.data &&
         (allocations.data.length ? (
-          <table className="stock-table" aria-label="Allocations in booking order">
+          <table className="stock-table" aria-label="Allocations in Booking Order">
             <thead>
               <tr>
                 <th><T id="inventory-planning.consumable-planning.event">Event</T></th>
@@ -149,8 +149,8 @@ function ConsumablePlanning({ item }: { item: InventoryItem }) {
                 <th><T id="inventory-planning.consumable-planning.required">Required</T></th>
                 <th><T id="inventory-planning.consumable-planning.allocated">Allocated</T></th>
                 <th><T id="inventory-planning.consumable-planning.shortage">Shortage</T></th>
-                <th><T id="inventory-planning.consumable-planning.projected-stock">Projected stock</T></th>
-                <th><T id="inventory-planning.consumable-planning.order-by">Order by</T></th>
+                <th><T id="inventory-planning.consumable-planning.projected-stock">Projected Stock</T></th>
+                <th><T id="inventory-planning.consumable-planning.order-by">Order By</T></th>
               </tr>
             </thead>
             <tbody>

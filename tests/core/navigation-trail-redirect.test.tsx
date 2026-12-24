@@ -15,7 +15,7 @@ it("a page reached through a redirect leads back to the page the link was on", a
   render(<TestAuth><HashRouter><NavigationTrail><main id="main-content"><Routes>
     <Route path="/sales/pipeline" element={<><h1>Pipeline</h1><Link to={`/leads/${leadId}`}>Maya Example</Link></>} />
     <Route path="/leads/:id" element={<Navigate to={`/events/${eventId}`} replace state={keepTrailState} />} />
-    <Route path="/events/:id" element={<TrailBackLink to="/events">← All events</TrailBackLink>} />
+    <Route path="/events/:id" element={<TrailBackLink to="/events">← All Events</TrailBackLink>} />
   </Routes></main></NavigationTrail></HashRouter></TestAuth>);
   await userEvent.click(screen.getByRole("link", { name: "Maya Example" }));
   expect(await screen.findByRole("link", { name: "← Pipeline" })).toHaveAttribute("href", "#/sales/pipeline");

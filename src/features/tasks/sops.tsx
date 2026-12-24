@@ -58,7 +58,7 @@ export function SopLibrary() {
   ];
   if (sops.error) return <ErrorText message={sops.error} />;
   return <>
-    <PageHeader pageKey="sops.library" title={<T id="sops.sop-library.sop-library">SOP library</T>} subtitle={<T id="sops.sop-library.standard-procedures-for-production-and">Standard procedures for production and kitchen work.</T>}>
+    <PageHeader pageKey="sops.library" title={<T id="sops.sop-library.sop-library">SOP Library</T>} subtitle={<T id="sops.sop-library.standard-procedures-for-production-and">Standard procedures for production and kitchen work.</T>}>
       {can("sops.write") && <Button asChild><Link to="/sops/new"><T id="sops.sop-library.new-sop">New SOP</T></Link></Button>}
     </PageHeader>
     <PageGrid pageKey="sops.library">
@@ -67,7 +67,7 @@ export function SopLibrary() {
       {/* the pill filter bar, a Search pill and an Area pill (the
           table calls the category Area). */}
       <FilterBar state={filters} actionsOf="sops.library" views={false}>
-        <FilterItem id="sops.sop-library.search-sops" name="Search box" keys={["search"]}>
+        <FilterItem id="sops.sop-library.search-sops" name="Search Box" keys={["search"]}>
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="sops.sop-library.search-sops" />
         </FilterItem>
         <FilterItem id="sops.sop-library.all-categories.placeholder" name="Category" keys={["category"]}>
@@ -131,7 +131,7 @@ function SopPage({ id }: { id: string }) {
   const { draft } = edit;
   const selected = data.history.find((version) => version.version === shownVersion);
   return <>
-    <TrailBackLink to="/sops"><T id="sops.sop-detail.sop-library">← SOP library</T></TrailBackLink>
+    <TrailBackLink to="/sops"><T id="sops.sop-detail.sop-library">← SOP Library</T></TrailBackLink>
     <PageHeader pageKey="sops.detail" eyebrowAside={<EditingMark edit={edit} />}
       title={draft ? <SopTitleInput draft={draft} edit={edit} /> : data.title}>
       {/* The record header rule: Edit, or Cancel and Save changes while editing. */}
@@ -141,7 +141,7 @@ function SopPage({ id }: { id: string }) {
     <RecordPageLayout pageKey="sops.detail">
     <PageGrid pageKey="sops.detail"
       columns={{ above: ["at-a-glance"], columns: [["procedure"], ["attachments", "edit-history"]], weights: [2, 1] }}>
-    <Block id="at-a-glance" name="At a glance" h={4}>
+    <Block id="at-a-glance" name="At a Glance" h={4}>
       <AtAGlance source="sops" row={data as unknown as Record<string, unknown>} values={{
         owner: data.owner ?? "—",
         version: <T id="sops.glance.version" values={{ version: data.version }}>{"Version {version}"}</T>,
@@ -157,8 +157,8 @@ function SopPage({ id }: { id: string }) {
     </Section>
     </Block>
     <Block id="attachments" name="Attachments" h={8}><Attachments recordType="sop" recordId={id} /></Block>
-    <Block id="edit-history" name="Edit history" h={12}>
-      <Section title={<T id="sops.sop-detail.edit-history">Edit history</T>}>
+    <Block id="edit-history" name="Edit History" h={12}>
+      <Section title={<T id="sops.sop-detail.edit-history">Edit History</T>}>
         <ol>{data.history.map((version) => <li key={version.id}>
           <button type="button" onClick={() => setShownVersion(version.version)}>
             <T id="sops.sop-detail.version-2" values={{ version: version.version }}>{"Version {version} · "}</T>{version.editorName ?? <T id="sops.sop-detail.unknown-editor">Unknown editor</T>} · {formatBusinessDateTime(version.editedAt)}
@@ -213,7 +213,7 @@ function NewSop() {
     }),
   };
   return <>
-    <TrailBackLink to="/sops"><T id="sops.sop-detail.sop-library">← SOP library</T></TrailBackLink>
+    <TrailBackLink to="/sops"><T id="sops.sop-detail.sop-library">← SOP Library</T></TrailBackLink>
     <PageHeader pageKey="sops.detail" recordName={<T id="sops.sop-detail.new-sop">New SOP</T>}
       title={<SopTitleInput draft={draft} edit={edit} />}>
       <RecordHeaderActions edit={<LayoutItem id="sops.detail.edit" name="Edit"><PageEditActions edit={edit} /></LayoutItem>} />
@@ -234,7 +234,7 @@ function NewSop() {
 
 type SopEdit = Pick<PageEdit<SopDraft>, "set" | "field">;
 function SopTitleInput({ draft, edit }: { draft: SopDraft; edit: SopEdit }) {
-  return <RecordTitleInput label="SOP title" value={draft.title} onChange={(title) => edit.set("title", title)} {...edit.field("title", true)} />;
+  return <RecordTitleInput label="SOP Title" value={draft.title} onChange={(title) => edit.set("title", title)} {...edit.field("title", true)} />;
 }
 // Procedure in Edit: the category and the procedure with its toolbar.
 function SopFields({ draft, edit }: { draft: SopDraft; edit: SopEdit }) {
@@ -243,7 +243,7 @@ function SopFields({ draft, edit }: { draft: SopDraft; edit: SopEdit }) {
       <FormField label={<T id="sops.sop-detail.category">Category</T>}>
         <input maxLength={100} value={draft.category} onChange={(e) => edit.set("category", e.target.value)} {...edit.field("category", true)} />
       </FormField>
-      <RichTextEditor label="SOP content" value={draft.content} onChange={(content) => edit.set("content", content)} />
+      <RichTextEditor label="SOP Content" value={draft.content} onChange={(content) => edit.set("content", content)} />
     </div>
   );
 }

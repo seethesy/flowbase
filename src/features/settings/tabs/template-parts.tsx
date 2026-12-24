@@ -24,7 +24,7 @@ export function TemplateTags({ template }: { template: Pick<TemplateSummary, "is
 export const sureToDeleteTemplate = () =>
   confirmDialog({
     title: <T id="templates.builder.delete.title">Delete this template?</T>,
-    body: <T id="templates.builder.delete.body">New from template won't offer it after this. Proposal versions already made from it don't change.</T>,
+    body: <T id="templates.builder.delete.body">New From Template won't offer it after this. Proposal versions already made from it don't change.</T>,
     confirmLabel: <T id="templates.builder.delete.confirm">Delete</T>,
     tone: "danger",
   });

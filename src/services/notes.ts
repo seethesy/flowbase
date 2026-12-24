@@ -1,4 +1,4 @@
-import { noteDocSchema, noteDocSummarySchema, placeNotesSchema, type NoteCreate, type NotePlace, type NoteSave } from "../../shared/notes";
+import { noteDocSchema, noteDocSummarySchema, placeNotesSchema, tabNoteCountsSchema, type NoteCreate, type NotePlace, type NoteSave } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema, type VersionRestore } from "../../shared/version-history";
 import { query, request, requestPage } from "./core";
 
@@ -6,6 +6,8 @@ import { query, request, requestPage } from "./core";
 export const notesApi = {
   // A place's Company notes and the person's own there.
   places: (place: NotePlace) => request(placeNotesSchema, `/api/notes/places/${place.kind}/${place.key}`),
+  // The Marketing tabs that hold notes for the reader, with their counts.
+  tabs: () => request(tabNoteCountsSchema, "/api/notes/tabs"),
   pinned: () => request(noteDocSchema.nullable(), "/api/notes/pinned"),
   get: (id: string) => request(noteDocSchema, `/api/notes/${id}`),
   // A Note on a page: its doc, made from the layout's text on first read.

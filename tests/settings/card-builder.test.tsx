@@ -20,7 +20,7 @@ import { TestAuth } from "../auth-provider";
 // unchanged.
 
 const eventsTable: CardConfig = cardConfigSchema.parse({
-  title: "Upcoming events",
+  title: "Upcoming Events",
   source: { type: "list", list: "events" },
   filters: [{ field: "status", op: "is_not", value: "lost" }],
   sort: { field: "date", dir: "desc" },
@@ -126,27 +126,27 @@ describe("the card's Content tab", () => {
   it("opens an existing card filled in and applies a change at once", async () => {
     const onChange = vi.fn();
     mount(eventsTable, onChange);
-    const content = screen.getByRole("group", { name: "Card content" });
-    expect(within(content).getByLabelText("Title")).toHaveProperty("value", "Upcoming events");
+    const content = screen.getByRole("group", { name: "Card Content" });
+    expect(within(content).getByLabelText("Title")).toHaveProperty("value", "Upcoming Events");
     // No "Display as": a Table's fields are its columns.
     expect(within(content).queryByRole("radio", { name: "Table" })).toBeNull();
     expect(within(content).queryByText("Display as")).toBeNull();
     expect(within(content).getByRole("checkbox", { name: "Show Event" })).toHaveProperty("checked", true);
-    expect(within(content).getByRole("spinbutton", { name: "Row limit" })).toHaveProperty("value", "5");
-    expect(within(content).getAllByRole("combobox", { name: "Filter field" })).toHaveLength(1);
+    expect(within(content).getByRole("spinbutton", { name: "Row Limit" })).toHaveProperty("value", "5");
+    expect(within(content).getAllByRole("combobox", { name: "Filter Field" })).toHaveLength(1);
     expect(onChange).not.toHaveBeenCalled();
     fireEvent.change(within(content).getByLabelText("Title"), { target: { value: "Next events" } });
     expect(onChange).toHaveBeenLastCalledWith({ ...eventsTable, title: "Next events" });
     // The title can't be deleted; cleared, it says Save changes is refused.
     expect(within(content).queryByRole("button", { name: "Delete heading" })).toBeNull();
     fireEvent.change(within(content).getByLabelText("Title"), { target: { value: " " } });
-    expect(within(content).getByRole("alert").textContent).toBe("Enter a title. Save changes is refused until this organizer has one.");
+    expect(within(content).getByRole("alert").textContent).toBe("Enter a title. Save Changes is refused until this organizer has one.");
   });
 
   it("previews picked fields and holds a change back with a reason when none is picked", async () => {
     const onChange = vi.fn();
     mount(withPickedFields(eventsTable, ["title"]), onChange);
-    const content = screen.getByRole("group", { name: "Card content" });
+    const content = screen.getByRole("group", { name: "Card Content" });
     const preview = within(content).getByRole("region", { name: "Preview" });
     await waitFor(() => expect(within(preview).getByText("Synthetic gala")).toBeTruthy());
     fireEvent.click(within(content).getByRole("checkbox", { name: "Show Event" }));
@@ -155,8 +155,8 @@ describe("the card's Content tab", () => {
     // A Table's Columns list is a built-in table's: checking a "Not
     // shown" entry adds it, and applies with that column.
     expect(within(content).getByRole("group", { name: "Columns" })).toBeTruthy();
-    expect(within(content).queryByRole("searchbox", { name: "Search fields" })).toBeNull();
-    expect(within(within(content).getByRole("list", { name: "Not shown" })).getByRole("checkbox", { name: "Show Date" })).toBeTruthy();
+    expect(within(content).queryByRole("searchbox", { name: "Search Fields" })).toBeNull();
+    expect(within(within(content).getByRole("list", { name: "Not Shown" })).getByRole("checkbox", { name: "Show Date" })).toBeTruthy();
     fireEvent.click(within(content).getByRole("checkbox", { name: "Show Date" }));
     expect(pickedFields(onChange.mock.lastCall?.[0])).toEqual(["date"]);
   });

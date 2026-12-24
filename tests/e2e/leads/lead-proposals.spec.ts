@@ -57,9 +57,9 @@ test("Make Active moves the Active chip and At a glance's Active Proposal at onc
   await page.goto(`/#/leads/${maya.id}`);
   const glance = page.locator('[data-glance="activeProposal"]');
   await expect(glance).toContainText("Stations menu");
-  await row(page, "Buffet menu").getByRole("button", { name: "Make Buffet menu the active proposal" }).click();
+  await row(page, "Buffet menu").getByRole("button", { name: "Make Buffet menu the Active Proposal" }).click();
   await expect(row(page, "Buffet menu").getByText("Active", { exact: true })).toBeVisible();
-  await expect(row(page, "Stations menu").getByRole("button", { name: "Make Stations menu the active proposal" })).toBeVisible();
+  await expect(row(page, "Stations menu").getByRole("button", { name: "Make Stations menu the Active Proposal" })).toBeVisible();
   await expect(glance).toContainText("Buffet menu");
   await expect(page).toHaveURL(new RegExp(`#/leads/${maya.id}$`));
 });
@@ -72,7 +72,7 @@ test("the trash can asks first, then deletes the proposal", async ({ page }) => 
   await page.getByRole("button", { name: "Cancel" }).click();
   await expect(row(page, "Buffet menu")).toBeVisible();
   await row(page, "Buffet menu").getByRole("button", { name: "Delete Proposal" }).click();
-  await page.getByRole("button", { name: "Delete proposal", exact: true }).click();
+  await page.getByRole("button", { name: "Delete Proposal", exact: true }).click();
   await expect(row(page, "Buffet menu")).toHaveCount(0);
   await expect(row(page, "Stations menu")).toBeVisible();
 });

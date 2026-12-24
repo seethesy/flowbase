@@ -36,6 +36,7 @@ import { EditingMark, PageEditActions, RecordTitleInput, usePageEdit } from "../
 import { RoundCheck } from "../../components/ui/round-check";
 import { influencerChecks, influencerDraftOf, influencerPatchOf, type InfluencerDraft } from "./influencer-draft";
 import { ChannelChip, ChannelRows, FavoriteStar } from "./influencers";
+import { NotesCard } from "../notes/notes-card";
 import "./influencers.css";
 
 // An influencer's page: who they are, their channels, the events
@@ -45,8 +46,9 @@ import "./influencers.css";
 // templates. The standard record page ("Influencer" above the name,
 // At a glance) with one page-wide Edit in the header for the name, the
 // Profile card (niche, area, photo link, bio, channels), the Facts card's
-// email, phone and Worked with us, and Notes. Events, posts and Activity stay
-// as they are; the star and tagging work without Edit.
+// email, phone and Worked with us. Notes is the Notes card, which saves by
+// itself. Events, posts and Activity stay as they are; the star and tagging
+// work without Edit.
 
 const activityIcons = { email: Mail, event: CalendarDays, note: StickyNote } as const;
 
@@ -84,7 +86,7 @@ export function InfluencerPage() {
     return (!from || day >= from) && (!to || day <= to) &&
       (!roles.length || event.roles.some((role) => roles.includes(role)));
   });
-  const back = <TrailBackLink to="/marketing/influencers"><T id="influencer-page.all">← All influencers</T></TrailBackLink>;
+  const back = <TrailBackLink to="/marketing/influencers"><T id="influencer-page.all">← All Influencers</T></TrailBackLink>;
   if (influencer.error) {
     return <RecordLoadError load={influencer} backTo="/marketing/influencers" trail={back}
       title={<T id="influencer-page.no-access">You can't open this influencer</T>} />;
@@ -125,7 +127,7 @@ export function InfluencerPage() {
     },
     { id: "postCount", header: "Posts", accessorKey: "postCount", meta: { numeric: true } },
     { id: "views", header: "Views", accessorFn: (row) => row.views ?? 0, meta: { numeric: true, csv: (row) => row.views ?? "" }, cell: ({ row }) => (row.original.views === null ? dash : formatFollowers(row.original.views)) },
-    { id: "linkClicks", header: "Link clicks", accessorFn: (row) => row.linkClicks ?? 0, meta: { numeric: true, csv: (row) => row.linkClicks ?? "" }, cell: ({ row }) => (row.original.linkClicks === null ? dash : row.original.linkClicks.toLocaleString()) },
+    { id: "linkClicks", header: "Link Clicks", accessorFn: (row) => row.linkClicks ?? 0, meta: { numeric: true, csv: (row) => row.linkClicks ?? "" }, cell: ({ row }) => (row.original.linkClicks === null ? dash : row.original.linkClicks.toLocaleString()) },
   ];
   const archivedBadge = one.archivedAt && <span className="badge error"><T id="influencer-page.archived">Archived</T></span>;
   const { draft, set } = edit;
@@ -144,7 +146,7 @@ export function InfluencerPage() {
       <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
         <PageHeader pageKey="marketing.influencer" eyebrowAside={<EditingMark edit={edit} />}
           title={draft
-            ? <RecordTitleInput label="Influencer name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
+            ? <RecordTitleInput label="Influencer Name" value={draft.name} onChange={(name) => set("name", name)} {...edit.field("name", true)} />
             : one.name}
           titleAside={<>
             <FavoriteStar large influencer={one} onChanged={influencer.replace} />
@@ -172,7 +174,7 @@ export function InfluencerPage() {
       <RecordPageLayout pageKey="marketing.influencer">
       <PageGrid pageKey="marketing.influencer"
         columns={{ above: ["at-a-glance"], columns: [["profile", "events", "notes"], ["facts", "activity"]], weights: [2, 1] }}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <GlanceTiles tiles={[
             { key: "niche", label: <T id="influencer-page.glance.niche">Niche</T>, value: one.niche || dash },
             { key: "area", label: <T id="influencer-page.glance.area">Area</T>, value: one.area || dash },
@@ -180,7 +182,7 @@ export function InfluencerPage() {
               value: followers.total === null ? dash : <span title={followers.total.toLocaleString("en-US")}>{formatFollowers(followers.total)}</span>,
               subline: followers.counted > 0 && <Plural id="influencer-page.glance.channels" count={followers.counted} one="across {count} channel" other="across {count} channels" /> },
             { key: "events", label: <T id="influencer-page.glance.events">Events</T>, value: one.eventCount },
-            { key: "lastPost", label: <T id="influencer-page.glance.last-post">Last post</T>, value: lastPost ? formatBusinessDate(lastPost) : dash },
+            { key: "lastPost", label: <T id="influencer-page.glance.last-post">Last Post</T>, value: lastPost ? formatBusinessDate(lastPost) : dash },
           ]} />
         </Block>
         <Block id="profile" name="Profile" h={6}>
@@ -190,7 +192,7 @@ export function InfluencerPage() {
                 <div className="info-grid">
                   <InfoItem label={<T id="influencer-form.niche">Niche</T>} editing input={text("niche", "Niche")}>{one.niche || dash}</InfoItem>
                   <InfoItem label={<T id="influencer-form.area">Area</T>} editing input={text("area", "Area")}>{one.area || dash}</InfoItem>
-                  <InfoItem wide label={<T id="influencer-form.photo-url">Photo link</T>} editing input={text("photoUrl", "Photo link", "url")}>{one.photoUrl || dash}</InfoItem>
+                  <InfoItem wide label={<T id="influencer-form.photo-url">Photo Link</T>} editing input={text("photoUrl", "Photo Link", "url")}>{one.photoUrl || dash}</InfoItem>
                   <InfoItem wide label={<T id="influencer-form.bio">Bio</T>} editing
                     input={<textarea aria-label="Bio" rows={3} maxLength={2000} value={draft.bio} onChange={(event) => set("bio", event.target.value)} {...edit.field("bio")} />}>
                     {one.bio || dash}
@@ -237,17 +239,17 @@ export function InfluencerPage() {
                   {hidden}
                 </InfoItem>
                 {/* Tagged on an event, they have worked with us whatever the box says. */}
-                <InfoItem wide label={<T id="influencer-page.worked-with-us">Worked with us</T>} editing
+                <InfoItem wide label={<T id="influencer-page.worked-with-us">Worked With Us</T>} editing
                   input={one.eventCount > 0 ? undefined : (
                     <span className="info-item-inputs">
-                      <RoundCheck aria-label="Worked with us" checked={draft.workedWithUs} onChange={(event) => set("workedWithUs", event.target.checked)} />
+                      <RoundCheck aria-label="Worked With Us" checked={draft.workedWithUs} onChange={(event) => set("workedWithUs", event.target.checked)} />
                     </span>
                   )}>
                   <T id="influencer-page.yes">Yes</T>
                 </InfoItem>
                 <InfoItem wide label={<T id="influencer-page.followers">Followers</T>} editing>{largestText}</InfoItem>
                 <InfoItem label={<T id="influencer-page.events-count">Events</T>} editing>{one.eventCount}</InfoItem>
-                <InfoItem label={<T id="influencer-page.total-revenue">Total revenue</T>} editing>{revenue}</InfoItem>
+                <InfoItem label={<T id="influencer-page.total-revenue">Total Revenue</T>} editing>{revenue}</InfoItem>
                 <InfoItem label={<T id="influencer-page.added">Added on</T>} editing>{formatBusinessDate(one.createdAt)}</InfoItem>
               </div>
             ) : (<>
@@ -257,25 +259,18 @@ export function InfluencerPage() {
               <p>{one.phone === null ? hidden : formatPhone(one.phone) || dash}</p>
               <small><T id="influencer-page.followers">Followers</T></small>
               <p>{largestText}</p>
-              <small><T id="influencer-page.worked-with-us">Worked with us</T></small>
+              <small><T id="influencer-page.worked-with-us">Worked With Us</T></small>
               <p>{one.workedWithUs ? <T id="influencer-page.yes">Yes</T> : <T id="influencer-page.not-yet">Not yet</T>}</p>
               <small><T id="influencer-page.events-count">Events</T></small>
               <p>{one.eventCount}{one.lastEventAt && <span className="muted"> · <T id="influencer-page.last">last</T> {formatBusinessDate(one.lastEventAt)}</span>}</p>
-              <small><T id="influencer-page.total-revenue">Total revenue</T></small>
+              <small><T id="influencer-page.total-revenue">Total Revenue</T></small>
               <p>{revenue}</p>
               <small><T id="influencer-page.added">Added on</T></small>
               <p>{formatBusinessDate(one.createdAt)}</p>
             </>)}
           </Section>
         </Block>
-        <Block id="notes" name="Notes" h={6}>
-          <Section title={<T id="influencer-page.notes">Notes</T>}>
-            {draft
-              ? <textarea className="influencer-notes-input" aria-label="Notes" rows={4} maxLength={10_000} value={draft.notes}
-                  onChange={(event) => set("notes", event.target.value)} {...edit.field("notes")} />
-              : <p className="influencer-text">{one.notes || dash}</p>}
-          </Section>
-        </Block>
+        <Block id="notes" name="Notes" h={8}><NotesCard place={{ kind: "influencer", key: one.id }} /></Block>
         <Block id="events" name="Events" h={12}>
           <Section title={<T id="influencer-page.events">Events</T>}>
             {events.error ? <ErrorText message={events.error} />
@@ -284,15 +279,15 @@ export function InfluencerPage() {
                 <>
                 <FilterBar table="marketing.influencer.events" state={filters}>
                   <FilterItem id="from" name="From">
-                    <DateFilter label={<T id="influencer-page.events.from">From</T>} aria-label="Events from" value={from} max={to || undefined}
+                    <DateFilter label={<T id="influencer-page.events.from">From</T>} aria-label="Events From" value={from} max={to || undefined}
                       onChange={(e) => setFrom(e.target.value)} />
                   </FilterItem>
                   <FilterItem id="to" name="To">
                     <DateFilter label={<T id="influencer-page.events.to">To</T>} aria-label="Events to" value={to} min={from || undefined}
                       onChange={(e) => setTo(e.target.value)} />
                   </FilterItem>
-                  <FilterItem id="roles" name="What they did">
-                    <MultiFilter label="What they did" options={optionsOf(influencerRoleLabels, influencerRoles)} value={roles} onChange={setRoles} />
+                  <FilterItem id="roles" name="What They Did">
+                    <MultiFilter label="What They Did" options={optionsOf(influencerRoleLabels, influencerRoles)} value={roles} onChange={setRoles} />
                   </FilterItem>
                 </FilterBar>
                 <DataTable allRows search={false} copyKey="marketing.influencer.events" data={shownEvents} columns={columns}
@@ -321,7 +316,7 @@ export function InfluencerPage() {
           setArchiving(false);
           navigate("/marketing/influencers");
         }}>
-        <T id="influencer-page.archive-body" values={{ name: one.name }}>{"{name} leaves the Influencers list. Their event tags stay, and Show archived brings them back."}</T>
+        <T id="influencer-page.archive-body" values={{ name: one.name }}>{"{name} leaves the Influencers list. Their event tags stay, and Show Archived brings them back."}</T>
       </ConfirmationDialog>
     </>
   );

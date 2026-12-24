@@ -13,13 +13,13 @@ import { recipeInputSchema } from "../../../shared/recipes";
 // Associated items) and its sections in the same order; an empty section
 // keeps its heading and empty line. Invented data only.
 const admin = seedUsers[0];
-const jumpLinks = (page: Page) => page.getByRole("navigation", { name: "Jump to a section" });
+const jumpLinks = (page: Page) => page.getByRole("navigation", { name: "Jump to a Section" });
 const sections = [
   ["Ingredients", "recipe-ingredients"],
   ["Directions", "recipe-directions"],
   ["Notes", "recipe-notes"],
   ["Photos", "recipe-photos"],
-  ["Associated items", "recipe-associated-items"],
+  ["Associated Items", "recipe-associated-items"],
 ] as const;
 
 async function seedRecipe() {
@@ -70,8 +70,8 @@ test("a recipe with no photos or notes keeps those sections with their empty lin
   // An empty Notes section offers its add action, which starts the page's Edit.
   const notes = page.locator("#recipe-notes");
   await expect(notes).toContainText("No notes yet.");
-  await notes.getByRole("button", { name: "Add a note" }).click();
-  await expect(notes.getByRole("textbox", { name: "Finishing note" })).toBeVisible();
+  await notes.getByRole("button", { name: "Add a Note" }).click();
+  await expect(notes.getByRole("textbox", { name: "Finishing Note" })).toBeVisible();
 });
 
 test("on a phone the jump links are one row that scrolls sideways", async ({ page, isMobile }) => {
@@ -84,7 +84,7 @@ test("on a phone the jump links are one row that scrolls sideways", async ({ pag
   expect(box.wraps).toBe(false);
   expect(box.scroll).toBeGreaterThan(box.client);
   // Every section is reachable from the row.
-  await jumpLinks(page).getByRole("link", { name: "Associated items", exact: true }).click();
+  await jumpLinks(page).getByRole("link", { name: "Associated Items", exact: true }).click();
   await expect(page.locator("#recipe-associated-items")).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

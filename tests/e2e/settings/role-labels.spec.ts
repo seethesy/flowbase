@@ -20,8 +20,8 @@ test("Staff directory in edit mode labels the staff table with the roles that do
   await page.reload();
   await startEditing(page);
   const card = editBlock(page, KEY, "list");
-  const label = card.getByRole("button", { name: /^Hidden from/ });
-  await expect(label).toHaveText(`Hidden from ${builtinRoleLabels.staff} and ${builtinRoleLabels.part_time_staff}`);
+  const label = card.getByRole("button", { name: /^Hidden From/ });
+  await expect(label).toHaveText(`Hidden From ${builtinRoleLabels.staff} and ${builtinRoleLabels.part_time_staff}`);
   expect(await opacity(card)).toBe("1");
   await expect(card.getByText("Hidden", { exact: true })).toHaveCount(0);
   // The label sits above the card's content.
@@ -38,7 +38,7 @@ test("Staff directory in edit mode labels the staff table with the roles that do
   expect((await seed(everyoneBut("staff", "part_time_staff", "kitchen_lead"))).status).toBe(200);
   await page.reload();
   await startEditing(page);
-  await expect(label).toHaveText("Hidden from 3 roles");
+  await expect(label).toHaveText("Hidden From 3 roles");
   await expect(label).toHaveAttribute("title", new RegExp(builtinRoleLabels.kitchen_lead));
 });
 
@@ -56,6 +56,6 @@ test("a card hidden from the Admin editing, or from every role, is dimmed and sa
     await expect(card).toBeVisible();
     await expect(card.getByText("Hidden", { exact: true })).toHaveCount(dimmed ? 1 : 0);
     expect(await opacity(card)).toBe(dimmed ? "0.55" : "1");
-    await expect(card.getByRole("button", { name: /^Hidden from/ })).toHaveCount(0);
+    await expect(card.getByRole("button", { name: /^Hidden From/ })).toHaveCount(0);
   }
 });

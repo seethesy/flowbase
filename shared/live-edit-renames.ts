@@ -1971,6 +1971,26 @@ export const liveEditRenames: LiveEditRenames = {
       "sales.sales-reports.stage",
       // A PDF proposal opens in the proposal editor.
       "proposal-editor.page.pdf-only",
+      // A task, an influencer, a client, a vendor, an inventory item and
+      // each Marketing tab keep their notes in the Notes card, which has its
+      // own wording.
+      "clients.client-detail.no-notes-yet",
+      "clients.client-detail.notes",
+      "clients.client-form-fields.notes",
+      "heading-overview.notes.last-saved",
+      "heading-overview.notes.save",
+      "heading-overview.notes.saved",
+      "influencer-page.notes",
+      "inventory-detail.inventory-detail.notes",
+      "inventory-item-form.item-form-fields.notes",
+      "tab-notes.add",
+      "tab-notes.cancel",
+      "tab-notes.edit",
+      "tab-notes.empty",
+      "tab-notes.textbox",
+      "tasks.task-detail.no-notes",
+      "vendors.vendor-detail.notes",
+      "vendors.vendor-form.notes",
       // Analytics › Sales has its reports.
       "analytics.sales.coming",
     ],

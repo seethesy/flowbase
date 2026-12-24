@@ -4,9 +4,9 @@ import { expect, type Locator, type Page } from "@playwright/test";
 // button, the top bar's Save changes ▾ and Cancel, and selecting an element on
 // the page so its mini toolbar shows.
 
-export const editPage = (page: Page) => page.getByRole("button", { name: "Edit page" });
-export const editorBar = (page: Page) => page.getByRole("toolbar", { name: "Page editor" });
-export const saveChanges = (page: Page) => editorBar(page).getByRole("button", { name: "Save changes" });
+export const editPage = (page: Page) => page.getByRole("button", { name: "Edit Page" });
+export const editorBar = (page: Page) => page.getByRole("toolbar", { name: "Page Editor" });
+export const saveChanges = (page: Page) => editorBar(page).getByRole("button", { name: "Save Changes" });
 export async function startEditing(page: Page) {
   await editPage(page).click();
   await expect(editorBar(page)).toBeVisible();
@@ -14,12 +14,12 @@ export async function startEditing(page: Page) {
 // Save changes ▾ › Save and exit; back to the Edit page button.
 export async function saveAndExit(page: Page) {
   await saveChanges(page).click();
-  await page.getByRole("menuitem", { name: "Save and exit" }).click();
+  await page.getByRole("menuitem", { name: "Save and Exit" }).click();
   await expect(editPage(page)).toBeVisible();
 }
 export async function saveAndKeepEditing(page: Page) {
   await saveChanges(page).click();
-  await page.getByRole("menuitem", { name: "Save and keep editing" }).click();
+  await page.getByRole("menuitem", { name: "Save and Keep Editing" }).click();
   await expect(saveChanges(page)).toBeDisabled();
 }
 export async function cancelEditing(page: Page) {
@@ -33,7 +33,7 @@ export async function select(page: Page, frame: Locator, name: string) {
   // editor's zoom draws that edge.
   await frame.evaluate((element) => (element as HTMLElement).blur());
   await frame.focus();
-  const tools = page.getByRole("toolbar", { name: `${name} tools` });
+  const tools = page.getByRole("toolbar", { name: `${name} Tools` });
   await expect(tools).toBeVisible();
   return tools;
 }
@@ -102,12 +102,12 @@ export async function styleSection(style: Locator, name: string) {
 }
 // ---- The editor panel's tabs ------------------------------------------
 
-export const editorPanel = (page: Page) => page.getByRole("complementary", { name: "Editor panel" });
+export const editorPanel = (page: Page) => page.getByRole("complementary", { name: "Editor Panel" });
 export type PanelName = "Add" | "Grid" | "Deleted";
 // Shows one of the editor panel's tabs and returns its body.
 export async function openPanel(page: Page, name: PanelName) {
-  const tab = page.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab", { name, exact: true });
-  const panel = page.getByRole("tabpanel", { name: `${name} panel`, exact: true });
+  const tab = page.getByRole("tablist", { name: "Editor Panel Tabs" }).getByRole("tab", { name, exact: true });
+  const panel = page.getByRole("tabpanel", { name: `${name} Panel`, exact: true });
   if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
   await expect(panel).toBeVisible();
   return panel;
@@ -129,7 +129,7 @@ export async function addTile(page: Page, tile: string) {
   await expect(button).not.toHaveAttribute("aria-disabled", "true");
   await button.click();
   // With an empty cell it asks where (then: a new row at the bottom); else it goes in at once.
-  const bottom = page.getByRole("button", { name: "New row at bottom", exact: true });
+  const bottom = page.getByRole("button", { name: "New Row At Bottom", exact: true });
   const said = page.locator(".layout-grid-message").filter({ hasText: /goes into|Pick an empty cell/ });
   await expect(bottom.or(said).first()).toBeVisible();
   if (await bottom.isVisible()) await bottom.click();
@@ -138,7 +138,7 @@ export async function addTile(page: Page, tile: string) {
 // selected, with its Content tab open; returns that tab's "Card content" group.
 export async function addCard(page: Page, tile: "Table" | "Fields" | "Card" | "Note" = "Table") {
   await addTile(page, tile);
-  const content = inspector(page).getByRole("group", { name: "Card content" });
+  const content = inspector(page).getByRole("group", { name: "Card Content" });
   await expect(content).toBeVisible();
   return content;
 }
@@ -151,7 +151,7 @@ export async function deletedPanel(page: Page) {
   return openPanel(page, "Deleted");
 }
 // Reset this page to the original, confirmed.
-export async function resetPage(page: Page, label = "Reset this page to the original…") {
+export async function resetPage(page: Page, label = "Reset This Page to the Original…") {
   const panel = await deletedPanel(page);
   await panel.getByRole("button", { name: label, exact: true }).click();
   await page.getByRole("alertdialog", { name: "Reset page layout?" }).getByRole("button", { name: "Reset", exact: true }).click();
@@ -159,7 +159,7 @@ export async function resetPage(page: Page, label = "Reset this page to the orig
 // A card's Content tab, from its mini toolbar's Edit.
 export async function cardContent(page: Page, name: string) {
   await (await tool(page, name, `Edit ${name}`)).click();
-  const content = inspector(page).getByRole("group", { name: "Card content" });
+  const content = inspector(page).getByRole("group", { name: "Card Content" });
   await expect(content).toBeVisible();
   return content;
 }
@@ -167,5 +167,5 @@ export async function cardContent(page: Page, name: string) {
 // toolbar's "Hide on phone"): pressing it toggles the block on phones.
 export async function phoneToggle(page: Page, element: string) {
   const layout = await blockTab(page, element, "Layout");
-  return layout.getByRole("checkbox", { name: "Show on phones" });
+  return layout.getByRole("checkbox", { name: "Show on Phones" });
 }

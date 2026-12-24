@@ -24,7 +24,7 @@ export async function cancelRecord(page: Page, pageKey: string) {
 // Edit's place in the header holds Cancel and Save changes, in that order.
 export async function expectEditing(page: Page, pageKey: string) {
   await expect(recordHeader(page, pageKey).locator(`[data-header-action="${pageKey}.edit"]`).getByRole("button"))
-    .toHaveText(["Cancel", "Save changes"]);
+    .toHaveText(["Cancel", "Save Changes"]);
 }
 
 // A person's profile has no page-wide Edit: each card the viewer may change has

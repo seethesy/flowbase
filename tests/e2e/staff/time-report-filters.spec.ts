@@ -33,7 +33,7 @@ test("filters time by user and lists it by date, newest first", async ({ page })
     return Object.fromEntries(rows.map((row) => [row.id, row.name || row.email]));
   });
   await page.goto("/#/sales/time-tracking?view=by-date");
-  const table = page.getByRole("region", { name: "Time by date" }).or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Time by date" }) })).first();
+  const table = page.getByRole("region", { name: "Time By Date" }).or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Time By Date" }) })).first();
   // Only the seeded days: the signed-in Admin's own browser time on this page
   // is tracked too and may show up as a row for today.
   const days = table.locator(`tbody[data-date="${dayOne}"], tbody[data-date="${dayTwo}"]`);
@@ -58,7 +58,7 @@ test("filters time by user and lists it by date, newest first", async ({ page })
   await expect(page).toHaveURL(/users=/);
   await page.reload();
   await expect(rows).toHaveCount(3);
-  await choose(users, { label: "Select all" });
+  await choose(users, { label: "Select All" });
   await expect(rows).toHaveCount(4);
   await expect(page).not.toHaveURL(/users=/);
 });

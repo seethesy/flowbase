@@ -48,6 +48,7 @@ const owns: Record<string, Link[]> = {
   notes_docs: [{ table: "note_versions", column: "note_id" }],
   event_influencers: [{ table: "influencer_posts", column: "event_influencer_id" }],
   influencers: [
+    { table: "notes_docs", column: "influencer_id" },
     { table: "influencer_channels", column: "influencer_id" },
     { table: "event_influencers", column: "influencer_id" },
     { table: "influencer_activity", column: "influencer_id" },
@@ -73,21 +74,22 @@ const owns: Record<string, Link[]> = {
     { table: "addendums", column: "proposal_version_id" },
   ],
   beos: ["beo_areas", "beo_changes", "beo_checklist_items", "beo_edit_locks", "beo_run_of_show"].map((table) => ({ table, column: "beo_id" })),
-  tasks: ["task_assignees", "task_managers", "task_checklist_items", "task_comments"].map((table) => ({ table, column: "task_id" })),
+  tasks: ["task_assignees", "task_managers", "task_checklist_items", "task_comments", "notes_docs"].map((table) => ({ table, column: "task_id" })),
   clients: [
     { table: "client_contacts", column: "client_id" },
     { table: "client_salespeople", column: "client_id" },
     { table: "communications", column: "client_id" },
+    { table: "notes_docs", column: "client_id" },
   ],
   venues: [
     { table: "venue_areas", column: "venue_id" },
     { table: "venue_contacts", column: "venue_id" },
   ],
-  vendors: [{ table: "vendor_contacts", column: "vendor_id" }],
+  vendors: [{ table: "vendor_contacts", column: "vendor_id" }, { table: "notes_docs", column: "vendor_id" }],
   // An inventory item's details and its stock history, in any of its three tables.
   ...Object.fromEntries(["master_inventory_items", "bar_inventory_items", "kitchen_ingredients"].map((items) => [items, [
     ...["inventory_rental_details", "inventory_service_details", "inventory_consumable_details", "inventory_stock",
-      "stock_movements", "stock_count_lines", "inventory_cost_history"].map((table) => ({ table, column: "item_id" })),
+      "stock_movements", "stock_count_lines", "inventory_cost_history", "notes_docs"].map((table) => ({ table, column: "item_id" })),
     ...(items === "bar_inventory_items" ? [{ table: "associated_items", column: "source_id" }] : []),
   ]])),
   stock_movements: [{ table: "stock_count_lines", column: "movement_id" }],

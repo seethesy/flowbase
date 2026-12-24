@@ -26,22 +26,22 @@ databaseTest("records a portal order, then receives part of it on a phone", asyn
   await expect(page.getByText("Place each vendor's order on its portal")).toBeVisible();
 
   // The order number and expected delivery date are required.
-  await page.getByRole("button", { name: "Mark as ordered" }).click();
+  await page.getByRole("button", { name: "Mark As Ordered" }).click();
   await expect(page.getByRole("alert")).toContainText("portal order number and expected delivery date");
-  await page.getByLabel("Portal order number for Wine vendor").fill("WV-4471");
+  await page.getByLabel("Portal Order Number for Wine vendor").fill("WV-4471");
   // Pin the order date so the fixed delivery date never falls before it.
-  await page.getByLabel("Order date for Wine vendor").fill("2026-11-08");
-  await page.getByLabel("Expected delivery for Wine vendor").fill("2026-11-10");
-  await page.getByLabel("Order total for Wine vendor").fill("360");
-  await page.getByRole("button", { name: "Mark as ordered" }).click();
+  await page.getByLabel("Order Date for Wine vendor").fill("2026-11-08");
+  await page.getByLabel("Expected Delivery for Wine vendor").fill("2026-11-10");
+  await page.getByLabel("Order Total for Wine vendor").fill("360");
+  await page.getByRole("button", { name: "Mark As Ordered" }).click();
   await expect(page.getByRole("heading", { name: "Order WV-4471 · ordered" })).toBeVisible();
 
   // 2 of 3 cases arrive at a new price.
-  await page.getByLabel("Received quantity for Pinot Grigio").fill("2");
-  await page.getByLabel("Actual unit cost for Pinot Grigio").fill("126");
-  await page.getByLabel("Delivery note for Pinot Grigio").fill("1 case short");
-  await page.getByRole("button", { name: "Record delivery" }).click();
-  await expect(page.getByRole("heading", { name: "Order WV-4471 · partially received" })).toBeVisible();
+  await page.getByLabel("Received Quantity for Pinot Grigio").fill("2");
+  await page.getByLabel("Actual Unit Cost for Pinot Grigio").fill("126");
+  await page.getByLabel("Delivery Note for Pinot Grigio").fill("1 case short");
+  await page.getByRole("button", { name: "Record Delivery" }).click();
+  await expect(page.getByRole("heading", { name: "Order WV-4471 · Partially Received" })).toBeVisible();
   await expect(page.getByText("1 case to come")).toBeVisible();
   await expect.poll(() => browserDb(async (db) => {
     const [stock] = await db.select().from(inventoryStock).where(eq(inventoryStock.itemId, wine.id));

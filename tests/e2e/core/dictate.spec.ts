@@ -60,7 +60,7 @@ test("no key or menu starts a dictation, and Taskify and the pin menu work as be
   await page.keyboard.press("Escape");
   await host(page).locator("[data-bar-slot='taskify']").click();
   const taskifyMenu = host(page).getByRole("menu", { name: "Taskify" });
-  await expect(taskifyMenu).toContainText("From selection");
+  await expect(taskifyMenu).toContainText("From Selection");
   await expect(taskifyMenu.getByText(/dictat/i)).toHaveCount(0);
   await page.keyboard.press("Escape");
   await expect(taskifyMenu).toHaveCount(0);

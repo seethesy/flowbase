@@ -10,6 +10,7 @@ import { builtinRoleInfos } from "../../shared/access";
 import { assertTestDatabaseUrl } from "../db/test-database";
 import { eventStatuses, type Client, type EventStatus, type FlowEvent } from "../../shared/core-records";
 import type { InventoryItem, Section } from "../../shared/inventory";
+import type { AreaNoteKey } from "../../shared/area-notes";
 import { noteFromText } from "../../shared/notes";
 import { eventStatusForLead, hasEventAt, type Lead, type LeadDuplicateReason, type LeadStatus } from "../../shared/leads";
 import { addLocalDays, businessTimeToUtc } from "../../shared/time";
@@ -86,8 +87,10 @@ export async function resetBrowserDatabase(sections: Section[]) {
       ),
     );
     // The truncate also clears the starter help guides migration 0171 seeds:
-    // run that migration's insert again.
+    // run that migration's insert again, then the one that names the buttons
+    // and cards as the screens do.
     await client.unsafe(readFileSync("drizzle/0171_flow_800_starter_guides.sql", "utf8"));
+    await client.unsafe(readFileSync("drizzle/0271_flow_1003_starter_guide_labels.sql", "utf8"));
     // ...and the skills migration 0178 seeds.
     for (const [sortOrder, group] of defaultSkills.entries()) {
       const [category] = await db.insert(s.skillCategories).values({ name: group.category, sortOrder }).returning();
@@ -139,9 +142,10 @@ export async function seedRecords(
           name: row.name,
           kind: row.kind,
           assignedSalespersonId: row.assignedSalespersonId,
-          notes: row.notes,
           tags: row.tags,
         });
+      if (row.notes.trim())
+        await insertNote(db, { title: "Client notes", text: row.notes, clientId: row.id, source: `client:${row.id}` });
       for (const [sortOrder, contact] of row.contacts.entries())
         await db.insert(s.clientContacts).values({
           ...contact,
@@ -227,6 +231,7 @@ export async function seedRecords(
 // The one a record's form and importer write has its source ("event:<id>").
 type SeedNote = {
   title: string; text: string | JSONContent; eventId?: string; leadId?: string; proposalId?: string; staffId?: string; source?: string;
+  taskId?: string; influencerId?: string; clientId?: string; vendorId?: string; itemId?: string; tab?: AreaNoteKey;
   by?: string; at?: Date; editRoles?: string[] | null; pinned?: boolean;
 };
 export async function insertNote(db: Db, { title, text, by, at = new Date(), ...rest }: SeedNote) {

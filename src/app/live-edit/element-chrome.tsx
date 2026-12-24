@@ -76,12 +76,12 @@ export function HeaderChrome({
     if (!editWords(selectionKey)) editor?.announce("These words are the card's heading: change them in the card's Content tab.", true);
   };
   const kind = text ? "text" : "heading";
-  const noun = text ? "text" : "heading";
+  const noun = text ? "Text" : "Heading";
   const style = state?.style;
   // The page subtitle is a subheading; S/M/L on the toolbar.
   const textKind = text ? "subheading" : "heading";
   const actions: MiniAction[] = [
-    { id: "words", label: "Edit words", name: `Edit words: ${label}`, icon: <Type {...icon} />, onClick: words },
+    { id: "words", label: "Edit Words", name: `Edit Words: ${label}`, icon: <Type {...icon} />, onClick: words },
     ...(text ? [] : [{ id: "style", label: "Style", name: `Style ${label}`, icon: <Palette {...icon} />, onClick: () => editor?.showInspector("style") }]),
     ...textSizeActions(textKind, label, style, (next) => change({ style: next })),
   ];
@@ -95,11 +95,11 @@ export function HeaderChrome({
           content: (
             <>
               <Button variant="outline" onClick={words}>
-                Edit words
+                Edit Words
               </Button>
-              <p className="muted layout-inspector-hint">Live values show as chips; Insert value puts one back.</p>
+              <p className="muted layout-inspector-hint">Live values show as chips; Insert Value puts one back.</p>
               <TextStyleControls kind={textKind} style={style} onChange={(next) => change({ style: next })} />
-              <DeleteLayoutButton name={name} onDelete={remove} label={`Delete this ${noun}`} />
+              <DeleteLayoutButton name={name} onDelete={remove} label={`Delete This ${noun}`} />
             </>
           ),
           ...(text ? {} : { style: <StylePanel kind="inline" style={style} onChange={(next) => change({ style: next })} /> }),
@@ -195,10 +195,10 @@ export function RowItemChrome({
     editor?.announce(intoCard ? `${item.name} moved into the card.` : `${item.name} moved back to the card's heading.`);
   };
   const across: MiniAction[] = inParts && !part && rowKey.endsWith(".actions")
-    ? [{ id: "into-card", label: "Move into card", name: `Move ${item.name} into the card`, icon: <ArrowDown {...icon} />, onClick: () => moveAcross(true) }]
-    : fromHeading ? [{ id: "to-heading", label: "Move to heading", name: `Move ${item.name} to the card's heading`, icon: <PanelTop {...icon} />, onClick: () => moveAcross(false) }]
+    ? [{ id: "into-card", label: "Move Into Card", name: `Move ${item.name} Into the Card`, icon: <ArrowDown {...icon} />, onClick: () => moveAcross(true) }]
+    : fromHeading ? [{ id: "to-heading", label: "Move to Heading", name: `Move ${item.name} to the Card's Heading`, icon: <PanelTop {...icon} />, onClick: () => moveAcross(false) }]
     : [];
-  const [back, forward] = part ? ["up", "down"] : ["left", "right"];
+  const [back, forward] = part ? ["Up", "Down"] : ["Left", "Right"];
   const where = part ? "card" : "row";
   // Deleting a part that acts says what stops working.
   const warning = part?.acts ? `This removes ${item.name} from this card: what it does stops working here until you restore it.` : undefined;
@@ -219,14 +219,14 @@ export function RowItemChrome({
         tabs={{
           content: (
             <>
-              <h4 className="layout-inspector-subhead">{part ? "Words" : "Button text"}</h4>
+              <h4 className="layout-inspector-subhead">{part ? "Words" : "Button Text"}</h4>
               <Button variant="outline" onClick={() => {
                 if (!editWords(selectionKey)) editor?.announce(`${item.name}'s words are set by the page.`, true);
               }}>
-                Edit words
+                Edit Words
               </Button>
               <TextStyleControls kind="label" style={state?.style} onChange={(style) => setItem({ style })} />
-              <h4 className="layout-inspector-subhead">What it does</h4>
+              <h4 className="layout-inspector-subhead">What It Does</h4>
               <p className="muted">{part
                 ? `Set by ${crmName}. ${warning ?? "Hiding or deleting it hides this part of the card only."} Who may do this is set in Roles and permissions.`
                 : `Set by ${crmName}. Hiding or deleting it hides the button only: who may do this is set in Roles and permissions.`}</p>
@@ -295,7 +295,7 @@ export function FilterBarChrome({
             <FiltersList table={table.key} source={table.source} builtins={table.builtins} />
           ) : (
             <div className="table-filters-editor" role="group" aria-label="Filters">
-            <ul className="layout-bar-items" aria-label="Filters in this bar">
+            <ul className="layout-bar-items" aria-label="Filters in This Bar">
               {live.map((id, index) => {
                 const item = { name: nameOf(id) };
                 const hidden = Boolean(row?.items?.[id]?.hidden);
@@ -303,10 +303,10 @@ export function FilterBarChrome({
                   <li key={id} className={hidden ? "is-hidden" : undefined}>
                     <span>{item.name}</span>
                     <span className="table-filters-actions">
-                      <button type="button" aria-label={`Move ${item.name} up`} disabled={index === 0} onClick={() => moveItem(id, -1)}>
+                      <button type="button" aria-label={`Move ${item.name} Up`} disabled={index === 0} onClick={() => moveItem(id, -1)}>
                         <ArrowUp size={13} />
                       </button>
-                      <button type="button" aria-label={`Move ${item.name} down`} disabled={index === live.length - 1} onClick={() => moveItem(id, 1)}>
+                      <button type="button" aria-label={`Move ${item.name} Down`} disabled={index === live.length - 1} onClick={() => moveItem(id, 1)}>
                         <ArrowDown size={13} />
                       </button>
                       <button type="button" aria-label={`${hidden ? "Show" : "Hide"} ${item.name}`} onClick={() => setItem(id, { hidden: hidden ? undefined : true })}>
@@ -320,9 +320,9 @@ export function FilterBarChrome({
             </ul>
             {/* A deleted one goes back where it was (not one deleted forever). */}
             {gone.length > 0 && (
-              <Dropdown aria-label="Add filter" value=""
+              <Dropdown aria-label="Add Filter" value=""
                 onChange={(event) => event.target.value && setItem(event.target.value, { hidden: undefined, deleted: undefined })}>
-                <option value="">Add filter…</option>
+                <option value="">Add Filter…</option>
                 {gone.map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
               </Dropdown>
             )}
@@ -401,7 +401,7 @@ export function TableChrome({
   ].map((other) => other.trim().toLowerCase());
   const titleTaken = title.value.trim() !== "" && otherTitles.includes(title.value.trim().toLowerCase());
   const setShown = (shown: boolean) => onChange({ titleHidden: shown === title.shownByDefault ? undefined : !shown });
-  const showHeader = <InspectorCheck label="Show header" checked={title.shown} onChange={setShown} />;
+  const showHeader = <InspectorCheck label="Show Header" checked={title.shown} onChange={setShown} />;
   return (
     <>
       <MiniToolbar kind="table" name={name} actions={actions} extra={<DeleteLayoutButton name={`${tableKey} table`} onDelete={remove} />} />
@@ -454,14 +454,14 @@ export function TableChrome({
                 <h4 className="layout-inspector-subhead">Rows</h4>
                 {paged && (
                   <label className="form-field">
-                    <span>Rows per page</span>
-                    <Stepper label="Rows per page default" value={config?.pageSize ?? 0}
+                    <span>Rows Per Page</span>
+                    <Stepper label="Rows Per Page Default" value={config?.pageSize ?? 0}
                       choices={[{ value: 0, label: `Default (${DEFAULT_PAGE_SIZE})` }, ...TABLE_PAGE_SIZES.map((size) => ({ value: size, label: String(size) }))]}
                       onChange={(value) => onChange({ pageSize: value ? value as TableConfig["pageSize"] : undefined })} />
                     <small className="layout-field-help">What everyone starts with; a person's own choice on their device still wins.</small>
                   </label>
                 )}
-                <InspectorCheck label="Show the header row" checked={!config?.headerHidden} onChange={(shown) => onChange({ headerHidden: shown ? undefined : true })} />
+                <InspectorCheck label="Show the Header Row" checked={!config?.headerHidden} onChange={(shown) => onChange({ headerHidden: shown ? undefined : true })} />
               </section>
             </div>
           ),

@@ -41,13 +41,13 @@ export function ListsTab() {
 export function EventsSettingsTab() {
   const manage = usePermissions().can("settings.manage");
   return <SubTabs copyKey="settings.events" tabs={[
-    { tab: "fields", name: "Fields and cards", page: <PageGrid pageKey="settings.events" columns={eventsColumns}>
+    { tab: "fields", name: "Fields and Cards", page: <PageGrid pageKey="settings.events" columns={eventsColumns}>
       <Block id="fields" name="Fields" h={14}><FieldsCard /></Block>
-      {manage && <Block id="event-cards" name="Event cards" h={14}><EventCardsSettingsCard /></Block>}
-      {manage && <Block id="cost-categories" name="Cost categories" h={12}><CostCategoriesCard /></Block>}
+      {manage && <Block id="event-cards" name="Event Cards" h={14}><EventCardsSettingsCard /></Block>}
+      {manage && <Block id="cost-categories" name="Cost Categories" h={12}><CostCategoriesCard /></Block>}
     </PageGrid> },
-    { tab: "automatic-tasks", name: "Suggested tasks", page: <PageGrid pageKey="settings.automatic-tasks">
-      <Block id="automatic-tasks" name="Suggested tasks" h={20}><SuggestedTasksCard /></Block>
+    { tab: "automatic-tasks", name: "Suggested Tasks", page: <PageGrid pageKey="settings.automatic-tasks">
+      <Block id="automatic-tasks" name="Suggested Tasks" h={20}><SuggestedTasksCard /></Block>
     </PageGrid> },
   ]} />;
 }
@@ -55,10 +55,10 @@ export function EventsSettingsTab() {
 export function InventorySettingsTab() {
   const manage = usePermissions().can("settings.manage");
   return <PageGrid pageKey="settings.inventory" columns={inventoryColumns}>
-    <Block id="categories" name="Categories and types" h={12}><CategoriesCard /></Block>
+    <Block id="categories" name="Categories and Types" h={12}><CategoriesCard /></Block>
     <Block id="locations" name="Locations" h={12}><LocationsCard /></Block>
-    {manage && <Block id="ratio-defaults" name="Per-guest ratio defaults" h={10}><RatioDefaultsCard /></Block>}
-    {manage && <Block id="pull-list-buffer" name="Pull list buffer" h={5}><PullListBufferCard /></Block>}
+    {manage && <Block id="ratio-defaults" name="Per-Guest Ratio Defaults" h={10}><RatioDefaultsCard /></Block>}
+    {manage && <Block id="pull-list-buffer" name="Pull List Buffer" h={5}><PullListBufferCard /></Block>}
   </PageGrid>;
 }
 
@@ -73,7 +73,7 @@ function PullListBufferCard() {
   const settings = useBusinessSettings();
   const [value, setValue] = useState(String(settings.defaults.pullListBufferPercent));
   const save = useSaveState();
-  return <Section title={<T id="settings.records.pull-list-buffer">Pull list buffer</T>} collapsible>
+  return <Section title={<T id="settings.records.pull-list-buffer">Pull List Buffer</T>} collapsible>
     <form onSubmit={(event) => {
       event.preventDefault();
       void save.run(async () => {
@@ -81,11 +81,11 @@ function PullListBufferCard() {
         await settingsApi.saveDefaults({ ...latest, pullListBufferPercent: Number(value) });
       }, "Pull list buffer saved.");
     }}>
-      <SettingsFields cardKey="pull-list-buffer"><SettingsFieldBox id="pull-list-buffer-percent"><FormField label={<T id="settings.records.pull-list-buffer-percent">Default buffer (%)</T>}>
+      <SettingsFields cardKey="pull-list-buffer"><SettingsFieldBox id="pull-list-buffer-percent"><FormField label={<T id="settings.records.pull-list-buffer-percent">Default Buffer (%)</T>}>
         <input type="number" min="0" max="1000" step="any" value={value} onChange={(event) => setValue(event.target.value)} />
       </FormField></SettingsFieldBox></SettingsFields>
       <SaveMessages error={save.error} notice={save.notice} />
-      <Button shortcut="save" type="submit" disabled={save.busy}><T id="settings.records.save-pull-list-buffer">Save buffer</T></Button>
+      <Button shortcut="save" type="submit" disabled={save.busy}><T id="settings.records.save-pull-list-buffer">Save Buffer</T></Button>
     </form>
   </Section>;
 }
@@ -93,7 +93,7 @@ function PullListBufferCard() {
 // What an event's costs are filed under, on its Financials card. The same list
 // is on Lists, with every other one.
 function CostCategoriesCard() {
-  return <Section title={<T id="settings.cost-categories.title">Cost categories</T>} collapsible>
+  return <Section title={<T id="settings.cost-categories.title">Cost Categories</T>} collapsible>
     <ListValues listKey="cost_category" />
   </Section>;
 }

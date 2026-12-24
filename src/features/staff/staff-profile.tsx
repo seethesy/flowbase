@@ -50,7 +50,7 @@ const placeholderCards = [
   { id: "staff-availability", name: "Availability" },
   { id: "completed-tasks", name: "Completed Tasks" },
   { id: "staff-notes", name: "Notes" },
-  { id: "staff-proposal", name: "Shown on proposals" },
+  { id: "staff-proposal", name: "Shown on Proposals" },
 ].map((card) => ({ ...card, h: heights[card.id as keyof typeof heights] }));
 
 export function StaffDetail() {
@@ -58,7 +58,7 @@ export function StaffDetail() {
   return (
     <>
       <TrailBackLink to="/staff">
-        <T id="staff.staff-detail.all-staff">← All staff</T>
+        <T id="staff.staff-detail.all-staff">← All Staff</T>
       </TrailBackLink>
       <StaffProfile id={id} />
     </>
@@ -163,8 +163,8 @@ function useStaffMore() {
     return [
       message && { id: "message", kind: "navigate", text: "Message", label: <T id="staff.detail.message">Message</T>,
         disabled: opening, onSelect: openChat },
-      account && member.status === "pending" && { id: "resend", text: "Resend invite",
-        label: <T id="staff.more.resend-invite">Resend invite</T>, onSelect: () => act("resend") },
+      account && member.status === "pending" && { id: "resend", text: "Resend Invite",
+        label: <T id="staff.more.resend-invite">Resend Invite</T>, onSelect: () => act("resend") },
       account && member.status === "active" && { id: "deactivate", kind: "destructive", text: "Deactivate",
         label: <T id="staff.more.deactivate">Deactivate</T>, onSelect: () => act("deactivate") },
     ];
@@ -292,13 +292,13 @@ function ProfileCards({ member, manage, own, onChanged }: {
       <Block id="staff-facts" name="Contact" h={heights["staff-facts"]}>
         <ContactCard member={member} row={row} manage={manage} edit={contact} onChanged={onChanged}
           action={contact.canEdit && <LayoutItem id="staff.contact.edit" name="Edit">
-            <CardEditActions edit={contact} all={all} name="Edit contact" saved={<T id="staff.contact.saved">Contact saved</T>} />
+            <CardEditActions edit={contact} all={all} name="Edit Contact" saved={<T id="staff.contact.saved">Contact saved</T>} />
           </LayoutItem>} />
       </Block>
       <Block id="staff-positions" name="Work" h={heights["staff-positions"]}>
         <WorkCard member={member} manage={manage} own={own} giver={permissions.actor?.role} edit={work}
           action={work.canEdit && <LayoutItem id="staff.work.edit" name="Edit">
-            <CardEditActions edit={work} all={all} name="Edit work" saved={<T id="staff.work.saved">Work saved</T>} />
+            <CardEditActions edit={work} all={all} name="Edit Work" saved={<T id="staff.work.saved">Work saved</T>} />
           </LayoutItem>} />
       </Block>
       {(own || editsSchedule(permissions.actor)) && (
@@ -314,12 +314,12 @@ function ProfileCards({ member, manage, own, onChanged }: {
       <Block id="staff-notes" name="Notes" h={heights["staff-notes"]}>
         <NotesCard place={{ kind: "staff", key: member.id }} />
       </Block>
-      <Block id="staff-proposal" name="Shown on proposals" h={heights["staff-proposal"]}>
+      <Block id="staff-proposal" name="Shown on Proposals" h={heights["staff-proposal"]}>
         <ProposalBioCard member={member} manage={manage} own={own} edit={proposal} onChanged={onChanged}
           action={proposal.canEdit && <LayoutItem id="staff.proposal-bio.edit" name="Edit">
-            <CardEditActions edit={proposal} all={all} name="Edit shown on proposals"
+            <CardEditActions edit={proposal} all={all} name="Edit Shown on Proposals"
               saved={manage ? <T id="staff.proposal-bio.saved">Proposal details saved</T> : <T id="staff.proposal-bio.sent-for-approval">Sent for approval</T>}
-              save={manage ? undefined : <T id="staff.proposal-bio.submit">Submit for approval</T>} />
+              save={manage ? undefined : <T id="staff.proposal-bio.submit">Submit for Approval</T>} />
           </LayoutItem>} />
       </Block>
     </PageGrid>
@@ -353,8 +353,8 @@ function ContactCard({ member, row, manage, edit, action, onChanged }: {
               : undefined}>
             {mobileLabel(member.mobile)}
           </InfoItem>
-          <InfoItem label={<T id="staff.contact.secondary-email">Secondary email</T>} editing
-            input={<input aria-label="Secondary email" type="email" value={draft.secondaryEmail} maxLength={254} placeholder={optional}
+          <InfoItem label={<T id="staff.contact.secondary-email">Secondary Email</T>} editing
+            input={<input aria-label="Secondary Email" type="email" value={draft.secondaryEmail} maxLength={254} placeholder={optional}
               data-copy-id="staff.contact.optional.placeholder" onChange={(event) => set("secondaryEmail", event.target.value)} {...edit.field("secondaryEmail")} />}>
             {member.secondaryEmail || "—"}
           </InfoItem>
@@ -371,8 +371,8 @@ function ContactCard({ member, row, manage, edit, action, onChanged }: {
             <span className="staff-address">{hiddenLabel(member.address)}</span>
           </InfoItem>
           <div className="info-item info-item--wide">
-            <small className="field-label"><T id="staff.contact.work-texts">Work texts</T></small>
-            <label className="staff-consent"><RoundCheck checked={draft.smsConsent} onChange={(event) => set("smsConsent", event.target.checked)} /><T id="staff.staff-form.sms-consent">Text me work updates (SMS)</T></label>
+            <small className="field-label"><T id="staff.contact.work-texts">Work Texts</T></small>
+            <label className="staff-consent"><RoundCheck checked={draft.smsConsent} onChange={(event) => set("smsConsent", event.target.checked)} /><T id="staff.staff-form.sms-consent">Text Me Work Updates (SMS)</T></label>
             <OptedIn member={member} />
           </div>
         </div>
@@ -386,9 +386,9 @@ function ContactCard({ member, row, manage, edit, action, onChanged }: {
           <InfoItem label={<T id="staff.contact.email">Email</T>} note={member.hasAccount && <T id="staff.contact.email-note">Primary, used to sign in</T>}>
             <EmailText email={member.email} />
           </InfoItem>
-          <InfoItem label={<T id="staff.contact.secondary-email">Secondary email</T>}><EmailText email={member.secondaryEmail} /></InfoItem>
+          <InfoItem label={<T id="staff.contact.secondary-email">Secondary Email</T>}><EmailText email={member.secondaryEmail} /></InfoItem>
           <InfoItem label={<T id="staff.staff-summary.address">Address</T>}><span className="staff-address">{hiddenLabel(member.address)}</span></InfoItem>
-          <InfoItem label={<T id="staff.contact.work-texts">Work texts</T>} note={<OptedIn member={member} />}>
+          <InfoItem label={<T id="staff.contact.work-texts">Work Texts</T>} note={<OptedIn member={member} />}>
             {member.smsConsent ? <T id="staff.contact.work-texts-on">On</T> : <T id="staff.contact.work-texts-off">Off</T>}
           </InfoItem>
         </div>
@@ -426,7 +426,7 @@ function StaffEmailChange({ member, onChanged }: { member: StaffMember; onChange
       {changing ? (
         <>
           <input aria-label="Email" type="email" value={email} maxLength={254} onChange={(event) => setEmail(event.target.value)} />
-          <Button type="button" variant="outline" disabled={saving} onClick={() => void saveEmail()}><T id="staff.staff-form.save-email">Save email</T></Button>
+          <Button type="button" variant="outline" disabled={saving} onClick={() => void saveEmail()}><T id="staff.staff-form.save-email">Save Email</T></Button>
           <Button type="button" variant="ghost" onClick={() => setChanging(false)}><T id="staff.staff-form.cancel-email">Cancel</T></Button>
         </>
       ) : (
@@ -489,7 +489,7 @@ function WorkCard({ member, manage, own, giver, edit, action }: {
             onDraft={(change) => edit.update("skills", (rows) => rows && change(rows))} />
         </div>
         <InfoItem label={<T id="staff.staff-summary.drives">Drives</T>} editing={editing} input={yesNo("drives", "Drives") ?? undefined} note={note}>{yesNoLabel(member.drives)}</InfoItem>
-        <InfoItem label={<T id="staff.staff-summary.has-a-car">Has a car</T>} editing={editing} input={yesNo("hasCar", "Has a car") ?? undefined} note={note}>{yesNoLabel(member.hasCar)}</InfoItem>
+        <InfoItem label={<T id="staff.staff-summary.has-a-car">Has a Car</T>} editing={editing} input={yesNo("hasCar", "Has a Car") ?? undefined} note={note}>{yesNoLabel(member.hasCar)}</InfoItem>
       </div>
     </Section>
   );
@@ -515,26 +515,26 @@ function ProposalBioCard({ member, manage, own, edit, action, onChanged }: {
     } catch (cause) { setError((cause as Error).message); } finally { setBusy(false); }
   };
   return (
-    <Section title={<T id="staff.proposal-bio.shown-on-proposals">Shown on proposals</T>} editing={draft !== null} action={action}>
+    <Section title={<T id="staff.proposal-bio.shown-on-proposals">Shown on Proposals</T>} editing={draft !== null} action={action}>
       <ErrorText message={error || edit.error} />
       {draft ? (
         <div className="profile-stack">
           <p className="settings-hint"><T id="staff.proposal-bio.hint">Both are optional. With neither, proposals show only the name.</T></p>
-          <InfoItem label={<T id="staff.proposal-bio.title">Proposal title</T>} editing
-            input={<input aria-label="Proposal title" maxLength={100} placeholder={titlePlaceholder} data-copy-id="staff.proposal-bio.title.placeholder"
+          <InfoItem label={<T id="staff.proposal-bio.title">Proposal Title</T>} editing
+            input={<input aria-label="Proposal Title" maxLength={100} placeholder={titlePlaceholder} data-copy-id="staff.proposal-bio.title.placeholder"
               value={draft.proposalTitle} onChange={(event) => set("proposalTitle", event.target.value)} {...edit.field("proposalTitle")} />}>{member.proposalTitle}</InfoItem>
-          <InfoItem label={<T id="staff.proposal-bio.bio">Proposal bio</T>} editing
-            input={<textarea aria-label="Proposal bio" rows={5} maxLength={600} value={draft.proposalBio} onChange={(event) => set("proposalBio", event.target.value)} {...edit.field("proposalBio")} />}>{member.proposalBio}</InfoItem>
+          <InfoItem label={<T id="staff.proposal-bio.bio">Proposal Bio</T>} editing
+            input={<textarea aria-label="Proposal Bio" rows={5} maxLength={600} value={draft.proposalBio} onChange={(event) => set("proposalBio", event.target.value)} {...edit.field("proposalBio")} />}>{member.proposalBio}</InfoItem>
         </div>
       ) : pending && (
         <div className="proposal-bio-pending" role="status">
-          <span className="badge"><T id="staff.proposal-bio.waiting">Change waiting for Admin</T></span>{" "}
+          <span className="badge"><T id="staff.proposal-bio.waiting">Change Waiting for Admin</T></span>{" "}
           <T id="staff.proposal-bio.sent" values={{ when: dateTimeLabel(pending.sentAt) }}>{"Sent {when}"}</T>{" "}
-          <Button variant="outline" disabled={busy} onClick={() => void withdraw(pending.id)}><T id="staff.proposal-bio.withdraw">Withdraw request</T></Button>
+          <Button variant="outline" disabled={busy} onClick={() => void withdraw(pending.id)}><T id="staff.proposal-bio.withdraw">Withdraw Request</T></Button>
         </div>
       )}
-      <div className="proposal-bio-live" role="group" aria-label="Live on proposals now">
-        <small className="field-label"><T id="staff.proposal-bio.live">Live on proposals now</T></small>
+      <div className="proposal-bio-live" role="group" aria-label="Live on Proposals Now">
+        <small className="field-label"><T id="staff.proposal-bio.live">Live on Proposals Now</T></small>
         <p><strong>{member.name}</strong>{member.proposalTitle ? <> · {member.proposalTitle}</> : null}</p>
         {member.proposalBio && <p className="proposal-bio-text">{member.proposalBio}</p>}
       </div>

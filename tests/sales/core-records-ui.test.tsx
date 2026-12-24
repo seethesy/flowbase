@@ -154,21 +154,21 @@ it("warns about a possible duplicate and creates the client only when confirmed"
   const user = userEvent.setup();
   mount(<ClientForm onClose={() => {}} onSaved={onSaved} />);
   const dialog = screen.getByRole("dialog");
-  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create Client" }));
   // The message sits under Name; only the shared banner is at the top.
   expect(within(dialog).getByLabelText("Name")).toHaveAccessibleDescription("Give the client a name.");
   expect(within(dialog).getByRole("alert")).toHaveTextContent("1 required field is empty.");
   expect(posts).toHaveLength(0);
   await user.type(within(dialog).getByLabelText("Name"), "Juniper Events");
   await user.type(
-    within(dialog).getByLabelText("Contact name *"),
+    within(dialog).getByLabelText("Contact Name *"),
     "Olivia Bennett",
   );
   await user.type(
     within(dialog).getByLabelText("Email"),
     "olivia@juniper.example",
   );
-  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create Client" }));
   const warning = await within(dialog).findByRole("alert");
   expect(warning).toHaveTextContent("already exists");
   expect(
@@ -176,7 +176,7 @@ it("warns about a possible duplicate and creates the client only when confirmed"
   ).toBeInTheDocument();
   expect(onSaved).not.toHaveBeenCalled();
   await user.click(
-    within(dialog).getByRole("button", { name: "Create anyway" }),
+    within(dialog).getByRole("button", { name: "Create Anyway" }),
   );
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   expect(posts).toHaveLength(2);
@@ -208,7 +208,7 @@ it("creates a client from its name alone, leaving the blank contact row out", as
   mount(<ClientForm onClose={() => {}} onSaved={onSaved} />);
   const dialog = screen.getByRole("dialog");
   await user.type(within(dialog).getByLabelText("Name"), "Solo Events");
-  await user.click(within(dialog).getByRole("button", { name: "Create client" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create Client" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalled());
   expect(posts).toEqual([expect.objectContaining({ name: "Solo Events", kind: "organization", contacts: [] })]);
 });
@@ -231,7 +231,7 @@ it("leaves hidden contact details out of an edit so the API keeps them", async (
   expect(
     screen.getByText("Your role can't see email and phone."),
   ).toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Save client" }));
+  await user.click(screen.getByRole("button", { name: "Save Client" }));
   await waitFor(() => expect(sent).toBeDefined());
   expect(sent?.contacts[0]).not.toHaveProperty("email");
   expect(sent?.contacts[0]).not.toHaveProperty("phone");
@@ -255,27 +255,27 @@ it("creates a Confirmed event from just a title, date, time and client", async (
   // Exactly these fields, no status, point of contact or event details.
   expect(within(dialog).getByRole("textbox", { name: "Title" })).toBeInTheDocument();
   expect(within(dialog).getByLabelText("Date")).toBeInTheDocument();
-  expect(within(dialog).getByRole("group", { name: "Start time" })).toBeInTheDocument();
+  expect(within(dialog).getByRole("group", { name: "Start Time" })).toBeInTheDocument();
   expect(within(dialog).getByRole("combobox", { name: "Client" })).toBeInTheDocument();
-  expect(within(dialog).getByRole("group", { name: "End time" })).toBeInTheDocument();
+  expect(within(dialog).getByRole("group", { name: "End Time" })).toBeInTheDocument();
   expect(within(dialog).getByRole("combobox", { name: "Venue" })).toBeInTheDocument();
   expect(within(dialog).getByRole("combobox", { name: "Address" })).toBeInTheDocument();
-  expect(within(dialog).getByRole("combobox", { name: "Event type" })).toBeInTheDocument();
+  expect(within(dialog).getByRole("combobox", { name: "Event Type" })).toBeInTheDocument();
   // No Internal event switch: the Event type makes an event internal.
-  expect(within(dialog).queryByRole("switch", { name: "Internal event" })).not.toBeInTheDocument();
-  for (const gone of ["Status", "Point of contact", "Arrival time at venue", "Guest count", "Areas"])
+  expect(within(dialog).queryByRole("switch", { name: "Internal Event" })).not.toBeInTheDocument();
+  for (const gone of ["Status", "Point of Contact", "Arrival Time At Venue", "Guest Count", "Areas"])
     expect(within(dialog).queryByLabelText(gone)).not.toBeInTheDocument();
   // Nothing red on open; the count shows after the first Create event.
   expect(within(dialog).queryByText("Fill in 3 required fields")).not.toBeInTheDocument();
 
   await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Fall gala");
   await user.type(within(dialog).getByLabelText("Date"), "2026-11-14");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start time hour" }), "6");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start time minute" }), "00");
-  await user.click(within(within(dialog).getByRole("group", { name: "Start time" })).getByRole("button", { name: "PM" }));
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Hour" }), "6");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Minute" }), "00");
+  await user.click(within(within(dialog).getByRole("group", { name: "Start Time" })).getByRole("button", { name: "PM" }));
   expect(within(dialog).getByText("Required fields filled")).toBeInTheDocument();
   await choose(user, within(dialog).getByRole("combobox", { name: "Client" }), client().id);
-  await user.click(within(dialog).getByRole("button", { name: "Create event" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create Event" }));
   await waitFor(() => expect(sent).toBeDefined());
   expect(sent).toMatchObject({
     title: "Fall gala",
@@ -304,26 +304,26 @@ it("creates an internal event when Internal is the event type", async () => {
   mount(<EventForm onClose={() => {}} onSaved={() => {}} />);
   const dialog = screen.getByRole("dialog");
   await choose(user, within(dialog).getByRole("combobox", { name: "Client" }), client().id);
-  await choose(user, within(dialog).getByRole("combobox", { name: "Event type" }), "Internal");
+  await choose(user, within(dialog).getByRole("combobox", { name: "Event Type" }), "Internal");
   const box = within(dialog).getByRole("textbox", { name: "Client" });
   expect(box).toHaveValue("Internal");
   expect(box).toHaveAttribute("readonly");
   expect(within(dialog).getByText("Internal events have no client.")).toBeInTheDocument();
-  expect(within(dialog).queryByRole("button", { name: /New client/ })).not.toBeInTheDocument();
+  expect(within(dialog).queryByRole("button", { name: /New Client/ })).not.toBeInTheDocument();
   expect(within(dialog).getByText(/Status starts at Confirmed/)).toBeInTheDocument();
 
   await user.type(within(dialog).getByRole("textbox", { name: "Title" }), "Staff training");
   await user.type(within(dialog).getByLabelText("Date"), "2026-11-14");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start time hour" }), "9");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start time minute" }), "00");
-  await user.click(within(within(dialog).getByRole("group", { name: "Start time" })).getByRole("button", { name: "AM" }));
-  await user.click(within(dialog).getByRole("button", { name: "Create event" }));
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Hour" }), "9");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Minute" }), "00");
+  await user.click(within(within(dialog).getByRole("group", { name: "Start Time" })).getByRole("button", { name: "AM" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create Event" }));
   await waitFor(() => expect(sent).toBeDefined());
   expect(sent).toMatchObject({ eventType: "Internal", clientId: null, pocContactId: null });
   expect(sent).not.toHaveProperty("internal");
 
   // Another type: Client is a picker again, empty.
-  await choose(user, within(dialog).getByRole("combobox", { name: "Event type" }), "Wedding");
+  await choose(user, within(dialog).getByRole("combobox", { name: "Event Type" }), "Wedding");
   expect(within(dialog).getByRole("combobox", { name: "Client" })).toBeInTheDocument();
   expect(within(dialog).queryByRole("textbox", { name: "Client" })).not.toBeInTheDocument();
 });
@@ -339,10 +339,10 @@ it("marks each empty required field, shows the banner, creates nothing and focus
   const user = userEvent.setup();
   mount(<EventForm onClose={() => {}} onSaved={() => {}} />);
   const dialog = screen.getByRole("dialog");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start time hour" }), "6");
-  await user.type(within(dialog).getByRole("combobox", { name: "Start time minute" }), "00");
-  await user.click(within(within(dialog).getByRole("group", { name: "Start time" })).getByRole("button", { name: "PM" }));
-  await user.click(within(dialog).getByRole("button", { name: "Create event" }));
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Hour" }), "6");
+  await user.type(within(dialog).getByRole("combobox", { name: "Start Time Minute" }), "00");
+  await user.click(within(within(dialog).getByRole("group", { name: "Start Time" })).getByRole("button", { name: "PM" }));
+  await user.click(within(dialog).getByRole("button", { name: "Create Event" }));
   expect(within(dialog).getByText("Give the event a title.")).toBeInTheDocument();
   expect(within(dialog).getByText("Pick a date.")).toBeInTheDocument();
   expect(within(dialog).queryByText("Pick a start time.")).not.toBeInTheDocument();
@@ -399,7 +399,7 @@ it("reports a stale client save and loads the current version", async () => {
   const name = within(dialog).getByLabelText("Name");
   await user.clear(name);
   await user.type(name, "Juniper Events");
-  await user.click(within(dialog).getByRole("button", { name: "Save client" }));
+  await user.click(within(dialog).getByRole("button", { name: "Save Client" }));
   // The form starts again from the current version, in a fresh drawer.
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "This client changed since you opened it, so your changes weren't saved. The form now shows the current version",
@@ -409,8 +409,8 @@ it("reports a stale client save and loads the current version", async () => {
   expect(onSaved).not.toHaveBeenCalled();
   // The form now holds the current version, with the contact someone else added.
   expect(within(reloaded).getByLabelText("Name")).toHaveValue("Juniper Holdings");
-  expect(within(reloaded).getAllByLabelText("Contact name *")).toHaveLength(2);
-  await user.click(within(reloaded).getByRole("button", { name: "Save client" }));
+  expect(within(reloaded).getAllByLabelText("Contact Name *")).toHaveLength(2);
+  await user.click(within(reloaded).getByRole("button", { name: "Save Client" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith(current));
   expect(puts[1]).toMatchObject({ name: "Juniper Holdings", updatedAt: later });
   expect(puts[1].contacts).toHaveLength(2);
@@ -446,7 +446,7 @@ it("reports a stale venue save and loads the current version", async () => {
   const user = userEvent.setup();
   mount(<VenueForm venue={venue()} onClose={() => {}} onSaved={() => {}} />);
   const dialog = screen.getByRole("dialog");
-  await user.click(within(dialog).getByRole("button", { name: "Save venue" }));
+  await user.click(within(dialog).getByRole("button", { name: "Save Venue" }));
   expect(await screen.findByRole("alert")).toHaveTextContent(
     "This venue changed since you opened it",
   );

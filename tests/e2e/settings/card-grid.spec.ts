@@ -131,11 +131,11 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
     fieldBoxes: { "vendor-facts": defaultBoxGrid(["name", "type", "orderCutoff", "minimumOrderCents", "portalUrl", "notes"]) } });
   await edit(page);
   const editor = page.getByRole("group", { name: "Fields of vendor-facts", exact: true });
-  const toolbar = editor.getByRole("toolbar", { name: "Fields of vendor-facts: layout" });
+  const toolbar = editor.getByRole("toolbar", { name: "Fields of vendor-facts: Layout" });
   // Selecting a box points the Grid panel at the card's grid.
   await select(page, editor.locator(".layout-card-box-frame").first(), "Vendor");
   let panel = await openGridPanel(page);
-  await expect(panel.getByText("Grid: Ordering facts", { exact: true })).toBeVisible();
+  await expect(panel.getByText("Grid: Ordering Facts", { exact: true })).toBeVisible();
   // Right of the picked box: the row's second column.
   await addColumn(page, 1);
   const width = panel.getByRole("textbox", { name: "Row 1, column 2 width (%)" });
@@ -148,13 +148,13 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   // Delivery days (not on the card yet) is added from the card's Content
   // tab, at once, into its first empty cell: row 1's new one. The card's own
   // toolbar has no Add menus.
-  await expect(toolbar.getByRole("combobox", { name: "Add field" })).toHaveCount(0);
-  await select(page, editBlock(page, VENDOR_KEY, "vendor-facts"), "Ordering facts");
+  await expect(toolbar.getByRole("combobox", { name: "Add Field" })).toHaveCount(0);
+  await select(page, editBlock(page, VENDOR_KEY, "vendor-facts"), "Ordering Facts");
   const content = await inspectorTab(page, "Content");
-  await content.getByRole("button", { name: "+ Add a field" }).click();
-  await content.getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Delivery days", exact: true }).click();
-  const days = editor.locator(".layout-card-box-frame").filter({ hasText: "Delivery days" });
-  await expect(days).toHaveAttribute("aria-label", /^Delivery days, row 1, column 2/);
+  await content.getByRole("button", { name: "+ Add a Field" }).click();
+  await content.getByRole("menu", { name: "Fields to Add" }).getByRole("menuitem", { name: "Delivery Days", exact: true }).click();
+  const days = editor.locator(".layout-card-box-frame").filter({ hasText: "Delivery Days" });
+  await expect(days).toHaveAttribute("aria-label", /^Delivery Days, row 1, column 2/);
 
   // Move the name ("Vendor") one cell right with the keyboard: it swaps with the box there.
   // By its label: focused, it is selected and its mini toolbar adds text.
@@ -167,8 +167,8 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
 
   // Split row 2's first cell into a stack (the Grid panel again: the moved box is selected).
   panel = await openGridPanel(page);
-  await panel.getByRole("button", { name: "Row 2 in the map", exact: true }).click();
-  await choose(panel.getByRole("combobox", { name: "Split a cell of row 2 into a stack" }), { label: "Column 1" });
+  await panel.getByRole("button", { name: "Row 2 in the Map", exact: true }).click();
+  await choose(panel.getByRole("combobox", { name: "Split a Cell of Row 2 Into a Stack" }), { label: "Column 1" });
   await expect(editorBar(page).getByRole("status")).toContainText("Split row 2, column 1 into a stack of 2 rows");
   await save(page);
 
@@ -178,7 +178,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
   await other.setViewportSize({ width: 1440, height: 900 });
   await other.goto(`/#/vendors/${vendorId}`);
   const card = other.locator('[data-field-card="vendor-facts"] .layout-boxes').first();
-  await expect(card.locator("[data-box-id]").filter({ hasText: "Delivery days" })).toBeVisible();
+  await expect(card.locator("[data-box-id]").filter({ hasText: "Delivery Days" })).toBeVisible();
   // The viewer's card re-renders as its permissions and layout settle; read the
   // columns once the saved row is drawn.
   const columns = () => card.locator("> .grid-row").first().evaluate((element) => getComputedStyle(element).gridTemplateColumns.split(" ").map(parseFloat));
@@ -225,14 +225,14 @@ test("event Edit mode: each This record card edits its own fields, a field on no
   await expect(counts.getByRole("spinbutton", { name: "Servings" })).toBeVisible();
   await expect(service.getByRole("spinbutton", { name: "Servings" })).toHaveCount(0);
   // Arrival at venue isn't shown anywhere, so it has no input.
-  await expect(page.getByLabel("Arrival at venue")).toHaveCount(0);
+  await expect(page.getByLabel("Arrival At Venue")).toHaveCount(0);
   // Edits in two cards, one request.
   const writes: string[] = [];
   page.on("request", (request) => {
     if (/\/api\/events\/[^/]+$/.test(request.url()) && ["PUT", "PATCH"].includes(request.method())) writes.push(request.url());
   });
   await counts.getByRole("spinbutton", { name: "Servings" }).fill("140");
-  await service.getByLabel("Dress code").fill("Synthetic black tie");
+  await service.getByLabel("Dress Code").fill("Synthetic black tie");
   await saveEvent(page);
   await expect(counts.getByText("140", { exact: true })).toBeVisible();
   await expect(service.getByText("Synthetic black tie")).toBeVisible();
@@ -241,7 +241,7 @@ test("event Edit mode: each This record card edits its own fields, a field on no
   // Cancel discards both.
   await editEvent(page);
   await counts.getByRole("spinbutton", { name: "Servings" }).fill("9");
-  await service.getByLabel("Dress code").fill("Nowhere");
+  await service.getByLabel("Dress Code").fill("Nowhere");
   await cancelEvent(page);
   await answerDialog(page, "Discard");
   await expect(counts.getByText("140", { exact: true })).toBeVisible();
@@ -254,9 +254,9 @@ test("record-list cards have a pencil and save their setup; a built-in card list
   await edit(page);
   await (await selectBlock(page, "dashboard.home", "My Tasks")).getByRole("button", { name: "Edit My Tasks", exact: true }).click();
   // The card's settings are its inspector's Content tab.
-  const builder = inspector(page).getByRole("group", { name: "Card content" });
-  await expect(builder.getByRole("spinbutton", { name: "Row limit" })).toHaveValue("10");
-  await builder.getByRole("spinbutton", { name: "Row limit" }).fill("5");
+  const builder = inspector(page).getByRole("group", { name: "Card Content" });
+  await expect(builder.getByRole("spinbutton", { name: "Row Limit" })).toHaveValue("10");
+  await builder.getByRole("spinbutton", { name: "Row Limit" }).fill("5");
   await save(page);
   await expect(page.locator('[data-card-id="my-tasks"]')).toBeVisible();
 
@@ -269,7 +269,7 @@ test("record-list cards have a pencil and save their setup; a built-in card list
   await expect((await selectBlock(page, "clients.detail", "Events")).getByRole("button", { name: "Edit Events", exact: true })).toBeEnabled();
   // A built-in card lists its parts instead of saying it can't be changed.
   await (await selectBlock(page, "clients.detail", "Files")).getByRole("button", { name: "Edit Files", exact: true }).click();
-  const parts = inspector(page).getByRole("list", { name: "Files parts" });
+  const parts = inspector(page).getByRole("list", { name: "Files Parts" });
   await expect(parts.getByRole("button", { name: "Upload", exact: true })).toBeVisible();
   await expect(inspector(page)).not.toContainText("can't be changed here");
 });
@@ -289,36 +289,36 @@ test("Ordering facts: one press selects a field box, the Content tab adds Minimu
 
   await edit(page);
   const editor = page.getByRole("group", { name: "Fields of vendor-facts", exact: true });
-  await expect(editor.getByRole("combobox", { name: /Add field|Add text/ })).toHaveCount(0);
+  await expect(editor.getByRole("combobox", { name: /Add Field|Add Text/ })).toHaveCount(0);
   const block = editBlock(page, VENDOR_KEY, "vendor-facts");
   // The card's header selects the card; its Content tab lists its fields.
-  await block.getByRole("heading", { name: "Ordering facts" }).first().click();
-  await expect(page.getByRole("toolbar", { name: "Ordering facts tools" })).toBeVisible();
+  await block.getByRole("heading", { name: "Ordering Facts" }).first().click();
+  await expect(page.getByRole("toolbar", { name: "Ordering Facts Tools" })).toBeVisible();
   const content = await inspectorTab(page, "Content");
   await expect(content.getByText("This card's content is set by the page.")).toHaveCount(0);
-  const list = content.getByRole("list", { name: "Shown fields, in order" });
+  const list = content.getByRole("list", { name: "Shown Fields, in Order" });
   await expect(list.getByRole("listitem")).toHaveCount(3);
-  await expect(list.getByText("Show label", { exact: true })).toHaveCount(3);
+  await expect(list.getByText("Show Label", { exact: true })).toHaveCount(3);
   await expectNoCrowding(content);
 
   // "+ Add a field" puts Minimum order in the first empty cell at once.
-  await content.getByRole("button", { name: "+ Add a field" }).click();
-  await content.getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Minimum order", exact: true }).click();
-  const minimum = editor.locator(".layout-card-box-frame").filter({ hasText: "Minimum order" });
-  await expect(minimum).toHaveAttribute("aria-label", /^Minimum order, row 2, column 2/);
+  await content.getByRole("button", { name: "+ Add a Field" }).click();
+  await content.getByRole("menu", { name: "Fields to Add" }).getByRole("menuitem", { name: "Minimum Order", exact: true }).click();
+  const minimum = editor.locator(".layout-card-box-frame").filter({ hasText: "Minimum Order" });
+  await expect(minimum).toHaveAttribute("aria-label", /^Minimum Order, row 2, column 2/);
   await expect(page.getByText(/Pick an empty cell/)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "New row at bottom" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "New Row At Bottom" })).toHaveCount(0);
 
   // One press on a field box selects that box, its toolbar and inspector.
   const portal = editor.locator(".layout-card-box-frame").filter({ hasText: "Portal" });
   await portal.click();
   await expect(portal).toHaveAttribute("data-selected", "true");
-  await expect(page.getByRole("toolbar", { name: "Portal tools" })).toBeVisible();
-  await expect((await inspectorTab(page, "Content")).getByRole("checkbox", { name: "Show the field's label" })).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Portal Tools" })).toBeVisible();
+  await expect((await inspectorTab(page, "Content")).getByRole("checkbox", { name: "Show the Field's Label" })).toBeVisible();
   await expectNoCrowding(editor);
   await save(page);
 
-  await expect(card.locator("[data-box-id]").filter({ hasText: "Minimum order" })).toBeVisible();
+  await expect(card.locator("[data-box-id]").filter({ hasText: "Minimum Order" })).toBeVisible();
   await expect(card.locator("[data-box-id]")).toHaveCount(4);
   // The three saved boxes keep their ids and order; Minimum order joined after them.
   expect((await order()).slice(0, 3)).toEqual(saved);

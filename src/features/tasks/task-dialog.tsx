@@ -44,7 +44,7 @@ export function TaskDialog({ task: row, onClose }: { task: TaskSummary; onClose:
         {task.managers.length > 0 && <Part title={<T id="tasks.task-detail.overseer">Manager</T>}><People people={task.managers} onOpen={onClose} /></Part>}
         {task.eventId && <Part title={<T id="tasks.task-detail.event">Event</T>}>
           {task.eventTitle ? <RecordBubble kind="event" id={task.eventId} onClick={onClose}>{task.eventTitle}</RecordBubble>
-            : <T id="tasks.task-detail.another-event">Another event</T>}
+            : <T id="tasks.task-detail.another-event">Another Event</T>}
         </Part>}
       </div>}
       <ErrorText message={detail.error} />

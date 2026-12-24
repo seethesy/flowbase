@@ -114,7 +114,7 @@ describe("the name in this tab", () => {
 
 describe("the CRM Name field", () => {
   const field = () => screen.findByRole("textbox", { name: "CRM Name *" });
-  const save = () => fireEvent.click(screen.getByRole("button", { name: "Save company profile" }));
+  const save = () => fireEvent.click(screen.getByRole("button", { name: "Save Company Profile" }));
 
   it("saves with the card, apart from the company's name, and renames the tab at once", async () => {
     show(<CompanyTab />);

@@ -19,8 +19,10 @@ import { useOpenNote } from "./use-open-note";
 import "./notes.css";
 
 // The Notes card: a place's notes in two spaces, Company and My notes, several
-// titled notes in each, one open at a time. It takes the place and nothing
-// else; who may add and change what is the API's answer. On a phone the card
+// titled notes in each, one open at a time. It takes the place; who may add
+// and change what is the API's answer. A card that shows one of several
+// places (Marketing › Notes' Tab notes) names itself with `title` and puts
+// its picker in the header with `tools`. On a phone the card
 // lists the notes, and one opens over the whole screen. Expand shows the same
 // card as a large panel over the page.
 
@@ -43,7 +45,7 @@ function NoteData({ id }: { id: string }) {
   return null;
 }
 
-export function NotesCard({ place }: { place: NotePlace }) {
+export function NotesCard({ place, title: named, tools }: { place: NotePlace; title?: ReactNode; tools?: ReactNode }) {
   const listKey = placeKey(place);
   const listed = usePlaceNotes(place);
   const phone = usePhone();
@@ -119,20 +121,21 @@ export function NotesCard({ place }: { place: NotePlace }) {
     }
   };
 
-  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New note</T></>;
+  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New Note</T></>;
   const note = open && (
     <CardNote key={open.id} id={open.id} isNew={made === open.id} flush={flush} onChanged={listed.reload} onDelete={() => void remove(open)} />
   );
-  const title = <T id="notes.card.title">Notes</T>;
+  const title = named ?? <T id="notes.card.title">Notes</T>;
   const addButton = mayAdd && listed.data && (
     <Button variant="outline" disabled={busy} onClick={() => void add()}>{newNote}</Button>
   );
   return (<>
     <Section title={title} action={<>
-      {addButton && <LayoutItem id="notes.card.new" name="New note">{addButton}</LayoutItem>}
-      <LayoutItem id="notes.card.expand" name="Expand notes"><ExpandButton expansion={expansion} /></LayoutItem>
+      {tools}
+      {addButton && <LayoutItem id="notes.card.new" name="New Note">{addButton}</LayoutItem>}
+      <LayoutItem id="notes.card.expand" name="Expand Notes"><ExpandButton expansion={expansion} /></LayoutItem>
     </>}>
-      <LayoutItem id="notes.card.body" name="Notes body"><CardPlace expansion={expansion} /></LayoutItem>
+      <LayoutItem id="notes.card.body" name="Notes Body"><CardPlace expansion={expansion} /></LayoutItem>
     </Section>
     <ExpandingBody expansion={expansion} title={title} actions={addButton} over={deleted.toast}>
       <div className="notes-card">
@@ -184,7 +187,7 @@ function NoteTitles({ notes, open, onOpen }: { notes: NoteDocSummary[]; open: No
         ))}
       </div>
       {rest.length > 0 && (
-        <Dropdown variant="filter" aria-label="More notes" value="" summary={<T id="notes.card.more" values={{ count: rest.length }}>{"More · {count}"}</T>}
+        <Dropdown variant="filter" aria-label="More Notes" value="" summary={<T id="notes.card.more" values={{ count: rest.length }}>{"More · {count}"}</T>}
           options={rest.map((note) => ({ value: note.id, label: note.title, text: note.title }))}
           onValueChange={onOpen} />
       )}
@@ -250,7 +253,7 @@ function OpenCardNote({ doc, onSaved, isNew, flush, onChanged, onDelete }: Omit<
       <div className="card-note__heading">
         {doc.canEdit ? <NoteTitle note={note} selected={isNew} /> : <h3>{doc.title}</h3>}
         {doc.canEdit && (
-          <Dropdown variant="button" className="card-note__menu" aria-label="Note menu" value="" summary={<MoreHorizontal size={16} aria-hidden />}
+          <Dropdown variant="button" className="card-note__menu" aria-label="Note Menu" value="" summary={<MoreHorizontal size={16} aria-hidden />}
             options={[
               { value: "rename", label: <T id="notes.list.rename">Rename</T>, text: "Rename" },
               { value: "delete", label: <T id="notes.list.delete">Delete</T>, text: "Delete", danger: true },

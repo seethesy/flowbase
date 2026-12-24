@@ -22,8 +22,8 @@ describe("roleMark", () => {
     expect(roleMark([], roles, true)?.kind).toBe("dimmed");
   });
   it("names up to two roles and counts more", () => {
-    expect(hiddenFromText(["Part Time Staff"])).toBe("Hidden from Part Time Staff");
-    expect(hiddenFromText(["Part Time Staff", "Kitchen Lead"])).toBe("Hidden from Part Time Staff and Kitchen Lead");
-    expect(hiddenFromText(["A", "B", "C"])).toBe("Hidden from 3 roles");
+    expect(hiddenFromText(["Part Time Staff"])).toBe("Hidden From Part Time Staff");
+    expect(hiddenFromText(["Part Time Staff", "Kitchen Lead"])).toBe("Hidden From Part Time Staff and Kitchen Lead");
+    expect(hiddenFromText(["A", "B", "C"])).toBe("Hidden From 3 roles");
   });
 });

@@ -15,7 +15,7 @@ const event = (page: Page, title: string) => page.locator(".calendar-event", { h
 
 // The bar's filters, in its inspector's Content tab.
 async function filtersList(page: Page) {
-  await selectElement(page, "Filter bar");
+  await selectElement(page, "Filter Bar");
   return (await inspectorTab(page, "Content")).getByRole("group", { name: "Filters", exact: true });
 }
 
@@ -32,13 +32,13 @@ test("a Calendar filter deleted from the bar is off it for everyone and stops fi
 
   await startEditing(page);
   let list = await filtersList(page);
-  for (const name of ["Status", "Event type", "Owner", "Layers"]) {
-    await expect(list.getByRole("button", { name: `Hide ${name} filter`, exact: true })).toBeVisible();
-    await expect(list.getByRole("button", { name: `Delete ${name} filter`, exact: true })).toBeVisible();
+  for (const name of ["Status", "Event Type", "Owner", "Layers"]) {
+    await expect(list.getByRole("button", { name: `Hide ${name} Filter`, exact: true })).toBeVisible();
+    await expect(list.getByRole("button", { name: `Delete ${name} Filter`, exact: true })).toBeVisible();
   }
   await expectNoCrowding(page.locator('.filter-row[data-block="calendar"]'));
-  await list.getByRole("button", { name: "Hide Owner filter", exact: true }).click();
-  await list.getByRole("button", { name: "Delete Status filter", exact: true }).click();
+  await list.getByRole("button", { name: "Hide Owner Filter", exact: true }).click();
+  await list.getByRole("button", { name: "Delete Status Filter", exact: true }).click();
   await page.getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(page.getByTestId("calendar-status")).toHaveCount(0);
   await saveAndExit(page);
@@ -60,7 +60,7 @@ test("a Calendar filter deleted from the bar is off it for everyone and stops fi
 
   await startEditing(page);
   list = await filtersList(page);
-  await choose(list.getByRole("combobox", { name: "Add filter" }), { label: "Status" });
+  await choose(list.getByRole("combobox", { name: "Add Filter" }), { label: "Status" });
   await expect(page.getByTestId("calendar-status")).toBeVisible();
   await saveAndExit(page);
   await choose(page.getByTestId("calendar-status"), ["Confirmed"]);
@@ -76,7 +76,7 @@ test("the Calendar has no Staff, Venue or Internal events filter for the Admin o
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(calendar);
   await expect(page.getByTestId("calendar-layers")).toBeVisible();
-  expect(await barFilters(page)).toEqual(["Status", "Event type", "Owner", "Layers"]);
+  expect(await barFilters(page)).toEqual(["Status", "Event Type", "Owner", "Layers"]);
 
   const doc = rowsDoc([row([10000], 6000), row([5000, 5000], 2000), row([10000], 4000)],
     [builtin("calendar", 0, 0), builtin("this-week", 0, 1), builtin("next-week", 1, 1), builtin("events", 0, 2)]);
@@ -90,7 +90,7 @@ test("the Calendar has no Staff, Venue or Internal events filter for the Admin o
   for (const each of [page, other]) {
     const filters = each.locator('[data-table-filters="events.event-table"] [data-filter-id]');
     await expect(filters).toHaveCount(4);
-    expect(await barFilters(each)).toEqual(["Layers", "Status", "Event type", "Owner"]);
+    expect(await barFilters(each)).toEqual(["Layers", "Status", "Event Type", "Owner"]);
     // One unbroken row: each starts where the one before it ends, one bar gap on.
     const boxes = await filters.evaluateAll((all) => all.map((filter) => {
       const { left, right, top } = filter.getBoundingClientRect();
@@ -110,9 +110,9 @@ test("the Calendar has no Staff, Venue or Internal events filter for the Admin o
 // The filters other pages' bars show, and what follows a filter's name in its buttons.
 const bars = [
   { title: "Production", at: "/#/production", names: ["Days", "Team", "Type", "Event"], hide: "Team", after: "" },
-  { title: "Team tasks", at: "/#/tasks/all", names: ["Whose tasks", "Type", "Assignee", "Manager", "Event", "Due", "Status", "Include done"], hide: "Assignee", after: " filter" },
-  { title: "Staff", at: "/#/staff", names: ["Search", "Position", "Role", "Skills", "Drives", "Has a car", "Show inactive"], hide: "Position", after: " filter" },
-  { title: "Inventory", at: "/#/inventory", names: ["Inventory category", "Inventory type", "Vendor", "Location", "Below par only", "Show archived"], hide: "Vendor", after: " filter" },
+  { title: "Team Tasks", at: "/#/tasks/all", names: ["Whose Tasks", "Type", "Assignee", "Manager", "Event", "Due", "Status", "Include Done"], hide: "Assignee", after: " Filter" },
+  { title: "Staff", at: "/#/staff", names: ["Search", "Position", "Role", "Skills", "Drives", "Has a Car", "Show Inactive"], hide: "Position", after: " Filter" },
+  { title: "Inventory", at: "/#/inventory", names: ["Inventory Category", "Inventory Type", "Vendor", "Location", "Below Par Only", "Show Archived"], hide: "Vendor", after: " Filter" },
 ];
 for (const { title, at, names, hide, after } of bars)
   test(`${title}: the bar lists every filter, and hiding one takes it off the bar`, async ({ page }) => {

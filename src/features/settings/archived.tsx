@@ -45,7 +45,7 @@ export function DeletedRecordsCard() {
   const [busy, setBusy] = useState("");
   const [purging, setPurging] = useState<DeletedRecord | null>(null);
   const [clearing, setClearing] = useState(false);
-  const title = <T id="settings.deleted-records.title">Deleted records</T>;
+  const title = <T id="settings.deleted-records.title">Deleted Records</T>;
   if (!can("settings.manage"))
     return <Section title={title} collapsible>
       <p role="alert"><T id="settings.deleted-records.no-access">Only an Admin can restore deleted records.</T></p>
@@ -89,17 +89,17 @@ export function DeletedRecordsCard() {
     { id: "type", accessorFn: (row) => deletableLabels[row.entityType], header: "Type",
       cell: ({ row }) => <LabelT id="labels.deletable-entity" value={row.original.entityType}>{deletableLabels[row.original.entityType]}</LabelT> },
     { accessorKey: "deletedAt", header: "Deleted", cell: ({ row }) => dateTimeOf(row.original.deletedAt) },
-    { id: "deletedBy", accessorFn: (row) => row.deletedBy?.name ?? "—", header: "Deleted by" },
+    { id: "deletedBy", accessorFn: (row) => row.deletedBy?.name ?? "—", header: "Deleted By" },
     { id: "actions", header: "", enableSorting: false, cell: ({ row }) => <span className="settings-actions">
       <Button variant="outline" disabled={busy === row.original.id} aria-label={`Restore ${row.original.name}`}
         onClick={() => void restore(row.original)}><T id="settings.deleted-records.restore">Restore</T></Button>
-      <Button variant="destructive-outline" disabled={busy === row.original.id} aria-label={`Delete ${row.original.name} permanently`}
-        onClick={() => setPurging(row.original)}><T id="settings.deleted-records.purge">Delete permanently</T></Button>
+      <Button variant="destructive-outline" disabled={busy === row.original.id} aria-label={`Delete ${row.original.name} Permanently`}
+        onClick={() => setPurging(row.original)}><T id="settings.deleted-records.purge">Delete Permanently</T></Button>
     </span> },
   ];
   return (
     <Section title={title} collapsible>
-      <LayoutRow rowKey="deleted-records.hint"><p className="settings-hint"><T id="settings.deleted-records.hint">Records deleted from a table. Restore puts one back where it was; Delete permanently removes it and its files for good.</T></p></LayoutRow>
+      <LayoutRow rowKey="deleted-records.hint"><p className="settings-hint"><T id="settings.deleted-records.hint">Records deleted from a table. Restore puts one back where it was; Delete Permanently removes it and its files for good.</T></p></LayoutRow>
       <SaveMessages error={error || deleted.error || ""} notice={notice} />
       {!deleted.data ? <LoadingSkeleton /> : !all.length && !editing ? (
         <EmptyState icon={Trash2} title={<T id="settings.deleted-records.empty">Nothing has been deleted.</T>} />
@@ -107,7 +107,7 @@ export function DeletedRecordsCard() {
         <FilterBar table="settings.deleted-records" state={filters} clear={false}>
           <FilterItem id="deleted-records-search" name="Search" keys={["search"]}><SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="settings.deleted-records.search.placeholder" /></FilterItem>
           <FilterItem id="deleted-records-type" name="Type" keys={["type"]}><Dropdown aria-label="Type" value={type} onValueChange={setType}>
-            <option value="">All types</option>
+            <option value="">All Types</option>
             {deletableEntities.map((entry) => <option key={entry} value={entry}>{deletableLabels[entry]}</option>)}
           </Dropdown></FilterItem>
         </FilterBar>
@@ -116,14 +116,14 @@ export function DeletedRecordsCard() {
       {/* Clear history at the bottom of the card, after the records it deletes. */}
       <LayoutRow rowKey="deleted-records.clear"><div className="deleted-records__clear">
         <Button variant="destructive" disabled={!all.length} onClick={() => setClearing(true)}>
-          <Trash2 size={16} /><T id="settings.deleted-records.clear">Clear history</T>
+          <Trash2 size={16} /><T id="settings.deleted-records.clear">Clear History</T>
         </Button>
       </div></LayoutRow>
       <ConfirmationDialog
         open={!!purging}
         onClose={() => setPurging(null)}
         title={<T id="settings.deleted-records.purge-title">Delete permanently?</T>}
-        confirmLabel={<T id="settings.deleted-records.purge-confirm">Delete permanently</T>}
+        confirmLabel={<T id="settings.deleted-records.purge-confirm">Delete Permanently</T>}
         onConfirm={() => (purging ? purge(purging) : undefined)}
       >
         <T id="settings.deleted-records.purge-body" values={{ name: purging?.name ?? "" }}>
@@ -134,7 +134,7 @@ export function DeletedRecordsCard() {
         open={clearing}
         onClose={() => setClearing(false)}
         title={<T id="settings.deleted-records.clear-title" values={{ count: all.length }}>{"Permanently delete {count} records?"}</T>}
-        confirmLabel={<T id="settings.deleted-records.clear-confirm">Clear history</T>}
+        confirmLabel={<T id="settings.deleted-records.clear-confirm">Clear History</T>}
         onConfirm={clear}
       >
         <T id="settings.deleted-records.clear-body">Every deleted record and its files will be removed for good. This can't be undone. Records still used by a live record are kept.</T>
@@ -150,7 +150,7 @@ export function ArchivedRolesCard() {
   const [error, setError] = useState("");
   const archived = (roles.data ?? []).filter((role) => role.archived);
   return (
-    <Section title={<T id="archived.roles.title">Archived roles</T>} collapsible>
+    <Section title={<T id="archived.roles.title">Archived Roles</T>} collapsible>
       <ErrorText message={error || roles.error} />
       {archived.length === 0 ?
         <p className="muted"><T id="archived.roles.empty">No archived roles.</T></p> :
@@ -166,7 +166,7 @@ export function ArchivedRolesCard() {
                 window.dispatchEvent(new Event("flowbase:policy-changed"));
               } catch (cause) { setError((cause as Error).message); }
               finally { setBusy(""); }
-            }}><T id="archived.roles.restore">Restore role</T></Button>
+            }}><T id="archived.roles.restore">Restore Role</T></Button>
         </li>)}</ul>}
     </Section>
   );

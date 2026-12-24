@@ -22,12 +22,12 @@ test("Staff submits a proposal title and bio and the Admin approves it", async (
   await own.goto("/#/profile");
   const card = block(own, profileCards.proposals);
   await editCard(own, profileCards.proposals);
-  await card.getByLabel("Proposal title").fill("Lead Server");
-  await card.getByLabel("Proposal bio").fill("Synthetic bio line one.\nLine two.");
-  await saveCard(own, profileCards.proposals, "Submit for approval");
-  await expect(own.getByText("Change waiting for Admin")).toBeVisible();
+  await card.getByLabel("Proposal Title").fill("Lead Server");
+  await card.getByLabel("Proposal Bio").fill("Synthetic bio line one.\nLine two.");
+  await saveCard(own, profileCards.proposals, "Submit for Approval");
+  await expect(own.getByText("Change Waiting for Admin")).toBeVisible();
   // Not live until approved.
-  await expect(own.getByLabel("Live on proposals now")).not.toContainText("Lead Server");
+  await expect(own.getByLabel("Live on Proposals Now")).not.toContainText("Lead Server");
   await context.close();
 
   await page.goto("/#/inventory/order/approvals");
@@ -41,7 +41,7 @@ test("Staff submits a proposal title and bio and the Admin approves it", async (
   expect((await decided).ok()).toBeTruthy();
 
   await page.goto(`/#/staff/${staff.id}`);
-  const live = page.getByLabel("Live on proposals now");
+  const live = page.getByLabel("Live on Proposals Now");
   await expect(live).toContainText("Lead Server");
   await expect(live).toContainText("Line two.");
 });

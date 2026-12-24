@@ -3,7 +3,7 @@ import type { Locator, Page } from "@playwright/test";
 // Company settings › Lists' picker: the field naming the chosen list, and the
 // panel it opens.
 export const listField = (page: Page) => page.getByRole("button", { name: /^List / });
-export const listPanel = (page: Page) => page.getByRole("dialog", { name: "Search lists" });
+export const listPanel = (page: Page) => page.getByRole("dialog", { name: "Search Lists" });
 // Opens the picker and chooses a list by its name.
 export async function chooseList(page: Page, name: string) {
   await listField(page).click();

@@ -18,7 +18,7 @@ it("hides venue creation while keeping the readable list", async () => {
   );
   expect(await screen.findByText("0 venues")).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "New venue" }),
+    screen.queryByRole("button", { name: "New Venue" }),
   ).not.toBeInTheDocument();
 });
 it("keeps lead assignment out of the salesperson's inbox", async () => {
@@ -71,7 +71,7 @@ it("keeps lead assignment out of the salesperson's inbox", async () => {
   await user.keyboard("{Control>}");
   await user.click(screen.getByText("My Lead").closest("tr")!.querySelectorAll("td")[1]);
   await user.keyboard("{/Control}");
-  const bar = within(screen.getByRole("toolbar", { name: "Selected rows" }));
+  const bar = within(screen.getByRole("toolbar", { name: "Selected Rows" }));
   expect(bar.getByRole("combobox", { name: "Status" })).toBeInTheDocument();
   expect(bar.queryByRole("button", { name: "Salespeople" })).not.toBeInTheDocument();
 });
@@ -92,7 +92,7 @@ it("applies item-specific permissions to stock controls", () => {
           <button>Count bar</button>
         </Allowed>
         <Allowed action="users.manage">
-          <button>Manage users</button>
+          <button>Manage Users</button>
         </Allowed>
       </TestAuth>,
     );
@@ -103,12 +103,12 @@ it("applies item-specific permissions to stock controls", () => {
   ).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Count bar" })).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Manage users" }),
+    screen.queryByRole("button", { name: "Manage Users" }),
   ).not.toBeInTheDocument();
   kitchen.unmount();
   // Part-time Staff get none of these controls.
   controls("part_time_staff");
-  for (const name of ["Count ingredients", "Count bar", "Manage users"])
+  for (const name of ["Count ingredients", "Count bar", "Manage Users"])
     expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 });
 it("hides protected controls without a signed-in profile", () => {

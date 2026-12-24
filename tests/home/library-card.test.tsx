@@ -117,8 +117,8 @@ describe("Add cards", () => {
 
   it("filters by name, page name and heading chip, and says when nothing matches", async () => {
     mount(<Harness />);
-    const dialog = await screen.findByRole("dialog", { name: "Add cards" });
-    const search = within(dialog).getByPlaceholderText("Find cards by name or page");
+    const dialog = await screen.findByRole("dialog", { name: "Add Cards" });
+    const search = within(dialog).getByPlaceholderText("Find Cards By Name or Page");
     await userEvent.type(search, "tagged");
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(1);
     await userEvent.clear(search);
@@ -127,24 +127,24 @@ describe("Add cards", () => {
     await userEvent.clear(search);
     await userEvent.click(within(dialog).getByRole("button", { name: "Kitchen" }));
     expect(within(dialog).getByRole("button", { name: "Kitchen" })).toHaveAttribute("aria-pressed", "true");
-    expect(within(dialog).getByRole("button", { name: "All pages" })).toHaveAttribute("aria-pressed", "false");
+    expect(within(dialog).getByRole("button", { name: "All Pages" })).toHaveAttribute("aria-pressed", "false");
     expect(within(dialog).getAllByRole("listitem").every((each) => each.textContent!.includes("Kitchen ›"))).toBe(true);
     await userEvent.type(search, "zzz");
     expect(within(dialog).getByText("No cards match")).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: "Clear search" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Clear Search" }));
     expect(search).toHaveValue("");
     expect(within(dialog).getAllByRole("listitem")).toHaveLength(catalog.length);
   }, 20_000);
 
   it("adds to the bottom of the first column, shows Added, counts, and takes it off again", async () => {
     mount(<Harness />);
-    await screen.findByRole("dialog", { name: "Add cards" });
+    await screen.findByRole("dialog", { name: "Add Cards" });
     expect(within(tile("Vendors", "Inventory › Vendors")).getByRole("button")).toHaveTextContent("Added");
-    await userEvent.click(within(tile("Open orders", "Marketing › Overview")).getByRole("button"));
+    await userEvent.click(within(tile("Open Orders", "Marketing › Overview")).getByRole("button"));
     expect(latest.columns).toEqual([["my-tasks", "marketing.overview/open-orders"], ["vendors.list/list"]]);
-    expect(within(tile("Open orders", "Marketing › Overview")).getByRole("button")).toHaveTextContent("Added");
+    expect(within(tile("Open Orders", "Marketing › Overview")).getByRole("button")).toHaveTextContent("Added");
     expect(screen.getByRole("status")).toHaveTextContent("1 card added");
-    await userEvent.click(within(tile("Open orders", "Marketing › Overview")).getByRole("button"));
+    await userEvent.click(within(tile("Open Orders", "Marketing › Overview")).getByRole("button"));
     expect(latest).toEqual(start);
     expect(screen.getByRole("status")).toHaveTextContent("");
     // One of the Dashboard's own cards goes to the hidden list.

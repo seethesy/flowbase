@@ -20,9 +20,9 @@ const PATH = "/#/inventory/photos";
 const stored = async () =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, KEY)))[0]?.layout as LayoutDoc | undefined);
 const panel = (page: Page) => editorPanel(page);
-const resize = (page: Page) => page.getByRole("separator", { name: "Resize editor panel" });
+const resize = (page: Page) => page.getByRole("separator", { name: "Resize Editor Panel" });
 const zoom = (page: Page) => editorBar(page).getByRole("group", { name: "Zoom" });
-const level = (page: Page) => zoom(page).getByLabel("Zoom level");
+const level = (page: Page) => zoom(page).getByLabel("Zoom Level");
 const status = (page: Page) => editorBar(page).getByRole("status");
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
 
@@ -38,7 +38,7 @@ async function seed(page: Page, doc = rowsDoc([row([5000, 5000], 3000)], [builti
 async function editAtZoom(page: Page, percent: number) {
   await startEditing(page);
   await zoom(page).getByRole("button", { name: "100%" }).click();
-  const step = percent < 100 ? "Zoom out" : "Zoom in";
+  const step = percent < 100 ? "Zoom Out" : "Zoom in";
   for (let at = 100; at !== percent; at += percent < 100 ? -10 : 10) await zoom(page).getByRole("button", { name: step }).click();
   await expect(level(page)).toHaveText(`${percent}%`);
 }
@@ -52,7 +52,7 @@ test("a round pencil named Edit page opens the editor, at 1280px and at the 1024
     const button = editPage(page);
     await expect(button).toBeVisible();
     await expect(button).toHaveText("");
-    await expect(button).toHaveAttribute("title", "Edit page");
+    await expect(button).toHaveAttribute("title", "Edit Page");
     const { width, height } = (await button.boundingBox())!;
     expect(Math.abs(width - height), `${viewport.width}px: ${width}×${height}`).toBeLessThanOrEqual(1);
     expect(width).toBeLessThanOrEqual(40);
@@ -76,7 +76,7 @@ test("editing hides the sidebar and leaves at least 780 px for the page; Cancel 
   await expect(sidebar).toBeVisible();
   await startEditing(page);
   await expect(sidebar).toHaveCount(0);
-  await namedBlock(page, KEY, "Photo filters").focus();
+  await namedBlock(page, KEY, "Photo Filters").focus();
   // Space picks an organizer up (Enter steps inside it).
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowRight");
@@ -120,16 +120,16 @@ test("dragging the docked panel's inner edge resizes it within 320–480 px for 
 test("Ctrl+\\ and Hide panels hide the editor panel, docked or floating; the selection still works", async ({ page }) => {
   await seed(page);
   await startEditing(page);
-  await panel(page).getByRole("button", { name: "Float editor panel" }).click();
+  await panel(page).getByRole("button", { name: "Float Editor Panel" }).click();
   await expect(panel(page)).toHaveAttribute("data-mode", "floating");
   await page.keyboard.press("Control+Backslash");
   await expect(panel(page)).toHaveCount(0);
   // The mini toolbar still shows for a selection.
-  await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
+  await select(page, namedBlock(page, KEY, "Photo Gallery"), "Photo Gallery");
   await page.keyboard.press("Control+Backslash");
   await expect(panel(page)).toHaveAttribute("data-mode", "floating");
-  await panel(page).getByRole("button", { name: "Dock editor panel" }).click();
-  const hide = editorBar(page).getByRole("button", { name: "Hide panels" });
+  await panel(page).getByRole("button", { name: "Dock Editor Panel" }).click();
+  const hide = editorBar(page).getByRole("button", { name: "Hide Panels" });
   await hide.click();
   await expect(panel(page)).toHaveCount(0);
   await expect(hide).toHaveAttribute("aria-pressed", "true");
@@ -140,10 +140,10 @@ test("Ctrl+\\ and Hide panels hide the editor panel, docked or floating; the sel
 test("the editor has no Menu panel; who sees each heading is set in Company settings › Navigation", async ({ page }) => {
   await seed(page);
   await startEditing(page);
-  await expect(page.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab", { name: "Menu", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("tablist", { name: "Editor Panel Tabs" }).getByRole("tab", { name: "Menu", exact: true })).toHaveCount(0);
   await cancelEditing(page);
   await page.goto("/#/company-settings/navigation");
-  const tree = page.getByRole("list", { name: "Sidebar headings" });
+  const tree = page.getByRole("list", { name: "Sidebar Headings" });
   await tree.getByRole("button", { name: "Visible to: Sales", exact: true }).click();
   await expect(tree.getByRole("group", { name: "Visible to Sales" })).toBeVisible();
 });
@@ -154,7 +154,7 @@ test("at Fit width, cards side by side outside live edit stay side by side, at t
   const [filters, list] = [(await viewBlock(page, KEY, "filters").boundingBox())!, (await viewBlock(page, KEY, "gallery").boundingBox())!];
   expect(Math.abs(filters.y - list.y)).toBeLessThanOrEqual(1);
   await startEditing(page);
-  await expect(zoom(page).getByRole("button", { name: "Fit width" })).toHaveAttribute("aria-pressed", "true");
+  await expect(zoom(page).getByRole("button", { name: "Fit Width" })).toHaveAttribute("aria-pressed", "true");
   // Laid out at the same width, drawn smaller to fit beside the editor panel.
   expect(Math.abs((await page.locator(".page-zoom").evaluate((element) => (element as HTMLElement).offsetWidth)) - width)).toBeLessThanOrEqual(1);
   const [a, b] = [(await editBlock(page, KEY, "filters").boundingBox())!, (await editBlock(page, KEY, "gallery").boundingBox())!];
@@ -171,7 +171,7 @@ test("Fit width, 100%, − and +, Ctrl+scroll and Ctrl+0 change the zoom for the
   await startEditing(page);
   await zoom(page).getByRole("button", { name: "100%" }).click();
   await expect(level(page)).toHaveText("100%");
-  await zoom(page).getByRole("button", { name: "Zoom out" }).click();
+  await zoom(page).getByRole("button", { name: "Zoom Out" }).click();
   await expect(level(page)).toHaveText("90%");
   await zoom(page).getByRole("button", { name: "Zoom in" }).click();
   await zoom(page).getByRole("button", { name: "Zoom in" }).click();
@@ -183,10 +183,10 @@ test("Fit width, 100%, − and +, Ctrl+scroll and Ctrl+0 change the zoom for the
   await page.keyboard.up("Control");
   await expect(level(page)).toHaveText("100%");
   await page.keyboard.press("Control+0");
-  await expect(zoom(page).getByRole("button", { name: "Fit width" })).toHaveAttribute("aria-pressed", "true");
+  await expect(zoom(page).getByRole("button", { name: "Fit Width" })).toHaveAttribute("aria-pressed", "true");
   await zoom(page).getByRole("button", { name: "100%" }).click();
-  await zoom(page).getByRole("button", { name: "Zoom out" }).click();
-  await zoom(page).getByRole("button", { name: "Zoom out" }).click();
+  await zoom(page).getByRole("button", { name: "Zoom Out" }).click();
+  await zoom(page).getByRole("button", { name: "Zoom Out" }).click();
   await expect(level(page)).toHaveText("80%");
   // At 80% the page is drawn at 80% of its layout width.
   const zoomed = await page.locator(".page-zoom").evaluate((element) => element.getBoundingClientRect().width / (element as HTMLElement).offsetWidth);
@@ -202,8 +202,8 @@ test("the editor reopens in its default view, after a cancel or a reload", async
     await edge.focus();
     await page.keyboard.press("Shift+ArrowRight");
     await expect(edge).toHaveAttribute("aria-valuenow", "408");
-    await select(page, namedBlock(page, KEY, "Photo gallery"), "Photo gallery");
-    await page.getByRole("button", { name: "Float editor panel" }).click();
+    await select(page, namedBlock(page, KEY, "Photo Gallery"), "Photo Gallery");
+    await page.getByRole("button", { name: "Float Editor Panel" }).click();
     await expect(panel(page)).toHaveAttribute("data-mode", "floating");
     if (reopen === "cancel") await cancelEditing(page);
     else {
@@ -211,7 +211,7 @@ test("the editor reopens in its default view, after a cancel or a reload", async
       await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
     }
     await startEditing(page);
-    await expect(zoom(page).getByRole("button", { name: "Fit width" })).toHaveAttribute("aria-pressed", "true");
+    await expect(zoom(page).getByRole("button", { name: "Fit Width" })).toHaveAttribute("aria-pressed", "true");
     await expect(resize(page)).toHaveAttribute("aria-valuenow", "360");
     await expect(panel(page)).toHaveAttribute("data-mode", "docked");
     await expect(page.locator('[data-selected="true"]')).toHaveCount(0);
@@ -222,7 +222,7 @@ test("the editor reopens in its default view, after a cancel or a reload", async
 
 // Drags row 1's lower edge down by `dy` screen px; returns the saved height.
 async function dragRowEdge(page: Page, dy: number) {
-  const edge = editGrid(page, KEY).getByRole("separator", { name: "Lower edge of row 1" });
+  const edge = editGrid(page, KEY).getByRole("separator", { name: "Lower Edge of row 1" });
   await edge.scrollIntoViewIfNeeded();
   const at = (await edge.boundingBox())!;
   const x = at.x + 30;
@@ -253,18 +253,18 @@ test("at 70%, a 100 px drag of a row's edge changes its height as a 143 px drag 
 
 test("Preview as uses the zoom, and a drawer opened while zoomed is drawn at normal size", async ({ page }) => {
   await seed(page);
-  await page.getByRole("button", { name: "Upload photos" }).click();
+  await page.getByRole("button", { name: "Upload Photos" }).click();
   const drawer = page.getByRole("dialog").last();
   await expect(drawer).toBeVisible();
   const normal = (await drawer.boundingBox())!.width;
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await editAtZoom(page, 70);
-  await choose(editorBar(page).getByRole("combobox", { name: "Preview as" }), { label: "Admin" });
+  await choose(editorBar(page).getByRole("combobox", { name: "Preview As" }), { label: "Admin" });
   await expect(level(page)).toHaveText("70%");
   const scale = await page.locator(".page-zoom").evaluate((element) => element.getBoundingClientRect().width / (element as HTMLElement).offsetWidth);
   expect(Math.abs(scale - 0.7)).toBeLessThan(0.01);
-  await page.getByRole("button", { name: "Upload photos" }).click();
+  await page.getByRole("button", { name: "Upload Photos" }).click();
   await expect(page.getByRole("dialog").last()).toBeVisible();
   expect(Math.abs((await page.getByRole("dialog").last().boundingBox())!.width - normal)).toBeLessThanOrEqual(1);
 });

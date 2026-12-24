@@ -4,12 +4,12 @@ import { mockAttachmentsApi } from "../mock-api";
 
 const openNewVenue = async (page: Page) => {
   await page.goto("/#/sales/network?view=venues");
-  await page.getByRole("button", { name: "New venue", exact: true }).click();
+  await page.getByRole("button", { name: "New Venue", exact: true }).click();
   await page
     .getByRole("dialog")
     .getByLabel("Name", { exact: true })
     .fill("The Glasshouse");
-  await page.getByRole("button", { name: "Create venue" }).click();
+  await page.getByRole("button", { name: "Create Venue" }).click();
   await expect(
     page.getByRole("heading", { name: "The Glasshouse", level: 1 }),
   ).toBeVisible();
@@ -35,7 +35,7 @@ test("a large phone photo is resized in the browser and only the resized copies 
   });
   const original = Buffer.from(base64, "base64");
   expect(original.length).toBeGreaterThan(8 * 1024 * 1024);
-  await page.getByLabel("Add to Floor plans").setInputFiles({
+  await page.getByLabel("Add to Floor Plans").setInputFiles({
     name: "IMG_0042.png",
     mimeType: "image/png",
     buffer: original,
@@ -57,7 +57,7 @@ test("unsupported files are rejected before anything uploads", async ({
   await seedRecords();
   const bucket = await mockAttachmentsApi(page);
   await openNewVenue(page);
-  await page.getByLabel("Add to Aerial images").setInputFiles({
+  await page.getByLabel("Add to Aerial Images").setInputFiles({
     name: "notes.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("not a photo"),

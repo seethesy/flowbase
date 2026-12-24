@@ -37,10 +37,10 @@ const cardPages: Record<string, { path: () => string; name: string }> = {
   "dashboard.home/my-tasks": { path: () => "/#/", name: "My Tasks" },
   "dashboard.home/all-tasks": { path: () => "/#/", name: "All Tasks" },
   "vendors.detail/vendor-items": { path: () => `/#/vendors/${vendorId}`, name: "Items" },
-  "venues.detail/event-history": { path: () => `/#/venues/${venueId}`, name: "Event history" },
+  "venues.detail/event-history": { path: () => `/#/venues/${venueId}`, name: "Event History" },
   "clients.detail/events": { path: () => `/#/clients/${juniper().id}`, name: "Events" },
   // Documents › Overview's default card.
-  "documents.overview/recent-documents": { path: () => "/#/documents/overview", name: "Recent documents" },
+  "documents.overview/recent-documents": { path: () => "/#/documents/overview", name: "Recent Documents" },
 };
 
 // Each layout-aware table with a source: the page it is on.
@@ -100,7 +100,7 @@ for (const [key, { path, name }] of Object.entries(cardPages))
     await seedEverything();
     await opened(page, path());
     const content = await cardContent(page, name);
-    await expect(content.getByRole("spinbutton", { name: "Row limit" })).toBeVisible();
+    await expect(content.getByRole("spinbutton", { name: "Row Limit" })).toBeVisible();
     // Every card has its Layout, Style and Visibility tabs too.
     for (const tab of ["Layout", "Style", "Visibility"] as const) await expect(await inspectorTab(page, tab)).toBeVisible();
   });
@@ -128,7 +128,7 @@ for (const [key, path] of Object.entries(fieldCardPages))
     const grid = page.getByRole("group", { name: `Fields of ${card}`, exact: true });
     await expect(grid).toBeVisible();
     await expect(grid.locator("[data-box-id]").first()).toBeVisible();
-    await expect(grid.getByRole("toolbar", { name: `Fields of ${card}: layout` })).toBeVisible();
+    await expect(grid.getByRole("toolbar", { name: `Fields of ${card}: Layout` })).toBeVisible();
   });
 
 test("hiding Logo keeps its saved value when Company profile is saved", async ({ page, isMobile }) => {
@@ -139,7 +139,7 @@ test("hiding Logo keeps its saved value when Company profile is saved", async ({
     name: "logo.png", mimeType: "image/png",
     buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==", "base64"),
   });
-  await page.getByRole("button", { name: "Save company profile" }).click();
+  await page.getByRole("button", { name: "Save Company Profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
   const readCompany = () => browserDb(async (db) =>
     (await db.select().from(s.settings).where(eq(s.settings.key, "company")))[0]?.value as { logo: string | null; website: string },
@@ -152,7 +152,7 @@ test("hiding Logo keeps its saved value when Company profile is saved", async ({
   await saveAndExit(page);
   await expect(page.getByLabel("Logo")).toHaveCount(0);
   await page.getByLabel("Website").fill("https://example.test");
-  await page.getByRole("button", { name: "Save company profile" }).click();
+  await page.getByRole("button", { name: "Save Company Profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
   await page.reload();
   await expect(page.getByLabel("Logo")).toHaveCount(0);

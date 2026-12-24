@@ -19,8 +19,8 @@ import "./settings.css";
 // heading (/company-settings/<view>). Who may open each is the tab's own rule in
 // src/app/navigation.ts. A view that is Developer's (developer-page.tsx) opens there.
 const titles: Record<CompanySettingsView, ReactNode> = {
-  company: <T id="settings.settings-page.settings">Business settings</T>,
-  staff: <T id="settings.staff.title">Staff and roles</T>,
+  company: <T id="settings.settings-page.settings">Business Settings</T>,
+  staff: <T id="settings.staff.title">Staff and Roles</T>,
   lists: <T id="settings.lists.title">Lists</T>,
   events: <T id="settings.events.title">Events</T>,
   inventory: <T id="settings.inventory.title">Inventory</T>,
@@ -64,7 +64,7 @@ export function CompanySettingsPage() {
     return <Navigate replace to={`${mySettingsLink}?${params}`} />;
   }
   if (!opens(view))
-    return <NoAccess backTo={mySettingsLink} title={<T id="settings.company-settings.no-access">You don't have access to this part of Company settings.</T>} />;
+    return <NoAccess backTo={mySettingsLink} title={<T id="settings.company-settings.no-access">You don't have access to this part of Company Settings.</T>} />;
   return <>
     <PageHeader pageKey={`settings.${view}`} title={titles[view]}
       subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>} />

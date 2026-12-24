@@ -236,7 +236,9 @@ export function inventoryRoutes(options: {
         throw new ApiError(409, "APPROVAL_REQUIRED", "Submit this Master inventory change for approval.");
       const input = itemInputSchema.parse({
         ...stored,
-        rental: stored.rental ?? undefined,
+        // Without its notes: they are the Notes card's, a save ignores them,
+        // and their text may be longer than a form's Notes may be.
+        rental: stored.rental ? { ...stored.rental, notes: "" } : undefined,
         service: stored.service ?? undefined,
         // Inline edits never touch the cost. Left out, the save keeps it, and
         // someone who can't see costs can still edit the rest.

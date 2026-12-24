@@ -13,7 +13,7 @@ import { crowdingIn, expectNoCrowding } from "../no-crowding";
 // tabs that hold only notes, counts proposals and BEOs on Documents,
 // gives Documents › Overview default cards and links the two template places.
 const marketing = () => seedUsers.find((user) => user.role === "marketing")!;
-const tabs = (page: Page) => page.getByRole("navigation", { name: "Marketing pages" });
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Marketing Pages" });
 // Movies and Other Events are the Events tab, which starts visible.
 const hiddenTabs = ["Socials", "SEO", "Website"];
 
@@ -100,7 +100,7 @@ test("Documents › Overview shows recent documents beside the pinned note, at 1
   })));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/documents/overview");
-  const recent = page.getByRole("list", { name: "Recent documents" });
+  const recent = page.getByRole("list", { name: "Recent Documents" });
   // The ten changed last, newest first.
   await expect(recent.getByRole("link")).toHaveCount(10);
   await expect(recent.getByRole("link").first()).toHaveText("File 12");
@@ -119,13 +119,13 @@ test("Document templates and Company settings › Templates link to each other, 
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/documents/templates");
   await startEditing(page);
-  const toSettings = page.getByRole("link", { name: "Template builder in Company settings" });
+  const toSettings = page.getByRole("link", { name: "Template Builder in Company Settings" });
   await expect(toSettings).toBeVisible();
   await expectNoCrowding(page.locator(".page-header-right"));
   await cancelEditing(page);
   await toSettings.click();
   await expect(page).toHaveURL(/#\/company-settings\/templates$/);
-  const toFiles = page.getByRole("link", { name: "Uploaded template files" });
+  const toFiles = page.getByRole("link", { name: "Uploaded Template Files" });
   await startEditing(page);
   await expect(toFiles).toBeVisible();
   await expectNoCrowding(page.getByRole("region", { name: "Templates", exact: true }));

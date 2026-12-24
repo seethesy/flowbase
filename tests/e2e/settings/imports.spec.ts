@@ -44,13 +44,13 @@ test("checks rows in a dry run, then imports them and skips the row with an erro
   await expect(page.getByLabel("Quantity", { exact: true })).toHaveAttribute("data-value", "3");
   await expect(page.getByLabel("Category", { exact: true })).toHaveAttribute("data-value", "");
 
-  await page.getByRole("button", { name: "Check rows" }).click();
-  const summary = page.getByRole("list", { name: "Dry run summary" });
+  await page.getByRole("button", { name: "Check Rows" }).click();
+  const summary = page.getByRole("list", { name: "Dry Run Summary" });
   await expect(summary).toContainText("2 to create");
   await expect(summary).toContainText("1 row with errors");
   await expect(
     page
-      .getByRole("table", { name: "Rows with errors" })
+      .getByRole("table", { name: "Rows With Errors" })
       .getByRole("row", { name: "5 Name is required." }),
   ).toBeVisible();
   // The dry run wrote nothing.
@@ -64,14 +64,14 @@ test("checks rows in a dry run, then imports them and skips the row with an erro
   ).toBeVisible();
   await expect(
     page
-      .getByRole("table", { name: "Rows that failed" })
+      .getByRole("table", { name: "Rows That Failed" })
       .getByRole("row", { name: "5 Name is required." }),
   ).toBeVisible();
   await expect(
-    page.getByRole("table", { name: "Recent imports" }).getByRole("row"),
+    page.getByRole("table", { name: "Recent Imports" }).getByRole("row"),
   ).toHaveCount(2);
   await expect(
-    page.getByRole("table", { name: "Recent imports" }),
+    page.getByRole("table", { name: "Recent Imports" }),
   ).toContainText("Test Admin");
 
   const { items, movements, log } = await browserDb(async (db) => ({
@@ -98,7 +98,7 @@ test("checks rows in a dry run, then imports them and skips the row with an erro
 
   // The same file again finds nothing to create.
   await chooseFile(page);
-  await page.getByRole("button", { name: "Check rows" }).click();
+  await page.getByRole("button", { name: "Check Rows" }).click();
   await expect(summary).toContainText("0 to create");
   await expect(summary).toContainText("2 unchanged");
   await page.getByRole("button", { name: "Import 2 rows" }).click();
@@ -154,12 +154,12 @@ test("a workbook with several sheets asks which one to import", async ({ page })
     ]),
   });
   await expect(page.getByText("Rentals.xlsx has 2 sheets.", { exact: false })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Check rows" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Check Rows" })).toHaveCount(0);
   await choose(page.getByRole("combobox", { name: "Sheet" }), { label: "Rentals" });
   await expect(page.getByText("Rentals.xlsx › Rentals: 3 rows to import.")).toBeVisible();
   await expect(page.getByLabel("Code", { exact: true })).toHaveAttribute("data-value", "0");
-  await page.getByRole("button", { name: "Check rows" }).click();
-  const summary = page.getByRole("list", { name: "Dry run summary" });
+  await page.getByRole("button", { name: "Check Rows" }).click();
+  const summary = page.getByRole("list", { name: "Dry Run Summary" });
   await expect(summary).toContainText("2 to create");
   await page.getByRole("button", { name: "Import 2 rows" }).click();
   await expect(page.getByText("Imported Rentals.xlsx › Rentals: 2 created, 0 updated, 0 unchanged, 1 failed.")).toBeVisible();
@@ -180,9 +180,9 @@ test("a row of Recent imports opens that import's page with its record", async (
     rowCount: 4, created: 2, updated: 1, skipped: 0, failed: 1, completedAt: new Date(),
   }).returning());
   await page.goto("/#/company-settings/imports");
-  const row = page.getByRole("table", { name: "Recent imports" }).getByRole("row", { name: /synthetic-rentals\.csv/ });
+  const row = page.getByRole("table", { name: "Recent Imports" }).getByRole("row", { name: /synthetic-rentals\.csv/ });
   // The hint is the table's info tip, its text shown on hover.
-  await page.getByRole("button", { name: "About this table" }).first().hover();
+  await page.getByRole("button", { name: "About This Table" }).first().hover();
   await expect(page.getByText("Click opens the page · Ctrl or middle-click opens it in a new tab")).toBeVisible();
   await page.mouse.move(0, 0);
   // The date is a real link, so Ctrl or middle-click opens a new tab.
@@ -195,6 +195,6 @@ test("a row of Recent imports opens that import's page with its record", async (
   await expect(record).toContainText("Rows4");
   await expect(record).toContainText("Errors1");
   await expect(record).toContainText("Done");
-  await page.getByRole("link", { name: "All imports" }).click();
+  await page.getByRole("link", { name: "All Imports" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/imports$/);
 });

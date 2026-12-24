@@ -43,37 +43,37 @@ export function CategoriesCard() {
     { id: "types", header: "Types", enableSorting: false, cell: ({ row }) => <ul>{(catalog.data?.types ?? []).filter((type) => type.categoryId === row.original.id).map((type) => <li key={type.id}>
       <input aria-label={`Rename ${type.name}`} defaultValue={type.name} key={type.id + type.name}
         onBlur={(event) => { const next = event.target.value.trim(); if (next && next !== type.name) void run(() => inventoryCategoriesApi.updateType(type.id, { name: next })); }} />
-      <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateType(type.id, { sortOrder: Math.max(0, type.sortOrder - 1) }))}><T id="inventory-categories.move-up">Move up</T></Button>
-      <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateType(type.id, { sortOrder: type.sortOrder + 1 }))}><T id="inventory-categories.move-down">Move down</T></Button>
+      <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateType(type.id, { sortOrder: Math.max(0, type.sortOrder - 1) }))}><T id="inventory-categories.move-up">Move Up</T></Button>
+      <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateType(type.id, { sortOrder: type.sortOrder + 1 }))}><T id="inventory-categories.move-down">Move Down</T></Button>
       <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateType(type.id, { archived: true }))}><T id="inventory-categories.archive">Archive</T></Button>
     </li>)}</ul> },
     { id: "actions", header: "", enableSorting: false, cell: ({ row }) => <span className="settings-actions">
-      <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateCategory(row.original.id, { sortOrder: Math.max(0, row.original.sortOrder - 1) }))}><T id="inventory-categories.move-up">Move up</T></Button>
-      <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateCategory(row.original.id, { sortOrder: row.original.sortOrder + 1 }))}><T id="inventory-categories.move-down">Move down</T></Button>
+      <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateCategory(row.original.id, { sortOrder: Math.max(0, row.original.sortOrder - 1) }))}><T id="inventory-categories.move-up">Move Up</T></Button>
+      <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateCategory(row.original.id, { sortOrder: row.original.sortOrder + 1 }))}><T id="inventory-categories.move-down">Move Down</T></Button>
       <Button variant="outline" onClick={() => void run(() => inventoryCategoriesApi.updateCategory(row.original.id, { archived: true }))}><T id="inventory-categories.archive">Archive</T></Button>
-      <input aria-label={`New type for ${row.original.name}`} value={typeNames[row.original.id] ?? ""}
+      <input aria-label={`New Type for ${row.original.name}`} value={typeNames[row.original.id] ?? ""}
         onChange={(event) => setTypeNames((current) => ({ ...current, [row.original.id]: event.target.value }))} />
       <Button disabled={!typeNames[row.original.id]?.trim()} onClick={() => void run(async () => {
         await inventoryCategoriesApi.createType(row.original.id, typeNames[row.original.id].trim());
         setTypeNames((current) => ({ ...current, [row.original.id]: "" }));
-      })}><T id="inventory-categories.add-type">Add type</T></Button>
+      })}><T id="inventory-categories.add-type">Add Type</T></Button>
     </span> },
   ];
   if (!can("inventory.sections")) return <p role="alert"><T id="inventory-categories.forbidden">Only Admins can manage inventory categories.</T></p>;
-  return <Section title={<T id="inventory-categories.categories-and-types">Categories and types</T>} collapsible>
+  return <Section title={<T id="inventory-categories.categories-and-types">Categories and Types</T>} collapsible>
     <LayoutRow rowKey="categories.hint"><p className="settings-hint"><T id="inventory-categories.subtitle">Manage categories and their types. Move items before archiving an entry in use.</T></p></LayoutRow>
     <ErrorText message={error} />
     <div className="form-grid"><LayoutRow rowKey="categories.controls">
       <LayoutItem id="settings.categories.kind" name="Kind"><Dropdown aria-label="Kind" value={kind} onValueChange={setKind}>
         {kinds.map((entry) => <option key={entry} value={entry}>{entry}</option>)}
       </Dropdown></LayoutItem>
-      <LayoutItem id="settings.categories.new-name" name="New category name"><input aria-label="New category name" value={name} onChange={(event) => setName(event.target.value)} /></LayoutItem>
-      <LayoutItem id="inventory-categories.create" name="Add category"><Button disabled={!name.trim()} onClick={() => void run(async () => { await inventoryCategoriesApi.createCategory(kind, name.trim()); setName(""); })}>
-        <T id="inventory-categories.create">Add category</T>
+      <LayoutItem id="settings.categories.new-name" name="New Category Name"><input aria-label="New Category Name" value={name} onChange={(event) => setName(event.target.value)} /></LayoutItem>
+      <LayoutItem id="inventory-categories.create" name="Add Category"><Button disabled={!name.trim()} onClick={() => void run(async () => { await inventoryCategoriesApi.createCategory(kind, name.trim()); setName(""); })}>
+        <T id="inventory-categories.create">Add Category</T>
       </Button></LayoutItem></LayoutRow>
     </div>
     {tableMode && <><FilterBar table="settings.categories">{null}</FilterBar>
-      <DataTable copyKey="settings.categories" data={categories} columns={columns} label={<T id="inventory-categories.categories-and-types">Categories and types</T>} /></>}
+      <DataTable copyKey="settings.categories" data={categories} columns={columns} label={<T id="inventory-categories.categories-and-types">Categories and Types</T>} /></>}
     {catalog.error && <p role="alert">{catalog.error}</p>}
     {!tableMode && <ul className="category-list" aria-label="Categories">
       {categories.map((category, index) => <CategoryRow key={category.id} category={category} index={index} count={categories.length}
@@ -144,10 +144,10 @@ function CategoryRow({ category, index, count, types, dragging, setDragging, run
             onClick={() => void run(() => inventoryCategoriesApi.updateType(type.id, { archived: true }))}><X size={12} aria-hidden /></button>
         </li>)}
         <li className="category-row__add">
-          <input aria-label={`New type for ${category.name}`} placeholder={addTypePlaceholder} data-copy-id="inventory-categories.new-type.placeholder" value={typeName}
+          <input aria-label={`New Type for ${category.name}`} placeholder={addTypePlaceholder} data-copy-id="inventory-categories.new-type.placeholder" value={typeName}
             onChange={(event) => setTypeName(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter" && typeName.trim()) { event.preventDefault(); addType(); } }} />
-          <Button variant="outline" disabled={!typeName.trim()} onClick={addType}><T id="inventory-categories.add-type">Add type</T></Button>
+          <Button variant="outline" disabled={!typeName.trim()} onClick={addType}><T id="inventory-categories.add-type">Add Type</T></Button>
         </li>
       </ul>
     </div>

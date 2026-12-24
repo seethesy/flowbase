@@ -12,7 +12,7 @@ export function layoutItems(doc: StoredLayoutDoc): DeletedItem[] {
     items.push({ key: `block/${block.id}`, kind: block.kind === "text" ? "Text" : block.kind === "card" ? organizerNames[cardOrganizerKind(block.card)] : "Card", builtin: block.kind === "builtin", state: block });
     const display = block.kind === "card" ? block.card.display : block.kind === "builtin" ? block.data?.display : undefined;
     if (display?.type === "boxes") for (const box of display.boxes)
-      items.push({ key: `card-box/${block.id}/${box.id}`, kind: box.kind === "field" ? "Field box" : "Text box", builtin: false, state: box });
+      items.push({ key: `card-box/${block.id}/${box.id}`, kind: box.kind === "field" ? "Field Box" : "Text Box", builtin: false, state: box });
   }
   for (const [key, state] of Object.entries(doc.tables)) items.push({ key: `table/${key}`, kind: "Table", builtin: true, state });
   for (const [table, filters] of Object.entries(doc.tableFilters ?? {})) for (const filter of filters)
@@ -24,7 +24,7 @@ export function layoutItems(doc: StoredLayoutDoc): DeletedItem[] {
   for (const [row, config] of Object.entries(doc.rows ?? {})) for (const [id, state] of Object.entries(config.items ?? {}))
     items.push({ key: `row-item/${row}/${id}`, kind: row.endsWith(".parts") ? "Part" : "Button", builtin: true, state });
   for (const [card, config] of Object.entries(doc.fieldBoxes)) for (const box of config.boxes)
-    items.push({ key: `field-box/${card}/${box.id}`, kind: box.kind === "field" ? "Field box" : "Text box", builtin: box.kind === "field", state: box });
+    items.push({ key: `field-box/${card}/${box.id}`, kind: box.kind === "field" ? "Field Box" : "Text Box", builtin: box.kind === "field", state: box });
   return items;
 }
 export function changeDeletedItem<D extends StoredLayoutDoc>(doc: D, key: string, action: "restore" | "permanent"): D {

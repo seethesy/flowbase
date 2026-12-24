@@ -114,13 +114,22 @@ const assignedEvents = () =>
     .where(eq(schema.jobs.type, "event:task.assigned"));
 
 describe("service API", () => {
-  it("rejects a non-Admin manager and lets an assignee edit separate Notes", async () => {
+  it("rejects a non-Admin manager; a new task's Notes are its first Company note, which a save of the task leaves alone", async () => {
     expect((await admin.call("POST", "/api/tasks", { title: "Invalid manager", managerIds: [people.casey] })).status).toBe(400);
-    const task = await newTask({ title: "Prepare room", description: "Follow the setup plan", assigneeIds: [people.pat], managerIds: [people.lead] });
-    const edited = await pat.send<Task>("PATCH", `/api/tasks/${task.id}`, { notes: "Bring spare linens" }, 200);
-    expect(edited.description).toBe("Follow the setup plan");
+    const task = await newTask({ title: "Prepare room", description: "Follow the setup plan", notes: "Bring spare linens", assigneeIds: [people.pat], managerIds: [people.lead] });
+    expect(task.notes).toBe("Bring spare linens");
+    const notes = await db.select().from(schema.notesDocs).where(eq(schema.notesDocs.taskId, task.id));
+    expect(notes.map((note) => [note.title, note.space, note.source])).toEqual([["Task notes", "company", `task:${task.id}`]]);
+    // Notes are no field of a task's save: they are changed through the notes.
+    expect((await admin.call("PATCH", `/api/tasks/${task.id}`, { notes: "Overwritten" })).status).toBe(400);
+    const edited = await admin.send<Task>("PATCH", `/api/tasks/${task.id}`, { description: "Follow the new plan" }, 200);
+    expect(edited.description).toBe("Follow the new plan");
     expect(edited.notes).toBe("Bring spare linens");
-    expect((await admin.send<Task>("GET", `/api/tasks/${task.id}`)).notes).toBe("Bring spare linens");
+    expect((await pat.send<Task>("GET", `/api/tasks/${task.id}`)).notes).toBe("Bring spare linens");
+    // A task with no notes makes no note.
+    const bare = await newTask({ title: "Stack chairs" });
+    expect(bare.notes).toBe("");
+    expect(await db.select().from(schema.notesDocs).where(eq(schema.notesDocs.taskId, bare.id))).toEqual([]);
   });
 
   // Salesperson (and Technical, Sales Manager, Marketing) accounts
@@ -403,8 +412,8 @@ describe("status rules", () => {
     expect(Math.abs(Date.parse(task.statusChangedAt) - Date.parse(task.createdAt))).toBeLessThan(60_000);
     const started = await pat.send<Task>("PATCH", `/api/tasks/${task.id}`, { status: "in_progress" });
     expect(Date.parse(started.statusChangedAt)).toBeGreaterThanOrEqual(Date.parse(task.statusChangedAt));
-    const noted = await pat.send<Task>("PATCH", `/api/tasks/${task.id}`, { notes: "Linen only." });
-    expect(noted.statusChangedAt).toBe(started.statusChangedAt);
+    const renamed = await admin.send<Task>("PATCH", `/api/tasks/${task.id}`, { title: "Fold the linen napkins" });
+    expect(renamed.statusChangedAt).toBe(started.statusChangedAt);
     const same = await pat.send<Task>("PATCH", `/api/tasks/${task.id}`, { status: "in_progress" });
     expect(same.statusChangedAt).toBe(started.statusChangedAt);
   });

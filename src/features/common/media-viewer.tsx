@@ -50,11 +50,11 @@ export function MediaViewer({ item, onStep, onClose, arrowKeys = true, children 
               if (opener.current?.isConnected) opener.current.focus();
             }}>
             <div className="content-lightbox__stage">
-              <Button variant="outline" aria-label="Previous item" onClick={() => onStep(-1)}><ChevronLeft size={18} /></Button>
+              <Button variant="outline" aria-label="Previous Item" onClick={() => onStep(-1)}><ChevronLeft size={18} /></Button>
               {!item.original ? <p><T id="content.lightbox.unavailable">This file can't be shown right now.</T></p>
                 : item.kind === "video" ? <video controls playsInline preload="metadata" poster={item.display ?? undefined} src={item.original} aria-label={item.title} />
                 : <img src={item.display ?? item.original} alt={item.title} />}
-              <Button variant="outline" aria-label="Next item" onClick={() => onStep(1)}><ChevronRight size={18} /></Button>
+              <Button variant="outline" aria-label="Next Item" onClick={() => onStep(1)}><ChevronRight size={18} /></Button>
             </div>
             <aside className="content-lightbox__side">
               <div className="content-lightbox__head">

@@ -65,17 +65,17 @@ const rowColumns = <T extends LeadDashboardRow>(): ColumnDef<T, unknown>[] => [
   { id: "closed", header: "Closed", accessorFn: (row) => row.closed },
   {
     id: "value",
-    header: "Closed value",
+    header: "Closed Value",
     accessorFn: (row) => row.estimatedClosedCents,
     cell: (c) => money(c.row.original.estimatedClosedCents),
   },
   {
     id: "response",
-    header: "Median first response",
+    header: "Median First Response",
     accessorFn: (row) => row.medianFirstResponseSeconds ?? Number.MAX_SAFE_INTEGER,
     cell: (c) => responseTime(c.row.original.medianFirstResponseSeconds),
   },
-  { id: "awaiting", header: "Awaiting action", accessorFn: (row) => row.awaitingAction },
+  { id: "awaiting", header: "Awaiting Action", accessorFn: (row) => row.awaitingAction },
 ];
 // Leads with no source count under "Unknown".
 const sourceName = (row: SourceRow) => row.source || "Unknown";
@@ -89,7 +89,7 @@ const sourceColumns: ColumnDef<SourceRow, unknown>[] = [
   ...rowColumns<SourceRow>(),
   {
     id: "purchased",
-    header: "Purchased / not",
+    header: "Purchased / Not",
     accessorFn: (row) => row.purchased,
     cell: (c) =>
       c.row.original.hasPurchased
@@ -135,7 +135,7 @@ const statusColumns: ColumnDef<StatusRow, unknown>[] = [
   { id: "leads", header: "Leads", accessorFn: (row) => row.leads },
   {
     id: "value",
-    header: "Closed value",
+    header: "Closed Value",
     accessorFn: (row) => row.estimatedClosedCents,
     cell: (c) => money(c.row.original.estimatedClosedCents),
   },
@@ -159,16 +159,16 @@ export function LeadDashboardPage() {
   const unknownSource = useCopy("lead-dashboard.lead-dashboard-page.unknown-source", "Unknown");
   const closedValueTip = useCopy(
     "lead-dashboard.lead-dashboard-page.closed-value-is-proposal-totals",
-    "Closed value adds up the totals of each closed record's proposals (their current versions). A proposal with no priced lines counts as $0.",
+    "Closed Value adds up the totals of each closed record's proposals (their current versions). A proposal with no priced lines counts as $0.",
   );
   const sourceChart = data?.bySource.map((row) => ({ ...row, source: row.source || unknownSource }));
   return (
     <>
       <TrailBackLink to="/leads">
-        <T id="lead-dashboard.lead-dashboard-page.all-leads">← All leads</T>
+        <T id="lead-dashboard.lead-dashboard-page.all-leads">← All Leads</T>
       </TrailBackLink>
       <PageHeader pageKey="leads.dashboard"
-        title={<T id="lead-dashboard.lead-dashboard-page.lead-dashboard">Lead dashboard</T>}
+        title={<T id="lead-dashboard.lead-dashboard-page.lead-dashboard">Lead Dashboard</T>}
         subtitle={
           data?.scope === "own"
             ? <T id="lead-dashboard.lead-dashboard-page.your-leads-by-source-channel">Your leads by source, channel and status.</T>
@@ -205,14 +205,14 @@ export function LeadDashboardPage() {
               onClick={() => navigate("/leads")}
             />
             <KpiCard
-              label={<T id="lead-dashboard.lead-dashboard-page.conversion-rate">Conversion rate</T>}
+              label={<T id="lead-dashboard.lead-dashboard-page.conversion-rate">Conversion Rate</T>}
               value={percent(data.totals.conversionRate)}
               icon={<TrendingUp size={19} />}
               comparison={<T id="lead-dashboard.lead-dashboard-page.converted-closed" values={{ converted: data.totals.converted, closed: data.totals.closed }}>{"{converted} converted · {closed} closed"}</T>}
               onClick={() => navigate("/leads")}
             />
             <KpiCard
-              label={<T id="lead-dashboard.lead-dashboard-page.closed-value">Closed value</T>}
+              label={<T id="lead-dashboard.lead-dashboard-page.closed-value">Closed Value</T>}
               value={money(data.totals.estimatedClosedCents)}
               icon={<CircleDollarSign size={19} />}
               comparison={<T id="lead-dashboard.lead-dashboard-page.from-proposal-totals">From proposal totals</T>}
@@ -220,7 +220,7 @@ export function LeadDashboardPage() {
               onClick={() => navigate("/events/overview")}
             />
             <KpiCard
-              label={<T id="lead-dashboard.lead-dashboard-page.median-first-response">Median first response</T>}
+              label={<T id="lead-dashboard.lead-dashboard-page.median-first-response">Median First Response</T>}
               value={responseTime(data.totals.medianFirstResponseSeconds)}
               icon={<Clock size={19} />}
               comparison={<T id="lead-dashboard.lead-dashboard-page.received-to-first-contact">Received to first contact</T>}
@@ -230,8 +230,8 @@ export function LeadDashboardPage() {
       )}
       </Block>
       {data && (
-        <Block id="by-source" name="By source" h={18}>
-          <Section title={<T id="lead-dashboard.lead-dashboard-page.by-source">By source</T>}>
+        <Block id="by-source" name="By Source" h={18}>
+          <Section title={<T id="lead-dashboard.lead-dashboard-page.by-source">By Source</T>}>
             {data.bySource.length > 0 && (
               <div className="lead-source-chart" aria-hidden="true">
                 <ResponsiveContainer width="100%" height={220}>
@@ -259,22 +259,22 @@ export function LeadDashboardPage() {
       {data && (
         // By channel has the full width so no column is cut; By
         // status is its own table below it.
-        <Block id="by-channel" name="By channel" h={12}>
-          <Section title={<T id="lead-dashboard.lead-dashboard-page.by-channel">By channel</T>}>
+        <Block id="by-channel" name="By Channel" h={12}>
+          <Section title={<T id="lead-dashboard.lead-dashboard-page.by-channel">By Channel</T>}>
             <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-channel" data={data.byChannel} columns={channelColumns} label={<T id="lead-dashboard.lead-dashboard-page.channels">channels</T>} />
           </Section>
         </Block>
       )}
       {data && (
-        <Block id="by-status" name="By status" h={12}>
-          <Section title={<T id="lead-dashboard.lead-dashboard-page.by-status">By status</T>}>
+        <Block id="by-status" name="By Status" h={12}>
+          <Section title={<T id="lead-dashboard.lead-dashboard-page.by-status">By Status</T>}>
             <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-status" data={data.byStatus} columns={statusColumns} label={<T id="lead-dashboard.lead-dashboard-page.statuses">statuses</T>} />
           </Section>
         </Block>
       )}
           {data?.scope === "all" && (
-            <Block id="by-salesperson" name="By salesperson" h={12}>
-            <Section title={<T id="lead-dashboard.lead-dashboard-page.by-salesperson">By salesperson</T>}>
+            <Block id="by-salesperson" name="By Salesperson" h={12}>
+            <Section title={<T id="lead-dashboard.lead-dashboard-page.by-salesperson">By Salesperson</T>}>
               <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-salesperson"
                 data={data.bySalesperson}
                 columns={salespersonColumns}

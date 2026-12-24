@@ -29,7 +29,7 @@ describe("the catalog of cards", () => {
     expect(dashboardCardsSchema.parse(catalog)).toEqual(catalog);
     expect(catalog.filter((card) => card.path === "/").map((card) => card.id).sort()).toEqual([...codeIds].sort());
     expect(catalog.find((card) => card.id === "marketing.overview/open-orders")).toMatchObject({
-      title: "Open orders", group: { id: "marketing", name: "Marketing" }, page: { id: "overview", name: "Overview" }, path: "/marketing/overview",
+      title: "Open Orders", group: { id: "marketing", name: "Marketing" }, page: { id: "overview", name: "Overview" }, path: "/marketing/overview",
     });
     expect(new Set(catalog.map((card) => card.groupId)).size).toBeGreaterThan(5);
     expect(new Set(catalog.map((card) => card.id)).size).toBe(catalog.length);
