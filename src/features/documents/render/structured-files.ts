@@ -5,6 +5,7 @@ import { imageFromUrl } from "../export/images";
 import { browserFonts } from "./fonts";
 import { renderPdf } from "../../../../shared/doc-pdf";
 import { buildProposalModel, type RenderInput } from "../../../../shared/proposal-model";
+import { currentCrmName } from "../../../app/crm-name";
 
 // A structured proposal in the browser: its pictures, the render
 // input, and the Word and PDF files made from one model.
@@ -73,7 +74,7 @@ export async function wordFile(model: DocModel) {
 }
 
 export async function pdfFile(model: DocModel, title: string) {
-  const { bytes } = await renderPdf(model, browserFonts, title);
+  const { bytes } = await renderPdf(model, browserFonts, currentCrmName(), title);
   return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 

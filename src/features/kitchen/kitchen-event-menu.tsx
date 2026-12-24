@@ -1,50 +1,95 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { Printer } from "lucide-react";
 import { kitchenDisplayLabels } from "../../../shared/kitchen-menu";
 import type { KitchenEventDish, KitchenEventDrink, KitchenEventMenu } from "../../../shared/kitchen-overview";
+import { restrictionsLine, shortBusinessDay } from "../../../shared/guest-restrictions";
 import { formatBusinessWeekdayDate } from "../../../shared/time";
-import { LabelT, T } from "../../app/copy";
-import { GlanceTiles } from "../../app/live-edit/glance";
+import { LabelT, Plural, T } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, PageHeader } from "../../components/shared";
+import { RecordBubble } from "../../components/shared/record-bubble";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { PrintLayout } from "../../components/print/PrintLayout";
 import { usePrintDocument } from "../../components/print/print-document";
 import { kitchenApi } from "../../services/kitchen";
+import { GuestRestrictionsBlock, GuestTags } from "../common/guest-restrictions";
 import { time } from "../events/event-format";
 import { RichTextView } from "../../components/rich-text/RichTextView";
 import { isRichTextEmpty } from "../../../shared/rich-text-plain";
 import "./kitchen-event-menu.css";
 
-// The kitchen menu page of one event, opened from Kitchen › Overview:
-// Food ready by, # Servings and Sales manager, the event's notes (
-// read-only; the guests' allergies and dietary restrictions live there), the Menu (Dish
-// with its category, Display, Allergens, Dietary, Notes, Recipe link) and the
-// non-alcoholic drinks. The notes of the event's BEO (or the recipes'
-// BEO notes while it has none) under their dishes and drinks. The Menu and the
-// drinks are left out while there is nothing in them, as on the BEO. Read-only.
-// Print prints only the page content on Letter
-// portrait with the event notes at the top; More › Print preview opens that
+// The kitchen menu page of one event, opened from Kitchen › Overview. Under the
+// name: date, venue, food ready time and servings. Then the guests' allergies and
+// dietary needs (GuestRestrictionsBlock), set apart from everything else; the
+// Menu (each dish with its notes under it, Display, the tags the dish itself has,
+// and its servings); the non-alcoholic drinks; and the event's notes last,
+// folded to their first lines. The notes of the event's BEO (or the recipes' BEO
+// notes while it has none) sit under their dishes and drinks. The Menu, the
+// drinks and the notes are left out while there is nothing in them. Read-only.
+// Print prints only the page content on Letter portrait, with the restrictions
+// on one line at the top of each following page; More › Print preview opens that
 // layout on its own page (/print/kitchen/events/:id), without the app around it.
 
 export const kitchenEventPrintPath = (eventId: string) => `/print/kitchen/events/${eventId}`;
-const subtitleOf = (data: KitchenEventMenu) =>
-  [formatBusinessWeekdayDate(data.date), data.venue].filter(Boolean).join(" · ");
 
-// The event's notes, read-only, where the guest allergies and
-// dietary restrictions now live. The red box only when there are
-// notes; none shows a quiet grey line.
-function EventNotes({ notes }: { notes: KitchenEventMenu["eventNotes"] }) {
-  const empty = isRichTextEmpty(notes);
+// The line under the event's name.
+function EventLine({ data }: { data: KitchenEventMenu }) {
+  const parts: [string, ReactNode][] = [
+    ["date", formatBusinessWeekdayDate(data.date)],
+    ["venue", data.venue],
+    ["ready", <T id="kitchen-event-menu.line.food-ready-by" values={{ time: time(data.foodReadyTime) }}>{"Food ready by {time}"}</T>],
+    ["servings", data.servings !== null && <Plural id="kitchen-event-menu.line.servings" count={data.servings} one="{count} serving" other="{count} servings" />],
+    ["sales", data.salesManager && <T id="kitchen-event-menu.line.sales-manager" values={{ name: data.salesManager }}>{"Sales manager {name}"}</T>],
+  ];
   return (
-    <section className={empty ? "kitchen-allergies kitchen-allergies--empty" : "kitchen-allergies"} aria-labelledby="kitchen-notes-title">
-      <h2 id="kitchen-notes-title"><T id="kitchen-event-menu.notes.title">Event notes</T></h2>
-      {empty
-        ? <p className="kitchen-allergies-text muted"><T id="kitchen-event-menu.notes.none">No notes</T></p>
-        : <RichTextView doc={notes} className="kitchen-allergies-text" />}
+    <span className="kitchen-event-line">
+      {parts.filter(([, part]) => part).map(([key, part], index) => (
+        <Fragment key={key}>{index > 0 && " · "}<span data-event-line={key}>{part}</span></Fragment>
+      ))}
+    </span>
+  );
+}
+
+// The event's Company notes, read-only, under the dishes: how many and when they
+// last changed, folded to their first lines until Show all. On paper they are
+// always whole.
+function EventNotes({ data, folds }: { data: KitchenEventMenu; folds: boolean }) {
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  const text = useRef<HTMLDivElement>(null);
+  const folded = folds && !open;
+  // Show all only when the folded notes hide something.
+  useLayoutEffect(() => {
+    const box = text.current;
+    if (!box || !folded) return;
+    const measure = () => setCut(box.scrollHeight > box.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [folded, data.eventNotes]);
+  const { count, updatedAt } = data.notesSummary;
+  return (
+    <section className="kitchen-event-section kitchen-event-notes" aria-labelledby="kitchen-notes-title">
+      <div className="kitchen-event-notes__head">
+        <h2 id="kitchen-notes-title"><T id="kitchen-event-menu.notes.title">Event notes</T></h2>
+        <small className="muted">
+          <Plural id="kitchen-event-menu.notes.count" count={count} one="{count} note" other="{count} notes" />
+          {updatedAt && <> · <T id="kitchen-event-menu.notes.updated" values={{ date: shortBusinessDay(updatedAt) }}>{"updated {date}"}</T></>}
+        </small>
+        {folds && (cut || open) && (
+          <Button variant="outline" aria-expanded={open} aria-controls="kitchen-notes-text" onClick={() => setOpen(!open)}>
+            {open ? <T id="kitchen-event-menu.notes.show-less">Show less</T> : <T id="kitchen-event-menu.notes.show-all">Show all</T>}
+          </Button>
+        )}
+      </div>
+      <div ref={text} id="kitchen-notes-text" className={folded ? "kitchen-event-notes__text kitchen-event-notes__text--folded" : "kitchen-event-notes__text"}>
+        <RichTextView doc={data.eventNotes} />
+      </div>
     </section>
   );
 }
@@ -54,25 +99,27 @@ function DisplayLabel({ display }: { display: KitchenEventDish["display"] }) {
   return <LabelT id="labels.kitchen-display" value={display}>{kitchenDisplayLabels[display]}</LabelT>;
 }
 
-// Display, Allergens, Dietary and Notes show only when some dish has
-// a value for them, on the page and on paper.
+// Display, the tags and Servings show only when some dish has a value for them,
+// on the page and on paper.
 export function dishColumns(dishes: readonly KitchenEventDish[]) {
   return {
     display: dishes.some((dish) => dish.display),
-    allergens: dishes.some((dish) => dish.allergens.length > 0),
-    dietary: dishes.some((dish) => dish.dietaryTags.length > 0),
-    notes: dishes.some((dish) => Boolean(dish.notes?.trim())),
+    tags: dishes.some((dish) => dish.allergens.length + dish.dietaryTags.length > 0),
+    servings: dishes.some((dish) => dish.servings !== null),
   };
 }
 
+// A cell's column name, shown only on a phone, where each dish is a block.
+const CellLabel = ({ children }: { children: ReactNode }) => <small className="kitchen-event-cell-label" aria-hidden>{children}</small>;
+
 // The Menu table. The page links each dish to its recipe; the printout has no links.
-// Each dish's note from the event's BEO in italics under its name, and
-// each menu group's kitchen note in a row of its own after the group's last dish
+// Under a dish's name: its category, its kitchen note, and its note from the
+// event's BEO in italics. Each menu group's kitchen note in a row of its own after the group's last dish
 // (a group with no dish on the sheet keeps its note under the table).
 function DishTable({ dishes, kitchenNotes, links }: { dishes: KitchenEventDish[]; kitchenNotes: KitchenEventMenu["kitchenNotes"]; links: boolean }) {
   if (!dishes.length) return <GroupNotes notes={kitchenNotes} />;
   const shown = dishColumns(dishes);
-  const columns = 1 + [shown.display, shown.allergens, shown.dietary, shown.notes, links].filter(Boolean).length;
+  const columns = 1 + [shown.display, shown.tags, shown.servings].filter(Boolean).length;
   const noteAt = new Map<number, KitchenEventMenu["kitchenNotes"][number][]>();
   const leftover = kitchenNotes.filter((note) => {
     const index = note.group ? lastIndex(dishes, (dish) => note.recipeIds.includes(dish.recipeId) || dish.category === note.group) : -1;
@@ -87,10 +134,8 @@ function DishTable({ dishes, kitchenNotes, links }: { dishes: KitchenEventDish[]
           <tr>
             <th scope="col"><T id="kitchen-event-menu.menu.dish">Dish</T></th>
             {shown.display && <th scope="col"><T id="kitchen-event-menu.menu.display">Display</T></th>}
-            {shown.allergens && <th scope="col"><T id="kitchen-event-menu.menu.allergens">Allergens</T></th>}
-            {shown.dietary && <th scope="col"><T id="kitchen-event-menu.menu.dietary">Dietary</T></th>}
-            {shown.notes && <th scope="col"><T id="kitchen-event-menu.menu.notes">Notes</T></th>}
-            {links && <th scope="col"><T id="kitchen-event-menu.menu.recipe">Recipe</T></th>}
+            {shown.tags && <th scope="col"><T id="kitchen-event-menu.menu.tags">Contains / suits</T></th>}
+            {shown.servings && <th scope="col" className="kitchen-event-number"><T id="kitchen-event-menu.menu.servings">Servings</T></th>}
           </tr>
         </thead>
         <tbody>
@@ -100,19 +145,32 @@ function DishTable({ dishes, kitchenNotes, links }: { dishes: KitchenEventDish[]
               <Fragment key={dish.id}>
                 <tr>
                   <td>
-                    <strong>{dish.name}</strong>
+                    {links ? <RecordBubble kind="recipe" id={dish.recipeId}>{dish.name}</RecordBubble> : <strong>{dish.name}</strong>}
                     {dish.category && <small className="kitchen-event-category">{dish.category}</small>}
+                    {dish.notes.trim() && <span className="kitchen-event-dish-note">{dish.notes}</span>}
                     {dish.beoNote && <em className="kitchen-event-beo-note">{dish.beoNote}</em>}
                   </td>
-                  {shown.display && <td><DisplayLabel display={dish.display} /></td>}
-                  {shown.allergens && <td>{dish.allergens.join(", ") || "—"}</td>}
-                  {shown.dietary && <td>{dish.dietaryTags.join(", ") || "—"}</td>}
-                  {shown.notes && <td>{dish.notes || "—"}</td>}
-                  {links && (
+                  {shown.display && (
                     <td>
-                      <Link to={`/recipes/${dish.recipeId}`} aria-label={`Recipe for ${dish.name}`}>
-                        <T id="kitchen-event-menu.menu.open-recipe">Recipe</T>
-                      </Link>
+                      <CellLabel><T id="kitchen-event-menu.menu.display">Display</T></CellLabel>
+                      <DisplayLabel display={dish.display} />
+                    </td>
+                  )}
+                  {shown.tags && (
+                    <td>
+                      <CellLabel><T id="kitchen-event-menu.menu.tags">Contains / suits</T></CellLabel>
+                      {dish.allergens.length + dish.dietaryTags.length > 0 ? (
+                        <span className="kitchen-event-dish-tags">
+                          {dish.allergens.length > 0 && <GuestTags tone="allergy" labels={dish.allergens} />}
+                          {dish.dietaryTags.length > 0 && <GuestTags tone="dietary" labels={dish.dietaryTags} />}
+                        </span>
+                      ) : "—"}
+                    </td>
+                  )}
+                  {shown.servings && (
+                    <td className="kitchen-event-number">
+                      <CellLabel><T id="kitchen-event-menu.menu.servings">Servings</T></CellLabel>
+                      {dish.servings ?? <T id="kitchen-event-menu.menu.to-be-decided">TBD</T>}
                     </td>
                   )}
                 </tr>
@@ -185,24 +243,14 @@ function DrinkTable({ drinks }: { drinks: KitchenEventDrink[] }) {
 const hasMenu = (data: KitchenEventMenu) => data.dishes.length > 0 || data.kitchenNotes.length > 0;
 const hasDrinks = (data: KitchenEventMenu) => data.drinks.length > 0;
 
-const tilesOf = (data: KitchenEventMenu) => [
-  { key: "ready", label: <T id="kitchen-event-menu.glance.food-ready-by">Food ready by</T>, value: time(data.foodReadyTime) },
-  { key: "servings", label: <T id="kitchen-event-menu.glance.servings"># Servings</T>, value: data.servings ?? "—" },
-  { key: "sales", label: <T id="kitchen-event-menu.glance.sales-manager">Sales manager</T>, value: data.salesManager ?? "—" },
-];
+const hasNotes = (data: KitchenEventMenu) => !isRichTextEmpty(data.eventNotes);
 
-// The printed page (and Print preview): the event notes first, then the
-// glance facts, the Menu and the drinks.
+// The printed page (and Print preview), in the page's order.
 function KitchenEventDocument({ data, toolbar }: { data: KitchenEventMenu; toolbar?: ReactNode }) {
   return (
-    <PrintLayout title={data.title} subtitle={subtitleOf(data)} toolbar={toolbar}>
+    <PrintLayout title={data.title} subtitle={<EventLine data={data} />} runningLine={restrictionsLine(data.restrictions)} toolbar={toolbar}>
       <div className="kitchen-event-document">
-        <EventNotes notes={data.eventNotes} />
-        <dl className="kitchen-event-facts">
-          {tilesOf(data).map((tile) => (
-            <div key={tile.key}><dt>{tile.label}</dt><dd>{tile.value}</dd></div>
-          ))}
-        </dl>
+        <GuestRestrictionsBlock value={data.restrictions} />
         {hasMenu(data) && (
           <>
             <h2><T id="kitchen-event-menu.menu.title">Menu</T></h2>
@@ -215,6 +263,7 @@ function KitchenEventDocument({ data, toolbar }: { data: KitchenEventMenu; toolb
             <DrinkTable drinks={data.drinks} />
           </>
         )}
+        {hasNotes(data) && <EventNotes data={data} folds={false} />}
       </div>
     </PrintLayout>
   );
@@ -237,7 +286,7 @@ export function KitchenEventMenuPage() {
     <>
       {back}
       {/* The record header rule: Print as the main action; Print preview under More. */}
-      <PageHeader pageKey="kitchen.event-menu" title={data.title} subtitle={subtitleOf(data)}>
+      <PageHeader pageKey="kitchen.event-menu" title={data.title} belowTitle={<EventLine data={data} />}>
         <RecordHeaderActions
           main={<Button onClick={printer.print}>
             <Printer size={16} aria-hidden />
@@ -250,11 +299,8 @@ export function KitchenEventMenuPage() {
         />
       </PageHeader>
       <PageGrid pageKey="kitchen.event-menu">
-        <Block id="allergies" name="Event notes" h={4}>
-          <EventNotes notes={data.eventNotes} />
-        </Block>
-        <Block id="at-a-glance" name="At a glance" h={3}>
-          <GlanceTiles tiles={tilesOf(data)} />
+        <Block id="guest-restrictions" name="Guest restrictions" h={4}>
+          <GuestRestrictionsBlock value={data.restrictions} />
         </Block>
         {hasMenu(data) && <Block id="menu" name="Menu" h={12}>
           <section className="kitchen-event-section">
@@ -267,6 +313,9 @@ export function KitchenEventMenuPage() {
             <h2><T id="kitchen-event-menu.drinks.title">Drinks (non-alcoholic)</T></h2>
             <DrinkTable drinks={data.drinks} />
           </section>
+        </Block>}
+        {hasNotes(data) && <Block id="event-notes" name="Event notes" h={4}>
+          <EventNotes data={data} folds />
         </Block>}
       </PageGrid>
       {/* Print from the page (the shared print hook). */}

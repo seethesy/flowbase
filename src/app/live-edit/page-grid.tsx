@@ -2,9 +2,11 @@ import { LayoutBlockContext } from "./layout-deletion";
 import { CardParts } from "./layout-row";
 import { screenScale } from "../../components/shared/screen-scale";
 import { useInPlaceholder } from "../../components/shared/loading";
+import { createPortal } from "react-dom";
 import {
   Children,
   createContext,
+  Fragment,
   isValidElement,
   lazy,
   Suspense,
@@ -20,7 +22,7 @@ import {
 } from "react";
 import { cardOrganizerKind, organizerTitleBase } from "../../../shared/organizers";
 import { builtinCard, cardTitle, GRID_COLUMNS, layoutItemGone, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
-import { blockShown, emptyRows, hideHere, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
+import { allCardsHidden, blockShown, emptyRows, hideHere, isPageCard, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
 import { liftOffsets, lineKey, type LineBox, type PlacedBox } from "../../../shared/fold-placement";
 import { fillStyle, GridLayout } from "./grid-layout";
 import { blockFillDefault, useRecordColumns } from "./record-columns";
@@ -40,23 +42,20 @@ import {
 import { styleClass, styleVars } from "./layout-style-view";
 import { usePermissions } from "../permissions";
 import { useLiveEdit } from "../copy";
-import {
-  cardShown,
-  dashboardCards,
-  DASHBOARD_PAGE_KEY,
-  levelOf,
-  policyMatrix,
-  sourceArea,
-} from "../../../shared/role-permissions";
+import { blockVisible } from "../../../shared/block-visibility";
 import { roleKeyOf, type Actor } from "../../../shared/access";
 import { conditionsMet, type Condition } from "../../../shared/show-when";
 import { betweenPx, glanceStyle, organizerStyle, pageDefaultsCss, pageTitleCss, type PageDefaults } from "../../../shared/page-defaults";
 import { usePageDefaults } from "./app-defaults";
 import { EmptyState } from "../../components/shared/empty-state";
+import { AllCardsHidden } from "./all-cards-hidden";
 import { NothingForRole } from "./nothing-for-role";
+import { soleBlockId, SoleCardContext, useSoleCard, type SoleCard } from "./sole-card";
 
 // The entire layout toolbar and editor are loaded only when an Admin edits.
-const PageGridEditor = lazy(() => import("./page-grid-editor"));
+// Loaded with what draws a table's columns in the editor, so opening the editor
+// never puts a table's placeholder over rows that are already on screen.
+const PageGridEditor = lazy(async () => (await Promise.all([import("./page-grid-editor"), import("../../components/layout-table")]))[0]);
 import { LazyPageNote } from "../../features/notes/lazy-page-note";
 import { ContentButton, ContentList, contentTextKind } from "../../components/content-view";
 import { NotesFold, noteLabel, OrganizerFold } from "./notes-fold";
@@ -123,6 +122,9 @@ type BlockProps = {
   // False: the block never folds, so it has no fold arrow (a page's
   // only table, a row of buttons).
   fold?: false;
+  // The block ends right after its content, whatever height its row was given
+  // (a list that grows and shrinks with its filter).
+  fit?: true;
   children: ReactNode;
 };
 
@@ -137,26 +139,6 @@ export const blockName = (block: LayoutBlock, builtins: BuiltinBlock[]) =>
     : block.kind === "card"
       ? cardTitle(block.card) || organizerTitleBase[cardOrganizerKind(block.card)]
       : variantNames[block.variant];
-
-// Whether a block shows to this role: the card's visibleTo roles, and
-// the role must be able to read the card's source area. Edit mode shows every
-// block so an Admin can always reach them.
-export function blockVisible(pageKey: string, block: LayoutBlock, role: string | undefined): boolean {
-  // Previewing as a role applies the same rules for that role.
-  if (!role || block.kind === "text") return true;
-  if (!cardShown(block.visibleTo, role)) return false;
-  const matrix = policyMatrix();
-  if (pageKey === DASHBOARD_PAGE_KEY && block.kind === "builtin") {
-    const card = dashboardCards.find((c) => c.key === block.id);
-    return !card || levelOf(matrix, role, card.area) !== "none";
-  }
-  // A Card or Note organizer reads no list.
-  if (block.kind === "card" && !block.card.organizer && block.card.source.type === "list") {
-    const area = sourceArea[block.card.source.list];
-    return !area || levelOf(matrix, role, area) !== "none";
-  }
-  return true;
-}
 
 // Whether the viewer's role sees none of a page's parts: nothing is
 // left to show, and either a part was hidden from the role or the code left
@@ -192,9 +174,13 @@ export function blockLook(block: LayoutBlock, defaults: PageDefaults) {
   return isGlance(block) ? glanceStyle(style) : style;
 }
 // The blocks drawn as folded lines are: their line drops its set height and
-// takes its content's.
-export const contentHeightBlocks = (blocks: readonly LayoutBlock[], folded: ReadonlySet<string>): ReadonlySet<string> =>
-  new Set([...folded, ...blocks.filter(isGlance).map((block) => block.id)]);
+// takes its content's (folded cards, At a glance and the code's `fit` blocks).
+export const contentHeightBlocks = (
+  blocks: readonly LayoutBlock[], folded: ReadonlySet<string>, builtins: readonly BuiltinBlock[] = [],
+): ReadonlySet<string> => {
+  const fits = new Set(builtins.filter((builtin) => builtin.fit).map((builtin) => builtin.id));
+  return new Set([...folded, ...blocks.filter((block) => isGlance(block) || (block.kind === "builtin" && fits.has(block.id))).map((block) => block.id)]);
+};
 // The gap between organizers, from the Page defaults.
 export const pageGap = (defaults: PageDefaults) => (defaults.between ? betweenPx[defaults.between] : GRID_GAP);
 // The CSS a page's text, label and table defaults add, and the
@@ -284,6 +270,7 @@ export function PageGrid({
     name: element.props.name,
     w: element.props.w ?? GRID_COLUMNS,
     h: element.props.h ?? 8,
+    fit: element.props.fit,
   }));
   const content = new Map(elements.map((element) => [element.props.id, element.props.children]));
   const unfoldedKey = elements.filter((element) => element.props.fold === false).map((element) => element.props.id).join(",");
@@ -306,6 +293,23 @@ export function PageGrid({
   }, [visibleKey]);
   const nested = useContext(GridNesting);
   const doc = layout.doc ? withBuiltins(layout.doc, builtins) : codeDefault(builtins, columns);
+  const sole = useSoleCard();
+  if (sole) {
+    // The card may sit on a page inside one of this page's blocks.
+    if (sole.pageKey !== pageKey) return <>{[...content].map(([id, node]) => <Fragment key={id}>{node}</Fragment>)}</>;
+    // One the page left out this time (nothing to show) says so in its place.
+    const id = soleBlockId(sole, [...content.keys()]);
+    const block = doc.blocks.find((each) => each.id === id) ?? { kind: "builtin" as const, id, x: 0, y: 0, w: 1, h: 1 };
+    return (
+      <PageLayoutProvider value={layout}>
+        <UnfoldedBlocks.Provider value={unfolded}>
+          {blockShown(block) && blockVisible(pageKey, block, role) && (
+            <SoleBlock sole={sole} pageKey={pageKey} doc={doc} block={block} builtins={builtins} content={content} record={layout.record} />
+          )}
+        </UnfoldedBlocks.Provider>
+      </PageLayoutProvider>
+    );
+  }
   // A top-level page with nothing for this role says so (view mode
   // only: live edit shows every part, and "Preview as…" a role edits).
   if (!layout.editing && !nested) {
@@ -314,6 +318,10 @@ export function PageGrid({
     if (roleSeesNothing(pageKey, authored, content, role, withheld))
       return <PageLayoutProvider value={layout}><NothingForRole /></PageLayoutProvider>;
   }
+  // The layout hides every card this page has: say so rather than draw nothing
+  // (live edit lists them in its Deleted panel).
+  if (!layout.editing && allCardsHidden(doc.blocks, content))
+    return <PageLayoutProvider value={layout}><AllCardsHidden pageKey={pageKey} doc={doc} builtins={builtins} heading={!nested} /></PageLayoutProvider>;
   if (!layout.editing && arrange)
     return (
       <PageLayoutProvider value={layout}>
@@ -348,6 +356,41 @@ export function PageGrid({
       )}
       </UnfoldedBlocks.Provider>
     </PageLayoutProvider>
+  );
+}
+
+// The one card of a page drawn away from it, in the slot it was asked into, with
+// its own style and the page's defaults.
+function SoleBlock({ sole, pageKey, doc, block, builtins, content, record }: {
+  sole: SoleCard;
+  pageKey: string;
+  doc: LayoutDoc;
+  block: LayoutBlock;
+  builtins: BuiltinBlock[];
+  content: Map<string, ReactNode>;
+  record: PageLayout["record"];
+}) {
+  const defaults = usePageDefaults(doc.defaults);
+  const { slot, onPlaced } = sole;
+  useLayoutEffect(() => {
+    if (!slot) return;
+    onPlaced(true);
+    return () => onPlaced(false);
+  }, [slot, onPlaced]);
+  if (!slot) return null;
+  return createPortal(
+    <SoleCardContext.Provider value={null}>
+      <PageDefaultsStyle pageKey={pageKey} defaults={defaults} />
+      <div data-page-defaults={pageKey} className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`}
+        style={styleVars(blockLook(block, defaults), blockTextKind(block))}>
+        <GridNesting.Provider value={true}>
+          <BlockFoldConfigContext.Provider value={block.fold ?? null}>
+            <BlockContent pageKey={pageKey} block={block} content={content} record={record} builtinName={block.kind === "builtin" ? sole.title : blockName(block, builtins)} />
+          </BlockFoldConfigContext.Provider>
+        </GridNesting.Provider>
+      </div>
+    </SoleCardContext.Provider>,
+    slot,
   );
 }
 
@@ -389,6 +432,9 @@ function GridView({
     hiddenHere,
   );
   const view = viewGrid(doc.grid, shown, present, emptyRows(doc.grid, doc.blocks));
+  // "Hide on phone" never leaves a phone with no card: it counts only while
+  // another card on the page shows there.
+  const phoneHides = view.items.some((block) => isPageCard(block) && !block.hidePhone);
   const frame = useGridFrame();
   // A record page's cards in columns keep their own height (its own
   // grid's; a grid inside a card keeps the usual fill).
@@ -402,7 +448,7 @@ function GridView({
   // A folded card is only as tall as its header, and a row whose
   // cards are all folded shrinks to them, so the cards below move up.
   const folds = useBlockFolds();
-  const short = contentHeightBlocks(view.items, folds.folded);
+  const short = contentHeightBlocks(view.items, folds.folded, builtins);
   const collapsed = (ref: LineRef) => lineFolded(view.items, ref, short);
   // Each block's height while open, for a folded card's kept space. The
   // observer lives in an effect (StrictMode-safe); every render it watches the
@@ -481,7 +527,7 @@ function GridView({
         return (
         <div
           key={block.id}
-          className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`}
+          className={`page-grid-block ${blockClass(phoneHides ? block : { ...block, hidePhone: undefined }, blockOrganizerKind(pageKey, block), defaults)}`}
           // The card fills its cell; "Fill the whole space" off keeps
           // the older rule (its row's set height at least, then its own
           // content), the default for a record page's card in a column.

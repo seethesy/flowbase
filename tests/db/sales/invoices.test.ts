@@ -158,7 +158,7 @@ it("permanently deleting an event also removes its invoice", async () => {
 // type, and the render reads the customer, event details, methods and payments.
 it("prints one row per section and per fee, the company email and phone, and the payments", async () => {
   const { company } = await getSettings(db);
-  await updateSetting(db, actor, "company", { ...company, name: "Example Catering", email: "office@example-catering.test", phone: "(555) 010-0100", invoicePaymentText: { ...company.invoicePaymentText, zelle: "Zelle to pay@example-catering.test" } });
+  await updateSetting(db, actor, "company", { ...company, name: "Example Catering", crmName: "Harbor CRM", email: "office@example-catering.test", phone: "(555) 010-0100", invoicePaymentText: { ...company.invoicePaymentText, zelle: "Zelle to pay@example-catering.test" } });
   const [row] = await db.insert(schema.events).values({ title: "Example gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "preparation", contactName: "Alex Example", contactEmail: "alex@example.com", contactPhone: "(555) 010-0142", address: "100 Example Hall Rd", assignedSalespersonId: actor.userId, paymentMethod: "zelle", guestCount: 10 }).returning();
   const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, row.id), title: "Example quote", active: true }).returning();
   const template = await defaultPublishedTemplate(db, "proposal");
@@ -200,6 +200,10 @@ it("prints one row per section and per fee, the company email and phone, and the
   for (const text of ["office@example-catering.test | (555) 010-0100", "Food 1 $1,000.00 $1,000.00", "Delivery fee 1 $150.00", "Setup fee 1 $50.00", "Service charge 1 $200.00", "Subtotal $2,200.00", "Sales tax $60.00", "Total paid $2,260.00", "Balance due $0.00", "Dec 30, 2026 (Zelle) $2,260.00", "Salesperson: Invoice Admin", "Page 1 of 1"])
     expect(page).toContain(text);
   expect(page).not.toMatch(/Needs lines|Garden salad/);
+  // The page is the company's; only the file's properties name the CRM.
+  expect(page).toContain("Example Catering");
+  expect(page).not.toContain("Harbor CRM");
+  expect((await pdf.getMetadata()).info).toMatchObject({ Creator: "Harbor CRM", Producer: "Harbor CRM" });
 });
 
 describe("the invoices list", () => {

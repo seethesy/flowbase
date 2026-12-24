@@ -237,7 +237,7 @@ export function DrinkPackagesCard() {
               options={drinkMenu.filter((recipe) => !draft.menuItems.includes(recipe.id)).map((recipe) => ({ value: recipe.id, label: recipe.name }))}
               onValueChange={(recipeId) => recipeId && setDraft((d) => ({ ...d, menuItems: [...d.menuItems, recipeId] }))} />
             <div className="form-actions">
-              <Button type="submit" disabled={save.busy}><T id="settings.drink-packages.save">Save package</T></Button>
+              <Button shortcut="save" type="submit" disabled={save.busy}><T id="settings.drink-packages.save">Save package</T></Button>
               {current && (
                 <Button variant="outline" disabled={save.busy}
                   onClick={() => void save.run(async () => {

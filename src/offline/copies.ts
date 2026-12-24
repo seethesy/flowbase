@@ -2,6 +2,7 @@ import type { BeoView } from "../../shared/beo";
 import type { FlowEvent } from "../../shared/core-records";
 import type { OfflineBeo, OfflineBeos } from "../../shared/offline-beos";
 import type { StructuredBeo } from "../../shared/structured-beo";
+import { sameRestrictions } from "../../shared/guest-restrictions";
 import { businessToday, utcToBusinessTime } from "../../shared/time";
 
 // The BEOs a person keeps on this device for reading with no signal (ADR-18): the
@@ -24,12 +25,14 @@ export type SavedBeo = {
   // The day it was saved, New York.
   savedOn?: string;
   syncedAt: string;
+  // The event's guest restrictions changed since the person last opened this copy.
+  restrictionsUpdated?: boolean;
 };
 export type SavedFile = { key: string; blob: Blob };
 
 // Goes up when the app draws the same BEO differently, so the PDFs kept on
 // devices are made again and match their pages.
-export const PDF_DRAWING = 1;
+export const PDF_DRAWING = 2;
 
 export const savedPdfKey = (eventId: string) => `beo-pdf:${eventId}`;
 export const pictureKey = (attachmentId: string) => `beo-picture:${attachmentId}`;
@@ -40,7 +43,7 @@ export const copyProblems = {
   gone: "This BEO was deleted, or you can no longer open it.",
   incomplete: "Part of this BEO couldn't be downloaded, so it isn't saved. Try again.",
   full: "This device is out of space, so the BEO isn't saved. Free some space, then try again.",
-  storage: "This browser doesn't let Flowbase save files on this device.",
+  storage: "This browser doesn't let the app save files on this device.",
 } as const;
 export type CopyProblem = keyof typeof copyProblems;
 export class CopyError extends Error {
@@ -91,7 +94,8 @@ export async function saveCopy({ store, source }: Copies, userId: string, beoId:
   await store.claim(userId);
   const answer = await source.ask([beoId]);
   if (!answer.beos.length) throw new CopyError("gone");
-  return keep({ store, source }, userId, answer.beos[0], answer.syncedAt);
+  const kept = (await store.list()).find((row) => row.eventId === answer.beos[0].event.id);
+  return keep({ store, source }, userId, answer.beos[0], answer.syncedAt, { kept });
 }
 
 const ASKED_AT_ONCE = 3;
@@ -108,17 +112,20 @@ export async function syncCopies({ store, source }: Copies, userId: string, now 
     for (const row of some) {
       const found = answer?.beos.find((one) => one.event.id === row.eventId);
       if (!found || copyIsOver({ event: found.event, savedOn: row.savedOn }, now)) await store.remove([row.eventId]);
-      else await keep({ store, source }, userId, found, answer!.syncedAt, row).catch(() => undefined);
+      else await keep({ store, source }, userId, found, answer!.syncedAt, { before: row, kept: row }).catch(() => undefined);
     }
   }
 }
 
-async function keep({ store, source }: Copies, userId: string, { event, beo, document }: OfflineBeo, syncedAt: string, before?: SavedBeo): Promise<SavedBeo> {
+// `kept` is the copy it takes the place of; with `before` it is that copy brought
+// up to date, not one the person asked for now.
+async function keep({ store, source }: Copies, userId: string, { event, beo, document }: OfflineBeo, syncedAt: string, { before, kept }: { before?: SavedBeo; kept?: SavedBeo }): Promise<SavedBeo> {
   const pdfKey = savedPdfKey(event.id);
   const links = Object.entries(document.context.pictures);
   const copy: SavedBeo = {
     eventId: event.id, event, beo, document, files: [pdfKey, ...links.map(([id]) => pictureKey(id))],
     savedOn: before ? before.savedOn : businessToday(new Date(syncedAt)), syncedAt, drawing: PDF_DRAWING,
+    ...(kept && restrictionsChanged(kept, document) && { restrictionsUpdated: true }),
   };
   const here = await store.files(copy.files!);
   const fresh: SavedFile[] = [];
@@ -135,6 +142,13 @@ async function keep({ store, source }: Copies, userId: string, { event, beo, doc
   await store.put(userId, copy, fresh, Boolean(before));
   return copy;
 }
+
+// Whether the copy has other guest restrictions than the one the person last
+// opened. One from before BEOs had them has none to compare with.
+const restrictionsChanged = (kept: SavedBeo, document: StructuredBeo) => {
+  const was = kept.document?.context.document.beo?.restrictions;
+  return Boolean(kept.restrictionsUpdated || (was && !sameRestrictions(was, document.context.document.beo?.restrictions)));
+};
 
 // A document without what differs each time it is asked for: the links.
 const drawnFrom = ({ context }: StructuredBeo) =>

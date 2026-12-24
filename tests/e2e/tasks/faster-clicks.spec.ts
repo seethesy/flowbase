@@ -46,8 +46,8 @@ test("deletes three selected tasks at once in one request, and Undo restores the
   await page.goto("/#/tasks/all");
   for (const title of ["Stack chairs", "Fold napkins", "Polish trays"])
     await row(page, title).getByRole("cell").nth(2).click({ modifiers: ["Shift"] });
-  const bar = page.getByRole("region", { name: "Selected rows" });
-  await expect(bar).toContainText("3 selected");
+  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  await expect(bar).toContainText("3 Selected");
   await bar.getByRole("button", { name: "Delete" }).click();
   // Gone before the 1.5 s save answers.
   for (const title of ["Stack chairs", "Fold napkins", "Polish trays"])

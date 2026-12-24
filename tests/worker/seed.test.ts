@@ -15,8 +15,10 @@ describe("development seed destination guard", () => {
     "postgres://postgres.lfsznrmrzxiohzydetbd:public@localhost/postgres",
     "postgres://postgres:public@unknown.example/postgres",
     "https://localhost/postgres",
-    "postgres://postgres.qlnjdckcrawrcgcoecpl:public@aws-0-us-east-1.pooler.supabase.com/postgres?user=postgres.lfsznrmrzxiohzydetbd",
-    "postgres://postgres.qlnjdckcrawrcgcoecpl:public@aws-0-us-east-1.pooler.supabase.com/postgres?%75ser=postgres.lfsznrmrzxiohzydetbd",
+    "postgresql://postgres:public@db.abcdefghijklmnopqrst.supabase.co/postgres",
+    "postgres://postgres.abcdefghijklmnopqrst:public@aws-0-us-east-1.pooler.supabase.com/postgres",
+    "postgres://flowbase:flowbase@localhost/flowbase_ci?host=unknown.example",
+    "postgres://flowbase:flowbase@localhost/flowbase_ci?%75ser=postgres.lfsznrmrzxiohzydetbd",
     "postgres://flowbase:flowbase@localhost/flowbase_ci?database=production",
   ])(
     "refuses production and unrecognized targets before opening a connection: %s",
@@ -29,9 +31,9 @@ describe("development seed destination guard", () => {
   it.each([
     "postgres://flowbase:flowbase@localhost/flowbase_ci",
     "postgres://flowbase:flowbase@localhost/flowbase_ci?sslmode=disable&application_name=flowbase-seed",
-    "postgresql://postgres:public@db.qlnjdckcrawrcgcoecpl.supabase.co/postgres",
-    "postgres://postgres.qlnjdckcrawrcgcoecpl:public@aws-0-us-east-1.pooler.supabase.com/postgres",
-  ])("accepts local/CI and the known development project: %s", (url) => {
+    "postgresql://flowbase:flowbase@127.0.0.1:5432/flowbase_ci",
+    "postgres://flowbase:flowbase@postgres:5432/flowbase_ci",
+  ])("accepts only a local or CI database: %s", (url) => {
     expect(assertSeedDatabaseUrl(url)).toBe(url);
     expect(() => assertSeedDatabaseUrl(url, "production")).toThrow(
       "Refusing to seed",

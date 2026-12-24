@@ -5,7 +5,7 @@ import { fieldDef, fieldRegistry } from "../../shared/fields";
 import { DELETE_COLUMN, layoutTables } from "../../shared/layout";
 import { deletePermission } from "../../shared/deletions";
 import { usePermissions } from "../app/permissions";
-import { copyText, T, useLiveEdit } from "../app/copy";
+import { shownCopy, T, useLiveEdit } from "../app/copy";
 import { columnKey, withColumnSettings } from "./shared/column-settings";
 import type { ColumnHeaderWrap } from "./shared";
 import { DataTableRowDelete } from "./shared/row-delete";
@@ -44,7 +44,7 @@ export default function LayoutColumns<Row>({
     // A control column with no header text (a task's Done check) is named by its
     // key; a header's text as worded now (the Columns list reads as the table).
     header: typeof column.header === "string" && column.header
-      ? copyText(live, `${copyKey}.column.${copySlug(column.header)}`, column.header)
+      ? shownCopy(live, `${copyKey}.column.${copySlug(column.header)}`, column.header)
       : pickerName(columnKey(column)),
     hidden: Boolean(column.meta?.defaultHidden),
     // The registry field it shows, so the Columns list offers it once.

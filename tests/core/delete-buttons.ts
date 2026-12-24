@@ -5,7 +5,8 @@ import ts from "typescript";
 // "delete" (a wording key's default text included), or it shows a trash icon. It is red when it uses
 // variant="destructive" (white on red), variant="destructive-outline" (red text
 // and border, a row's Delete) or variant="destructive-ghost" (red text
-// or icon), or the live-edit red trash class "layout-delete".
+// or icon), the live-edit red trash class "layout-delete", or the selection
+// bar's "selection-bar__danger" (red text for its dark background).
 
 export type DeleteButton = { file: string; line: number; label: string; red: boolean };
 
@@ -48,7 +49,7 @@ export function findDeleteButtons(file: string, source: string): DeleteButton[] 
         if (trash || /\bdelete\b/i.test(label)) {
           const variant = attr(opening, "variant") ?? "";
           const className = attr(opening, "className") ?? "";
-          const red = /"destructive(-ghost|-outline)?"/.test(variant) || (/\blayout-delete\b/.test(className) && !/layout-delete--neutral/.test(className));
+          const red = /"destructive(-ghost|-outline)?"/.test(variant) || /\bselection-bar__danger\b/.test(className) || (/\blayout-delete\b/.test(className) && !/layout-delete--neutral/.test(className));
           found.push({ file, line: sourceFile.getLineAndCharacterOfPosition(opening.getStart()).line + 1, label: label || "(trash icon)", red });
         }
       }

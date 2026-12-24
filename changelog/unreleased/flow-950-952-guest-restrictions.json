@@ -1,0 +1,6 @@
+[
+  { "kind": "New", "text": "An event has a Guest restrictions card: pick the allergies and dietary needs the client gave, add a line for the kitchen, or confirm that the client reported none.", "area": "Events", "link": "/events", "keys": ["FLOW-950"] },
+  { "kind": "Improved", "text": "The kitchen event menu opens with the guest restrictions in large tags, then the dishes with what each contains or suits and its servings, then the event notes.", "area": "Kitchen", "link": "/kitchen", "keys": ["FLOW-951"] },
+  { "kind": "Improved", "text": "The kitchen printout opens with the guest restrictions and repeats them in one line at the top of every page after the first.", "area": "Kitchen", "keys": ["FLOW-952"] },
+  { "kind": "New", "text": "Every BEO opens with the guest restrictions, on screen, in print, in the PDF and offline. An offline BEO is marked Updated when they changed since you last opened it.", "area": "Documents", "keys": ["FLOW-952"] }
+]

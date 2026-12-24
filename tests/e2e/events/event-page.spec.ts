@@ -111,7 +111,7 @@ test("the cards the page doesn't have aren't on it or in Cards", async ({ page }
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await seedProposal();
   await page.goto(`/#/events/${fallGala().id}`);
-  for (const title of ["Notes", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
+  for (const title of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
   for (const title of goneCards) await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
   await choose(page.getByRole("combobox", { name: "More", exact: true }), "cards");
   const listed = await optionTexts(page.getByRole("combobox", { name: "Cards", exact: true }));
@@ -140,11 +140,11 @@ test("the page's Edit has no servings, dress code or production lead, and saving
   expect(after).toMatchObject({ servingsCount: 130, dressCode: "Black tie", productionLeadId: lead.id });
 });
 
-test("on a phone the cards stack At a glance, Notes, Menu, Staffing, Pull List, Financials with no sideways scroll", async ({ page }) => {
+test("on a phone the cards stack At a glance, Notes, Guest restrictions, Menu, Staffing, Pull List, Financials with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  const ids = ["at-a-glance", "event-notes", "kitchen-menu", "staff", "pull-list", "financials"];
+  const ids = ["at-a-glance", "event-notes", "guest-restrictions", "kitchen-menu", "staff", "pull-list", "financials"];
   for (const id of ids) await expect(block(page, id)).toBeVisible();
   const tops = await page.evaluate((all) => all.map((id) => document.querySelector(`[data-block-id="${id}"]`)!.getBoundingClientRect().top), ids);
   expect(tops).toEqual([...tops].sort((a, b) => a - b));
@@ -249,7 +249,7 @@ test("a layout saved with cards the page doesn't have opens at the page's defaul
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await expect(glanceLabels(page)).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
-  for (const title of ["Notes", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
+  for (const title of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"]) await expect(card(page, title)).toBeVisible();
   for (const title of [...goneCards, "Lead contact"]) await expect(page.getByRole("heading", { name: title, exact: true })).toHaveCount(0);
 });
 
@@ -315,6 +315,21 @@ test("Financials shows revenue, costs and profit once the event is Finished, and
   await page.reload();
   await expect(financials.getByTestId("financials-profit")).toContainText("$6,470.00");
   await expect(financials.getByRole("textbox", { name: "Note" }).first()).toHaveValue("Produce");
+});
+
+test("Costs complete is checked on a Finished event's Financials, stays checked after a reload, and can be taken off again", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), status: "finished" }] });
+  await page.goto(`/#/events/${fallGala().id}`);
+  const complete = card(page, "Financials").getByRole("checkbox", { name: "Costs complete" });
+  const saved = () => browserDb(async (db) => (await db.select().from(s.eventFinancials))[0]?.costsComplete);
+  await expect(complete).not.toBeChecked();
+  await complete.check();
+  await expect.poll(saved).toBe(true);
+  await page.reload();
+  await expect(complete).toBeChecked();
+  await complete.uncheck();
+  await expect.poll(saved).toBe(false);
+  await expect(complete).not.toBeChecked();
 });
 
 test("a typed revenue replaces the invoice's, and clearing it brings the invoice's back", async ({ page }) => {
@@ -433,7 +448,7 @@ test("a closed-out event with money owed says so until its final payment is reco
 test("every card starts open, and each folds and unfolds with its arrow", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  for (const title of ["Notes", "Menu", "Staffing", "Pull List", "Financials"])
+  for (const title of ["Notes", "Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"])
     await expect(card(page, title).getByRole("button", { name: `Fold ${title}`, exact: true })).toHaveAttribute("aria-expanded", "true");
   // Notes starts open, so its empty box says what to do.
   await expect(card(page, "Notes").getByText("No company notes yet")).toBeVisible();

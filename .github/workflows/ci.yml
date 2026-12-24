@@ -382,73 +382,11 @@ jobs:
           }
           JS
 
-  # After a green full run on `main`, the dev site (Worker
-  # `flowbase-dev`, https://dev.acecrm.cloud, dev database and storage) gets
-  # this commit: dev migrations, deploy, health check. Production no longer
-  # follows main: it moves only when the Release workflow runs
-  # (docs/development.md, Deploy). The secrets are the `dev` environment's,
-  # which only `main` may use; until they are set the job says so
-  # and passes.
-  deploy-dev:
-    needs: ci-ok
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-ok.result == 'success'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment:
-      name: dev
-      url: https://dev.acecrm.cloud
-    concurrency:
-      group: deploy-dev
-      cancel-in-progress: false
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-    steps:
-      - name: Is the dev site set up?
-        id: ready
-        env:
-          DEV_DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
-        run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ] && [ -n "$DEV_DATABASE_URL" ]; then
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "::notice::The dev site is not set up yet (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID, DEV_DATABASE_URL), so nothing was deployed."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.ready.outputs.ok == 'true'
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.ready.outputs.ok == 'true'
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - if: steps.ready.outputs.ok == 'true'
-        run: npm ci
-      # The SPA this run's tests used.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: steps.ready.outputs.ok == 'true'
-        with:
-          name: spa-dist
-          path: dist
-      - name: Apply migrations to the dev database
-        if: steps.ready.outputs.ok == 'true'
-        env:
-          DATABASE_URL: ${{ secrets.DEV_DATABASE_URL }}
-        run: npm run deploy:migrate
-      - name: Deploy the dev Worker
-        if: steps.ready.outputs.ok == 'true'
-        run: npx wrangler deploy --env dev
-      - name: Check the dev site's health
-        if: steps.ready.outputs.ok == 'true'
-        env:
-          HEALTH_URL: https://dev.acecrm.cloud
-        run: node scripts/check-health.mjs
-
   # A red full run on `main` opens an issue (or comments on the open
-  # one) so the failure is not missed. So does a failed dev deploy.
+  # one) so the failure is not missed.
   main-red:
-    needs: [ci-ok, deploy-dev]
-    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.ci-ok.result == 'failure' || needs.deploy-dev.result == 'failure')
+    needs: ci-ok
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.ci-ok.result == 'failure'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     permissions:
@@ -460,7 +398,7 @@ jobs:
           REPO: ${{ github.repository }}
           TITLE: "CI: the full suite is failing on main"
           BODY: |
-            ${{ needs.ci-ok.result == 'failure' && 'The full suite failed' || 'The dev site deploy failed' }} on `main` at ${{ github.sha }} (merged by @${{ github.actor }}).
+            The full suite failed on `main` at ${{ github.sha }} (merged by @${{ github.actor }}).
             Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
             Production moves only when the Release workflow runs, and Release refuses while `main` is red.
         run: |

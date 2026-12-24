@@ -50,6 +50,13 @@ export const itemTable = (list: InventoryList): ItemTable =>
 export const itemTableOf = (item: { kind: ItemKind; subtype: string | null }) =>
   itemTable(inventoryListOf(item));
 
+// Who may read and change each list: Master and Bar are inventory,
+// Kitchen Ingredients belong to the kitchen (Recipes and Menus).
+export const listAction = (list: InventoryList, access: "read" | "write") =>
+  list === "kitchen"
+    ? access === "read" ? "recipes.read" as const : "recipes.write" as const
+    : access === "read" ? "inventory.read" as const : "inventory.write" as const;
+
 // Locks the item's row in its own table (FOR UPDATE can't run on the union view).
 // undefined when there is no such item.
 export async function lockItemRow(tx: DbLike, id: string): Promise<ItemRow | undefined> {

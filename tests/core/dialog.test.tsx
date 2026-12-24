@@ -1,10 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
 import { ConfirmHost, confirmDialog, Dialog } from "../../src/components/shared/dialog";
-import { ConfirmationDialog } from "../../src/components/shared";
+import { ConfirmationDialog, showToast, ToastHost } from "../../src/components/shared";
 
 // One centered dialog for the whole app.
 
@@ -35,6 +36,19 @@ describe("Dialog", () => {
     fireEvent.keyDown(dialog, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(document.activeElement).toBe(opener);
+  });
+
+  it("stays open while a toast over the page is pressed, and has its controls beside the title without naming them", async () => {
+    const undo = vi.fn();
+    render(<><Dialog open onClose={() => {}} title="Tasks" aside={<button type="button">Close</button>}>Body</Dialog><ToastHost /></>);
+    const dialog = await screen.findByRole("dialog", { name: "Tasks" });
+    expect(screen.getByRole("button", { name: "Close" }).closest(".app-dialog-aside")).not.toBeNull();
+    // The stylesheet, which lets a toast take presses over a dialog, isn't loaded here.
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    act(() => showToast({ lead: "Task deleted", undo }));
+    await user.click(screen.getByText("Undo"));
+    expect(undo).toHaveBeenCalledOnce();
+    expect(dialog).toBeInTheDocument();
   });
 
   it("draws ConfirmationDialog centered, not as a drawer", async () => {

@@ -35,7 +35,7 @@ test.each<[string, Partial<EventActivity>, string]>([
   ["a status change by hand", { record: "status", changes: { status: { before: "pending", after: "preparation" } }, reason: "Deposit paid" },
     "Ash Lane changed Status from Pending to ConfirmedDeposit paid"],
   ["a status change the app made", { record: "status", automatic: true, actorId: null, actorName: null, changes: { status: { before: "preparation", after: "finished" } } },
-    "Flowbase changed Status from Confirmed to Finished · Automatic"],
+    "Ace CRM changed Status from Confirmed to Finished · Automatic"],
   ["an added menu item", { record: "dish", action: "create", subject: "Lemon tart" }, "Ash Lane added Lemon tart to the menu"],
   ["a removed menu item", { record: "dish", action: "archive", subject: "Lemon tart" }, "Ash Lane removed Lemon tart from the menu"],
   ["a changed menu item", { record: "dish", subject: "Lemon tart", changes: { plannedQuantity: { before: 40, after: 60 } } },
@@ -47,7 +47,7 @@ test.each<[string, Partial<EventActivity>, string]>([
   ["an added tab", { changes: { drinksTab: { before: false, after: true } } }, "Ash Lane added the Drinks tab"],
   ["a removed tab", { changes: { barTab: { before: true, after: false } } }, "Ash Lane removed the Bar tab"],
   ["a removed tab's rows deleted", { automatic: true, actorId: null, actorName: null, changes: { foodRowsDeleted: { before: null, after: 3 } } },
-    "Flowbase deleted 3 rows of the removed Food tab · Automatic"],
+    "Ace CRM deleted 3 rows of the removed Food tab · Automatic"],
   ["a document made", { changes: { beo: { before: null, after: "Created" } } }, "Ash Lane created the BEO"],
 ])("%s reads in plain words", (_name, entry, text) => {
   expect(line(entry)).toBe(text);

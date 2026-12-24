@@ -72,7 +72,7 @@ test("global search finds the app's pages by name and opens them", async ({ page
   ] as const) {
     const box = await openSearch(page);
     await box.fill(typed);
-    await page.getByRole("region", { name: "Pages" }).getByRole("button", { name }).click();
+    await page.getByRole("region", { name: "Pages" }).getByRole("button", { name: `${name} · Sales`, exact: true }).click();
     await expect(page, typed).toHaveURL(address);
     await expect(box).toHaveCount(0);
   }

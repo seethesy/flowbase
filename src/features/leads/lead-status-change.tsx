@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Actor } from "../../../shared/access";
 import type { Lead, LeadStatus } from "../../../shared/leads";
 import { mayOverrideLeadStatus } from "../../../shared/policy";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 import { showToast } from "../../components/shared/toast";
 import { leadsApi } from "../../services/leads";
 import { usageStep } from "../../app/usage";
@@ -35,6 +35,13 @@ export const eventsCreatedToast = (count: number) => ({
   check: true,
 });
 
+// What it says when the change made no event.
+const statusChangedToast = (count: number) => ({
+  lead: <T id="leads.status-change.status-changed">Status changed</T>,
+  text: <Plural id="leads.status-change.leads" count={count} one="{count} lead" other="{count} leads" />,
+  check: true,
+});
+
 type ManyLead = Pick<Lead, "id" | "assignedSalespersonId" | "salespeople"> & Partial<Pick<Lead, "firstRespondedAt">>;
 
 // The change was the lead's first response (it left Inquiry for the first
@@ -53,9 +60,9 @@ export function useLeadStatusChange({ onSaved, onError }: {
   change: (lead: Pick<Lead, "id" | "name"> & Partial<Pick<Lead, "firstRespondedAt">>, status: LeadStatus, options?: { override?: boolean }) => Promise<void>;
   // Several leads to one status. `override`: who of them the viewer may move
   // from any status. The leads as the change left them (those that failed are
-  // left out, and the first reason goes to onError), or null when the person
+  // left out, and the first reason goes to `fail`), or null when the person
   // backed out of Lost's question. onSaved isn't called: reload once.
-  changeMany: (leads: readonly ManyLead[], status: LeadStatus, options?: { override?: (lead: ManyLead) => boolean }) => Promise<Lead[] | null>;
+  changeMany: (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean; fail: (message: string) => void }) => Promise<Lead[] | null>;
   // The question a change is waiting on; render it once on the screen.
   dialog: ReactNode;
 } {
@@ -69,8 +76,8 @@ export function useLeadStatusChange({ onSaved, onError }: {
       onSaved(saved);
     });
   };
-  const changeMany = async (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean } = {}) => {
-    onError("");
+  const changeMany = async (leads: readonly ManyLead[], status: LeadStatus, options: { override?: (lead: ManyLead) => boolean; fail: (message: string) => void }) => {
+    options.fail("");
     const reason = status === "lost" ? await confirmLost({ count: leads.length }) : "";
     if (reason === null) return null;
     const results = await Promise.allSettled(leads.map((lead) =>
@@ -80,8 +87,9 @@ export function useLeadStatusChange({ onSaved, onError }: {
     const made = saved.flatMap((lead) => (lead.eventCreated ? [lead.eventCreated] : []));
     if (made.length === 1) showToast(eventCreatedToast(made[0]));
     else if (made.length > 1) showToast(eventsCreatedToast(made.length));
+    else if (saved.length) showToast(statusChangedToast(saved.length));
     const failed = results.find((result) => result.status === "rejected");
-    if (failed) onError((failed.reason as Error).message);
+    if (failed) options.fail((failed.reason as Error).message);
     return saved;
   };
   return { change, changeMany, dialog: moves.dialog };

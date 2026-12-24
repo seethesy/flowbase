@@ -8,6 +8,7 @@ import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { calendarFeeds, eventShifts, eventStaffSlots, events, users, venues } from "../../db/schema";
 import { can } from "../../policy";
+import { loadCrmName } from "../settings/crm-name";
 import { bindPolicy, loadMatrix } from "../settings/permissions";
 import { visibleEvents } from "./events";
 
@@ -164,6 +165,7 @@ export async function calendarFeedFor(db: Db, token: string, appUrl: string, now
     if (!shift.positions.includes(row.position)) shift.positions.push(row.position);
     shifts.set(row.id, shift);
   }
+  const crmName = await loadCrmName(db);
   const base = appUrl.replace(/\/$/, "");
   const eventLink = (id: string) => `${base}/#/events/${id}`;
   return calendarIcs(
@@ -174,7 +176,7 @@ export async function calendarFeedFor(db: Db, token: string, appUrl: string, now
         start: row.startsAt,
         end: row.endsAt ?? new Date(row.startsAt.getTime() + DEFAULT_LENGTH_MS),
         location: row.venueName,
-        description: `Status: ${eventStatusLabels[row.status]}\nOpen in Flowbase: ${eventLink(row.id)}`,
+        description: `Status: ${eventStatusLabels[row.status]}\nOpen in ${crmName}: ${eventLink(row.id)}`,
         url: eventLink(row.id),
         tentative: row.status === "pending",
       })),
@@ -184,11 +186,12 @@ export async function calendarFeedFor(db: Db, token: string, appUrl: string, now
         start: shift.startsAt,
         end: shift.endsAt,
         location: shift.venueName,
-        description: `Your shift: ${shift.positions.join(", ")}\nOpen in Flowbase: ${eventLink(shift.eventId)}`,
+        description: `Your shift: ${shift.positions.join(", ")}\nOpen in ${crmName}: ${eventLink(shift.eventId)}`,
         url: eventLink(shift.eventId),
         tentative: false,
       })),
     ],
+    crmName,
     now,
   );
 }
@@ -241,15 +244,16 @@ function fold(line: string): string {
 
 // The feed's entries as an iCalendar (RFC 5545) file: CRLF line ends, folded
 // lines, escaped text and UTC times, so no time zone block is needed.
-export function calendarIcs(entries: readonly CalendarFeedEntry[], now = new Date()): string {
+export function calendarIcs(entries: readonly CalendarFeedEntry[], crmName: string, now = new Date()): string {
   const stamp = utc(now);
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
+    // The program that wrote the file, the same whatever the CRM is called.
     "PRODID:-//Flowbase//Calendar feed//EN",
     "CALSCALE:GREGORIAN",
     "METHOD:PUBLISH",
-    "X-WR-CALNAME:Flowbase",
+    `X-WR-CALNAME:${text(crmName)}`,
     `X-WR-TIMEZONE:${BUSINESS_TIME_ZONE}`,
     // A hint only: Google Calendar refreshes on its own schedule.
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H",

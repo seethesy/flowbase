@@ -52,7 +52,7 @@ beforeEach(() => {
       ...person, email: "", secondaryEmail: null, mobile: null, role: "part_time_staff", hasAccount: true, status: "active", active: true, positions: [],
       notes: null, address: null, employeeId: null, drives: null, hasCar: null, smsConsent: false, smsConsentAt: null, skills: [],
     })));
-    if (path.startsWith("/api/skills")) return Response.json({ skills: [], categories: [], positionSkills: {} });
+    if (path.startsWith("/api/skills")) return Response.json({ skills: [], categories: [] });
     if (method === "GET") return Response.json(path === "/roster" ? roster : []);
     sent.push({ method, path, body });
     const role = /roles\/([^/]+)/.exec(path)?.[1];

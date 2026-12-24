@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   albumIdOf,
   checkEventContent,
+  albumStatusCount,
+  albumTotals,
   checkMediaFile,
   contentTypeName,
   contentUploadRequestSchema,
@@ -10,6 +12,8 @@ import {
   formatSeconds,
   MAX_MEDIA_BYTES,
   parseAlbumId,
+  mediaProblem,
+  sameAlbumName,
   sortAlbums,
 } from "../../shared/content";
 
@@ -94,5 +98,27 @@ describe("content library", () => {
     expect(formatSeconds(24)).toBe("0:24");
     expect(formatSeconds(65.4)).toBe("1:05");
     expect(formatSeconds(3600)).toBe("1:00:00");
+  });
+
+  it("counts what matches a filter, and the albums that hold it", () => {
+    const albums = [
+      { count: 41, readyCount: 5, postedCount: 30 },
+      { count: 3, readyCount: 2, postedCount: 0 },
+      { count: 4, readyCount: 0, postedCount: 4 },
+      { count: 0, readyCount: 0, postedCount: 0 },
+    ];
+    expect(albumStatusCount(albums[0], "new")).toBe(6);
+    expect(albumTotals(albums, "ready_to_post")).toEqual({ items: 7, albums: 2, of: 4 });
+    expect(albumTotals(albums, "posted")).toEqual({ items: 34, albums: 2, of: 4 });
+    expect(albumTotals(albums, "new")).toEqual({ items: 7, albums: 2, of: 4 });
+    expect(albumTotals(albums, "")).toEqual({ items: 48, albums: 3, of: 4 });
+  });
+
+  it("names what stops a file, and compares album names without their capitals", () => {
+    expect(mediaProblem({ type: "video/mp4", size: 250 * MB })).toBe("size");
+    expect(mediaProblem({ type: "application/pdf", size: 250 * MB })).toBe("type");
+    expect(mediaProblem({ type: "image/heic", size: MB })).toBeUndefined();
+    expect(sameAlbumName(" team Dinner", "Team dinner ")).toBe(true);
+    expect(sameAlbumName("Team", "Team dinner")).toBe(false);
   });
 });

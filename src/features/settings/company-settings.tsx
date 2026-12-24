@@ -73,8 +73,8 @@ export function CompanySettingsPage() {
         : undefined}
       // Templates is also for people who keep only their own.
       subtitle={can("settings.manage")
-        ? <T id="settings.settings-page.how-flowbase-works-for-the">How Flowbase works for the business. Changes apply without a deploy.</T>
-        : <T id="settings.settings-page.how-flowbase-works-for-you">How Flowbase works for you.</T>} />
+        ? <T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>
+        : <T id="settings.settings-page.how-flowbase-works-for-you">{"How {crmName} works for you."}</T>} />
     <div id="record-panel">{pages[view]}</div>
   </>;
 }

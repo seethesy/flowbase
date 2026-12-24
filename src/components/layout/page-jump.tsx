@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useCopy } from "../../app/copy";
 import { scrollMotion } from "../../app/motion";
-import { useBottomBarLift } from "../../features/home/action-bar";
+import { useBottomBarLift } from "../../features/home/bottom-bars";
 import "./page-jump.css";
 
 // Back to top and Jump to bottom: two round buttons at the bottom right of

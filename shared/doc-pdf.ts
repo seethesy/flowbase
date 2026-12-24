@@ -1,6 +1,7 @@
-import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFImage } from "pdf-lib";
+import { LineCapStyle, PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocImage, type DocModel, type DocPage } from "./doc-model";
-import { fallbackFace, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./doc-layout";
+import { BOX_DASH, boxPath, fallbackFace, ICON_STROKE, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./doc-layout";
+import { TAG_ICON_SIZE, tagIconPaths } from "./restriction-icons";
 
 // The PDF of a structured document, drawn from its page layout with
 // real text (a text layer) in the template's font: Playfair Display is
@@ -81,6 +82,14 @@ async function embedImage(pdf: PDFDocument, image: DocImage, cache: Map<DocImage
   return cache.get(image) ?? null;
 }
 
+// Makes a box of the page (from its bottom left) open a web address.
+function linkTo(pdf: PDFDocument, page: PDFPage, url: string, [left, bottom, right, top]: [number, number, number, number]) {
+  page.node.addAnnot(pdf.context.register(pdf.context.obj({
+    Type: "Annot", Subtype: "Link", Rect: [left, bottom, right, top], Border: [0, 0, 0],
+    A: { Type: "Action", S: "URI", URI: PDFString.of(url) },
+  })));
+}
+
 export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts) {
   const images = new Map<DocImage, PDFImage | null>();
   const flip = (y: number) => LETTER.height - y;
@@ -90,6 +99,7 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
       switch (item.kind) {
         case "text":
           page.drawText(fonts.metrics.clean?.(item.text, item.face) ?? item.text, { x: item.x, y: flip(item.y), size: item.size, font: fonts.faces[item.face], color: color(item.color) });
+          if (item.link) linkTo(pdf, page, item.link, [item.x, flip(item.y) - item.size * 0.25, item.x + item.width, flip(item.y) + item.size]);
           break;
         case "rect":
           page.drawRectangle({ x: item.x, y: flip(item.y + item.h), width: item.w, height: item.h, color: color(item.fill) });
@@ -99,6 +109,17 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
           break;
         case "dot":
           page.drawCircle({ x: item.x, y: flip(item.y), size: item.r, color: color(item.color) });
+          break;
+        case "box":
+          page.drawSvgPath(boxPath(item), {
+            x: 0, y: LETTER.height, color: color(item.fill), borderColor: color(item.color), borderWidth: item.width, ...(item.dashed && { borderDashArray: BOX_DASH }),
+          });
+          break;
+        case "icon":
+          for (const path of tagIconPaths[item.icon])
+            page.drawSvgPath(path, {
+              x: item.x, y: flip(item.y), scale: item.size / TAG_ICON_SIZE, borderColor: color(item.color), borderWidth: ICON_STROKE, borderLineCap: LineCapStyle.Round,
+            });
           break;
         case "arrow": {
           const s = item.size;
@@ -123,11 +144,13 @@ export async function prepare(model: DocModel, load: FontLoader) {
   return { pdf, fonts, layout: layoutDocument(model, fonts.metrics) };
 }
 
-export async function renderPdf(model: DocModel, load: FontLoader, title = "Proposal") {
+// `crmName` is what made the file, in its metadata; the company's name is on its
+// pages.
+export async function renderPdf(model: DocModel, load: FontLoader, crmName: string, title = "Proposal") {
   const { pdf, fonts, layout } = await prepare(model, load);
   pdf.setTitle(title);
-  pdf.setCreator("Flowbase");
-  pdf.setProducer("Flowbase");
+  pdf.setCreator(crmName);
+  pdf.setProducer(crmName);
   // Fixed dates, so the same input gives the same file.
   pdf.setCreationDate(new Date(0));
   pdf.setModificationDate(new Date(0));

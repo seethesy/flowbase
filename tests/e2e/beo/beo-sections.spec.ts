@@ -74,7 +74,7 @@ test("a BEO that no proposal gave opens in the same editor with everything it ho
   await expect(page.locator(".structured-editor-head").getByRole("button", { name: "Preview" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Colour key" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText([
-    "Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Cleanup checklist", "Timeline", "Run of show", "Layout", "Inventory pull lists",
+    "Guest restrictions", "Event summary", "Menu", "Drinks", "Staff", "Setup & decor", "Cleanup checklist", "Timeline", "Run of show", "Layout", "Inventory pull lists",
     "Photos", "Custom sections", "Additional notes",
   ]);
   // No version, status or approval.
@@ -175,7 +175,7 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
 
   // The phone layout: section chips on top, Preview and Save in the bar.
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("button"))
-    .toHaveText(["Summary", "Menu", "Drinks", "Staff", "Setup", "Cleanup", "Timeline", "Run of show", "Layout", "Pull lists", "Photos", "Notes"]);
+    .toHaveText(["Restrictions", "Summary", "Menu", "Drinks", "Staff", "Setup", "Cleanup", "Timeline", "Run of show", "Layout", "Pull lists", "Photos", "Notes"]);
   await expect(page.getByRole("region", { name: "Bottom bar" }).getByRole("button")).toHaveText(["Preview", "Save"]);
 
   const item = page.getByRole("checkbox", { name: "Strip linens" });

@@ -14,6 +14,7 @@ import { optimistic } from "../../app/optimistic";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, SaveOnBlur } from "../../components/shared";
 import { Dropdown, type DropdownOption } from "../../components/ui/Dropdown";
+import { RoundCheck } from "../../components/ui/round-check";
 import { eventFinancialsApi } from "../../services/event-financials";
 import { settingsApi, useBusinessSettings } from "../../services/settings";
 import "./event-financials.css";
@@ -82,6 +83,9 @@ export function EventProfit({ event }: { event: FlowEvent }) {
   // Lines added here that aren't saved yet: the first change to one saves it.
   const [drafts, setDrafts] = useState<CostLine[]>([]);
   const unsaved = useRef(new Set<string>());
+  // Costs complete as just clicked: the box shows it at once, and the saved
+  // card takes over when the save ends.
+  const [ticked, setTicked] = useState<boolean | null>(null);
   const notePlaceholder = useCopy("event-financials.cost-line.note", "Note");
   const amountPlaceholder = useCopy("event-financials.cost-line.amount-placeholder", "$0.00");
   if (financials.error) return <ErrorText message={financials.error} />;
@@ -109,6 +113,11 @@ export function EventProfit({ event }: { event: FlowEvent }) {
   const saveRevenue = (revenueCents: number | null) => {
     if (revenueCents === data.revenueCents) return;
     void change((card) => ({ ...card, revenueCents }), () => eventFinancialsApi.saveRevenue(event.id, { revenueCents }));
+  };
+  const saveCostsComplete = async (costsComplete: boolean) => {
+    setTicked(costsComplete);
+    await change((card) => ({ ...card, costsComplete }), () => eventFinancialsApi.saveCostsComplete(event.id, { costsComplete }));
+    setTicked(null);
   };
   const saveLine = (line: CostLine, patch: Partial<CostLine>, newCategory = false) => {
     const next = { ...line, ...patch };
@@ -188,6 +197,15 @@ export function EventProfit({ event }: { event: FlowEvent }) {
           {data.canEdit && <Button variant="ghost" className="financials-add" onClick={addLine}>
             <Plus size={14} aria-hidden="true" /><T id="event-financials.event-financials-section.add-cost">Add cost</T>
           </Button>}
+          <div className="financials-complete">
+            {data.canEdit
+              ? <label className="checkbox-filter"><RoundCheck checked={ticked ?? data.costsComplete} onChange={(change) => void saveCostsComplete(change.target.checked)} />
+                <T id="event-financials.event-financials-section.costs-complete">Costs complete</T></label>
+              : data.costsComplete
+                ? <p><T id="event-financials.event-financials-section.costs-complete">Costs complete</T></p>
+                : <p><T id="event-financials.event-financials-section.costs-incomplete">Costs not complete yet</T></p>}
+            <small><T id="event-financials.event-financials-section.costs-complete-hint">Reports count this event's profit once every cost is in.</T></small>
+          </div>
         </div>
         <div className={loss ? "financials-box financials-profit is-loss" : "financials-box financials-profit"} data-testid="financials-profit">
           <div className="financials-head">

@@ -46,8 +46,9 @@ export const trackingNoticeSchema = z.object({ seen: z.boolean() });
 export const authConfigSchema = z.object({
   url: z.url(),
   publishableKey: z.string().min(1),
-  // True on the dev site, which shows a "Dev site, test data only" bar.
-  devSite: z.boolean().default(false),
+  // What the CRM calls itself, for the sign-in page and the tab title. Left out
+  // when it can't be read; signing in works without it.
+  crmName: z.string().optional(),
 });
 
 export function nextUserStatus(

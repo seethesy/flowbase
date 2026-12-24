@@ -31,6 +31,7 @@ import { eventScope } from "../../policy";
 import { storedPictures } from "../beo/beo-render";
 import { contains } from "../core/text-search";
 import { leadTitle } from "../leads/lead-columns";
+import { loadCrmName } from "../settings/crm-name";
 import { choosablePublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
 import { pdfFonts } from "./invoice-documents";
 import { copyOwnParts, documentForLead } from "./proposal-copy";
@@ -160,7 +161,7 @@ async function fromProposal(db: Db, actor: Actor, facts: LeadFacts, proposalId: 
     ? await db.select({ document: proposalVersions.document }).from(proposalVersions).where(eq(proposalVersions.id, source.currentVersionId))
     : [];
   if (!version?.document)
-    throw new ApiError(409, "NOT_STRUCTURED", "Only a proposal made in Flowbase's proposal editor can be copied.");
+    throw new ApiError(409, "NOT_STRUCTURED", "Only a proposal made in the proposal editor can be copied.");
   const original = structuredDocumentSchema.parse(version.document);
   return {
     template: await publishedTemplateVersion(db, original.templateVersionId),
@@ -184,7 +185,7 @@ async function storedPdf(db: Db, env: Partial<Bindings>, key: string, facts: Lea
         return image ? [[photo.id, image] as const] : [];
       })),
     },
-  }), pdfFonts, title);
+  }), pdfFonts, await loadCrmName(db), title);
   const stored = new Uint8Array(bytes).buffer;
   await env.FILES?.put?.(key, stored, { httpMetadata: { contentType: PDF_TYPE } });
   return { key, fileName: generatedFileName(title, "Proposal v1", PDF_TYPE), contentType: PDF_TYPE, size: stored.byteLength };

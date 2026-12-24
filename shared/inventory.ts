@@ -602,6 +602,8 @@ export const movementSchema = z.object({
   correctedBy: z.array(id),
   link: z.object({ type: movementLinkTypeSchema, id }).nullable(),
   createdBy: id.nullable(),
+  // Who recorded it; null for a person who is gone and for the system.
+  createdByName: z.string().nullable(),
   createdAt: timestamp,
 });
 export type StockMovement = z.infer<typeof movementSchema>;
@@ -669,6 +671,18 @@ export const transferInputSchema = z
     path: ["toSectionId"],
   });
 export type TransferInput = z.input<typeof transferInputSchema>;
+// Change Location on several items: all of each item's stock goes to one place.
+export const locationChangeSchema = z.object({
+  itemIds: z.array(id).min(1, "Pick at least one item.").max(200),
+  sectionId: id,
+});
+export type LocationChange = z.infer<typeof locationChangeSchema>;
+// `changed` leaves out the items that were already there.
+export const locationChangeResultSchema = z.object({
+  changed: z.array(id),
+  skipped: z.array(z.object({ id, name: z.string(), reason: z.string() })),
+});
+export type LocationChangeResult = z.infer<typeof locationChangeResultSchema>;
 // A section's counted quantity; the difference is recorded as a count movement.
 export const countInputSchema = z.object({
   color: text(60).default(""),

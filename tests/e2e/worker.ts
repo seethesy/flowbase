@@ -2,8 +2,10 @@ import { jwtVerify } from "jose";
 import { createApp } from "../../worker/app";
 import { createActorResolver } from "../../worker/auth";
 import { withDb } from "../../worker/db/client";
+import type { Bindings } from "../../worker/bindings";
 import { checkDatabase } from "../../worker/health";
 import { testIssuer, testSigningKey } from "./test-auth";
+import { localSignIn, LOCAL_SIGN_IN_PATH } from "./local-sign-in";
 import { rentalImporter } from "../fixtures/rental-importer";
 import { recipesImporter } from "../../worker/records/kitchen/import-recipes";
 
@@ -24,7 +26,7 @@ const resolveActor = createActorResolver(withDb, async (token) => {
 });
 // No module importer is registered yet (onwards); the browser tests run
 // the import framework through a test importer.
-export default createApp({
+const app = createApp({
   withDb,
   checkDatabase,
   resolveActor,
@@ -48,3 +50,9 @@ export default createApp({
   // isolate copy of the matrix or the settings.
   isolateCaches: false,
 });
+
+// A developer's own browser signs in on this Worker's page; everything else is the app.
+export default {
+  fetch: (request: Request, env: Bindings, ctx: Parameters<typeof app.fetch>[2]) =>
+    new URL(request.url).pathname === LOCAL_SIGN_IN_PATH ? localSignIn(request) : app.fetch(request, env, ctx),
+};

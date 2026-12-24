@@ -328,10 +328,10 @@ export function EventEditButtons({ edit }: { edit: EventEdit }) {
   return edit.editing ? (
     <span className="page-actions">
       <Button variant="outline" onClick={() => void edit.cancel()}><T id="events.event-detail.cancel">Cancel</T></Button>
-      <Button disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save Changes</T></Button>
+      <Button shortcut="save" disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save Changes</T></Button>
     </span>
   ) : (
-    <Button ref={start} onClick={edit.start}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
+    <Button ref={start} shortcut="edit-record" onClick={edit.start}><Pencil size={14} aria-hidden /><T id="events.event-detail.edit">Edit</T></Button>
   );
 }
 
@@ -342,6 +342,7 @@ export function useOwnSavingCards(page: "event" | "operations", shown: readonly 
   const names: Record<typeof page, Record<string, string>> = {
     event: {
       "event-notes": notes,
+      "guest-restrictions": useCopy("events.guest-restrictions.title", "Guest restrictions"),
       "kitchen-menu": useCopy("event-preparation.event-kitchen-menu-section.kitchen-menu", "Menu"),
       staff: useCopy("event-staffing.title", "Staffing"),
       "pull-list": useCopy("event-pull-list.title", "Pull List"),

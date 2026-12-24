@@ -382,6 +382,43 @@ export async function archiveScheduleItem(
 
 // Records a payment received (AC: method, amount, date, reference, who recorded it)
 // and emits payment.recorded in the same transaction.
+// Writes a payment and what follows from it. The caller has locked the event;
+// actor is null for a payment Square reports.
+export async function insertPayment(tx: DbLike, actor: Actor | null, eventId: string, input: PaymentInput) {
+  const [row] = await tx
+    .insert(payments)
+    .values({
+      eventId,
+      method: input.method,
+      amountCents: input.amountCents,
+      receivedOn: input.receivedOn,
+      reference: input.reference,
+      note: input.note,
+      createdBy: actor?.userId ?? null,
+      updatedBy: actor?.userId ?? null,
+    })
+    .returning();
+  await writeAudit(tx, actor, {
+    entityType: "payment",
+    entityId: row.id,
+    action: "create",
+    before: null,
+    after: paymentSnapshot(row),
+  });
+  await syncInvoicePayments(tx, eventId, input.receivedOn);
+  await emitDomainEvent(tx, {
+    name: "payment.recorded",
+    entityId: row.id,
+    data: {
+      eventId,
+      method: row.method,
+      amountCents: row.amountCents,
+      receivedOn: row.receivedOn,
+    },
+    idempotencyKey: `event:payment.recorded:${row.id}`,
+  });
+}
+
 export async function recordPayment(
   db: Db,
   actor: Actor,
@@ -394,38 +431,7 @@ export async function recordPayment(
   await refuseInternal(db, eventId, "An internal event has no payments.");
   await db.transaction(async (tx) => {
     await tx.select({ id: events.id }).from(events).where(eq(events.id, eventId)).for("update");
-    const [row] = await tx
-      .insert(payments)
-      .values({
-        eventId,
-        method: input.method,
-        amountCents: input.amountCents,
-        receivedOn: input.receivedOn,
-        reference: input.reference,
-        note: input.note,
-        createdBy: actor.userId,
-        updatedBy: actor.userId,
-      })
-      .returning();
-    await writeAudit(tx, actor, {
-      entityType: "payment",
-      entityId: row.id,
-      action: "create",
-      before: null,
-      after: paymentSnapshot(row),
-    });
-    await syncInvoicePayments(tx, eventId, input.receivedOn);
-    await emitDomainEvent(tx, {
-      name: "payment.recorded",
-      entityId: row.id,
-      data: {
-        eventId,
-        method: row.method,
-        amountCents: row.amountCents,
-        receivedOn: row.receivedOn,
-      },
-      idempotencyKey: `event:payment.recorded:${row.id}`,
-    });
+    await insertPayment(tx, actor, eventId, input);
   });
   return paymentsOf(db, actor, eventId);
 }

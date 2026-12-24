@@ -279,7 +279,7 @@ export function PageEditActions({ edit, save = <T id="shared.record-edit.save-ch
   const start = useEditFocus(edit.editing);
   if (!edit.editing)
     return (
-      <Button ref={start} disabled={edit.ready === false} onClick={edit.start}>
+      <Button ref={start} shortcut="edit-record" disabled={edit.ready === false} onClick={edit.start}>
         <Pencil size={14} aria-hidden />
         <T id="shared.record-edit.edit">Edit</T>
       </Button>
@@ -290,7 +290,7 @@ export function PageEditActions({ edit, save = <T id="shared.record-edit.save-ch
       <Button variant="outline" onClick={() => void edit.cancel()}>
         <T id="shared.record-edit.cancel">Cancel</T>
       </Button>
-      <Button disabled={edit.saving} onClick={() => void edit.submit()}>
+      <Button shortcut="save" disabled={edit.saving} onClick={() => void edit.submit()}>
         {save}
       </Button>
     </span>

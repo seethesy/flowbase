@@ -17,6 +17,11 @@ const cents = z
 export const eventRevenueInputSchema = z.object({ revenueCents: cents.nullable() }).strict();
 export type EventRevenueInput = z.infer<typeof eventRevenueInputSchema>;
 
+// Someone saying every cost of the event is in. Its profit counts in reports
+// only then.
+export const costsCompleteInputSchema = z.object({ costsComplete: z.boolean() }).strict();
+export type CostsCompleteInput = z.infer<typeof costsCompleteInputSchema>;
+
 const costLineFields = z
   .object({
     category: text(100).default(""),
@@ -49,6 +54,7 @@ export const eventFinancialsSchema = z.object({
   // The total it starts from, and where that comes from.
   prefill: z.object({ source: z.enum(["invoice", "proposal"]), cents: z.number().int() }).nullable(),
   costs: z.array(costLineSchema),
+  costsComplete: z.boolean(),
   canEdit: z.boolean(),
 });
 export type EventFinancials = z.infer<typeof eventFinancialsSchema>;
