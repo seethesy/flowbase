@@ -32,13 +32,13 @@ export function DeleteLayoutDialog({ open, name, onDelete, onClose, permanent = 
   return (
     <ConfirmationDialog confirmLabel="Confirm" cancelLabel="Cancel" description="Changes apply when you save the layout." open={open} onClose={onClose} title={`${permanent ? "Delete Forever" : "Delete"} ${name}?`}
       onConfirm={() => { onDelete(); onClose(); }}>
-      {permanent ? "This can't be undone. Built-in items return only through Reset this page to the original." : `${warning ? `${warning} ` : ""}Delete ${name} from this layout? You can restore it from the Deleted panel.`}
+      {permanent ? "This can't be undone. Built-in items return only through Reset This Page to the Original." : `${warning ? `${warning} ` : ""}Delete ${name} from this layout? You can restore it from the Deleted panel.`}
     </ConfirmationDialog>
   );
 }
 const ElementChrome = lazy(() => import("./element-chrome").then((module) => ({ default: module.HeaderChrome })));
-// A heading's name in the breadcrumb: "Proposals header" reads "Proposals title".
-export const headingLabel = (name: string) => name.replace(/ header$/, " title");
+// A heading's name in the breadcrumb: "Proposals Header" reads "Proposals Title".
+export const headingLabel = (name: string) => name.replace(/ Header$/, " Title");
 // A card heading or the page heading: deleted to Deleted
 // items, restyled, or shown only to some roles. In live edit it is
 // selected like a block: its mini toolbar has Edit words, Style and

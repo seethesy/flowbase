@@ -15,7 +15,7 @@ const menu = (page: Page) => eventCard(page, "kitchen-menu");
 const tabs = (page: Page) => menu(page).getByRole("tab");
 const removeTab = async (page: Page, tab: "Food" | "Drinks") => {
   await openEventTab(page, "kitchen-menu", tab);
-  await choose(menu(page).getByRole("combobox", { name: `${tab} tab options`, exact: true }), { label: "Remove" });
+  await choose(menu(page).getByRole("combobox", { name: `${tab} Tab Options`, exact: true }), { label: "Remove" });
 };
 const question = (page: Page, tab: "Food" | "Drinks") => page.getByRole("alertdialog", { name: `Remove ${tab} from this event?` });
 
@@ -76,7 +76,7 @@ databaseTest("someone who can't edit the event sees the tabs with no Add or Remo
   await mockBrowserAuth(page, { userId: staff.id });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(tabs(page)).toHaveText(["Food", "Drinks"]);
-  await expect(menu(page).getByRole("combobox", { name: /tab options$/ })).toHaveCount(0);
+  await expect(menu(page).getByRole("combobox", { name: /Tab Options$/ })).toHaveCount(0);
   await expect(menu(page).getByRole("combobox", { name: "Add a Tab to Menu" })).toHaveCount(0);
 });
 

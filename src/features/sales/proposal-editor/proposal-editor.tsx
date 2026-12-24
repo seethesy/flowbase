@@ -97,7 +97,7 @@ function WordVersionView({ proposalId, docx, mayStart }: { proposalId: string; d
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
   const editorProps = (label: string) => ({ attributes: { class: "doc-editor-content", role: "textbox", "aria-multiline": "true", "aria-readonly": "true", "aria-label": label } });
-  const body = useEditor({ extensions: documentExtensions, editable: false, immediatelyRender: true, editorProps: editorProps("Proposal document") });
+  const body = useEditor({ extensions: documentExtensions, editable: false, immediatelyRender: true, editorProps: editorProps("Proposal Document") });
   const header = useEditor({ extensions: headerExtensions, editable: false, immediatelyRender: true, editorProps: editorProps("Header") });
   const footer = useEditor({ extensions: headerExtensions, editable: false, immediatelyRender: true, editorProps: editorProps("Footer") });
 

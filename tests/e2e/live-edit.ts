@@ -33,7 +33,7 @@ export async function select(page: Page, frame: Locator, name: string) {
   // editor's zoom draws that edge.
   await frame.evaluate((element) => (element as HTMLElement).blur());
   await frame.focus();
-  const tools = page.getByRole("toolbar", { name: `${name} tools` });
+  const tools = page.getByRole("toolbar", { name: `${name} Tools` });
   await expect(tools).toBeVisible();
   return tools;
 }
@@ -107,7 +107,7 @@ export type PanelName = "Add" | "Grid" | "Deleted";
 // Shows one of the editor panel's tabs and returns its body.
 export async function openPanel(page: Page, name: PanelName) {
   const tab = page.getByRole("tablist", { name: "Editor Panel Tabs" }).getByRole("tab", { name, exact: true });
-  const panel = page.getByRole("tabpanel", { name: `${name} panel`, exact: true });
+  const panel = page.getByRole("tabpanel", { name: `${name} Panel`, exact: true });
   if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
   await expect(panel).toBeVisible();
   return panel;

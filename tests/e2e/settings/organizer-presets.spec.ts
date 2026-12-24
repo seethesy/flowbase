@@ -96,8 +96,8 @@ test("a Table's Style tab shows four table previews; Oreo makes the header row t
   await expect(presets.locator(".layout-preset-preview[data-preview-kind='table']")).toHaveCount(4);
   await expectNoCrowding(presets);
   await presets.getByRole("button", { name: "Oreo" }).click();
-  await style.getByRole("button", { name: "Pick accent color", exact: true }).click();
-  await style.getByRole("button", { name: "Accent color: Red #a91e34" }).dispatchEvent("click");
+  await style.getByRole("button", { name: "Pick Accent Color", exact: true }).click();
+  await style.getByRole("button", { name: "Accent Color: Red #a91e34" }).dispatchEvent("click");
   await saveAndExit(page);
   const header = viewBlock(page, KEY, "card-table").locator("thead th").first();
   await expect(header).toHaveCSS("background-color", "rgb(169, 30, 52)");

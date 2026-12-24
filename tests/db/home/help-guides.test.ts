@@ -85,6 +85,8 @@ describe("help guides", () => {
     const lead = await (await requestAs("salesperson", "GET", `/api/help-guides/${list[0].id}`)).json() as Guide;
     expect(lead.steps).toHaveLength(1);
     expect(lead.steps[0].target).toEqual({ key: "leads.new-lead", path: "/leads" });
+    // The step names the button as the screen does.
+    expect(JSON.stringify(lead.steps[0].content)).toContain("Press New Lead and fill in");
     // Kitchen Staff can't open Leads, so its guide isn't listed for them.
     const kitchen = await (await requestAs("kitchen_staff", "GET", "/api/help-guides")).json() as GuideSummary[];
     expect(titles(kitchen)).not.toContain("Add a lead and send a proposal");

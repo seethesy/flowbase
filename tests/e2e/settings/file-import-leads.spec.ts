@@ -87,7 +87,7 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
   await expect(drawer).toContainText("Review and Map", { timeout: 15_000 });
   await expect(drawer.getByLabel("Proposal Total (USD) *")).toHaveValue("8770.30");
   await expect(drawer.getByLabel("Client", { exact: true })).toHaveValue("Morgan Testwell");
-  await expect(drawer.getByRole("region", { name: "Proposal document" })).toContainText("CATERING QUOTE");
+  await expect(drawer.getByRole("region", { name: "Proposal Document" })).toContainText("CATERING QUOTE");
   await drawer.getByRole("button", { name: "Done" }).click();
 
   await page.getByRole("button", { name: "Import Proposals" }).click();

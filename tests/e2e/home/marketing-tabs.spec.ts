@@ -31,11 +31,11 @@ test("saved channels open in a new tab, an added one comes last, http is refused
   // No link yet: writers see each channel greyed with Add link.
   await expect(channels(page).getByRole("button", { name: "Instagram: Add Link" })).toBeVisible();
   let dialog = await editLinks(page);
-  await dialog.getByRole("textbox", { name: "Instagram link" }).fill("http://instagram.com/example");
+  await dialog.getByRole("textbox", { name: "Instagram Link" }).fill("http://instagram.com/example");
   await dialog.getByRole("button", { name: "Save Links" }).click();
   await expect(dialog.getByRole("alert")).toContainText("https://");
-  await dialog.getByRole("textbox", { name: "Instagram link" }).fill("https://instagram.com/example.catering");
-  await dialog.getByRole("textbox", { name: "Fever link" }).fill("https://feverup.com/example");
+  await dialog.getByRole("textbox", { name: "Instagram Link" }).fill("https://instagram.com/example.catering");
+  await dialog.getByRole("textbox", { name: "Fever Link" }).fill("https://feverup.com/example");
   await dialog.getByRole("button", { name: "Add Channel" }).click();
   await dialog.getByRole("textbox", { name: "Added Channel 1 Name" }).fill("Threads");
   await dialog.getByRole("textbox", { name: "Added Channel 1 Link" }).fill("https://threads.net/@example");
@@ -53,7 +53,7 @@ test("saved channels open in a new tab, an added one comes last, http is refused
   // Still there after a reload, and Remove takes an added channel off.
   await page.goto("/#/marketing/socials");
   dialog = await editLinks(page);
-  await expect(dialog.getByRole("textbox", { name: "Fever link" })).toHaveValue("https://feverup.com/example");
+  await expect(dialog.getByRole("textbox", { name: "Fever Link" })).toHaveValue("https://feverup.com/example");
   await dialog.getByRole("button", { name: "Remove" }).click();
   await dialog.getByRole("button", { name: "Save Links" }).click();
   await expect(channels(page).getByRole("link")).toHaveText(["Instagram", "Fever"]);
@@ -62,7 +62,7 @@ test("saved channels open in a new tab, an added one comes last, http is refused
 test("a marketing.read-only user sees the buttons but no Edit links", async ({ page, browser }) => {
   await page.goto("/#/marketing/socials");
   const dialog = await editLinks(page);
-  await dialog.getByRole("textbox", { name: "TikTok link" }).fill("https://tiktok.com/@example");
+  await dialog.getByRole("textbox", { name: "TikTok Link" }).fill("https://tiktok.com/@example");
   await dialog.getByRole("button", { name: "Save Links" }).click();
   await expect(channels(page).getByRole("link", { name: "TikTok" })).toBeVisible();
 
@@ -151,7 +151,7 @@ test("a design tagged to an event shows on that event's page", async ({ page }) 
 // Analytics holds nothing on the seed data, so Marketing's tab
 // row and Sales › Analytics leave it out; its address still opens for an
 // Admin, who adds a card there, and then both list it and show the card.
-const marketingTabs = (page: Page) => page.getByRole("navigation", { name: "Marketing pages" }).getByRole("link");
+const marketingTabs = (page: Page) => page.getByRole("navigation", { name: "Marketing Pages" }).getByRole("link");
 test("Marketing › Analytics is listed once an Admin adds a card to it", async ({ page }) => {
   await page.goto("/#/marketing/overview");
   await expect(marketingTabs(page)).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
@@ -195,7 +195,7 @@ async function seedEventsNoteAndDesign() {
       ["marketing.influencers", "Synthetic influencer reminders.\nLine two.\nLine three."],
       ["marketing.partners", "Synthetic partner list.\nLine two.\nLine three."],
       ["marketing.events", "Synthetic: popcorn bar at every movie night."],
-    ] as const) await insertNote(db, { title: "Tab Notes", text, tab, source: `tab:${tab}` });
+    ] as const) await insertNote(db, { title: "Tab notes", text, tab, source: `tab:${tab}` });
     // Newest first on Overview: the flyer, then the poster.
     await db.insert(s.canvaDesigns).values([
       { title: "Synthetic events poster", url: "https://canva.link/synthetic-events", tab: "events", createdAt: new Date("2026-12-01T15:00:00Z") },
@@ -233,18 +233,18 @@ test("the Events notes show in Tab notes as company and personal notes and are w
 
   // The text the tab held is its Company note, written in the card.
   await expect(space(card, "Company", 1)).toBeChecked();
-  await expect(noteText(card, "Tab Notes")).toHaveText("Synthetic: popcorn bar at every movie night.");
-  await typeNote(page, card, "Tab Notes", " Lemonade too.");
+  await expect(noteText(card, "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night.");
+  await typeNote(page, card, "Tab notes", " Lemonade too.");
   // A note of one's own on the tab.
-  await space(card, "My notes", 0).click();
+  await space(card, "My Notes", 0).click();
   await newNote(page, card, "Budget");
   await typeNote(page, card, "Budget", "Keep the popcorn under the limit");
   await page.reload();
   await expect(tabPicker(page)).toContainText("Events · 2");
-  await expect(noteText(tabNotes(page), "Tab Notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
+  await expect(noteText(tabNotes(page), "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
   // Another tab's notes are a pick away; a tab with none says so.
   await choose(tabPicker(page), "marketing.partners");
-  await expect(noteText(tabNotes(page), "Tab Notes")).toContainText("Synthetic partner list.");
+  await expect(noteText(tabNotes(page), "Tab notes")).toContainText("Synthetic partner list.");
   await choose(tabPicker(page), "marketing.seo");
   await expect(tabNotes(page).getByText("No company notes yet")).toBeVisible();
   // The list of note documents stays under the card.
@@ -257,8 +257,8 @@ test("the Events notes show in Tab notes as company and personal notes and are w
   await other.goto("/#/marketing/notes?note=events");
   const theirs = tabNotes(other);
   await expect(tabPicker(other)).toContainText("Events · 1");
-  await expect(noteText(theirs, "Tab Notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
-  await space(theirs, "My notes", 0).click();
+  await expect(noteText(theirs, "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
+  await space(theirs, "My Notes", 0).click();
   await expect(theirs.getByText("No personal notes yet")).toBeVisible();
   await expect(other.getByText("Budget")).toHaveCount(0);
   await other.context().close();
@@ -332,7 +332,7 @@ test("Marketing › Notes and Overview at 1280×800 with the editor open", async
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/notes");
-  await expect(noteText(tabNotes(page), "Tab Notes")).toBeVisible();
+  await expect(noteText(tabNotes(page), "Tab notes")).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(tabNotes(page));
   await cancelEditing(page);

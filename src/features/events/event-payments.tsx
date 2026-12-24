@@ -421,7 +421,7 @@ function PaymentDrawer({
     amount: <T id="event-payments.payment-drawer.amount-missing">Enter an amount greater than $0.</T>,
     receivedOn: <T id="event-payments.payment-drawer.date-missing">Enter the date received.</T>,
   };
-  const nameOf: Record<PaymentRequired, string> = { amount: "Amount", receivedOn: "Date received" };
+  const nameOf: Record<PaymentRequired, string> = { amount: "Amount", receivedOn: "Date Received" };
   const errorProps = (key: PaymentRequired) => ({ error: shows(key) ? errorOf[key] : undefined, errorId: `${id}-${key}-error` });
   const invalid = (key: PaymentRequired) => ({ "aria-invalid": shows(key) || undefined, "aria-describedby": shows(key) ? `${id}-${key}-error` : undefined });
   return (

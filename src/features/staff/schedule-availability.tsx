@@ -81,7 +81,7 @@ export function ScheduleAvailability() {
                   return (
                     <td key={day} data-day={day} data-state={state.state}>
                       <button type="button" className={`availability-cell is-${state.state}`}
-                        aria-label={`${person.name}, ${formatBusinessWeekdayDate(day)}: add unavailable`}
+                        aria-label={`${person.name}, ${formatBusinessWeekdayDate(day)}: Add Unavailable`}
                         onClick={() => setAdding({ userId: person.id, date: day })}>
                         <Cell state={state} />
                       </button>

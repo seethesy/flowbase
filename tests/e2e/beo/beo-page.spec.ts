@@ -62,9 +62,9 @@ test("Edit saves the BEO's components and times, which the BEO page then shows",
   await expect(summary).toContainText("Synthetic Truck 7");
   await expect(summary.getByLabel("Components")).toBeEnabled();
   await summary.getByLabel("Components").fill("food, drinks, staffing");
-  await setTime(summary, "Set Up from", "15:00");
+  await setTime(summary, "Set Up From", "15:00");
   await setTime(summary, "Set Up to", "17:00");
-  await setTime(summary, "Breakdown from", "23:00");
+  await setTime(summary, "Breakdown From", "23:00");
   await setTime(summary, "Breakdown to", "23:59");
   await page.locator(".structured-editor").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });

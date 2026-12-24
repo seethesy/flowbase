@@ -55,7 +55,7 @@ test("the overview lists upcoming events and opens one's kitchen menu page", asy
   const { rib } = await seed();
   await page.goto("/#/kitchen/overview");
   // Four columns, upcoming events only, today's first and marked.
-  await expect(page.getByRole("columnheader")).toHaveText(["Event", "Date", "Food ready by", "Sales Manager"]);
+  await expect(page.getByRole("columnheader")).toHaveText(["Event", "Date", "Food Ready By", "Sales Manager"]);
   const rows = page.getByRole("row").filter({ has: page.getByRole("cell") });
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText("Fall gala");
@@ -265,7 +265,7 @@ test("the kitchen menu page's breadcrumb is Workspace / Kitchen / the event, and
   await expect(crumbs.locator('[aria-current="page"]')).toHaveText("Fall gala");
   await expect(crumbs).not.toContainText("Page Not Found");
   // The page sits under Kitchen › Overview: Kitchen's tabs show, Overview current.
-  const tabs = page.getByRole("navigation", { name: "Kitchen pages" });
+  const tabs = page.getByRole("navigation", { name: "Kitchen Pages" });
   await expect(tabs.getByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page");
   // Kitchen opens Kitchen › Overview.
   await crumbs.getByRole("link", { name: "Kitchen" }).click();

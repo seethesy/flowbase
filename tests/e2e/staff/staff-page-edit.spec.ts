@@ -104,7 +104,7 @@ databaseTest("a person on their own page edits only their phone, secondary email
   });
   await block(page, "staff-facts").getByRole("textbox", { name: "Mobile", exact: true }).fill("202-555-0188");
   await block(page, "staff-facts").getByRole("textbox", { name: "Secondary Email (Optional)", exact: true }).fill("kitchen.second@flowbase.example");
-  await block(page, "staff-positions").getByRole("checkbox", { name: /Text me work updates/ }).check();
+  await block(page, "staff-positions").getByRole("checkbox", { name: /Text Me Work Updates/ }).check();
   await saveRecord(page, pageKey);
   await expect.poll(() => patches.length).toBe(1);
   expect(Object.keys(patches[0]).sort()).toEqual(["mobile", "secondaryEmail", "smsConsent"]);

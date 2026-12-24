@@ -196,7 +196,7 @@ test("removing Bar leaves Drinks alone, and Bar can be added to an event with no
   await expect(menuTabs).toHaveText(["Food", "Drinks"]);
   const remove = async (id: "pull-list" | "kitchen-menu", tab: "Bar" | "Drinks") => {
     await openEventTab(page, id, tab);
-    await choose(eventCard(page, id).getByRole("combobox", { name: `${tab} tab options`, exact: true }), { label: "Remove" });
+    await choose(eventCard(page, id).getByRole("combobox", { name: `${tab} Tab Options`, exact: true }), { label: "Remove" });
   };
   // Bar has a line, so it asks first.
   await remove("pull-list", "Bar");
@@ -371,7 +371,7 @@ databaseTest("gives other pullers the simple view: search and check lines off, n
   await expect(page.getByRole("button", { name: "Cross Off Chiavari Chair" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^More for / })).toHaveCount(0);
   await expect(card(page).getByRole("button", { name: "Generate", exact: true })).toHaveCount(0);
-  await expect(card(page).getByRole("combobox", { name: /tab options$|^Add a Tab/ })).toHaveCount(0);
+  await expect(card(page).getByRole("combobox", { name: /Tab Options$|^Add a Tab/ })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: /^Pullers for/ })).toHaveCount(0);
   await expect(card(page).getByText("Start Pulling (Date)")).toHaveCount(0);
   await expect(page.getByLabel("Quantity of Chiavari Chair")).toHaveCount(0);

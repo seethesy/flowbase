@@ -180,7 +180,7 @@ export function EventForm({ onClose, onSaved, initial }: {
     date: <T id="events.new-event.date-missing">Pick a date.</T>,
     startTime: <T id="events.new-event.start-time-missing">Pick a start time.</T>,
   };
-  const nameOf: Record<Required, string> = { title: "Title", date: "Date", startTime: "Start time" };
+  const nameOf: Record<Required, string> = { title: "Title", date: "Date", startTime: "Start Time" };
   const errorProps = (key: Required) => ({ error: shows(key) ? errorOf[key] : undefined, errorId: `new-event-${key}-error` });
   const invalid = (key: Required) => ({ "aria-invalid": shows(key) || undefined, "aria-describedby": shows(key) ? `new-event-${key}-error` : undefined });
   const clearClient = () => {

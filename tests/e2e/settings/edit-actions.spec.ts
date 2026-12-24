@@ -123,7 +123,7 @@ test("Styling opens the selected card's own controls", async ({ page }) => {
   await select(page, namedBlock(page, KEY, "Photo Filters"), "Photo Filters");
   const menu = await openMenu(page, "Styling");
   await button(menu, "Background").click();
-  await expect(inspector(page).getByRole("button", { name: "Pick background color" })).toBeFocused();
+  await expect(inspector(page).getByRole("button", { name: "Pick Background Color" })).toBeFocused();
   await button(menu, "Spacing").click();
   await expect(inspector(page).getByRole("tab", { name: "Layout", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(inspector(page).getByRole("button", { name: "Compact", exact: true })).toBeFocused();
@@ -136,7 +136,7 @@ test("Delete Selected removes the selected card once confirmed, and Undo brings 
   await expect(button(bar(page), "Delete Selected")).toHaveAttribute("aria-disabled", "true");
   await select(page, namedBlock(page, KEY, "Photo Filters"), "Photo Filters");
   await button(bar(page), "Delete Selected").click();
-  const dialog = page.getByRole("dialog", { name: "Delete Photo filters?" });
+  const dialog = page.getByRole("dialog", { name: "Delete Photo Filters?" });
   await dialog.getByRole("button", { name: "Confirm" }).click();
   await expect(editBlock(page, KEY, "filters")).toHaveCount(0);
   await editorBar(page).getByRole("button", { name: /^Undo/ }).click();

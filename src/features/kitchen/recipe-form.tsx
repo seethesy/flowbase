@@ -81,7 +81,7 @@ export function TagChoices({
                 )
               }
             />
-            {option.archived ? <T id="recipes.tag-choices.archived" values={{ label: option.label }}>{"{label} (archived)"}</T> : option.label}
+            {option.archived ? <T id="recipes.tag-choices.archived" values={{ label: option.label }}>{"{label} (Archived)"}</T> : option.label}
           </label>
         ))}
       </div>
@@ -222,7 +222,7 @@ export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
         >
           {listOptions(settings.lists.recipe_category, draft.category).map((option) => (
             <option key={option.label} value={option.label}>
-              {option.archived ? `${option.label} (archived)` : option.label}
+              {option.archived ? `${option.label} (Archived)` : option.label}
             </option>
           ))}
         </Dropdown>

@@ -138,11 +138,11 @@ test("a locked card can't be moved or deleted; unlocking restores both", async (
   await seed(page);
   await startEditing(page);
   const tools = await select(page, namedBlock(page, KEY, "Photo Filters"), "Photo Filters");
-  await tools.getByRole("button", { name: "Lock Photo filters" }).click();
+  await tools.getByRole("button", { name: "Lock Photo Filters" }).click();
   await expect(editBlock(page, KEY, "filters")).toHaveAttribute("data-locked", "true");
   await expect(editBlock(page, KEY, "filters").getByText("Locked", { exact: true })).toBeVisible();
-  await expect(tools.getByRole("button", { name: "Move Photo filters" })).toBeDisabled();
-  await expect(tools.getByRole("button", { name: "Delete Photo filters" })).toBeDisabled();
+  await expect(tools.getByRole("button", { name: "Move Photo Filters" })).toBeDisabled();
+  await expect(tools.getByRole("button", { name: "Delete Photo Filters" })).toBeDisabled();
   // The keyboard can't pick it up, and List can't be swapped onto it.
   const filters = namedBlock(page, KEY, "Photo Filters");
   await filters.focus();
@@ -160,9 +160,9 @@ test("a locked card can't be moved or deleted; unlocking restores both", async (
   expect((await stored())?.blocks.find((block) => block.id === "filters")).toMatchObject({ locked: true });
   await startEditing(page);
   const again = await select(page, namedBlock(page, KEY, "Photo Filters"), "Photo Filters");
-  await again.getByRole("button", { name: "Unlock Photo filters" }).click();
-  await expect(again.getByRole("button", { name: "Move Photo filters" })).toBeEnabled();
-  await expect(again.getByRole("button", { name: "Delete Photo filters" })).toBeEnabled();
+  await again.getByRole("button", { name: "Unlock Photo Filters" }).click();
+  await expect(again.getByRole("button", { name: "Move Photo Filters" })).toBeEnabled();
+  await expect(again.getByRole("button", { name: "Delete Photo Filters" })).toBeEnabled();
   await moveFilters(page);
   await cancelEditing(page);
 });
@@ -249,7 +249,7 @@ test("a filter bar and a table are selected, hidden, and Undo brings them back",
   await page.goto("/#/staff");
   await startEditing(page);
   const bar = await selectElement(page, "Filter Bar");
-  await page.getByRole("toolbar", { name: "Filter bar tools" }).getByRole("button", { name: "Hide Filter Bar", exact: true }).click();
+  await page.getByRole("toolbar", { name: "Filter Bar Tools" }).getByRole("button", { name: "Hide Filter Bar", exact: true }).click();
   await expect(bar).toHaveCount(0);
   await editorBar(page).getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.locator("[data-selectable]").and(page.getByRole("group", { name: "Filter Bar" })).first()).toBeVisible();
@@ -258,7 +258,7 @@ test("a filter bar and a table are selected, hidden, and Undo brings them back",
   await table.focus();
   await table.press("Enter");
   const name = (await table.getAttribute("aria-label"))!;
-  await page.getByRole("toolbar", { name: `${name} tools` }).getByRole("button", { name: `Hide ${name}`, exact: true }).click();
+  await page.getByRole("toolbar", { name: `${name} Tools` }).getByRole("button", { name: `Hide ${name}`, exact: true }).click();
   await expect(page.getByRole("table")).toHaveCount(0);
   await editorBar(page).getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByRole("table")).toBeVisible();
@@ -270,14 +270,14 @@ test("Esc from a card's heading selects the card, then clears the selection", as
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   await startEditing(page);
-  await selectElement(page, "Notes title");
+  await selectElement(page, "Notes Title");
   await expect(selectedName(page)).toHaveText(/Notes title$/);
   await page.keyboard.press("Escape");
-  await expect(selectedName(page)).not.toContainText("Notes title");
-  await expect(page.getByRole("toolbar", { name: /tools$/ })).toHaveCount(1);
+  await expect(selectedName(page)).not.toContainText("Notes Title");
+  await expect(page.getByRole("toolbar", { name: /Tools$/ })).toHaveCount(1);
   await page.keyboard.press("Escape");
   await expect(selectedName(page)).toHaveText("Nothing selected");
-  await expect(page.getByRole("toolbar", { name: /tools$/ })).toHaveCount(0);
+  await expect(page.getByRole("toolbar", { name: /Tools$/ })).toHaveCount(0);
   await cancelEditing(page);
 });
 

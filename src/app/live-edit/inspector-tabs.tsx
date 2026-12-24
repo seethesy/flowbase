@@ -38,7 +38,7 @@ export function InspectorTabs(props: InspectorProps) {
   if (!current) return null;
   return (
     <div className="layout-inspector-tabs" data-inspecting={name}>
-      <div role="tablist" aria-label={`${name} settings`} className="layout-inspector-tablist">
+      <div role="tablist" aria-label={`${name} Settings`} className="layout-inspector-tablist">
         {shown.map((tab) => (
           <button
             key={tab.id}

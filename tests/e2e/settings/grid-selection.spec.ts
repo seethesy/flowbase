@@ -112,7 +112,7 @@ test("dragging a card by its handle moves the card and selects no cells", async 
   await seed(page);
   const filters = namedBlock(page, KEY, "Photo Filters");
   const tools = await select(page, filters, "Photo Filters");
-  const move = tools.getByRole("button", { name: "Move Photo filters" });
+  const move = tools.getByRole("button", { name: "Move Photo Filters" });
   // Takes the pointer (the toolbar lets presses through just after it shows).
   await move.hover();
   const handle = (await move.boundingBox())!;

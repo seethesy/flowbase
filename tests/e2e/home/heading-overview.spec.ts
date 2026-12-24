@@ -21,7 +21,7 @@ const tabNotes = (page: Page) => page.locator("section.panel").filter({ has: pag
 const tabPicker = (page: Page) => tabNotes(page).getByRole("combobox", { name: "Tab", exact: true });
 
 const tabs = (page: Page, heading: string) =>
-  page.getByRole("navigation", { name: `${heading} pages` }).getByRole("link");
+  page.getByRole("navigation", { name: `${heading} Pages` }).getByRole("link");
 
 test("Marketing and Documents open on their Overview, and the old tabs keep their URLs", async ({ page, isMobile }) => {
   for (const [heading, url, rest] of [
@@ -225,7 +225,7 @@ async function seedOverview() {
       ],
     })));
     // The Overview tab's Company note: it stays a tab note.
-    await insertNote(db, { title: "Tab Notes", text: "Synthetic overview note", tab: "marketing.overview", source: "tab:marketing.overview" });
+    await insertNote(db, { title: "Tab notes", text: "Synthetic overview note", tab: "marketing.overview", source: "tab:marketing.overview" });
   });
   return events;
 }
@@ -270,7 +270,7 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
   // The Overview's note is still the tab's, on Marketing › Notes.
   const stored = await browserDb((db) => db.select().from(s.notesDocs).where(eq(s.notesDocs.tab, "marketing.overview")));
-  expect(stored.map((row) => row.title)).toEqual(["Tab Notes"]);
+  expect(stored.map((row) => row.title)).toEqual(["Tab notes"]);
 
   // Each footer opens its tab; "Open content" opens Content filtered to New.
   await expect(upcoming.getByRole("link", { name: "All Events" })).toHaveAttribute("href", "#/marketing/events");
@@ -290,7 +290,7 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   await page.goto("/#/marketing/orders");
   await page.getByRole("table").first().getByRole("row").filter({ hasText: "Synthetic flyers" }).getByText("Synthetic flyers").click();
   const edit = page.getByRole("dialog", { name: "Edit Order" });
-  await choose(edit.getByRole("combobox", { name: "Status" }), { label: "Picked up" });
+  await choose(edit.getByRole("combobox", { name: "Status" }), { label: "Picked Up" });
   await edit.getByRole("button", { name: "Save Order" }).click();
   await expect(edit).toHaveCount(0);
   // Recording a post takes the person off Tagged, not posted yet.
@@ -347,7 +347,7 @@ test("Marketing › Overview at 1280×800 with the editor open", async ({ page }
   await expect(tabs(page, "Marketing")).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
   await expect(overviewCard(page, "Content to Review").getByRole("listitem")).toHaveCount(3);
   await startEditing(page);
-  expect((await crowdingIn(page.getByRole("navigation", { name: "Marketing pages" }))).filter((problem) => problem.kind !== "outside")).toEqual([]);
+  expect((await crowdingIn(page.getByRole("navigation", { name: "Marketing Pages" }))).filter((problem) => problem.kind !== "outside")).toEqual([]);
   for (const title of overviewCards) await expectNoCrowding(overviewCard(page, title));
   await cancelEditing(page);
 });

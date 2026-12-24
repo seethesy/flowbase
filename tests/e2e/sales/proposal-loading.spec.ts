@@ -148,7 +148,7 @@ test("a Word file that can't be read says why, with Try again, and the other car
   await expect(card(page).getByText("This Word file can't be read. It may be damaged, or not be a Word file.")).toBeVisible({ timeout: 30_000 });
   await typeNote(page, notesCard(page), "Proposal notes", " for a salad");
   damaged = false;
-  await card(page).getByRole("button", { name: "Try again", exact: true }).click();
+  await card(page).getByRole("button", { name: "Try Again", exact: true }).click();
   await allDrawn(page);
-  await expect(card(page).getByRole("button", { name: "Try again", exact: true })).toHaveCount(0);
+  await expect(card(page).getByRole("button", { name: "Try Again", exact: true })).toHaveCount(0);
 });

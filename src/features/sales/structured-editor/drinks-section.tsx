@@ -162,7 +162,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
           {document.drinks.map((pack) => (
             <PhoneRow key={pack.id} name={pack.name} label={pack.name}
               under={pack.lines.length > 0 && <span className="doc-row-note">{pack.lines.join(" · ")}</span>}
-              end={<span aria-label={`${pack.name} price`}>{formatCents(pack.priceCents)}</span>}
+              end={<span aria-label={`${pack.name} Price`}>{formatCents(pack.priceCents)}</span>}
               onOpen={editable ? () => setSheet(pack.id) : undefined} />
           ))}
         </ol>
@@ -176,18 +176,18 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
             {pricing && (
               <>
                 <SheetField label={<T id="structured-editor.phone.price">Price</T>}>
-                  <SheetPrice label={`${open.name} unit price`} cents={pricing.priceCents} locked={locked} disabled={!editable} allowEmpty
+                  <SheetPrice label={`${open.name} Unit Price`} cents={pricing.priceCents} locked={locked} disabled={!editable} allowEmpty
                     onChange={(priceCents) => setPricing(open, { ...pricing, priceCents })} />
                 </SheetField>
                 {pricing.mode === "per_serving_hourly" && (
                   <SheetField label={<T id="structured-editor.phone.servings-hourly">Servings Per Guest Per Hour</T>}>
-                    <NumberInput label={`${open.name} servings per guest per hour`} value={pricing.servingsPerGuestPerHour} disabled={!editable}
+                    <NumberInput label={`${open.name} Servings Per Guest Per Hour`} value={pricing.servingsPerGuestPerHour} disabled={!editable}
                       onChange={(servings) => { if (servings > 0) setPricing(open, { ...pricing, servingsPerGuestPerHour: servings }); }} />
                   </SheetField>
                 )}
                 {pricing.mode === "per_serving" && (
                   <SheetField label={<T id="structured-editor.phone.servings">Servings Per Guest</T>}>
-                    <NumberInput label={`${open.name} servings per guest`} value={pricing.servingsPerGuest} disabled={!editable}
+                    <NumberInput label={`${open.name} Servings Per Guest`} value={pricing.servingsPerGuest} disabled={!editable}
                       onChange={(servings) => { if (servings > 0) setPricing(open, { ...pricing, servingsPerGuest: servings }); }} />
                   </SheetField>
                 )}
@@ -195,7 +195,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
               </>
             )}
             {open.lines.length > 0 && (
-              <ul className="doc-sheet-list" aria-label={`${open.name} drinks`}>
+              <ul className="doc-sheet-list" aria-label={`${open.name} Drinks`}>
                 {open.lines.map((line, index) => (
                   <li key={open.lineRefs[index] ?? `${index}:${line}`}>
                     <span>{line}</span>
@@ -244,7 +244,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
                 {pack.alcoholic ? <T id="structured-editor.drinks.type.alcoholic">Alcoholic</T> : <T id="structured-editor.drinks.type.non-alcoholic">Non-Alcoholic</T>}
               </span>
               {pack.custom && <span className="pill doc-chip structured-kind-custom"><T id="structured-editor.drinks.custom-label">Custom · This Event</T></span>}
-              <span className="drink-card-price" aria-label={`${pack.name} price`}>{formatCents(pack.priceCents)}</span>
+              <span className="drink-card-price" aria-label={`${pack.name} Price`}>{formatCents(pack.priceCents)}</span>
               <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${pack.name}`} disabled={!editable || syncing} onClick={() => removePackage(pack)}>
                 <X size={14} aria-hidden />
               </Button>
@@ -254,7 +254,7 @@ export function DrinksEditor({ context, document, editable, onChange, onError, l
                 onPricing={(pricing) => setPricing(pack, pricing)} />
             )}
             {pack.lines.length > 0 && (
-              <ul className="drink-lines" aria-label={`${pack.name} drinks`}>
+              <ul className="drink-lines" aria-label={`${pack.name} Drinks`}>
                 {pack.lines.map((line, index) => (
                   <li key={pack.lineRefs[index] ?? `${index}:${line}`}>
                     <span>{line}</span>
@@ -321,7 +321,7 @@ function DrinkFormula({ pack, pricing, guests, locked, disabled, onPricing }: {
   onPricing: (pricing: DrinkPricing) => void;
 }) {
   const price = (
-    <Price label={`${pack.name} unit price`} cents={pricing.priceCents} locked={locked} disabled={disabled} allowEmpty
+    <Price label={`${pack.name} Unit Price`} cents={pricing.priceCents} locked={locked} disabled={disabled} allowEmpty
       onChange={(priceCents) => onPricing({ ...pricing, priceCents })} />
   );
   let words: ReactNode;
@@ -333,7 +333,7 @@ function DrinkFormula({ pack, pricing, guests, locked, disabled, onPricing }: {
       words = (
         <>
           {price}<T id="structured-editor.drinks.formula.per-serving">{" per serving × "}</T>
-          <NumberInput label={`${pack.name} servings per guest per hour`} value={pricing.servingsPerGuestPerHour} disabled={disabled}
+          <NumberInput label={`${pack.name} Servings Per Guest Per Hour`} value={pricing.servingsPerGuestPerHour} disabled={disabled}
             onChange={(servings) => { if (servings > 0) onPricing({ ...pricing, servingsPerGuestPerHour: servings }); }} />
           <T id="structured-editor.drinks.formula.hourly" values={{ guests, hours: hours(pack.barHours) }}>{" servings/hr × {guests} guests × {hours} hrs"}</T>
         </>
@@ -343,7 +343,7 @@ function DrinkFormula({ pack, pricing, guests, locked, disabled, onPricing }: {
       words = (
         <>
           {price}<T id="structured-editor.drinks.formula.per-serving">{" per serving × "}</T>
-          <NumberInput label={`${pack.name} servings per guest`} value={pricing.servingsPerGuest} disabled={disabled}
+          <NumberInput label={`${pack.name} Servings Per Guest`} value={pricing.servingsPerGuest} disabled={disabled}
             onChange={(servings) => { if (servings > 0) onPricing({ ...pricing, servingsPerGuest: servings }); }} />
           <T id="structured-editor.drinks.formula.servings" values={{ guests }}>{" servings per guest × {guests} guests"}</T>
         </>

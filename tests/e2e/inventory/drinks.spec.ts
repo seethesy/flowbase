@@ -104,7 +104,7 @@ test("adds a package to an event, works out quantities, takes a shortfall from t
   await expect(page.getByLabel("Quantity of Synthetic limes")).toHaveValue("12");
 
   // Remove the package's item from this event only.
-  await page.getByRole("button", { name: "Remove Synthetic prosecco From this event" }).click();
+  await page.getByRole("button", { name: "Remove Synthetic prosecco From This Event" }).click();
   await expect(pkg).toContainText("Removed on this event: Synthetic prosecco");
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventRequirements))
     .filter((row) => row.source === "bar" && !row.archivedAt).map((row) => [row.itemId, row.quantity])))

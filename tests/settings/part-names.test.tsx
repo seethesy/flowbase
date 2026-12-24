@@ -56,7 +56,7 @@ describe("part names", () => {
       </div>
       <CardPartsList blockId="files" name="Proposal Files" kind="files" />
     </>);
-    const list = await screen.findByRole("list", { name: "Proposal Files parts" });
+    const list = await screen.findByRole("list", { name: "Proposal Files Parts" });
     const names = [...list.querySelectorAll("button")].map((button) => button.textContent ?? "");
     expect(names).toEqual(["Search Box", "Text Box", "New Proposal"]);
     for (const name of [...names, ...partLabels()]) expect(isCopyKey(name), name).toBe(false);

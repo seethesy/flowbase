@@ -113,7 +113,7 @@ const forms: { name: string; path: string; opener: string; menu?: boolean; dialo
     fill: (form) => form.getByLabel("Name", { exact: true }).fill("Priya Shah") },
   { name: "New Recipe", path: "/#/recipes", opener: "Recipe", menu: true, dialog: "New Recipe", create: "Create Recipe", toast: /^Recipe created · Coconut Pancakes$/,
     fill: (form) => form.getByLabel("Name", { exact: true }).fill("Coconut Pancakes") },
-  { name: "New Menu Item", path: "/#/recipes", opener: "Menu item", menu: true, dialog: "New Menu Item", create: "Create Menu Item", toast: /^Menu item created · Synthetic chip bags$/,
+  { name: "New Menu Item", path: "/#/recipes", opener: "Menu Item", menu: true, dialog: "New Menu Item", create: "Create Menu Item", toast: /^Menu item created · Synthetic chip bags$/,
     fill: (form) => form.getByRole("textbox", { name: "Name", exact: true }).fill("Synthetic chip bags") },
   { name: "New Order", path: "/#/marketing/orders", opener: "New Order", dialog: "New Order", create: "Create Order", toast: /^Order added · 200 movie night flyers/,
     fill: (form) => form.getByRole("textbox", { name: "What" }).fill("200 movie night flyers") },

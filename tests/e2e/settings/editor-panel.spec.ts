@@ -29,7 +29,7 @@ test("one panel docked on the left with Inspector, Add, Grid and Deleted tabs, a
   await expect(panel).toHaveAttribute("data-mode", "docked");
   await expect(tabs(page).getByRole("tab")).toHaveText(["Inspector", "Add", "Grid", "Deleted"]);
   await expect(tabs(page).getByRole("tab", { name: "Inspector" })).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("navigation", { name: "Editor tools" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Editor Tools" })).toHaveCount(0);
   await expect(page.locator(".editor-rail")).toHaveCount(0);
   // On the left edge, under the top bar, 360 px wide; the page sits to its right.
   const box = (await panel.boundingBox())!;
@@ -76,8 +76,8 @@ test("no Structure or Words panel anywhere; words are still edited on the page b
   await startEditing(page);
   for (const name of ["Structure", "Words"]) {
     await expect(page.getByRole("tab", { name, exact: true })).toHaveCount(0);
-    await expect(page.getByRole("tabpanel", { name: `${name} panel` })).toHaveCount(0);
-    await expect(page.getByRole("complementary", { name: `${name} panel` })).toHaveCount(0);
+    await expect(page.getByRole("tabpanel", { name: `${name} Panel` })).toHaveCount(0);
+    await expect(page.getByRole("complementary", { name: `${name} Panel` })).toHaveCount(0);
   }
   await page.locator(".page-zoom").getByText("New Bar Item", { exact: true }).first().dblclick();
   await expect(page.getByRole("dialog", { name: "Edit Text" })).toBeVisible();

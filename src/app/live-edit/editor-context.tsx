@@ -166,7 +166,7 @@ export type HiddenEntry = { key: string; name: string; kind: string; show: () =>
 export type DeletedEntry = { key: string; name: string; kind: string; by: string; at: string; restore: () => void; forever?: () => void };
 export type PageTools = {
   pageKey: string;
-  // "This page", or a nested page grid's name ("Timeline").
+  // "This Page", or a nested page grid's name ("Timeline").
   label: string;
   main: boolean;
   // Why Add can't put this on the page now (the limits), or undefined.

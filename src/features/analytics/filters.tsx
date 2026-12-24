@@ -116,7 +116,7 @@ function EventTypes({ value, onChange, ...names }: ControlNames & { value: strin
   const options: DropdownOption[] = [
     ...listed.filter(({ archived }) => !archived).map(({ label }) => ({ value: label, label, text: label })),
     ...listed.filter(({ archived }) => archived).map(({ label }) => ({
-      value: label, text: label, label: <T id="analytics.filters.archived-type" values={{ type: label }}>{"{type} (archived)"}</T>,
+      value: label, text: label, label: <T id="analytics.filters.archived-type" values={{ type: label }}>{"{type} (Archived)"}</T>,
     })),
     // From an address: a type that has left the list.
     ...chosen.filter((type) => !listed.some(same(type))).map((type) => ({ value: type, label: type, text: type })),

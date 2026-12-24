@@ -23,7 +23,7 @@ const names = (id: string) => id[0].toUpperCase() + id.slice(1);
 const card: Selection = { key: "block:notes", kind: "block", label: "Notes", crumbs: ["Notes"], gridKey: "page:p", slot: { y: 0, x: 0, w: 1 } };
 
 const added = vi.fn();
-const pageTools = { main: true, label: "This page", refusal: () => undefined, add: (what: AddWhat, target: unknown) => added("page", what, target), placing: false } as unknown as PageTools;
+const pageTools = { main: true, label: "This Page", refusal: () => undefined, add: (what: AddWhat, target: unknown) => added("page", what, target), placing: false } as unknown as PageTools;
 const organizer = {
   label: "Inside Notes", ownerKey: card.key, placing: false,
   refusal: (what: AddWhat) => (what.kind === "text" ? undefined : "An organizer can't go inside another organizer."),
@@ -35,7 +35,7 @@ function Canvas({ gridKey, start, main = false }: { gridKey: string; start: () =
   const [doc, setDoc] = useState(start);
   return (
     <GridCanvas<Item>
-      gridKey={gridKey} label={main ? "Page Grid" : "Inside Notes: grid"} main={main} doc={doc} commit={setDoc} names={names} maxColumns={3}
+      gridKey={gridKey} label={main ? "Page Grid" : "Inside Notes: Grid"} main={main} doc={doc} commit={setDoc} names={names} maxColumns={3}
       colGap={0} rowGap={0} className="page-grid" crumbs={[]} parentSelection={main ? null : card} multiSelect={main}
       page={main ? pageTools : undefined} organizer={main ? undefined : organizer}
       selectionFor={(item, slot, crumbs) => ({ ...card, key: `block:${item.id}`, label: names(item.id), slot, crumbs })}

@@ -321,7 +321,7 @@ describe("vendor directory", () => {
       );
       expect(first).toMatchObject({
         title: "Imperio",
-        subtitle: "Beverage distributor",
+        subtitle: "Beverage Distributor",
       });
       expect(first.path).toMatch(/^\/vendors\/[0-9a-f-]{36}$/);
     }

@@ -71,7 +71,7 @@ test("Generate tasks keeps a row's own due date when the shared due changes, and
   const review = dialog(page, "Generate Tasks");
   const strip = review.getByRole("region", { name: "For All Rows" });
   await choose(review.getByRole("combobox", { name: "Due: Order linens" }), { label: "Pick a date…" });
-  await review.getByLabel("Due: Order linens date").fill("2027-03-01");
+  await review.getByLabel("Due: Order linens Date").fill("2027-03-01");
   await choose(strip.getByRole("combobox", { name: "Due", exact: true }), { label: "Pick a date…" });
   await strip.getByLabel("Due Date").fill("2027-03-10");
   await expect(review.getByRole("combobox", { name: "Due: Order linens" })).toContainText("Mar 1, 2027");

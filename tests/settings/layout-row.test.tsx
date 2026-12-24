@@ -80,8 +80,8 @@ describe("row items", () => {
     unmount();
     const update = vi.fn();
     mount(layoutOf(doc, true, update), notes);
-    await select("Notes title");
-    expect(await screen.findByRole("button", { name: "Style Notes title" })).toBeTruthy();
+    await select("Notes Title");
+    expect(await screen.findByRole("button", { name: "Style Notes Title" })).toBeTruthy();
     await select("Add");
     expect(await screen.findByRole("button", { name: "Move Add Left" })).toBeTruthy();
     expect(layoutProblems("events.detail", { ...doc, headers: { "test.notes": { style: { text: "#ffffff" } } } })[0].message).toMatch(/too close/);

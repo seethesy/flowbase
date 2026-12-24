@@ -82,6 +82,28 @@ describe("label case check", () => {
     ]);
   });
 
+  it("fails on a name that opens with a value and goes on in lowercase, and on a pill's words", () => {
+    expect(notStartCase("src/features/orders/orders.tsx", screen([
+      '<TimeInput aria-label={`${label} hour`} />',
+      '<Field label={<T id="orders.used" values={{ name }}>{"{name} used"}</T>} />',
+      '<option>{`${vendor.name} (archived)`}</option>',
+      '<span className="orders-pill"><T id="orders.late">Not delivered</T></span>',
+    ]))).toEqual([
+      '3 "${label} hour" → "${label} Hour"',
+      '4 "{name} used" → "{name} Used"',
+      '5 "${vendor.name} (archived)" → "${vendor.name} (Archived)"',
+      '6 "Not delivered" → "Not Delivered"',
+    ]);
+  });
+
+  it("still reads a count and a piece of a sentence as a sentence", () => {
+    const sites = scanSource("src/features/orders/orders.tsx", screen([
+      '<Button><T id="orders.count" values={{ count }}>{"{count} orders"}</T></Button>',
+      '<label><T id="orders.unit">per guest</T></label>',
+    ]));
+    expect(sites.map((site) => `${site.role}: ${site.text}`)).toEqual(["sentence: {count} orders", "sentence: per guest"]);
+  });
+
   it("passes labels in Start Case", () => {
     expect(notStartCase("src/features/orders/orders.tsx", screen([
       '<h3><T id="orders.heading">Waiting for a Count</T></h3>',

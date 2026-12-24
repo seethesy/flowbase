@@ -240,7 +240,7 @@ function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: L
       </span>
       {/* A row's own columns are added with its quick actions below. */}
       {refAt.sub !== undefined && (
-        <Button variant="outline" aria-label={`Add Column to ${name.toLowerCase()}`} aria-disabled={full ? true : undefined} title={full} onClick={() => !full && grid.run(addColumn(grid.doc, refAt, line.cols.length))}>
+        <Button variant="outline" aria-label={`Add Column to ${name}`} aria-disabled={full ? true : undefined} title={full} onClick={() => !full && grid.run(addColumn(grid.doc, refAt, line.cols.length))}>
           <Plus size={13} aria-hidden="true" />
           Add Column
         </Button>

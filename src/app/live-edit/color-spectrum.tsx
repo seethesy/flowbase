@@ -26,7 +26,7 @@ export function ColorSpectrum({ label, value, onChange }: { label: string; value
     if (rect.width && rect.height) set(hue, (event.clientX - rect.left) / rect.width, 1 - (event.clientY - rect.top) / rect.height);
   };
   return <div className="layout-color-spectrum">
-    <div className="layout-color-plane" role="slider" tabIndex={0} aria-label={`${label} spectrum`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(saturation * 100)}
+    <div className="layout-color-plane" role="slider" tabIndex={0} aria-label={`${label} Spectrum`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(saturation * 100)}
       aria-valuetext={`${Math.round(saturation * 100)}% saturation, ${Math.round(brightness * 100)}% brightness`}
       style={{ backgroundColor: hsvHex(hue, 1, 1) }}
       onPointerDown={(event) => { event.currentTarget.setPointerCapture(event.pointerId); event.currentTarget.focus(); pointer(event); }}
@@ -39,6 +39,6 @@ export function ColorSpectrum({ label, value, onChange }: { label: string; value
       }}>
       <span className="layout-color-point" style={{ left: `${saturation * 100}%`, top: `${(1 - brightness) * 100}%` }} />
     </div>
-    <input className="layout-color-hue" type="range" min={0} max={360} aria-label={`${label} hue`} value={hue} onChange={(event) => set(Number(event.target.value), saturation, brightness)} />
+    <input className="layout-color-hue" type="range" min={0} max={360} aria-label={`${label} Hue`} value={hue} onChange={(event) => set(Number(event.target.value), saturation, brightness)} />
   </div>;
 }

@@ -53,7 +53,7 @@ test("a lead's page is titled with its Event Name: At a glance, then Notes and C
   expect(payload.y).toBeGreaterThanOrEqual(history.y + history.height);
   // The two under the columns start folded; duplicates have no card without one.
   await expect(card(page, "History").getByRole("button", { name: "Unfold History" })).toBeVisible();
-  await expect(card(page, "Source Payload").getByRole("button", { name: "Unfold Source payload" })).toBeVisible();
+  await expect(card(page, "Source Payload").getByRole("button", { name: "Unfold Source Payload" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Possible Duplicates" })).toHaveCount(0);
 });
 

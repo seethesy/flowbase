@@ -138,9 +138,9 @@ test("By event: a row per job that opens onto its linked work, the rest last", a
   await expect(lines).toHaveCount(2);
   await expect(lines.nth(0)).toContainText("Lead · Fall gala");
   await expect(lines.nth(0)).toContainText("50 min");
-  await expect(lines.nth(1)).toContainText("Event page");
+  await expect(lines.nth(1)).toContainText("Event Page");
   await expect(lines.nth(1)).toContainText("30 min");
-  await expect(lines.nth(1).getByRole("link", { name: /Event page/ })).toHaveAttribute("href", `#/events/${fallGala().id}`);
+  await expect(lines.nth(1).getByRole("link", { name: /Event Page/ })).toHaveAttribute("href", `#/events/${fallGala().id}`);
 
   // At 1280×800 with the editor open, the opened row (still open through the
   // editor's redraw; the editor makes the page's controls inert) doesn't crowd.

@@ -70,11 +70,11 @@ test("saves the new style options and Default look restores the card", async ({ 
   await (await styleSection(style, "Card")).getByRole("button", { name: "No Border" }).click();
   // Low contrast is refused before saving.
   await styleSection(style, "Text");
-  await style.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await style.getByRole("textbox", { name: "Text Color hex" }).fill("#eef3ee");
+  await style.getByRole("button", { name: "Pick Text Color", exact: true }).click();
+  await style.getByRole("textbox", { name: "Text Color Hex" }).fill("#eef3ee");
   await expect(style.getByRole("alert")).toContainText("hard to read");
   await expect(saveChanges(page)).toBeDisabled();
-  await style.getByRole("textbox", { name: "Text Color hex" }).fill("#1f2a24");
+  await style.getByRole("textbox", { name: "Text Color Hex" }).fill("#1f2a24");
   await expect(style.getByRole("alert")).toHaveCount(0);
   await save(page);
 

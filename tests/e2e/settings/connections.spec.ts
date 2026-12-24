@@ -23,7 +23,7 @@ test("an Admin sees a card per service with its status and setup steps", async (
   await expect(square).toContainText("No webhooks received yet.");
   await square.getByRole("button", { name: "Show Setup Steps" }).click();
   await expect(square).toContainText("Worker secrets: SQUARE_ACCESS_TOKEN, SQUARE_LOCATION_ID, SQUARE_WEBHOOK_SIGNATURE_KEY, SQUARE_ENV");
-  await expect(square.getByRole("link", { name: "Setup instructions" })).toHaveAttribute("href", /\/FLOW-\d+$/);
+  await expect(square.getByRole("link", { name: "Setup Instructions" })).toHaveAttribute("href", /\/FLOW-\d+$/);
   await expectNoCrowding(square);
   await expect(panel.locator("[data-connection='lead-mailbox']")).toContainText("No lead collector runs yet.");
   // No connect or disconnect buttons: setup stays in Cloudflare and GitHub.

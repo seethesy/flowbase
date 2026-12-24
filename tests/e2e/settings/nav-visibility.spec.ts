@@ -45,7 +45,7 @@ test("Admin hides Sales › Network and Time Tracking from Part-time Staff", asy
   await expect(other.getByRole("heading", { name: "Not available for your role" })).toBeVisible();
   await expect(other.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Venues");
   await expect(other.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Network");
-  await expect(other.getByRole("navigation", { name: "Sales pages" })).toHaveCount(0);
+  await expect(other.getByRole("navigation", { name: "Sales Pages" })).toHaveCount(0);
   await other.getByRole("link", { name: "Go to Your First Page" }).click();
   await expect(other).toHaveURL(/#\/$/);
   await other.goto("/#/sales/time-tracking");

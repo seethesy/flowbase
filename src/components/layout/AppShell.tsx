@@ -89,7 +89,7 @@ function usePageName() {
   const { pathname, preferredGroup } = useNavMatch();
   const { actor } = usePermissions();
   const [record, page] = breadcrumbTrail(pathname, actor, preferredGroup).slice(-2);
-  if (!page) return "This page";
+  if (!page) return "This Page";
   return record?.record && !page.record ? `${record.label} › ${page.label}` : page.label;
 }
 function useNavMatch() {
@@ -419,7 +419,7 @@ function SectionTabs() {
   const tabs = visibleTabs(match.group, actor);
   if (tabs.length < 2 && !tabs[0]?.alone && !editing) return null;
   return (
-    <nav className="section-tabs" aria-label={`${match.group.name} pages`}>
+    <nav className="section-tabs" aria-label={`${match.group.name} Pages`}>
       {tabs.map((tab) => (
         <Fragment key={tab.to}>
           <SectionTab group={match.group} tab={tab} to={tabLink(tab, match.tab, search)} active={tab.to === match.tab.to} />

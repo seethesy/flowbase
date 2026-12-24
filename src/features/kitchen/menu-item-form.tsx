@@ -121,7 +121,7 @@ export function MenuItemFields({ edit, item, showCost }: { edit: MenuItemDraftEd
         <Dropdown aria-label="Category" value={draft.category} onChange={(e) => set("category", e.target.value)}>
           {listOptions(settings.lists.recipe_category, draft.category).map((option) => (
             <option key={option.label} value={option.label}>
-              {option.archived ? `${option.label} (archived)` : option.label}
+              {option.archived ? `${option.label} (Archived)` : option.label}
             </option>
           ))}
         </Dropdown>

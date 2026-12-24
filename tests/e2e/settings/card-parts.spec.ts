@@ -14,7 +14,7 @@ import { openPanel, saveAndExit, selectElement, startEditing } from "../live-edi
 const storedOf = async (pageKey: string) =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout as LayoutDoc | undefined);
 const deleted = { at: "2026-12-04T09:00:00.000Z", by: "Admin", name: "Restore" };
-const tools = (page: Page, name: string | RegExp) => page.getByRole("toolbar", { name: typeof name === "string" ? `${name} tools` : name });
+const tools = (page: Page, name: string | RegExp) => page.getByRole("toolbar", { name: typeof name === "string" ? `${name} Tools` : name });
 
 test("Event cards' Save moves up, its hint hides, and Save still saves", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });

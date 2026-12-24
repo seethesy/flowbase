@@ -134,7 +134,7 @@ describe("a report card", () => {
       rows: [["Received", 120], ["Contacted", 90], ["Booked", 0]].map(([label, leads]) => ({ key: String(label), label: String(label), values: { leads: Number(leads) } })),
     };
     render(card({ ...value, value: 0, state: "value" }, { data: steps, chart: { form: "funnel" } }));
-    expect(within(screen.getByRole("list", { name: "Revenue by month: steps" })).getAllByRole("listitem").map((step) => step.textContent)).toEqual([
+    expect(within(screen.getByRole("list", { name: "Revenue by month: Steps" })).getAllByRole("listitem").map((step) => step.textContent)).toEqual([
       "Received120", "75%75% of the step beforeContacted90", "0%0% of the step beforeBooked0",
     ]);
     await userEvent.click(screen.getByRole("radio", { name: "Table" }));

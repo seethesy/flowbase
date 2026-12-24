@@ -313,7 +313,7 @@ test("a custom item, a drink in a package, a staff line and a setup line each ta
   await addNote(page, "Synthetic lemonade", "Synthetic: no ice");
   await addNote(page, "Synthetic server", "Synthetic: black aprons");
   await addNote(page, "Synthetic linen", "Synthetic: press the night before");
-  await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks drinks" })).toContainText("Synthetic: no ice");
+  await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks Drinks" })).toContainText("Synthetic: no ice");
   await expect(section(page, "Staff")).toContainText("Synthetic: black aprons");
   await expect(section(page, "Setup & Decor")).toContainText("Synthetic: press the night before");
   // A setup line keeps its Details beside the note.
@@ -333,7 +333,7 @@ test("each menu group's kitchen note is under its dishes, and there is no Kitche
   await seed();
   await storage(page);
   await page.goto(beoPage());
-  await expect(page.getByRole("region", { name: "Kitchen notes", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Kitchen Notes", exact: true })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Kitchen notes" })).toHaveCount(0);
   const menu = section(page, "Menu");
   const appetizers = menu.locator(".structured-beo-group").filter({ has: page.getByRole("heading", { name: "Appetizers" }) });
@@ -499,10 +499,10 @@ test("overridden Drinks keep a package's controls on its name row and each drink
   const card = drinks.locator(".drink-card").filter({ has: page.getByLabel("Drink Package 1 Name") });
   for (const control of ["Move Synthetic soft drinks Up", "Move Synthetic soft drinks Down", "Remove Synthetic soft drinks"])
     await sameRow(card.getByLabel("Drink Package 1 Name"), card.getByRole("button", { name: control }));
-  const list = card.getByRole("list", { name: "Synthetic soft drinks drinks" });
-  const lemonade = list.locator(".structured-beo-line").filter({ has: page.getByLabel("Synthetic soft drinks drink 1") });
-  await sameRow(lemonade.getByLabel("Synthetic soft drinks drink 1"), lemonade.getByRole("button", { name: "Add Note to Synthetic lemonade" }));
-  await sameRow(lemonade.getByLabel("Synthetic soft drinks drink 1"), lemonade.getByRole("button", { name: "Remove Synthetic lemonade From Synthetic soft drinks" }));
+  const list = card.getByRole("list", { name: "Synthetic soft drinks Drinks" });
+  const lemonade = list.locator(".structured-beo-line").filter({ has: page.getByLabel("Synthetic soft drinks Drink 1") });
+  await sameRow(lemonade.getByLabel("Synthetic soft drinks Drink 1"), lemonade.getByRole("button", { name: "Add Note to Synthetic lemonade" }));
+  await sameRow(lemonade.getByLabel("Synthetic soft drinks Drink 1"), lemonade.getByRole("button", { name: "Remove Synthetic lemonade From Synthetic soft drinks" }));
   // One column: the second drink is under the first.
   const iced = list.locator(".structured-beo-line").nth(1);
   expect((await boxOf(iced)).y).toBeGreaterThanOrEqual((await boxOf(lemonade)).y + (await boxOf(lemonade)).height - 1);
@@ -669,7 +669,7 @@ async function openPhone(page: Page, options: Parameters<typeof seed>[0] = {}) {
   await seed(options);
   await storage(page);
   await page.goto(beoPage());
-  await expect(section(page, "Menu").getByRole("list", { name: "Appetizers dishes" }).getByRole("listitem")).toHaveCount(4);
+  await expect(section(page, "Menu").getByRole("list", { name: "Appetizers Dishes" }).getByRole("listitem")).toHaveCount(4);
 }
 const noteBox = "Note for the Kitchen and Bar (Optional)";
 
@@ -693,9 +693,9 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   await expect(menu.getByRole("button", { name: "More for Synthetic dish 1" })).toBeVisible();
   await expect(menu.getByText("Kitchen Note for Appetizers")).toBeVisible();
   await expect(menu.getByRole("button", { name: "Override Menu" })).toBeVisible();
-  await expect(menu.getByRole("list", { name: "Custom items" })).toContainText("Synthetic cocoa bar");
+  await expect(menu.getByRole("list", { name: "Custom Items" })).toContainText("Synthetic cocoa bar");
   // Drinks under their package; Staff with "count · hours" on the right.
-  await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks drinks" }).getByRole("listitem")).toHaveText(["Synthetic lemonade", "Synthetic iced tea"].map((name) => new RegExp(name)));
+  await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks Drinks" }).getByRole("listitem")).toHaveText(["Synthetic lemonade", "Synthetic iced tea"].map((name) => new RegExp(name)));
   await expect(section(page, "Staff").getByRole("listitem")).toContainText("3 · 5 h");
   await expect(phoneBar(page)).toContainText("No unsaved changes");
   await expect(phoneBar(page).getByRole("button")).toHaveText(["Preview", "Save"]);
@@ -799,7 +799,7 @@ test("on a phone a dish's sheet has its note and Done; overridden it also has it
   await expectNoCrowding(sheet);
   await sheet.getByRole("button", { name: "Move Up" }).click();
   await sheet.getByRole("button", { name: "Done" }).click();
-  const appetizers = menu.getByRole("list", { name: "Appetizers dishes" }).getByRole("listitem");
+  const appetizers = menu.getByRole("list", { name: "Appetizers Dishes" }).getByRole("listitem");
   await expect(appetizers.first()).toContainText("Synthetic dish 2");
   await menu.getByRole("button", { name: "More for Synthetic dish 2" }).click();
   await sheet.getByRole("button", { name: "Remove From This BEO" }).click();

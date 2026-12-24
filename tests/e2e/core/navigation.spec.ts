@@ -24,7 +24,7 @@ async function headings(page: Page, isMobile: boolean) {
   return page.getByRole("navigation", { name: "Main" }).getByRole("link").allTextContents();
 }
 const tabs = (page: Page, heading: string) =>
-  page.getByRole("navigation", { name: `${heading} pages` }).getByRole("link");
+  page.getByRole("navigation", { name: `${heading} Pages` }).getByRole("link");
 
 test("admin sees every heading and tab, and tabs deep-link", async ({ page, isMobile }) => {
   await page.goto("/#/sales/time-tracking");
@@ -56,7 +56,7 @@ test("a heading opens its first tab", async ({ page, isMobile }) => {
 });
 
 const salesTabs = ["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"];
-const markedTabs = (page: Page) => page.getByRole("navigation", { name: "Sales pages" }).locator('a[aria-current="page"]');
+const markedTabs = (page: Page) => page.getByRole("navigation", { name: "Sales Pages" }).locator('a[aria-current="page"]');
 
 databaseTest("a salesperson sees every heading and all five Sales tabs", async ({ page, isMobile }) => {
   await mockBrowserAuth(page, { userId: salesperson.id });
@@ -127,7 +127,7 @@ test("the Sales tabs and lead rows on Pipeline and Leads don't crowd at 1280×80
     await page.goto(`/#${path}`);
     await expect(page.getByRole("row").filter({ hasText: name })).toBeVisible();
     await startEditing(page);
-    await expectNoCrowding(page.getByRole("navigation", { name: "Sales pages" }));
+    await expectNoCrowding(page.getByRole("navigation", { name: "Sales Pages" }));
     await expectNoCrowding(page.locator('[data-block-id="lead-table"]').getByRole("row").filter({ hasText: name }));
     await cancelEditing(page);
   }
@@ -157,7 +157,7 @@ test("the button at the sidebar's foot collapses and expands it, by mouse and ke
   await expect(sidebar).not.toHaveClass(/collapsed/);
   // No strip along the sidebar's edge: the button is the one control (its keyboard shortcut presses it).
   await expect(page.locator(".sidebar-edge")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /(Collapse|Expand) Sidebar/ })).toHaveCount(1);
   await page.getByRole("button", { name: "Collapse Sidebar" }).click();
   await expect(sidebar).toHaveClass(/collapsed/);
   await page.reload();

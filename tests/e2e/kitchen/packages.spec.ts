@@ -24,7 +24,7 @@ async function seedPackages() {
 databaseTest("a kitchen lead cannot see or open package management", async ({ page }) => {
   await mockBrowserAuth(page, { userId: seedUsers.find((user) => user.role === "kitchen_lead")!.id });
   await page.goto("/#/kitchen/overview");
-  const tabs = page.getByRole("navigation", { name: "Kitchen pages" });
+  const tabs = page.getByRole("navigation", { name: "Kitchen Pages" });
   await expect(tabs).toBeVisible();
   await expect(tabs.getByRole("link", { name: "Packages" })).toHaveCount(0);
   await page.goto("/#/kitchen/packages");
@@ -71,7 +71,7 @@ test("both package editors fit on phones and with the inspector docked", async (
   await page.goto("/#/kitchen/packages");
   await page.getByRole("button", { name: "New Food Package" }).click();
   await page.getByRole("button", { name: "New Package", exact: true }).click();
-  const forms = page.getByRole("form", { name: /^(Food|Drink) package$/ });
+  const forms = page.getByRole("form", { name: /^(Food|Drink) Package$/ });
   await expect(forms).toHaveCount(2);
   for (const form of await forms.all()) expect(await form.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -79,7 +79,7 @@ test("both package editors fit on phones and with the inspector docked", async (
   await startEditing(page);
   for (const id of ["food-packages", "drink-packages"]) {
     const card = page.locator(`[data-block-id="${id}"]`);
-    await expect(card.getByRole("button", { name: /New .*package/ })).toBeVisible();
+    await expect(card.getByRole("button", { name: /New .*Package/ })).toBeVisible();
     await expectNoCrowding(card);
   }
 });

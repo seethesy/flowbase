@@ -280,7 +280,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
           <Button variant="ghost" size="icon" aria-label="Back to Editor" onClick={() => setPreview(false)}><ArrowLeft size={18} aria-hidden /></Button>
           <strong className="structured-preview-title"><T id="structured-editor.head.preview">Client Preview</T></strong>
           <span className="structured-preview-actions">
-            <DownloadMenu label={`${context.proposalTitle} draft`} onDownload={exportFile} />
+            <DownloadMenu label={`${context.proposalTitle} Draft`} onDownload={exportFile} />
           </span>
         </div>
         <DocumentPreview model={model} />
@@ -383,7 +383,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
         actions={
           <>
             <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.head.preview">Client Preview</T></Button>
-            <DownloadMenu label={`${context.proposalTitle} draft`} onDownload={exportFile} />
+            <DownloadMenu label={`${context.proposalTitle} Draft`} onDownload={exportFile} />
             <Button shortcut="save" disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
               {saving ? <T id="structured-editor.head.saving">Saving…</T> : <T id="structured-editor.head.save">Save As New Version</T>}
             </Button>

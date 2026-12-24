@@ -174,8 +174,8 @@ test("in Edit the name, Client, Date and Venue are boxes, Lead, Proposal and BEO
   const startBox = (await start.boundingBox())!;
   expect(startBox.width).toBeLessThanOrEqual(260);
   for (const part of [
-    start.getByRole("combobox", { name: "Start Time hour", exact: true }),
-    start.getByRole("combobox", { name: "Start Time minute", exact: true }),
+    start.getByRole("combobox", { name: "Start Time Hour", exact: true }),
+    start.getByRole("combobox", { name: "Start Time Minute", exact: true }),
     start.getByRole("button", { name: "AM", exact: true }),
     start.getByRole("button", { name: "PM", exact: true }),
     start.getByRole("button", { name: "Clear Start Time", exact: true }),
@@ -187,7 +187,7 @@ test("in Edit the name, Client, Date and Venue are boxes, Lead, Proposal and BEO
   // The × clears its time: End set, then cleared.
   await setTime(form, "End Time", "23:00");
   await timeGroup(form, "End Time").getByRole("button", { name: "Clear End Time", exact: true }).click();
-  await expect(timeGroup(form, "End Time").getByRole("combobox", { name: "End Time hour", exact: true })).toHaveValue("");
+  await expect(timeGroup(form, "End Time").getByRole("combobox", { name: "End Time Hour", exact: true })).toHaveValue("");
   await expect(timeGroup(form, "End Time").getByRole("button", { name: "Clear End Time", exact: true })).toHaveCount(0);
   await cancelEvent(page);
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();

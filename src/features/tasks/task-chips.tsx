@@ -86,9 +86,9 @@ export function DueChip({ label, value, onChange, fromTemplate = false, onFollow
           value === TEMPLATE ? <T id="tasks.review-list.due-from-template">From Template</T>
             : due ? <>{day}{due.time && <> · {formatBusinessTime(due.time)}</>}</> : <T id="tasks.review-list.due-none">None</T>)} />
     </span>
-    {picking && due && <input ref={dateInput} type="date" className="task-chip-date" aria-label={`${label} date`} value={due.date}
+    {picking && due && <input ref={dateInput} type="date" className="task-chip-date" aria-label={`${label} Date`} value={due.date}
       onChange={(event) => event.target.value && onChange({ date: event.target.value, time: due.time })} />}
-    {timing && due && <TimeInput compact aria-label={`${label} time`} value={due.time ?? ""}
+    {timing && due && <TimeInput compact aria-label={`${label} Time`} value={due.time ?? ""}
       onChange={(event) => onChange({ date: due.date, time: event.target.value || null })} />}
   </>;
 }

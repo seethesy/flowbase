@@ -54,9 +54,9 @@ test("folding the organizer hides its filters too", async ({ page }) => {
   await page.reload();
   const block = page.locator('.page-grid[data-page-layout="reports.time"] [data-block-id="by-date"]');
   await expect(block.locator(".filter-row")).toBeVisible();
-  await block.getByRole("button", { name: "Fold Time by date" }).click();
+  await block.getByRole("button", { name: "Fold Time By Date" }).click();
   await expect(block.locator(".filter-row")).toBeHidden();
-  await block.getByRole("button", { name: "Unfold Time by date" }).click();
+  await block.getByRole("button", { name: "Unfold Time By Date" }).click();
   await expect(block.locator(".filter-row")).toBeVisible();
 });
 

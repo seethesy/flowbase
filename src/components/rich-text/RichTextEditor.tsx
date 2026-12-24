@@ -127,7 +127,7 @@ export function RichTextEditor({ label, value, onChange, tools, controls }: Prop
 
   return (
     <div className="rich-text-field">
-      <div className="rich-text-toolbar" role="toolbar" aria-label={`${label} formatting`}>
+      <div className="rich-text-toolbar" role="toolbar" aria-label={`${label} Formatting`}>
         {shows("heading1") && (
           <ToolbarButton label="Heading 1" active={state.h1} onClick={() => chain().toggleHeading({ level: 1 }).run()}>
             <Heading1 size={16} />

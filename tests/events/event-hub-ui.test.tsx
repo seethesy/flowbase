@@ -370,8 +370,8 @@ it("edits the name, client, date and venue from the page's one Edit, and keeps e
   expect(screen.getByLabelText("Date")).toHaveValue("2026-11-14");
   // Hour and minute boxes with AM/PM.
   const start = screen.getByRole("group", { name: "Start Time" });
-  expect(within(start).getByRole("combobox", { name: "Start Time hour" })).toHaveValue("6");
-  expect(within(start).getByRole("combobox", { name: "Start Time minute" })).toHaveValue("00");
+  expect(within(start).getByRole("combobox", { name: "Start Time Hour" })).toHaveValue("6");
+  expect(within(start).getByRole("combobox", { name: "Start Time Minute" })).toHaveValue("00");
   expect(within(start).getByRole("button", { name: "PM" })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("combobox", { name: "Address" })).toHaveValue("100 Garden Way");
   const facts = within(screen.getByRole("region", { name: "At a Glance" }));

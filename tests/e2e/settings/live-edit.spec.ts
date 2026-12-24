@@ -67,7 +67,7 @@ test("live values are chips that can be removed and put back", async ({ page }) 
   // Insert value puts one back.
   await startEditing(page);
   await page.getByText(/^– of 0/).dblclick({ position: { x: 2, y: 4 } });
-  await editor(page).getByRole("button", { name: /Insert value/ }).click();
+  await editor(page).getByRole("button", { name: /Insert Value/ }).click();
   await editor(page).getByRole("menuitem", { name: "first" }).click();
   await expect(box).toHaveAttribute("data-text", /\{first\}/);
   await expect(box.locator("[data-placeholder='first']")).toHaveCount(1);

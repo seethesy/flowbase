@@ -13,7 +13,7 @@ import { crowdingIn, expectNoCrowding } from "../no-crowding";
 // tabs that hold only notes, counts proposals and BEOs on Documents,
 // gives Documents › Overview default cards and links the two template places.
 const marketing = () => seedUsers.find((user) => user.role === "marketing")!;
-const tabs = (page: Page) => page.getByRole("navigation", { name: "Marketing pages" });
+const tabs = (page: Page) => page.getByRole("navigation", { name: "Marketing Pages" });
 // Movies and Other Events are the Events tab, which starts visible.
 const hiddenTabs = ["Socials", "SEO", "Website"];
 

@@ -37,7 +37,7 @@ test("New event creates a Confirmed event from the required fields, picking the 
   await form.getByRole("textbox", { name: "Title" }).fill("Walk-in luncheon");
   await form.getByLabel("Date", { exact: true }).fill("2027-04-02");
   // 7, Tab, 30, Tab, P.
-  await form.getByRole("combobox", { name: "Start Time hour" }).click();
+  await form.getByRole("combobox", { name: "Start Time Hour" }).click();
   await page.keyboard.type("7");
   await page.keyboard.press("Tab");
   await page.keyboard.type("30");
@@ -117,9 +117,9 @@ test("a start time with only the hour blocks Create event and focuses the minute
   const form = page.getByRole("dialog", { name: "New Event" });
   await form.getByRole("textbox", { name: "Title" }).fill("Hour only");
   await form.getByLabel("Date", { exact: true }).fill("2027-04-02");
-  await form.getByRole("combobox", { name: "Start Time hour" }).fill("7");
+  await form.getByRole("combobox", { name: "Start Time Hour" }).fill("7");
   await form.getByRole("button", { name: "Create Event" }).click();
-  await expect(form.getByRole("combobox", { name: "Start Time minute" })).toBeFocused();
+  await expect(form.getByRole("combobox", { name: "Start Time Minute" })).toBeFocused();
   await expect(form.getByText("Pick the hour, minute and AM or PM")).toBeVisible();
   expect(await browserDb((db) => db.select().from(events))).toHaveLength(0);
 });

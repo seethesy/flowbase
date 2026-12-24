@@ -259,7 +259,7 @@ describe("Columns", () => {
     await screen.findByText("1 Pier Rd");
     fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
     // The table's Columns are in its inspector's Content tab.
-    await selectElement("Venues table");
+    await selectElement("Venues Table");
     const picker = await inspectorTab("Content");
     // Name is required: it can't be hidden.
     expect(within(picker).getByRole("checkbox", { name: "Show Venue" })).toBeDisabled();
@@ -278,7 +278,7 @@ describe("Columns", () => {
     mount(<Table />);
     await screen.findByText("1 Pier Rd");
     fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
-    await selectElement("Venues table");
+    await selectElement("Venues Table");
     fireEvent.click(within(await inspectorTab("Content")).getByRole("checkbox", { name: "Show Address" }));
     await waitFor(() => expect(screen.queryByText("1 Pier Rd")).toBeNull());
     failSave = true;
@@ -305,7 +305,7 @@ describe("Columns", () => {
     // The saved column set arrives with the layout.
     await waitFor(() => expect(screen.queryByText("1 Pier Rd")).toBeNull());
     fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
-    await selectElement("Venues table");
+    await selectElement("Venues Table");
     fireEvent.click(within(await inspectorTab("Content")).getByRole("button", { name: "Reset Columns" }));
     await screen.findByText("1 Pier Rd");
     saveAndExit();

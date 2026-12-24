@@ -131,7 +131,7 @@ test("an Admin gives a card row its own columns, sets one to 30%, merges two cel
     fieldBoxes: { "vendor-facts": defaultBoxGrid(["name", "type", "orderCutoff", "minimumOrderCents", "portalUrl", "notes"]) } });
   await edit(page);
   const editor = page.getByRole("group", { name: "Fields of vendor-facts", exact: true });
-  const toolbar = editor.getByRole("toolbar", { name: "Fields of vendor-facts: layout" });
+  const toolbar = editor.getByRole("toolbar", { name: "Fields of vendor-facts: Layout" });
   // Selecting a box points the Grid panel at the card's grid.
   await select(page, editor.locator(".layout-card-box-frame").first(), "Vendor");
   let panel = await openGridPanel(page);
@@ -269,7 +269,7 @@ test("record-list cards have a pencil and save their setup; a built-in card list
   await expect((await selectBlock(page, "clients.detail", "Events")).getByRole("button", { name: "Edit Events", exact: true })).toBeEnabled();
   // A built-in card lists its parts instead of saying it can't be changed.
   await (await selectBlock(page, "clients.detail", "Files")).getByRole("button", { name: "Edit Files", exact: true }).click();
-  const parts = inspector(page).getByRole("list", { name: "Files parts" });
+  const parts = inspector(page).getByRole("list", { name: "Files Parts" });
   await expect(parts.getByRole("button", { name: "Upload", exact: true })).toBeVisible();
   await expect(inspector(page)).not.toContainText("can't be changed here");
 });
@@ -293,7 +293,7 @@ test("Ordering facts: one press selects a field box, the Content tab adds Minimu
   const block = editBlock(page, VENDOR_KEY, "vendor-facts");
   // The card's header selects the card; its Content tab lists its fields.
   await block.getByRole("heading", { name: "Ordering Facts" }).first().click();
-  await expect(page.getByRole("toolbar", { name: "Ordering facts tools" })).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Ordering Facts Tools" })).toBeVisible();
   const content = await inspectorTab(page, "Content");
   await expect(content.getByText("This card's content is set by the page.")).toHaveCount(0);
   const list = content.getByRole("list", { name: "Shown fields, in Order" });
@@ -313,7 +313,7 @@ test("Ordering facts: one press selects a field box, the Content tab adds Minimu
   const portal = editor.locator(".layout-card-box-frame").filter({ hasText: "Portal" });
   await portal.click();
   await expect(portal).toHaveAttribute("data-selected", "true");
-  await expect(page.getByRole("toolbar", { name: "Portal tools" })).toBeVisible();
+  await expect(page.getByRole("toolbar", { name: "Portal Tools" })).toBeVisible();
   await expect((await inspectorTab(page, "Content")).getByRole("checkbox", { name: "Show the Field's Label" })).toBeVisible();
   await expectNoCrowding(editor);
   await save(page);

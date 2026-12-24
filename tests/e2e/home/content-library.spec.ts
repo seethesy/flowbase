@@ -265,7 +265,7 @@ databaseTest("a staff user opens Marketing › Content, uploads to General and d
     const marketing = page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Marketing", exact: true });
     await expect(marketing).toBeVisible();
   }
-  await expect(page.getByRole("navigation", { name: "Marketing pages" }).getByRole("link", { name: "Content" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Marketing Pages" }).getByRole("link", { name: "Content" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
 
   // Upload two photos to General from the page's button.
@@ -428,8 +428,8 @@ test("the title, the filters and the albums share a left edge, and the card ends
 test("New album: refuses a name in use, then lists the album, which can be renamed and deleted while empty", async ({ page }) => {
   await mockContent(page, sample(), new Map([[randomUUID(), "Team"]]));
   await page.goto("/#/marketing");
-  await page.getByRole("button", { name: "New album" }).click();
-  const form = page.getByRole("dialog", { name: "New album" });
+  await page.getByRole("button", { name: "New Album" }).click();
+  const form = page.getByRole("dialog", { name: "New Album" });
   const name = form.getByRole("textbox", { name: "Album Name" });
   await name.fill("team");
   await form.getByRole("button", { name: "Create Album" }).click();

@@ -387,7 +387,7 @@ test.describe("on a phone", () => {
       );
 
     // The drawer has no collapse button, and Settings and Help stay links with their words.
-    await expect(page.getByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /(Collapse|Expand) Sidebar/ })).toHaveCount(0);
     await expect(tools(page)).toHaveCount(0);
 
     const opening = await slide("Open Navigation");
@@ -407,7 +407,7 @@ test.describe("on a phone", () => {
       await expect(link.locator("svg")).toBeVisible();
       await expect(link).toHaveCSS("border-top-width", "0px");
     }
-    await expect(page.getByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /(Collapse|Expand) Sidebar/ })).toHaveCount(0);
     await expectNoCrowding(foot);
 
     const closing = await slide("Close Mobile Navigation");

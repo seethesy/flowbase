@@ -48,7 +48,7 @@ test("prices are locked and skipped by Tab until a section is unlocked", async (
   await seed();
   await page.goto(`/#/proposals/${gala.proposal}/edit?new=template`);
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
-  await expect(catering.getByRole("button", { name: "Unlock Prices in Catering quote" })).toContainText("Prices locked");
+  await expect(catering.getByRole("button", { name: "Unlock Prices in Catering quote" })).toContainText("Prices Locked");
   await expect(catering.getByRole("textbox", { name: "Price per guest" })).toHaveCount(0);
 
   const staffing = page.getByRole("region", { name: "STAFFING" });

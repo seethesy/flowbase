@@ -1053,7 +1053,7 @@ export default function PageGridEditor({
                   ) : block.kind === "text" ? (
                     <CanvasTextInput
                       className={`layout-text-input layout-text-input--${block.variant}`}
-                      label={`${variantNames[block.variant]} text`}
+                      label={`${variantNames[block.variant]} Text`}
                       value={block.text}
                       placeholder={contentPlaceholder(block.variant)}
                       single={block.variant === "button"}

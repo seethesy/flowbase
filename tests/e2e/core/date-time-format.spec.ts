@@ -38,7 +38,7 @@ test("the start time shows 6 : 00 PM, a missing part blocks Save, and 7 : 00 PM 
   await editEvent(page);
   const details = eventBasics(page);
   expect(await shownTime(details, "Start Time")).toBe("6:00 PM");
-  const minute = timeGroup(details, "Start Time").getByRole("combobox", { name: "Start Time minute", exact: true });
+  const minute = timeGroup(details, "Start Time").getByRole("combobox", { name: "Start Time Minute", exact: true });
 
   // Minute 75 is refused with the field's message, and Save is blocked.
   await minute.fill("75");
@@ -71,7 +71,7 @@ test("the minute box suggests 00, 15, 30 and 45, and Admin settings changes the 
   const minuteBox = async () => {
     await page.goto(`/#/events/${fallGala().id}`);
     await editEvent(page);
-    return timeGroup(eventBasics(page), "Start Time").getByRole("combobox", { name: "Start Time minute", exact: true });
+    return timeGroup(eventBasics(page), "Start Time").getByRole("combobox", { name: "Start Time Minute", exact: true });
   };
 
   let minute = await minuteBox();

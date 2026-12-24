@@ -103,7 +103,7 @@ test("a built-in card's Content tab starts with Title, which renames its heading
   await expect(content.getByRole("checkbox", { name: "Show Header" })).toBeChecked();
   await expectNoCrowding(content);
   // Edit words on the card's heading shows its words, not its key.
-  const heading = (await selectElement(page, "My tasks title")).locator("[data-copy-id]").first();
+  const heading = (await selectElement(page, "My Tasks Title")).locator("[data-copy-id]").first();
   const key = (await heading.getAttribute("data-copy-id"))!;
   await heading.dblclick();
   const editor = page.getByRole("dialog", { name: "Edit Text" });

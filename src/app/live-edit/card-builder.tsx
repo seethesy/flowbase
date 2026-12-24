@@ -43,7 +43,7 @@ export const organizerContentKinds = ["heading", "text", "button", "list"] as co
 
 // "+ Add heading" on a card that has none.
 // "+ Add heading" starts from this (not the retired placeholder "Heading").
-export const NEW_HEADING = "New heading";
+export const NEW_HEADING = "New Heading";
 
 // Rows the preview shows at most.
 const PREVIEW_ROWS = 3;

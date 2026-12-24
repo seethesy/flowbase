@@ -94,7 +94,7 @@ test("a vendor's company notes show to everyone who opens it; a personal note sh
   await expect(theirs.getByRole("textbox")).toHaveCount(0);
   await expect(theirs.getByRole("button", { name: "New Note" })).toHaveCount(0);
   // Their own notes are theirs to write.
-  await space(theirs, "My notes", 0).click();
+  await space(theirs, "My Notes", 0).click();
   await newNote(reader, theirs, "Shoot list");
   await typeNote(reader, theirs, "Shoot list", "Ask about the herb garden");
   await reader.context().close();
@@ -105,7 +105,7 @@ test("a vendor's company notes show to everyone who opens it; a personal note sh
   await expect(noteText(card, "Vendor notes")).toHaveText("Ask for the cold truck");
   await newNote(page, card, "Deliveries");
   await typeNote(page, card, "Deliveries", "Back door before nine");
-  await space(card, "My notes", 0).click();
+  await space(card, "My Notes", 0).click();
   await expect(card.getByText("No personal notes yet")).toBeVisible();
   await expect(page.getByText("Shoot list")).toHaveCount(0);
 });

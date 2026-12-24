@@ -19,10 +19,10 @@ export type PaletteColor = { name: string; hex: string };
 
 export const flowbaseColors: readonly PaletteColor[] = [
   { name: "White", hex: "#ffffff" },
-  { name: "Brand green", hex: "#327459" },
-  { name: "Dark green", hex: "#20543f" },
+  { name: "Brand Green", hex: "#327459" },
+  { name: "Dark Green", hex: "#20543f" },
   { name: "Sidebar", hex: "#202c27" },
-  { name: "Soft green", hex: "#edf3ee" },
+  { name: "Soft Green", hex: "#edf3ee" },
   { name: "Background", hex: "#f7faf6" },
   { name: "Muted", hex: "#64746b" },
   { name: "Blue", hex: "#1d4ed8" },
@@ -40,9 +40,9 @@ export const flowbaseColors: readonly PaletteColor[] = [
   // Task table pastels. No swatch name may contain a Style
   // popover button's name ("Done", "Default"), or tests and screen readers
   // searching by name find both.
-  { name: "Overdue pastel", hex: "#fde4e1" },
-  { name: "Due today pastel", hex: "#fdf3c8" },
-  { name: "Complete pastel", hex: "#e0f2e4" },
+  { name: "Overdue Pastel", hex: "#fde4e1" },
+  { name: "Due Today Pastel", hex: "#fdf3c8" },
+  { name: "Complete Pastel", hex: "#e0f2e4" },
 ];
 
 // The picker shows the Flowbase colors in
@@ -56,11 +56,11 @@ const colorsNamed = (...names: string[]) =>
     return color;
   });
 export const flowbaseColorGroups: readonly PaletteGroup[] = [
-  { name: "Brand", colors: colorsNamed("Brand green", "Dark green", "Sidebar", "Soft green", "Background") },
-  { name: "Neutrals and text", colors: colorsNamed("White", "Muted", "Lost", "Inquiry") },
+  { name: "Brand", colors: colorsNamed("Brand Green", "Dark Green", "Sidebar", "Soft Green", "Background") },
+  { name: "Neutrals and Text", colors: colorsNamed("White", "Muted", "Lost", "Inquiry") },
   { name: "Accents", colors: colorsNamed("Blue", "Amber", "Red") },
-  { name: "Status backgrounds", colors: colorsNamed("Pitching", "P Creation", "P Sent", "Negotiation", "Closing", "Closed") },
-  { name: "Pastels", colors: colorsNamed("Overdue pastel", "Due today pastel", "Complete pastel") },
+  { name: "Status Backgrounds", colors: colorsNamed("Pitching", "P Creation", "P Sent", "Negotiation", "Closing", "Closed") },
+  { name: "Pastels", colors: colorsNamed("Overdue Pastel", "Due Today Pastel", "Complete Pastel") },
 ];
 
 const hexPattern = /^#[0-9a-fA-F]{6}$/;
@@ -84,7 +84,7 @@ export const paletteSchema: z.ZodType<PaletteDoc> = z
   })
   .strict() as unknown as z.ZodType<PaletteDoc>;
 
-// A swatch's name for its tooltip and aria-label: "Brand green #327459".
+// A swatch's name for its tooltip and aria-label: "Brand Green #327459".
 export const swatchLabel = (color: PaletteColor) => `${color.name} ${color.hex}`;
 
 // Adds a color to Your colors: refused when it isn't hex, is already offered

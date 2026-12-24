@@ -132,7 +132,7 @@ test("three photos are added with captions, reordered, saved and reopened in tha
 
   const captions = ["Ceremony arch", "Head table", "Dessert bar"];
   for (const [index, caption] of captions.entries()) await page.getByRole("textbox", { name: `Caption for Photo ${index + 1}` }).fill(caption);
-  await page.getByRole("button", { name: "Move photo 3 Up" }).click();
+  await page.getByRole("button", { name: "Move Photo 3 Up" }).click();
   const shown = () => Promise.all([1, 2, 3].map((n) => page.getByRole("textbox", { name: `Caption for Photo ${n}` }).inputValue()));
   await expect.poll(shown).toEqual(["Ceremony arch", "Dessert bar", "Head table"]);
 

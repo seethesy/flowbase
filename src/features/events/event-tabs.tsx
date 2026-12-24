@@ -58,7 +58,7 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
   const on = states.filter((state) => state.on);
   const missing = states.filter((state) => !state.on && state.canEdit);
   const activeState = on.find((state) => state.tab === active);
-  const menuLabel = useCopy("event-tabs.options.label", "{tab} tab options", { tab: active ? eventTabLabels[active] : "" });
+  const menuLabel = useCopy("event-tabs.options.label", "{tab} Tab Options", { tab: active ? eventTabLabels[active] : "" });
   const set = async (tab: EventTab, next: boolean) => {
     setBusy(true);
     setError("");

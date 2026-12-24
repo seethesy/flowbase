@@ -34,7 +34,7 @@ export function ColumnChrome({
   onHide,
   hideDisabled,
 }: {
-  // "Guests column".
+  // "Guests Column".
   label: string;
   // The header with nothing saved, the placeholder of Header.
   defaultHeader: string;

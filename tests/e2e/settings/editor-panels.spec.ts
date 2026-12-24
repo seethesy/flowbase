@@ -100,20 +100,20 @@ test("a hidden card and a deleted one land in their sections; Show and Restore p
   // The page keeps its last card, so a text stays beside the two that go.
   await seedBar(page, [{ kind: "text", id: "heading-1", variant: "heading", text: "Bar photos", x: 0, y: 1, w: 1, h: 1 }]);
   await startEditing(page);
-  await (await tool(page, "Photo Filters", "Hide Photo filters")).click();
-  await (await tool(page, "Photo Gallery", "Delete Photo gallery")).click();
-  await page.getByRole("dialog", { name: "Delete Photo gallery?" }).getByRole("button", { name: "Confirm" }).click();
+  await (await tool(page, "Photo Filters", "Hide Photo Filters")).click();
+  await (await tool(page, "Photo Gallery", "Delete Photo Gallery")).click();
+  await page.getByRole("dialog", { name: "Delete Photo Gallery?" }).getByRole("button", { name: "Confirm" }).click();
   const panel = await openPanel(page, "Deleted");
-  const hidden = panel.getByRole("list", { name: "Hidden on this page" });
-  const deleted = panel.getByRole("list", { name: "Deleted on this page" });
+  const hidden = panel.getByRole("list", { name: "Hidden on This Page" });
+  const deleted = panel.getByRole("list", { name: "Deleted on This Page" });
   await expect(hidden.getByRole("listitem")).toHaveText([/^Photo Filters/]);
   await expect(deleted.getByRole("listitem")).toHaveText([/^Photo Gallery.*Deleted by/]);
   await saveAndExit(page);
   await startEditing(page);
   // The editor reopens in its default view: open the Deleted panel again.
   await openPanel(page, "Deleted");
-  await hidden.getByRole("button", { name: "Show Photo filters" }).click();
-  await deleted.getByRole("button", { name: "Restore Photo gallery" }).click();
+  await hidden.getByRole("button", { name: "Show Photo Filters" }).click();
+  await deleted.getByRole("button", { name: "Restore Photo Gallery" }).click();
   await expect(namedBlock(page, KEY, "Photo Filters")).toHaveAttribute("aria-label", /row 1, column 1/);
   await expect(namedBlock(page, KEY, "Photo Gallery")).toHaveAttribute("aria-label", /row 1, column 2/);
   await expect(panel.getByRole("heading", { name: "Hidden (0)" })).toBeVisible();
@@ -183,8 +183,8 @@ test("a renamed card heading deletes and restores while the fixed page header st
   await context.close();
 
   await startEditing(page);
-  const deleted = (await openPanel(page, "Deleted")).getByRole("list", { name: "Deleted on this page" });
-  await deleted.getByRole("button", { name: "Restore “Bar filters” in Photo filters" }).click();
+  const deleted = (await openPanel(page, "Deleted")).getByRole("list", { name: "Deleted on This Page" });
+  await deleted.getByRole("button", { name: "Restore “Bar filters” in Photo Filters" }).click();
   await saveAndExit(page);
   await expect(viewBlock(page, KEY, "filters").getByRole("heading", { name: "Bar filters" })).toBeVisible();
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

@@ -21,7 +21,7 @@ test("with nothing waiting Approvals says so, as a tab of Inventory › Order", 
   await expect(page.getByText("Nothing is waiting for your approval.")).toBeVisible();
   await expect(page.getByText("WORKFLOW", { exact: true })).toHaveCount(0);
   // The section's tabs and the sidebar both sit on Inventory › Order.
-  await expect(page.getByRole("navigation", { name: "Inventory pages" }).getByRole("link", { name: "Order" }))
+  await expect(page.getByRole("navigation", { name: "Inventory Pages" }).getByRole("link", { name: "Order" }))
     .toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("navigation", { name: "Main" }).locator('[aria-current="page"]').first()).toContainText("Inventory");
   const tabs = page.getByRole("navigation", { name: "Order Pages" });

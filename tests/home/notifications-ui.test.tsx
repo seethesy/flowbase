@@ -87,7 +87,7 @@ it("hides dates and times until View date & time, and has no Email settings butt
   const bell = await screen.findByRole("button", { name: "Notifications, 1 Unread" });
   fireEvent.click(bell);
   expect(await screen.findByText("Task assigned: Order ice")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Email settings" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Email Settings" })).not.toBeInTheDocument();
   const item = screen.getByText("Task assigned: Order ice").closest("button")!;
   expect(item.querySelector("small")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "View Date & Time" }));

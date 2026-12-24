@@ -128,7 +128,7 @@ for (const [key, path] of Object.entries(fieldCardPages))
     const grid = page.getByRole("group", { name: `Fields of ${card}`, exact: true });
     await expect(grid).toBeVisible();
     await expect(grid.locator("[data-box-id]").first()).toBeVisible();
-    await expect(grid.getByRole("toolbar", { name: `Fields of ${card}: layout` })).toBeVisible();
+    await expect(grid.getByRole("toolbar", { name: `Fields of ${card}: Layout` })).toBeVisible();
   });
 
 test("hiding Logo keeps its saved value when Company profile is saved", async ({ page, isMobile }) => {

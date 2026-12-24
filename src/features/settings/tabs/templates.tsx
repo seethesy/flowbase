@@ -644,7 +644,7 @@ function Adjustments({ rows, onChange }: { rows: Adjustment[]; onChange: (rows: 
             onChange={(event) => update(index, { appliesTo: event.target.value === "all" ? "all" : event.target.value.split(",") as Adjustment["appliesTo"] })}>
             <option value="all">All Sections</option>
             <option value="catering_quote,drinks,staffing">Food, Drinks and Staffing</option>
-            {pricedSections.map((section) => <option key={section} value={section}>{`${pricedSectionLabels[section]} only`}</option>)}
+            {pricedSections.map((section) => <option key={section} value={section}>{`${pricedSectionLabels[section]} Only`}</option>)}
             {row.appliesTo !== "all" && row.appliesTo.length > 1 && row.appliesTo.join(",") !== "catering_quote,drinks,staffing" && (
               <option value={row.appliesTo.join(",")}>{row.appliesTo.map((section) => pricedSectionLabels[section]).join(", ")}</option>
             )}

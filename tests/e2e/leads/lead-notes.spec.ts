@@ -28,7 +28,7 @@ test("Company shows the lead's notes; a personal note shows to no one else, on t
   const mine = notesCard(manager);
   await expect(space(mine, "Company", 1)).toBeChecked();
   await expect(noteText(mine, "Lead notes")).toHaveText("Wants the garden room");
-  await space(mine, "My notes", 0).click();
+  await space(mine, "My Notes", 0).click();
   await newNote(manager, mine, "Price ceiling");
   await typeNote(manager, mine, "Price ceiling", "Will not go over the quote");
   // The person's own note isn't the table's either.
@@ -39,7 +39,7 @@ test("Company shows the lead's notes; a personal note shows to no one else, on t
   await page.goto(`/#/leads/${record.id}`);
   const card = notesCard(page);
   await expect(space(card, "Company", 1)).toBeChecked();
-  await space(card, "My notes", 0).click();
+  await space(card, "My Notes", 0).click();
   await expect(card.getByText("No personal notes yet")).toBeVisible();
   await expect(page.getByText("Price ceiling")).toHaveCount(0);
   // A newer Company note takes over the table's cell.

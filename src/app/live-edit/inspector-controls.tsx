@@ -214,7 +214,7 @@ export function SizePick<V extends string = NonNullable<BlockStyle["titleSize"]>
   if ("percent" in props) return <PercentSize {...props} />;
   const { label, value, names = { small: "S", normal: "M", large: "L" } as Record<V, string>, options = titleSizeOptions as unknown as readonly V[], selected, onChange, exact } = props;
   return <><Choice label={label} value={value} options={options} names={names} selected={selected} onChange={onChange} />
-    {exact && <Stepper label={`${label} exact`} {...exact} />}</>;
+    {exact && <Stepper label={`${label} Exact`} {...exact} />}</>;
 }
 
 function PercentSize({ label, value, onApply, suffix, px = false }: Omit<PercentSizeProps, "percent">) {
@@ -285,24 +285,24 @@ export function TextStyleControls({ kind, style, onChange }: { kind: TextKind; s
 // The Advanced text controls (in Page defaults): an
 // exact size, bold, italic, underline, strikethrough, highlight, align, line
 // height and letter case for one kind of text. `name` prefixes each control's
-// accessible name ("Body text bold").
+// accessible name ("Body Text Bold").
 export type AdvancedLook = { px?: number; bold?: boolean; italic?: boolean; underline?: boolean; strike?: boolean; highlight?: string; align?: (typeof textAlignOptions)[number]; lineHeight?: number; upper?: boolean };
 export function AdvancedText({ name, look, basePx, onChange, sizeLocked }: { name: string; look: AdvancedLook; basePx: number; onChange: (look: AdvancedLook) => void; sizeLocked?: string }) {
   const set = (patch: Partial<AdvancedLook>) => onChange({ ...look, ...patch });
   const check = (key: "bold" | "italic" | "underline" | "strike", label: string) => (
     <label key={key} className="layout-inspector-check">
-      <RoundCheck aria-label={`${name} ${label.toLowerCase()}`} checked={Boolean(look[key])} onChange={(event) => set({ [key]: event.target.checked || undefined })} />
+      <RoundCheck aria-label={`${name} ${label}`} checked={Boolean(look[key])} onChange={(event) => set({ [key]: event.target.checked || undefined })} />
       <span>{label}</span>
     </label>
   );
   return (
-    <div className="layout-px-panel layout-text-advanced" role="group" aria-label={`${name} advanced`}>
+    <div className="layout-px-panel layout-text-advanced" role="group" aria-label={`${name} Advanced`}>
       <div className="layout-px-row">
         <span>Exact Size</span>
         {sizeLocked ? (
           <span className="muted">{`${look.px ?? basePx} px · ${sizeLocked}`}</span>
         ) : (
-          <HalfStepper label={`${name} exact size px`} value={look.px ?? basePx} min={TEXT_PX.min} max={TEXT_PX.max} onChange={(px) => set({ px })} />
+          <HalfStepper label={`${name} Exact Size px`} value={look.px ?? basePx} min={TEXT_PX.min} max={TEXT_PX.max} onChange={(px) => set({ px })} />
         )}
       </div>
       <div className="layout-text-checks">
@@ -311,12 +311,12 @@ export function AdvancedText({ name, look, basePx, onChange, sizeLocked }: { nam
         {check("underline", "Underline")}
         {check("strike", "Strikethrough")}
       </div>
-      <ColorField label={`${name} highlight`} value={look.highlight} onChange={(highlight) => set({ highlight })} />
-      <Choice label={`${name} align`} value={look.align} options={textAlignOptions} names={{ left: "Left", center: "Center", right: "Right" }} onChange={(align) => set({ align })} />
+      <ColorField label={`${name} Highlight`} value={look.highlight} onChange={(highlight) => set({ highlight })} />
+      <Choice label={`${name} Align`} value={look.align} options={textAlignOptions} names={{ left: "Left", center: "Center", right: "Right" }} onChange={(align) => set({ align })} />
       <div className="layout-px-row">
         <span>Line Height</span>
         <Dropdown
-          aria-label={`${name} line height`}
+          aria-label={`${name} Line Height`}
           value={look.lineHeight ? String(look.lineHeight) : ""}
           options={[{ value: "", label: "Default" }, ...lineHeights.map((value) => ({ value: String(value), label: String(value) }))]}
           onValueChange={(value) => set({ lineHeight: value ? Number(value) : undefined })}
@@ -325,7 +325,7 @@ export function AdvancedText({ name, look, basePx, onChange, sizeLocked }: { nam
       <div className="layout-px-row">
         <span>Letter Case</span>
         <Dropdown
-          aria-label={`${name} letter case`}
+          aria-label={`${name} Letter Case`}
           value={look.upper ? "upper" : "typed"}
           options={[{ value: "typed", label: "Aa" }, { value: "upper", label: "AA" }]}
           onValueChange={(value) => set({ upper: value === "upper" || undefined })}

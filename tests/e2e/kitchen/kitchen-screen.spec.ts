@@ -39,7 +39,7 @@ test("the tabs read Overview | Recipes | Ingredients | Menus | Packages | Photos
   for (const path of ["/kitchen/overview", "/recipes", "/kitchen/ingredients", "/kitchen/menus"]) {
     await page.goto(`/#${path}`);
     await expect(page.getByRole("heading", { name: /^(Kitchen Overview|Recipes and Menu Items|Ingredients|Menus)$/, level: 1 })).toBeVisible();
-    await expect(page.getByRole("navigation", { name: "Kitchen pages" }).getByRole("link"))
+    await expect(page.getByRole("navigation", { name: "Kitchen Pages" }).getByRole("link"))
       .toHaveText(["Overview", "Recipes", "Ingredients", "Menus", "Packages", "Photos"]);
   }
 });

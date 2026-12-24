@@ -41,7 +41,7 @@ databaseTest("records a portal order, then receives part of it on a phone", asyn
   await page.getByLabel("Actual Unit Cost for Pinot Grigio").fill("126");
   await page.getByLabel("Delivery Note for Pinot Grigio").fill("1 case short");
   await page.getByRole("button", { name: "Record Delivery" }).click();
-  await expect(page.getByRole("heading", { name: "Order WV-4471 · partially received" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Order WV-4471 · Partially Received" })).toBeVisible();
   await expect(page.getByText("1 case to come")).toBeVisible();
   await expect.poll(() => browserDb(async (db) => {
     const [stock] = await db.select().from(inventoryStock).where(eq(inventoryStock.itemId, wine.id));

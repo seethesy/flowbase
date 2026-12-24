@@ -127,7 +127,7 @@ test("Save changes names the first field that stops it and keeps every typed val
   const portal = facts.getByRole("textbox", { name: "Vendor Portal URL" });
   await portal.fill("orders.produce.example");
   await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Ordering facts › Vendor portal: Enter the portal address, starting with https://." })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Ordering Facts › Vendor Portal: Enter the portal address, starting with https://." })).toBeVisible();
   await expect(portal).toHaveAttribute("aria-invalid", "true");
   await expect(portal).toBeFocused();
   await expectEditing(page, pageKey);

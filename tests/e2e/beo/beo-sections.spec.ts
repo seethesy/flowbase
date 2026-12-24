@@ -82,7 +82,7 @@ test("a BEO that no proposal gave opens in the same editor with everything it ho
   await expect(page.getByRole("button", { name: /approv|new version/i })).toHaveCount(0);
 
   const summary = section(page, "Event Summary");
-  await expect(summary.getByLabel("Set up from hour")).toHaveValue("3");
+  await expect(summary.getByLabel("Set Up From Hour")).toHaveValue("3");
   await expect(summary.getByLabel("Components")).toHaveValue("food, drinks");
   await expect(summary.getByLabel("Transportation notes")).toHaveValue("Synthetic: load Friday");
   await expect(section(page, "Setup & Decor").getByLabel("Setup details")).toHaveValue("Synthetic: linens on all tables");
@@ -114,7 +114,7 @@ test("the BEO's own times and notes are saved with Save, a custom section beside
   const notes = section(page, "Additional Notes").getByRole("textbox");
   await expect(notes).toBeEnabled();
   await notes.fill("Synthetic: bring dry ice");
-  await setTime(section(page, "Event Summary"), "Breakdown from", "23:00");
+  await setTime(section(page, "Event Summary"), "Breakdown From", "23:00");
   await page.getByRole("button", { name: "Custom Section", exact: true }).click();
   await page.getByLabel("Title of Custom Section 1").fill("Synthetic parking");
   await page.locator(".back-link").click();
@@ -125,7 +125,7 @@ test("the BEO's own times and notes are saved with Save, a custom section beside
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
   await page.reload();
   await expect(section(page, "Additional Notes").getByRole("textbox")).toHaveValue("Synthetic: bring dry ice");
-  await expect(section(page, "Event Summary").getByLabel("Breakdown from hour")).toHaveValue("11");
+  await expect(section(page, "Event Summary").getByLabel("Breakdown From Hour")).toHaveValue("11");
   await expect(page.getByLabel("Title of Custom Section 1")).toHaveValue("Synthetic parking");
   // One BEO, with a log entry for each change.
   const rows = await browserDb((db) => db.select({ id: s.beos.id, notes: s.beos.additionalNotes, breakdown: s.beos.breakdownStart }).from(s.beos));

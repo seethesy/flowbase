@@ -276,7 +276,7 @@ export default function CardGridEditor({
 
   return (
     <div className="layout-card-grid" role="group" aria-label={label}>
-      <div className="layout-card-grid-toolbar" role="toolbar" aria-label={`${label}: layout`}>
+      <div className="layout-card-grid-toolbar" role="toolbar" aria-label={`${label}: Layout`}>
         {title && <h2 className="layout-card-grid-title">{title}</h2>}
         {adds && addFields && <AddFieldMenu source={source} boxes={doc.blocks.filter((box) => !layoutItemGone(box))} allowedKeys={allowedFields} onAdd={(field) => startPlacing({ kind: "field", field })} />}
         {adds && <AddTextMenu onAdd={(variant) => startPlacing({ kind: "text", variant })} />}
@@ -300,7 +300,7 @@ export default function CardGridEditor({
       <div className="layout-card-grid-area">
         <GridCanvas<LayoutBox>
           gridKey={gridKey}
-          label={`${label}: grid`}
+          label={`${label}: Grid`}
           main={false}
           doc={doc}
           commit={commit}
@@ -363,7 +363,7 @@ export default function CardGridEditor({
                     // A click selects; a double click or typing edits the words.
                     <CanvasTextInput
                       className={`layout-text-input layout-text-input--${box.kind}`}
-                      label={`${boxName} text`}
+                      label={`${boxName} Text`}
                       value={box.text ?? ""}
                       placeholder={contentPlaceholder(box.kind)}
                       single={box.kind === "button"}

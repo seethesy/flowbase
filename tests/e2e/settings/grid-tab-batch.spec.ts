@@ -94,21 +94,21 @@ test("Page defaults sets the organizer look live, keeps the Page title size for 
   const panel = page.getByRole("region", { name: "Page Defaults" });
   await expect(panel).toBeVisible();
   // The Page title's size is set for all pages, not here.
-  const title = panel.getByRole("group", { name: "Page title size" });
+  const title = panel.getByRole("group", { name: "Page Title Size" });
   await expect(title.getByRole("button", { name: "Set for All Pages" })).toBeVisible();
   await expect(title.getByRole("button", { name: /^Page Title [SML] / })).toHaveCount(0);
   // The new Card follows the page look, live.
   await panel.getByRole("group", { name: "Organizer Look" }).getByRole("button", { name: "Outline" }).click();
   await expect(card.locator(".layout-preset-outline").or(card.and(page.locator(".layout-preset-outline")))).toHaveCount(1);
   await panel.getByRole("button", { name: "Advanced ›" }).click();
-  await expect(panel.getByRole("group", { name: "Body text advanced" })).toBeVisible();
+  await expect(panel.getByRole("group", { name: "Body Text Advanced" })).toBeVisible();
   // The panel scrolls, so each of its groups is checked on its own.
   const groups = panel.locator("fieldset, [role=group]");
   for (let index = 0; index < (await groups.count()); index += 1) {
     await groups.nth(index).scrollIntoViewIfNeeded();
     await expectNoCrowding(groups.nth(index));
   }
-  await panel.getByRole("checkbox", { name: "Body text bold" }).check();
+  await panel.getByRole("checkbox", { name: "Body Text Bold" }).check();
   await page.keyboard.press("Escape");
   await saveAndExit(page);
   const doc = (await stored())!;

@@ -23,7 +23,7 @@ import { id } from "./schema-primitives";
 // version replaces only the parts not overridden and keeps the timeline,
 // kitchen notes, custom sections and photos.
 
-export const beoPartLabels: Record<BeoProposalPart, string> = { menu: "Menu", drinks: "Drinks", staff: "Staff", setup: "Setup / decor" };
+export const beoPartLabels: Record<BeoProposalPart, string> = { menu: "Menu", drinks: "Drinks", staff: "Staff", setup: "Setup / Decor" };
 
 type ProposalVersion = { proposalId: string; versionId: string; versionNumber: number; document: StructuredDocument };
 export type BeoBuildInput = {

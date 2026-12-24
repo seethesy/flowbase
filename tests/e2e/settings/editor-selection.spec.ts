@@ -65,7 +65,7 @@ test("one click on a field of Ordering facts selects the field; then another fie
   await isSelected(fields(page).nth(2));
   await notSelected(fields(page).nth(1));
   // The selected field's mini toolbar fits inside it without crowding.
-  const tools = fields(page).nth(2).getByRole("toolbar", { name: /tools$/ });
+  const tools = fields(page).nth(2).getByRole("toolbar", { name: /Tools$/ });
   await expect(tools).toBeVisible();
   await expectNoCrowding(tools);
 });
@@ -75,7 +75,7 @@ test("a click on empty space between rows, or Esc, clears the selection and clos
   const list = editBlock(page, BAR, "list");
   await list.click({ position: { x: 30, y: 60 } });
   await isSelected(list);
-  await expect(page.getByRole("toolbar", { name: /tools$/ })).toHaveCount(1);
+  await expect(page.getByRole("toolbar", { name: /Tools$/ })).toHaveCount(1);
   await expect(rowBar(page, 1)).toBeVisible();
   // Between row 1 and row 2 (on row 1's lower edge, not dragged), near the left
   // (clear of the column % labels).
@@ -84,7 +84,7 @@ test("a click on empty space between rows, or Esc, clears the selection and clos
   const [first, second] = await editGrid(page, BAR).locator(".grid-row").evaluateAll((rows) => rows.slice(0, 2).map((element) => element.getBoundingClientRect().toJSON() as DOMRect));
   await page.mouse.click(first.x + 16, (first.y + first.height + second.y) / 2);
   await expect(page.locator(".page-zoom [data-selected='true']")).toHaveCount(0);
-  await expect(page.getByRole("toolbar", { name: /tools$/ })).toHaveCount(0);
+  await expect(page.getByRole("toolbar", { name: /Tools$/ })).toHaveCount(0);
   await expect(editGrid(page, BAR).locator(".layout-line-guides.is-active")).toHaveCount(0);
   await expect(editGrid(page, BAR).locator(".layout-row-actions:visible")).toHaveCount(0);
   await expect(selectedName(page)).toHaveText("Nothing selected");
@@ -94,7 +94,7 @@ test("a click on empty space between rows, or Esc, clears the selection and clos
   await page.mouse.move(5, 790);
   await page.keyboard.press("Escape");
   await expect(page.locator(".page-zoom [data-selected='true']")).toHaveCount(0);
-  await expect(page.getByRole("toolbar", { name: /tools$/ })).toHaveCount(0);
+  await expect(page.getByRole("toolbar", { name: /Tools$/ })).toHaveCount(0);
   await expect(editGrid(page, BAR).locator(".layout-row-actions:visible")).toHaveCount(0);
 });
 
@@ -130,7 +130,7 @@ test("with an element selected in the top row, the row's quick actions are fully
   const list = editBlock(page, BAR, "list");
   await list.click({ position: { x: 30, y: 60 } });
   await isSelected(list);
-  const tools = list.getByRole("toolbar", { name: /tools$/ });
+  const tools = list.getByRole("toolbar", { name: /Tools$/ });
   const bar = rowBar(page, 1);
   await expect(tools).toBeVisible();
   await expect(bar).toBeVisible();

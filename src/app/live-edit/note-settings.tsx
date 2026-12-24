@@ -31,7 +31,7 @@ export function NoteSettings({
     <div className="layout-note-settings">
       <label className="form-field">
         <span>Note Title</span>
-        <input aria-label={`${name} title`} value={title ?? ""} maxLength={200} placeholder="Note" onChange={(event) => onChange({ noteTitle: event.target.value })} />
+        <input aria-label={`${name} Title`} value={title ?? ""} maxLength={200} placeholder="Note" onChange={(event) => onChange({ noteTitle: event.target.value })} />
       </label>
       <fieldset className="layout-note-roles">
         <legend>Who Can Edit</legend>

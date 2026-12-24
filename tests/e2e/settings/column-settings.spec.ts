@@ -48,7 +48,7 @@ test("a column's header, width, alignment and long text apply after reload and i
 
   // The Guests header selects its column and shows its inspector.
   const content = await selectColumn(page, eventsTable(page), "guests");
-  await expect(inspector(page).getByRole("tablist", { name: "Guests column settings" })).toBeVisible();
+  await expect(inspector(page).getByRole("tablist", { name: "Guests Column Settings" })).toBeVisible();
   await expect(content.getByRole("textbox", { name: "Column Header" })).toHaveAttribute("placeholder", "Guests");
   await expectNoCrowding(content);
 
@@ -102,7 +102,7 @@ test("Events › Overview's Columns list reads as its headers, once each, and No
   expect(trimmed.some((name) => name.includes("("))).toBe(false);
   await expectNoCrowding(content.locator(".layout-columns-editor"));
   // No + Add column; checking a Not shown entry adds the column.
-  await expect(content.getByRole("combobox", { name: "Add column" })).toHaveCount(0);
+  await expect(content.getByRole("combobox", { name: "Add Column" })).toHaveCount(0);
   await content.getByRole("list", { name: "Not Shown" }).getByRole("checkbox", { name: "Show Archive", exact: true }).click();
   await expect(content.getByRole("list", { name: "Columns" }).getByRole("checkbox", { name: "Show Archive", exact: true })).toBeChecked();
   await expect(eventsTable(page).getByRole("columnheader", { name: /Archive/ })).toBeVisible();

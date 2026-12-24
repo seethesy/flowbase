@@ -49,7 +49,7 @@ test("a new Card is scrolled into view and selected, its toolbar above its title
   const card = await boxOf(frame);
   expect(card.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
   expect(card.y).toBeLessThan(800);
-  const tools = page.getByRole("toolbar", { name: "Card tools" });
+  const tools = page.getByRole("toolbar", { name: "Card Tools" });
   await expect(tools).toHaveAttribute("data-place", "above");
   const title = frame.locator(".layout-card-grid-title");
   await expect(title).toHaveText("Card");
@@ -112,7 +112,7 @@ test("Heading then Text fill the card's rows; typed words stay clear of the tool
 
   // Typing into the selected heading: the words are never under its toolbar.
   await heading.click();
-  const tools = page.getByRole("toolbar", { name: "Heading tools" });
+  const tools = page.getByRole("toolbar", { name: "Heading Tools" });
   await expect(tools).toBeVisible();
   await page.waitForTimeout(600);
   await page.keyboard.type("Chef's picks");

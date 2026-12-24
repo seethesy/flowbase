@@ -118,7 +118,7 @@ const pieceIcon = (what: AddWhat) => pieceIcons[what.kind === "text" ? what.vari
 // or a new row at its bottom when every cell is taken.
 export function addPlace(editor: Pick<Editor, "pick" | "selection" | "grids">) {
   const { pick, selection, grids } = editor;
-  const destination = addDestination(grids, pick ? { key: "", gridKey: pick.gridKey } : selection, "This page");
+  const destination = addDestination(grids, pick ? { key: "", gridKey: pick.gridKey } : selection, "This Page");
   const grid = grids.find((each) => each.key === destination?.key);
   if (!destination || !grid) return { why: "This page has no grid to add to." };
   if (!pick) return { destination, target: emptySlots(grid.doc)[0] ?? ("bottom" as const) };

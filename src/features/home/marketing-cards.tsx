@@ -155,7 +155,7 @@ function EditSocialLinks({ links, onClose, onSaved }: { links: SocialLinks; onCl
       <div className="social-links-form">
         {socialChannels.map(({ key, name }) => (
           <FormField key={key} label={name}>
-            <input type="url" inputMode="url" aria-label={`${name} link`} placeholder={linkPlaceholder} maxLength={1000}
+            <input type="url" inputMode="url" aria-label={`${name} Link`} placeholder={linkPlaceholder} maxLength={1000}
               value={draft.links[key]} onChange={(event) => setDraft((current) => ({ ...current, links: { ...current.links, [key]: event.target.value } }))} />
           </FormField>
         ))}

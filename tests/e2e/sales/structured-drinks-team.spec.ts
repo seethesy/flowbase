@@ -80,27 +80,27 @@ test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, 
   await addPackage(page, "Synthetic Rail Bar");
   await addHolidayPackage(page);
 
-  await expect(drinks.getByLabel("Mocktail Duo price")).toHaveText("$450.00");
-  await expect(drinks.getByLabel("Synthetic Rail Bar price")).toHaveText("$2,160.00");
-  await expect(drinks.getByLabel("Holiday Signature Cocktails price")).toHaveText("$300.00");
+  await expect(drinks.getByLabel("Mocktail Duo Price")).toHaveText("$450.00");
+  await expect(drinks.getByLabel("Synthetic Rail Bar Price")).toHaveText("$2,160.00");
+  await expect(drinks.getByLabel("Holiday Signature Cocktails Price")).toHaveText("$300.00");
   await expect(drinks.getByLabel("Drinks total")).toHaveText("$2,910.00");
   await expect(drinks.getByRole("listitem", { name: "Synthetic Rail Bar" })).toContainText("servings/hr × 45 guests × 4 hrs");
   // Non-alcoholic packages show no servings fields.
-  await expect(drinks.getByLabel("Mocktail Duo servings per guest per hour")).toHaveCount(0);
+  await expect(drinks.getByLabel("Mocktail Duo Servings Per Guest Per Hour")).toHaveCount(0);
   await expect(drinks.getByRole("listitem", { name: "Mocktail Duo" })).toContainText("Non-alcoholic");
 
   const breakdown = page.getByRole("table", { name: "Estimated breakdown" });
   await expect(breakdown.getByRole("row", { name: /Drinks/ })).toContainText("$2,910.00");
 
   // With prices locked, Tab never lands on a package price.
-  await expect(drinks.getByRole("textbox", { name: "Mocktail Duo unit price" })).toHaveCount(0);
+  await expect(drinks.getByRole("textbox", { name: "Mocktail Duo Unit Price" })).toHaveCount(0);
   await drinks.getByRole("button", { name: "Remove Mocktail Duo" }).focus();
   for (let step = 0; step < 15; step += 1) {
     await page.keyboard.press("Tab");
     expect(await page.evaluate(() => document.activeElement?.classList.contains("price-input") ?? false)).toBe(false);
   }
   await drinks.getByRole("button", { name: "Unlock Prices in Drinks" }).click();
-  await expect(drinks.getByRole("textbox", { name: "Mocktail Duo unit price" })).toBeVisible();
+  await expect(drinks.getByRole("textbox", { name: "Mocktail Duo Unit Price" })).toBeVisible();
 });
 
 test("saving writes the event's Drinks tab, and a package removed there is gone when the editor opens again", async ({ page }) => {

@@ -82,7 +82,7 @@ test("People lists one row per person; a row opens on its splits", async ({ page
   await expect(rowOf(page, names[c.id]).locator(".time-group-part")).toHaveAccessibleName("Operations 45 min, 100%");
   // A part's tip, reached with the keyboard, lists the kinds of work in it.
   await parts.nth(0).focus();
-  const tip = page.getByRole("tooltip").filter({ hasText: "Event planning · 1 h 00 min" });
+  const tip = page.getByRole("tooltip").filter({ hasText: "Event Planning · 1 h 00 min" });
   await expect(tip).toBeVisible();
   await expect(tip).toContainText("Event Prep 1 h 00 min");
   await page.keyboard.press("Escape");
