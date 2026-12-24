@@ -43,8 +43,9 @@ test("Edit makes the name, type, salespeople and every contact editable at once;
   const facts = block(page, "client-facts");
   await expect(facts.getByRole("combobox", { name: "Type" })).toBeVisible();
   await expect(facts.getByRole("combobox", { name: /Salespeople/ }).first()).toBeVisible();
+  await expect(facts.getByRole("textbox", { name: "Tags", exact: true })).toBeVisible();
   // Notes are no field of the form: the Notes card keeps them.
-  await expect(facts.getByRole("textbox")).toHaveCount(0);
+  await expect(facts.getByRole("textbox", { name: "Notes", exact: true })).toHaveCount(0);
   await expect(facts.getByText("Notes", { exact: true })).toHaveCount(0);
   for (const n of [1, 2]) {
     await expect(contact(page, n).getByLabel("Contact Name *", { exact: true })).toBeVisible();
