@@ -1,9 +1,11 @@
+import { and, eq, isNull } from "drizzle-orm";
 import { actorFor, isAdminRole, roleKeyOf, type Actor } from "../../shared/access";
 import type { NotificationType } from "../../shared/notifications";
-import { can, mayViewAllProduction } from "../../shared/policy";
+import { can, leadScope, mayViewAllProduction } from "../../shared/policy";
 import { canBeSalesperson } from "../../shared/role-permissions";
 import { canSeePayments } from "../../shared/visibility";
 import type { DbLike } from "../db/client";
+import { users } from "../db/schema";
 import { withPolicyScope } from "../policy-scope";
 import { bindPolicy, loadMatrix } from "../records/settings/permissions";
 
@@ -19,6 +21,7 @@ const runsTheBusiness: Audience = (actor) => isAdminRole(actor.role) || actor.ro
 const sells = (actor: Actor) => canBeSalesperson(roleKeyOf(actor));
 const sellsAndSeesPayments: Audience = (actor) =>
   sells(actor) && canSeePayments(actor, { assignedSalespersonId: actor.userId });
+const sellsAndReadsProposals: Audience = (actor) => sells(actor) && can(actor, "proposals.read");
 const maintainsTheApp: Audience = (actor) => can(actor, "developer.read");
 
 export const notificationAudience: Record<NotificationType, Audience> = {
@@ -30,9 +33,13 @@ export const notificationAudience: Record<NotificationType, Audience> = {
   staff_assigned: everyone,
   staff_unassigned: everyone,
   lead_assigned: (actor) => sells(actor) && can(actor, "leads.read"),
-  addendum_reminder: (actor) => sells(actor) && can(actor, "proposals.read"),
+  // A new inquiry has no salesperson yet, so only who sees every lead opens it.
+  inquiry_received: (actor) => runsTheBusiness(actor) && leadScope(actor) === "all",
+  proposal_answered: sellsAndReadsProposals,
+  addendum_reminder: sellsAndReadsProposals,
   payment_due: sellsAndSeesPayments,
   payment_overdue: sellsAndSeesPayments,
+  payment_received: sellsAndSeesPayments,
   approval_requested: runsTheBusiness,
   approval_decided: everyone,
   inventory_conflict: (actor) => can(actor, "inventory.write"),
@@ -58,3 +65,11 @@ export const withAudience = <T>(
     await bindPolicy(() => loadMatrix(db));
     return run((person, type) => mayBeTold(actorFor(person.id, person.role), type));
   });
+
+// Everyone who may be told about a type, for one that goes to its whole
+// audience: active people with an account.
+export async function audienceOf(db: DbLike, type: NotificationType): Promise<string[]> {
+  const people = await db.select({ id: users.id, role: users.role }).from(users)
+    .where(and(eq(users.status, "active"), eq(users.hasAccount, true), isNull(users.archivedAt)));
+  return withAudience(db, async (told) => people.filter((person) => told(person, type)).map((person) => person.id));
+}

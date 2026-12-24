@@ -23,6 +23,7 @@ import { runUsageRollup } from "../records/settings/app-usage";
 import { cleanupJobs } from "./cleanup";
 import { emitAddendumReminders } from "../records/sales/contracts";
 import { scanProductionAlerts } from "../records/events/production-alerts";
+import { sendInquiryNotices } from "../records/leads/inquiry-notices";
 import { sendScheduleNotices } from "../records/staff/schedule";
 import { registerGoogleCalendar, sweepGoogleCalendars } from "../records/events/google-calendar";
 import { JobRegistry, runDueJobs, type RunOptions } from "./queue";
@@ -54,8 +55,8 @@ export function createJobRegistry(options: NotificationOptions = {}) {
 }
 
 // Which sweeps a tick runs, from the tick's scheduled time, never the
-// clock: every 5 minutes the due-task sweeps, the schedule notices, the job batch and the Google
-// Calendar sweep; at :00, :15, :30 and :45 also the full production-alert scan;
+// clock: every 5 minutes the due-task sweeps, the schedule notices, the job batch, the inquiry
+// notices and the Google Calendar sweep; at :00, :15, :30 and :45 also the full production-alert scan;
 // at :00 also reminders, collector health, usage, cleanup and the App analytics
 // roll-up; during the first hour of the New York day also the events whose date
 // has passed. Every sweep is
@@ -120,6 +121,9 @@ export async function runScheduledJobs(
     // Staff whose roles have been quiet for 10 minutes hear about them.
     const scheduleNotices = await sweep("schedule_notices", () => sendScheduleNotices(db, now));
     const ran = await sweep("jobs", () => runDueJobs(db, registry, { ...options, env }));
+    // After the jobs, which turn what came in into leads: one notice for the
+    // inquiries that came in together.
+    const inquiryNotices = await sweep("inquiry_notices", () => sendInquiryNotices(db, now));
     const googleSyncs = await sweep("google_calendar", () => sweepGoogleCalendars(db, now));
     // Booked events dated before today become Finished.
     const eventsFinished = work.nightly ? await sweep("finish_past_events", () => finishPastEvents(db, now)) : undefined;
@@ -148,7 +152,7 @@ export async function runScheduledJobs(
     // Every run ends by writing the isolate's pending counts.
     if (!provider) await sweep("usage_flush", () => flushUsage(db));
     await recordCronCompletion(db, options.now?.() ?? new Date());
-    return { tasksDue, tasksDueSoon, scheduleNotices, googleSyncs, eventsFinished, productionAlerts, ...hourly, ...ran,
+    return { tasksDue, tasksDueSoon, scheduleNotices, inquiryNotices, googleSyncs, eventsFinished, productionAlerts, ...hourly, ...ran,
       ...(failedSweeps.length ? { failedSweeps } : {}) };
   });
   console.log(JSON.stringify({ event: "jobs_run", ...work, ...summary }));

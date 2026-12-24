@@ -4,8 +4,7 @@ import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db, DbLike } from "../../db/client";
 import type { Bindings } from "../../bindings";
 import { backupRuns, jobs, notifications, systemHealth, users } from "../../db/schema";
-import { enqueueJob } from "../../jobs/queue";
-import { deliver } from "../../notifications/fanout";
+import { deliverNow } from "../../notifications/fanout";
 import { storageBytes } from "./usage";
 import { developerLink } from "../../../shared/settings-tabs";
 import { senderAddress } from "../../../shared/crm-name";
@@ -56,16 +55,9 @@ export async function scanSystemHealth(db: Db, now = new Date()) {
       await tx.insert(systemHealth).values({ key, active: true, lastNotifiedAt: notify ? now : old?.lastNotifiedAt })
         .onConflictDoUpdate({ target: systemHealth.key, set: { active: true, ...(notify ? { lastNotifiedAt: now } : {}) } });
       if (!notify) continue;
-      // Deliver in the same transaction, so a terminal job/backup error appears
-      // immediately; its email still goes through the existing durable queue.
-      const event = await enqueueJob(tx, { type: "event:system.health_alert", payload: {},
-        idempotencyKey: `system-health:${key}:${crypto.randomUUID()}` });
-      if (event) {
-        await deliver(tx, event, "system_health", engineers.map(({ id }) => ({
-          userId: id, title: problem.title, body: problem.body, link: developerLink("connections"),
-        })));
-        await tx.update(jobs).set({ status: "succeeded", completedAt: now }).where(eq(jobs.id, event.id));
-      }
+      await deliverNow(tx, "system_health", `system-health:${key}:${crypto.randomUUID()}`, engineers.map(({ id }) => ({
+        userId: id, title: problem.title, body: problem.body, link: developerLink("connections"),
+      })), now);
     }
   });
 }

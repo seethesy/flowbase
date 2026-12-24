@@ -187,6 +187,11 @@ async function applyStatus(
         leadId: proposal.leadId, proposalId: proposal.id, versionId: row.versionId, signedAt: at, clientSigner: row.signerName, attachmentId,
       });
     }
+    // The client's answer, once per request: the lead's salespeople are told.
+    if (live && (status === "completed" || status === "declined"))
+      await emitDomainEvent(tx, { name: "proposal.answered", entityId: proposal.id,
+        data: { decision: status === "completed" ? "signed" : "declined", signerName: row.signerName, versionId: row.versionId },
+        idempotencyKey: `event:proposal.answered:${signatureId}` });
     return true;
   });
 }

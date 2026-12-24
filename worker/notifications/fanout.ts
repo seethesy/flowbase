@@ -12,6 +12,7 @@ import type { Db, DbLike } from "../db/client";
 import {
   events,
   eventShifts,
+  jobs,
   leads,
   notificationPreferences,
   notifications,
@@ -34,6 +35,7 @@ import {
 import { liveType } from "../records/home/notifications";
 import { toldInAppAnyway, withAudience } from "./audience";
 import { loadCrmName } from "../records/settings/crm-name";
+import { paymentReceived, proposalAnswered } from "./sales";
 import { routeSms } from "./sms";
 
 // Notification fan-out. Each notification type subscribes to its domain
@@ -157,7 +159,17 @@ export async function deliver(
   }));
 }
 
-type Subscriber = (job: JobRow, db: Db) => Promise<Recipient[]>;
+// Tells people inside the caller's transaction, for a sweep that decides itself
+// whom to tell: the notice is there as soon as it commits, and its email goes
+// through the queue as always. The same key again tells nobody.
+export async function deliverNow(tx: DbLike, type: NotificationType, key: string, recipients: Recipient[], now = new Date()) {
+  const job = await enqueueJob(tx, { type: `event:${notificationCatalog[type].event}`, payload: {}, idempotencyKey: key });
+  if (!job) return;
+  await deliver(tx, job, type, recipients);
+  await tx.update(jobs).set({ status: "succeeded", completedAt: now }).where(eq(jobs.id, job.id));
+}
+
+export type Subscriber = (job: JobRow, db: Db) => Promise<Recipient[]>;
 
 async function openTask(db: DbLike, id: unknown) {
   if (typeof id !== "string") return undefined;
@@ -377,6 +389,8 @@ const subscribers: Partial<Record<NotificationType, Subscriber>> = {
   task_due: taskDue,
   task_completed: taskCompleted,
   lead_assigned: leadAssigned,
+  proposal_answered: proposalAnswered,
+  payment_received: paymentReceived,
   staff_assigned: staffAssigned,
   staff_unassigned: staffUnassigned,
 };

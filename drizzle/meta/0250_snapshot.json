@@ -1,6 +1,6 @@
 {
-  "id": "7eb1d061-2165-4b66-a388-1b37ca1fd52d",
-  "prevId": "9928fcfb-869b-4e56-a491-99b6d81c75d5",
+  "id": "84819cfd-38a2-4937-a795-73e7ffc36862",
+  "prevId": "7eb1d061-2165-4b66-a388-1b37ca1fd52d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -471,10 +471,10 @@
       "uniqueConstraints": {
         "roles_key_unique": {
           "name": "roles_key_unique",
+          "nullsNotDistinct": false,
           "columns": [
             "key"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {},
@@ -2387,7 +2387,7 @@
       "checkConstraints": {
         "notification_preferences_type_check": {
           "name": "notification_preferences_type_check",
-          "value": "\"notification_preferences\".\"type\" in ('account_email_changed', 'task_assigned', 'task_claimed', 'task_due_soon', 'task_due', 'task_completed', 'lead_assigned', 'staff_assigned', 'staff_unassigned', 'approval_requested', 'approval_decided', 'inventory_conflict', 'production_alert', 'production_urgent', 'offline_reminder', 'addendum_reminder', 'payment_due', 'payment_overdue', 'collector_failure', 'system_health', 'beo_changed', 'availability_conflict', 'announcement', 'pickup_assigned', 'pickup_ready', 'proposal_approved')"
+          "value": "\"notification_preferences\".\"type\" in ('account_email_changed', 'task_assigned', 'task_claimed', 'task_due_soon', 'task_due', 'task_completed', 'lead_assigned', 'inquiry_received', 'proposal_answered', 'staff_assigned', 'staff_unassigned', 'approval_requested', 'approval_decided', 'inventory_conflict', 'production_alert', 'production_urgent', 'offline_reminder', 'addendum_reminder', 'payment_due', 'payment_overdue', 'payment_received', 'collector_failure', 'system_health', 'beo_changed', 'availability_conflict', 'announcement', 'pickup_assigned', 'pickup_ready', 'proposal_approved')"
         }
       },
       "isRLSEnabled": true
@@ -2536,7 +2536,7 @@
       "checkConstraints": {
         "notifications_type_check": {
           "name": "notifications_type_check",
-          "value": "\"notifications\".\"type\" in ('account_email_changed', 'task_assigned', 'task_claimed', 'task_due_soon', 'task_due', 'task_completed', 'lead_assigned', 'staff_assigned', 'staff_unassigned', 'approval_requested', 'approval_decided', 'inventory_conflict', 'production_alert', 'production_urgent', 'offline_reminder', 'addendum_reminder', 'payment_due', 'payment_overdue', 'collector_failure', 'system_health', 'beo_changed', 'availability_conflict', 'announcement', 'pickup_assigned', 'pickup_ready', 'proposal_approved')"
+          "value": "\"notifications\".\"type\" in ('account_email_changed', 'task_assigned', 'task_claimed', 'task_due_soon', 'task_due', 'task_completed', 'lead_assigned', 'inquiry_received', 'proposal_answered', 'staff_assigned', 'staff_unassigned', 'approval_requested', 'approval_decided', 'inventory_conflict', 'production_alert', 'production_urgent', 'offline_reminder', 'addendum_reminder', 'payment_due', 'payment_overdue', 'payment_received', 'collector_failure', 'system_health', 'beo_changed', 'availability_conflict', 'announcement', 'pickup_assigned', 'pickup_ready', 'proposal_approved')"
         }
       },
       "isRLSEnabled": true
@@ -4798,6 +4798,12 @@
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
+        },
+        "notice_waiting_since": {
+          "name": "notice_waiting_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -4908,6 +4914,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "leads_notice_waiting_idx": {
+          "name": "leads_notice_waiting_idx",
+          "columns": [
+            {
+              "expression": "notice_waiting_since",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"leads\".\"notice_waiting_since\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -8749,10 +8771,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"calendar_views\".\"archived_at\" is null and \"calendar_views\".\"user_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "calendar_views_role_idx": {
           "name": "calendar_views_role_idx",
@@ -8765,10 +8787,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"calendar_views\".\"archived_at\" is null and \"calendar_views\".\"role\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {},

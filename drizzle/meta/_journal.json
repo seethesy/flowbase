@@ -1751,6 +1751,13 @@
       "when": 1798063785742,
       "tag": "0249_flow_1082_notification_types",
       "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1798076370774,
+      "tag": "0250_flow_1083_sales_notifications",
+      "breakpoints": true
     }
   ]
 }
