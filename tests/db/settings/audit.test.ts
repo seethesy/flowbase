@@ -226,7 +226,7 @@ describe("history endpoint", () => {
     const created = await sam.post<Client>("/api/clients", newClient());
     await sam.put(`/api/clients/${created.id}`, {
       ...asInput(created),
-      notes: "Prefers email",
+      tags: ["Corporate"],
     });
     const history = await sam.get<HistoryEntry[]>(
       `/api/clients/${created.id}/history`,
@@ -234,7 +234,7 @@ describe("history endpoint", () => {
     expect(history.map((entry) => entry.action)).toEqual(["update", "create"]);
     expect(history[0]).toMatchObject({
       actorId: people.sam,
-      changes: { notes: { before: "", after: "Prefers email" } },
+      changes: { tags: { after: ["Corporate"] } },
     });
     expect(Date.parse(history[0].at)).not.toBeNaN();
   });

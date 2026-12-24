@@ -35,12 +35,12 @@ it("seeds repeatable counts, all roles and employment types, event statuses and 
         ),
       );
     const before = await counts();
-    await client`update clients set notes='Keep development edits' where id=${seedId(3, 1)}`;
+    await client`update clients set name='Keep development edits' where id=${seedId(3, 1)}`;
     await seedDatabase(url);
     expect(await counts()).toEqual(before);
     expect(
-      (await client`select notes from clients where id=${seedId(3, 1)}`)[0]
-        .notes,
+      (await client`select name from clients where id=${seedId(3, 1)}`)[0]
+        .name,
     ).toBe("Keep development edits");
     const seeded = await db
       .select()

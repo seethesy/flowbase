@@ -142,14 +142,14 @@ describe("rental, kit and service catalogs", () => {
           ...input.rental,
           internalCostCents: undefined,
           replacementCostCents: undefined,
-          notes: "Keep clean",
+          dimensions: "9 × 100 inches",
         },
       },
     );
     expect(changed.rental).toMatchObject({
       internalCostCents: 100,
       replacementCostCents: 500,
-      notes: "Keep clean",
+      dimensions: "9 × 100 inches",
     });
     const proposer = signedInAs(people.lead, "technical");
     await proposer.send(
