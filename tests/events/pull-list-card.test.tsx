@@ -56,7 +56,7 @@ describe("the Pull List card", () => {
     await waitFor(() => expect(tabNames()).toEqual(["Rentals", "Bar", "Misc"]));
     const panel = screen.getByRole("tabpanel", { name: "Rentals" });
     expect([...panel.querySelector(".pull-columns")!.children].map((each) => each.textContent)).toEqual(["Item Name", "Quantity", "Notes"]);
-    const add = within(screen.getByRole("form", { name: "Add a line to the Rental Pull List" }));
+    const add = within(screen.getByRole("form", { name: "Add a Line to the Rental Pull List" }));
     const boxes = [add.getByRole("combobox", { name: "Item Name" }), add.getByLabelText("Quantity"), add.getByLabelText("Notes")];
     for (const [index, box] of boxes.entries())
       if (index) expect(boxes[index - 1].compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -105,7 +105,7 @@ describe("the Pull List card", () => {
     const quantity = screen.getByRole("textbox", { name: "Quantity of Synthetic chair" });
     await waitFor(() => expect(quantity).toHaveValue("40"));
     expect(screen.getByRole("textbox", { name: "Notes for Synthetic chair" })).toHaveValue("");
-    expect(screen.getByRole("checkbox", { name: "Setup day for Synthetic chair" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "Setup Day for Synthetic chair" })).toBeChecked();
     const lineWrites = () => vi.mocked(fetch).mock.calls.filter(([path]) => String(path).includes("/pull-list/lines/"));
     await user.click(quantity);
     await user.tab();
@@ -130,7 +130,7 @@ describe("the Pull List card", () => {
     now = pullList([], { hidden: ["rental", "bar", "misc"] });
     show(tabs(["rental", "bar", "misc"]));
     expect(await screen.findByText("This event has no pull lists.")).toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "Add a tab to Pull List" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Add a Tab to Pull List" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Generate" })).toBeNull();
   });
 });

@@ -7,7 +7,7 @@ import { startEditing, cancelEditing, saveAndExit } from "../live-edit";
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 
 const saveSettings = async (page: Page) => {
-  await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Save permissions" }).click();
+  await page.getByRole("region", { name: "Unsaved changes" }).getByRole("button", { name: "Save Permissions" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 };
 // Venues are on Network, a page of Sales without a tab.
@@ -16,7 +16,7 @@ const timeCell = (page: Page) => page.getByLabel("Sales › Time Tracking for Pa
 
 test("Admin hides Sales › Network and Time Tracking from Part-time Staff", async ({ page, browser }) => {
   await page.goto("/#/company-settings/staff?tab=navigation");
-  const grid = page.getByRole("table", { name: "Navigation by role" });
+  const grid = page.getByRole("table", { name: "Navigation By Role" });
   // Admin's column can be changed: it hides things from Admin's normal view
   // only.
   await expect(grid.getByLabel("Sales for Admin", { exact: true })).toBeChecked();
@@ -46,7 +46,7 @@ test("Admin hides Sales › Network and Time Tracking from Part-time Staff", asy
   await expect(other.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Venues");
   await expect(other.getByRole("navigation", { name: "Breadcrumb" })).not.toContainText("Network");
   await expect(other.getByRole("navigation", { name: "Sales pages" })).toHaveCount(0);
-  await other.getByRole("link", { name: "Go to your first page" }).click();
+  await other.getByRole("link", { name: "Go to Your First Page" }).click();
   await expect(other).toHaveURL(/#\/$/);
   await other.goto("/#/sales/time-tracking");
   await expect(other.getByRole("heading", { name: "Not available for your role" })).toBeVisible();
@@ -62,8 +62,8 @@ test("Admin hides Sales › Network and Time Tracking from Part-time Staff", asy
 test("the live-edit popover and the Settings grid show and save the same values", async ({ page }) => {
   await page.goto("/#/sales/overview");
   await startEditing(page);
-  await page.getByRole("button", { name: "Who sees Sales › Time Tracking" }).click();
-  const popover = page.getByRole("dialog", { name: "Who sees Sales › Time Tracking" });
+  await page.getByRole("button", { name: "Who Sees Sales › Time Tracking" }).click();
+  const popover = page.getByRole("dialog", { name: "Who Sees Sales › Time Tracking" });
   await expect(popover.getByRole("checkbox", { name: /^Admin/ })).toBeEnabled();
   await popover.getByRole("checkbox", { name: /^Part Time Staff/ }).uncheck();
   await saveAndExit(page);
@@ -76,9 +76,9 @@ test("the live-edit popover and the Settings grid show and save the same values"
   await saveSettings(page);
   await page.goto("/#/sales/overview");
   await startEditing(page);
-  await page.getByRole("button", { name: "Who sees Sales › Time Tracking" }).click();
+  await page.getByRole("button", { name: "Who Sees Sales › Time Tracking" }).click();
   await expect(
-    page.getByRole("dialog", { name: "Who sees Sales › Time Tracking" }).getByRole("checkbox", { name: /^Part Time Staff/ }),
+    page.getByRole("dialog", { name: "Who Sees Sales › Time Tracking" }).getByRole("checkbox", { name: /^Part Time Staff/ }),
   ).toBeChecked();
   await cancelEditing(page);
 });

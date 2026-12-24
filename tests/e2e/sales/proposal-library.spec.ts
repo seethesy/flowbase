@@ -43,7 +43,7 @@ test("lists one file per event with labels, links, search and the upload-date fi
   await seedLibrary();
   await page.goto("/#/proposals");
   await expect(page.getByRole("heading", { name: "Proposals", exact: true })).toBeVisible();
-  const table = page.getByRole("table", { name: "Proposal files" });
+  const table = page.getByRole("table", { name: "Proposal Files" });
   await expect(table.getByRole("row")).toHaveCount(3);
   const galaRow = table.getByRole("row", { name: /Gala proposal/ });
   const brunchRow = table.getByRole("row", { name: /Brunch proposal/ });
@@ -67,10 +67,10 @@ test("lists one file per event with labels, links, search and the upload-date fi
   await expect(table.getByRole("row")).toHaveCount(2);
   await expect(brunchRow).toBeVisible();
   await page.getByPlaceholder("Search proposals").fill("");
-  await choose(page.getByLabel("Uploaded"), { label: "Last 90 days" });
+  await choose(page.getByLabel("Uploaded"), { label: "Last 90 Days" });
   await expect(table.getByRole("row")).toHaveCount(2);
   await expect(galaRow).toBeVisible();
-  await choose(page.getByLabel("Uploaded"), { label: "Last 7 days" });
+  await choose(page.getByLabel("Uploaded"), { label: "Last 7 Days" });
   await expect(galaRow).toBeVisible();
 });
 
@@ -79,9 +79,9 @@ test("filters by the status of the proposal's lead", async ({ page }) => {
   await seedLibrary();
   await browserDb((db) => db.update(leads).set({ status: "negotiation" }).where(eq(leads.id, leadIdOf(brunch.event))));
   await page.goto("/#/proposals");
-  const rows = page.getByRole("table", { name: "Proposal files" }).locator("tbody tr");
+  const rows = page.getByRole("table", { name: "Proposal Files" }).locator("tbody tr");
   await expect(rows).toHaveCount(2);
-  const status = page.getByRole("combobox", { name: "Lead status" });
+  const status = page.getByRole("combobox", { name: "Lead Status" });
   await choose(status, { label: "Negotiation" });
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText("Brunch proposal");
@@ -90,7 +90,7 @@ test("filters by the status of the proposal's lead", async ({ page }) => {
   await expect(rows).toContainText("Gala proposal");
   await choose(status, { label: "P Sent" });
   await expect(page.getByText("No proposals", { exact: true })).toBeVisible();
-  await choose(status, { label: "All statuses" });
+  await choose(status, { label: "All Statuses" });
   await expect(rows).toHaveCount(2);
   await startEditing(page);
   await expectNoCrowding(page.locator('.filter-row[data-filter-row="proposals.library.files"]'));
@@ -100,7 +100,7 @@ test("filters by the status of the proposal's lead", async ({ page }) => {
 test("names can't be edited in the library; they change on the event page", async ({ page }) => {
   await seedLibrary();
   await page.goto("/#/proposals");
-  const table = page.getByRole("table", { name: "Proposal files" });
+  const table = page.getByRole("table", { name: "Proposal Files" });
   await expect(table.getByRole("row", { name: /Gala proposal/ })).toBeVisible();
   await expect(table.locator(".table-edit-trigger")).toHaveCount(0);
   await expect(table.getByRole("textbox")).toHaveCount(0);
@@ -112,40 +112,40 @@ test("names can't be edited in the library; they change on the event page", asyn
 test("switches between list and grid views and remembers the choice", async ({ page }) => {
   await seedLibrary();
   await page.goto("/#/proposals");
-  await expect(page.getByRole("table", { name: "Proposal files" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Proposal Files" })).toBeVisible();
   // A quiet segmented switch, not a second primary button.
   const views = page.getByRole("radiogroup", { name: "View" });
-  await expect(views.getByRole("radio", { name: "List" })).not.toHaveCSS("background-color", await page.getByRole("button", { name: "New proposal" }).evaluate((element) => getComputedStyle(element).backgroundColor));
+  await expect(views.getByRole("radio", { name: "List" })).not.toHaveCSS("background-color", await page.getByRole("button", { name: "New Proposal" }).evaluate((element) => getComputedStyle(element).backgroundColor));
   await views.getByRole("radio", { name: "Grid" }).click();
-  const grid = page.getByRole("list", { name: "Proposal files" });
+  const grid = page.getByRole("list", { name: "Proposal Files" });
   await expect(grid.getByRole("listitem")).toHaveCount(2);
   await expect(grid.getByRole("listitem").filter({ hasText: "Gala proposal" }).getByText("Final", { exact: true })).toBeVisible();
   await page.reload();
   await expect(views.getByRole("radio", { name: "Grid" })).toHaveAttribute("aria-checked", "true");
-  await expect(page.getByRole("list", { name: "Proposal files" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Proposal Files" })).toBeVisible();
   await views.getByRole("radio", { name: "List" }).click();
   await page.reload();
-  await expect(page.getByRole("table", { name: "Proposal files" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Proposal Files" })).toBeVisible();
 });
 
 test("the Sales tracker and its reports are Sales › Analytics", async ({ page }) => {
   await seedLibrary();
   await page.goto("/#/sales/analytics");
   await expect(page).toHaveURL(/#\/sales\/analytics$/);
-  await expect(page.getByRole("heading", { name: "Sales tracker", exact: true })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Sales tracker" })).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("tab", { name: "Sales reports" }).click();
+  await expect(page.getByRole("heading", { name: "Sales Tracker", exact: true })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Sales Tracker" })).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("tab", { name: "Sales Reports" }).click();
   await expect(page).toHaveURL(/#\/sales\/analytics\?view=reports$/);
-  await expect(page.getByRole("heading", { name: "Sales reports", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "← Sales tracker" }).click();
+  await expect(page.getByRole("heading", { name: "Sales Reports", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "← Sales Tracker" }).click();
   await expect(page).toHaveURL(/#\/sales\/analytics$/);
   // The tracker has no "Sales reports" link of its own; its tab opens it.
-  await page.getByRole("tab", { name: "Sales reports" }).click();
-  await expect(page.getByRole("heading", { name: "Sales reports", exact: true })).toBeVisible();
+  await page.getByRole("tab", { name: "Sales Reports" }).click();
+  await expect(page.getByRole("heading", { name: "Sales Reports", exact: true })).toBeVisible();
   // The view is in the address, so it opens directly (the old /sales
   // addresses are gone).
   await page.goto("/#/sales/analytics?view=reports");
-  await expect(page.getByRole("heading", { name: "Sales reports", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sales Reports", exact: true })).toBeVisible();
 });
 
 // Every proposal shows, including a second one on the same event and
@@ -157,7 +157,7 @@ test("lists every proposal, including one with no file yet", async ({ page }) =>
     await db.insert(proposals).values({ id: draft, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala draft proposal" });
   });
   await page.goto("/#/proposals");
-  const table = page.getByRole("table", { name: "Proposal files" });
+  const table = page.getByRole("table", { name: "Proposal Files" });
   await expect(table.getByRole("row")).toHaveCount(4);
   const row = table.getByRole("row", { name: /Gala draft proposal/ });
   await expect(row).toContainText("No file yet");
@@ -175,7 +175,7 @@ test("opens the proposal page from anywhere on a row or card, never downloading"
   let downloads = 0;
   page.on("download", () => { downloads += 1; });
   await page.goto("/#/proposals");
-  const table = page.getByRole("table", { name: "Proposal files" });
+  const table = page.getByRole("table", { name: "Proposal Files" });
   const galaRow = table.getByRole("row", { name: /Gala proposal/ });
   await galaRow.locator(".proposal-file-type", { hasText: "DOCX" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${gala.proposal}$`));
@@ -190,7 +190,7 @@ test("opens the proposal page from anywhere on a row or card, never downloading"
   // Grid cards, by the file type and by Enter.
   await page.goto("/#/proposals");
   await page.getByRole("radio", { name: "Grid" }).click();
-  const grid = page.getByRole("list", { name: "Proposal files" });
+  const grid = page.getByRole("list", { name: "Proposal Files" });
   await grid.locator(".proposal-file-card", { hasText: "Brunch proposal" }).locator(".proposal-file-type").click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${brunch.proposal}$`));
   await page.goto("/#/proposals");
@@ -214,7 +214,7 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
     await db.update(proposals).set({ currentVersionId: second.v1 }).where(eq(proposals.id, second.proposal));
   });
   await page.goto("/#/proposals");
-  const table = page.getByRole("table", { name: "Proposal files" });
+  const table = page.getByRole("table", { name: "Proposal Files" });
   await expect(table.getByRole("row")).toHaveCount(4);
   // The base default structured template exists, so there is
   // no template warning (a Word template is no longer asked for).
@@ -228,7 +228,7 @@ test("marks the Active proposal of an event with two and tags an unfinished gene
   await expect(other.getByText("Active", { exact: true })).toHaveCount(0);
   await expect(first.getByRole("button", { name: /Make .* the active proposal/ })).toHaveCount(0);
   // Make Active moves the mark, without opening the proposal.
-  await other.getByRole("button", { name: "Make Brunch second proposal the active proposal" }).click();
+  await other.getByRole("button", { name: "Make Brunch second proposal the Active Proposal" }).click();
   await expect(other.getByText("Active", { exact: true })).toBeVisible();
   await expect(first.getByText("Active", { exact: true })).toHaveCount(0);
   await expect(page).toHaveURL(/#\/proposals$/);
@@ -258,7 +258,7 @@ test("with no default structured template, the list shows a notice linking to Co
   await page.goto("/#/proposals");
   const notice = page.getByRole("status").filter({ hasText: "No default proposal template yet" });
   await expect(notice).toHaveClass(/proposal-template-missing/);
-  await expect(notice.getByRole("link", { name: "Set one up in Company settings › Templates" })).toHaveAttribute("href", "#/company-settings/templates");
+  await expect(notice.getByRole("link", { name: "Set one up in Company Settings › Templates" })).toHaveAttribute("href", "#/company-settings/templates");
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-page-header="proposals.library"] .page-header-right'));
   await cancelEditing(page);

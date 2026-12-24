@@ -55,7 +55,7 @@ test("By date: a heading per day and a row per person that opens onto their work
   await page.setViewportSize({ width: 1280, height: 800 });
   const names = await seed();
   await page.goto("/#/sales/time-tracking?view=by-date");
-  const table = card(page, "Time by date").getByTestId("time-by-date");
+  const table = card(page, "Time By Date").getByTestId("time-by-date");
   // Only the seeded days: the signed-in Admin's own time on this page shows today.
   const second = table.locator(`tbody[data-date="${dayTwo}"]`);
   const first = table.locator(`tbody[data-date="${dayOne}"]`);
@@ -84,7 +84,7 @@ test("By date: a heading per day and a row per person that opens onto their work
   await expect(lines.nth(0)).toContainText("Sales · Fall gala");
   await expect(lines.nth(0)).toContainText("lead");
   await expect(lines.nth(0)).toContainText("50 min");
-  await expect(lines.nth(1)).toContainText("Event planning · Fall gala");
+  await expect(lines.nth(1)).toContainText("Event Planning · Fall gala");
   await expect(lines.nth(2)).toContainText("Other · not tied to a record");
   await page.keyboard.press(" ");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -98,7 +98,7 @@ test("By date: a heading per day and a row per person that opens onto their work
     .toHaveAttribute("aria-expanded", "true");
   await expect(table.getByTestId("time-day-lines")).toBeVisible();
   await expectNoCrowding(table.locator(`tbody[data-date="${dayTwo}"]`));
-  await expectNoCrowding(card(page, "Time by date").locator(".filter-row").first());
+  await expectNoCrowding(card(page, "Time By Date").locator(".filter-row").first());
   await cancelEditing(page);
 
   // On a phone, rows and an opened row's lines fit without sideways scrolling.
@@ -122,7 +122,7 @@ test("By event: a row per job that opens onto its linked work, the rest last", a
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await page.goto("/#/sales/time-tracking?view=by-event");
-  const table = card(page, "Time by event").getByTestId("time-by-event");
+  const table = card(page, "Time By Event").getByTestId("time-by-event");
   const rows = table.locator("tr.time-open-row");
   // The event counts the time on its lead too; the lead with no event has its own row.
   const gala = rows.filter({ hasText: "Fall gala" });
@@ -153,5 +153,5 @@ test("By event: a row per job that opens onto its linked work, the rest last", a
 
   // A range with no time says so, naming the range.
   await page.goto("/#/sales/time-tracking?view=by-event&from=2020-01-01&to=2020-01-31");
-  await expect(card(page, "Time by event").getByText("No time recorded from Jan 1, 2020 to Jan 31, 2020")).toBeVisible();
+  await expect(card(page, "Time By Event").getByText("No time recorded from Jan 1, 2020 to Jan 31, 2020")).toBeVisible();
 });

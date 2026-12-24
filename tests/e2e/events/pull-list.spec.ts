@@ -59,7 +59,7 @@ test("searches the pull list by item name or notes and shows everything again wh
 test("checks a line off in place and keeps it after a reload", async ({ page }) => {
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40 }]);
   await openPullList(page);
-  const check = page.getByRole("button", { name: "Cross off Chiavari Chair" });
+  const check = page.getByRole("button", { name: "Cross Off Chiavari Chair" });
   await check.click();
   await expect(check).toHaveAttribute("aria-pressed", "true");
   await expect(row(page, "Chiavari Chair")).toHaveAttribute("data-checked", "true");
@@ -80,11 +80,11 @@ test("adds lines from the add row with the keyboard, back to Item Name after eac
   // The column heads; no Category, as the line goes on the open tab's list.
   await expect(card(page).locator(".pull-columns > span")).toHaveText(["Item Name", "Quantity", "Notes"]);
   await expect(page.getByRole("combobox", { name: "Category" })).toHaveCount(0);
-  const add = card(page).getByRole("form", { name: "Add a line to the Rental Pull List" });
+  const add = card(page).getByRole("form", { name: "Add a Line to the Rental Pull List" });
   const item = add.getByRole("combobox", { name: "Item Name", exact: true });
   await item.click();
   await page.keyboard.type("chaf");
-  await expect(page.getByRole("listbox", { name: "Inventory items" }).getByRole("option").first()).toHaveText(/^Chafing dish/);
+  await expect(page.getByRole("listbox", { name: "Inventory Items" }).getByRole("option").first()).toHaveText(/^Chafing dish/);
   await page.keyboard.press("Enter");
   await expect(item).toHaveValue("Chafing dish");
   await page.keyboard.press("Tab");
@@ -132,14 +132,14 @@ test("flags a line with no quantity with the yellow icon and edits details from 
   const details = page.getByRole("group", { name: "Details of Chiavari Chair" });
   await choose(details.getByRole("combobox", { name: "Section of Chiavari Chair" }), { label: "Warehouse" });
   await expect(details.getByRole("combobox", { name: "Section of Chiavari Chair" })).toHaveText(/Warehouse/);
-  await details.getByLabel("Unload Chiavari Chair at").fill("Buffet");
-  await details.getByLabel("Unload Chiavari Chair at").blur();
+  await details.getByLabel("Unload Chiavari Chair At").fill("Buffet");
+  await details.getByLabel("Unload Chiavari Chair At").blur();
   // Not check(), which reads the box before the app has drawn the tick.
-  await details.getByLabel("Setup day for Chiavari Chair").click();
-  await expect(details.getByLabel("Setup day for Chiavari Chair")).toBeChecked();
+  await details.getByLabel("Setup Day for Chiavari Chair").click();
+  await expect(details.getByLabel("Setup Day for Chiavari Chair")).toBeChecked();
   await choose(details.getByRole("combobox", { name: "Status of Chiavari Chair" }), "loaded");
-  await expect(page.getByRole("button", { name: "Cross off Chiavari Chair" })).toHaveAttribute("aria-pressed", "true");
-  await choose(details.getByRole("combobox", { name: "Move Chiavari Chair to list" }), { label: "Misc Pull List" });
+  await expect(page.getByRole("button", { name: "Cross Off Chiavari Chair" })).toHaveAttribute("aria-pressed", "true");
+  await choose(details.getByRole("combobox", { name: "Move Chiavari Chair to List" }), { label: "Misc Pull List" });
   await expect(row(page, "Chiavari Chair")).toHaveCount(0);
   await openEventTab(page, "pull-list", "Misc");
   await expect(card(page).locator(".pull-item")).toHaveText(["Chiavari Chair"]);
@@ -206,7 +206,7 @@ test("removing Bar leaves Drinks alone, and Bar can be added to an event with no
   // Drinks has nothing on it, so it goes at once.
   await remove("kitchen-menu", "Drinks");
   await expect(menuTabs).toHaveText(["Food"]);
-  await choose(card(page).getByRole("combobox", { name: "Add a tab to Pull List" }), { label: "Bar" });
+  await choose(card(page).getByRole("combobox", { name: "Add a Tab to Pull List" }), { label: "Bar" });
   await expect(tabs(page)).toHaveText(["Rentals", "Bar", "Misc"]);
   await expect(menuTabs).toHaveText(["Food"]);
   await openEventTab(page, "pull-list", "Bar");
@@ -347,7 +347,7 @@ test("gives the Admin the pullers, schedule, Generate and ⋯ details", async ({
   await openPullList(page);
   await expect(card(page).getByRole("button", { name: "Generate", exact: true })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Pullers for the Rental Pull List" })).toBeVisible();
-  await expect(card(page).getByText("Start pulling (date)")).toBeVisible();
+  await expect(card(page).getByText("Start Pulling (Date)")).toBeVisible();
   await expect(page.getByLabel("Quantity of Chiavari Chair")).toBeEditable();
   await expect(page.getByLabel("Notes for Chiavari Chair")).toBeEditable();
   await page.getByRole("button", { name: "More for Chiavari Chair" }).click();
@@ -368,12 +368,12 @@ databaseTest("gives other pullers the simple view: search and check lines off, n
   await mockBrowserAuth(page, { userId: puller.id });
   await openPullList(page);
 
-  await expect(page.getByRole("button", { name: "Cross off Chiavari Chair" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Cross Off Chiavari Chair" })).toBeVisible();
   await expect(page.getByRole("button", { name: /^More for / })).toHaveCount(0);
   await expect(card(page).getByRole("button", { name: "Generate", exact: true })).toHaveCount(0);
   await expect(card(page).getByRole("combobox", { name: /tab options$|^Add a tab/ })).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: /^Pullers for/ })).toHaveCount(0);
-  await expect(card(page).getByText("Start pulling (date)")).toHaveCount(0);
+  await expect(card(page).getByText("Start Pulling (Date)")).toHaveCount(0);
   await expect(page.getByLabel("Quantity of Chiavari Chair")).toHaveCount(0);
   await expect(page.getByRole("combobox", { name: "Item Name" })).toHaveCount(0);
   await expect(card(page).getByRole("button", { name: /^Remove / })).toHaveCount(0);
@@ -381,8 +381,8 @@ databaseTest("gives other pullers the simple view: search and check lines off, n
   await expect(items(page)).toHaveText(["Synthetic vases"]);
   await page.getByRole("searchbox", { name: "Search the Rental Pull List" }).fill("");
 
-  await page.getByRole("button", { name: "Cross off Chiavari Chair" }).click();
-  await expect(page.getByRole("button", { name: "Cross off Chiavari Chair" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Cross Off Chiavari Chair" }).click();
+  await expect(page.getByRole("button", { name: "Cross Off Chiavari Chair" })).toHaveAttribute("aria-pressed", "true");
 });
 
 // A puller who doesn't edit pull lists sees
@@ -405,8 +405,8 @@ databaseTest("shows a puller only the list they pull, where they check lines off
   await mockBrowserAuth(page, { userId: barPuller().id });
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(tabs(page)).toHaveText(["Bar"]);
-  await page.getByRole("button", { name: "Cross off Synthetic ice bins" }).click();
-  await expect(page.getByRole("button", { name: "Cross off Synthetic ice bins" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Cross Off Synthetic ice bins" }).click();
+  await expect(page.getByRole("button", { name: "Cross Off Synthetic ice bins" })).toHaveAttribute("aria-pressed", "true");
 });
 
 databaseTest("shows no pull list to a non-editor who pulls none", async ({ page }) => {
@@ -429,7 +429,7 @@ test("a Pending event with no menu shows each empty pull list as Nothing to pull
   for (const list of ["Rentals", "Bar", "Misc"] as const) {
     await openEventTab(page, "pull-list", list);
     await expect(each.getByText("Nothing to pull yet. Lines appear when the event has a menu, drinks or rentals.", { exact: true })).toBeVisible();
-    await expect(each.getByText("Needs a check")).toHaveCount(0);
+    await expect(each.getByText("Needs a Check")).toHaveCount(0);
     await expect(each.getByText(/Readiness check/)).toHaveCount(0);
     await expect(each.getByRole("button", { name: "Print" })).toHaveCount(0);
   }
@@ -440,10 +440,10 @@ test("a Rental list with lines and no schedule still shows Needs a check", async
   await openPullList(page);
   const rental = card(page);
   await expect(rental.locator(".pull-item")).toHaveText(["Chiavari Chair"]);
-  await expect(rental.locator(".card-chip--warn")).toHaveText("Needs a check");
+  await expect(rental.locator(".card-chip--warn")).toHaveText("Needs a Check");
   await expect(rental.getByText("Readiness check: Missing schedule — set the pull date, time and pullers.")).toBeVisible();
   await expect(rental.getByRole("button", { name: "Print" })).toBeVisible();
   // The empty Bar tab has nothing to check.
   await openEventTab(page, "pull-list", "Bar");
-  await expect(card(page).getByText("Needs a check")).toHaveCount(0);
+  await expect(card(page).getByText("Needs a Check")).toHaveCount(0);
 });

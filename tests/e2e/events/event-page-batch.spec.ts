@@ -21,14 +21,14 @@ test("glance fields have a shared saved order and refuse a seventh", async ({ pa
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.locator(".glance-tile small")).toHaveText(["Client", "Date", "Venue", "Lead", "Proposal", "BEO"]);
   await startEditing(page);
-  await select(page, page.locator('[data-block-id="at-a-glance"]').first(), "At a glance");
+  await select(page, page.locator('[data-block-id="at-a-glance"]').first(), "At a Glance");
   await inspectorTab(page, "Content");
   await expect(inspector(page).getByText("6 of 6", { exact: true })).toBeVisible();
   await expect(inspector(page).getByRole("checkbox", { name: "Staff", exact: true })).toBeDisabled();
   await inspector(page).getByRole("button", { name: "Remove proposal", exact: true }).click();
   await expect(inspector(page).getByText("5 of 6", { exact: true })).toBeVisible();
   await inspector(page).getByRole("checkbox", { name: "Staff", exact: true }).check();
-  await inspector(page).getByRole("button", { name: "Move staff up", exact: true }).click();
+  await inspector(page).getByRole("button", { name: "Move staff Up", exact: true }).click();
   await expectNoCrowding(page.locator(".glance-tiles"));
   await expectNoCrowding(inspector(page).locator(".glance-content"));
   await saveAndExit(page);
@@ -65,7 +65,7 @@ test("the Event layout removes old tools, edits from the page's one Edit, and ha
   await page.getByRole("alertdialog").getByRole("button", { name: "Discard", exact: true }).click();
   await expect(glanceTile(page, "venue")).toContainText("155 Garden Way");
   await startEditing(page);
-  await select(page, page.locator('[data-block-id="at-a-glance"]').first(), "At a glance");
+  await select(page, page.locator('[data-block-id="at-a-glance"]').first(), "At a Glance");
   await inspectorTab(page, "Content");
   await expectNoCrowding(page.locator(".record-page-heading"));
   await expectNoCrowding(page.locator('[data-block-id="at-a-glance"]').first());
@@ -84,7 +84,7 @@ test("readiness questions on Production show answers, overdue dates and closed g
     }
   });
   await page.goto("/#/production");
-  const questions = page.getByRole("region", { name: "Readiness questions" });
+  const questions = page.getByRole("region", { name: "Readiness Questions" });
   await expect(questions.getByRole("button", { name: "Open 2" })).toBeVisible();
   await expect(questions.getByRole("button", { name: "Answered 1" })).toBeVisible();
   const row = questions.locator("article", { hasText: "Loading question 1" });
@@ -104,7 +104,7 @@ test("readiness questions on Production show answers, overdue dates and closed g
   // Edit mode re-mounts the panel (filter back to All, closed groups folded),
   // and clicks then select rather than act: check the open rows there.
   await startEditing(page);
-  await select(page, page.locator('[data-block-id="readiness"]').first(), "Readiness questions");
+  await select(page, page.locator('[data-block-id="readiness"]').first(), "Readiness Questions");
   await expectNoCrowding(questions.locator("article", { hasText: "Loading question 2" }));
 });
 

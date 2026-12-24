@@ -82,8 +82,8 @@ test("position, person, shift and note each save on their own, without Edit, and
   saved = roleSaved(page);
   await roleRow(page, "Bartender").getByRole("button", { name: "Shift 5PM–11PM", exact: true }).click();
   const shift = page.getByRole("dialog", { name: "Shift", exact: true });
-  await setTime(shift, "Shift start", "18:00");
-  await setTime(shift, "Shift end", "22:30");
+  await setTime(shift, "Shift Start", "18:00");
+  await setTime(shift, "Shift End", "22:30");
   await shift.getByRole("button", { name: "Save", exact: true }).click();
   expect((await saved).status()).toBe(200);
   await expect(roleRow(page, "Bartender").getByRole("button", { name: "Shift 6PM–10:30PM", exact: true })).toBeVisible();
@@ -109,7 +109,7 @@ test("position, person, shift and note each save on their own, without Edit, and
   await expect(sheetRole).toContainText("Bring the ice");
 
   // The reverse: the Schedule's Edit names someone for the setup day.
-  await page.getByRole("button", { name: "Edit the schedule" }).click();
+  await page.getByRole("button", { name: "Edit the Schedule" }).click();
   const sous = page.locator(`tr[data-event-id="${dinner}"] li.sheet-role`).filter({ has: page.locator('[data-value="Sous Chef"]') });
   const sheetSaved = page.waitForResponse((response) => response.url().includes("/api/schedule/sheet/roles/") && response.request().method() === "PATCH");
   await pickPerson(sous.getByRole("combobox", { name: "Person", exact: true }), "Avery from the barn");
@@ -160,17 +160,17 @@ test("Add Day adds a day with rows of its own, and Remove Day asks first", async
   const staffing = card(page);
   await staffing.getByRole("button", { name: "Add Day", exact: true }).click();
   const drawer = page.getByRole("dialog", { name: "Add Day" });
-  await choose(drawer.getByRole("combobox", { name: "Day", exact: true }), { label: "Pull/load day" });
+  await choose(drawer.getByRole("combobox", { name: "Day", exact: true }), { label: "Pull/Load Day" });
   await drawer.getByLabel("Date", { exact: true }).fill(addLocalDays(today, 18));
-  await setTime(drawer, "Start time", "09:00");
-  await setTime(drawer, "End time", "12:00");
-  await drawer.getByRole("button", { name: "Save day", exact: true }).click();
+  await setTime(drawer, "Start Time", "09:00");
+  await setTime(drawer, "End Time", "12:00");
+  await drawer.getByRole("button", { name: "Save Day", exact: true }).click();
   await expect(drawer).toHaveCount(0);
   await expect(staffing.locator(".event-staffing-day")).toHaveCount(3);
 
   const added = day(page, 18);
   await expect(added.locator("li.event-staffing-row")).toHaveCount(0);
-  const add = staffing.getByRole("form", { name: `Add a role on ${formatBusinessWeekdayDate(addLocalDays(today, 18))}`, exact: true });
+  const add = staffing.getByRole("form", { name: `Add a Role on ${formatBusinessWeekdayDate(addLocalDays(today, 18))}`, exact: true });
   await choose(add.getByRole("combobox", { name: "Role", exact: true }), { label: "Bartender" });
   const saved = roleSaved(page, "POST");
   await add.getByRole("button", { name: "Add", exact: true }).click();
@@ -309,20 +309,20 @@ test("the Staffing add row and the status dropdown work without Edit", async ({ 
   await seedDinner();
   await page.goto(`/#/events/${dinner}`);
   const staffing = card(page);
-  const add = staffing.getByRole("form", { name: `Add a role on ${formatBusinessWeekdayDate(addLocalDays(today, 20))}`, exact: true });
+  const add = staffing.getByRole("form", { name: `Add a Role on ${formatBusinessWeekdayDate(addLocalDays(today, 20))}`, exact: true });
   await choose(add.getByRole("combobox", { name: "Role", exact: true }), { label: "Bartender" });
   await pickPerson(add.getByRole("combobox", { name: "Person (optional)" }), staffUser.name);
   await expect(add.getByRole("combobox", { name: "Person (optional)" })).toHaveText(staffUser.name);
-  await add.getByRole("textbox", { name: "Role notes" }).fill("Bring the ice");
+  await add.getByRole("textbox", { name: "Role Notes" }).fill("Bring the ice");
   const added = page.waitForResponse((response) => response.url().endsWith(`/api/events/${dinner}/staffing/roles`) && response.request().method() === "POST");
   await add.getByRole("button", { name: "Add", exact: true }).click();
   expect((await added).status()).toBe(201);
   await expect(staffing.getByTestId("staffing-filled")).toHaveText("2 of 4 Filled");
-  await expect(add.getByRole("textbox", { name: "Role notes" })).toHaveValue("");
+  await expect(add.getByRole("textbox", { name: "Role Notes" })).toHaveValue("");
   await expect(add.getByRole("combobox", { name: "Person (optional)" })).toHaveText("Person (optional)");
   await editEvent(page);
   await cancelEvent(page);
-  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+  const status = page.locator(".record-heading").getByRole("combobox", { name: "Event Status" });
   await choose(status, "finished");
   await expect(status).toHaveAttribute("data-value", "finished");
   // Neither needed the page's Edit.
@@ -330,7 +330,7 @@ test("the Staffing add row and the status dropdown work without Edit", async ({ 
   await page.reload();
   await expect(day(page, 20).locator("li.event-staffing-row").nth(2).locator(".event-staffing-note-text")).toHaveText("Bring the ice");
   await expect(card(page).getByTestId("staffing-filled")).toHaveText("2 of 4 Filled");
-  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "finished");
+  await expect(page.locator(".record-heading").getByRole("combobox", { name: "Event Status" })).toHaveAttribute("data-value", "finished");
   const slots = await browserDb((db) => db.select().from(s.eventStaffSlots));
   // The add row's Notes box is the role's note.
   expect(slots.filter((slot) => slot.position === "Bartender").map((slot) => [slot.assigneeId, slot.note]))

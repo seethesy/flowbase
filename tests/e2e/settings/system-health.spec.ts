@@ -19,7 +19,7 @@ test("status, failed-job retry and Check now on the real Worker", async ({ page 
   await expect(card).toContainText("Passed");
   await expect(card).toContainText("Not configured");
   await expect(card).toContainText("Supabase Storage");
-  await card.getByRole("button", { name: "Show failed jobs" }).click();
+  await card.getByRole("button", { name: "Show Failed Jobs" }).click();
   await expect(card).toContainText("The service could not be reached.");
   await card.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(card).toContainText("0 failed");
@@ -30,7 +30,7 @@ test("status, failed-job retry and Check now on the real Worker", async ({ page 
     await db.insert(backupRuns).values({ runId: crypto.randomUUID(), startedAt: new Date(), finishedAt: new Date(), status: "failed", restore: "failed" });
   });
   const checked = page.waitForResponse((r) => r.url().endsWith("/api/admin/system-status"));
-  await card.getByRole("button", { name: "Check now" }).click();
+  await card.getByRole("button", { name: "Check Now" }).click();
   const refreshed = await (await checked).json();
   expect(Date.now() - Date.parse(refreshed.checkedAt)).toBeLessThan(10_000);
   await expect(card).toContainText("Missed: last");
@@ -44,11 +44,11 @@ test("all status rows and controls fit at 1280×800 with the editor open", async
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/connections?tab=status");
   const card = page.locator(".system-status-card");
-  await expect(card.getByRole("button", { name: "Check now" })).toBeVisible();
-  await card.getByRole("button", { name: "Show failed jobs" }).click();
+  await expect(card.getByRole("button", { name: "Check Now" })).toBeVisible();
+  await card.getByRole("button", { name: "Show Failed Jobs" }).click();
   await startEditing(page);
-  await card.getByRole("button", { name: "Check now" }).scrollIntoViewIfNeeded();
-  await expect(card.getByRole("button", { name: "Check now" })).toBeVisible();
+  await card.getByRole("button", { name: "Check Now" }).scrollIntoViewIfNeeded();
+  await expect(card.getByRole("button", { name: "Check Now" })).toBeVisible();
   await expectNoCrowding(card.locator(".system-status-actions"));
   await card.getByRole("button", { name: "Retry", exact: true }).scrollIntoViewIfNeeded();
   await expect(card.getByRole("button", { name: "Retry", exact: true })).toBeVisible();

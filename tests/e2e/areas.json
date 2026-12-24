@@ -36,6 +36,9 @@
     "scripts/check-tracking-keys.d.mts",
     "scripts/check-loading-lines.mjs",
     "scripts/check-loading-lines.d.mts",
+    "scripts/label-case.mjs",
+    "scripts/label-case.d.mts",
+    "scripts/label-case.json",
     "scripts/repo-map.mjs",
     "scripts/repo-map.d.mts"
   ],

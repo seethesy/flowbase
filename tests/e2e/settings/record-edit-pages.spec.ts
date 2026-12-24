@@ -90,9 +90,9 @@ test("the venue page's Edit follows the layout", async ({ page }) => {
     pageKey: "venues.detail",
     factsCard: "venue-facts",
     facts: "Address",
-    moved: "Parking notes",
+    moved: "Parking Notes",
     movedValue: "North lot after 6 pm",
-    hidden: "Load-in notes",
+    hidden: "Load-In Notes",
   });
 });
 
@@ -107,9 +107,9 @@ test("the vendor page's Edit follows the layout", async ({ page }) => {
     api: /\/api\/vendors\/[^/]+$/,
     pageKey: "vendors.detail",
     factsCard: "vendor-facts",
-    facts: "Order cutoff",
+    facts: "Order Cutoff",
     moved: "Notes",
     movedValue: "Ask for the loading dock",
-    hidden: "Vendor portal URL",
+    hidden: "Vendor Portal URL",
   });
 });

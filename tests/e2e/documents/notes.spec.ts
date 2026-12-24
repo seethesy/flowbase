@@ -54,7 +54,7 @@ test("the Notes tabs list the same docs, and the pinned one fills every Notes ca
   // Rename, then delete with Undo.
   await page.goto("/#/documents/notes");
   await rows.filter({ hasText: "Kitchen rules" }).getByRole("button", { name: "Rename" }).click();
-  await page.getByLabel("New title for Kitchen rules").fill("Kitchen house rules");
+  await page.getByLabel("New Title for Kitchen rules").fill("Kitchen house rules");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(rows.filter({ hasText: "Kitchen house rules" })).toHaveCount(1);
   // The row's Delete is outlined red, not filled.
@@ -205,7 +205,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
     await space(list(other), "My notes", 0).click();
     await expect(list(other).getByText("No personal notes yet")).toBeVisible();
     await other.goto(address);
-    await expect(other.getByRole("heading", { name: "Page not found", level: 1 })).toBeVisible();
+    await expect(other.getByRole("heading", { name: "Page Not Found", level: 1 })).toBeVisible();
     await expect(other.getByText("Shift swaps")).toHaveCount(0);
   }
   await marketer.context().close();
@@ -233,7 +233,7 @@ test("Marketing › Notes at 1280×800 with the page editor open is uncrowded, i
     await insertNote(db, { title: "Kitchen rules", text: "Hairnets on" });
   });
   await page.goto("/#/marketing/notes");
-  await expect(page.getByRole("heading", { name: "Tab notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tab Notes" })).toBeVisible();
   await expect(rowsOf(page)).toHaveCount(2);
   await startEditing(page);
   await expect(rowsOf(page)).toHaveCount(2);

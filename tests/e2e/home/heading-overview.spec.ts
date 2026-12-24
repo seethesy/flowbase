@@ -27,14 +27,14 @@ test("Marketing and Documents open on their Overview, and the old tabs keep thei
     ["Documents", "/documents/overview", ["Documents", "Templates", "Notes", "BEOs"]],
   ] as const) {
     await page.goto("/");
-    if (isMobile) await page.getByRole("button", { name: "Open navigation" }).click();
+    if (isMobile) await page.getByRole("button", { name: "Open Navigation" }).click();
     await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: heading, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`#${url}$`));
     await expect(tabs(page, heading)).toHaveText(["Overview", ...rest]);
     await expect(tabs(page, heading).filter({ hasText: "Overview" })).toHaveAttribute("aria-current", "page");
     // Marketing's Overview shows what is coming up; Documents'
     // starts with the pinned Notes card, empty until a doc is pinned.
-    if (heading === "Marketing") await expect(page.getByRole("heading", { name: "Upcoming marketing events" })).toBeVisible();
+    if (heading === "Marketing") await expect(page.getByRole("heading", { name: "Upcoming Marketing Events" })).toBeVisible();
     else await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
   }
   await page.goto("/#/documents");
@@ -48,7 +48,7 @@ test("Marketing and Documents open on their Overview, and the old tabs keep thei
 test("an Admin adds a card to the Sales overview that everyone sees", async ({ page, browser }) => {
   await page.goto("/#/sales/overview");
   // The tiles are there from the start; the card goes around them.
-  await expect(page.getByRole("button", { name: /^Booked this month/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Booked This Month/ })).toBeVisible();
   await startEditing(page);
   // The tiles and Needs action fill the grid, so Add card puts the card in a
   // new row, selected with its Content tab open.
@@ -58,14 +58,14 @@ test("an Admin adds a card to the Sales overview that everyone sees", async ({ p
   await builder.getByRole("checkbox", { name: "Show Client", exact: true }).check();
   await saveAndExit(page);
   await expect(page.getByRole("heading", { name: "Pipeline at a glance" })).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Booked this month/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Booked This Month/ })).toBeVisible();
 
   const context = await browser.newContext();
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: salesperson.id });
   await other.goto("/#/sales/overview");
   await expect(other.getByRole("heading", { name: "Pipeline at a glance" })).toBeVisible();
-  await expect(other.getByRole("toolbar", { name: "Page layout" })).toHaveCount(0);
+  await expect(other.getByRole("toolbar", { name: "Page Layout" })).toHaveCount(0);
   await context.close();
 });
 
@@ -107,9 +107,9 @@ test("a salesperson types Marketing › SEO notes that an Admin then sees", asyn
   const other = await context.newPage();
   await mockBrowserAuth(other, { userId: salesperson.id });
   await other.goto("/#/marketing/notes");
-  await choose(other.getByRole("combobox", { name: "Add a note for a tab" }), "marketing.seo");
+  await choose(other.getByRole("combobox", { name: "Add a Note for a Tab" }), "marketing.seo");
   await other.getByRole("textbox", { name: "SEO notes" }).fill("Refresh the wedding page keywords.");
-  await other.getByRole("button", { name: "Save notes" }).click();
+  await other.getByRole("button", { name: "Save Notes" }).click();
   await expect(other.getByRole("status").filter({ hasText: "Notes saved." })).toBeVisible();
   await context.close();
 
@@ -126,10 +126,10 @@ test("a salesperson types Marketing › SEO notes that an Admin then sees", asyn
 // still opens it (marketing-tabs.spec.ts adds a card and sees both list it).
 test("an empty Marketing analytics is listed nowhere but still opens by its address", async ({ page }) => {
   await page.goto("/#/sales/analytics");
-  await expect(page.getByRole("tab", { name: "Sales reports" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Marketing analytics" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Sales Reports" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Marketing Analytics" })).toHaveCount(0);
   await page.goto("/#/marketing/analytics");
-  await expect(page.getByRole("heading", { name: "Marketing analytics", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marketing Analytics", level: 1 })).toBeVisible();
   await expect(page.getByText("Nothing here yet")).toBeVisible();
   await expect(tabs(page, "Marketing").filter({ hasText: "Analytics" })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
@@ -149,7 +149,7 @@ test("Movies and Other Events open Marketing › Events, which keeps its own not
   await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ })).toHaveCount(0);
   await page.goto("/#/marketing/notes?note=events");
   await page.getByRole("textbox", { name: "Events notes" }).fill("Friday movie night: popcorn bar.");
-  await page.getByRole("button", { name: "Save notes" }).click();
+  await page.getByRole("button", { name: "Save Notes" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Notes saved." })).toBeVisible();
   await page.reload();
   await expect(page.getByRole("region", { name: "Events" })).toContainText("Friday movie night: popcorn bar.");
@@ -178,7 +178,7 @@ const marketingEvent = (n: number, title: string, days: number) => ({
 });
 const sunnyId = "1e000000-0000-4000-8000-000000000851";
 const quietId = "1e000000-0000-4000-8000-000000000852";
-const overviewCards = ["Upcoming marketing events", "Open orders", "Tagged, not posted yet", "Content to review"] as const;
+const overviewCards = ["Upcoming Marketing Events", "Open Orders", "Tagged, Not Posted Yet", "Content to Review"] as const;
 const overviewCard = (page: Page, title: string) =>
   page.locator("section.panel").filter({ has: page.getByRole("heading", { name: title }) });
 
@@ -227,28 +227,28 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   const events = await seedOverview();
   await page.goto("/#/marketing/overview");
   // Four cards, each with its count beside the title, two by two.
-  const upcoming = overviewCard(page, "Upcoming marketing events");
-  await expect(upcoming.getByRole("list", { name: "Upcoming marketing events" }).getByRole("listitem")).toHaveCount(2);
+  const upcoming = overviewCard(page, "Upcoming Marketing Events");
+  await expect(upcoming.getByRole("list", { name: "Upcoming Marketing Events" }).getByRole("listitem")).toHaveCount(2);
   await expect(upcoming.getByRole("listitem").first()).toContainText("Synthetic movie night");
   await expect(upcoming.getByRole("listitem").first()).toContainText("7:00 PM – 11:00 PM");
   await expect(upcoming.getByRole("listitem").first()).toContainText("Confirmed");
   await expect(upcoming.getByRole("listitem").nth(1)).toContainText("Synthetic tasting");
   await expect(upcoming.locator(".marketing-card__count")).toHaveText("2");
-  const orders = overviewCard(page, "Open orders");
+  const orders = overviewCard(page, "Open Orders");
   // Needed soonest first; picked up and canceled orders aren't listed.
-  await expect(orders.getByRole("list", { name: "Open orders" }).getByRole("listitem")).toHaveCount(2);
+  await expect(orders.getByRole("list", { name: "Open Orders" }).getByRole("listitem")).toHaveCount(2);
   await expect(orders.getByRole("listitem").first()).toContainText("Synthetic flyers");
   await expect(orders.getByRole("listitem").first()).toContainText("Synthetic print shop");
   await expect(orders.getByRole("listitem").first()).toContainText("Placed");
   await expect(orders.getByRole("listitem").nth(1)).toContainText("Synthetic banner");
   await expect(orders.locator(".marketing-card__count")).toHaveText("2");
-  const tagged = overviewCard(page, "Tagged, not posted yet");
-  await expect(tagged.getByRole("list", { name: "Tagged, not posted yet" }).getByRole("listitem")).toHaveCount(2);
+  const tagged = overviewCard(page, "Tagged, Not Posted Yet");
+  await expect(tagged.getByRole("list", { name: "Tagged, Not Posted Yet" }).getByRole("listitem")).toHaveCount(2);
   await expect(tagged.getByRole("listitem").first()).toContainText("Synthetic Sunny");
   await expect(tagged.getByRole("listitem").first()).toContainText("Synthetic movie night");
   await expect(tagged.getByRole("listitem").nth(1)).toContainText("Synthetic Quiet");
-  const content = overviewCard(page, "Content to review");
-  await expect(content.getByRole("list", { name: "Content to review" }).getByRole("listitem")).toHaveCount(3);
+  const content = overviewCard(page, "Content to Review");
+  await expect(content.getByRole("list", { name: "Content to Review" }).getByRole("listitem")).toHaveCount(3);
   await expect(content.locator(".marketing-card__count")).toHaveText("3 new");
   const [first, second, third, fourth] = await Promise.all(overviewCards.map(async (title) => (await overviewCard(page, title).boundingBox())!));
   expect(Math.abs(first.y - second.y)).toBeLessThan(2);
@@ -256,7 +256,7 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   expect(third.y).toBeGreaterThan(first.y + first.height - 1);
   expect(Math.abs(third.y - fourth.y)).toBeLessThan(2);
   // The Canva designs stay, under the four cards; no Notes card.
-  const canva = (await overviewCard(page, "Canva designs").boundingBox())!;
+  const canva = (await overviewCard(page, "Canva Designs").boundingBox())!;
   expect(canva.y).toBeGreaterThan(third.y + third.height - 1);
   await expect(page.getByRole("heading", { name: "Notes", exact: true })).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
@@ -265,25 +265,25 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   expect(stored.map((row) => row.body)).toEqual(["Synthetic overview note"]);
 
   // Each footer opens its tab; "Open content" opens Content filtered to New.
-  await expect(upcoming.getByRole("link", { name: "All events" })).toHaveAttribute("href", "#/marketing/events");
-  await expect(orders.getByRole("link", { name: "All orders" })).toHaveAttribute("href", "#/marketing/orders");
-  await expect(tagged.getByRole("link", { name: "All influencers" })).toHaveAttribute("href", "#/marketing/influencers");
-  await content.getByRole("link", { name: "Open content" }).click();
+  await expect(upcoming.getByRole("link", { name: "All Events" })).toHaveAttribute("href", "#/marketing/events");
+  await expect(orders.getByRole("link", { name: "All Orders" })).toHaveAttribute("href", "#/marketing/orders");
+  await expect(tagged.getByRole("link", { name: "All Influencers" })).toHaveAttribute("href", "#/marketing/influencers");
+  await content.getByRole("link", { name: "Open Content" }).click();
   await expect(page).toHaveURL(/#\/marketing\?status=new$/);
   const status = page.getByRole("group", { name: "Status", exact: true });
   await expect(status.getByRole("button", { name: "New", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByRole("list", { name: "Albums" }).getByRole("listitem")).toHaveText([/General/, /3 new.*Synthetic movie night/]);
   await page.getByRole("list", { name: "Albums" }).getByRole("link", { name: /Synthetic movie night/ }).click();
-  const tiles = page.getByRole("list", { name: "Photos and videos" }).getByRole("listitem");
+  const tiles = page.getByRole("list", { name: "Photos and Videos" }).getByRole("listitem");
   await expect(tiles).toHaveCount(3);
   for (const tile of await tiles.all()) await expect(tile.getByText("New", { exact: true })).toBeVisible();
 
   // An order marked Picked up leaves the card after a reload.
   await page.goto("/#/marketing/orders");
   await page.getByRole("table").first().getByRole("row").filter({ hasText: "Synthetic flyers" }).getByText("Synthetic flyers").click();
-  const edit = page.getByRole("dialog", { name: "Edit order" });
+  const edit = page.getByRole("dialog", { name: "Edit Order" });
   await choose(edit.getByRole("combobox", { name: "Status" }), { label: "Picked up" });
-  await edit.getByRole("button", { name: "Save order" }).click();
+  await edit.getByRole("button", { name: "Save Order" }).click();
   await expect(edit).toHaveCount(0);
   // Recording a post takes the person off Tagged, not posted yet.
   await page.goto(`/#/events/${events[0].id}`);
@@ -292,7 +292,7 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   await choose(influencers.getByRole("combobox", { name: "More for Synthetic Sunny" }), "add-post");
   const post = page.getByRole("dialog", { name: /Add a post by Synthetic Sunny/ });
   await post.getByRole("textbox", { name: "Views" }).fill("900");
-  await post.getByRole("button", { name: "Save post" }).click();
+  await post.getByRole("button", { name: "Save Post" }).click();
   await expect(post).toHaveCount(0);
   await page.goto("/#/marketing/overview");
   await page.reload();
@@ -306,10 +306,10 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
 
 test("each card says when it has nothing to show", async ({ page }) => {
   await page.goto("/#/marketing/overview");
-  await expect(overviewCard(page, "Upcoming marketing events")).toContainText("No marketing events coming up.");
-  await expect(overviewCard(page, "Open orders")).toContainText("No open orders.");
-  await expect(overviewCard(page, "Tagged, not posted yet")).toContainText("Everyone tagged has a post recorded.");
-  await expect(overviewCard(page, "Content to review")).toContainText("Nothing new to review.");
+  await expect(overviewCard(page, "Upcoming Marketing Events")).toContainText("No marketing events coming up.");
+  await expect(overviewCard(page, "Open Orders")).toContainText("No open orders.");
+  await expect(overviewCard(page, "Tagged, Not Posted Yet")).toContainText("Everyone tagged has a post recorded.");
+  await expect(overviewCard(page, "Content to Review")).toContainText("Nothing new to review.");
 });
 
 test("at 390×844 the cards stack in one column with no sideways scroll", async ({ page }) => {
@@ -337,7 +337,7 @@ test("Marketing › Overview at 1280×800 with the editor open", async ({ page }
   await seedOverview();
   await page.goto("/#/marketing/overview");
   await expect(tabs(page, "Marketing")).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
-  await expect(overviewCard(page, "Content to review").getByRole("listitem")).toHaveCount(3);
+  await expect(overviewCard(page, "Content to Review").getByRole("listitem")).toHaveCount(3);
   await startEditing(page);
   expect((await crowdingIn(page.getByRole("navigation", { name: "Marketing pages" }))).filter((problem) => problem.kind !== "outside")).toEqual([]);
   for (const title of overviewCards) await expectNoCrowding(overviewCard(page, title));

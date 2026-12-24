@@ -70,10 +70,10 @@ test("the lead dashboard shows real conversion, closed value from proposals and 
   });
   await page.goto("/#/leads/dashboard");
   await expect(
-    page.getByRole("heading", { name: "Lead dashboard", level: 1 }),
+    page.getByRole("heading", { name: "Lead Dashboard", level: 1 }),
   ).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /^Conversion rate 40%/ }),
+    page.getByRole("button", { name: /^Conversion Rate 40%/ }),
   ).toBeVisible();
   await expect(page.getByText("$17,500").first()).toBeVisible();
   await expect(page.getByText("From proposal totals")).toBeVisible();
@@ -81,7 +81,7 @@ test("the lead dashboard shows real conversion, closed value from proposals and 
   await expect(sources.getByText("Bark")).toBeVisible();
   await expect(sources.getByText("1 / 2")).toBeVisible();
   await expect(sources.getByText("2h 0m").first()).toBeVisible();
-  await expect(page.getByText("By salesperson")).toBeVisible();
+  await expect(page.getByText("By Salesperson")).toBeVisible();
   await page.getByLabel("From").fill("2026-10-01");
   await expect.poll(() => asked.at(-1)).toContain("from=2026-10-01");
 });

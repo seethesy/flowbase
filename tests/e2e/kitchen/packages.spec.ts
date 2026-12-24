@@ -35,25 +35,25 @@ test("food packages keep ordered dishes, prices and archive warnings", async ({ 
   const ids = await seedPackages();
   await page.goto("/#/settings?view=inventory&card=drink-packages");
   await expect(page).toHaveURL(/kitchen\/packages$/);
-  await page.getByRole("button", { name: "New food package" }).click();
+  await page.getByRole("button", { name: "New Food Package" }).click();
   const form = page.getByRole("form", { name: "Food package" });
-  await form.getByLabel("Food package name").fill("Autumn lunch");
+  await form.getByLabel("Food Package Name").fill("Autumn lunch");
   for (const name of names) {
-    await form.getByLabel("Add package dish").fill(name);
+    await form.getByLabel("Add Package Dish").fill(name);
     await form.getByRole("option", { name: new RegExp(name) }).click();
   }
-  await form.getByLabel("Move Synthetic rice up").click();
-  await form.getByLabel("Food package price").fill("12.50");
-  await form.getByRole("button", { name: "Save package" }).click();
-  const list = page.getByRole("list", { name: "Food packages" });
+  await form.getByLabel("Move Synthetic rice Up").click();
+  await form.getByLabel("Food Package Price").fill("12.50");
+  await form.getByRole("button", { name: "Save Package" }).click();
+  const list = page.getByRole("list", { name: "Food Packages" });
   const autumn = list.getByRole("button", { name: /Autumn lunch/ });
   await expect(autumn).toBeVisible();
   await page.reload();
   await autumn.click();
-  await expect(form.getByLabel("Food package price")).toHaveValue("12.50");
+  await expect(form.getByLabel("Food Package Price")).toHaveValue("12.50");
   await expect(form.locator("li")).toHaveText([names[1], names[0], names[2]]);
-  await choose(form.getByLabel("Food package pricing"), "flat");
-  await form.getByRole("button", { name: "Save package" }).click();
+  await choose(form.getByLabel("Food Package Pricing"), "flat");
+  await form.getByRole("button", { name: "Save Package" }).click();
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.foodPackages).where(eq(s.foodPackages.name, "Autumn lunch")))[0]?.mode)).toBe("flat");
   await form.getByRole("button", { name: "Archive", exact: true }).click();
   await expect(autumn).toContainText("(archived)");
@@ -69,8 +69,8 @@ test("food packages keep ordered dishes, prices and archive warnings", async ({ 
 test("both package editors fit on phones and with the inspector docked", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/kitchen/packages");
-  await page.getByRole("button", { name: "New food package" }).click();
-  await page.getByRole("button", { name: "New package", exact: true }).click();
+  await page.getByRole("button", { name: "New Food Package" }).click();
+  await page.getByRole("button", { name: "New Package", exact: true }).click();
   const forms = page.getByRole("form", { name: /^(Food|Drink) package$/ });
   await expect(forms).toHaveCount(2);
   for (const form of await forms.all()) expect(await form.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);

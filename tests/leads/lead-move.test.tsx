@@ -66,11 +66,11 @@ beforeEach(() => {
 it("P Sent asks when and how, for the Active proposal, and passes both on with the move", async () => {
   const { onSave } = start({ to: "p_sent" });
   await press("Move");
-  const dialog = await screen.findByRole("dialog", { name: "Record the proposal as sent" });
+  const dialog = await screen.findByRole("dialog", { name: "Record the Proposal As Sent" });
   expect(dialog).toHaveTextContent("Fall gala proposal");
   expect(proposalsApi.get).toHaveBeenCalledWith(ACTIVE);
-  fireEvent.change(within(dialog).getByLabelText("Sent date"), { target: { value: "2026-11-03" } });
-  await choose(userEvent.setup(), within(dialog).getByRole("combobox", { name: "How it was sent" }), "google_docs");
+  fireEvent.change(within(dialog).getByLabelText("Sent Date"), { target: { value: "2026-11-03" } });
+  await choose(userEvent.setup(), within(dialog).getByRole("combobox", { name: "How It Was Sent" }), "google_docs");
   await press("Save");
   await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   const { sent } = onSave.mock.calls[0][0];
@@ -88,7 +88,7 @@ it("Cancel moves nothing, and a refused save keeps the form open with the reason
   await press("Move");
   await press("Save");
   expect(await screen.findByText("Someone else moved this lead.")).toBeVisible();
-  expect(screen.getByRole("dialog", { name: "Record the proposal as sent" })).toBeVisible();
+  expect(screen.getByRole("dialog", { name: "Record the Proposal As Sent" })).toBeVisible();
 });
 
 it("a lead with no proposal moves to P Sent and Closed with nothing recorded", async () => {
@@ -104,19 +104,19 @@ it("a proposal with no version has nothing to record: the person moves anyway or
   const { onSave } = start({ to: "p_sent" });
   await press("Move");
   expect(await screen.findByRole("alertdialog")).toHaveTextContent("The proposal has no version yet");
-  await press("Move without recording");
+  await press("Move Without Recording");
   await waitFor(() => expect(onSave).toHaveBeenCalledWith({}));
   await press("Move");
-  await press("Open proposal");
+  await press("Open Proposal");
   expect(screen.getByTestId("where")).toHaveTextContent(`/proposals/${ACTIVE}`);
   expect(onSave).toHaveBeenCalledTimes(1);
 });
 
 const signContract = async () => {
-  const dialog = await screen.findByRole("dialog", { name: "Record signed contract" });
-  fireEvent.change(within(dialog).getByLabelText("Client signed date"), { target: { value: "2026-11-05" } });
-  fireEvent.change(within(dialog).getByLabelText("Client signer"), { target: { value: "Cleo Client" } });
-  fireEvent.change(within(dialog).getByLabelText("Salesperson signer"), { target: { value: "Sam Seller" } });
+  const dialog = await screen.findByRole("dialog", { name: "Record Signed Contract" });
+  fireEvent.change(within(dialog).getByLabelText("Client Signed Date"), { target: { value: "2026-11-05" } });
+  fireEvent.change(within(dialog).getByLabelText("Client Signer"), { target: { value: "Cleo Client" } });
+  fireEvent.change(within(dialog).getByLabelText("Salesperson Signer"), { target: { value: "Sam Seller" } });
   return dialog;
 };
 
@@ -125,8 +125,8 @@ it("Closed asks for the signed contract of a sent proposal", async () => {
   const { onSave } = start({ to: "closed" });
   await press("Move");
   const dialog = await signContract();
-  expect(within(dialog).queryByLabelText("Sent date")).toBeNull();
-  await press("Record booking");
+  expect(within(dialog).queryByLabelText("Sent Date")).toBeNull();
+  await press("Record Booking");
   await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   expect(onSave.mock.calls[0][0]).toEqual({ contract: expect.objectContaining({ clientSigner: "Cleo Client", salespersonSigner: "Sam Seller", signedAt: "2026-11-05T12:00:00.000Z", attachmentId: null }) });
 });
@@ -135,8 +135,8 @@ it("Closed also asks when the proposal was sent, while that isn't recorded", asy
   const { onSave } = start({ to: "closed" });
   await press("Move");
   const dialog = await signContract();
-  fireEvent.change(within(dialog).getByLabelText("Sent date"), { target: { value: "2026-11-02" } });
-  await press("Record booking");
+  fireEvent.change(within(dialog).getByLabelText("Sent Date"), { target: { value: "2026-11-02" } });
+  await press("Record Booking");
   await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1));
   expect(onSave.mock.calls[0][0]).toMatchObject({ sent: { method: "email" }, contract: { clientSigner: "Cleo Client" } });
 });
@@ -160,11 +160,11 @@ it("Closed asks first when no payment is recorded: Already sent goes on, Yes, se
   expect(await screen.findByRole("alertdialog")).toHaveTextContent("The payment for this lead has not been sent. Proceed?");
   await press("Dismiss");
   await press("Move");
-  await press("Already sent");
-  await screen.findByRole("dialog", { name: "Record signed contract" });
+  await press("Already Sent");
+  await screen.findByRole("dialog", { name: "Record Signed Contract" });
   await press("Cancel");
   await press("Move");
-  await press("Yes, send");
+  await press("Yes, Send");
   expect(screen.getByTestId("where")).toHaveTextContent(new RegExp(`^/events/${EVENT}$`));
   expect(onSave).not.toHaveBeenCalled();
 });
@@ -173,7 +173,7 @@ it("a lead with no event has no payment: Yes, send stays on the lead", async () 
   vi.spyOn(leadsApi, "get").mockResolvedValue({ id: LEAD, status: "p_sent", event: null } as never);
   start({ to: "closed" });
   await press("Move");
-  await press("Yes, send");
+  await press("Yes, Send");
   expect(paymentsApi.get).not.toHaveBeenCalled();
   expect(screen.getByTestId("where")).toHaveTextContent(new RegExp(`^/leads/${LEAD}$`));
 });
@@ -187,7 +187,7 @@ it("Closing asks only for the payment method, which may stay empty", async () =>
   await press("Confirm");
   await waitFor(() => expect(onSave).toHaveBeenCalledWith({ paymentMethod: null }));
   await press("Move");
-  await choose(userEvent.setup(), await screen.findByRole("combobox", { name: "Payment method" }), "zelle");
+  await choose(userEvent.setup(), await screen.findByRole("combobox", { name: "Payment Method" }), "zelle");
   await press("Confirm");
   await waitFor(() => expect(onSave).toHaveBeenLastCalledWith({ paymentMethod: "zelle" }));
   expect(proposalsApi.listForLead).not.toHaveBeenCalled();
@@ -197,9 +197,9 @@ it("Lost needs why", async () => {
   const { onSave } = start({ to: "lost" });
   await press("Move");
   await screen.findByRole("alertdialog", { name: "Mark Fall gala as Lost?" });
-  expect(screen.getByRole("button", { name: "Mark lost" })).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Mark Lost" })).toBeDisabled();
   fireEvent.change(screen.getByRole("textbox", { name: "Why was it lost?" }), { target: { value: "Booked elsewhere" } });
-  await press("Mark lost");
+  await press("Mark Lost");
   await waitFor(() => expect(onSave).toHaveBeenCalledWith({ reason: "Booked elsewhere" }));
 });
 
@@ -216,7 +216,7 @@ it("an event's Confirmed asks what its lead's Closed asks, and nothing when the 
   leadAt("closing");
   const first = start({ event: "preparation" });
   await press("Move");
-  await screen.findByRole("dialog", { name: "Record signed contract" });
+  await screen.findByRole("dialog", { name: "Record Signed Contract" });
   await press("Cancel");
   expect(first.onSave).not.toHaveBeenCalled();
   for (const [times, status] of (["closed", "lost"] as const).entries()) {

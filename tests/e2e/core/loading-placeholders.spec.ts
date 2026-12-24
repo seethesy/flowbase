@@ -33,7 +33,7 @@ test("Inventory: a slow first load shows the header and still grey rows, busy, a
   await expect(placeholder).toHaveClass(/placeholder--shown/);
   await expect(placeholder.locator("tr")).toHaveCount(3);
   await expect(card.locator("thead")).toContainText("Name");
-  await expect(card.locator("thead")).toContainText("On hand");
+  await expect(card.locator("thead")).toContainText("On Hand");
   // One busy region with one status line; the grey rows are hidden from screen readers.
   await expect(card).toHaveAttribute("aria-busy", "true");
   await expect(card.getByRole("status")).toHaveCount(1);

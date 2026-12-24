@@ -93,10 +93,10 @@ describe("the organizer's Content tab", () => {
         </TestAuth>
       </QueryClientProvider>,
     );
-    const content = screen.getByRole("group", { name: "Card content" });
+    const content = screen.getByRole("group", { name: "Card Content" });
     expect(within(content).getAllByRole("button", { name: "+ Add" })).toHaveLength(1);
     expect(within(content).queryByRole("group", { name: "Box layout" })).toBeNull();
-    expect(within(content).queryByRole("combobox", { name: /Add text|Add field or text/ })).toBeNull();
+    expect(within(content).queryByRole("combobox", { name: /Add Text|Add Field or text/ })).toBeNull();
     fireEvent.click(within(content).getByRole("button", { name: "+ Add" }));
     fireEvent.click(within(content).getByRole("menuitem", { name: "Text" }));
     const card = onChange.mock.lastCall?.[0] as CardConfig;

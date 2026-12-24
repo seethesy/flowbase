@@ -33,9 +33,9 @@ async function expectPlain(section: Locator) {
   });
   expect(drawn).toEqual([]);
   // The name is for screen readers only.
-  const heading = (await section.getByRole("heading", { name: "At a glance" }).boundingBox())!;
+  const heading = (await section.getByRole("heading", { name: "At a Glance" }).boundingBox())!;
   expect(Math.max(heading.width, heading.height)).toBeLessThanOrEqual(1);
-  await expect(section.page().getByRole("button", { name: /^(Fold|Unfold) At a glance$/ })).toHaveCount(0);
+  await expect(section.page().getByRole("button", { name: /^(Fold|Unfold) At a Glance$/ })).toHaveCount(0);
 }
 
 // Px from the facts to the row under them.
@@ -95,10 +95,10 @@ test("in the editor the facts can be selected, moved, hidden and their fields ch
   await expect(glance(page)).toBeVisible();
   await startEditing(page);
   const frame = page.locator('.layout-block-frame[data-block-id="at-a-glance"]');
-  const tools = await select(page, frame, "At a glance");
+  const tools = await select(page, frame, "At a Glance");
   // Its name is on the selection outline only.
-  await expect(frame.locator(".layout-block-tag")).toHaveText("At a glance");
-  for (const action of ["Move", "Hide"]) await expect(tools.getByRole("button", { name: `${action} At a glance`, exact: true })).toBeEnabled();
+  await expect(frame.locator(".layout-block-tag")).toHaveText("At a Glance");
+  for (const action of ["Move", "Hide"]) await expect(tools.getByRole("button", { name: `${action} At a Glance`, exact: true })).toBeEnabled();
   await expectNoCrowding(page.locator(".record-page-heading"));
   await expectNoCrowding(page.locator(".glance-tiles"));
   await inspectorTab(page, "Content");
@@ -110,14 +110,14 @@ test("in the editor the facts can be selected, moved, hidden and their fields ch
   const layout = await inspectorTab(page, "Layout");
   await expect(layout.getByRole("group", { name: "Starts" })).toHaveCount(0);
   // Space picks it up; one press down sets it under the cards' first row.
-  await expect(frame).toHaveAttribute("aria-label", /^At a glance, row 1/);
+  await expect(frame).toHaveAttribute("aria-label", /^At a Glance, row 1/);
   await frame.focus();
   await page.keyboard.press("Space");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await expect(frame).toHaveAttribute("aria-label", /^At a glance, row 2/);
-  await select(page, frame, "At a glance");
-  await tools.getByRole("button", { name: "Hide At a glance", exact: true }).click();
+  await expect(frame).toHaveAttribute("aria-label", /^At a Glance, row 2/);
+  await select(page, frame, "At a Glance");
+  await tools.getByRole("button", { name: "Hide At a Glance", exact: true }).click();
   await expect(frame).toHaveCount(0);
   await saveAndExit(page);
   await expect(glance(page)).toHaveCount(0);

@@ -57,14 +57,14 @@ async function author(page: Page) {
   const panel = await openGridPanel(page);
   await addColumn(page, 1);
   await addColumn(page, 2);
-  await panel.getByRole("button", { name: "+ Add row" }).click();
+  await panel.getByRole("button", { name: "+ Add Row" }).click();
   // Pick List's cell and the empty one beside it, then Merge Cells.
   await pressFrame(editBlock(page, KEY, "gallery"));
   await emptyCell(page, 1, 1).click({ modifiers: ["Shift"] });
   // Selecting List showed the dock's Inspector tab; the Grid panel's comes back.
   await openGridPanel(page);
   await panel.getByRole("button", { name: "Merge Cells", exact: true }).click();
-  await expect(editorBar(page).getByRole("status")).toHaveText("Merge row 2, columns 1–2; Photo gallery fills it.");
+  await expect(editorBar(page).getByRole("status")).toHaveText("Merge row 2, columns 1–2; Photo Gallery fills it.");
   await exact(page, "Row 1 height (px)", "270");
   await exact(page, "Row 1, column 1 width (%)", "40");
   await save(page);
@@ -102,14 +102,14 @@ test("Inventory › Photos: a card added in a new row below Photo gallery starts
   await page.goto(PATH);
   await edit(page);
   const panel = await openGridPanel(page);
-  await panel.getByRole("button", { name: "+ Add row" }).click();
+  await panel.getByRole("button", { name: "+ Add Row" }).click();
   // The Add panel's Table tile, then a cell.
   await (await openPanel(page, "Add")).getByRole("button", { name: "Table", exact: true }).click();
   const cell = editGrid(page, KEY).getByRole("button", { name: "Place here: Empty cell, row 3, column 1" });
   const previewed = await boxOf(cell);
   await cell.click();
   // The card is placed at once and its Content tab opens.
-  const builder = inspector(page).getByRole("group", { name: "Card content" });
+  const builder = inspector(page).getByRole("group", { name: "Card Content" });
   await setCardHeading(builder, "Below the list");
   await builder.getByRole("checkbox", { name: /^Show / }).first().check();
   expect(Math.abs((await marginBoxOf(editGrid(page, KEY).locator("[data-block-id^=card-]"))).y - previewed.y)).toBeLessThanOrEqual(1);
@@ -193,8 +193,8 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
   expectRowsAtLeast(m.rows, [11.11, 88.89], await screenHeight(page));
   await edit(page);
   await expect((await openGridPanel(page)).getByRole("textbox", { name: "Row 1 height (px)" })).toHaveValue("100");
-  await selectBlock(page, KEY, "Photo filters");
-  await (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on phones" }).click();
+  await selectBlock(page, KEY, "Photo Filters");
+  await (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on Phones" }).click();
   await save(page);
   expect((await stored(KEY))?.version).toBe(8);
 
@@ -243,7 +243,7 @@ test("layouts saved before the page grid convert, keep hidden and deleted items,
   await expect(viewBlock(page, "clients.detail", "files")).toBeVisible();
   await edit(page);
   await selectBlock(page, "clients.detail", "Files");
-  await (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on phones" }).click();
+  await (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on Phones" }).click();
   await save(page);
   const client2 = await stored("clients.detail");
   expect(client2?.version).toBe(8);

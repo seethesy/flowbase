@@ -15,7 +15,7 @@ import { createTask } from "../../../worker/records/tasks/tasks";
 // tasks and the task table's quiet actions, and part names in the
 // editor's Parts list.
 const block = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
-const glance = (page: Page) => page.locator('section[aria-label="At a glance"]').first();
+const glance = (page: Page) => page.locator('section[aria-label="At a Glance"]').first();
 const today = () => utcToBusinessTime(new Date()).date;
 const inDays = (days: number, time = "12:00") => businessTimeToUtc(addLocalDays(today(), days), time).toISOString();
 const seedTask = (input: TaskInput) =>
@@ -65,9 +65,9 @@ test("a long staff email stays on one line with the whole address on hover and a
 
   // Name is the title; email and phone are in the glance.
   const profile = block(page, "staff-facts");
-  for (const label of ["Name", "Primary email", "Phone number"])
+  for (const label of ["Name", "Primary Email", "Phone Number"])
     await expect(profile.locator("dt").filter({ hasText: new RegExp(`^${label}$`) })).toHaveCount(0);
-  await expect(profile).toContainText("Secondary email (optional)");
+  await expect(profile).toContainText("Secondary Email (Optional)");
   await startEditing(page);
   await expectNoCrowding(glance(page));
 });
@@ -151,7 +151,7 @@ async function expectPartNames(page: Page, pageKey: string, name: string) {
   const names = await parts.getByRole("button").allTextContents();
   for (const part of names) {
     expect(part).not.toMatch(/^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/i);
-    expect(part).not.toBe("Leads table");
+    expect(part).not.toBe("Leads Table");
   }
   return names;
 }
@@ -159,7 +159,7 @@ async function expectPartNames(page: Page, pageKey: string, name: string) {
 test("the Proposals Parts list names every part in words", async ({ page }) => {
   await open(page, "/#/proposals");
   await startEditing(page);
-  expect(await expectPartNames(page, "proposals.library", "Proposal files")).toContain("Search box");
+  expect(await expectPartNames(page, "proposals.library", "Proposal Files")).toContain("Search Box");
 });
 
 test("the Schedule's Staffing Parts list names every part in words", async ({ page }) => {
@@ -172,7 +172,7 @@ test("the Schedule's Staffing Parts list names every part in words", async ({ pa
     await db.insert(s.eventStaffSlots).values({ shiftId: shift.id, position: "Server", department: "service", assigneeId: null });
   });
   await open(page, "/#/staffing/schedule");
-  await expect(page.getByRole("table", { name: "Staffing sheet" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Staffing Sheet" })).toBeVisible();
   await startEditing(page);
   await expectPartNames(page, "staffing.schedule", "Staffing");
 });

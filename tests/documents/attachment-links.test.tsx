@@ -96,13 +96,13 @@ const renderVenueFiles = () =>
         recordType="venue"
         recordId={recordId}
         group="floor_plan"
-        title="Floor plans"
+        title="Floor Plans"
       />
       <Attachments
         recordType="venue"
         recordId={recordId}
         group="aerial"
-        title="Aerial images"
+        title="Aerial Images"
       />
     </TestAuth>,
   );

@@ -92,11 +92,11 @@ test("the staff page's Edit edits in place and follows the layout", async ({ pag
     movedValue: "12 Example Lane",
     facts: "Notes",
     factsValue: "Prefers mornings",
-    hidden: "Secondary email (optional)",
+    hidden: "Secondary Email (Optional)",
   });
   // The name is the page title, so its box in the card stays a value.
   await editRecord(page, "staff.detail");
   await expect(page.locator('[data-field-card="staff-facts"]').getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
-  await expect(page.locator(".page-heading").getByRole("textbox", { name: "Staff member name" })).toBeVisible();
+  await expect(page.locator(".page-heading").getByRole("textbox", { name: "Staff Member Name" })).toBeVisible();
   await cancelRecord(page, "staff.detail");
 });

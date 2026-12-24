@@ -16,11 +16,11 @@ test("the sidebar shows the logo expanded and collapsed, and the favicon is link
   await expect(page.locator('link[rel="icon"][href="/favicon.ico"]')).toHaveCount(1);
   expect((await page.request.get("/favicon.ico")).ok()).toBe(true);
 
-  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await page.getByRole("button", { name: "Collapse Sidebar" }).click();
   await expect(sidebar).toHaveClass(/collapsed/);
   await expect(logo).toBeVisible();
   await expect(sidebar.locator(".logo-text")).toBeHidden();
-  await page.getByRole("button", { name: "Expand sidebar" }).click();
+  await page.getByRole("button", { name: "Expand Sidebar" }).click();
   await expect(sidebar).not.toHaveClass(/collapsed/);
   await expect(sidebar.locator(".logo-text")).toBeVisible();
 });

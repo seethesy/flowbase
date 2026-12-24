@@ -38,7 +38,7 @@ it("turns a press on a named control into one click with its name and the screen
 
 it("ignores names outside the list", async () => {
   const { recorder, sent } = setup();
-  recorder.click("Save changes");
+  recorder.click("Save Changes");
   recorder.click("");
   await recorder.flush(true);
   expect(sent).toEqual([]);

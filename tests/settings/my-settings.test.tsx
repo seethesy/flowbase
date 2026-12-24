@@ -30,7 +30,7 @@ vi.mock("../../src/features/settings/tabs/history", () => ({ HistoryTab: stub("H
 vi.mock("../../src/features/settings/tabs/templates", () => ({ TemplatesTab: stub("Templates") }));
 vi.mock("../../src/features/settings/tabs/navigation", () => ({ NavigationTab: stub("Navigation") }));
 vi.mock("../../src/features/settings/tabs/connections", () => ({ ConnectionsTab: stub("Connections") }));
-vi.mock("../../src/features/settings/tabs/app-analytics", () => ({ AppAnalyticsTab: stub("App analytics") }));
+vi.mock("../../src/features/settings/tabs/app-analytics", () => ({ AppAnalyticsTab: stub("App Analytics") }));
 const { SettingsPage } = await import("../../src/features/settings/settings");
 const { CompanySettingsPage } = await import("../../src/features/settings/company-settings");
 
@@ -78,7 +78,7 @@ describe("Company settings", () => {
     ["/settings?view=templates", "/company-settings/templates", "Templates page"],
     ["/settings?view=events&tab=automatic-tasks", "/company-settings/events?tab=automatic-tasks", "Events page"],
     ["/settings?view=records&card=locations", "/company-settings/inventory", "Inventory page"],
-    ["/settings?view=analytics", "/company-settings/analytics", "App analytics page"],
+    ["/settings?view=analytics", "/company-settings/analytics", "App Analytics page"],
   ])("the old address %s opens %s", (from, to, page) => {
     open(from, "admin");
     expect(address()).toBe(to);
@@ -88,7 +88,7 @@ describe("Company settings", () => {
   it("opens the first tab a person has when the address names none", () => {
     const { unmount } = open("/company-settings", "admin");
     expect(address()).toBe("/company-settings/company");
-    expect(screen.getByRole("heading", { name: "Business settings" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Business Settings" })).toBeTruthy();
     unmount();
     open("/company-settings/nothing-here", "sales_manager");
     expect(address()).toBe("/company-settings/templates");
@@ -101,7 +101,7 @@ describe("Company settings", () => {
 
   it("shows no access on a tab the person doesn't have", () => {
     open("/company-settings/staff", "sales_manager");
-    expect(screen.getByText("You don't have access to this part of Company settings.")).toBeTruthy();
+    expect(screen.getByText("You don't have access to this part of Company Settings.")).toBeTruthy();
     expect(screen.queryByText("Staff page")).toBeNull();
   });
 });

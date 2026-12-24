@@ -38,7 +38,7 @@ describe("the record header's buttons", () => {
       documents: <Button variant="outline">Documents</Button>,
       page: <Button variant="outline"><T id="test.record-header.operations">Operations</T></Button>,
       edit: <Button variant="outline"><T id="shared.record-edit.edit">Edit</T></Button>,
-      main: <Button><T id="test.record-header.mark-paid">Mark paid</T></Button>,
+      main: <Button><T id="test.record-header.mark-paid">Mark Paid</T></Button>,
     });
     expect(actions()).toEqual(["test.record-header.mark-paid", "shared.record-edit.edit", "test.record-header.operations", "events.docs.menu", "record-header.more"]);
     // The status sits beside the title and isn't a button of the row.

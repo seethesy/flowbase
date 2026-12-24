@@ -15,13 +15,13 @@ import * as s from "../../../worker/db/schema";
 
 const PATH = "/#/inventory/photos";
 const words = (page: Page, text: string) => page.locator(".page-zoom").getByText(text, { exact: true });
-const editText = (page: Page) => page.getByRole("dialog", { name: "Edit text" });
+const editText = (page: Page) => page.getByRole("dialog", { name: "Edit Text" });
 const narrowBar = (page: Page) => editorBar(page).getByRole("alert").filter({ hasText: "Editing needs a wider window" });
 
 test("no Edit page button at 1023px; it shows at 1024px", async ({ page }) => {
   await page.setViewportSize({ width: 1023, height: 800 });
   await page.goto(PATH);
-  await expect(page.getByText("Upload photos", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Upload Photos", { exact: true }).first()).toBeVisible();
   await expect(editPage(page)).toHaveCount(0);
   await page.setViewportSize({ width: 1024, height: 800 });
   await expect(editPage(page)).toBeVisible();
@@ -30,7 +30,7 @@ test("no Edit page button at 1023px; it shows at 1024px", async ({ page }) => {
 test("at 768px neither the address nor a key press opens the page editor", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto(PATH);
-  await expect(page.getByText("Upload photos", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Upload Photos", { exact: true }).first()).toBeVisible();
   await page.goto(`${PATH}?edit=1`);
   await page.keyboard.press("e");
   await page.keyboard.press("Control+e");
@@ -42,7 +42,7 @@ test("narrowing to 800px with unsaved edits shows the bar, and Save saves them",
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(PATH);
   await startEditing(page);
-  await words(page, "Upload photos").first().dblclick();
+  await words(page, "Upload Photos").first().dblclick();
   await editText(page).getByRole("textbox", { name: "Text" }).fill("Add photos");
   await editText(page).getByRole("button", { name: "Done" }).click();
   await expect(editorBar(page).getByText("1 unsaved change")).toBeVisible();
@@ -51,7 +51,7 @@ test("narrowing to 800px with unsaved edits shows the bar, and Save saves them",
   await expect(narrowBar(page)).toHaveText("Editing needs a wider window. Widen the window, or Save or Cancel.");
   await expect(editorBar(page).getByText("1 unsaved change")).toBeVisible();
   await saveChanges(page).click();
-  await page.getByRole("menuitem", { name: "Save and exit" }).click();
+  await page.getByRole("menuitem", { name: "Save and Exit" }).click();
   await expect(editorBar(page)).toHaveCount(0);
   await page.reload();
   await expect(page.getByText("Add photos", { exact: true }).first()).toBeVisible();

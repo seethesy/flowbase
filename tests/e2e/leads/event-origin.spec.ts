@@ -20,18 +20,18 @@ test("events added in the app or imported have no triangle and read their origin
   await seedLeads([added, imported, walkIn]);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");
-  for (const [record, origin] of [[added, "Added in app"], [imported, "Imported"]] as const) {
+  for (const [record, origin] of [[added, "Added in App"], [imported, "Imported"]] as const) {
     const row = rowOf(page, record.name);
     await expect(row).toBeVisible();
     await expect(row).not.toHaveClass(/lead-needs-review/);
-    await expect(row.getByRole("img", { name: "Needs review" })).toHaveCount(0);
+    await expect(row.getByRole("img", { name: "Needs Review" })).toHaveCount(0);
     const bubble = row.locator(".lead-source--plain");
     await expect(bubble).toHaveText(origin);
     await expect(row.locator("a.lead-source")).toHaveCount(0);
   }
   const walk = rowOf(page, walkIn.name);
   await expect(walk).toHaveClass(/lead-needs-review/);
-  await expect(walk.getByRole("img", { name: "Needs review" })).toBeVisible();
+  await expect(walk.getByRole("img", { name: "Needs Review" })).toBeVisible();
 
   // (The Needs review filter: tests/db/leads/lead-warnings.test.ts.)
 });

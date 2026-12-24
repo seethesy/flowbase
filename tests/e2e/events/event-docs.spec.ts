@@ -14,7 +14,7 @@ import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 // Payment and BEO rows open the document when there is one and are greyed out
 // when there isn't. The menu also has the Invoice, and a missing Proposal, BEO
 // or Invoice is made on click.
-const labels: Record<string, string> = { proposal: "Active proposal", contract: "Contract", payment: "Payment", beo: "BEO", invoice: "Invoice" };
+const labels: Record<string, string> = { proposal: "Active Proposal", contract: "Contract", payment: "Payment", beo: "BEO", invoice: "Invoice" };
 const button = (page: import("@playwright/test").Page, type: string) => page.getByRole("option", { name: new RegExp(`^${labels[type]}`) });
 const openDocs = (page: import("@playwright/test").Page) => page.getByRole("combobox", { name: "Documents", exact: true }).click();
 const ids = {
@@ -254,7 +254,7 @@ test("Contract and Payment show None yet with no button, below the divider", asy
     await expect(button(page, type).locator(".event-doc-create-button")).toHaveCount(0);
   }
   const names = await page.getByRole("option").locator(".event-doc-name").allTextContents();
-  expect(names).toEqual(["BEO", "Active proposal", "Invoice", "Contract", "Payment"]);
+  expect(names).toEqual(["BEO", "Active Proposal", "Invoice", "Contract", "Payment"]);
   await expect(button(page, "contract").locator(".event-doc-row--divider")).toHaveCount(1);
   await expect(page.locator(".event-doc-row--divider")).toHaveCount(1);
 });

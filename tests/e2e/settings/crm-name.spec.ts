@@ -9,14 +9,14 @@ import { expectNoCrowding } from "../no-crowding";
 // screen and signed out, while the static pages keep their own name.
 
 const field = (page: Page) => page.getByRole("textbox", { name: "CRM Name *" });
-const save = (page: Page) => page.getByRole("button", { name: "Save company profile" });
+const save = (page: Page) => page.getByRole("button", { name: "Save Company Profile" });
 const named = (crmName: string) => browserDb((db) => db.insert(settings).values({ key: "company", value: { name: "Example Catering", crmName } }));
 
 test("a new CRM Name shows in the sidebar, the tab and the footer, and the company keeps its own name", async ({ page, isMobile }) => {
   test.skip(isMobile, "The sidebar is closed on a phone.");
   await page.goto("/#/company-settings/company");
   await expect(field(page)).toHaveValue("Flowbase");
-  await page.getByLabel("Company name *").fill("Example Catering");
+  await page.getByLabel("Company Name *").fill("Example Catering");
   await field(page).fill("Harbor CRM");
   await save(page).click();
   await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
@@ -25,10 +25,10 @@ test("a new CRM Name shows in the sidebar, the tab and the footer, and the compa
   await expect(page).toHaveTitle("Harbor CRM");
   await expect(page.locator(".app-footer")).toContainText("Harbor CRM workspace.");
   await expect(field(page)).toHaveValue("Harbor CRM");
-  await expect(page.getByLabel("Company name *")).toHaveValue("Example Catering");
+  await expect(page.getByLabel("Company Name *")).toHaveValue("Example Catering");
   // Who changed it, in Company settings › History.
   await page.goto("/#/company-settings/history");
-  const change = page.getByRole("row").filter({ hasText: "Company profile" }).filter({ hasText: "crmName" });
+  const change = page.getByRole("row").filter({ hasText: "Company Profile" }).filter({ hasText: "crmName" });
   await expect(change).toContainText("Test Admin");
   await expect(change).toContainText(/crmName: Flowbase → Harbor CRM/);
 });
@@ -60,7 +60,7 @@ databaseTest("the public home page and the static pages still say Ace CRM", asyn
   await mockBrowserAuth(page, { signedIn: false });
   // Come back to, the home page has its own name again.
   await page.goto("/#/sign-in");
-  await page.getByRole("link", { name: "Back to the home page" }).click();
+  await page.getByRole("link", { name: "Back to the Home Page" }).click();
   for (const visit of ["from the sign-in page", "opened again"]) {
     await expect(page.getByRole("heading", { level: 1 }), visit).toHaveText("Ace CRM");
     await expect(page, visit).toHaveTitle("Ace CRM");
@@ -96,7 +96,7 @@ test("the CRM Name field fits at 1280 with the editor open", async ({ page }) =>
   await expectNoCrowding(input.locator("xpath=ancestor::*[contains(@class,'form-field')][1]"));
   // Beside the company's name, inside the card.
   const [name, crm, card] = await Promise.all([
-    page.getByLabel("Company name *").boundingBox(), input.boundingBox(), page.locator("[data-field-card='company']").boundingBox(),
+    page.getByLabel("Company Name *").boundingBox(), input.boundingBox(), page.locator("[data-field-card='company']").boundingBox(),
   ]);
   expect(crm!.x).toBeGreaterThanOrEqual(name!.x + name!.width + 4);
   expect(crm!.x + crm!.width).toBeLessThanOrEqual(card!.x + card!.width);

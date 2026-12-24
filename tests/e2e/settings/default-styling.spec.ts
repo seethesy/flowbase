@@ -129,7 +129,7 @@ test.describe("every organizer folds", () => {
     await expect(block.locator(".organizer-fold__summary")).toBeVisible();
     await saveCodeLayout(page, "/tasks");
     await page.getByRole("button", { name: "Fold My tasks" }).click();
-    for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My tasks"]] as const) {
+    for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My Tasks"]] as const) {
       await page.goto(`/#${path}`);
       await expect(page.getByRole("button", { name: `Unfold ${name}` })).toHaveAttribute("aria-expanded", "false");
     }
@@ -138,7 +138,7 @@ test.describe("every organizer folds", () => {
     const context = await browser.newContext();
     const second = await context.newPage();
     await mockBrowserAuth(second, { userId: other.id });
-    for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My tasks"]] as const) {
+    for (const [path, name] of [["/sales/network?view=venues", "List"], ["/tasks", "My Tasks"]] as const) {
       await second.goto(`/#${path}`);
       await expect(second.getByRole("button", { name: `Fold ${name}` })).toHaveAttribute("aria-expanded", "true");
     }
@@ -178,7 +178,7 @@ test.describe("one table look", () => {
       await db.insert(proposals).values({ id: "f0000000-0000-4000-8000-000000000001", leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
     });
     await page.goto("/#/sales/analytics");
-    const card = page.locator(".table-card").filter({ has: page.getByRole("columnheader", { name: "Client / record" }) });
+    const card = page.locator(".table-card").filter({ has: page.getByRole("columnheader", { name: "Client / Record" }) });
     await expect(card.getByText("Gala proposal")).toBeVisible();
     await expect(card.locator(".pagination")).toBeVisible();
     // Sorting: Type, ascending then descending.
@@ -226,7 +226,7 @@ test.describe("one table look", () => {
   test("the permission grid keeps its sticky first column and its checkboxes", async ({ page }) => {
     await page.setViewportSize(desktop);
     await page.goto("/#/company-settings/staff?tab=roles");
-    const grid = page.getByRole("table", { name: "Area permissions by role" });
+    const grid = page.getByRole("table", { name: "Area Permissions By Role" });
     await expect(grid).toBeVisible();
     expect(await grid.locator("tbody tr").first().locator(":is(th, td)").first().evaluate((cell) => getComputedStyle(cell).position)).toBe("sticky");
     await expect(grid.locator("thead th").first()).toHaveCSS("background-color", tableLook.headerFill);
@@ -325,7 +325,7 @@ test.describe("field labels and values", () => {
     // Line items read until the header's Edit; At a
     // glance labels show from the start.
     const lines = page.locator('[data-block-id="document"]');
-    await expect(lines.getByRole("table", { name: "Line items" })).toContainText("Garden salad");
+    await expect(lines.getByRole("table", { name: "Line Items" })).toContainText("Garden salad");
     await expect(page.locator('.at-a-glance [data-glance="total"]')).toBeVisible();
     await expectLabelsAndValues(page, "invoice", false);
     // The Line items card while the page is in Edit.
@@ -342,8 +342,8 @@ test.describe("field labels and values", () => {
     await startEditing(page);
     await expectNoCrowding(page.locator('[data-grid-key="page:events.detail"] .glance-tiles').first());
     await page.keyboard.press("Escape");
-    await page.getByRole("toolbar", { name: "Page editor" }).getByRole("button", { name: "Page defaults ⌄" }).click();
-    const panel = page.getByRole("region", { name: "Page defaults" });
+    await page.getByRole("toolbar", { name: "Page Editor" }).getByRole("button", { name: "Page Defaults ⌄" }).click();
+    const panel = page.getByRole("region", { name: "Page Defaults" });
     await panel.getByRole("button", { name: "Plain", exact: true }).click();
     await page.keyboard.press("Escape");
     await saveAndExit(page);

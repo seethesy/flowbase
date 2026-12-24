@@ -26,11 +26,11 @@ test("a PDF-only proposal version opens the review with its fields filled", asyn
   await page.goto(`/#/proposals/${proposalId}`);
   // Its BEO is made from the reviewed values, so the review opens first.
   await page.getByRole("button", { name: "Generate BEO" }).click();
-  const main = page.getByRole("dialog", { name: "Review the current version" });
-  await expect(main.getByRole("heading", { name: "Review and map" })).toBeVisible();
+  const main = page.getByRole("dialog", { name: "Review the Current Version" });
+  await expect(main.getByRole("heading", { name: "Review and Map" })).toBeVisible();
   await expect(main.getByLabel("Client", { exact: true })).toHaveValue("Morgan Testwell");
   await expect(main.getByLabel("Email", { exact: true })).toHaveValue("morgan@example.test");
-  await expect(main.getByLabel("Guest count", { exact: true })).toHaveValue("45");
-  await expect(main.getByLabel("Proposal total (USD) *")).toHaveValue("8770.30");
+  await expect(main.getByLabel("Guest Count", { exact: true })).toHaveValue("45");
+  await expect(main.getByLabel("Proposal Total (USD) *")).toHaveValue("8770.30");
   await expect(main.getByRole("region", { name: "Proposal document" })).toContainText("CATERING QUOTE");
 });

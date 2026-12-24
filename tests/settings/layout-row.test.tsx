@@ -12,12 +12,12 @@ import { TestAuth } from "../auth-provider";
 
 // Buttons, toggles and filters in a row are layout items.
 const Field = (props: { copyId?: string; label?: ReactNode }) => <span>{props.copyId}</span>;
-const deleted = { at: "2026-12-02T15:00:00.000Z", by: "Admin", name: "New event" };
+const deleted = { at: "2026-12-02T15:00:00.000Z", by: "Admin", name: "New Event" };
 const layoutOf = (doc: LayoutDoc | null, editing = false, update = vi.fn()): PageLayout =>
   ({ pageKey: "events.overview", record: null, saved: doc, doc, editing, update, reset: vi.fn(), dirty: false });
 const header = (
   <div className="page-actions"><LayoutRow rowKey="page-actions">
-    <button type="button"><T id="test.page.new-event">New event</T></button>
+    <button type="button"><T id="test.page.new-event">New Event</T></button>
     <button type="button"><T id="test.page.import">Import</T></button>
     <LayoutItem id="test.page.export" name="Export"><button type="button">Export</button></LayoutItem>
   </LayoutRow></div>
@@ -40,7 +40,7 @@ describe("row items", () => {
 
   it("shows the code's row with nothing saved, and the saved order, deletions and looks after", () => {
     const { unmount } = mount(layoutOf(null));
-    expect(buttons()).toEqual(["New event", "Import", "Export"]);
+    expect(buttons()).toEqual(["New Event", "Import", "Export"]);
     unmount();
     const doc: LayoutDoc = { ...emptyLayout(), rows: { "page-actions": {
       order: ["test.page.export", "test.page.import", "test.page.new-event"],
@@ -56,11 +56,11 @@ describe("row items", () => {
   it("moves an item within its row and deletes it to Deleted items in live edit", async () => {
     const update = vi.fn();
     mount(layoutOf(null, true, update));
-    await select("New event");
-    fireEvent.click(await screen.findByRole("button", { name: "Move New event right" }));
+    await select("New Event");
+    fireEvent.click(await screen.findByRole("button", { name: "Move New Event Right" }));
     const moved = update.mock.calls[0][0](emptyLayout());
     expect(moved.rows["page-actions"].order).toEqual(["test.page.import", "test.page.new-event", "test.page.export"]);
-    expect(screen.getByRole("button", { name: "Move New event left" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Move New Event Left" })).toBeDisabled();
 
   });
 
@@ -83,7 +83,7 @@ describe("row items", () => {
     await select("Notes title");
     expect(await screen.findByRole("button", { name: "Style Notes title" })).toBeTruthy();
     await select("Add");
-    expect(await screen.findByRole("button", { name: "Move Add left" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Move Add Left" })).toBeTruthy();
     expect(layoutProblems("events.detail", { ...doc, headers: { "test.notes": { style: { text: "#ffffff" } } } })[0].message).toMatch(/too close/);
   });
 });

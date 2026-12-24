@@ -35,25 +35,25 @@ test("pending invoices, full payment and review at 1280 with editor open", async
   // No Review screen or "Save invoice". The header's Edit
   // makes the lines editable, and Save changes saves them.
   const lineItems = page.locator('[data-block-id="document"]');
-  await expect(lineItems.getByRole("table", { name: "Line items" })).toContainText("Garden salad");
+  await expect(lineItems.getByRole("table", { name: "Line Items" })).toContainText("Garden salad");
   await expect(page.getByRole("button", { name: "Save invoice", exact: true })).toHaveCount(0);
   await editRecord(page, pageKey);
   const description = lineItems.getByRole("textbox", { name: "Description", exact: true });
   await expect(description).toHaveValue("Garden salad");
   await startEditing(page);
-  await expectNoCrowding(lineItems.getByRole("table", { name: "Line items" }).locator("tbody tr").first());
+  await expectNoCrowding(lineItems.getByRole("table", { name: "Line Items" }).locator("tbody tr").first());
   await cancelEditing(page);
   await description.fill("Garden salad and soup");
   await saveRecord(page, pageKey);
   await expect(description).toHaveCount(0);
-  await expect(lineItems.getByRole("table", { name: "Line items" })).toContainText("Garden salad and soup");
+  await expect(lineItems.getByRole("table", { name: "Line Items" })).toContainText("Garden salad and soup");
   await expect.poll(async () => (await browserDb((db) => db.select().from(invoices)))[0].content.lines[0].description).toBe("Garden salad and soup");
   await page.goto("/#/sales/invoices");
-  await page.getByRole("button", { name: "Mark paid", exact: true }).click();
+  await page.getByRole("button", { name: "Mark Paid", exact: true }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("1000.00");
   await expectNoCrowding(page.getByRole("dialog"));
-  await page.getByRole("button", { name: "Record payment" }).click();
+  await page.getByRole("button", { name: "Record Payment" }).click();
   await expect(page.getByRole("row").filter({ hasText: "INV-1114" })).toContainText("Paid");
 });
 // A part-paid invoice shows one balance on the list, its page and in
@@ -75,17 +75,17 @@ test("a part-paid invoice shows the same balance on the list, its page and Mark 
   await expect(row).toContainText("$2,425.00");
   await startEditing(page);
   // The whole of each button is on screen (sub-pixel rounding aside).
-  for (const name of ["Send", "Mark paid"])
+  for (const name of ["Send", "Mark Paid"])
     await expect(row.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 0.99 });
   await expectNoCrowding(row.locator(".invoice-actions"));
   await cancelEditing(page);
   await page.goto(`/#/sales/invoices/${id}`);
   await expect(page.locator('[data-invoice-figure="balance"]')).toHaveText("$2,425.00");
   await expect(page.locator('[data-block-id="at-a-glance"]')).toContainText("$2,425.00");
-  await page.getByRole("button", { name: "Mark paid", exact: true }).click();
+  await page.getByRole("button", { name: "Mark Paid", exact: true }).click();
   await expect(page.getByLabel("Amount", { exact: true })).toHaveValue("2425.00");
   await page.getByLabel("Amount", { exact: true }).fill("425.00");
-  await page.getByRole("button", { name: "Record payment" }).click();
+  await page.getByRole("button", { name: "Record Payment" }).click();
   await expect(page.locator('[data-invoice-figure="balance"]')).toHaveText("$2,000.00");
   await expect(page.locator('[data-block-id="at-a-glance"]')).toContainText("$2,000.00");
   await page.goto("/#/sales/invoices");
@@ -104,16 +104,16 @@ test("company invoice instructions fit with editor open", async ({ page }) => {
   await startEditing(page);
   await expect(page.getByLabel("Zelle", { exact: true })).toBeVisible();
   await expectNoCrowding(page.locator(".invoice-payment-settings"));
-  await expect(page.getByLabel("Invoice email subject", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Invoice Email Subject", { exact: true })).toBeVisible();
   await expectNoCrowding(page.locator(".invoice-email-settings"));
 });
 test("the invoice email's wording, its copy address and the card due date are company settings", async ({ page }) => {
   await seedInvoice();
   await page.goto("/#/company-settings/company");
-  await page.getByLabel("Invoice email subject", { exact: true }).fill("Your invoice, {client} ({number})");
-  await page.getByLabel(/^Copy every emailed invoice to/).fill("copies@example.com");
-  await page.getByLabel(/^Days to pay a card invoice/).fill("14");
-  await page.getByRole("button", { name: "Save company profile" }).click();
+  await page.getByLabel("Invoice Email Subject", { exact: true }).fill("Your invoice, {client} ({number})");
+  await page.getByLabel(/^Copy Every Emailed Invoice to/).fill("copies@example.com");
+  await page.getByLabel(/^Days to Pay a Card Invoice/).fill("14");
+  await page.getByRole("button", { name: "Save Company Profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
   await page.goto(`/#/sales/invoices/${id}`);
   const dialog = await openSend(page);
@@ -126,12 +126,12 @@ test("company email and phone save, fit with the editor open and print on the in
   await seedInvoice();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/company");
-  const profile = page.locator("form.settings-form").filter({ has: page.getByLabel("Company name *") });
+  const profile = page.locator("form.settings-form").filter({ has: page.getByLabel("Company Name *") });
   const email = profile.getByLabel("Email", { exact: true });
   const phone = profile.getByLabel("Phone", { exact: true });
   await email.fill("office@example-catering.test");
   await phone.fill("(555) 010-0100");
-  await profile.getByRole("button", { name: "Save company profile" }).click();
+  await profile.getByRole("button", { name: "Save Company Profile" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Company profile saved." })).toBeVisible();
   await page.reload();
   await expect(email).toHaveValue("office@example-catering.test");
@@ -155,7 +155,7 @@ test("company email and phone save, fit with the editor open and print on the in
   });
   const document = await pdfjs.getDocument({ data: new Uint8Array(pdf) }).promise;
   const text = (await (await document.getPage(1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ").replace(/\s+/g, " ");
-  for (const part of ["Example Catering", "office@example-catering.test | (555) 010-0100", "Food 1 $1,000.00 $1,000.00", "Total $1,000.00", "Balance due $1,000.00", "Page 1 of 1"])
+  for (const part of ["Example Catering", "office@example-catering.test | (555) 010-0100", "Food 1 $1,000.00 $1,000.00", "Total $1,000.00", "Balance Due $1,000.00", "Page 1 of 1"])
     expect(text).toContain(part);
   // The "#" prints in the fallback face, its own text run in the PDF.
   expect(text).toMatch(/Invoice #\s?INV-1114/);
@@ -200,7 +200,7 @@ test("the invoice header shows Mark paid, Edit, Documents and More, the status o
   await expect(header.getByRole("heading", { name: "INV-1114", level: 1 })).toBeVisible();
   const actions = () => header.locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
   expect(await actions()).toEqual(["sales.invoice.mark-paid", "sales.invoice.edit", "events.docs.menu", "record-header.more"]);
-  await expect(header.getByRole("button", { name: "Mark paid", exact: true })).toBeEnabled();
+  await expect(header.getByRole("button", { name: "Mark Paid", exact: true })).toBeEnabled();
   // The status shows once, beside the number, and not again in the glance.
   await expect(header.locator(".record-title-line .status-pill")).toHaveText("Pending");
   await expect(page.locator('[data-glance="status"]')).toHaveCount(0);
@@ -234,7 +234,7 @@ test("the invoice header shows Mark paid, Edit, Documents and More, the status o
   });
   await page.reload();
   await expect(header.locator(".record-title-line .status-pill")).toHaveText("Paid");
-  await expect(header.getByRole("button", { name: "Mark paid", exact: true })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Mark Paid", exact: true })).toHaveCount(0);
   expect(await actions()).toEqual(["events.docs.menu", "record-header.more"]);
   // Nothing is owed, so there is nothing to send: greyed out, with why on hover.
   await header.getByRole("combobox", { name: "More", exact: true }).click();
@@ -243,7 +243,7 @@ test("the invoice header shows Mark paid, Edit, Documents and More, the status o
 });
 
 // Sending. Gmail and Square are stood in for by the Worker (INVOICE_DELIVERY_ENGINE).
-const historyList = (page: Page) => page.getByRole("list", { name: "Invoice history" });
+const historyList = (page: Page) => page.getByRole("list", { name: "Invoice History" });
 async function openSend(page: Page, name: "Send" | "Resend" = "Send") {
   await header(page).getByRole("combobox", { name: "More", exact: true }).click();
   await page.getByRole("listbox", { name: "More" }).getByRole("option", { name, exact: true }).click();
@@ -292,9 +292,9 @@ test("a card invoice is delivered by Square, from the list too, and Mark paid sa
   await expect(row).toContainText("Sent");
   await expect(row.getByRole("button", { name: "Resend", exact: true })).toBeVisible();
   expect((await invoiceRow()).squareInvoiceUrl).toMatch(/^https:\/\/square\.example\/pay\//);
-  await row.getByRole("button", { name: "Mark paid", exact: true }).click();
+  await row.getByRole("button", { name: "Mark Paid", exact: true }).click();
   await expect(dialog).toContainText("The client's Square invoice is canceled when you record this.");
-  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await dialog.getByRole("button", { name: "Record Payment" }).click();
   await expect(row).toContainText("Paid");
   expect((await invoiceRow()).squareInvoiceUrl).toBeNull();
   const cancels = await browserDb((db) => db.select().from(jobs).where(eq(jobs.type, "square.cancel")));
@@ -347,17 +347,17 @@ test("Edit makes the lines, fees and payment instructions editable at once; Canc
   await expect(page.locator(".eyebrow").first()).toHaveText("Invoice · Editing");
   await expect(block(page, "document").getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Garden salad");
   await expect(block(page, "document").getByRole("spinbutton", { name: "Amount", exact: true })).toHaveValue("1000.00");
-  await expect(block(page, "adjustments").getByRole("button", { name: "Add fee, discount or tax" })).toBeVisible();
-  await expect(block(page, "payment-instructions").getByRole("textbox", { name: "Payment instructions" })).toHaveValue("Pay Example Catering");
+  await expect(block(page, "adjustments").getByRole("button", { name: "Add Fee, Discount or Tax" })).toBeVisible();
+  await expect(block(page, "payment-instructions").getByRole("textbox", { name: "Payment Instructions" })).toHaveValue("Pay Example Catering");
   await expect(block(page, "document")).toContainText("The stored PDF refreshes after saving.");
   // Client, Event, Payments recorded and History stay as they read; Mark
   // paid, Documents and More stay in the header.
   for (const card of ["client", "event", "payments", "history"]) await expect(block(page, card).getByRole("textbox")).toHaveCount(0);
-  await expect(header(page).getByRole("button", { name: "Mark paid", exact: true })).toBeVisible();
+  await expect(header(page).getByRole("button", { name: "Mark Paid", exact: true })).toBeVisible();
   await expectNoCardEdit(page, invoiceCards);
 
   // Cancel after adding a line asks first, then leaves it as it was.
-  await block(page, "document").getByRole("button", { name: "Add line" }).click();
+  await block(page, "document").getByRole("button", { name: "Add Line" }).click();
   await block(page, "document").getByRole("textbox", { name: "Description", exact: true }).last().fill("Late night snack");
   await block(page, "document").getByRole("spinbutton", { name: "Amount", exact: true }).last().fill("120");
   await expect(figure(page, "subtotal")).toHaveText("$1,120.00");
@@ -377,12 +377,12 @@ test("a new line and fee save with one Save changes; the totals, the PDF and His
   await editRecord(page, pageKey);
   const lines = block(page, "document");
   const fees = block(page, "adjustments");
-  await lines.getByRole("button", { name: "Add line" }).click();
+  await lines.getByRole("button", { name: "Add Line" }).click();
   await lines.getByRole("textbox", { name: "Section", exact: true }).last().fill("Desserts");
   await lines.getByRole("textbox", { name: "Description", exact: true }).last().fill("Synthetic dessert table");
   await lines.getByRole("spinbutton", { name: "Amount", exact: true }).last().fill("250");
-  await fees.getByRole("button", { name: "Add fee, discount or tax" }).click();
-  await fees.getByRole("textbox", { name: "Fee, discount or tax" }).last().fill("Delivery fee");
+  await fees.getByRole("button", { name: "Add Fee, Discount or Tax" }).click();
+  await fees.getByRole("textbox", { name: "Fee, Discount or Tax" }).last().fill("Delivery fee");
   await fees.getByRole("spinbutton", { name: "Amount", exact: true }).last().fill("75");
   // The totals follow while typing, and stay read-only.
   await expect(figure(page, "subtotal")).toHaveText("$1,250.00");
@@ -400,11 +400,11 @@ test("a new line and fee save with one Save changes; the totals, the PDF and His
   expect(stored.content.adjustments).toEqual([{ label: "Delivery fee", amountCents: 7500 }]);
   expect(stored.amountTotal).toBe(132500);
   // One History entry and one PDF refresh for the one save.
-  await expect(page.getByRole("list", { name: "Invoice history" }).getByRole("listitem").filter({ hasText: "Invoice edited" })).toHaveCount(1);
+  await expect(page.getByRole("list", { name: "Invoice History" }).getByRole("listitem").filter({ hasText: "Invoice edited" })).toHaveCount(1);
   expect(await renderJobs()).toHaveLength(1);
   // View PDF shows both: the stored PDF has the new section and the fee.
   const text = await storedPdfText();
-  for (const part of ["Food 1 $1,000.00 $1,000.00", "Desserts 1 $250.00 $250.00", "Delivery fee $75.00", "Total $1,325.00", "Balance due $1,325.00"])
+  for (const part of ["Food 1 $1,000.00 $1,000.00", "Desserts 1 $250.00 $250.00", "Delivery fee $75.00", "Total $1,325.00", "Balance Due $1,325.00"])
     expect(text).toContain(part);
 });
 
@@ -413,15 +413,15 @@ test("Save changes names the first line that stops it and keeps every typed valu
   await page.goto(`/#/sales/invoices/${id}`);
   const writes = invoiceWrites(page);
   await editRecord(page, pageKey);
-  await block(page, "payment-instructions").getByRole("textbox", { name: "Payment instructions" }).fill("Kept as typed");
+  await block(page, "payment-instructions").getByRole("textbox", { name: "Payment Instructions" }).fill("Kept as typed");
   const description = block(page, "document").getByRole("textbox", { name: "Description", exact: true });
   await description.fill("");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Line items › Line 1: enter a description." })).toBeVisible();
   await expect(description).toHaveAttribute("aria-invalid", "true");
   await expect(description).toBeFocused();
   await expectEditing(page, pageKey);
-  await expect(block(page, "payment-instructions").getByRole("textbox", { name: "Payment instructions" })).toHaveValue("Kept as typed");
+  await expect(block(page, "payment-instructions").getByRole("textbox", { name: "Payment Instructions" })).toHaveValue("Kept as typed");
   expect(writes).toHaveLength(0);
 });
 
@@ -429,15 +429,15 @@ test("Mark paid works without Edit, and a paid invoice shows no Edit", async ({ 
   await seedInvoice();
   await page.goto(`/#/sales/invoices/${id}`);
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-  await header(page).getByRole("button", { name: "Mark paid", exact: true }).click();
+  await header(page).getByRole("button", { name: "Mark Paid", exact: true }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByLabel("Amount", { exact: true })).toHaveValue("1000.00");
-  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await dialog.getByRole("button", { name: "Record Payment" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(header(page).locator(".record-title-line .status-pill")).toHaveText("Paid");
   // A paid invoice can't change, so there is no Edit.
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  await expect(header(page).getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+  await expect(header(page).getByRole("button", { name: "Save Changes", exact: true })).toHaveCount(0);
   await expect(block(page, "document").getByRole("textbox")).toHaveCount(0);
   await expectNoCardEdit(page, invoiceCards);
   await page.reload();
@@ -451,7 +451,7 @@ test("the invoice page doesn't crowd at 1280×800, in Edit and with the page edi
   await page.goto(`/#/sales/invoices/${id}`);
   const cards = ["document", "adjustments", "payment-instructions"];
   await editRecord(page, pageKey);
-  await block(page, "adjustments").getByRole("button", { name: "Add fee, discount or tax" }).click();
+  await block(page, "adjustments").getByRole("button", { name: "Add Fee, Discount or Tax" }).click();
   await expectNoCrowding(page.locator(".record-page-heading"));
   for (const card of cards) await expectNoCrowding(block(page, card));
   await cancelRecord(page, pageKey);

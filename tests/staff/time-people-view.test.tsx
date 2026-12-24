@@ -76,10 +76,10 @@ it("one row per person; a row opens on its splits", async () => {
   expect(open.getAttribute("aria-expanded")).toBe("true");
   const split = screen.getByTestId("time-person-split");
   // By kind of work: the groups, each with the kinds that make it up.
-  expect(within(split).getByRole("row", { name: /Event planning/ }).textContent).toContain("67%");
-  expect(within(split).getByRole("row", { name: /Event planning/ }).textContent).toContain("Event prep 1 h 00 min");
+  expect(within(split).getByRole("row", { name: /Event Planning/ }).textContent).toContain("67%");
+  expect(within(split).getByRole("row", { name: /Event Planning/ }).textContent).toContain("Event Prep 1 h 00 min");
   expect(within(split).getByRole("row", { name: /Other/ }).textContent).toContain("30 min");
-  fireEvent.click(within(split).getByRole("button", { name: "By record" }));
+  fireEvent.click(within(split).getByRole("button", { name: "By Record" }));
   // An event opens the event page, a lead the lead's page.
   expect(within(split).getByRole("link", { name: /Synthetic gala/ }).getAttribute("href")).toBe(`/events/${gala}`);
   expect(within(split).getByRole("link", { name: /Synthetic inquiry/ }).getAttribute("href")).toBe(`/leads/${inquiry}`);
@@ -89,17 +89,17 @@ it("one row per person; a row opens on its splits", async () => {
 
 it("shows the four groups' key, and a split part's kinds of work on keyboard focus", async () => {
   mount();
-  const key = await screen.findByRole("list", { name: "Kinds of work" });
-  expect(within(key).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Sales", "Event planning", "Operations", "Other"]);
+  const key = await screen.findByRole("list", { name: "Kinds of Work" });
+  expect(within(key).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["Sales", "Event Planning", "Operations", "Other"]);
   const ana = await screen.findByRole("row", { name: /Ana Test/ });
   // At most four parts, one per group with time.
   const parts = within(ana).getAllByRole("button", { name: /min/ });
-  expect(parts.map((part) => part.textContent)).toEqual(["Event planning 1 h 00 min, 67%", "Other 30 min, 33%"]);
+  expect(parts.map((part) => part.textContent)).toEqual(["Event Planning 1 h 00 min, 67%", "Other 30 min, 33%"]);
   act(() => parts[0].focus());
   // The open tip is drawn over the page; the part names it as its description.
   const tip = document.querySelector<HTMLElement>(".time-group-tip[data-open]")!;
-  expect(tip.textContent).toContain("Event planning · 1 h 00 min");
-  expect(tip.textContent).toContain("Event prep 1 h 00 min");
+  expect(tip.textContent).toContain("Event Planning · 1 h 00 min");
+  expect(tip.textContent).toContain("Event Prep 1 h 00 min");
   expect(parts[0].getAttribute("aria-describedby")).toBe(tip.id);
   act(() => parts[0].blur());
   expect(document.querySelector(".time-group-tip[data-open]")).toBeNull();
@@ -169,8 +169,8 @@ it("By event: one row per job, opening onto its linked work", async () => {
   const lines = within(table).getByTestId("time-event-lines");
   expect(within(lines).getAllByRole("listitem").map((line) => line.textContent)).toEqual(["Not tied to a record25 min"]);
   fireEvent.click(within(rows[0]).getByRole("button", { name: "Synthetic gala" }));
-  expect(within(table).getAllByTestId("time-event-lines")[0].textContent).toContain("Event page");
-  expect(within(table).getByRole("link", { name: /Event page/ }).getAttribute("href")).toBe(`/events/${gala}`);
+  expect(within(table).getAllByTestId("time-event-lines")[0].textContent).toContain("Event Page");
+  expect(within(table).getByRole("link", { name: /Event Page/ }).getAttribute("href")).toBe(`/events/${gala}`);
 });
 
 it("names the range when it has no time", async () => {

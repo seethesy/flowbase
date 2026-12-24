@@ -59,7 +59,7 @@ function mount(picked: PickedFiles[] = [], start?: { id: string; name: string })
   wrap(<ContentUpload albums={albums} album="general" picked={picked} start={start} onClose={closed} onSaved={() => undefined} />);
   return closed;
 }
-const row = (name: string) => within(screen.getByRole("list", { name: "Files to upload" })).getByText(name).closest("li")!;
+const row = (name: string) => within(screen.getByRole("list", { name: "Files to Upload" })).getByText(name).closest("li")!;
 
 it("sends the good files, says why the others can't go, and Retry failed sends only those", async () => {
   const user = userEvent.setup();
@@ -81,7 +81,7 @@ it("sends the good files, says why the others can't go, and Retry failed sends o
 
   broken = false;
   sent = [];
-  await user.click(screen.getByRole("button", { name: "Retry failed" }));
+  await user.click(screen.getByRole("button", { name: "Retry Failed" }));
   await waitFor(() => expect(row("b.jpg")).toHaveTextContent("Done"));
   expect(sent).toEqual([["b.jpg", "general"]]);
   expect(row("huge.jpg")).toHaveTextContent("Over 200 MB");
@@ -91,7 +91,7 @@ it("sends the good files, says why the others can't go, and Retry failed sends o
 it("makes an album named after a folder, uploads its photos and videos there and says how many files it skipped", async () => {
   const user = userEvent.setup();
   const closed = mount([{ files: [photo("a.jpg"), new File(["x"], "clip.mp4", { type: "video/mp4" }), pdf], folder: "Synthetic rehearsal" }]);
-  expect(screen.getByRole("combobox", { name: "Album" })).toHaveTextContent("New album from folder: Synthetic rehearsal");
+  expect(screen.getByRole("combobox", { name: "Album" })).toHaveTextContent("New Album From Folder: Synthetic rehearsal");
   expect(screen.getByText(/1 other file skipped/)).toBeInTheDocument();
   await user.click(screen.getByRole("button", { name: "Upload" }));
   await waitFor(() => expect(closed).toHaveBeenCalled());
@@ -123,12 +123,12 @@ it("asks before closing while files upload, and stops them", async () => {
   // An album just made uploads its files at once, before the list has it.
   await waitFor(() => expect(row("a.jpg")).toHaveTextContent("Uploading… 62%"));
   expect(screen.getByRole("combobox", { name: "Album" })).toHaveTextContent("Just made");
-  const close = () => user.click(within(screen.getByRole("dialog", { name: "Upload photos and videos" })).getByText("Close"));
+  const close = () => user.click(within(screen.getByRole("dialog", { name: "Upload Photos and Videos" })).getByText("Close"));
   await close();
-  await user.click(await screen.findByRole("button", { name: "Keep uploading" }));
+  await user.click(await screen.findByRole("button", { name: "Keep Uploading" }));
   expect(closed).not.toHaveBeenCalled();
   await close();
-  await user.click(await screen.findByRole("button", { name: "Stop uploading" }));
+  await user.click(await screen.findByRole("button", { name: "Stop Uploading" }));
   await waitFor(() => expect(closed).toHaveBeenCalled());
   cleanup();
   expect(signal?.aborted).toBe(true);
@@ -138,16 +138,16 @@ it("New album refuses an empty or a taken name beside the field, whatever its ca
   const user = userEvent.setup();
   const done = vi.fn();
   wrap(<NewAlbumForm albums={albums} onClose={() => undefined} onCreated={done} />);
-  await user.click(screen.getByRole("button", { name: "Create album" }));
-  const name = screen.getByRole("textbox", { name: "Album name" });
+  await user.click(screen.getByRole("button", { name: "Create Album" }));
+  const name = screen.getByRole("textbox", { name: "Album Name" });
   expect(name).toHaveAccessibleDescription("Enter a name for the album.");
   await user.type(name, "team");
-  await user.click(screen.getByRole("button", { name: "Create album" }));
+  await user.click(screen.getByRole("button", { name: "Create Album" }));
   expect(name).toHaveAccessibleDescription("An album with that name already exists.");
   expect(made).toEqual([]);
   await user.type(name, " dinner");
-  await user.upload(screen.getByLabelText("Photos and videos"), photo("a.jpg"));
-  await user.click(screen.getByRole("button", { name: "Create album" }));
+  await user.upload(screen.getByLabelText("Photos and Videos"), photo("a.jpg"));
+  await user.click(screen.getByRole("button", { name: "Create Album" }));
   await waitFor(() => expect(done).toHaveBeenCalled());
   expect(made).toEqual(["team dinner"]);
   expect(done.mock.calls[0][0]).toEqual({ id: `folder:${folderId}`, name: "team dinner" });

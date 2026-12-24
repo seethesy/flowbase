@@ -14,8 +14,8 @@ import { findDeleteButtons } from "./delete-buttons";
 
 // Trash buttons that only take something off a view: not red.
 const notDeleting: { file: string; label: RegExp; reason: string }[] = [
-  { file: "src/app/live-edit/card-builder.tsx", label: /Remove filter/, reason: "takes a filter off a card's view" },
-  { file: "src/app/live-edit/table-filters-editor.tsx", label: /Remove \$\{name\} filter/, reason: "takes a filter off a table's filter bar" },
+  { file: "src/app/live-edit/card-builder.tsx", label: /Remove Filter/, reason: "takes a filter off a card's view" },
+  { file: "src/app/live-edit/table-filters-editor.tsx", label: /Remove \$\{name\} Filter/, reason: "takes a filter off a table's filter bar" },
 ];
 
 const allowed = (file: string, label: string) => notDeleting.some((entry) => entry.file === file.replaceAll("\\", "/") && entry.label.test(label));
@@ -42,7 +42,7 @@ describe("red Delete buttons", () => {
   it("fails on a new Delete button that isn't red", () => {
     const fixture = `
       export const Plain = () => <Button variant="outline" onClick={go}><T id="x.delete">Delete</T></Button>;
-      export const Icon = () => <Button variant="ghost" size="icon" aria-label="Remove line"><Trash2 size={14} /></Button>;
+      export const Icon = () => <Button variant="ghost" size="icon" aria-label="Remove Line"><Trash2 size={14} /></Button>;
       export const Native = () => <button type="button" aria-label={\`Delete \${name}\`}>x</button>;
       export const Red = () => <Button variant="destructive">Delete</Button>;
       export const RedIcon = () => <Button variant="destructive-ghost" aria-label="Remove"><Trash2 /></Button>;

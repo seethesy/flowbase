@@ -178,7 +178,7 @@ describe("Master Inventory importer", () => {
     expect(describeMasterRow(at(2)).summary).toBe(
       "On-site Kitchen / Heating · rental (equipment) · Warehouse · qty 4",
     );
-    expect(describeMasterRow(at(16)).summary).toContain("Needs category");
+    expect(describeMasterRow(at(16)).summary).toContain("Needs Category");
     expect(describeMasterRow(at(13)).summary).toBe("Decor / Signage · service");
   });
 
@@ -327,7 +327,7 @@ describe("Kitchen Inventory importer", () => {
     expect(at(9)).toMatchObject({ name: "Sample Jasmine Rice", category: "Carb", storage: "Pantry" });
     expect(at(10).storage).toBe("Pantry");
     expect(kitchenStorage("Produce", "Ice Creams")).toBe("Freezer");
-    expect(describeKitchenRow(at(6)).summary).toBe("Dessert / Ice Creams · Freezer · qty 0 · Needs count, Needs cost");
+    expect(describeKitchenRow(at(6)).summary).toBe("Dessert / Ice Creams · Freezer · qty 0 · Needs Count, Needs Cost");
   });
 
   it("imports filled Quantity, Cost/Unit and Distributor and flags empty ones", () => {

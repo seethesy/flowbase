@@ -26,7 +26,7 @@ test("the directory shows Name, Positions, Role, Phone, Email and Status, and a 
   await browserDb((db) => db.update(s.users).set({ positions: ["Server"] }).where(eq(s.users.id, server.id)));
   await page.goto("/#/staff");
   await expect(page.getByRole("columnheader", { name: "Name" })).toBeVisible();
-  expect(await headers(page)).toEqual(["Name", "Positions", "Skills", "Role", "Phone", "Email", "Status", "Staff ID", "Address", "Drives", "Has a car"]);
+  expect(await headers(page)).toEqual(["Name", "Positions", "Skills", "Role", "Phone", "Email", "Status", "Staff ID", "Address", "Drives", "Has a Car"]);
   await expect(page.getByRole("columnheader", { name: "Open" })).toHaveCount(0);
   const row = page.getByRole("row", { name: new RegExp(server.name.replace(/[()]/g, "\\$&")) });
   // Positions show as chips; the Part-time Staff role is listed too.
@@ -40,12 +40,12 @@ test("the directory shows Name, Positions, Role, Phone, Email and Status, and a 
 test("an Admin adds a staff member without an account: no email and a blank role", async ({ page }) => {
   await page.goto("/#/staff");
   // Add without an account sits in Invite staff's More menu.
-  await choose(page.getByRole("combobox", { name: "More ways to add staff" }), "Add without an account");
+  await choose(page.getByRole("combobox", { name: "More Ways to Add Staff" }), "Add Without an Account");
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Name", { exact: true }).fill("Robin Runner");
-  await drawer.getByLabel("Phone number", { exact: true }).fill("2025550142");
+  await drawer.getByLabel("Phone Number", { exact: true }).fill("2025550142");
   const created = page.waitForResponse((response) => response.url().endsWith("/api/staff") && response.request().method() === "POST");
-  await drawer.getByRole("button", { name: "Create staff member" }).click();
+  await drawer.getByRole("button", { name: "Create Staff Member" }).click();
   expect((await created).status()).toBe(201);
   await expect(page.getByRole("heading", { name: "Robin Runner" })).toBeVisible();
   await expect(page.getByText("No Flowbase account").first()).toBeVisible();
@@ -70,10 +70,10 @@ test("Admin edits pay type and rate on Payroll and the change persists", async (
   // Read the headers once the Pay table has loaded, not while it's a skeleton.
   await expect(row).toBeVisible();
   const columns = await headers(page);
-  expect(columns).toContain("Pay type");
+  expect(columns).toContain("Pay Type");
   const saved = () => page.waitForResponse((response) => response.url().endsWith("/api/staff-pay") && response.request().method() === "PUT");
   let done = saved();
-  await row.getByRole("cell").nth(columns.indexOf("Pay type")).getByRole("button").click();
+  await row.getByRole("cell").nth(columns.indexOf("Pay Type")).getByRole("button").click();
   await page.getByRole("listbox").last().getByRole("option", { name: "Hourly", exact: true }).click();
   expect((await done).ok()).toBeTruthy();
   done = saved();

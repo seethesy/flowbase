@@ -57,7 +57,7 @@ const columns: ColumnDef<Row, unknown>[] = [
   { accessorKey: "name", header: "Item" },
   {
     id: "cost",
-    header: "Unit cost",
+    header: "Unit Cost",
     accessorFn: (row) => (row.cost === null ? "Hidden" : `$${row.cost / 100}`),
     meta: {
       fieldGroup: "internal_cost",
@@ -110,7 +110,7 @@ it("exports every filtered row in the current sort, not just the page on screen"
   // The screen filtered the list down to these rows; the table shows 8 per page.
   const filtered = rows.filter((row) => row.name !== "Cream");
   const lines = await exportFile(filtered, "admin", "full_time", "Item");
-  expect(lines[0]).toBe("Item,Unit cost,Phone");
+  expect(lines[0]).toBe("Item,Unit Cost,Phone");
   expect(lines).toHaveLength(filtered.length + 1);
   expect(lines.slice(1, 3)).toEqual([
     '"Arugula, baby",12.99,—',
@@ -123,7 +123,7 @@ it("exports every filtered row in the current sort, not just the page on screen"
 it("leaves hidden field groups out of the file", async () => {
   // Full-time Kitchen Staff see costs and client contacts; Part-time Staff see neither.
   expect((await exportFile(rows, "kitchen_staff", "full_time"))[0]).toBe(
-    "Item,Unit cost,Phone",
+    "Item,Unit Cost,Phone",
   );
   exported = [];
   const staff = await exportFile(rows, "part_time_staff", "full_time");
@@ -212,7 +212,7 @@ it("exports all 250 matching rows when only the first 100 are loaded", async () 
   const load = pagedLoad();
   const lines = await exportPaged((onProgress) => loadEveryPage(load, onProgress));
   expect(lines).not.toBeNull();
-  expect(lines![0]).toBe("Item,Unit cost,Phone");
+  expect(lines![0]).toBe("Item,Unit Cost,Phone");
   expect(lines!).toHaveLength(251);
   expect(load).toHaveBeenCalledTimes(3);
 });

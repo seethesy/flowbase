@@ -46,18 +46,18 @@ test("browses by category, ingredient, allergen and dietary tag and prints a kit
   await choose(page.getByLabel("Allergen", { exact: true }), ["Milk"]);
   await expect(page.getByText("0 shown", { exact: true })).toBeVisible();
   await choose(page.getByLabel("Allergen", { exact: true }), []);
-  await choose(page.getByLabel("Dietary tag", { exact: true }), ["Vegan"]);
+  await choose(page.getByLabel("Dietary Tag", { exact: true }), ["Vegan"]);
   await expect(page.getByText("0 shown", { exact: true })).toBeVisible();
-  await choose(page.getByLabel("Dietary tag", { exact: true }), ["Gluten-free"]);
+  await choose(page.getByLabel("Dietary Tag", { exact: true }), ["Gluten-free"]);
   // A row click opens the recipe's page; its Kitchen card prints it.
   await (await cellUnder(page.getByRole("row", { name: /Tuscan Chicken/ }), "Updated")).click();
   await expect(page).toHaveURL(new RegExp(`#/recipes/${dish.id}$`));
-  await choose(page.locator('[data-page-header="recipes.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Kitchen card" });
+  await choose(page.locator('[data-page-header="recipes.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Kitchen Card" });
   await expect(page).toHaveURL(new RegExp(`/print/recipes/${dish.id}`));
   await expect(page.locator(".print-document")).toContainText("Sear until golden.");
   await expect(page.locator(".print-document")).toContainText("Chicken Breast — 10 each");
   await expect(page.locator(".print-document")).not.toContainText("$40");
-  await expect(page.locator(".print-document")).not.toContainText("Batch cost");
+  await expect(page.locator(".print-document")).not.toContainText("Batch Cost");
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
   await page.getByRole("button", { name: "Print or save as PDF" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
@@ -71,8 +71,8 @@ test("part-time Kitchen Staff reads the method with no recipe costs", async ({ p
   await expect(page.getByText("Sear until golden.", { exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Cost", exact: true })).toHaveCount(0);
   await expect(page.getByText("$40.00", { exact: true })).toHaveCount(0);
-  await page.getByRole("link", { name: "← Recipe book" }).click();
-  await expect(page.getByRole("columnheader", { name: "Cost per serving" })).toHaveCount(0);
+  await page.getByRole("link", { name: "← Recipe Book" }).click();
+  await expect(page.getByRole("columnheader", { name: "Cost Per Serving" })).toHaveCount(0);
 });
 
 test("a salesperson selects ten dishes and prints a branded client PDF or category", async ({ page, isMobile }, testInfo) => {
@@ -84,17 +84,17 @@ test("a salesperson selects ten dishes and prints a branded client PDF or catego
   await expect(page.locator(".client-recipe-grid")).not.toContainText("Sear until golden.");
   await expect(page.locator(".client-recipe-grid")).not.toContainText("Internal");
   // The one Print button says what it prints.
-  await expect(page.getByRole("button", { name: "Print all dishes" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print All Dishes" })).toBeVisible();
   await page.getByRole("checkbox", { name: `Select ${dishes[0].name}`, exact: true }).check();
   await page.getByRole("checkbox", { name: `Select ${dishes[1].name}`, exact: true }).check();
-  await expect(page.getByRole("button", { name: "Print 2 selected" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Print all dishes" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Print 2 Selected" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print All Dishes" })).toHaveCount(0);
   for (const dish of dishes.slice(2)) await page.getByRole("checkbox", { name: `Select ${dish.name}`, exact: true }).check();
   // Print opens the print dialog over this page, no new tab or page.
   const opened: string[] = [];
   page.context().on("page", (other) => opened.push(other.url()));
   await page.evaluate(() => { window.print = () => { document.body.dataset.printed = "yes"; }; });
-  await page.getByRole("button", { name: "Print 10 selected" }).click();
+  await page.getByRole("button", { name: "Print 10 Selected" }).click();
   await expect(page.locator("body")).toHaveAttribute("data-printed", "yes");
   await expect(page).toHaveURL(/#\/recipes\/client$/);
   const printedDocument = page.locator("body > .print-portal .print-document");
@@ -118,13 +118,13 @@ test("a salesperson selects ten dishes and prints a branded client PDF or catego
   // When the dialog closes the page is as it was.
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
   await expect(page.locator("body > .print-portal")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Print 10 selected" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print 10 Selected" })).toBeVisible();
   expect(opened).toEqual([]);
   await page.goto("/#/recipes/client");
   await choose(page.getByLabel("Category", { exact: true }), "Sides");
   await expect(page.getByRole("checkbox")).toHaveCount(1);
   await page.evaluate(() => { window.print = () => undefined; });
-  await page.getByRole("button", { name: "Print category" }).click();
+  await page.getByRole("button", { name: "Print Category" }).click();
   await expect(page.locator("body > .print-portal .print-document article")).toHaveCount(1);
   await expect(page.locator("body > .print-portal .print-document article")).toContainText("Dish 10");
 });

@@ -30,15 +30,15 @@ test("Leads and Pipeline use the shared pager and carry over the old page size",
     await page.goto(route);
     const pager = page.locator(".pagination");
     await expect(pager).toContainText("1–30 of 30 items");
-    await expect(page.getByRole("combobox", { name: "Rows per page" })).toHaveAttribute("data-value", "50");
-    await choose(page.getByRole("combobox", { name: "Rows per page" }), "10");
+    await expect(page.getByRole("combobox", { name: "Rows Per Page" })).toHaveAttribute("data-value", "50");
+    await choose(page.getByRole("combobox", { name: "Rows Per Page" }), "10");
     await expect(pager).toContainText("1–10 of 30 items");
-    await page.getByRole("button", { name: "Next page" }).click();
+    await page.getByRole("button", { name: "Next Page" }).click();
     await expect(pager).toContainText("11–20 of 30 items");
     await expect(pager).toContainText("Page 2 of 3");
     await expect(pager.getByRole("button", { name: /^\d+$/ })).toHaveCount(0);
     await page.reload();
-    await expect(page.getByRole("combobox", { name: "Rows per page" })).toHaveAttribute("data-value", "10");
+    await expect(page.getByRole("combobox", { name: "Rows Per Page" })).toHaveAttribute("data-value", "10");
   }
 });
 
@@ -50,10 +50,10 @@ test("pipeline inbox filters by source, owner and status", async ({ page }) => {
   await choose(page.getByLabel("Sources", { exact: true }), "Thumbtack");
   await expect(leadRow(page, "Noah Kim")).toBeVisible();
   await expect(leadRow(page, "Maya Ortiz")).toHaveCount(0);
-  await choose(page.getByLabel("Sources", { exact: true }), "Select all");
+  await choose(page.getByLabel("Sources", { exact: true }), "Select All");
   await choose(page.getByLabel("Owners", { exact: true }), "unassigned");
   await expect(leadRow(page, "Priya Shah")).toHaveCount(0);
-  await choose(page.getByLabel("Owners", { exact: true }), "Select all");
+  await choose(page.getByLabel("Owners", { exact: true }), "Select All");
   await choose(page.getByLabel("Statuses", { exact: true }), ["Pitching"]);
   await expect(leadRow(page, "Priya Shah")).toBeVisible();
   await expect(leadRow(page, "Maya Ortiz")).toHaveCount(0);
@@ -81,7 +81,7 @@ test("overview filters and sorts on both headings, keeping choices in the URL", 
     await expect(page).toHaveURL(/sources=Bark%2CReferral|sources=Referral%2CBark/);
     await page.reload();
     await expect(rows).toHaveCount(2);
-    await choose(page.getByRole("combobox", { name: "Sources" }), "Select all");
+    await choose(page.getByRole("combobox", { name: "Sources" }), "Select All");
     await expect(rows).toHaveCount(route.includes("sales") ? 2 : 3);
   }
 });
@@ -121,7 +121,7 @@ test("the owner filter has the same shape as Statuses and Sources and no label t
   const owners = page.getByRole("combobox", { name: "Owners", exact: true });
   const statuses = page.getByRole("combobox", { name: "Statuses", exact: true });
   const sources = page.getByRole("combobox", { name: "Sources", exact: true });
-  await expect(owners).toHaveText("All owners");
+  await expect(owners).toHaveText("All Owners");
   for (const filter of [owners, statuses, sources]) await expect(filter).toHaveClass(/fb-select--filter/);
   const [owner, status, source] = await Promise.all([owners, statuses, sources].map((filter) => filter.boundingBox()));
   expect(owner!.height).toBe(status!.height);
@@ -131,13 +131,13 @@ test("the owner filter has the same shape as Statuses and Sources and no label t
     return [css.borderRadius, css.fontSize, css.borderColor, css.backgroundColor].join("|");
   });
   expect(await style(owners)).toBe(await style(statuses));
-  expect(await optionTexts(owners)).toEqual(expect.arrayContaining(["Deselect all", "Unassigned"]));
+  expect(await optionTexts(owners)).toEqual(expect.arrayContaining(["Deselect All", "Unassigned"]));
   await choose(owners, "unassigned");
   await expect(leadRow(page, "Priya Shah")).toHaveCount(0);
   await expect(leadRow(page, "Maya Ortiz")).toBeVisible();
 });
 
-const selectionBar = (page: import("@playwright/test").Page) => page.getByRole("toolbar", { name: "Selected rows" });
+const selectionBar = (page: import("@playwright/test").Page) => page.getByRole("toolbar", { name: "Selected Rows" });
 const salespeoplePanel = async (page: import("@playwright/test").Page) => {
   await selectionBar(page).getByRole("button", { name: "Salespeople" }).click();
   return page.getByRole("dialog", { name: "Salespeople" });
@@ -264,14 +264,14 @@ test("the lead tables show the lead's client, a warning triangle instead of badg
   const booked = page.getByRole("row").filter({ hasText: "Juniper gala" });
   await expect(booked.getByRole("link", { name: "Juniper & Co." })).toBeVisible();
   await expect(booked).not.toContainText("Unnamed lead");
-  await expect(booked).not.toContainText("Needs review");
+  await expect(booked).not.toContainText("Needs Review");
   // No email or phone: Needs review, as a triangle on a yellow row.
   await expect(booked).toHaveClass(/lead-needs-review/);
-  const triangle = booked.getByRole("img", { name: "Needs review" });
+  const triangle = booked.getByRole("img", { name: "Needs Review" });
   await expect(triangle).toBeVisible();
   await triangle.hover();
   const tip = page.getByRole("tooltip");
-  await expect(tip).toContainText("No email or phone");
+  await expect(tip).toContainText("No Email or Phone");
   await expect(tip).toContainText("Open the record to dismiss.");
   await page.mouse.move(0, 0);
   // Keyboard focus shows it too.
@@ -298,23 +298,23 @@ test("the lead tables show the lead's client, a warning triangle instead of badg
 // and Notes; the message under Name after the first press.
 test("New lead asks for Source and Name, groups the rest under Contact and Event, and shows a missing name under it", async ({ page }) => {
   await page.goto("/#/leads");
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New Lead" });
   // No line under the title.
   await expect(form).not.toHaveAttribute("aria-describedby");
   await expect(form.getByText(/didn't arrive on its own/)).toHaveCount(0);
-  await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create lead"]);
+  await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create Lead"]);
   await expect(form.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Source\s*Required$/, /^Name\s*Required$/]);
   await expect(form.locator(".add-field__label").filter({ hasText: "*" })).toHaveCount(0);
   await expect(form.getByRole("combobox", { name: "Source", exact: true })).toHaveText(/Phone/);
   await expect(form.getByRole("region", { name: "Contact", exact: true }).locator(".add-field__label > :first-child")).toHaveText(["Phone", "Email"]);
   await expect(form.getByRole("region", { name: "Event", exact: true }).locator(".add-field__label > :first-child"))
-    .toHaveText(["Event date", "Guests", "Event type", "Location", "Budget"]);
+    .toHaveText(["Event Date", "Guests", "Event Type", "Location", "Budget"]);
   await expect(form.getByRole("region", { name: "Optional" }).locator(".add-field__label > :first-child"))
-    .toHaveText(["Phone", "Email", "Event date", "Guests", "Event type", "Location", "Budget", "Salespeople", "Notes"]);
+    .toHaveText(["Phone", "Email", "Event Date", "Guests", "Event Type", "Location", "Budget", "Salespeople", "Notes"]);
 
   await expect(form.locator(".add-field__error")).toHaveCount(0);
-  await form.getByRole("button", { name: "Create lead" }).click();
+  await form.getByRole("button", { name: "Create Lead" }).click();
   await expect(form.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Enter the lead's name."]);
   await expect(form.getByRole("alert")).toHaveCount(1);
   await expect(form.getByRole("alert")).toHaveText(/^1 required field is empty\./);
@@ -331,16 +331,16 @@ test("New lead's Event type offers the Event types list without Internal, and th
     { listKey: "event_type", label: "Barn dance", sortOrder: 10 },
   ]));
   await page.goto("/#/leads");
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: "New lead" });
-  const type = form.getByRole("combobox", { name: "Event type", exact: true });
+  await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New Lead" });
+  const type = form.getByRole("combobox", { name: "Event Type", exact: true });
   expect(await optionTexts(type)).toEqual(["Not set", "Corporate", "Wedding", "Private", "Barn dance"]);
-  await expect(form.getByRole("textbox", { name: "Event type" })).toHaveCount(0);
+  await expect(form.getByRole("textbox", { name: "Event Type" })).toHaveCount(0);
   await form.getByRole("textbox", { name: "Name", exact: true }).fill("Synthetic Hollis");
   await choose(type, { label: "Barn dance" });
   await expect(type).toHaveText(/Barn dance/);
   await expect(form.getByText("Required fields filled")).toBeVisible();
-  await form.getByRole("button", { name: "Create lead" }).click();
+  await form.getByRole("button", { name: "Create Lead" }).click();
   await expect(form).toHaveCount(0);
 
   const [row] = await browserDb((db) => db.select().from(leads).where(eq(leads.name, "Synthetic Hollis")));
@@ -357,16 +357,16 @@ test("New lead's Event type offers the Event types list without Internal, and th
 test("New lead doesn't crowd at 1280×800, its button with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/leads");
-  const opener = page.getByRole("button", { name: "New lead", exact: true }).first();
+  const opener = page.getByRole("button", { name: "New Lead", exact: true }).first();
   await startEditing(page);
   await expectNoCrowding(opener.locator(".."));
   await cancelEditing(page);
   await opener.click();
-  const form = page.getByRole("dialog", { name: "New lead" });
+  const form = page.getByRole("dialog", { name: "New Lead" });
   await expectNoCrowding(form.getByRole("region", { name: "Required" }));
   await expectNoCrowding(form.getByRole("region", { name: "Contact", exact: true }));
   await expectNoCrowding(form.getByRole("region", { name: "Event", exact: true }));
   for (const label of await form.locator(".add-field__label").all()) await expectNoCrowding(label);
   await expectNoCrowding(form.locator(".form-actions"));
-  await expect(form.getByRole("button", { name: "Create lead" })).toBeInViewport();
+  await expect(form.getByRole("button", { name: "Create Lead" })).toBeInViewport();
 });

@@ -57,7 +57,7 @@ test("the Sales table shows the salespeople of a proposal's lead; the proposal's
   });
   await page.goto("/#/sales/analytics");
   await choose(page.getByRole("combobox", { name: "Type" }), "Proposal");
-  await expect(page.getByRole("columnheader", { name: "Event salespeople" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Event Salespeople" })).toBeVisible();
   const row = page.getByRole("row", { name: /Gala proposal/ });
   await expect(row.locator('.record-bubble[data-record-kind="person"]')).toHaveText([jamie.name, jenna.name]);
   // The proposal's own Salesperson cell is the one-person select it was.

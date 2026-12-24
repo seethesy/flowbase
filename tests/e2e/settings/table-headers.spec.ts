@@ -42,12 +42,12 @@ test("a new Table organizer shows a Table header, and the name it is given after
   const id = await organizerId(page, "card");
   await expect(header(page, id, "Table")).toBeVisible();
   const style = await inspectorTab(page, "Style");
-  await expect(style.getByRole("checkbox", { name: "Show header" })).toBeChecked();
+  await expect(style.getByRole("checkbox", { name: "Show Header" })).toBeChecked();
   await expectNoCrowding(editBlock(page, KEY, id));
-  await (await inspectorTab(page, "Content")).getByLabel("Title", { exact: true }).fill("Open orders");
+  await (await inspectorTab(page, "Content")).getByLabel("Title", { exact: true }).fill("Open Orders");
   await saveAndExit(page);
   await page.reload({ waitUntil: "networkidle" });
-  await expect(viewBlock(page, KEY, id).getByRole("heading", { name: "Open orders", exact: true })).toBeVisible();
+  await expect(viewBlock(page, KEY, id).getByRole("heading", { name: "Open Orders", exact: true })).toBeVisible();
 });
 
 test("Show header off hides a Note's bar; on brings it back with the same name", async ({ page, isMobile }) => {
@@ -58,7 +58,7 @@ test("Show header off hides a Note's bar; on brings it back with the same name",
   const id = await organizerId(page, "note");
   await expect(header(page, id, "Note")).toBeVisible();
   const style = await inspectorTab(page, "Style");
-  const show = style.getByRole("checkbox", { name: "Show header" });
+  const show = style.getByRole("checkbox", { name: "Show Header" });
   await show.uncheck();
   await expect(header(page, id, "Note")).toHaveCount(0);
   await show.check();
@@ -75,13 +75,13 @@ test("the task tables are named: the dashboard's cards and the All tasks list", 
   // Each list draws its table (and so its bar) once it has a task.
   await browserDb((db) => createTask(db, null, taskInputSchema.parse({ managerIds: [], title: "Stack chairs", assigneeIds: [seedUsers[0].id] })));
   await page.goto("/#/tasks");
-  for (const name of ["All tasks", "My tasks", "Managing", "Needs approval"])
+  for (const name of ["All Tasks", "My Tasks", "Managing", "Needs approval"])
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("row", { name: /Stack chairs/ }).first()).toBeVisible();
   // Each dashboard card's heading is its table's name: no second bar inside it.
   await expect(page.locator(".layout-table-title")).toHaveCount(0);
   await page.goto("/#/tasks/all");
-  await expect(page.getByRole("group", { name: "All tasks", exact: true }).locator(".layout-table-title")).toHaveText("All tasks");
+  await expect(page.getByRole("group", { name: "All Tasks", exact: true }).locator(".layout-table-title")).toHaveText("All Tasks");
 });
 
 test("a built-in table is renamed, its column header row hides on its own, and Show header hides the bar", async ({ page, isMobile }) => {
@@ -97,13 +97,13 @@ test("a built-in table is renamed, its column header row hides on its own, and S
   const content = await tableSettings(page);
   // The table's Content tab starts with Title and Show header.
   await content.getByLabel("Title", { exact: true }).fill("Our team");
-  await content.getByRole("checkbox", { name: "Show the header row" }).uncheck();
+  await content.getByRole("checkbox", { name: "Show the Header Row" }).uncheck();
   await expect(bar).toHaveText("Our team");
   // The name is the first line inside the table's own card.
   await expect(page.locator(".table-card").first().locator(".table-card-head .layout-table-title")).toHaveText("Our team");
   await expectNoCrowding(page.locator(".table-card-head").first());
   await expectNoCrowding(content.locator(".layout-card-heading"));
-  await expect(content.getByRole("checkbox", { name: "Show header" })).toBeChecked();
+  await expect(content.getByRole("checkbox", { name: "Show Header" })).toBeChecked();
   await saveAndExit(page);
   await expect(page.locator("table thead").first()).toHaveClass(/sr-only/);
   await expect(bar).toHaveText("Our team");
@@ -111,7 +111,7 @@ test("a built-in table is renamed, its column header row hides on its own, and S
 
   await startEditing(page);
   await tableSettings(page);
-  await (await inspectorTab(page, "Style")).getByRole("checkbox", { name: "Show header" }).uncheck();
+  await (await inspectorTab(page, "Style")).getByRole("checkbox", { name: "Show Header" }).uncheck();
   await saveAndExit(page);
   await expect(bar).toHaveCount(0);
   // Hidden, the name still labels the table.

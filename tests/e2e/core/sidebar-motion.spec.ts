@@ -51,7 +51,7 @@ test.describe("on a desktop", () => {
     await expect(sidebar).not.toHaveClass(/collapsed/);
     await expect(sidebar.getByRole("link", { name: "Events" }).first()).toBeVisible();
 
-    const collapsing = await pressAndSample(page, "Collapse sidebar");
+    const collapsing = await pressAndSample(page, "Collapse Sidebar");
     // Part way: between wide and narrow.
     expect(collapsing.some((sample) => sample.width > 80 && sample.width < 230)).toBe(true);
     // Narrow by about 220 ms (with room for a slow frame), not at once.
@@ -69,7 +69,7 @@ test.describe("on a desktop", () => {
     await expect(sidebar.locator(".nav-label")).toBeHidden();
 
     // Expanding plays it back, the labels fading in once there is room.
-    const expanding = await pressAndSample(page, "Expand sidebar");
+    const expanding = await pressAndSample(page, "Expand Sidebar");
     expect(expanding.some((sample) => sample.width > 80 && sample.width < 230)).toBe(true);
     for (const sample of expanding) {
       expect(Math.abs(sample.pageLeft - sample.right)).toBeLessThanOrEqual(1.5);
@@ -82,7 +82,7 @@ test.describe("on a desktop", () => {
 
   test("reloading with the sidebar collapsed shows it collapsed without sliding", async ({ page }) => {
     await page.goto("/#/");
-    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await page.getByRole("button", { name: "Collapse Sidebar" }).click();
     await expect.poll(() => page.locator("aside.sidebar").evaluate((element) => element.getBoundingClientRect().width)).toBe(68);
     await page.reload();
     const sidebar = page.locator("aside.sidebar");
@@ -100,10 +100,10 @@ test.describe("on a desktop", () => {
     const sidebar = page.locator("aside.sidebar");
     // 1280 wide opens expanded only when the person chose it; start from either.
     const collapsed = /collapsed/.test((await sidebar.getAttribute("class")) ?? "");
-    await page.getByRole("button", { name: collapsed ? "Expand sidebar" : "Collapse sidebar" }).click();
+    await page.getByRole("button", { name: collapsed ? "Expand Sidebar" : "Collapse Sidebar" }).click();
     await page.waitForTimeout(300);
     await expectNoCrowding(sidebar);
-    await page.getByRole("button", { name: collapsed ? "Collapse sidebar" : "Expand sidebar" }).click();
+    await page.getByRole("button", { name: collapsed ? "Collapse Sidebar" : "Expand Sidebar" }).click();
     await page.waitForTimeout(300);
     await expectNoCrowding(sidebar);
   });
@@ -116,7 +116,7 @@ test.describe("with reduce motion", () => {
   test("collapsing is instant", async ({ page }) => {
     await page.goto("/#/");
     await expect(page.locator("aside.sidebar")).not.toHaveClass(/collapsed/);
-    const samples = await pressAndSample(page, "Collapse sidebar", 120);
+    const samples = await pressAndSample(page, "Collapse Sidebar", 120);
     // Every frame after the press reads either wide or narrow, never between.
     expect(samples.every((sample) => sample.width === 240 || sample.width === 68)).toBe(true);
     expect(samples.at(-1)!.width).toBe(68);
@@ -129,7 +129,7 @@ test.describe("on a phone", () => {
   test("opening the menu slides the sidebar in from the left; closing slides it out", async ({ page }) => {
     await page.goto("/#/");
     const sidebar = page.locator("aside.sidebar");
-    await expect(page.getByRole("button", { name: "Open navigation" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Open Navigation" })).toBeVisible();
     const slide = (name: string) =>
       page.evaluate(
         (name) =>
@@ -147,13 +147,13 @@ test.describe("on a phone", () => {
         name,
       );
 
-    const opening = await slide("Open navigation");
+    const opening = await slide("Open Navigation");
     expect(opening.some((sample) => sample.left < -10 && sample.left > -230)).toBe(true);
     expect(opening.at(-1)!.left).toBe(0);
     await expect(sidebar).toHaveClass(/mobile-open/);
     await expect(sidebar.getByRole("link", { name: "Events" }).first()).toBeVisible();
 
-    const closing = await slide("Close mobile navigation");
+    const closing = await slide("Close Mobile Navigation");
     expect(closing.some((sample) => sample.left < -10 && sample.left > -230)).toBe(true);
     expect(closing.at(-1)!.left).toBeLessThanOrEqual(-240);
     await expect(sidebar).not.toHaveClass(/mobile-open/);
@@ -186,7 +186,7 @@ test.describe("in a short window", () => {
       expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(42);
     }
 
-    await page.getByRole("button", { name: "Collapse sidebar" }).click();
+    await page.getByRole("button", { name: "Collapse Sidebar" }).click();
     await expect(sidebar).toHaveClass(/collapsed/);
     await expect(label).toBeHidden();
     await expect.poll(async () => (await label.boundingBox())?.height ?? 0).toBeLessThanOrEqual(1);

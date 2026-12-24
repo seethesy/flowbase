@@ -90,8 +90,8 @@ test("ticking a task moves it to the Done fold and unticking brings it back", as
   const fold = card(page).getByRole("button", { name: "Done · 1" });
   await expect(fold).toHaveAttribute("aria-expanded", "false");
   await fold.click();
-  await card(page).getByRole("list", { name: "Done tasks" }).getByRole("checkbox", { name: "Done: Pack linens" }).click();
-  await expect(card(page).getByRole("list", { name: "Open tasks" }).getByRole("button", { name: "Pack linens", exact: true })).toBeVisible();
+  await card(page).getByRole("list", { name: "Done Tasks" }).getByRole("checkbox", { name: "Done: Pack linens" }).click();
+  await expect(card(page).getByRole("list", { name: "Open Tasks" }).getByRole("button", { name: "Pack linens", exact: true })).toBeVisible();
   await expect(card(page)).toContainText("0 of 2 Done");
   await expect(fold).toHaveCount(0);
 });
@@ -138,9 +138,9 @@ test("whoever manages a task changes its date, time and people from the chips, a
   const day = businessDay();
   await open(page, [{ title: "Pack linens", ...dueOf(day.date(2), "10:00") }]);
   await row(page, "Pack linens").getByRole("button", { name: /^Due at 10:00 AM/ }).click();
-  const editor = page.getByRole("dialog", { name: "Due date and time, Pack linens" });
-  await editor.getByLabel("Due date", { exact: true }).fill(day.date(4));
-  await setTime(editor, "Due time", "14:30");
+  const editor = page.getByRole("dialog", { name: "Due Date and Time, Pack linens" });
+  await editor.getByLabel("Due Date", { exact: true }).fill(day.date(4));
+  await setTime(editor, "Due Time", "14:30");
   // A chip shows the change before it is saved.
   const saved = (field: "dueAt" | "assigneeIds") => page.waitForResponse((response) => response.url().includes("/api/tasks/")
     && response.request().method() === "PATCH" && field in (response.request().postDataJSON() as object));
@@ -209,14 +209,14 @@ test("the trash can shows on hover and keyboard focus, deletes the task, and Und
 test("the last row adds a task with its date, time and person, and is ready for the next", async ({ page }) => {
   const day = businessDay();
   await open(page, [{ title: "Pack linens" }]);
-  const add = card(page).getByRole("group", { name: "Add a task", exact: true });
+  const add = card(page).getByRole("group", { name: "Add a Task", exact: true });
   const name = add.getByPlaceholder("Add a task and press Enter");
   await add.getByRole("button", { name: "Due, new task" }).click();
-  const editor = page.getByRole("dialog", { name: "Due date and time, new task" });
-  await editor.getByLabel("Due date", { exact: true }).fill(day.date(5));
-  await setTime(editor, "Due time", "16:00");
+  const editor = page.getByRole("dialog", { name: "Due Date and Time, new task" });
+  await editor.getByLabel("Due Date", { exact: true }).fill(day.date(5));
+  await setTime(editor, "Due Time", "16:00");
   await editor.getByRole("button", { name: "Set", exact: true }).click();
-  const people = add.getByRole("combobox", { name: "Assignee, new task" });
+  const people = add.getByRole("combobox", { name: "Assignee, New Task" });
   await pick(people, cook);
   await name.fill("Steam the tablecloths");
   await name.press("Enter");
@@ -230,7 +230,7 @@ test("the last row adds a task with its date, time and person, and is ready for 
   expect(made.map((task) => task.title).sort()).toEqual(["Buy ice", "Pack linens", "Steam the tablecloths"]);
   // Add Task in the heading is the New task form.
   await card(page).getByRole("button", { name: "Add Task", exact: true }).click();
-  await expect(page.getByRole("dialog", { name: "New task" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "New Task" })).toBeVisible();
 });
 
 test("an event with no tasks says so, and can take one", async ({ page }) => {

@@ -70,7 +70,7 @@ for (const theme of ["light", "dark"] as const)
       [eventPath, ["More"]],
       [`/#/proposals/${proposalId}`, ["Documents", "More"]],
       [`${eventPath}/beo/${beo.id}`, ["Documents", "More"]],
-      ["/#/staff", ["More ways to add staff"]],
+      ["/#/staff", ["More Ways to Add Staff"]],
     ] as const)
       await test.step(path, async () => {
         await page.goto(path);
@@ -85,7 +85,7 @@ for (const theme of ["light", "dark"] as const)
         }
       });
     // The Staff directory's Export CSV, a plain button, is the same one.
-    const [more, csv] = [await lookOf(menu(page, "More ways to add staff")), await lookOf(page.getByRole("button", { name: "Export CSV" }))];
+    const [more, csv] = [await lookOf(menu(page, "More Ways to Add Staff")), await lookOf(page.getByRole("button", { name: "Export CSV" }))];
     for (const key of ["border", "radius", "height"] as const) expect(csv[key]).toBe(more[key]);
   });
 
@@ -95,7 +95,7 @@ test("filter pills and form dropdowns keep their own look, and the main button i
   const filter = await lookOf(page.locator("button.fb-select--filter").first());
   expect(filter).toMatchObject({ radius: "999px", height: 39 });
   expect(filter.text).toMatch(/^11px 400 /);
-  const field = await lookOf(page.getByRole("combobox", { name: "Rows per page" }));
+  const field = await lookOf(page.getByRole("combobox", { name: "Rows Per Page" }));
   expect(field).toMatchObject({ radius: "10px", height: 38 });
   expect(filter.border).toBe(field.border);
 

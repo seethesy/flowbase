@@ -46,7 +46,7 @@ test("deletes three selected tasks at once in one request, and Undo restores the
   await page.goto("/#/tasks/all");
   for (const title of ["Stack chairs", "Fold napkins", "Polish trays"])
     await row(page, title).getByRole("cell").nth(2).click({ modifiers: ["Shift"] });
-  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  const bar = page.getByRole("toolbar", { name: "Selected Rows" });
   await expect(bar).toContainText("3 Selected");
   await bar.getByRole("button", { name: "Delete" }).click();
   // Gone before the 1.5 s save answers.
@@ -76,9 +76,9 @@ test("shows Done in the table and a new Status on the task page at once while th
   const status = page.getByRole("combobox", { name: "Status", exact: true });
   await expect(status).toContainText("Done");
   await choose(status, "in_progress");
-  await expect(status).toContainText("In progress", { timeout: 1000 });
+  await expect(status).toContainText("In Progress", { timeout: 1000 });
   await expect.poll(() => browserDb(async (db) => (await db.select().from(taskRows))[0].status)).toBe("in_progress");
-  await expect(status).toContainText("In progress");
+  await expect(status).toContainText("In Progress");
 });
 
 // After one click the Tasks dashboard is fetched at most once, not twice.

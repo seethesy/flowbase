@@ -54,10 +54,10 @@ describe("navigation by role", () => {
     const salesperson = actor("salesperson");
     setNavHidden({ ...emptyNavHidden(), salesperson: ["sales.network", "sales.analytics"] });
     expect(tabs(salesperson, "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
-    expect(breadcrumbTrail("/sales/analytics", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not available"]);
+    expect(breadcrumbTrail("/sales/analytics", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not Available"]);
     expect(breadcrumbTrail("/sales/pricing", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Sales", "Pricing"]);
     // A record page under a hidden Network names no heading or tab.
-    expect(breadcrumbTrail("/clients/c-1", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not available"]);
+    expect(breadcrumbTrail("/clients/c-1", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not Available"]);
   });
 
   it("hides Sales tabs one by one, and all of Sales with the heading", () => {
@@ -66,7 +66,7 @@ describe("navigation by role", () => {
     expect(tabs(salesperson, "Sales")).toEqual(["Pipeline", "Invoices", "Time Tracking"]);
     setNavHidden({ ...emptyNavHidden(), salesperson: ["sales"] });
     expect(headings(salesperson)).not.toContain("Sales");
-    expect(breadcrumbTrail("/leads/contracts", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not available"]);
+    expect(breadcrumbTrail("/leads/contracts", salesperson).map((crumb) => crumb.label)).toEqual(["Workspace", "Not Available"]);
   });
 
   it("hides Documents › Templates from a role the Documents tab is hidden from", () => {
@@ -81,11 +81,11 @@ describe("navigation by role", () => {
   it("starts Staffing with My schedule for everyone, and shows Schedule only to those who may edit it", () => {
     for (const role of ["staff", "part_time_staff", "kitchen_staff", "salesperson"] as const) {
       const staffing = tabs(actor(role), "Staffing");
-      expect(staffing?.[0], role).toBe("My schedule");
+      expect(staffing?.[0], role).toBe("My Schedule");
       expect(staffing, role).not.toContain("Schedule");
     }
     for (const role of ["admin", "sales_manager"] as const)
-      expect(tabs(actor(role), "Staffing")?.slice(0, 2), role).toEqual(["My schedule", "Schedule"]);
+      expect(tabs(actor(role), "Staffing")?.slice(0, 2), role).toEqual(["My Schedule", "Schedule"]);
     expect(tab("staffing", "my-schedule").to).toBe("/staffing/my-schedule");
   });
 
@@ -109,13 +109,13 @@ describe("navigation by role", () => {
   it("always shows Admin Company settings and its Navigation tab, where the lists are kept", () => {
     const known = new Set(manifest.nav);
     for (const key of ["company-settings", "company-settings.navigation"])
-      expect(navHiddenProblem({ ...emptyNavHidden(), admin: [key] }, known), key).toBe("Company settings and its Navigation tab always show to Admin.");
+      expect(navHiddenProblem({ ...emptyNavHidden(), admin: [key] }, known), key).toBe("Company Settings and its Navigation tab always show to Admin.");
     expect(navHiddenProblem({ ...emptyNavHidden(), admin: ["company-settings.history"], sales_manager: ["company-settings"] }, known)).toBeNull();
     // A list saved with them all the same still leaves Admin the way back.
     setNavHidden({ ...emptyNavHidden(), admin: ["company-settings", "company-settings.navigation", "company-settings.history"], sales_manager: ["company-settings"] });
-    expect(tabs(admin, "Company settings")).toContain("Navigation");
-    expect(tabs(admin, "Company settings")).not.toContain("History");
-    expect(headings(actor("sales_manager"))).not.toContain("Company settings");
+    expect(tabs(admin, "Company Settings")).toContain("Navigation");
+    expect(tabs(admin, "Company Settings")).not.toContain("History");
+    expect(headings(actor("sales_manager"))).not.toContain("Company Settings");
   });
 
   it("changes one cell and keeps lists sorted without duplicates", () => {

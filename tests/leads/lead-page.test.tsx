@@ -122,7 +122,7 @@ function mount(api: Api, at: InitialEntry = `/leads/${leadId}`, role: Role = "ad
 }
 const where = () => screen.getByTestId("where").textContent;
 
-const glance = async () => within(await screen.findByRole("region", { name: "At a glance" }));
+const glance = async () => within(await screen.findByRole("region", { name: "At a Glance" }));
 const tile = async (key: string) => {
   await glance();
   return within(document.querySelector<HTMLElement>(`[data-glance="${key}"]`)!);
@@ -145,11 +145,11 @@ it("titles the page with the lead's Event Name and shows its six facts, then its
   expect(source).toHaveAttribute("href", lead.sourceLeadUrl);
   expect(source).toHaveAttribute("target", "_blank");
   await screen.findByRole("heading", { name: "Proposals" });
-  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent).filter((text) => text !== "At a glance"))
+  expect(screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent).filter((text) => text !== "At a Glance"))
     .toEqual(["Notes", "Communication Log", "Details", "Proposals", "History"]);
   // No event yet: the back link goes to the leads.
-  expect(screen.getByRole("link", { name: "← All leads" })).toBeInTheDocument();
-  expect(screen.getByRole("combobox", { name: "Lead status" })).toHaveAttribute("data-value", "pitching");
+  expect(screen.getByRole("link", { name: "← All Leads" })).toBeInTheDocument();
+  expect(screen.getByRole("combobox", { name: "Lead Status" })).toHaveAttribute("data-value", "pitching");
 });
 
 it("names the page after the person when the lead has no Event Name", async () => {
@@ -164,7 +164,7 @@ it("shows Guests, Budget, Event Type, Service Style and Client Notes on Details,
     .toEqual(["Guests", "Budget", "Event Type", "Service Style", "Client Notes"]);
   for (const text of ["80", "$12,000", "Wedding", "Plated", "Plated dinner for 80."])
     expect(within(details).getByText(text)).toBeInTheDocument();
-  for (const gone of ["Inquiry", "Contact", "Source", "Channel", "Received", "First response", "Source lead"])
+  for (const gone of ["Inquiry", "Contact", "Source", "Channel", "Received", "First Response", "Source Lead"])
     expect(screen.queryByRole("heading", { name: gone })).not.toBeInTheDocument();
 });
 
@@ -200,7 +200,7 @@ it("adds and removes a salesperson at once, without Edit", async () => {
       return Response.json({ ...lead, assignedSalespersonId: ids[0] ?? null, salespeople: ids.map((id) => people.find((person) => person.id === id)) });
     },
   });
-  await user.click((await tile("salespeople")).getByRole("combobox", { name: "Add salesperson" }));
+  await user.click((await tile("salespeople")).getByRole("combobox", { name: "Add Salesperson" }));
   // Someone already on the lead isn't offered again.
   expect(screen.queryByRole("option", { name: "Sam Seller" })).not.toBeInTheDocument();
   await user.click(await screen.findByRole("option", { name: "Pat Partner" }));
@@ -248,7 +248,7 @@ it("names its boxes and says where the other two fields are changed", async () =
   expect(boxes("activeProposal")).toEqual([]);
   expect((await tile("activeProposal")).getByRole("link", { name: "Ortiz wedding proposal" })).toBeInTheDocument();
   expect((await tile("activeProposal")).getByText("Set in the Proposals card")).toBeInTheDocument();
-  expect((await tile("salespeople")).getByRole("combobox", { name: "Add salesperson" })).toBeInTheDocument();
+  expect((await tile("salespeople")).getByRole("combobox", { name: "Add Salesperson" })).toBeInTheDocument();
   expect((await tile("salespeople")).getByText("Saves on its own")).toBeInTheDocument();
   expect(document.querySelector(".page-edit-note")).toHaveTextContent(
     "Editing. Every boxed field can be changed, and nothing is saved until Save Changes. Notes, the Communication Log and Proposals save on their own, as always.");
@@ -264,7 +264,7 @@ it("keeps what was typed when a salesperson is added during Edit", async () => {
   await user.click(await screen.findByRole("button", { name: "Edit" }));
   await user.clear(screen.getByLabelText("Address"));
   await user.type(screen.getByLabelText("Address"), "1 Example Street");
-  await user.click((await tile("salespeople")).getByRole("combobox", { name: "Add salesperson" }));
+  await user.click((await tile("salespeople")).getByRole("combobox", { name: "Add Salesperson" }));
   await user.click(await screen.findByRole("option", { name: "Pat Partner" }));
   expect(await (await tile("salespeople")).findByRole("link", { name: "Pat Partner" })).toBeInTheDocument();
   expect(screen.getByLabelText("Address")).toHaveValue("1 Example Street");
@@ -306,7 +306,7 @@ it("asks about unsaved changes before Create Proposal opens", async () => {
   await user.type(screen.getByRole("textbox", { name: "Client Notes" }), " More.");
   const create = screen.getAllByRole("button", { name: "Create Proposal" })[0];
   await user.click(create);
-  await user.click(await screen.findByRole("button", { name: "Keep editing" }));
+  await user.click(await screen.findByRole("button", { name: "Keep Editing" }));
   expect(screen.queryByRole("heading", { name: "Create Proposal" })).not.toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Client Notes" })).toHaveValue("Plated dinner for 80. More.");
   await user.click(create);
@@ -347,7 +347,7 @@ it("offers every lead status, and Closing makes the event: a toast with Open, th
       return Response.json({ ...lead, status: "closing", event, eventCreated: { id: eventId, name: "Ortiz wedding" } });
     },
   });
-  const status = await screen.findByRole("combobox", { name: "Lead status" });
+  const status = await screen.findByRole("combobox", { name: "Lead Status" });
   expect(await optionTexts(user, status)).toEqual(["Inquiry", "Pitching", "P Creation", "P Sent", "Negotiation", "Closing", "Closed", "Lost"]);
   await user.keyboard("{Escape}");
   await choose(user, status, "closing");
@@ -411,7 +411,7 @@ it("lists the lead's proposals: title, salesperson, Active or Make Active, Budge
   // The trash can has no text, and is there only for whoever may delete the proposal.
   expect(within(active).getByRole("button", { name: "Delete Proposal" })).toHaveAttribute("title", "Delete Proposal");
   expect(within(other).queryByRole("button", { name: "Delete Proposal" })).not.toBeInTheDocument();
-  expect(within(card).queryByRole("link", { name: /Open proposal|New from template/ })).not.toBeInTheDocument();
+  expect(within(card).queryByRole("link", { name: /Open Proposal|New from template/ })).not.toBeInTheDocument();
   // Deleting asks first and doesn't open the proposal.
   await user.click(within(active).getByRole("button", { name: "Delete Proposal" }));
   expect(await screen.findByRole("dialog", { name: "Delete proposal?" })).toHaveTextContent("Stations menu");
@@ -433,7 +433,7 @@ it("says the lead wasn't found to someone who can't see it", async () => {
     proposals: [],
   });
   expect(await screen.findByText(/Lead not found\./)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "← All leads" })).toHaveAttribute("href", "/leads");
+  expect(screen.getByRole("link", { name: "← All Leads" })).toHaveAttribute("href", "/leads");
   expect(screen.queryByRole("heading", { name: "Details" })).not.toBeInTheDocument();
 });
 

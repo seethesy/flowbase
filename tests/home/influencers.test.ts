@@ -112,7 +112,7 @@ describe("the influencer Email button", () => {
     const text = fillText("Hi {{influencer_name}}, we love {{influencer_handle}}. See you at {{event_name}}.", {
       influencer_name: "Sunny", influencer_handle: "@sunny.eats", event_name: "",
     });
-    expect(text).toBe("Hi Sunny, we love @sunny.eats. See you at [Event name].");
+    expect(text).toBe("Hi Sunny, we love @sunny.eats. See you at [Event Name].");
   });
 });
 

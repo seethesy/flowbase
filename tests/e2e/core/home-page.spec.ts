@@ -39,7 +39,7 @@ test("Sign In opens the sign-in page, which links back", async ({ page }) => {
   await expect(page.locator("#root")).not.toContainText(/flowbase/i);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Sign in to Ace CRM" })).toBeVisible();
-  await page.getByRole("link", { name: "Back to the home page" }).click();
+  await page.getByRole("link", { name: "Back to the Home Page" }).click();
   await expect(page.locator("#home")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sign in to Ace CRM" })).toHaveCount(0);
 });

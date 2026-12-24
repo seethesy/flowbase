@@ -22,7 +22,7 @@ const partnerId = "e0000000-0000-4000-8000-00000000082a";
 const vendorCards = ["at-a-glance", "vendor-items", "ordering-instructions", "vendor-facts", "vendor-contacts"];
 const partnerCards = ["at-a-glance", "vendor-items", "vendor-marketing", "vendor-facts", "vendor-contacts"];
 const header = (page: Page) => recordHeader(page, pageKey);
-const contact = (page: Page, n: number) => block(page, "vendor-contacts").getByRole("group", { name: `Vendor contact ${n}`, exact: true });
+const contact = (page: Page, n: number) => block(page, "vendor-contacts").getByRole("group", { name: `Vendor Contact ${n}`, exact: true });
 const sidebarLink = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" });
 const marketer = () => seedUsers.find((user) => user.role === "marketing")!;
 
@@ -68,20 +68,20 @@ test("Edit makes the header facts, Ordering instructions, Ordering facts and Con
   await expectEditing(page, pageKey);
   await expect(page.locator(".eyebrow").first()).toHaveText("Vendor · Editing");
   await expect(header(page).getByRole("textbox", { name: "Vendor name" })).toHaveValue("Synthetic Produce Co");
-  await expect(block(page, "ordering-instructions").getByRole("textbox", { name: "Ordering instructions", exact: true })).toHaveValue("Order through the portal.");
+  await expect(block(page, "ordering-instructions").getByRole("textbox", { name: "Ordering Instructions", exact: true })).toHaveValue("Order through the portal.");
   const facts = block(page, "vendor-facts");
   // The header facts (At a glance shows them) are inputs in Ordering facts.
-  await expect(facts.getByRole("textbox", { name: "Order cutoff", exact: true })).toHaveValue("Monday noon");
-  const days = facts.getByRole("group", { name: "Delivery days" });
+  await expect(facts.getByRole("textbox", { name: "Order Cutoff", exact: true })).toHaveValue("Monday noon");
+  const days = facts.getByRole("group", { name: "Delivery Days" });
   await expect(days.getByRole("checkbox", { name: "Tue" })).toBeChecked();
   await expect(days.getByRole("checkbox", { name: "Wed" })).not.toBeChecked();
-  await expect(facts.getByRole("spinbutton", { name: "Minimum order ($)" })).toHaveValue("250.00");
-  await expect(facts.getByRole("spinbutton", { name: "Lead time (days)" })).toHaveValue("2");
-  await expect(facts.getByRole("textbox", { name: "Vendor portal URL" })).toHaveValue("https://orders.produce.example");
-  await expect(facts.getByRole("textbox", { name: "Account number" })).toHaveValue("SYN-4410");
+  await expect(facts.getByRole("spinbutton", { name: "Minimum Order ($)" })).toHaveValue("250.00");
+  await expect(facts.getByRole("spinbutton", { name: "Lead Time (Days)" })).toHaveValue("2");
+  await expect(facts.getByRole("textbox", { name: "Vendor Portal URL" })).toHaveValue("https://orders.produce.example");
+  await expect(facts.getByRole("textbox", { name: "Account Number" })).toHaveValue("SYN-4410");
   await expect(facts.getByRole("textbox", { name: "Notes", exact: true })).toHaveValue("Ask for the cold truck.");
-  await expect(contact(page, 1).getByLabel("Contact name *", { exact: true })).toHaveValue("Avery Quinn");
-  await expect(block(page, "vendor-contacts").getByRole("button", { name: "Add contact" })).toBeVisible();
+  await expect(contact(page, 1).getByLabel("Contact Name *", { exact: true })).toHaveValue("Avery Quinn");
+  await expect(block(page, "vendor-contacts").getByRole("button", { name: "Add Contact" })).toBeVisible();
   // The Items list stays as it is; More stays while editing.
   await expect(block(page, "vendor-items").getByRole("textbox")).toHaveCount(0);
   await expect(header(page).getByRole("combobox", { name: "More", exact: true })).toBeVisible();
@@ -95,12 +95,12 @@ test("changes on several cards save in one press", async ({ page }) => {
   const writes = vendorWrites(page);
   await editRecord(page, pageKey);
   const facts = block(page, "vendor-facts");
-  await facts.getByRole("textbox", { name: "Order cutoff", exact: true }).fill("Tuesday 2 pm");
-  await facts.getByRole("group", { name: "Delivery days" }).getByRole("checkbox", { name: "Thu" }).check();
-  await block(page, "ordering-instructions").getByRole("textbox", { name: "Ordering instructions", exact: true }).fill("Call before 10 am.");
+  await facts.getByRole("textbox", { name: "Order Cutoff", exact: true }).fill("Tuesday 2 pm");
+  await facts.getByRole("group", { name: "Delivery Days" }).getByRole("checkbox", { name: "Thu" }).check();
+  await block(page, "ordering-instructions").getByRole("textbox", { name: "Ordering Instructions", exact: true }).fill("Call before 10 am.");
   await facts.getByRole("textbox", { name: "Notes", exact: true }).fill("Cold truck on Fridays.");
-  await block(page, "vendor-contacts").getByRole("button", { name: "Add contact" }).click();
-  await contact(page, 2).getByLabel("Contact name *", { exact: true }).fill("Jordan Lee");
+  await block(page, "vendor-contacts").getByRole("button", { name: "Add Contact" }).click();
+  await contact(page, 2).getByLabel("Contact Name *", { exact: true }).fill("Jordan Lee");
   await saveRecord(page, pageKey);
   expect(writes).toHaveLength(1);
   await expect.poll(async () => (await vendorRow()).orderCutoff).toBe("Tuesday 2 pm");
@@ -118,9 +118,9 @@ test("Save changes names the first field that stops it and keeps every typed val
   await editRecord(page, pageKey);
   const facts = block(page, "vendor-facts");
   await facts.getByRole("textbox", { name: "Notes", exact: true }).fill("Kept as typed");
-  const portal = facts.getByRole("textbox", { name: "Vendor portal URL" });
+  const portal = facts.getByRole("textbox", { name: "Vendor Portal URL" });
   await portal.fill("orders.produce.example");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Ordering facts › Vendor portal: Enter the portal address, starting with https://." })).toBeVisible();
   await expect(portal).toHaveAttribute("aria-invalid", "true");
   await expect(portal).toBeFocused();
@@ -146,15 +146,15 @@ databaseTest("a Marketing writer edits a partner's handles and marketing status;
   await editRecord(page, pageKey);
   await expectNoCardEdit(page, partnerCards);
   const marketing = block(page, "vendor-marketing");
-  await choose(marketing.getByRole("combobox", { name: "Status for Marketing" }), { label: "Worked with" });
+  await choose(marketing.getByRole("combobox", { name: "Status for Marketing" }), { label: "Worked With" });
   await marketing.getByRole("textbox", { name: "Handle 1", exact: true }).fill("@syntheticlens.studio");
-  await marketing.getByRole("button", { name: "Add handle" }).click();
-  await choose(marketing.getByRole("combobox", { name: "Handle 2 platform" }), { label: "Website" });
+  await marketing.getByRole("button", { name: "Add Handle" }).click();
+  await choose(marketing.getByRole("combobox", { name: "Handle 2 Platform" }), { label: "Website" });
   await marketing.getByRole("textbox", { name: "Handle 2", exact: true }).fill("https://lens.example");
   // A partner has no ordering, and its type stays a partner type.
-  await expect(page.getByRole("textbox", { name: "Order cutoff", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("textbox", { name: "Ordering instructions", exact: true })).toHaveCount(0);
-  expect(await optionTexts(block(page, "vendor-facts").getByRole("combobox", { name: "Type", exact: true }))).toEqual(["Photographer", "Videographer", "Event partner"]);
+  await expect(page.getByRole("textbox", { name: "Order Cutoff", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Ordering Instructions", exact: true })).toHaveCount(0);
+  expect(await optionTexts(block(page, "vendor-facts").getByRole("combobox", { name: "Type", exact: true }))).toEqual(["Photographer", "Videographer", "Event Partner"]);
   await saveRecord(page, pageKey);
   expect(writes).toHaveLength(1);
   await expect.poll(async () => (await vendorRow(partnerId)).marketingStatus).toBe("worked_with");
@@ -175,17 +175,17 @@ test("with unsaved changes, leaving the page or Cancel asks first", async ({ pag
   await seedVendors();
   await page.goto(`/#/vendors/${vendorId}`);
   await editRecord(page, pageKey);
-  const cutoff = block(page, "vendor-facts").getByRole("textbox", { name: "Order cutoff", exact: true });
+  const cutoff = block(page, "vendor-facts").getByRole("textbox", { name: "Order Cutoff", exact: true });
   await cutoff.fill("Friday 9 am");
   await sidebarLink(page).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(page).toHaveURL(new RegExp(`#/vendors/${vendorId}$`));
   await expect(cutoff).toHaveValue("Friday 9 am");
   await cancelRecord(page, pageKey);
   await answerDialog(page, "Discard");
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await editRecord(page, pageKey);
-  await block(page, "ordering-instructions").getByRole("textbox", { name: "Ordering instructions", exact: true }).fill("Not saved");
+  await block(page, "ordering-instructions").getByRole("textbox", { name: "Ordering Instructions", exact: true }).fill("Not saved");
   await sidebarLink(page).click();
   await answerDialog(page, "Discard");
   await expect(page).not.toHaveURL(/#\/vendors\//);
@@ -202,7 +202,7 @@ test("the vendor and partner pages don't crowd at 1280×800, in Edit and with th
   await expectNoCrowding(page.locator(".record-page-heading"));
   for (const id of ["ordering-instructions", "vendor-facts", "vendor-contacts"]) await expectNoCrowding(block(page, id));
   // In the narrow right column a contact's inputs take a line each.
-  const name = (await contact(page, 1).getByLabel("Contact name *", { exact: true }).boundingBox())!;
+  const name = (await contact(page, 1).getByLabel("Contact Name *", { exact: true }).boundingBox())!;
   const role = (await contact(page, 1).getByLabel("Role", { exact: true }).boundingBox())!;
   expect(role.y).toBeGreaterThanOrEqual(name.y + name.height);
   await cancelRecord(page, pageKey);
@@ -218,7 +218,7 @@ test("the vendor and partner pages don't crowd at 1280×800, in Edit and with th
   await expectNoCrowding(marketing);
   // A handle row in the narrow column: platform and Remove on one line, the
   // handle on the next, as wide as the row.
-  const platform = (await marketing.getByRole("combobox", { name: "Handle 1 platform" }).boundingBox())!;
+  const platform = (await marketing.getByRole("combobox", { name: "Handle 1 Platform" }).boundingBox())!;
   const handle = (await marketing.getByRole("textbox", { name: "Handle 1", exact: true }).boundingBox())!;
   expect(handle.y).toBeGreaterThanOrEqual(platform.y + platform.height);
   expect(handle.width).toBeGreaterThan(platform.width);

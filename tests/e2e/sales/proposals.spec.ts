@@ -34,7 +34,7 @@ test("makes a proposal with no status of its own, and refuses a file it can't re
     if (/\/api\/proposals\/[^/]+\/versions/.test(request.url()))
       versionRequests += 1;
   });
-  await main.getByLabel("Upload version (.docx or PDF)").setInputFiles({
+  await main.getByLabel("Upload Version (.docx or PDF)").setInputFiles({
     name: "Gala dinner.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("Gala dinner"),
@@ -71,10 +71,10 @@ for (const role of ["admin", "sales_manager", "salesperson"] as const)
     await expect(tile.locator(status)).toHaveCount(0);
     // Sales › Proposals: no status on a row; the filter is the lead's.
     await page.goto("/#/proposals");
-    const files = page.getByRole("table", { name: "Proposal files" });
+    const files = page.getByRole("table", { name: "Proposal Files" });
     await expect(files.getByRole("row", { name: /Gala proposal/ })).toBeVisible();
     await expect(files.locator(status)).toHaveCount(0);
-    await expect(page.getByRole("combobox", { name: "Lead status" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Lead Status" })).toBeVisible();
   });
 
 // A new version that can't reach storage shows the storage message
@@ -98,7 +98,7 @@ test("a version upload that can't reach storage shows the storage message", asyn
   await createProposal(page, "Storage check");
   await expect(page).toHaveURL(/#\/proposals\/[0-9a-f-]{36}$/);
   const drawer = page.locator("#main-content");
-  await drawer.getByLabel("Upload version (.docx or PDF)").setInputFiles({
+  await drawer.getByLabel("Upload Version (.docx or PDF)").setInputFiles({
     name: "Storage check.docx", mimeType: DOCX_TYPE, buffer: Buffer.from("PK synthetic"),
   });
   await expect(drawer.getByRole("alert")).toHaveText("The file couldn't reach storage. Try again, or ask an Admin to check file storage settings.");

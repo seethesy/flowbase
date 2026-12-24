@@ -80,7 +80,7 @@ async function seed(page: Page) {
 }
 
 const beoUrl = (event: string, beo: string) => `/#/events/${event}/beo/${beo}`;
-const makeOffline = (page: Page) => page.getByRole("button", { name: "Make available offline" });
+const makeOffline = (page: Page) => page.getByRole("button", { name: "Make Available Offline" });
 const available = (page: Page) => page.getByRole("combobox", { name: /^Available offline · / });
 
 test("a BEO made available offline opens with its photos and PDF with the network off; no other BEO is saved", async ({ page, context }) => {
@@ -187,15 +187,15 @@ test("Remove from this device takes the copy away, and so does signing out", asy
   await page.goto(beoUrl(fallGala().id, ids.gala));
   await makeOffline(page).click();
   await expect(available(page)).toBeVisible({ timeout: 30_000 });
-  await choose(available(page), { label: "Remove from this device" });
+  await choose(available(page), { label: "Remove From This Device" });
   await expect(makeOffline(page)).toBeVisible();
   expect(await savedBeos(page)).toEqual([]);
 
   await makeOffline(page).click();
   await expect(available(page)).toBeVisible({ timeout: 30_000 });
   expect(await savedBeos(page)).toEqual(["Fall gala"]);
-  await page.getByRole("button", { name: "Open profile menu" }).click();
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Open Profile Menu" }).click();
+  await page.getByRole("button", { name: "Sign Out" }).click();
   await expect.poll(() => savedBeos(page), { timeout: 10_000 }).toEqual([]);
 });
 

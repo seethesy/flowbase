@@ -11,7 +11,7 @@ const as = (role: (typeof seedUsers)[number]["role"]) => seedUsers.find((user) =
 const entry = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Analytics", exact: true });
 const tabRow = (page: Page) => page.getByRole("navigation", { name: "Analytics pages" });
 const tabs = (page: Page) => tabRow(page).getByRole("link");
-const filters = (page: Page) => page.getByRole("group", { name: "Filters for every report" });
+const filters = (page: Page) => page.getByRole("group", { name: "Filters for Every Report" });
 const period = (page: Page) => filters(page).getByRole("combobox", { name: "Period" });
 const eventType = (page: Page) => filters(page).getByRole("combobox", { name: "Event Type" });
 const clear = (page: Page) => filters(page).getByRole("button", { name: "Clear Filters" });
@@ -101,7 +101,7 @@ test("every tab and filter works from the keyboard", async ({ page }) => {
   await page.keyboard.press("Tab");
   await expect(eventType(page)).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("searchbox", { name: "Search options" })).toBeFocused();
+  await expect(page.getByRole("searchbox", { name: "Search Options" })).toBeFocused();
   await page.keyboard.type("Wedd");
   await page.keyboard.press("Enter");
   await page.keyboard.press("Escape");

@@ -130,7 +130,7 @@ test("a note typed and a menu opened while the document is drawn work and stay",
   await typeNote(page, notesCard(page), "Proposal notes", " for a salad");
   const more = page.locator('[data-page-header="proposals.detail"]').getByRole("combobox", { name: "More", exact: true });
   await more.click();
-  const menu = page.getByRole("option", { name: "Upload new version" });
+  const menu = page.getByRole("option", { name: "Upload New Version" });
   await expect(menu).toBeVisible();
   await session.send("Emulation.setCPUThrottlingRate", { rate: 1 });
   await allDrawn(page);

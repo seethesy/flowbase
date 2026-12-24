@@ -6,7 +6,7 @@ import { emojiGroups, searchEmoji } from "../../src/features/home/emoji-data";
 describe("emoji list", () => {
   it("has the six tabs with 150-odd emoji, each named for search", () => {
     expect(emojiGroups.map((group) => group.label)).toEqual([
-      "Smileys", "People", "Food & drink", "Celebration", "Objects", "Symbols",
+      "Smileys", "People", "Food & Drink", "Celebration", "Objects", "Symbols",
     ]);
     const all = emojiGroups.flatMap((group) => group.emoji);
     expect(all.length).toBeGreaterThanOrEqual(140);

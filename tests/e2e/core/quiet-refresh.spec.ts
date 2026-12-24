@@ -112,7 +112,7 @@ test("Inventory: a background refresh keeps scroll, search and selection, update
   await expect(card.locator("tbody tr")).toHaveCount(24);
   for (const index of [14, 15, 16])
     await chairRow(page, index).getByRole("cell").filter({ hasText: "Rental" }).first().click({ modifiers: ["ControlOrMeta"] });
-  const bar = page.getByRole("toolbar", { name: "Selected rows" });
+  const bar = page.getByRole("toolbar", { name: "Selected Rows" });
   await expect(bar).toContainText("3 Selected");
   await chairRow(page, 22).scrollIntoViewIfNeeded();
   const scrollBefore = await page.evaluate(() => window.scrollY);

@@ -51,11 +51,11 @@ test("Inventory: filters are custom dropdowns that work from the keyboard", asyn
 
 test("A form in a drawer: picking an option keeps the drawer open and saves the choice", async ({ page }) => {
   await page.goto("/#/inventory");
-  await page.getByRole("button", { name: "New item", exact: true }).first().click();
+  await page.getByRole("button", { name: "New Item", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator("select")).toHaveCount(0);
   // Admin's Stock tracking choice stands in for the old Kind picker.
-  const kind = dialog.getByRole("combobox", { name: "Stock tracking", exact: true });
+  const kind = dialog.getByRole("combobox", { name: "Stock Tracking", exact: true });
   await kind.click();
   // The list renders inside the dialog, so the dialog's focus trap and outside-click
   // handling leave it alone.

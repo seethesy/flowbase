@@ -22,9 +22,9 @@ const mount = async (address = "/company-settings/lists") => {
 const field = () => screen.getByRole("button", { name: /^List / });
 const open = () => {
   fireEvent.click(field());
-  return screen.getByRole("dialog", { name: "Search lists" });
+  return screen.getByRole("dialog", { name: "Search Lists" });
 };
-const search = () => screen.getByRole("combobox", { name: "Search lists" });
+const search = () => screen.getByRole("combobox", { name: "Search Lists" });
 const highlighted = () => document.getElementById(search().getAttribute("aria-activedescendant") ?? "")?.getAttribute("aria-label");
 
 describe("the Lists picker", () => {
@@ -81,7 +81,7 @@ describe("the Lists picker", () => {
 describe("Used In", () => {
   beforeEach(() => void vi.spyOn(skillsApi, "catalog").mockResolvedValue({ categories: [], skills: [] }));
   afterEach(() => { viewer.role = "admin"; vi.restoreAllMocks(); });
-  const places = () => within(screen.getByRole("list", { name: "Used In" })).getAllByRole("listitem");
+  const places = () => within(screen.getByRole("list", { name: "Used in" })).getAllByRole("listitem");
 
   it("links each place, and says when a list is used nowhere", async () => {
     await mount("/company-settings/lists?list=event_type");
@@ -92,7 +92,7 @@ describe("Used In", () => {
     fireEvent.click(field());
     fireEvent.click(screen.getByRole("option", { name: /^Vehicles/ }));
     expect(screen.getByText("Not used anywhere yet. Safe to leave empty.")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: "Used In" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "Used in" })).toBeNull();
   });
 
   it("shows a place the viewer can't open as a plain chip", async () => {

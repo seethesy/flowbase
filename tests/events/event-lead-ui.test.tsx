@@ -99,7 +99,7 @@ function mount(hub: Pick<EventHub, "event"> & Partial<EventHub>, { operations = 
     </TestAuth></QueryClientProvider>,
   );
 }
-const statusPicker = () => screen.findByRole("combobox", { name: "Event status" });
+const statusPicker = () => screen.findByRole("combobox", { name: "Event Status" });
 
 it.each([
   ["with a lead", withLead("pending", "closing")],
@@ -111,7 +111,7 @@ it.each([
   expect(await optionTexts(user, await statusPicker())).toEqual(["Pending", "Confirmed", "Finished", "Canceled"]);
 });
 
-const glance = async () => within(await screen.findByRole("region", { name: "At a glance" }));
+const glance = async () => within(await screen.findByRole("region", { name: "At a Glance" }));
 const tiles = () => [...document.querySelectorAll("[data-glance] .field-label")].map((label) => label.textContent);
 
 it("opens the lead, its Active proposal and the BEO from At a glance, in the page's order", async () => {
@@ -156,7 +156,7 @@ it("moves a Pending event to Confirmed, asking nothing when its lead can't be re
   mount({ event: withLead("pending", "closing") });
   const status = await statusPicker();
   await choose(user, status, "preparation");
-  await waitFor(() => expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "preparation"));
+  await waitFor(() => expect(screen.getByRole("combobox", { name: "Event Status" })).toHaveAttribute("data-value", "preparation"));
   expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   const post = vi.mocked(fetch).mock.calls.find(([url, init]) => String(url) === `/api/events/${eventId}/status` && init?.method === "POST");
   expect(JSON.parse(String(post![1]!.body))).toEqual({ status: "preparation", reason: "" });
@@ -170,7 +170,7 @@ it("says why an event with a lead is Canceled, with the picker, on both of its p
     // The lead opens from its chip only.
     expect(within(note).queryByRole("link")).not.toBeInTheDocument();
     expect(document.querySelectorAll(`a[href="/leads/${leadId}"]`)).toHaveLength(1);
-    expect(screen.getByRole("combobox", { name: "Event status" })).toHaveAttribute("data-value", "canceled");
+    expect(screen.getByRole("combobox", { name: "Event Status" })).toHaveAttribute("data-value", "canceled");
     document.body.innerHTML = "";
     queryClient.clear();
   }
@@ -192,8 +192,8 @@ it("asks for the reason before canceling an event with a lead, and changes nothi
   await choose(user, await statusPicker(), "canceled");
   let ask = await screen.findByRole("alertdialog", { name: "Cancel this event?" });
   expect(ask).toHaveTextContent("Its lead moves to Lost.");
-  expect(within(ask).getByRole("button", { name: "Mark canceled" })).toBeDisabled();
-  await user.click(within(ask).getByRole("button", { name: "Keep it" }));
+  expect(within(ask).getByRole("button", { name: "Mark Canceled" })).toBeDisabled();
+  await user.click(within(ask).getByRole("button", { name: "Keep It" }));
   await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
   expect(statusPosts()).toEqual([]);
   expect(await statusPicker()).toHaveAttribute("data-value", "preparation");
@@ -201,7 +201,7 @@ it("asks for the reason before canceling an event with a lead, and changes nothi
   await choose(user, await statusPicker(), "canceled");
   ask = await screen.findByRole("alertdialog", { name: "Cancel this event?" });
   await user.type(within(ask).getByRole("textbox", { name: "Reason" }), "Client moved away");
-  await user.click(within(ask).getByRole("button", { name: "Mark canceled" }));
+  await user.click(within(ask).getByRole("button", { name: "Mark Canceled" }));
   await waitFor(async () => expect(await statusPicker()).toHaveAttribute("data-value", "canceled"));
   expect(statusPosts()).toEqual([{ status: "canceled", reason: "Client moved away" }]);
 });
@@ -216,7 +216,7 @@ it.each([
   const ask = await screen.findByRole("alertdialog", { name: "Cancel this event?" });
   expect(ask).not.toHaveTextContent("lead");
   expect(within(ask).queryByRole("textbox")).not.toBeInTheDocument();
-  await user.click(within(ask).getByRole("button", { name: "Mark canceled" }));
+  await user.click(within(ask).getByRole("button", { name: "Mark Canceled" }));
   await waitFor(() => expect(statusPosts()).toEqual([{ status: "canceled", reason: "" }]));
 });
 
@@ -253,7 +253,7 @@ it("has the event page's facts, Edit and Open Event on Operations, and no Docume
   expect(actions).toEqual(["events.operations.edit", "events.operations.open-event"]);
   expect(screen.getByRole("link", { name: "Open Event" })).toHaveAttribute("href", `/events/${eventId}`);
   for (const name of ["Notes", "Communication Log", "Tasks", "Timeline"]) expect(await screen.findByRole("heading", { name })).toBeInTheDocument();
-  for (const name of ["BEO", "Staffing", "Equipment holds", "Vendor rental requests", "Consumable needs", "Truck log", "Closeout and returns", "History", "Lead", "Salespeople"])
+  for (const name of ["BEO", "Staffing", "Equipment Holds", "Vendor Rental Requests", "Consumable Needs", "Truck Log", "Closeout and Returns", "History", "Lead", "Salespeople"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
 });
 
@@ -264,7 +264,7 @@ it("says what an empty name or date needs, each under its own box, and starts at
   const user = userEvent.setup();
   mount({ event: withLead("preparation", "closed"), sections: ["details"] });
   await user.click(await screen.findByRole("button", { name: "Edit" }));
-  const name = screen.getByRole("textbox", { name: "Event name" });
+  const name = screen.getByRole("textbox", { name: "Event Name" });
   expect(name).toHaveFocus();
   await user.clear(name);
   await user.clear(screen.getByLabelText("Date"));

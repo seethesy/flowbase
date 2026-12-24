@@ -14,31 +14,31 @@ import { builtin, putLayout, row, rowsDoc, viewBlock, viewGrid } from "../settin
 // and Canva designs; tab notes have one home on
 // Marketing › Notes and designs one on Overview. Synthetic links only.
 const staffUser = () => seedUsers.find((user) => user.role === "staff")!;
-const channels = (page: Page) => page.getByRole("list", { name: "Social channels" });
-const designs = (page: Page) => page.getByRole("list", { name: "Canva designs" });
-const designChips = (page: Page) => page.getByRole("group", { name: "Designs by tab" });
+const channels = (page: Page) => page.getByRole("list", { name: "Social Channels" });
+const designs = (page: Page) => page.getByRole("list", { name: "Canva Designs" });
+const designChips = (page: Page) => page.getByRole("group", { name: "Designs By Tab" });
 // A 1×1 PNG for the preview picture.
 const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
 
 async function editLinks(page: Page) {
-  await page.getByRole("button", { name: "Edit links" }).click();
-  return page.getByRole("dialog", { name: "Edit social links" });
+  await page.getByRole("button", { name: "Edit Links" }).click();
+  return page.getByRole("dialog", { name: "Edit Social Links" });
 }
 
 test("saved channels open in a new tab, an added one comes last, http is refused", async ({ page }) => {
   await page.goto("/#/marketing/socials");
   // No link yet: writers see each channel greyed with Add link.
-  await expect(channels(page).getByRole("button", { name: "Instagram: Add link" })).toBeVisible();
+  await expect(channels(page).getByRole("button", { name: "Instagram: Add Link" })).toBeVisible();
   let dialog = await editLinks(page);
   await dialog.getByRole("textbox", { name: "Instagram link" }).fill("http://instagram.com/example");
-  await dialog.getByRole("button", { name: "Save links" }).click();
+  await dialog.getByRole("button", { name: "Save Links" }).click();
   await expect(dialog.getByRole("alert")).toContainText("https://");
   await dialog.getByRole("textbox", { name: "Instagram link" }).fill("https://instagram.com/example.catering");
   await dialog.getByRole("textbox", { name: "Fever link" }).fill("https://feverup.com/example");
-  await dialog.getByRole("button", { name: "Add channel" }).click();
-  await dialog.getByRole("textbox", { name: "Added channel 1 name" }).fill("Threads");
-  await dialog.getByRole("textbox", { name: "Added channel 1 link" }).fill("https://threads.net/@example");
-  await dialog.getByRole("button", { name: "Save links" }).click();
+  await dialog.getByRole("button", { name: "Add Channel" }).click();
+  await dialog.getByRole("textbox", { name: "Added Channel 1 Name" }).fill("Threads");
+  await dialog.getByRole("textbox", { name: "Added Channel 1 Link" }).fill("https://threads.net/@example");
+  await dialog.getByRole("button", { name: "Save Links" }).click();
   await expect(dialog).toHaveCount(0);
 
   const links = channels(page).getByRole("link");
@@ -54,7 +54,7 @@ test("saved channels open in a new tab, an added one comes last, http is refused
   dialog = await editLinks(page);
   await expect(dialog.getByRole("textbox", { name: "Fever link" })).toHaveValue("https://feverup.com/example");
   await dialog.getByRole("button", { name: "Remove" }).click();
-  await dialog.getByRole("button", { name: "Save links" }).click();
+  await dialog.getByRole("button", { name: "Save Links" }).click();
   await expect(channels(page).getByRole("link")).toHaveText(["Instagram", "Fever"]);
 });
 
@@ -62,7 +62,7 @@ test("a marketing.read-only user sees the buttons but no Edit links", async ({ p
   await page.goto("/#/marketing/socials");
   const dialog = await editLinks(page);
   await dialog.getByRole("textbox", { name: "TikTok link" }).fill("https://tiktok.com/@example");
-  await dialog.getByRole("button", { name: "Save links" }).click();
+  await dialog.getByRole("button", { name: "Save Links" }).click();
   await expect(channels(page).getByRole("link", { name: "TikTok" })).toBeVisible();
 
   const context = await browser.newContext();
@@ -70,8 +70,8 @@ test("a marketing.read-only user sees the buttons but no Edit links", async ({ p
   await mockBrowserAuth(other, { userId: staffUser().id });
   await other.goto("/#/marketing/socials");
   await expect(channels(other).getByRole("link")).toHaveText(["TikTok"]);
-  await expect(other.getByRole("button", { name: "Edit links" })).toHaveCount(0);
-  await expect(other.getByRole("button", { name: /Add link/ })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: "Edit Links" })).toHaveCount(0);
+  await expect(other.getByRole("button", { name: /Add Link/ })).toHaveCount(0);
   await context.close();
 });
 
@@ -81,20 +81,20 @@ test("Socials at 1280×800 with the editor open", async ({ page }) => {
   await expect(channels(page)).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(channels(page));
-  await expect(page.getByRole("button", { name: "Edit links" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit Links" })).toBeVisible();
   await cancelEditing(page);
 });
 
 test("a design added on Overview shows as a tile that opens Canva", async ({ page }) => {
   await page.goto("/#/marketing/overview");
-  await page.getByRole("button", { name: "Add design" }).click();
-  let dialog = page.getByRole("dialog", { name: "Add design" });
+  await page.getByRole("button", { name: "Add Design" }).click();
+  let dialog = page.getByRole("dialog", { name: "Add Design" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Spring menu");
-  await dialog.getByRole("textbox", { name: "Canva link" }).fill("https://example.com/design");
-  await dialog.getByRole("button", { name: "Save design" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("Canva link");
-  await dialog.getByRole("textbox", { name: "Canva link" }).fill("https://canva.link/spring-menu");
-  await dialog.getByRole("button", { name: "Save design" }).click();
+  await dialog.getByRole("textbox", { name: "Canva Link" }).fill("https://example.com/design");
+  await dialog.getByRole("button", { name: "Save Design" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("Canva Link");
+  await dialog.getByRole("textbox", { name: "Canva Link" }).fill("https://canva.link/spring-menu");
+  await dialog.getByRole("button", { name: "Save Design" }).click();
   await expect(dialog).toHaveCount(0);
   // No preview: the Canva icon and the title.
   const tile = designs(page).getByRole("link", { name: "Spring menu" });
@@ -103,45 +103,45 @@ test("a design added on Overview shows as a tile that opens Canva", async ({ pag
   await expect(tile.locator(".canva-design__placeholder")).toBeVisible();
 
   // A second design with a preview picture.
-  await page.getByRole("button", { name: "Add design" }).click();
-  dialog = page.getByRole("dialog", { name: "Add design" });
+  await page.getByRole("button", { name: "Add Design" }).click();
+  dialog = page.getByRole("dialog", { name: "Add Design" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Movie night poster");
-  await dialog.getByRole("textbox", { name: "Canva link" }).fill("https://www.canva.com/design/DAExample/view");
-  await dialog.getByLabel("Preview picture").setInputFiles({ name: "poster.png", mimeType: "image/png", buffer: png });
+  await dialog.getByRole("textbox", { name: "Canva Link" }).fill("https://www.canva.com/design/DAExample/view");
+  await dialog.getByLabel("Preview Picture").setInputFiles({ name: "poster.png", mimeType: "image/png", buffer: png });
   await expect(dialog.locator(".canva-design-form__preview img")).toBeVisible();
-  await dialog.getByRole("button", { name: "Save design" }).click();
+  await dialog.getByRole("button", { name: "Save Design" }).click();
   await expect(designs(page).getByRole("link", { name: "Movie night poster" }).locator("img")).toBeVisible();
   await expect(designs(page).getByRole("link")).toHaveText(["Movie night poster", "Spring menu"]);
   // Both are Overview's: All, then the Overview chip; no card on another tab.
   await expect(designChips(page).getByRole("button")).toHaveText(["All", "Overview"]);
   await page.goto("/#/marketing/seo");
-  await expect(page.getByRole("heading", { name: "Canva designs" })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Canva Designs" })).toHaveCount(0);
 });
 
 test("Canva designs on Overview at 1280×800 with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/overview");
-  await page.getByRole("button", { name: "Add design" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add design" });
+  await page.getByRole("button", { name: "Add Design" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Design" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Holiday flyer");
-  await dialog.getByRole("textbox", { name: "Canva link" }).fill("https://canva.link/holiday");
-  await dialog.getByRole("button", { name: "Save design" }).click();
+  await dialog.getByRole("textbox", { name: "Canva Link" }).fill("https://canva.link/holiday");
+  await dialog.getByRole("button", { name: "Save Design" }).click();
   await expect(designs(page)).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(designs(page));
-  await expect(page.getByRole("button", { name: "Add design" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add Design" })).toBeVisible();
   await cancelEditing(page);
 });
 
 test("a design tagged to an event shows on that event's page", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/marketing/overview?designs=events");
-  await page.getByRole("button", { name: "Add design" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add design" });
+  await page.getByRole("button", { name: "Add Design" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Design" });
   await dialog.getByRole("textbox", { name: "Title" }).fill("Gala poster");
-  await dialog.getByRole("textbox", { name: "Canva link" }).fill("https://www.canva.com/design/DAGala/view");
+  await dialog.getByRole("textbox", { name: "Canva Link" }).fill("https://www.canva.com/design/DAGala/view");
   await choose(dialog.getByRole("combobox", { name: "Event" }), fallGala().id);
-  await dialog.getByRole("button", { name: "Save design" }).click();
+  await dialog.getByRole("button", { name: "Save Design" }).click();
   await expect(designs(page).getByRole("link", { name: "Gala poster" })).toBeVisible();
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(designs(page).getByRole("link", { name: "Gala poster" })).toHaveAttribute("href", "https://www.canva.com/design/DAGala/view");
@@ -155,11 +155,11 @@ test("Marketing › Analytics is listed once an Admin adds a card to it", async 
   await page.goto("/#/marketing/overview");
   await expect(marketingTabs(page)).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
   await page.goto("/#/sales/analytics");
-  await expect(page.getByRole("tab", { name: "Sales reports" })).toBeVisible();
-  await expect(page.getByRole("tab", { name: "Marketing analytics" })).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: "Sales Reports" })).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Marketing Analytics" })).toHaveCount(0);
 
   await page.goto("/#/marketing/analytics");
-  await expect(page.getByRole("heading", { name: "Marketing analytics", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Marketing Analytics", level: 1 })).toBeVisible();
   await startEditing(page);
   const builder = await addCard(page);
   await setCardHeading(builder, "Campaign results");
@@ -172,7 +172,7 @@ test("Marketing › Analytics is listed once an Admin adds a card to it", async 
   await expect(marketingTabs(page)).toHaveText(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Analytics", "Notes"]);
   // The same page on Sales › Analytics.
   await page.goto("/#/sales/analytics");
-  await page.getByRole("tab", { name: "Marketing analytics" }).click();
+  await page.getByRole("tab", { name: "Marketing Analytics" }).click();
   await expect(page).toHaveURL(/#\/sales\/analytics\?view=marketing$/);
   await expect(page.getByRole("heading", { name: "Campaign results" })).toBeVisible();
 });
@@ -206,10 +206,10 @@ test("no Marketing tab but Notes shows a Notes card, and none but Overview a Can
     await expect(page.locator(".page-heading").getByRole("link", { name: /^Notes/ }), path).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "Notes" }), path).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Notes", exact: true }), path).toHaveCount(0);
-    await expect(page.getByRole("heading", { name: "Canva designs" }), path).toHaveCount(path === "/marketing/overview" ? 1 : 0);
+    await expect(page.getByRole("heading", { name: "Canva Designs" }), path).toHaveCount(path === "/marketing/overview" ? 1 : 0);
   }
   await page.goto("/#/marketing/notes");
-  await expect(page.getByRole("heading", { name: "Tab notes" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tab Notes" })).toBeVisible();
 });
 
 test("the Events note shows under Tab notes and is edited there; the Events header has no Notes link", async ({ page }) => {
@@ -226,13 +226,13 @@ test("the Events note shows under Tab notes and is edited there; the Events head
   await expect(events).toContainText("Synthetic: popcorn bar at every movie night.");
   await events.getByRole("button", { name: "Edit" }).click();
   await events.getByRole("textbox", { name: "Events notes" }).fill("Synthetic: popcorn and lemonade at every movie night.");
-  await events.getByRole("button", { name: "Save notes" }).click();
+  await events.getByRole("button", { name: "Save Notes" }).click();
   await expect(events.getByRole("status")).toHaveText("Notes saved.");
   await expect(events).toContainText("Synthetic: popcorn and lemonade at every movie night.");
   await page.reload();
   await expect(page.getByRole("region", { name: "Events" })).toContainText("Synthetic: popcorn and lemonade at every movie night.");
   // The list of note documents stays under the section.
-  const tabNotes = (await page.getByRole("heading", { name: "Tab notes" }).boundingBox())!;
+  const tabNotes = (await page.getByRole("heading", { name: "Tab Notes" }).boundingBox())!;
   const documents = (await page.getByRole("button", { name: "New note" }).boundingBox())!;
   expect(documents.y).toBeGreaterThan(tabNotes.y);
 });
@@ -259,12 +259,12 @@ test("a design tagged with Events shows on Overview under All and Events, and De
 test("Add design with the Orders chip selected tags the design with Orders", async ({ page }) => {
   await page.goto("/#/marketing/overview?designs=orders");
   await expect(designChips(page)).toHaveCount(0);
-  await page.getByRole("button", { name: "Add design" }).click();
-  const dialog = page.getByRole("dialog", { name: "Add design" });
+  await page.getByRole("button", { name: "Add Design" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add Design" });
   await expect(dialog.getByRole("combobox", { name: "Tab" })).toContainText("Orders");
   await dialog.getByRole("textbox", { name: "Title" }).fill("Synthetic order form");
-  await dialog.getByRole("textbox", { name: "Canva link" }).fill("https://canva.link/synthetic-orders");
-  await dialog.getByRole("button", { name: "Save design" }).click();
+  await dialog.getByRole("textbox", { name: "Canva Link" }).fill("https://canva.link/synthetic-orders");
+  await dialog.getByRole("button", { name: "Save Design" }).click();
   await expect(dialog).toHaveCount(0);
   await expect(designChips(page).getByRole("button", { name: "Orders" })).toHaveAttribute("aria-pressed", "true");
   await expect(designs(page).getByRole("listitem").filter({ hasText: "Synthetic order form" }).locator(".canva-design__tab")).toHaveText("Orders");
@@ -305,7 +305,7 @@ test("Marketing › Notes and Overview at 1280×800 with the editor open", async
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/notes");
-  const tabNotes = page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab notes" }) });
+  const tabNotes = page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab Notes" }) });
   await expect(tabNotes.getByRole("region", { name: "Events" })).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(tabNotes);
@@ -325,8 +325,8 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   test(`Add design's Tab list opens under the Tab box at ${viewport.width} wide`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/#/marketing/overview");
-    await page.getByRole("button", { name: "Add design" }).click();
-    const dialog = page.getByRole("dialog", { name: "Add design" });
+    await page.getByRole("button", { name: "Add Design" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add Design" });
     const tab = dialog.getByRole("combobox", { name: "Tab" });
     await tab.click();
     const list = page.locator(".fb-select-list");

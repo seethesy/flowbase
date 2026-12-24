@@ -32,7 +32,7 @@ test("Email › Proposal sent fills the event, highlights the empty field and op
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await captureOpens(page);
   await choose(more(page), { label: "Email" });
-  const card = page.getByRole("dialog", { name: "Draft an email" });
+  const card = page.getByRole("dialog", { name: "Draft an Email" });
   await expect(card).toHaveClass(/form-card/);
   await choose(card.getByRole("combobox", { name: "Template" }), "Proposal sent");
   // First name, event date and salesperson name in the preview.
@@ -73,7 +73,7 @@ test("Email opens ready to write: a subject and message go to Gmail with no temp
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await captureOpens(page);
   await choose(more(page), { label: "Email" });
-  const card = page.getByRole("dialog", { name: "Draft an email" });
+  const card = page.getByRole("dialog", { name: "Draft an Email" });
   await expect(card.getByRole("combobox", { name: "Template" })).toHaveText("No template");
   await expect(card.getByRole("textbox", { name: "To" })).toHaveValue("olivia@juniper.example");
   await expect(card.getByRole("button", { name: "Open in Gmail" })).toBeDisabled();
@@ -94,7 +94,7 @@ test("Email opens ready to write: a subject and message go to Gmail with no temp
     .toEqual(["Email drafted: Parking for Saturday"]);
   // Picking a template over typed text asks first.
   await choose(card.getByRole("combobox", { name: "Template" }), "Proposal sent");
-  await page.getByRole("alertdialog").getByRole("button", { name: "No, keep it" }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "No, Keep It" }).click();
   await expect(card.getByRole("textbox", { name: "Subject" })).toHaveValue("Parking for Saturday");
   await expect(card.getByRole("combobox", { name: "Template" })).toHaveText("No template");
 });
@@ -104,7 +104,7 @@ test("Copy puts the subject and message on the clipboard", async ({ page }) => {
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto(`/#/events/${fallGala().id}`);
   await choose(more(page), { label: "Email" });
-  const card = page.getByRole("dialog", { name: "Draft an email" });
+  const card = page.getByRole("dialog", { name: "Draft an Email" });
   await choose(card.getByRole("combobox", { name: "Template" }), "Follow-up after inquiry");
   await card.getByRole("button", { name: "Copy", exact: true }).click();
   await expect(card.getByRole("status")).toHaveText("Copied. Paste it into your email.");
@@ -116,26 +116,26 @@ test("Copy puts the subject and message on the clipboard", async ({ page }) => {
 test("Company settings › Templates: a new email template with a field from the menu, then drafted from the event", async ({ page }) => {
   await seed();
   await page.goto("/#/company-settings/templates");
-  const section = page.getByRole("region", { name: "Email templates" });
+  const section = page.getByRole("region", { name: "Email Templates" });
   await expect(section.getByText("Proposal sent")).toBeVisible();
   await expect(section.getByText("Invitation to an event")).toBeVisible();
-  await section.getByRole("button", { name: "New email template" }).click();
-  const card = page.getByRole("dialog", { name: "New email template" });
+  await section.getByRole("button", { name: "New Email Template" }).click();
+  const card = page.getByRole("dialog", { name: "New Email Template" });
   await expect(card).toHaveClass(/form-card/);
   await card.getByRole("textbox", { name: "Name" }).fill("Tasting invite");
   await card.getByRole("textbox", { name: "Subject" }).fill("A tasting for ");
-  await choose(card.getByRole("combobox", { name: "Insert field in subject" }), "Event name");
+  await choose(card.getByRole("combobox", { name: "Insert Field in Subject" }), "Event name");
   await expect(card.getByRole("textbox", { name: "Subject" })).toHaveValue("A tasting for {{event_name}}");
   await card.getByRole("textbox", { name: "Message" }).click();
   await page.keyboard.type("Hi ");
-  await choose(card.getByRole("combobox", { name: "Insert field in message" }), "Client first name");
-  await card.getByRole("button", { name: "Save template" }).click();
+  await choose(card.getByRole("combobox", { name: "Insert Field in Message" }), "Client First Name");
+  await card.getByRole("button", { name: "Save Template" }).click();
   await expect(card).toHaveCount(0);
   await expect(section.getByText("Tasting invite")).toBeVisible();
 
   await page.goto(`/#/events/${fallGala().id}`);
   await choose(more(page), { label: "Email" });
-  const draft = page.getByRole("dialog", { name: "Draft an email" });
+  const draft = page.getByRole("dialog", { name: "Draft an Email" });
   await choose(draft.getByRole("combobox", { name: "Template" }), "Tasting invite");
   await expect(draft.getByRole("region", { name: "Preview" })).toContainText("A tasting for Fall gala");
   await expect(draft.getByRole("region", { name: "Preview" })).toContainText("Hi Olivia");
@@ -147,8 +147,8 @@ databaseTest("Staff get no Templates tab and no email templates to edit", async 
   await mockBrowserAuth(page, { userId: staff.id });
   await page.goto("/#/company-settings/templates");
   await expect(page.getByTestId("no-access")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" })).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Email templates" })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company Settings" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Email Templates" })).toHaveCount(0);
 });
 
 databaseTest("a Sales Manager gets Company settings › Templates with only the email templates", async ({ page }) => {
@@ -156,7 +156,7 @@ databaseTest("a Sales Manager gets Company settings › Templates with only the 
   const manager = seedUsers.find((user) => user.role === "sales_manager")!;
   await mockBrowserAuth(page, { userId: manager.id });
   await page.goto("/#/company-settings/templates");
-  const section = page.getByRole("region", { name: "Email templates" });
+  const section = page.getByRole("region", { name: "Email Templates" });
   await expect(section.getByText("Proposal sent")).toBeVisible();
   await expect(section.getByRole("button", { name: "Edit Proposal sent" })).toBeVisible();
   await expect(page.locator('[data-block-id="builder"]')).toHaveCount(0);
@@ -170,7 +170,7 @@ test("1280×800: the email card doesn't crowd, nor the event header's More with 
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await choose(more(page), { label: "Email" });
-  const card = page.getByRole("dialog", { name: "Draft an email" });
+  const card = page.getByRole("dialog", { name: "Draft an Email" });
   await expect(card.getByRole("textbox", { name: "Message" })).toBeVisible();
   await expectNoCrowding(card.locator(".email-draft"));
   await expectNoCrowding(card.getByRole("button", { name: "Open in Gmail" }).locator(".."));
@@ -190,7 +190,7 @@ databaseTest("Your fields: a Sales Manager drafts Proposal sent and it signs off
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Fall gala", level: 1 })).toBeVisible();
   await choose(more(page), { label: "Email" });
-  const card = page.getByRole("dialog", { name: "Draft an email" });
+  const card = page.getByRole("dialog", { name: "Draft an Email" });
   await choose(card.getByRole("combobox", { name: "Template" }), "Proposal sent");
   const preview = card.getByRole("region", { name: "Preview" });
   await expect(preview).toContainText(manager.name);
@@ -204,19 +204,19 @@ test("Your fields in the Insert field menu; 1280×800 with the editor open the m
   await seed();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/templates");
-  const section = page.getByRole("region", { name: "Email templates" });
-  await section.getByRole("button", { name: "New email template" }).click();
-  const card = page.getByRole("dialog", { name: "New email template" });
-  const insert = card.getByRole("combobox", { name: "Insert field in subject" });
+  const section = page.getByRole("region", { name: "Email Templates" });
+  await section.getByRole("button", { name: "New Email Template" }).click();
+  const card = page.getByRole("dialog", { name: "New Email Template" });
+  const insert = card.getByRole("combobox", { name: "Insert Field in Subject" });
   await expect(insert).toBeVisible();
   await expectNoCrowding(insert.locator(".."));
-  await choose(insert, "Your name");
+  await choose(insert, "Your Name");
   await expect(card.getByRole("textbox", { name: "Subject" })).toHaveValue("{{your_name}}");
   await card.getByRole("button", { name: "Cancel" }).click();
   await expect(card).toHaveCount(0);
   // With the editor open, the list's New button row doesn't crowd.
   await startEditing(page);
-  await expectNoCrowding(section.getByRole("button", { name: "New email template" }).locator(".."));
+  await expectNoCrowding(section.getByRole("button", { name: "New Email Template" }).locator(".."));
 });
 
 // Personal templates: everyone who drafts keeps their own beside the company's.
@@ -227,19 +227,19 @@ databaseTest("a Salesperson makes a personal template in Company settings › Te
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/templates");
   await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-  const section = page.getByRole("region", { name: "Email templates" });
+  const section = page.getByRole("region", { name: "Email Templates" });
   // Company templates are read-only for them, with Make my copy.
-  const company = section.getByRole("group", { name: "Company templates" });
+  const company = section.getByRole("group", { name: "Company Templates" });
   await expect(company.getByText("Proposal sent")).toBeVisible();
   await expect(company.getByRole("button", { name: "Edit Proposal sent" })).toHaveCount(0);
-  await company.getByRole("button", { name: "Make my copy of Proposal sent" }).click();
-  const card = page.getByRole("dialog", { name: "New email template" });
+  await company.getByRole("button", { name: "Make My Copy of Proposal sent" }).click();
+  const card = page.getByRole("dialog", { name: "New Email Template" });
   // A personal template: no Shared choice for them.
-  await expect(card.getByRole("checkbox", { name: "Shared with everyone" })).toHaveCount(0);
+  await expect(card.getByRole("checkbox", { name: "Shared With Everyone" })).toHaveCount(0);
   await card.getByRole("textbox", { name: "Name" }).fill("My proposal note");
-  await card.getByRole("button", { name: "Save template" }).click();
+  await card.getByRole("button", { name: "Save Template" }).click();
   await expect(card).toHaveCount(0);
-  const mine = section.getByRole("group", { name: "My templates" });
+  const mine = section.getByRole("group", { name: "My Templates" });
   await expect(mine.getByText("My proposal note")).toBeVisible();
   // 1280×800, the row's buttons don't crowd (Edit page is the Admin's; the
   // editor-open check is the Admin test above).
@@ -248,13 +248,13 @@ databaseTest("a Salesperson makes a personal template in Company settings › Te
 
   await page.goto(`/#/events/${fallGala().id}`);
   await choose(more(page), { label: "Email" });
-  const draft = page.getByRole("dialog", { name: "Draft an email" });
+  const draft = page.getByRole("dialog", { name: "Draft an Email" });
   const picker = draft.getByRole("combobox", { name: "Template" });
   await picker.click();
   // My templates first, then Company templates.
   const groups = page.getByRole("listbox").last().getByRole("group");
-  await expect(groups.first()).toHaveAttribute("aria-label", "My templates");
-  await expect(groups.nth(1)).toHaveAttribute("aria-label", "Company templates");
+  await expect(groups.first()).toHaveAttribute("aria-label", "My Templates");
+  await expect(groups.nth(1)).toHaveAttribute("aria-label", "Company Templates");
   await page.getByRole("listbox").last().getByRole("option", { name: "My proposal note" }).click();
   await expect(draft.getByRole("region", { name: "Preview" })).toContainText("Your proposal for Fall gala");
 });

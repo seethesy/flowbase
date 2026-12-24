@@ -405,7 +405,7 @@ describe("Kitchen Inventory importer", () => {
     expect(plans).toHaveLength(rows.length);
     expect(plans.filter((plan) => plan.action === "error")).toEqual([]);
     expect(plans.every((plan) => plan.action === "create")).toBe(true);
-    expect(plans.find((plan) => plan.rowNumber === 6)?.summary).toBe("Dessert / Ice Creams · Freezer · qty 0 · Needs count, Needs cost");
+    expect(plans.find((plan) => plan.rowNumber === 6)?.summary).toBe("Dessert / Ice Creams · Freezer · qty 0 · Needs Count, Needs Cost");
     expect(await db.select().from(allInventoryItems)).toHaveLength(0);
   });
 

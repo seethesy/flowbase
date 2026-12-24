@@ -111,7 +111,7 @@ test("an empty title refuses Save, a hidden title keeps its name in the editor, 
   await startEditing(page);
   await (await openPanel(page, "Add")).getByRole("button", { name: "Note", exact: true }).click();
   await emptyCell(page, "row 2, column 1").click();
-  const content = inspector(page).getByRole("group", { name: "Card content" });
+  const content = inspector(page).getByRole("group", { name: "Card Content" });
   const title = content.getByLabel("Title", { exact: true });
   await expect(title).toHaveValue("Note");
   await expectNoCrowding(content.locator(".organizer-title, fieldset").first());
@@ -124,7 +124,7 @@ test("an empty title refuses Save, a hidden title keeps its name in the editor, 
   await expect(saveChanges(page)).toBeEnabled();
 
   // Hidden on the page, still named in the editor.
-  await content.getByRole("checkbox", { name: "Show header" }).uncheck();
+  await content.getByRole("checkbox", { name: "Show Header" }).uncheck();
   await expect(editBlock(page, KEY, await cardId(page))).toHaveAttribute("aria-label", /^Note, row 2/);
 
   // A second Note is "Note 2", and the editor asks for a name.
@@ -132,7 +132,7 @@ test("an empty title refuses Save, a hidden title keeps its name in the editor, 
   await (await openPanel(page, "Add")).getByRole("button", { name: "Note", exact: true }).click();
   await emptyCell(page, "row 2, column 2").click();
   await expect(editorBar(page).getByRole("status")).toContainText("Another organizer is named Note, so this one is Note 2: give it a name in its Title field.");
-  const second = inspector(page).getByRole("group", { name: "Card content" }).getByLabel("Title", { exact: true });
+  const second = inspector(page).getByRole("group", { name: "Card Content" }).getByLabel("Title", { exact: true });
   await expect(second).toHaveValue("Note 2");
   await expect(second).toBeFocused();
   await saveAndExit(page);

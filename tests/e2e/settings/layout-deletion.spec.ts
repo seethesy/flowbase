@@ -17,7 +17,7 @@ async function remove(page: Page, name: string, permanent = false) {
   const button = page.getByRole("button", { name: `${permanent ? "Delete forever" : "Delete"} ${name}`, exact: true });
   // A table or the page subtitle is selected first; its Delete is
   // in its mini toolbar. Page blocks expose Delete through theirs too.
-  if (name.endsWith(" table") || name === "Page subtitle") {
+  if (name.endsWith(" table") || name === "Page Subtitle") {
     const element = name.endsWith(" table")
       ? page.locator(`[data-layout-table="${name.replace(/ table$/, "")}"]`).first()
       : page.locator("[data-selectable]").and(page.getByRole("group", { name, exact: true })).first();
@@ -94,7 +94,7 @@ for (const entry of [
   // their own (Staff, Timeline, …) follow with their own lists and Reset.
   const thisPage = (await openPanel(page, "Deleted")).getByRole("region", { name: "This page" });
   await expect(thisPage.getByRole("heading", { name: "Deleted (0)", exact: true })).toBeVisible();
-  await thisPage.getByRole("button", { name: "Reset this page to the original…", exact: true }).click();
+  await thisPage.getByRole("button", { name: "Reset This Page to the Original…", exact: true }).click();
   // The question is the app's centered dialog.
   const reset = page.getByRole("alertdialog", { name: "Reset page layout?" });
   await expect(reset.getByText(/Permanently removed built-in items return/)).toBeVisible();

@@ -15,7 +15,7 @@ import { expectNoCrowding } from "../no-crowding";
 const appearanceCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Appearance" }) });
 const theme = (page: Page) => page.locator("html").getAttribute("data-theme");
 
-async function choose(page: Page, name: "Light" | "Dark" | "Match my device") {
+async function choose(page: Page, name: "Light" | "Dark" | "Match My Device") {
   await page.goto("/#/settings");
   const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/appearance") && response.request().method() === "PUT" && response.ok());
   await appearanceCard(page).getByRole("radio", { name }).click();
@@ -55,7 +55,7 @@ test("a new person starts in Light; Dark switches at once and follows them to an
 
 test("Match my device follows the device and changes when the device switches", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
-  await choose(page, "Match my device");
+  await choose(page, "Match My Device");
   expect(await theme(page)).toBeNull();
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
@@ -89,7 +89,7 @@ test("a proposal's client preview looks the same in Dark as in Light", async ({ 
   await page.setViewportSize({ width: 1280, height: 800 });
   const preview = async (dark: boolean) => {
     await page.goto(`/#/proposals/${proposal}/edit?new=template`);
-    await page.getByRole("button", { name: "Client preview" }).click();
+    await page.getByRole("button", { name: "Client Preview" }).click();
     const sheet = page.locator("svg.document-preview-page").first();
     await expect(sheet).toBeVisible();
     // In Dark the paper opts back into light form controls and scrollbars.
@@ -164,6 +164,6 @@ test("Settings fits at 1280×800 in Dark with the editor open", async ({ page })
   await startEditing(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const card = appearanceCard(page);
-  await expect(card.getByRole("radio", { name: "Match my device" })).toBeVisible();
+  await expect(card.getByRole("radio", { name: "Match My Device" })).toBeVisible();
   await expectNoCrowding(card);
 });

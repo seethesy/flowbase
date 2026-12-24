@@ -25,20 +25,20 @@ describe("part names", () => {
   it("knows a dot-separated wording key from words", () => {
     for (const key of ["proposals.library.search.placeholder", "invoices.search", "shared.data-table.search.placeholder", "a_b.c-d"])
       expect(isCopyKey(key), key).toBe(true);
-    for (const words of ["Search box", "New proposal", "No proposal template yet, so new…", "Dr. Smith", "Leads", "v1.2 notes", ""])
+    for (const words of ["Search Box", "New Proposal", "No proposal template yet, so new…", "Dr. Smith", "Leads", "v1.2 notes", ""])
       expect(isCopyKey(words), words).toBe(false);
   });
 
   it("names an element labelled with a key by its kind", () => {
     expect(elementName("button", "proposals.library.search.placeholder")).toBe("Button");
     expect(elementName("table", "staffing.schedule.my-shifts")).toBe("Table");
-    expect(elementName("button", "New proposal")).toBe("New proposal");
+    expect(elementName("button", "New Proposal")).toBe("New Proposal");
   });
 
   it("names a row item by its words or its kind, never its id", () => {
     const search = <SearchInput value="" onChange={() => undefined} placeholder="Search proposals…" copyId="proposals.library.search.placeholder" />;
-    expect(rowItemOf(search)).toEqual({ id: "proposals.library.search.placeholder", name: "Search box" });
-    expect(rowItemOf(<Field copyId="s.vendor.placeholder" />)).toEqual({ id: "s.vendor.placeholder", name: "Text box" });
+    expect(rowItemOf(search)).toEqual({ id: "proposals.library.search.placeholder", name: "Search Box" });
+    expect(rowItemOf(<Field copyId="s.vendor.placeholder" />)).toEqual({ id: "s.vendor.placeholder", name: "Text Box" });
     expect(rowItemOf(<button><T id="a.b.empty">{""}</T></button>)?.name).toBe("Button");
     expect(rowItemOf(<LayoutItem id="x.y.z"><span /></LayoutItem>)?.name).toBe("Button");
     for (const node of [search, <Field copyId="s.vendor.placeholder" />, <button><T id="a.b.empty">{""}</T></button>, <LayoutItem id="x.y.z"><span /></LayoutItem>])
@@ -51,14 +51,14 @@ describe("part names", () => {
         <LayoutRow rowKey="files.parts" part>
           <SearchInput value="" onChange={() => undefined} placeholder="Search proposals…" copyId="proposals.library.search.placeholder" />
           <Field copyId="proposals.library.vendor.placeholder" />
-          <button type="button"><T id="proposals.library.new">New proposal</T></button>
+          <button type="button"><T id="proposals.library.new">New Proposal</T></button>
         </LayoutRow>
       </div>
-      <CardPartsList blockId="files" name="Proposal files" kind="files" />
+      <CardPartsList blockId="files" name="Proposal Files" kind="files" />
     </>);
-    const list = await screen.findByRole("list", { name: "Proposal files parts" });
+    const list = await screen.findByRole("list", { name: "Proposal Files parts" });
     const names = [...list.querySelectorAll("button")].map((button) => button.textContent ?? "");
-    expect(names).toEqual(["Search box", "Text box", "New proposal"]);
+    expect(names).toEqual(["Search Box", "Text Box", "New Proposal"]);
     for (const name of [...names, ...partLabels()]) expect(isCopyKey(name), name).toBe(false);
   });
 });

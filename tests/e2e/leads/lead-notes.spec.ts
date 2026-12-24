@@ -55,7 +55,7 @@ test("a lead keeps its notes once it has an event, and the event's card starts w
   const record = maya();
   await seed(record);
   await page.goto(`/#/leads/${record.id}`);
-  await choose(page.locator(".record-heading").getByRole("combobox", { name: "Lead status" }), { label: "Closing" });
+  await choose(page.locator(".record-heading").getByRole("combobox", { name: "Lead Status" }), { label: "Closing" });
   await page.getByRole("alertdialog").getByRole("button", { name: "Confirm" }).click();
   await page.locator(".app-toast").getByRole("link", { name: "Open" }).click();
   await expect(page).toHaveURL(/#\/events\/[0-9a-f-]{36}$/);
@@ -69,11 +69,11 @@ test("a lead keeps its notes once it has an event, and the event's card starts w
 test("what is typed in New lead's Notes is the new lead's first note", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough.");
   await page.goto("/#/leads");
-  await page.getByRole("button", { name: "New lead", exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: "New lead" });
+  await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New Lead" });
   await form.getByRole("textbox", { name: "Name", exact: true }).fill("Casey Caller");
   await form.getByRole("textbox", { name: "Notes", exact: true }).fill("Asked about a spring date");
-  await form.getByRole("button", { name: "Create lead" }).click();
+  await form.getByRole("button", { name: "Create Lead" }).click();
   await expect(form).toHaveCount(0);
   await page.goto("/#/leads");
   await expect(tableRow(page, "Casey Caller").locator(".lead-notes-cell")).toHaveText("Asked about a spring date");

@@ -67,20 +67,20 @@ test("a new Note says Note once; its Grid tab is Inside this card with one Add C
   const content = await addCard(page, "Note");
   const id = (await page.locator(`[data-grid-key="page:${DASH}"][data-block-id^=note-]`).first().getAttribute("data-block-id"))!;
   // The standard gap under Show header.
-  const show = content.getByRole("checkbox", { name: "Show header" });
+  const show = content.getByRole("checkbox", { name: "Show Header" });
   const next = content.getByText("Content", { exact: true });
   const [a, b] = [await boxOf(show.locator("xpath=ancestor::label[1]")), await boxOf(next)];
   expect(b.y - (a.y + a.height)).toBeGreaterThanOrEqual(12);
   await expectNoCrowding(content);
   // The Grid tab.
   const grid = await inspectorTab(page, "Grid");
-  await expect(grid.getByText("Inside this card", { exact: true })).toBeVisible();
+  await expect(grid.getByText("Inside This Card", { exact: true })).toBeVisible();
   await expect(grid.getByText(/^Grid: /)).toHaveCount(0);
   // Columns are added in one place: the row's quick actions.
   await expect(grid.getByRole("button", { name: /Add Column/ })).toHaveCount(1);
   await expect(grid.getByText("Merge Down: the picked cell takes in the cell below it.")).toBeVisible();
   await expect(grid.getByText("Split a cell: one cell of this row becomes two, one above the other.")).toBeVisible();
-  await expectNoCrowding(grid.getByRole("group", { name: "Picked cells" }));
+  await expectNoCrowding(grid.getByRole("group", { name: "Picked Cells" }));
   await saveAndExit(page);
   // "Note" in its header only, and no other name saved.
   const note = viewBlock(page, DASH, id);
@@ -95,28 +95,28 @@ test("a built-in card's Content tab starts with Title, which renames its heading
   await seedTasks(page);
   await expect(viewBlock(page, TASKS, "my-tasks")).toBeVisible();
   await startEditing(page);
-  const content = await blockTab(page, "My tasks", "Content");
+  const content = await blockTab(page, "My Tasks", "Content");
   const title = content.getByRole("textbox", { name: "Title", exact: true });
   await expect(content.getByRole("textbox").first()).toHaveAccessibleName("Title");
   // The wording editor (chips for values) is a text box, not an <input>.
-  await expect(title).toHaveText("My tasks");
-  await expect(content.getByRole("checkbox", { name: "Show header" })).toBeChecked();
+  await expect(title).toHaveText("My Tasks");
+  await expect(content.getByRole("checkbox", { name: "Show Header" })).toBeChecked();
   await expectNoCrowding(content);
   // Edit words on the card's heading shows its words, not its key.
   const heading = (await selectElement(page, "My tasks title")).locator("[data-copy-id]").first();
   const key = (await heading.getAttribute("data-copy-id"))!;
   await heading.dblclick();
-  const editor = page.getByRole("dialog", { name: "Edit text" });
+  const editor = page.getByRole("dialog", { name: "Edit Text" });
   await expect(editor).toBeVisible();
   await expect(editor).not.toContainText(key);
   await page.keyboard.press("Escape");
   await expect(editor).toHaveCount(0);
-  const again = await blockTab(page, "My tasks", "Content");
+  const again = await blockTab(page, "My Tasks", "Content");
   await again.getByRole("textbox", { name: "Title", exact: true }).fill("Mine to do");
   await saveAndExit(page);
   await page.reload({ waitUntil: "networkidle" });
   await expect(viewBlock(page, TASKS, "my-tasks").getByRole("heading", { name: "Mine to do", exact: true })).toBeVisible();
-  await expect(viewBlock(page, TASKS, "all-tasks").getByRole("heading", { name: "All tasks", exact: true })).toBeVisible();
+  await expect(viewBlock(page, TASKS, "all-tasks").getByRole("heading", { name: "All Tasks", exact: true })).toBeVisible();
 });
 
 test("a table's name, Search and Export CSV are one line inside its card; a titled card shows one title", async ({ page }) => {
@@ -125,13 +125,13 @@ test("a table's name, Search and Export CSV are one line inside its card; a titl
   await seedTasks(page);
   const all = viewBlock(page, TASKS, "all-tasks");
   await expect(all.getByRole("row", { name: /Stack chairs/ })).toBeVisible();
-  await expect(all.getByText("All tasks", { exact: true })).toHaveCount(1);
+  await expect(all.getByText("All Tasks", { exact: true })).toHaveCount(1);
   await expect(all.locator(".layout-table-title")).toHaveCount(0);
   // Team tasks' table, its head line inside its card.
   await page.goto("/#/tasks/all");
   const card = page.locator(".table-card").first();
   const head = card.locator(".table-card-head");
-  await expect(head.locator(".layout-table-title")).toHaveText("All tasks");
+  await expect(head.locator(".layout-table-title")).toHaveText("All Tasks");
   await expect(head.getByRole("textbox", { name: "Search", exact: true })).toBeVisible();
   const parts = [head.locator(".layout-table-title"), head.getByRole("textbox", { name: "Search", exact: true })];
   const tops = await Promise.all(parts.map(async (part) => { const box = await boxOf(part); return box.y + box.height / 2; }));

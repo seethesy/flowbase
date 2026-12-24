@@ -36,10 +36,10 @@ export async function selectElement(name: string | RegExp) {
   element.focus();
   fireEvent.keyDown(element, { key: "Enter" });
 }
-export const startEditing = () => fireEvent.click(screen.getByRole("button", { name: "Edit page" }));
-export const saveButton = () => screen.getByRole("button", { name: "Save changes" });
+export const startEditing = () => fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
+export const saveButton = () => screen.getByRole("button", { name: "Save Changes" });
 // Save changes ▾ › Save and exit.
 export function saveAndExit() {
   fireEvent.click(saveButton());
-  fireEvent.click(screen.getByRole("menuitem", { name: "Save and exit" }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "Save and Exit" }));
 }

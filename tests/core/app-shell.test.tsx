@@ -36,13 +36,13 @@ const mainNav = () => screen.getByRole("navigation", { name: "Main" });
 it("shows the headings, Settings and Help, and no demo note or bottom collapse button", () => {
   mount();
   expect(within(mainNav()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company settings",
+    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company Settings",
   ]);
-  const secondary = screen.getByRole("navigation", { name: "Settings and help" });
-  expect(within(secondary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Help & resources"]);
+  const secondary = screen.getByRole("navigation", { name: "Settings and Help" });
+  expect(within(secondary).getAllByRole("link").map((link) => link.textContent)).toEqual(["Settings", "Help & Resources"]);
   expect(screen.queryByText(/A LITTLE LOOK AROUND/i)).not.toBeInTheDocument();
   expect(screen.queryByText(/DEMO · v0\.1/)).not.toBeInTheDocument();
-  expect(screen.getAllByRole("button", { name: /(Collapse|Expand) sidebar/ })).toHaveLength(1);
+  expect(screen.getAllByRole("button", { name: /(Collapse|Expand) Sidebar/ })).toHaveLength(1);
 });
 
 it("opens a heading's first tab and shows its sub-pages as tabs", async () => {
@@ -97,12 +97,12 @@ it("collapses and expands from the edge bar and remembers it", async () => {
   const view = mount();
   const aside = view.container.querySelector("aside.sidebar")!;
   expect(aside).not.toHaveClass("collapsed");
-  await user.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+  await user.click(screen.getByRole("button", { name: "Collapse Sidebar" }));
   expect(aside).toHaveClass("collapsed");
   expect(window.localStorage.getItem("flowbase.sidebar.collapsed")).toBe("true");
   view.unmount();
   mount();
-  const edge = screen.getByRole("button", { name: "Expand sidebar" });
+  const edge = screen.getByRole("button", { name: "Expand Sidebar" });
   expect(document.querySelector("aside.sidebar")).toHaveClass("collapsed");
   edge.focus();
   await user.keyboard("{Enter}");
@@ -119,21 +119,21 @@ it("has no / key hint or DEMO badge in the header", () => {
 it("closes the profile menu on an outside click, Escape and navigation", async () => {
   const user = userEvent.setup();
   mount();
-  const open = () => user.click(screen.getByRole("button", { name: "Open profile menu" }));
+  const open = () => user.click(screen.getByRole("button", { name: "Open Profile Menu" }));
   await open();
-  expect(screen.getByRole("link", { name: "Employee profile" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Employee Profile" })).toBeInTheDocument();
   await user.click(screen.getByText("Home content"));
-  expect(screen.queryByRole("link", { name: "Employee profile" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument();
   await open();
   await user.keyboard("{Escape}");
-  expect(screen.queryByRole("link", { name: "Employee profile" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument();
   await open();
   // Navigating closes it too: follow the sidebar's profile link by keyboard, so
   // there is no outside click.
   screen.getByRole("link", { name: /Test User/ }).focus();
   await user.keyboard("{Enter}");
   expect(screen.getByText("Profile screen")).toBeInTheDocument();
-  await waitFor(() => expect(screen.queryByRole("link", { name: "Employee profile" })).not.toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByRole("link", { name: "Employee Profile" })).not.toBeInTheDocument());
 });
 
 // The breadcrumb says where the page lives, however it was reached;
@@ -152,8 +152,8 @@ it("keeps the breadcrumb on where the page lives after clicking through, and the
         <Routes>
           <Route element={<AppShell />}>
             <Route path="/sales/network" element={<><h1>Network</h1><Open to={`/events/${event}`}>Open the gala</Open></>} />
-            <Route path="/events/:id" element={<><TrailBackLink to="/events/overview">← All events</TrailBackLink><h1>Synthetic gala</h1><Open to={`/clients/${client}`}>Open the client</Open></>} />
-            <Route path="/clients/:id" element={<><TrailBackLink to="/sales/network">← All clients</TrailBackLink><h1>Synthetic client</h1></>} />
+            <Route path="/events/:id" element={<><TrailBackLink to="/events/overview">← All Events</TrailBackLink><h1>Synthetic gala</h1><Open to={`/clients/${client}`}>Open the client</Open></>} />
+            <Route path="/clients/:id" element={<><TrailBackLink to="/sales/network">← All Clients</TrailBackLink><h1>Synthetic client</h1></>} />
           </Route>
         </Routes>
       </MemoryRouter>

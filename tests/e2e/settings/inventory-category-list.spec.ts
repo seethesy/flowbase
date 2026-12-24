@@ -9,8 +9,8 @@ const list = (page: Page) => page.getByRole("list", { name: "Categories" });
 const names = (page: Page) => list(page).locator(":scope > li.category-row").evaluateAll(
   (rows) => rows.map((row) => row.getAttribute("data-category")));
 const addCategory = async (page: Page, name: string) => {
-  await page.getByLabel("New category name").fill(name);
-  await page.getByRole("button", { name: "Add category" }).click();
+  await page.getByLabel("New Category Name").fill(name);
+  await page.getByRole("button", { name: "Add Category" }).click();
   await expect(list(page).locator(`li[data-category="${name}"]`)).toBeVisible();
 };
 
@@ -40,7 +40,7 @@ test("types show under their category; Add type and Archive work", async ({ page
   await page.goto("/#/company-settings/inventory");
   await addCategory(page, "Synthetic linens");
   const row = list(page).locator('li[data-category="Synthetic linens"]');
-  await row.getByLabel("New type for Synthetic linens").fill("Synthetic napkins");
+  await row.getByLabel("New Type for Synthetic linens").fill("Synthetic napkins");
   await row.getByRole("button", { name: "Add type" }).click();
   const types = row.getByRole("list", { name: "Types of Synthetic linens" });
   await expect(types.getByLabel("Rename Synthetic napkins")).toBeVisible();
@@ -59,8 +59,8 @@ test("Company settings › Inventory fits at 1280×800 with the editor open", as
   await expectNoCrowding(row);
   // The live editor keeps the categories table for its columns.
   await startEditing(page);
-  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Categories and types", exact: true }) });
+  const card = page.locator("section.panel", { has: page.getByRole("heading", { name: "Categories and Types", exact: true }) });
   await card.scrollIntoViewIfNeeded();
-  await expect(card.getByRole("button", { name: "Add category" })).toBeVisible();
+  await expect(card.getByRole("button", { name: "Add Category" })).toBeVisible();
   await expectNoCrowding(card.locator(".form-grid").first());
 });

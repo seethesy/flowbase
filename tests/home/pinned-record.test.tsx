@@ -43,10 +43,10 @@ it("stays unpinned when the menu's own load answers after Unpin", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "Pinned: Garden gala" }));
   await waitFor(() => expect(api.get).toHaveBeenCalledTimes(2));
   fireEvent.click(await screen.findByRole("menuitem", { name: "Unpin" }));
-  await screen.findByRole("button", { name: "Pin this lead or event" });
+  await screen.findByRole("button", { name: "Pin This Lead or Event" });
   answer(pinned);
   await new Promise((resolve) => setTimeout(resolve, 20));
-  expect(screen.getByRole("button", { name: "Pin this lead or event" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Pin This Lead or Event" })).toBeTruthy();
 });
 
 it("loads the pin again when changing it fails", async () => {

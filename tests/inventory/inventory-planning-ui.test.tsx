@@ -55,8 +55,8 @@ it("changes the availability when the date range changes and links each hold and
   fireEvent.change(screen.getByLabelText("From"), { target: { value: "2026-11-14" } });
   fireEvent.change(screen.getByLabelText("To"), { target: { value: "2026-11-15" } });
   expect(await screen.findByRole("row", { name: /^Available 20\b/ })).toBeInTheDocument();
-  expect(screen.getByRole("row", { name: /^Available with tentative holds 0\b/ })).toBeInTheDocument();
-  const holds = screen.getByRole("heading", { name: "Holds in this range" }).nextElementSibling as HTMLElement;
+  expect(screen.getByRole("row", { name: /^Available With Tentative Holds 0\b/ })).toBeInTheDocument();
+  const holds = screen.getByRole("heading", { name: "Holds in This Range" }).nextElementSibling as HTMLElement;
   expect(within(holds).getByRole("link", { name: "Fall gala" })).toHaveAttribute("href", `/events/${galaId}`);
   expect(within(holds).getByText(/Conflict: 40 short/)).toBeInTheDocument();
   // The open conflict links to its event.
@@ -92,7 +92,7 @@ it("lists a consumable's allocations in booking order, matching the wine fixture
     ]);
   });
   mount("consumable");
-  const table = await screen.findByRole("table", { name: "Allocations in booking order" });
+  const table = await screen.findByRole("table", { name: "Allocations in Booking Order" });
   const rows = within(table).getAllByRole("row").slice(1);
   expect(rows).toHaveLength(3);
   const cells = (row: HTMLElement) => within(row).getAllByRole("cell").map((cell) => cell.textContent ?? "");

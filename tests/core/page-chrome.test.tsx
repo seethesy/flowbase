@@ -89,7 +89,7 @@ describe("empty tables", () => {
 
   it("the table's tip sits behind one info button in its header bar", () => {
     render(<TestAuth><DataTable data={[{ id: "1", name: "Gala" }]} columns={columns} copyKey="test.chrome-tip" tip="Click a row to open it." /></TestAuth>);
-    const button = screen.getByRole("button", { name: "About this table" });
+    const button = screen.getByRole("button", { name: "About This Table" });
     expect(screen.getByRole("tooltip", { hidden: true })).toHaveTextContent("Click a row to open it.");
     expect(button).toHaveAttribute("aria-describedby", screen.getByRole("tooltip", { hidden: true }).id);
     fireEvent.focus(button);

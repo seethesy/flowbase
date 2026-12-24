@@ -29,7 +29,7 @@ const imagesIn = (list: DocBlock[]): number => list.reduce((count, block) => cou
 const everything = [
   "Sample Harbor Reunion", "EVENT SUMMARY", "Testwood Family", "12 Example Lane", "64 guests", "Reunion · Full service · Plated", "Truck 2", "food, drinks",
   "3:00 PM–5:00 PM", "10:00 PM–11:00 PM", "Crew arrives: 3:00 PM", "Servings: 70", "Dress code: All black", "Salesperson: Sam Sample",
-  "Pat Example (Host)", "Cam Example (Planner)", "Vic Example (Venue manager)",
+  "Pat Example (Host)", "Cam Example (Planner)", "Vic Example (Venue Manager)",
   "MENU", "Food leaves the kitchen at 4:00 PM.", "Mains", "Sample chicken × 64 - Sauce on the side, *GF, **nut allergy",
   "DRINKS", "Bar", "Mock lemonade × TBD",
   "STAFF", "Robin Sample", "Alex Sample", "Serve dinner", "Server 1 - OPEN", "Chef 1 - Jo Sample",

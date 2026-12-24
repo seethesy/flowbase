@@ -34,24 +34,24 @@ test("a lead with no date shows a warning triangle beside its status; Dismiss hi
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(`/#/leads/${seeded.id}`);
   const status = page.locator(".record-heading-meta");
-  const triangle = status.getByRole("button", { name: /Needs review/ });
+  const triangle = status.getByRole("button", { name: /Needs Review/ });
   await expect(triangle).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(status);
   await cancelEditing(page);
 
   // Not inside any card.
-  await expect(glance(page).getByText("Needs review")).toHaveCount(0);
+  await expect(glance(page).getByText("Needs Review")).toHaveCount(0);
   await triangle.hover();
-  await expect(page.getByRole("tooltip")).toContainText("No event date");
+  await expect(page.getByRole("tooltip")).toContainText("No Event Date");
   await expect(page.getByRole("tooltip")).toContainText("Click for details or to dismiss.");
   await triangle.click();
   const popover = page.getByRole("dialog", { name: "Warnings" });
-  await expect(popover).toContainText("No event date");
+  await expect(popover).toContainText("No Event Date");
   await popover.getByRole("button", { name: "Dismiss" }).click();
   await expect(triangle).toHaveCount(0);
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Noah Kim", level: 1 })).toBeVisible();
-  await expect(page.locator(".record-heading").getByRole("button", { name: /Needs review/ })).toHaveCount(0);
+  await expect(page.locator(".record-heading").getByRole("button", { name: /Needs Review/ })).toHaveCount(0);
 });

@@ -53,7 +53,7 @@ test("Edit on an imported PDF opens the proposal editor, and saving keeps the PD
 
   await expect(notice(page)).toContainText("could not be placed and are in Imported Content.");
   await expect(page.getByText("Upload a Word (.docx) version", { exact: false })).toHaveCount(0);
-  await expect(page.getByRole("list", { name: "Menu items" }).getByRole("listitem")).toHaveCount(3);
+  await expect(page.getByRole("list", { name: "Menu Items" }).getByRole("listitem")).toHaveCount(3);
   await expect(page.getByRole("region", { name: "DRINKS" })).toContainText("Sparkling cider");
   await expect(page.getByRole("region", { name: "STAFFING" }).getByLabel("Position 2")).toHaveValue("Bartender");
   await expect(page.getByRole("textbox", { name: "Text of Imported Content" })).toContainText("Parking is behind the example hall.");
@@ -62,10 +62,10 @@ test("Edit on an imported PDF opens the proposal editor, and saving keeps the PD
   await expect(totals).toBeVisible();
   await totals.getByRole("button", { name: "Dismiss" }).click();
   await expect(totals).toHaveCount(0);
-  await notice(page).getByRole("button", { name: "View original" }).click();
+  await notice(page).getByRole("button", { name: "View Original" }).click();
   await expect(page.getByRole("complementary", { name: "Original PDF" }).getByRole("img", { name: "Page 1 of 2" })).toBeVisible();
 
-  await page.getByRole("button", { name: "Save as new version" }).click();
+  await page.getByRole("button", { name: "Save As New Version" }).click();
   await expect(page).toHaveURL(new RegExp(`#/proposals/${proposalId}$`), { timeout: 30_000 });
   expect(uploads).toHaveLength(2);
   const [first, second, ...more] = await versions();
@@ -131,7 +131,7 @@ test("an imported PDF in the editor stays uncrowded at 1280×800 with the page e
     // The sections' heads hold the chip that says what was read from the PDF.
     for (const name of ["CATERING QUOTE", "DRINKS"]) {
       const section = page.getByRole("region", { name, exact: true });
-      await expect(section.getByText("Read from the PDF")).toBeVisible();
+      await expect(section.getByText("Read From the PDF")).toBeVisible();
       await expectNoCrowding(section);
     }
   };

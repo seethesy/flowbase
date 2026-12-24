@@ -32,7 +32,7 @@ const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((cel
 describe("a report card", () => {
   it("shows what it covers, its sentence, its chart and its record count", async () => {
     render(card(value));
-    expect(screen.getByText("January to February 2026 · Weddings · By event date")).toBeVisible();
+    expect(screen.getByText("January to February 2026 · Weddings · By Event Date")).toBeVisible();
     expect(screen.getByText("Revenue is $20,001.")).toBeVisible();
     expect(await screen.findByRole("application", { name: /^Revenue by month: chart/ })).toBeVisible();
     expect(screen.getByText(/Based on 5 finished events\./)).toHaveTextContent("Based on 5 finished events. 1 left out.");

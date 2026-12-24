@@ -12,29 +12,29 @@ import { emptyLayout } from "../../../shared/layout";
 // with its own fields and its own Available toggles.
 const fieldsOf = (page: Page, type: "Lead" | "Event" | "Client") => page.getByRole("table", { name: `${type} fields` });
 const pick = (page: Page, type: "Lead" | "Event" | "Client") =>
-  page.getByRole("radiogroup", { name: "Record type" }).getByRole("radio", { name: type, exact: true }).click();
+  page.getByRole("radiogroup", { name: "Record Type" }).getByRole("radio", { name: type, exact: true }).click();
 const fieldNames = async (page: Page, type: "Lead" | "Event" | "Client") =>
   (await fieldsOf(page, type).locator("tbody tr td:first-child").allTextContents()).map((text) => text.trim());
 
 test("Lead and Event are two record types: Source and Budget are a lead's, and Event lists neither", async ({ page, isMobile }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/events");
-  const types = page.getByRole("radiogroup", { name: "Record type" });
+  const types = page.getByRole("radiogroup", { name: "Record Type" });
   await expect(types.getByRole("radio")).toHaveText(["Lead", "Event", "Client"]);
 
   await pick(page, "Lead");
   await expect(fieldsOf(page, "Lead")).toBeVisible();
   const lead = await fieldNames(page, "Lead");
-  expect(lead).toEqual(expect.arrayContaining(["Source", "Budget", "Email", "Phone", "Client notes"]));
-  expect(lead).not.toContain("Dress code");
+  expect(lead).toEqual(expect.arrayContaining(["Source", "Budget", "Email", "Phone", "Client Notes"]));
+  expect(lead).not.toContain("Dress Code");
   // A required field's toggle is disabled.
   await expect(fieldsOf(page, "Lead").getByRole("checkbox", { name: "Client available", exact: true })).toBeDisabled();
 
   await pick(page, "Event");
   await expect(fieldsOf(page, "Event")).toBeVisible();
   const event = await fieldNames(page, "Event");
-  expect(event).toEqual(expect.arrayContaining(["Event", "Venue", "Dress code", "Guests"]));
-  for (const name of ["Source", "Budget", "Email", "Phone", "Client notes", "Channel"]) expect(event, name).not.toContain(name);
+  expect(event).toEqual(expect.arrayContaining(["Event", "Venue", "Dress Code", "Guests"]));
+  for (const name of ["Source", "Budget", "Email", "Phone", "Client Notes", "Channel"]) expect(event, name).not.toContain(name);
   await expect(fieldsOf(page, "Event").getByRole("checkbox", { name: "Event available", exact: true })).toBeDisabled();
 
   test.skip(isMobile, "The editor is a desktop tool.");

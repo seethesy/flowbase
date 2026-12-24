@@ -8,7 +8,7 @@ import { expectNoCrowding } from "../no-crowding";
 test("the Navigation matrix shows the Marketing column at 1280px", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/staff?tab=navigation");
-  const grid = page.getByRole("table", { name: "Navigation by role" });
+  const grid = page.getByRole("table", { name: "Navigation By Role" });
   await expect(grid).toBeVisible();
   await expect(grid.getByRole("columnheader", { name: "Marketing", exact: true })).toBeInViewport({ ratio: 1 });
   const scroll = grid.locator("xpath=..");
@@ -26,14 +26,14 @@ test("Time Tracking has two sub-tabs and no collector, SMS or usage card", async
   await page.goto("/#/sales/time-tracking");
   await expect(page.getByRole("heading", { name: "Time Tracking", level: 1 })).toBeVisible();
   const sections = page.getByRole("tablist", { name: "Sections" });
-  await expect(sections.getByRole("tab")).toHaveText(["Time tracking", "Operational reports"]);
-  await expect(page.locator("#main-content").getByRole("heading", { name: "Time tracking", exact: true })).toHaveCount(0);
-  await sections.getByRole("tab", { name: "Operational reports" }).click();
+  await expect(sections.getByRole("tab")).toHaveText(["Time Tracking", "Operational Reports"]);
+  await expect(page.locator("#main-content").getByRole("heading", { name: "Time Tracking", exact: true })).toHaveCount(0);
+  await sections.getByRole("tab", { name: "Operational Reports" }).click();
   await expect(page).toHaveURL(/tab=operations$/);
-  await expect(page.getByText("Rental utilization")).toBeVisible();
-  for (const name of ["Collector health", "Collector sites", "SMS outbox", "Current usage", "Free-tier limits", "Usage"])
+  await expect(page.getByText("Rental Utilization")).toBeVisible();
+  for (const name of ["Collector Health", "Collector Sites", "SMS Outbox", "Current Usage", "Free-Tier Limits", "Usage"])
     await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
-  for (const tab of ["Time tracking", "Operational reports"]) {
+  for (const tab of ["Time Tracking", "Operational Reports"]) {
     await sections.getByRole("tab", { name: tab }).click();
     await startEditing(page);
     await expect(page.locator("#sub-panel section.panel").first()).toBeVisible();
@@ -46,17 +46,17 @@ test("Time Tracking has two sub-tabs and no collector, SMS or usage card", async
 // Connections; the old addresses open the matching section.
 test("old Collector, Usage and Operations addresses open their Connections sub-tab", async ({ page }) => {
   for (const [path, tab, heading] of [
-    ["/settings/collector", "collector", "Collector sites"],
-    ["/settings/usage", "usage", "Current usage"],
-    ["/settings/operations", "status", "Failed ingest receipts"],
+    ["/settings/collector", "collector", "Collector Sites"],
+    ["/settings/usage", "usage", "Current Usage"],
+    ["/settings/operations", "status", "Failed Ingest Receipts"],
   ]) {
     await page.goto(`/#${path}`);
     await expect(page).toHaveURL(new RegExp(`#/company-settings/connections\\?tab=${tab}$`));
     await expect(page.getByRole("heading", { name: "Connections", level: 1 })).toBeVisible();
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   }
-  await page.getByRole("tablist", { name: "Sections" }).getByRole("tab", { name: "SMS outbox" }).click();
-  await expect(page.getByRole("heading", { name: "SMS outbox", exact: true })).toBeVisible();
+  await page.getByRole("tablist", { name: "Sections" }).getByRole("tab", { name: "SMS Outbox" }).click();
+  await expect(page.getByRole("heading", { name: "SMS Outbox", exact: true })).toBeVisible();
   await expect(page.getByText("No messages yet.")).toBeVisible();
 });
 

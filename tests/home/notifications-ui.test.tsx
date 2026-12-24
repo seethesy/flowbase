@@ -27,7 +27,7 @@ const assigned: Notification = {
 const older: Notification = {
   ...assigned,
   id: "4a000000-0000-4000-8000-000000000002",
-  title: "Approval requested",
+  title: "Approval Requested",
   body: "",
   link: null,
   readAt: at,
@@ -67,11 +67,11 @@ function mountBell() {
 
 it("shows the unread count, and opening a notification marks it read and goes to its record", async () => {
   const read = mountBell();
-  const bell = await screen.findByRole("button", { name: "Notifications, 1 unread" });
+  const bell = await screen.findByRole("button", { name: "Notifications, 1 Unread" });
   expect(bell).toHaveTextContent("1");
   fireEvent.click(bell);
   expect(await screen.findByText("Task assigned: Order ice")).toBeInTheDocument();
-  expect(screen.getByText("Approval requested")).toBeInTheDocument();
+  expect(screen.getByText("Approval Requested")).toBeInTheDocument();
   fireEvent.click(screen.getByText("Task assigned: Order ice"));
   expect(await screen.findByText("Task page")).toBeInTheDocument();
   expect(read).toEqual([assigned.id]);
@@ -84,20 +84,20 @@ it("shows the unread count, and opening a notification marks it read and goes to
 // and are hidden again the next time the bell opens.
 it("hides dates and times until View date & time, and has no Email settings button", async () => {
   mountBell();
-  const bell = await screen.findByRole("button", { name: "Notifications, 1 unread" });
+  const bell = await screen.findByRole("button", { name: "Notifications, 1 Unread" });
   fireEvent.click(bell);
   expect(await screen.findByText("Task assigned: Order ice")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Email settings" })).not.toBeInTheDocument();
   const item = screen.getByText("Task assigned: Order ice").closest("button")!;
   expect(item.querySelector("small")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "View date & time" }));
+  fireEvent.click(screen.getByRole("button", { name: "View Date & Time" }));
   expect(item.querySelector("small")).not.toBeNull();
-  expect(screen.getByRole("button", { name: "Hide date & time" })).toBeInTheDocument();
-  fireEvent.click(screen.getByRole("button", { name: "Hide date & time" }));
+  expect(screen.getByRole("button", { name: "Hide Date & Time" })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "Hide Date & Time" }));
   expect(item.querySelector("small")).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "View date & time" }));
+  fireEvent.click(screen.getByRole("button", { name: "View Date & Time" }));
   fireEvent.click(bell);
-  expect(screen.getByRole("button", { name: "View date & time" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "View Date & Time" })).toBeInTheDocument();
 });
 
 it("shows no count when the notifications can't load", async () => {
@@ -122,7 +122,7 @@ it("saves email and SMS choices while in-app notifications stay on", async () =>
   const preferences: NotificationPreference[] = [
     {
       type: "task_assigned",
-      label: "Task assigned",
+      label: "Task Assigned",
       description: "A task is assigned to you.",
       email: true,
       sms: false,
@@ -130,7 +130,7 @@ it("saves email and SMS choices while in-app notifications stay on", async () =>
     },
     {
       type: "collector_failure",
-      label: "Lead collector failure",
+      label: "Lead Collector Failure",
       description: "The lead collector stopped collecting from a site.",
       email: true,
       sms: false,
@@ -162,15 +162,15 @@ it("saves email and SMS choices while in-app notifications stay on", async () =>
     await screen.findByText(/Notifications always appear in the app/),
   ).toBeInTheDocument();
   expect(screen.getByText("Urgent")).toBeInTheDocument();
-  const box = screen.getByRole("checkbox", { name: /Task assigned Email/ });
+  const box = screen.getByRole("checkbox", { name: /Task Assigned Email/ });
   expect(box).toBeChecked();
   fireEvent.click(box);
-  fireEvent.click(screen.getByRole("button", { name: "Save notification settings" }));
+  fireEvent.click(screen.getByRole("button", { name: "Save Notification Settings" }));
   expect(await screen.findByText("Notification settings saved.")).toBeInTheDocument();
   expect(saved).toEqual([
     { email: { task_assigned: false, collector_failure: true }, sms: { task_assigned: false, collector_failure: false } },
   ]);
   await waitFor(() =>
-    expect(screen.getByRole("checkbox", { name: /Task assigned Email/ })).not.toBeChecked(),
+    expect(screen.getByRole("checkbox", { name: /Task Assigned Email/ })).not.toBeChecked(),
   );
 });

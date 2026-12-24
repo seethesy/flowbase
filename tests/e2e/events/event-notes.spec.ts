@@ -34,7 +34,7 @@ test("the card opens on Company with the event's notes, and a personal note is i
   await expect(space(mine, "Company", 1)).toBeVisible();
   await expect(mine.getByText("Personal", { exact: true })).toBeVisible();
   // Nothing moves a note to the other space.
-  expect(await optionTexts(mine.getByRole("combobox", { name: "Note menu" }))).toEqual(["Rename", "Delete"]);
+  expect(await optionTexts(mine.getByRole("combobox", { name: "Note Menu" }))).toEqual(["Rename", "Delete"]);
   await manager.reload();
   await space(mine, "My notes", 1).click();
   await expect(noteText(mine, "Budget worry")).toHaveText("The client may cut the bar");
@@ -61,7 +61,7 @@ test("the editor has six controls and saves by itself, also when the person leav
   const card = notesCard(page);
   const toolbar = card.getByRole("toolbar", { name: "Event notes formatting" });
   await expect(toolbar.getByRole("button")).toHaveCount(6);
-  for (const name of ["Bold", "Italic", "Underline", "Bulleted list", "Numbered list", "Link"])
+  for (const name of ["Bold", "Italic", "Underline", "Bulleted List", "Numbered List", "Link"])
     await expect(toolbar.getByRole("button", { name, exact: true })).toBeVisible();
   await expect(card.getByRole("button", { name: /^save/i })).toHaveCount(0);
 
@@ -83,7 +83,7 @@ test("the editor has six controls and saves by itself, also when the person leav
   await editor.click();
   await page.keyboard.press("ControlOrMeta+End");
   await page.keyboard.type(" then freight elevator");
-  await page.getByRole("link", { name: "← All events" }).click();
+  await page.getByRole("link", { name: "← All Events" }).click();
   await expect(page).toHaveURL(/#\/events\/overview$/);
   await expect(page.getByRole("alertdialog")).toHaveCount(0);
   await page.goto(path);
@@ -156,16 +156,16 @@ test("a second Company note opens by its title, is deleted with a question, and 
   await seed();
   await page.goto(path);
   const card = notesCard(page);
-  await newNote(page, card, "Load-in");
-  await typeNote(page, card, "Load-in", "Ramp at the back");
+  await newNote(page, card, "Load-In");
+  await typeNote(page, card, "Load-In", "Ramp at the back");
   const titles = card.getByRole("tablist", { name: "Notes" }).getByRole("tab");
-  await expect(titles).toHaveText(["Load-in", "Event notes"]);
+  await expect(titles).toHaveText(["Load-In", "Event notes"]);
   await titles.filter({ hasText: "Event notes" }).click();
   await expect(noteText(card, "Event notes")).toHaveText("Gate code 4411");
 
-  await titles.filter({ hasText: "Load-in" }).click();
-  await expect(noteText(card, "Load-in")).toBeVisible();
-  await choose(card.getByRole("combobox", { name: "Note menu" }), { label: "Delete" });
+  await titles.filter({ hasText: "Load-In" }).click();
+  await expect(noteText(card, "Load-In")).toBeVisible();
+  await choose(card.getByRole("combobox", { name: "Note Menu" }), { label: "Delete" });
   await answerDialog(page, "Delete");
   await expect(space(card, "Company", 1)).toBeVisible();
   await expect(titles).toHaveText(["Event notes"]);
@@ -180,7 +180,7 @@ test("at 390px a note opens over the whole screen with its toolbar at the foot a
   const card = notesCard(page);
   await expect(card.getByRole("toolbar")).toHaveCount(0);
   await card.getByRole("list", { name: "Notes" }).getByRole("button", { name: /^Event notes/ }).click();
-  const sheet = page.getByRole("dialog").filter({ has: page.getByRole("textbox", { name: "Note title" }) });
+  const sheet = page.getByRole("dialog").filter({ has: page.getByRole("textbox", { name: "Note Title" }) });
   await expect.poll(async () => {
     const box = await sheet.boundingBox();
     return box && [box.x, box.y, box.width, box.height].map(Math.round);
@@ -196,9 +196,9 @@ test("at 390px a note opens over the whole screen with its toolbar at the foot a
   await sheet.getByRole("button", { name: "History" }).click();
   const history = page.getByRole("dialog", { name: "History · Event notes" });
   await expect(history.getByRole("list", { name: "Versions" }).getByRole("listitem")).toHaveCount(2);
-  await history.getByRole("button", { name: "Close dialog" }).click();
+  await history.getByRole("button", { name: "Close Dialog" }).click();
   await expect(history).toHaveCount(0);
-  await sheet.getByRole("button", { name: "Close dialog" }).click();
+  await sheet.getByRole("button", { name: "Close Dialog" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.reload();
   await card.getByRole("list", { name: "Notes" }).getByRole("button", { name: /^Event notes/ }).click();
@@ -210,11 +210,11 @@ test("the Notes card at 1280×800 is uncrowded, also with the page editor open",
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
   await browserDb(async (db) => {
-    for (const title of ["Load-in", "Parking and shuttle plan", "Rain plan", "Family table", "Toast order"])
+    for (const title of ["Load-In", "Parking and shuttle plan", "Rain plan", "Family table", "Toast order"])
       await insertNote(db, { title, text: `${title}: to confirm`, eventId: fallGala().id });
   });
   await page.goto(path);
-  await expect(notesCard(page).getByRole("combobox", { name: "More notes" })).toHaveText("More · 1");
+  await expect(notesCard(page).getByRole("combobox", { name: "More Notes" })).toHaveText("More · 1");
   await expect(notesCard(page).getByRole("toolbar")).toBeVisible();
   await expectNoCrowding(notesCard(page));
   await startEditing(page);
@@ -228,14 +228,14 @@ test("neither Edit nor New event has Transportation, Guest allergies or internal
   await seed(null);
   await page.goto(path);
   await editEvent(page);
-  for (const name of [/Transportation/, /Guest allergies/, /^Internal/]) await expect(page.getByRole("textbox", { name })).toHaveCount(0);
+  for (const name of [/Transportation/, /Guest Allergies/, /^Internal/]) await expect(page.getByRole("textbox", { name })).toHaveCount(0);
   await cancelEvent(page);
 
   await page.goto("/#/events/overview");
-  await page.getByRole("button", { name: "New event" }).click();
-  const form = page.getByRole("dialog", { name: "New event" });
+  await page.getByRole("button", { name: "New Event" }).click();
+  const form = page.getByRole("dialog", { name: "New Event" });
   await expect(form.getByRole("textbox", { name: "Title", exact: true })).toBeVisible();
-  for (const text of ["Transportation notes", "Internal notes", "Guest allergies & dietary restrictions"]) await expect(form.getByText(text)).toHaveCount(0);
+  for (const text of ["Transportation notes", "Internal Notes", "Guest Allergies & Dietary Restrictions"]) await expect(form.getByText(text)).toHaveCount(0);
 });
 
 test("the tab has the CRM's name on the home page and after moving to another page", async ({ page, isMobile }) => {

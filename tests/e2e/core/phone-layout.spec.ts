@@ -18,7 +18,7 @@ import { createTask } from "../../../worker/records/tasks/tasks";
 
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 800 };
-const glance = (page: Page) => page.locator('section[aria-label="At a glance"]').first();
+const glance = (page: Page) => page.locator('section[aria-label="At a Glance"]').first();
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
 // No sideways scroll: the page is exactly the screen's width. A failure names
@@ -216,7 +216,7 @@ test("the phone top bar is a back arrow and the page name; back arrows are bigge
   await expect(back).toBeVisible();
   expect((await box(back)).height).toBeGreaterThanOrEqual(44);
   const bar = await box(trail);
-  expect(bar.x + bar.width).toBeLessThanOrEqual((await box(header.getByRole("button", { name: "Search anything" }))).x);
+  expect(bar.x + bar.width).toBeLessThanOrEqual((await box(header.getByRole("button", { name: "Search Anything" }))).x);
   await roomy(44);
   await expectScreenWide(page);
 
@@ -301,7 +301,7 @@ test("Marketing › Events shows each event as a card on a phone, with no sidewa
     expect((await box(each.locator(".marketing-poster"))).x).toBeLessThan(date.x);
   }
   // The search box and New event sit above the list.
-  const button = await box(page.getByRole("button", { name: "New event" }));
+  const button = await box(page.getByRole("button", { name: "New Event" }));
   const search = await box(page.getByRole("textbox", { name: "Search events, venues or menus" }));
   const list = await box(page.locator(".table-phone-cards"));
   expect(button.y + button.height).toBeLessThanOrEqual(list.y);

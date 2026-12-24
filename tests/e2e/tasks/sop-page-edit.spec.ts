@@ -43,19 +43,19 @@ test("Edit turns title, category and procedure into inputs; Save changes adds an
   await expectEditing(page, pageKey);
   await expect(page.locator(".eyebrow").first()).toHaveText("SOP · Editing");
   await expect(page.getByRole("button", { name: "Save SOP" })).toHaveCount(0);
-  const title = header(page).getByRole("textbox", { name: "SOP title" });
+  const title = header(page).getByRole("textbox", { name: "SOP Title" });
   await expect(title).toHaveValue("Synthetic opening procedure");
   const procedure = block(page, "procedure");
   await expect(procedure.getByRole("textbox", { name: "Category", exact: true })).toHaveValue("Kitchen");
   await expect(procedure.getByRole("toolbar", { name: "SOP content formatting" })).toBeVisible();
-  await expect(procedure.getByRole("textbox", { name: "SOP content" })).toContainText("Light the ovens at six.");
+  await expect(procedure.getByRole("textbox", { name: "SOP Content" })).toContainText("Light the ovens at six.");
   await expectNoCardEdit(page, cards);
   // Files and history stay as they are while editing.
   await expect(block(page, "edit-history").getByRole("textbox")).toHaveCount(0);
 
   await title.fill("Synthetic opening procedure v2");
   await procedure.getByRole("textbox", { name: "Category", exact: true }).fill("Kitchen open");
-  await procedure.getByRole("textbox", { name: "SOP content" }).fill("Light the ovens at half past five.");
+  await procedure.getByRole("textbox", { name: "SOP Content" }).fill("Light the ovens at half past five.");
   await saveRecord(page, pageKey);
   await expect(page.getByRole("heading", { name: "Synthetic opening procedure v2", level: 1 })).toBeVisible();
   await expect(procedure).toContainText("Light the ovens at half past five.");
@@ -70,14 +70,14 @@ test("Save changes names the first field that stops it and keeps every typed val
   await page.goto(`/#/sops/${sop.id}`);
   await editRecord(page, pageKey);
   const procedure = block(page, "procedure");
-  await procedure.getByRole("textbox", { name: "SOP content" }).fill("Kept as typed");
+  await procedure.getByRole("textbox", { name: "SOP Content" }).fill("Kept as typed");
   const category = procedure.getByRole("textbox", { name: "Category", exact: true });
   await category.fill("");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Procedure › Category: enter a category." })).toBeVisible();
   await expect(category).toHaveAttribute("aria-invalid", "true");
   await expectEditing(page, pageKey);
-  await expect(procedure.getByRole("textbox", { name: "SOP content" })).toContainText("Kept as typed");
+  await expect(procedure.getByRole("textbox", { name: "SOP Content" })).toContainText("Kept as typed");
   expect((await sopRow(sop.id)).version).toBe(sop.version);
 });
 
@@ -97,14 +97,14 @@ test("with unsaved changes, leaving the page or Cancel asks first", async ({ pag
   const category = block(page, "procedure").getByRole("textbox", { name: "Category", exact: true });
   await category.fill("Not saved");
   await sidebarLink(page).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(page).toHaveURL(new RegExp(`#/sops/${sop.id}$`));
   await expect(category).toHaveValue("Not saved");
   await cancelRecord(page, pageKey);
   await answerDialog(page, "Discard");
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await editRecord(page, pageKey);
-  await header(page).getByRole("textbox", { name: "SOP title" }).fill("Not saved either");
+  await header(page).getByRole("textbox", { name: "SOP Title" }).fill("Not saved either");
   await sidebarLink(page).click();
   await answerDialog(page, "Discard");
   await expect(page).not.toHaveURL(/#\/sops\//);
@@ -117,12 +117,12 @@ test("New SOP opens in Edit: Cancel goes back to the library and Save changes cr
   await header(page).getByRole("button", { name: "Cancel", exact: true }).click();
   await expect(page).toHaveURL(/#\/sops$/);
   await page.goto("/#/sops/new");
-  await header(page).getByRole("textbox", { name: "SOP title" }).fill("Synthetic closing procedure");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await header(page).getByRole("textbox", { name: "SOP Title" }).fill("Synthetic closing procedure");
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Procedure › Category: enter a category." })).toBeVisible();
   await block(page, "procedure").getByRole("textbox", { name: "Category", exact: true }).fill("Kitchen");
-  await block(page, "procedure").getByRole("textbox", { name: "SOP content" }).fill("Turn off the ovens.");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await block(page, "procedure").getByRole("textbox", { name: "SOP Content" }).fill("Turn off the ovens.");
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Synthetic closing procedure", level: 1 })).toBeVisible();
   await expect(page).toHaveURL(/#\/sops\/[0-9a-f-]{36}$/);
   await expect(block(page, "edit-history").getByRole("listitem")).toHaveCount(1);

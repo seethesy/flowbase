@@ -101,7 +101,7 @@ it("DataTable dims its rows under a thin bar while refreshing, after the delay, 
     const card = document.querySelector(".table-card")!;
     expect(card).toHaveAttribute("aria-busy", "true");
     expect(screen.getAllByRole("row")).toHaveLength(3);
-    expect(screen.queryByRole("status", { name: "Loading records" })).toBeNull();
+    expect(screen.queryByRole("status", { name: "Loading Records" })).toBeNull();
     // No bar for a fast refresh.
     expect(card.querySelector("[data-refreshing]")).toBeNull();
     act(() => vi.advanceTimersByTime(LOADING_DELAY_MS));

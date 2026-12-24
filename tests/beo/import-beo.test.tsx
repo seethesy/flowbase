@@ -29,7 +29,7 @@ vi.mock("../../src/services/documents", async (original) => ({
 // and says where the former one went.
 const event = { id: BEO_IDS.event, title: "Sample Harbor Reunion" } as FlowEvent;
 const imported = "b0000000-0000-4000-8000-000000000499";
-const warning = "This event already has a BEO. Importing replaces it. The current one moves to Deleted records.";
+const warning = "This event already has a BEO. Importing replaces it. The current one moves to Deleted Records.";
 const refusal = () => Response.json({ error: { code: "BEO_EXISTS", message: "This event already has a BEO.", requestId: "a0000000-0000-4000-8000-00000000000f" }, current: { id: BEO_IDS.beo, name: "BEO: Sample Harbor Reunion" } }, { status: 409 });
 
 const saved = () => Response.json({ eventId: BEO_IDS.event, beoId: imported, replaced: sent.at(-1)?.replace ? { id: BEO_IDS.beo, name: "BEO: Sample Harbor Reunion" } : null });
@@ -63,9 +63,9 @@ function mount({ exists, role = "admin", answer = saved }: { exists: boolean; ro
 }
 
 async function review(user: ReturnType<typeof userEvent.setup>) {
-  await user.upload(await screen.findByLabelText("BEO file"), new File(["x"], "beo.docx"));
-  await user.click(screen.getByRole("button", { name: "Read file" }));
-  return screen.findByRole("dialog", { name: "Review the import" });
+  await user.upload(await screen.findByLabelText("BEO File"), new File(["x"], "beo.docx"));
+  await user.click(screen.getByRole("button", { name: "Read File" }));
+  return screen.findByRole("dialog", { name: "Review the Import" });
 }
 
 it("warns that the event's BEO is replaced, and Cancel changes nothing", async () => {
@@ -88,8 +88,8 @@ it("replaces it, and links an Admin to Deleted records", async () => {
   await user.click(within(await review(user)).getByRole("button", { name: "Replace BEO" }));
   await waitFor(() => expect(sent).toEqual([expect.objectContaining({ eventId: BEO_IDS.event, replace: true })]));
   const toast = await screen.findByText("BEO replaced");
-  expect(toast.closest(".app-toast")).toHaveTextContent("The former one moved to Deleted records.");
-  expect(screen.getByRole("link", { name: "Deleted records" })).toHaveAttribute("href", "/settings?view=history");
+  expect(toast.closest(".app-toast")).toHaveTextContent("The former one moved to Deleted Records.");
+  expect(screen.getByRole("link", { name: "Deleted Records" })).toHaveAttribute("href", "/settings?view=history");
 });
 
 it("says the same in the drawer when the file itself couldn't be stored", async () => {
@@ -99,8 +99,8 @@ it("says the same in the drawer when the file itself couldn't be stored", async 
   await screen.findByText(warning);
   await user.click(within(await review(user)).getByRole("button", { name: "Replace BEO" }));
   expect(await screen.findByText(/the file wasn't stored in Documents/)).toBeInTheDocument();
-  expect(screen.getByText(/The former one moved to Deleted records\./)).toBeInTheDocument();
-  expect(screen.getByRole("link", { name: "Deleted records" })).toHaveAttribute("href", "/settings?view=history");
+  expect(screen.getByText(/The former one moved to Deleted Records\./)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Deleted Records" })).toHaveAttribute("href", "/settings?view=history");
 });
 
 it("gives a salesperson the message without the link", async () => {
@@ -110,7 +110,7 @@ it("gives a salesperson the message without the link", async () => {
   await user.click(within(await review(user)).getByRole("button", { name: "Replace BEO" }));
   expect(await screen.findByText("BEO replaced")).toBeInTheDocument();
   expect(screen.getByTestId("where")).toHaveTextContent(`/events/${BEO_IDS.event}/beo/${imported}`);
-  expect(screen.queryByRole("link", { name: "Deleted records" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Deleted Records" })).not.toBeInTheDocument();
 });
 
 it("imports straight away for an event without one, and asks once one was made meanwhile", async () => {

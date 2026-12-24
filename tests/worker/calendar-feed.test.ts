@@ -60,7 +60,7 @@ describe("calendar feed file", () => {
   });
 
   it("gives each event a UID, DTSTAMP, UTC start and end, status and escaped text", () => {
-    const ics = calendarIcs([gala, { ...gala, uid: "shift-1@flowbase", summary: "Setup day: Fall gala", location: null, url: null, tentative: false }], "Harbor CRM", now);
+    const ics = calendarIcs([gala, { ...gala, uid: "shift-1@flowbase", summary: "Setup Day: Fall gala", location: null, url: null, tentative: false }], "Harbor CRM", now);
     const [event, shift] = components(ics, "VEVENT").map(props);
     expect(event.get("UID")).toBe(gala.uid);
     expect(event.get("DTSTAMP")).toBe("20260901T123456Z");

@@ -134,26 +134,26 @@ describe("the Content tab's option", () => {
 
   it("offers Which record instead of Which rows off a record page", () => {
     mount(fields(events), null);
-    const which = screen.getByRole("group", { name: "Which record" });
-    expect((screen.getByRole("radio", { name: "People pick one" }) as HTMLInputElement).checked).toBe(true);
-    expect(which.textContent).toContain("Always the same one");
-    expect(screen.queryByRole("group", { name: "Which rows" })).toBeNull();
-    expect(screen.queryByRole("combobox", { name: "Sort by" })).toBeNull();
+    const which = screen.getByRole("group", { name: "Which Record" });
+    expect((screen.getByRole("radio", { name: "People Pick One" }) as HTMLInputElement).checked).toBe(true);
+    expect(which.textContent).toContain("Always the Same One");
+    expect(screen.queryByRole("group", { name: "Which Rows" })).toBeNull();
+    expect(screen.queryByRole("combobox", { name: "Sort By" })).toBeNull();
     expect(screen.queryByRole("checkbox", { name: "Show a record picker" })).toBeNull();
   });
 
   it("asks for the record once Always the same one is chosen, and back to People pick one drops it", () => {
     const onChange = mount(cardConfigSchema.parse({ ...fields(events), record: id }), null);
-    expect((screen.getByRole("radio", { name: "Always the same one" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("radio", { name: "Always the Same One" }) as HTMLInputElement).checked).toBe(true);
     expect(screen.getByRole("combobox", { name: "Pick an event" })).toBeTruthy();
-    screen.getByRole("radio", { name: "People pick one" }).click();
+    screen.getByRole("radio", { name: "People Pick One" }).click();
     expect(onChange).toHaveBeenLastCalledWith(expect.not.objectContaining({ record: expect.anything() }));
   });
 
   it("isn't offered on the source's own record page, which shows its record", () => {
     mount(fields(events), "events");
-    expect(screen.queryByRole("group", { name: "Which record" })).toBeNull();
-    expect(screen.queryByRole("group", { name: "Which rows" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Which Record" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Which Rows" })).toBeNull();
     expect(screen.getByText("Shows this page's record.")).toBeTruthy();
   });
 
@@ -161,7 +161,7 @@ describe("the Content tab's option", () => {
     const onChange = mount(fields(events, true), null);
     screen.getByRole("textbox", { name: "Title" }).focus();
     const title = screen.getByRole("textbox", { name: "Title" }) as HTMLInputElement;
-    fireEvent.change(title, { target: { value: "Next event" } });
+    fireEvent.change(title, { target: { value: "Next Event" } });
     expect(onChange).toHaveBeenLastCalledWith(expect.not.objectContaining({ picker: expect.anything() }));
   });
 });

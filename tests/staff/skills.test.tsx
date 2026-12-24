@@ -70,7 +70,7 @@ describe("the person picker's Skill filter", () => {
   afterEach(() => vi.restoreAllMocks());
 
   const pickBartending = async (dialog: HTMLElement) => {
-    fireEvent.click(await within(dialog).findByRole("combobox", { name: "Filter by skill" }));
+    fireEvent.click(await within(dialog).findByRole("combobox", { name: "Filter By Skill" }));
     fireEvent.click(await screen.findByRole("option", { name: "Bartending" }));
   };
 
@@ -81,8 +81,8 @@ describe("the person picker's Skill filter", () => {
     expect(names(dialog)).toEqual(["Adam Hale", "Dana Fox", "Kai Brooks"]);
     await pickBartending(dialog);
     expect(names(dialog)).toEqual(["Dana FoxBartending"]);
-    expect(within(dialog).getByRole("group", { name: "Skill filter" })).toHaveTextContent("Bartending");
-    fireEvent.click(within(dialog).getByRole("button", { name: "Clear skill filter" }));
+    expect(within(dialog).getByRole("group", { name: "Skill Filter" })).toHaveTextContent("Bartending");
+    fireEvent.click(within(dialog).getByRole("button", { name: "Clear Skill Filter" }));
     expect(names(dialog)).toEqual(["Adam Hale", "Dana Fox", "Kai Brooks"]);
   });
 

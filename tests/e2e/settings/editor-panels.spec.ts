@@ -43,7 +43,7 @@ test("the Add tab lists exactly four organizers; dragging Table into an empty ce
   await add.getByRole("button", { name: "Table", exact: true }).dragTo(emptyCell(page, "row 2, column 1"));
   const card = editGrid(page, KEY).locator("[data-block-id^=card-]");
   await expect(card).toHaveAttribute("aria-label", /row 2, column 1/);
-  const content = inspector(page).getByRole("group", { name: "Card content" });
+  const content = inspector(page).getByRole("group", { name: "Card Content" });
   await expect(content).toBeVisible();
   // Titled "Table"; no Display as.
   await expect(content.getByLabel("Title", { exact: true })).toHaveValue("Table");
@@ -83,7 +83,7 @@ test("(Add): with the keyboard a tile is picked, then a cell; a full page says w
   await divider.focus();
   await page.keyboard.press("Enter");
   const cell = emptyCell(page, "row 2, column 2");
-  await expect(cell).toHaveAttribute("aria-label", /^Place here: /);
+  await expect(cell).toHaveAttribute("aria-label", /^Place Here: /);
   await cell.focus();
   await page.keyboard.press("Enter");
   const added = editGrid(page, KEY).locator("[data-block-id^=divider]");
@@ -100,22 +100,22 @@ test("a hidden card and a deleted one land in their sections; Show and Restore p
   // The page keeps its last card, so a text stays beside the two that go.
   await seedBar(page, [{ kind: "text", id: "heading-1", variant: "heading", text: "Bar photos", x: 0, y: 1, w: 1, h: 1 }]);
   await startEditing(page);
-  await (await tool(page, "Photo filters", "Hide Photo filters")).click();
-  await (await tool(page, "Photo gallery", "Delete Photo gallery")).click();
+  await (await tool(page, "Photo Filters", "Hide Photo filters")).click();
+  await (await tool(page, "Photo Gallery", "Delete Photo gallery")).click();
   await page.getByRole("dialog", { name: "Delete Photo gallery?" }).getByRole("button", { name: "Confirm" }).click();
   const panel = await openPanel(page, "Deleted");
   const hidden = panel.getByRole("list", { name: "Hidden on this page" });
   const deleted = panel.getByRole("list", { name: "Deleted on this page" });
-  await expect(hidden.getByRole("listitem")).toHaveText([/^Photo filters/]);
-  await expect(deleted.getByRole("listitem")).toHaveText([/^Photo gallery.*Deleted by/]);
+  await expect(hidden.getByRole("listitem")).toHaveText([/^Photo Filters/]);
+  await expect(deleted.getByRole("listitem")).toHaveText([/^Photo Gallery.*Deleted by/]);
   await saveAndExit(page);
   await startEditing(page);
   // The editor reopens in its default view: open the Deleted panel again.
   await openPanel(page, "Deleted");
   await hidden.getByRole("button", { name: "Show Photo filters" }).click();
   await deleted.getByRole("button", { name: "Restore Photo gallery" }).click();
-  await expect(namedBlock(page, KEY, "Photo filters")).toHaveAttribute("aria-label", /row 1, column 1/);
-  await expect(namedBlock(page, KEY, "Photo gallery")).toHaveAttribute("aria-label", /row 1, column 2/);
+  await expect(namedBlock(page, KEY, "Photo Filters")).toHaveAttribute("aria-label", /row 1, column 1/);
+  await expect(namedBlock(page, KEY, "Photo Gallery")).toHaveAttribute("aria-label", /row 1, column 2/);
   await expect(panel.getByRole("heading", { name: "Hidden (0)" })).toBeVisible();
   await expect(panel.getByRole("heading", { name: "Deleted (0)" })).toBeVisible();
   await saveAndExit(page);
@@ -137,19 +137,19 @@ test("the Deleted tab's Reset wording puts Upcoming tasks back to Tasks after a 
   await page.goto("/#/tasks");
   await expect(page.getByRole("heading", { level: 1, name: "Upcoming tasks" })).toBeVisible();
   await startEditing(page);
-  await expect(page.getByRole("tablist", { name: "Editor panel tabs" }).getByRole("tab", { name: /^(Structure|Words)$/ })).toHaveCount(0);
+  await expect(page.getByRole("tablist", { name: "Editor Panel Tabs" }).getByRole("tab", { name: /^(Structure|Words)$/ })).toHaveCount(0);
   const deleted = await openPanel(page, "Deleted");
   const wording = deleted.getByRole("region", { name: "Wording" });
-  await expect(wording).toContainText("Changed wording (1)");
+  await expect(wording).toContainText("Changed Wording (1)");
   // Keep leaves it as it is.
-  await wording.getByRole("button", { name: "Reset wording…" }).click();
+  await wording.getByRole("button", { name: "Reset Wording…" }).click();
   await expect(page.getByRole("alertdialog", { name: "Reset wording?" })).toBeVisible();
   await answerDialog(page, "Keep");
   await expect(page.getByRole("heading", { level: 1, name: "Upcoming tasks" })).toBeVisible();
-  await wording.getByRole("button", { name: "Reset wording…" }).click();
-  await answerDialog(page, "Reset wording");
+  await wording.getByRole("button", { name: "Reset Wording…" }).click();
+  await answerDialog(page, "Reset Wording");
   await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
-  await expect(wording).toContainText("Changed wording (0)");
+  await expect(wording).toContainText("Changed Wording (0)");
   await saveAndExit(page);
   await page.reload();
   await expect(page.getByRole("heading", { level: 1, name: "Tasks" })).toBeVisible();
@@ -166,7 +166,7 @@ test("a renamed card heading deletes and restores while the fixed page header st
   await startEditing(page);
   // The heading's words: the wording editor's Delete text.
   await editBlock(page, KEY, "filters").getByText("Bar filters", { exact: true }).dblclick();
-  await page.getByRole("dialog", { name: "Edit text" }).getByRole("button", { name: "Delete text" }).click();
+  await page.getByRole("dialog", { name: "Edit Text" }).getByRole("button", { name: "Delete Text" }).click();
   await expect(editBlock(page, KEY, "filters").getByRole("heading", { name: "Bar filters" })).toHaveCount(0);
   await saveAndExit(page);
   const doc = (await stored(KEY))!;
@@ -229,10 +229,10 @@ test("a field box's label hides while its value stays, a table's header row hide
   await page.goto(`/#/staff/${member.id}`);
   await startEditing(page);
   const content = await blockTab(page, "Name", "Content");
-  await content.getByRole("checkbox", { name: "Show the field's label" }).uncheck();
+  await content.getByRole("checkbox", { name: "Show the Field's Label" }).uncheck();
   // A record value: no wording editor, so no Delete text.
   await page.getByText(member.name, { exact: true }).first().click();
-  await expect(page.getByRole("dialog", { name: "Edit text" })).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: "Edit Text" })).toHaveCount(0);
   await saveAndExit(page);
   await expect(page.getByText(member.name, { exact: true }).first()).toBeVisible();
   await expect(page.locator(".layout-box small.sr-only").first()).toBeAttached();
@@ -240,7 +240,7 @@ test("a field box's label hides while its value stays, a table's header row hide
   await page.goto("/#/staff");
   await startEditing(page);
   const table = await tableSettings(page);
-  await table.getByRole("checkbox", { name: "Show the header row" }).uncheck();
+  await table.getByRole("checkbox", { name: "Show the Header Row" }).uncheck();
   await saveAndExit(page);
   await expect(page.locator("table thead").first()).toHaveClass(/sr-only/);
   await expect(editorBar(page)).toHaveCount(0);

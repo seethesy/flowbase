@@ -17,23 +17,23 @@ import { expectNoCrowding } from "../no-crowding";
 const card = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
 const editClient = (page: Page) => editRecord(page, "clients.detail");
 const saveClient = (page: Page) => saveRecord(page, "clients.detail");
-const clientName = (page: Page) => recordHeader(page, "clients.detail").getByRole("textbox", { name: "Client name" });
+const clientName = (page: Page) => recordHeader(page, "clients.detail").getByRole("textbox", { name: "Client Name" });
 
 test("client create, edit, archive and restore", async ({ page }) => {
   await seedRecords();
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).first().click();
+  await page.getByRole("button", { name: "New Client", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
-  await dialog.getByRole("button", { name: "Create client" }).click();
+  await dialog.getByRole("button", { name: "Create Client" }).click();
   await expect(dialog.locator(".add-field__error")).toHaveText(["Give the client a name."]);
   await dialog.getByLabel("Name", { exact: true }).fill("Orchard Events");
   await dialog
-    .getByLabel("Contact name *", { exact: true })
+    .getByLabel("Contact Name *", { exact: true })
     .fill("Avery Stone");
   await dialog
     .getByLabel("Email", { exact: true })
     .fill("avery@orchard.example");
-  await dialog.getByRole("button", { name: "Create client" }).click();
+  await dialog.getByRole("button", { name: "Create Client" }).click();
   await expect(
     page.getByRole("heading", { name: "Orchard Events", level: 1 }),
   ).toBeVisible();
@@ -53,7 +53,7 @@ test("client create, edit, archive and restore", async ({ page }) => {
     page.getByRole("heading", { name: "Clients", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("Orchard Events Co.")).toHaveCount(0);
-  await page.getByLabel("Show archived").check();
+  await page.getByLabel("Show Archived").check();
   await page.getByRole("row", { name: /Orchard Events Co\./ })
     .getByRole("cell").first().click();
   await choose(page.locator('[data-page-header="clients.detail"]').getByRole("combobox", { name: "More", exact: true }), { label: "Restore" });
@@ -66,10 +66,10 @@ test("client create, edit, archive and restore", async ({ page }) => {
 test("New client asks only for Name, keeps Tags' hint behind ⓘ and shows the missing name under the field", async ({ page }) => {
   await seedRecords();
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).first().click();
-  const form = page.getByRole("dialog", { name: "New client" });
+  await page.getByRole("button", { name: "New Client", exact: true }).first().click();
+  const form = page.getByRole("dialog", { name: "New Client" });
   await expect(form).not.toHaveAttribute("aria-describedby");
-  await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create client"]);
+  await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create Client"]);
   await expect(form.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Name\s*Required$/]);
   await expect(form.getByText("Name *", { exact: true })).toHaveCount(0);
   const optional = form.getByRole("region", { name: "Optional" });
@@ -91,7 +91,7 @@ test("New client asks only for Name, keeps Tags' hint behind ⓘ and shows the m
   // Nothing red before the first press; then the message under Name and
   // only the shared banner at the top.
   await expect(form.locator(".add-field__error")).toHaveCount(0);
-  await form.getByRole("button", { name: "Create client" }).click();
+  await form.getByRole("button", { name: "Create Client" }).click();
   await expect(form.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Give the client a name."]);
   await expect(form.getByRole("alert")).toHaveCount(1);
   await expect(form.getByRole("alert")).toHaveText(/^1 required field is empty\./);
@@ -103,24 +103,24 @@ test("New client asks only for Name, keeps Tags' hint behind ⓘ and shows the m
 test("a client is created from its name alone, and a likely duplicate still warns with Create anyway", async ({ page }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).first().click();
-  let form = page.getByRole("dialog", { name: "New client" });
+  await page.getByRole("button", { name: "New Client", exact: true }).first().click();
+  let form = page.getByRole("dialog", { name: "New Client" });
   await form.getByLabel("Name", { exact: true }).fill("Synthetic Solo Co.");
   await expect(form.getByText("Required fields filled")).toBeVisible();
-  await form.getByRole("button", { name: "Create client" }).click();
+  await form.getByRole("button", { name: "Create Client" }).click();
   await expect(page.getByRole("heading", { name: "Synthetic Solo Co.", level: 1 })).toBeVisible();
 
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).first().click();
-  form = page.getByRole("dialog", { name: "New client" });
+  await page.getByRole("button", { name: "New Client", exact: true }).first().click();
+  form = page.getByRole("dialog", { name: "New Client" });
   await form.getByLabel("Name", { exact: true }).fill("Juniper Holdings");
-  await form.getByLabel("Contact name *", { exact: true }).fill("Olivia B.");
+  await form.getByLabel("Contact Name *", { exact: true }).fill("Olivia B.");
   await form.getByLabel("Email", { exact: true }).fill(juniper().contacts[0].email!);
-  await form.getByRole("button", { name: "Create client" }).click();
+  await form.getByRole("button", { name: "Create Client" }).click();
   const warning = form.getByRole("alert").filter({ hasText: "already exists" });
   await expect(warning).toBeVisible();
   await expect(warning.getByRole("link", { name: juniper().name })).toBeVisible();
-  await warning.getByRole("button", { name: "Create anyway" }).click();
+  await warning.getByRole("button", { name: "Create Anyway" }).click();
   await expect(page.getByRole("heading", { name: "Juniper Holdings", level: 1 })).toBeVisible();
 });
 
@@ -129,27 +129,27 @@ test("a client is created from its name alone, and a likely duplicate still warn
 test("New venue asks only for Name, lists Areas and Venue contacts last and has no Jurisdiction hint", async ({ page }) => {
   await seedRecords();
   await page.goto("/#/sales/network?view=venues");
-  await page.getByRole("button", { name: "New venue", exact: true }).click();
-  const form = page.getByRole("dialog", { name: "New venue" });
+  await page.getByRole("button", { name: "New Venue", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "New Venue" });
   await expect(form).not.toHaveAttribute("aria-describedby");
-  await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create venue"]);
+  await expect(form.locator(".drawer-foot").getByRole("button")).toHaveText(["Cancel", "Create Venue"]);
   await expect(form.getByRole("region", { name: "Required" }).locator(".add-field__label")).toHaveText([/^Name\s*Required$/]);
   const optional = form.getByRole("region", { name: "Optional" });
-  await expect(optional.locator(".add-field__label > :first-child")).toHaveText(["Address", "Jurisdiction", "Load-in notes", "Parking notes"]);
-  await expect(optional.locator(".form-subheading")).toHaveText(["Areas", "Venue contacts"]);
-  const parking = (await optional.getByRole("textbox", { name: "Parking notes", exact: true }).boundingBox())!;
+  await expect(optional.locator(".add-field__label > :first-child")).toHaveText(["Address", "Jurisdiction", "Load-In Notes", "Parking Notes"]);
+  await expect(optional.locator(".form-subheading")).toHaveText(["Areas", "Venue Contacts"]);
+  const parking = (await optional.getByRole("textbox", { name: "Parking Notes", exact: true }).boundingBox())!;
   expect((await optional.locator(".form-subheading").first().boundingBox())!.y).toBeGreaterThan(parking.y + parking.height);
   await expect(form.getByText("Stored for future tax use.")).toHaveCount(0);
   await expect(form.getByRole("button", { name: "About Jurisdiction" })).toHaveCount(0);
 
-  await form.getByRole("button", { name: "Create venue" }).click();
+  await form.getByRole("button", { name: "Create Venue" }).click();
   await expect(form.locator(".add-field.is-invalid .add-field__error")).toHaveText(["Give the venue a name."]);
   await expect(form.getByRole("alert")).toHaveCount(1);
   await expect(form.getByRole("alert")).toHaveText(/^1 required field is empty\./);
   await expect(form.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
   // A name alone creates the venue.
   await form.getByRole("textbox", { name: "Name", exact: true }).fill("Synthetic Hall");
-  await form.getByRole("button", { name: "Create venue" }).click();
+  await form.getByRole("button", { name: "Create Venue" }).click();
   await expect(page.getByRole("heading", { name: "Synthetic Hall", level: 1 })).toBeVisible();
 });
 
@@ -160,8 +160,8 @@ test("New client and New venue don't crowd at 1280×800, their buttons with the 
   await page.setViewportSize({ width: 1280, height: 800 });
   await seedRecords();
   for (const { path, open } of [
-    { path: "/sales/network", open: "New client" },
-    { path: "/sales/network?view=venues", open: "New venue" },
+    { path: "/sales/network", open: "New Client" },
+    { path: "/sales/network?view=venues", open: "New Venue" },
   ]) {
     await page.goto(`/#${path}`);
     // The header's button (an empty list shows its own too).
@@ -185,31 +185,31 @@ test("event created at a venue picks up its address and areas, then edits", asyn
 }) => {
   await seedRecords({ clients: [juniper()] });
   await page.goto("/#/sales/network?view=venues");
-  await page.getByRole("button", { name: "New venue", exact: true }).click();
+  await page.getByRole("button", { name: "New Venue", exact: true }).click();
   let dialog = page.getByRole("dialog");
   await dialog.getByLabel("Name", { exact: true }).fill("The Glasshouse");
   await dialog
     .getByLabel("Address", { exact: true })
     .fill("100 Garden Way, Arlington, VA");
   await choose(dialog.getByLabel("Jurisdiction"), "VA");
-  await dialog.getByRole("button", { name: "Add area" }).click();
+  await dialog.getByRole("button", { name: "Add Area" }).click();
   await dialog.getByLabel("Area 1", { exact: true }).fill("Inside Tent");
-  await dialog.getByRole("button", { name: "Add area" }).click();
+  await dialog.getByRole("button", { name: "Add Area" }).click();
   await dialog.getByLabel("Area 2", { exact: true }).fill("Outside Tent");
-  await dialog.getByRole("button", { name: "Create venue" }).click();
+  await dialog.getByRole("button", { name: "Create Venue" }).click();
   await expect(
     page.getByRole("heading", { name: "The Glasshouse", level: 1 }),
   ).toBeVisible();
 
   await page.goto("/#/events/overview");
-  await page.getByRole("button", { name: "New event", exact: true }).click();
+  await page.getByRole("button", { name: "New Event", exact: true }).click();
   dialog = page.getByRole("dialog");
   await dialog.getByRole("textbox", { name: "Title" }).fill("Fall gala");
   await dialog.getByLabel("Date", { exact: true }).fill("2026-11-14");
-  await setTime(dialog, "Start time", "18:00");
+  await setTime(dialog, "Start Time", "18:00");
   await choose(dialog.getByRole("combobox", { name: "Client" }), { label: "Juniper & Co." });
   await choose(dialog.getByRole("combobox", { name: "Venue" }), { label: "The Glasshouse" });
-  await dialog.getByRole("button", { name: "Create event" }).click();
+  await dialog.getByRole("button", { name: "Create Event" }).click();
   await expect(
     page.getByRole("heading", { name: "Fall gala", level: 1 }),
   ).toBeVisible();
@@ -222,14 +222,14 @@ test("event created at a venue picks up its address and areas, then edits", asyn
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await eventBasics(page).getByLabel("Date", { exact: true }).fill("2026-11-21");
   // Status changes in the dropdown beside the name, not in Edit's boxes.
-  await expect(eventBasics(page).getByRole("combobox", { name: "Event status" })).toHaveCount(0);
+  await expect(eventBasics(page).getByRole("combobox", { name: "Event Status" })).toHaveCount(0);
   await saveEvent(page);
   await expect(eventBasics(page)).toHaveCount(0);
   await expect(glanceTile(page, "date")).toContainText("Nov 21, 2026");
 
   // The status is a pill picker under the title. An event made here has no
   // lead: it starts at Confirmed and offers the same four statuses.
-  const status = page.locator("#main-content").getByRole("combobox", { name: "Event status" });
+  const status = page.locator("#main-content").getByRole("combobox", { name: "Event Status" });
   await expect(status).toHaveAttribute("data-value", "preparation");
   await status.click();
   await expect(page.getByRole("listbox").last().getByRole("option")).toHaveText(["Pending", "Confirmed", "Finished", "Canceled"]);
@@ -263,7 +263,7 @@ test("a stale client save from a second page shows the conflict and the current 
   ).toBeVisible();
 
   await clientName(page).fill("Juniper Events");
-  await recordHeader(page, "clients.detail").getByRole("button", { name: "Save changes", exact: true }).click();
+  await recordHeader(page, "clients.detail").getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
     "This client changed since you opened it",
   );
@@ -280,19 +280,19 @@ test("a stale client save from a second page shows the conflict and the current 
 test("a Person client takes its POC's name, and renaming the POC renames it", async ({ page }) => {
   await seedRecords();
   await page.goto("/#/sales/network");
-  await page.getByRole("button", { name: "New client", exact: true }).first().click();
+  await page.getByRole("button", { name: "New Client", exact: true }).first().click();
   const dialog = page.getByRole("dialog");
   await choose(dialog.getByLabel("Type"), { label: "Person" });
   await expect(dialog.getByLabel("Name", { exact: true })).toHaveCount(0);
-  await dialog.getByLabel("Contact name *", { exact: true }).fill("Rowan Hale");
-  await dialog.getByRole("button", { name: "Create client" }).click();
+  await dialog.getByLabel("Contact Name *", { exact: true }).fill("Rowan Hale");
+  await dialog.getByRole("button", { name: "Create Client" }).click();
   await expect(page.getByRole("heading", { name: "Rowan Hale", level: 1 })).toBeVisible();
 
   // The page's Edit: the title isn't an input; the POC's name is, in Contacts,
   // and the title follows it as typed.
   await editClient(page);
   await expect(clientName(page)).toHaveCount(0);
-  await card(page, "contacts").getByLabel("Contact name *", { exact: true }).fill("Rowan Hale-Ito");
+  await card(page, "contacts").getByLabel("Contact Name *", { exact: true }).fill("Rowan Hale-Ito");
   await expect(page.getByRole("heading", { name: "Rowan Hale-Ito", level: 1 })).toBeVisible();
   await saveClient(page);
   await expect(page.getByRole("heading", { name: "Rowan Hale-Ito", level: 1 })).toBeVisible();
@@ -313,8 +313,8 @@ test("client page: cards on one page, Client facts edits in place", async ({ pag
   await seedRecords({ clients: [juniper()] });
   await page.goto(`/#/clients/${juniper().id}`);
   await expect(page.getByRole("tab")).toHaveCount(0);
-  await expect(page.getByText("Proposal tracker")).toHaveCount(0);
-  for (const heading of ["Client facts", "Contacts", "Events"])
+  await expect(page.getByText("Proposal Tracker")).toHaveCount(0);
+  for (const heading of ["Client Facts", "Contacts", "Events"])
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();
   await expect(page.getByText("Olivia Bennett", { exact: true })).toBeVisible();
 

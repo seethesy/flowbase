@@ -32,8 +32,8 @@ describe("finding a page by its name", () => {
     expect(find("past events")).toEqual(["Past Events · Sales"]);
     expect(find("clients")).toEqual(["Clients · Sales", "Clients & Venues · Analytics"]);
     expect(find("venues")).toEqual(["Venues · Sales", "Clients & Venues · Analytics"]);
-    expect(find("connections")).toEqual(["Connections · Company settings"]);
-    expect(find("help")).toEqual(["Help & resources · Workspace"]);
+    expect(find("connections")).toEqual(["Connections · Company Settings"]);
+    expect(find("help")).toEqual(["Help & Resources · Workspace"]);
     expect(find("contracts")[0]).toMatch(/^Contracts · /);
   });
 

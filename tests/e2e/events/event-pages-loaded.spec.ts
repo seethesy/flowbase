@@ -16,7 +16,7 @@ const eventPath = (id: string) => `/#/events/${id}`;
 const section = (page: Page, id: string) => page.locator(`#main-content [data-hub-section="${id}"]`).first();
 const operations = (page: Page) => page.getByRole("link", { name: "Operations", exact: true });
 const openEvent = (page: Page) => page.getByRole("link", { name: "Open Event", exact: true });
-const status = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Event status" });
+const status = (page: Page) => page.locator(".record-heading").getByRole("combobox", { name: "Event Status" });
 
 // The page's own reads: what the event's cards ask for, not the app shell's.
 const reads = /^\/api\/(events|tasks|communications|content|notes|layout|attachments|staff|clients)(\/|$)/;

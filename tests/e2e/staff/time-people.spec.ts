@@ -41,8 +41,8 @@ async function seed() {
 }
 
 // The People card (a nested page layout's blocks carry no data-block-id).
-const people = (page: Page) => page.getByRole("region", { name: "Time by person" })
-  .or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Time by person" }) })).first();
+const people = (page: Page) => page.getByRole("region", { name: "Time By Person" })
+  .or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Time By Person" }) })).first();
 // The people table's rows (not an opened row's split below it, nor the split's own rows).
 const personRows = (page: Page) => people(page).locator("table:not(.time-split-table) > tbody > tr:not(.table-row-detail)");
 const rowOf = (page: Page, name: string) => personRows(page).filter({ hasText: name });
@@ -73,18 +73,18 @@ test("People lists one row per person; a row opens on its splits", async ({ page
 
   // The colour key names the four groups, and each Split shows at most four
   // parts, one per group with time.
-  await expect(people(page).getByRole("list", { name: "Kinds of work" }).getByRole("listitem"))
-    .toHaveText(["Sales", "Event planning", "Operations", "Other"]);
+  await expect(people(page).getByRole("list", { name: "Kinds of Work" }).getByRole("listitem"))
+    .toHaveText(["Sales", "Event Planning", "Operations", "Other"]);
   const parts = rowOf(page, names[a.id]).locator(".time-group-part");
   await expect(parts).toHaveCount(2);
-  await expect(parts.nth(0)).toHaveAccessibleName("Event planning 1 h 00 min, 67%");
+  await expect(parts.nth(0)).toHaveAccessibleName("Event Planning 1 h 00 min, 67%");
   await expect(parts.nth(1)).toHaveAccessibleName("Other 30 min, 33%");
   await expect(rowOf(page, names[c.id]).locator(".time-group-part")).toHaveAccessibleName("Operations 45 min, 100%");
   // A part's tip, reached with the keyboard, lists the kinds of work in it.
   await parts.nth(0).focus();
   const tip = page.getByRole("tooltip").filter({ hasText: "Event planning · 1 h 00 min" });
   await expect(tip).toBeVisible();
-  await expect(tip).toContainText("Event prep 1 h 00 min");
+  await expect(tip).toContainText("Event Prep 1 h 00 min");
   await page.keyboard.press("Escape");
   await expect(tip).toBeHidden();
 
@@ -94,14 +94,14 @@ test("People lists one row per person; a row opens on its splits", async ({ page
   await expect(opener(page, names[a.id])).toHaveAttribute("aria-expanded", "true");
   const split = people(page).getByTestId("time-person-split");
   await expect(split).toHaveCount(1);
-  await expect(split.locator("tr", { hasText: "Event planning" })).toContainText("1 h 00 min");
-  await expect(split.locator("tr", { hasText: "Event planning" })).toContainText("67%");
-  await expect(split.locator("tr", { hasText: "Event planning" })).toContainText("Event prep 1 h 00 min");
+  await expect(split.locator("tr", { hasText: "Event Planning" })).toContainText("1 h 00 min");
+  await expect(split.locator("tr", { hasText: "Event Planning" })).toContainText("67%");
+  await expect(split.locator("tr", { hasText: "Event Planning" })).toContainText("Event Prep 1 h 00 min");
   await expect(split.locator("tr", { hasText: "Other" })).toContainText("30 min");
-  await split.getByRole("button", { name: "By record" }).click();
+  await split.getByRole("button", { name: "By Record" }).click();
   await expect(split.getByRole("link", { name: "Fall gala" })).toBeVisible();
   await expect(split.locator("tr", { hasText: "Fall gala" })).toContainText("1 h 00 min");
-  await split.getByRole("button", { name: "By day" }).click();
+  await split.getByRole("button", { name: "By Day" }).click();
   await expect(split.locator("tr")).toHaveCount(2);
 
   // Enter and Space open and close a row; several stay open at once.
@@ -135,15 +135,15 @@ test("By event shows Time by event, and an old Summary link opens it", async ({ 
   await seed();
   await page.goto("/#/sales/time-tracking?view=summary");
   const views = page.getByRole("group", { name: "View" });
-  await expect(views.getByRole("button", { name: "By event" })).toHaveAttribute("aria-pressed", "true");
-  const effort = page.getByRole("region", { name: "Time by event" })
-    .or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Time by event" }) })).first();
+  await expect(views.getByRole("button", { name: "By Event" })).toHaveAttribute("aria-pressed", "true");
+  const effort = page.getByRole("region", { name: "Time By Event" })
+    .or(page.locator("section.panel", { has: page.getByRole("heading", { name: "Time By Event" }) })).first();
   await expect(effort.getByRole("link", { name: "Fall gala" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Workload" })).toHaveCount(0);
   await views.getByRole("button", { name: "People" }).click();
   await expect(page).not.toHaveURL(/view=/);
   await expect(people(page)).toBeVisible();
-  await views.getByRole("button", { name: "By event" }).click();
+  await views.getByRole("button", { name: "By Event" }).click();
   await expect(page).toHaveURL(/view=by-event/);
 });
 

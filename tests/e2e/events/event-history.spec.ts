@@ -62,7 +62,7 @@ test("changes on three days have three headings, newest first", async ({ page })
   await page.goto(`/#/events/${fallGala().id}`);
   await openEventHistory(page);
   await expect(days(page).getByRole("heading")).toHaveText(["Today", "Yesterday", formatBusinessWeekdayDate(day(5))]);
-  await expect(days(page).nth(0)).toContainText("set Dress code to Garden party");
+  await expect(days(page).nth(0)).toContainText("set Dress Code to Garden party");
   // Within a day, newest first too.
   await expect(days(page).nth(1).locator("li")).toHaveText([/changed Guests from 100 to 120/, /set Address to 100 Garden Way/]);
   await expect(days(page).nth(2)).toContainText("changed Name from Gala to Fall gala");

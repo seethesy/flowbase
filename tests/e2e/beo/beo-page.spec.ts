@@ -58,7 +58,7 @@ test("Edit saves the BEO's components and times, which the BEO page then shows",
   await page.goto(`/#/events/${fallGala().id}`);
   await glanceTile(page, "beo").getByRole("link").click();
   await card(page, "document").getByRole("link", { name: "Edit", exact: true }).click();
-  const summary = page.getByRole("region", { name: "Event summary", exact: true });
+  const summary = page.getByRole("region", { name: "Event Summary", exact: true });
   await expect(summary).toContainText("Synthetic Truck 7");
   await expect(summary.getByLabel("Components")).toBeEnabled();
   await summary.getByLabel("Components").fill("food, drinks, staffing");
@@ -188,7 +188,7 @@ test("the Document card edits, opens and prints the BEO", async ({ page, isMobil
   const documentCard = card(page, "document");
   await expect(documentCard.locator("svg.document-preview-page").first()).toBeVisible();
   await expect(documentCard.getByTestId("document-pages")).toHaveText(/^Page 1 of \d+$/);
-  await expect(documentCard.getByRole("button", { name: "Make available offline" })).toBeVisible();
+  await expect(documentCard.getByRole("button", { name: "Make Available Offline" })).toBeVisible();
 
   // Print prints in place, with no new tab.
   const opened = watchNewPages(page);
@@ -246,7 +246,7 @@ test("a changed guest count shows on the Guests tile and at the top of the Chang
   const guestChanges = () => browserDb(async (db) =>
     (await db.select({ to: s.beoChanges.newValue }).from(s.beoChanges).where(eq(s.beoChanges.fieldKey, "guest_count"))).map(({ to }) => to).sort());
   await page.goto(`${beoPath(beo.id)}/edit`);
-  const count = page.getByRole("region", { name: "Event summary", exact: true }).getByLabel("# of Guests");
+  const count = page.getByRole("region", { name: "Event Summary", exact: true }).getByLabel("# of Guests");
   await expect(count).toBeEnabled();
   await count.fill("130");
   await count.blur();
@@ -259,16 +259,16 @@ test("a changed guest count shows on the Guests tile and at the top of the Chang
   await page.goto(beoPath(beo.id));
   await expect(tile(page, "guests")).toContainText("150");
   const log = card(page, "change-log");
-  const entries = log.getByRole("list", { name: "Change log" }).getByRole("listitem");
+  const entries = log.getByRole("list", { name: "Change Log" }).getByRole("listitem");
   await expect(entries).toHaveCount(5);
   // The newest first, with when and who.
   await expect(entries.first()).toContainText("Guest count: 130 → 150");
   await expect(entries.first().locator("small")).toContainText(signedInUser.name);
   // Show more brings the rest, the oldest last.
-  await log.getByRole("button", { name: "Show more" }).click();
+  await log.getByRole("button", { name: "Show More" }).click();
   await expect(entries).toHaveCount(await browserDb((db) => db.$count(s.beoChanges)));
   await expect(entries.last()).toContainText("Components: Course 0 → Course 1");
-  await expect(log.getByRole("button", { name: "Show more" })).toHaveCount(0);
+  await expect(log.getByRole("button", { name: "Show More" })).toHaveCount(0);
 });
 
 test("a layout saved with the old cards opens with the three cards and no empty row", async ({ page }) => {
@@ -314,7 +314,7 @@ test("the BEO page stacks on a phone, with its buttons in reach", async ({ page 
     documentCard.getByRole("link", { name: "Edit", exact: true }),
     documentCard.getByRole("button", { name: "Open PDF", exact: true }),
     documentCard.getByRole("button", { name: "Print", exact: true }),
-    documentCard.getByRole("button", { name: "Make available offline" }),
+    documentCard.getByRole("button", { name: "Make Available Offline" }),
   ]) {
     await control.scrollIntoViewIfNeeded();
     const box = (await control.boundingBox())!;

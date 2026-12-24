@@ -20,17 +20,17 @@ test("an Admin's saved color shows in every Style control after reload, and remo
   await style.getByRole("button", { name: "Pick background color", exact: true }).click();
   const flowbase = style.getByRole("group", { name: "Background color: Flowbase colors" });
   // Grouped, Brand first.
-  await expect(flowbase.getByRole("button").first()).toHaveAttribute("aria-label", "Background color: Brand green #327459");
-  await expect(flowbase.getByRole("button").nth(1)).toHaveAttribute("aria-label", "Background color: Dark green #20543f");
+  await expect(flowbase.getByRole("button").first()).toHaveAttribute("aria-label", "Background Color: Brand green #327459");
+  await expect(flowbase.getByRole("button").nth(1)).toHaveAttribute("aria-label", "Background Color: Dark green #20543f");
   await expect(flowbase.getByRole("button", { name: "Background color: Red #a91e34" })).toBeVisible();
 
-  const yours = style.getByRole("group", { name: "Background color: Your colors" });
-  await yours.getByRole("button", { name: "+ Add color (hex)" }).click();
+  const yours = style.getByRole("group", { name: "Background color: Your Colors" });
+  await yours.getByRole("button", { name: "+ Add Color (Hex)" }).click();
   await yours.getByRole("textbox", { name: "Background color: new color hex" }).fill("#0f766e");
   await yours.getByRole("button", { name: "Add", exact: true }).click();
   await styleSection(style, "Text");
   await style.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await expect(style.getByRole("group", { name: "Text color: Your colors" }).getByRole("button", { name: "Text color: Your color #0f766e" })).toBeVisible();
+  await expect(style.getByRole("group", { name: "Text Color: Your Colors" }).getByRole("button", { name: "Text Color: Your color #0f766e" })).toBeVisible();
   await saveAndExit(page);
 
   // Another Admin session sees it after reload.
@@ -41,11 +41,11 @@ test("an Admin's saved color shows in every Style control after reload, and remo
   await startEditing(other);
   const otherStyle = await blockTab(other, "Card", "Style");
   await otherStyle.getByRole("button", { name: "Pick border color", exact: true }).click();
-  const otherYours = otherStyle.getByRole("group", { name: "Border color: Your colors" });
+  const otherYours = otherStyle.getByRole("group", { name: "Border color: Your Colors" });
   await expect(otherYours.getByRole("button", { name: "Border color: Your color #0f766e" })).toBeVisible();
 
   // Removing works.
-  await otherYours.getByRole("button", { name: "Remove #0f766e from Your colors" }).click();
+  await otherYours.getByRole("button", { name: "Remove #0f766e From Your colors" }).click();
   await expect(otherYours.getByRole("button", { name: /#0f766e/ })).toHaveCount(0);
   await saveAndExit(other);
   await context.close();
@@ -62,12 +62,12 @@ test("a low-contrast pair is still refused, its reason in the app's red", async 
   const style = await openHeadingStyle(page);
   await styleSection(style, "Text");
   await style.getByRole("button", { name: "Pick text color", exact: true }).click();
-  await style.getByRole("textbox", { name: "Text color hex" }).fill("#e8e7e7");
+  await style.getByRole("textbox", { name: "Text Color hex" }).fill("#e8e7e7");
   const reason = style.getByRole("alert");
   await expect(reason).toContainText("hard to read");
   await expect(reason).toHaveCSS("color", "rgb(169, 30, 52)");
   await expect(saveChanges(page)).toBeDisabled();
-  await style.getByRole("button", { name: "Text color: Brand green #327459" }).click();
+  await style.getByRole("button", { name: "Text Color: Brand green #327459" }).click();
   await expect(reason).toHaveCount(0);
 });
 
@@ -89,7 +89,7 @@ test("the picker groups and names the Flowbase colors and works with the keyboar
   await flowbase.getByRole("button", { name: "Background color: Blue #1d4ed8" }).hover();
   await expect(name).toHaveText("Blue #1d4ed8");
   await expectNoCrowding(flowbase);
-  await expectNoCrowding(style.getByRole("group", { name: "Background color: Your colors" }));
+  await expectNoCrowding(style.getByRole("group", { name: "Background color: Your Colors" }));
 
   // Keyboard: Tab into the groups, arrows to a swatch, Enter picks.
   await flowbase.getByRole("button", { name: "Background color: Brand green #327459" }).focus();
@@ -104,8 +104,8 @@ test("the picker groups and names the Flowbase colors and works with the keyboar
   await expect(style.getByRole("textbox", { name: "Background color hex" })).toHaveValue("#92400e");
 
   // Your colors still adds and picks below the groups.
-  const yours = style.getByRole("group", { name: "Background color: Your colors" });
-  await yours.getByRole("button", { name: "+ Add color (hex)" }).click();
+  const yours = style.getByRole("group", { name: "Background color: Your Colors" });
+  await yours.getByRole("button", { name: "+ Add Color (Hex)" }).click();
   await yours.getByRole("textbox", { name: "Background color: new color hex" }).fill("#0f766e");
   await yours.getByRole("button", { name: "Add", exact: true }).click();
   await yours.getByRole("button", { name: "Background color: Your color #0f766e" }).click();

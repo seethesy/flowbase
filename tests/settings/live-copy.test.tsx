@@ -85,7 +85,7 @@ function mount({
   );
   return { onAction, writes, router };
 }
-const editor = () => screen.getByRole("dialog", { name: "Edit text" });
+const editor = () => screen.getByRole("dialog", { name: "Edit Text" });
 // The wording box is contentEditable; data-text holds its text with
 // live values as {name}.
 const textBox = () => within(editor()).getByRole("textbox", { name: "Text" });
@@ -136,7 +136,7 @@ describe("live edit mode", () => {
     mount();
     startEditing();
     fireEvent.click(screen.getByText("Inbox"));
-    await screen.findByRole("dialog", { name: "Edit text" });
+    await screen.findByRole("dialog", { name: "Edit Text" });
     cleanup();
     queryClient.clear();
     loaded = true;
@@ -147,7 +147,7 @@ describe("live edit mode", () => {
     expect(await screen.findByRole("heading", { name: "<b>Leads</b><script>alert(1)</script>" })).toBeInTheDocument();
     expect(document.querySelector("h1 b, h1 script")).toBeNull();
     // Only copy.edit sees the pencil.
-    expect(screen.queryByRole("button", { name: "Edit page" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit Page" })).toBeNull();
   });
 
   it("edits text inside a button or link without firing it", async () => {
@@ -180,7 +180,7 @@ describe("live edit mode", () => {
       { key: "test.screen.leads", text: "{count} open leads", placeholders: ["count"] },
     ]);
     // Saved: edit mode ends and the new wording stays.
-    await waitFor(() => expect(screen.getByRole("button", { name: "Edit page" })).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Edit Page" })).toBeInTheDocument());
     expect(await screen.findByRole("heading", { name: "Lead inbox" })).toBeInTheDocument();
   });
 
@@ -207,13 +207,13 @@ describe("live edit mode", () => {
     startEditing();
     fireEvent.click(screen.getByText("3 leads"));
     fireEvent.click(within(textBox()).getByRole("button", { name: "Remove count" }));
-    fireEvent.click(within(editor()).getByRole("button", { name: /Insert value/ }));
+    fireEvent.click(within(editor()).getByRole("button", { name: /Insert Value/ }));
     fireEvent.click(within(editor()).getByRole("menuitem", { name: "count" }));
     expect(textBox().querySelectorAll(".live-copy-chip")).toHaveLength(1);
     expect(textBox().getAttribute("data-text")).toContain("{count}");
     expect(screen.getByTestId("count")).toHaveTextContent("3");
     // Twice is allowed.
-    fireEvent.click(within(editor()).getByRole("button", { name: /Insert value/ }));
+    fireEvent.click(within(editor()).getByRole("button", { name: /Insert Value/ }));
     fireEvent.click(within(editor()).getByRole("menuitem", { name: "count" }));
     expect(textBox().querySelectorAll(".live-copy-chip")).toHaveLength(2);
     expect(saveButton()).toBeEnabled();
@@ -228,7 +228,7 @@ describe("live edit mode", () => {
     expect(saveButton()).toBeDisabled();
     // A text with no live values offers no Insert value.
     fireEvent.click(screen.getByText("Inbox"));
-    expect(within(editor()).queryByRole("button", { name: /Insert value/ })).toBeNull();
+    expect(within(editor()).queryByRole("button", { name: /Insert Value/ })).toBeNull();
   });
 
   it("edits both plural forms side by side", async () => {
@@ -255,8 +255,8 @@ describe("live edit mode", () => {
     typeText("Lead inbox");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("heading", { name: "Inbox" })).toBeInTheDocument();
-    expect(screen.queryByRole("dialog", { name: "Edit text" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Edit page" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Edit Text" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Edit Page" })).toBeInTheDocument();
     expect(writes).toEqual([]);
   });
 
@@ -265,7 +265,7 @@ describe("live edit mode", () => {
     expect(await screen.findByRole("heading", { name: "Lead inbox" })).toBeInTheDocument();
     startEditing();
     fireEvent.click(screen.getByText("Lead inbox"));
-    fireEvent.click(within(editor()).getByRole("button", { name: "Use original" }));
+    fireEvent.click(within(editor()).getByRole("button", { name: "Use Original" }));
     expect(screen.getByRole("heading", { name: "Inbox" })).toBeInTheDocument();
     saveAndExit();
     await waitFor(() => expect(writes).toEqual([{ method: "DELETE", path: "/api/copy/test.screen.title", body: null }]));
@@ -320,7 +320,7 @@ describe("live edits across releases", () => {
     startEditing();
     await waitFor(() => expect(screen.getByTestId("count").querySelector(".live-copy-stale")).not.toBeNull());
     const flagged = screen.getByTestId("count").querySelector(".live-copy-stale");
-    expect(flagged).toHaveAttribute("title", "Update for new {count}");
+    expect(flagged).toHaveAttribute("title", "Update for New {count}");
     fireEvent.click(screen.getByText("3 leads"));
     // The editor opens on the saved text; Save stays blocked while it uses {total}.
     expect(textBox()).toHaveAttribute("data-text", "{total} open leads");
@@ -342,10 +342,10 @@ describe("live edits across releases", () => {
     const { writes } = mount();
     startEditing();
     fireEvent.click(screen.getByText("Save lead"));
-    typeText("Save Changes\n\n");
+    typeText("Save Order\n\n");
     saveAndExit();
     await waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0].body).toEqual([{ key: "test.screen.save-lead", text: "Save Changes", placeholders: [] }]);
+    expect(writes[0].body).toEqual([{ key: "test.screen.save-lead", text: "Save Order", placeholders: [] }]);
   });
 
   it("lists saved edits that no longer match a screen, to delete or move", async () => {
@@ -361,17 +361,17 @@ describe("live edits across releases", () => {
     startEditing();
     // They are listed in the editor panel's Deleted tab.
     fireEvent.click(await screen.findByRole("tab", { name: "Deleted" }));
-    const notice = await screen.findByRole("region", { name: "Saved edits that no longer match a screen" });
-    expect(await within(notice).findByText("Saved edits that no longer match a screen (2)")).toBeInTheDocument();
+    const notice = await screen.findByRole("region", { name: "Saved Edits That No Longer Match a Screen" });
+    expect(await within(notice).findByText("Saved Edits That No Longer Match a Screen (2)")).toBeInTheDocument();
     const first = within(notice).getByText('"Old title"').closest("li")!;
     fireEvent.click(within(first as HTMLElement).getByRole("button", { name: "Delete" }));
     await waitFor(() =>
       expect(writes.at(-1)?.body).toEqual({ action: "delete", type: "copy", key: "retired.screen.title" }),
     );
-    expect(await within(notice).findByText("Saved edits that no longer match a screen (1)")).toBeInTheDocument();
+    expect(await within(notice).findByText("Saved Edits That No Longer Match a Screen (1)")).toBeInTheDocument();
     const second = within(notice).getByText('"Old note"').closest("li") as HTMLElement;
-    fireEvent.click(within(second).getByRole("button", { name: "Move to key" }));
-    fireEvent.change(within(second).getByRole("textbox", { name: "New wording key" }), { target: { value: "test.screen.title" } });
+    fireEvent.click(within(second).getByRole("button", { name: "Move to Key" }));
+    fireEvent.change(within(second).getByRole("textbox", { name: "New Wording Key" }), { target: { value: "test.screen.title" } });
     fireEvent.click(within(second).getByRole("button", { name: "Move" }));
     await waitFor(() =>
       expect(writes.at(-1)?.body).toEqual({ action: "move", type: "copy", key: "retired.screen.note", to: "test.screen.title" }),

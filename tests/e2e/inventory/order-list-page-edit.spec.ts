@@ -55,7 +55,7 @@ test("Edit makes the item rows editable, with Cancel and Save changes in the hea
   await page.setViewportSize({ width: 1280, height: 800 });
   const { herb } = await seedList();
   await page.goto(`/#/inventory/orders/${listId}`);
-  await expect(header(page).locator("h1")).toHaveText(/^Order list/);
+  await expect(header(page).locator("h1")).toHaveText(/^Order List/);
   // The header rule: Submit for approval (the main action), Edit, then More.
   const actions = await header(page).locator("[data-header-action]").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("data-header-action")));
   expect(actions).toEqual(["order-lists.order-list-detail.submit-for-approval", "inventory.order-detail.edit", "record-header.more"]);
@@ -68,7 +68,7 @@ test("Edit makes the item rows editable, with Cancel and Save changes in the hea
   const writes = listWrites(page);
   await editRecord(page, pageKey);
   await expectEditing(page, pageKey);
-  await expect(page.locator(".eyebrow").first()).toHaveText("Order list · Editing");
+  await expect(page.locator(".eyebrow").first()).toHaveText("Order List · Editing");
   await expect(page.getByRole("button", { name: "Save edits" })).toHaveCount(0);
   await expect(quantity(page, "Synthetic herb")).toHaveValue("2");
   await expect(vendors(page).getByRole("textbox", { name: "Note for Synthetic herb" })).toHaveValue("");
@@ -101,7 +101,7 @@ test("Save changes names the quantity that stops it and keeps every typed value"
   await editRecord(page, pageKey);
   await vendors(page).getByRole("textbox", { name: "Note for Synthetic lemons" }).fill("Kept as typed");
   await quantity(page, "Synthetic herb").fill("");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Synthetic Farms › Synthetic herb: enter a purchase quantity of 0 or more." })).toBeVisible();
   await expect(quantity(page, "Synthetic herb")).toHaveAttribute("aria-invalid", "true");
   await expect(quantity(page, "Synthetic herb")).toBeFocused();
@@ -116,9 +116,9 @@ test("Add items adds rows to the unsaved page; Cancel leaves the list as it was,
   await page.goto(`/#/inventory/orders/${listId}`);
   const writes = listWrites(page);
   const addLimes = async () => {
-    await vendors(page).getByRole("button", { name: "Add items", exact: true }).click();
-    const drawer = page.getByRole("dialog", { name: "Add items" });
-    await drawer.getByRole("button", { name: "Add Synthetic limes to order list" }).click();
+    await vendors(page).getByRole("button", { name: "Add Items", exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: "Add Items" });
+    await drawer.getByRole("button", { name: "Add Synthetic limes to Order List" }).click();
     await expect(drawer.getByText("Added to the list. Save changes to keep it.")).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(drawer).toHaveCount(0);
@@ -146,11 +146,11 @@ test("Add items puts several selected items on the unsaved page from the bar in 
   await seedList();
   await seedInventory({ items: ["Synthetic limes", "Synthetic mint"].map((name) => consumable(name, { subtype: "supply", onHand: 1, details: { parLevel: 6 } })) });
   await page.goto(`/#/inventory/orders/${listId}`);
-  await vendors(page).getByRole("button", { name: "Add items", exact: true }).click();
-  const drawer = page.getByRole("dialog", { name: "Add items" });
+  await vendors(page).getByRole("button", { name: "Add Items", exact: true }).click();
+  const drawer = page.getByRole("dialog", { name: "Add Items" });
   for (const name of [/Synthetic limes/, /Synthetic mint/])
     await drawer.getByRole("row", { name }).getByRole("cell").nth(1).click({ modifiers: ["ControlOrMeta"] });
-  const bar = drawer.getByRole("toolbar", { name: "Selected rows" });
+  const bar = drawer.getByRole("toolbar", { name: "Selected Rows" });
   await expect(bar).toContainText("2 Selected");
   await bar.getByRole("button", { name: "Add to Order List" }).click();
   await expect(drawer.getByText("Added to the list. Save changes to keep it.")).toBeVisible();
@@ -165,11 +165,11 @@ test("Submit for approval with unsaved quantity changes asks to save first, and 
   await page.goto(`/#/inventory/orders/${listId}`);
   await editRecord(page, pageKey);
   await quantity(page, "Synthetic herb").fill("5");
-  const submit = header(page).getByRole("button", { name: "Submit for approval" });
+  const submit = header(page).getByRole("button", { name: "Submit for Approval" });
   await submit.click();
   await expect(page.getByRole("alertdialog", { name: "Save your changes first?" })).toBeVisible();
   // Keep editing: nothing is saved or submitted, and the typed value stays.
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expectEditing(page, pageKey);
   await expect(quantity(page, "Synthetic herb")).toHaveValue("5");
   let row = await listRow();
@@ -177,7 +177,7 @@ test("Submit for approval with unsaved quantity changes asks to save first, and 
   expect(row.lines.find((line) => line.itemId === herb.id)?.quantity).toBe(2);
   // Save and submit: the new quantity is saved, then the list goes for approval.
   await submit.click();
-  await answerDialog(page, "Save and submit");
+  await answerDialog(page, "Save and Submit");
   await expect(page.getByText("Edits are locked until Admin approves or rejects this list.")).toBeVisible();
   row = await listRow();
   expect(row.status).toBe("submitted");
@@ -188,11 +188,11 @@ test("Submit for approval with unsaved quantity changes asks to save first, and 
 test("a submitted order list shows no Edit", async ({ page }) => {
   await seedList("submitted");
   await page.goto(`/#/inventory/orders/${listId}`);
-  await expect(header(page).locator("h1")).toHaveText(/^Order list/);
+  await expect(header(page).locator("h1")).toHaveText(/^Order List/);
   await expect(page.getByText("Edits are locked until Admin approves or rejects this list.")).toBeVisible();
   await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-  await expect(header(page).getByRole("button", { name: "Submit for approval" })).toHaveCount(0);
-  await expect(vendors(page).getByRole("button", { name: "Add items" })).toHaveCount(0);
+  await expect(header(page).getByRole("button", { name: "Submit for Approval" })).toHaveCount(0);
+  await expect(vendors(page).getByRole("button", { name: "Add Items" })).toHaveCount(0);
   await expect(vendors(page).getByRole("spinbutton")).toHaveCount(0);
   await expectNoCardEdit(page, listCards);
 });

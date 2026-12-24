@@ -90,7 +90,7 @@ test("an empty day says Nothing on this day; the panel closes with ✕ or a seco
   await expect(panel.getByRole("heading", { name: "Thu, Sep 17, 2026" })).toBeVisible();
   await expect(day(page, "2026-09-19")).not.toHaveClass(/calendar-day-selected/);
   // ✕ closes it, and stays closed after a reload.
-  await panel.getByRole("button", { name: "Close day" }).click();
+  await panel.getByRole("button", { name: "Close Day" }).click();
   await expect(panel).toHaveCount(0);
   await expect(page).toHaveURL(/day=none/);
   await page.reload();

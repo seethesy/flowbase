@@ -30,48 +30,48 @@ test.beforeEach(async () => {
 
 test("an Admin sees App analytics with its tag, figures, journey, automation candidates and workflows, and no one's name or code", async ({ page }) => {
   await page.goto("/#/company-settings/company");
-  await page.getByRole("navigation", { name: "Company settings pages" }).getByRole("link", { name: "App analytics" }).click();
+  await page.getByRole("navigation", { name: "Company settings pages" }).getByRole("link", { name: "App Analytics" }).click();
   await expect(page).toHaveURL(/#\/company-settings\/analytics$/);
-  await expect(page.getByRole("heading", { name: "App analytics", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "App Analytics", level: 1 })).toBeVisible();
   const intro = page.locator(".analytics-intro");
-  await expect(intro.locator(".pill")).toHaveText("Admins only");
+  await expect(intro.locator(".pill")).toHaveText("Admins Only");
   await expect(intro).toContainText("Counts and timings only. People appear as numbered codes; no names, note text, typing or audio is collected.");
-  await expect(page.getByRole("combobox", { name: "Dates" })).toHaveText(/Last 30 days/);
-  await expect(page.getByRole("combobox", { name: "Role" })).toHaveText(/All roles/);
+  await expect(page.getByRole("combobox", { name: "Dates" })).toHaveText(/Last 30 Days/);
+  await expect(page.getByRole("combobox", { name: "Role" })).toHaveText(/All Roles/);
 
   // Four tiles, each with its figure and a line in words.
   await expect(panel(page).locator(".kpi-card")).toHaveCount(4);
-  await expect(tile(page, "Active time per booked job").locator("strong")).toHaveText(/^\d+(\.\d)? (s|min|h)$/);
-  await expect(tile(page, "Active time per booked job").locator(".kpi-bottom"))
+  await expect(tile(page, "Active Time Per Booked Job").locator("strong")).toHaveText(/^\d+(\.\d)? (s|min|h)$/);
+  await expect(tile(page, "Active Time Per Booked Job").locator(".kpi-bottom"))
     .toHaveText(/(less|more) than the range before|Same as the range before|No earlier range to compare/);
-  await expect(tile(page, "Clicks per booked job").locator("strong")).toHaveText(/^\d+(\.\d)?$/);
-  await expect(tile(page, "Clicks per booked job").locator(".kpi-bottom"))
+  await expect(tile(page, "Clicks Per Booked Job").locator("strong")).toHaveText(/^\d+(\.\d)?$/);
+  await expect(tile(page, "Clicks Per Booked Job").locator(".kpi-bottom"))
     .toHaveText(/(fewer|more) clicks than the range before|Same as the range before|No earlier range to compare/);
-  await expect(tile(page, "Inquiry to first response").locator("strong")).toHaveText(/^\d+(\.\d+)? h$/);
-  await expect(tile(page, "Inquiry to first response").locator(".kpi-bottom")).toHaveText("Median, in working hours (Mon–Fri, 9 AM–5 PM)");
-  await expect(tile(page, "Errors shown to staff").locator("strong")).toHaveText(/^\d+$/);
-  await expect(tile(page, "Errors shown to staff").locator(".kpi-bottom")).toHaveText("3 on Mark proposal sent");
+  await expect(tile(page, "Inquiry to First Response").locator("strong")).toHaveText(/^\d+(\.\d+)? h$/);
+  await expect(tile(page, "Inquiry to First Response").locator(".kpi-bottom")).toHaveText("Median, in working hours (Mon–Fri, 9 AM–5 PM)");
+  await expect(tile(page, "Errors Shown to Staff").locator("strong")).toHaveText(/^\d+$/);
+  await expect(tile(page, "Errors Shown to Staff").locator(".kpi-bottom")).toHaveText("3 on Mark Proposal Sent");
 
   // Five steps, each with the leads that reached it.
   const steps = panel(page).locator(".analytics-journey > li");
   await expect(steps).toHaveCount(5);
-  await expect(steps.locator(".analytics-journey__step")).toHaveText(["Inquiry", "First response", "Proposal sent", "Closing", "Closed"]);
+  await expect(steps.locator(".analytics-journey__step")).toHaveText(["Inquiry", "First Response", "Proposal Sent", "Closing", "Closed"]);
   for (const step of await steps.all()) await expect(step.locator("strong")).toHaveText(/^\d+( · \d+(\.\d+)? (h|d))?$/);
 
-  const automation = card(page, "Repeated by hand: automation candidates");
-  await expect(automation.getByRole("columnheader")).toHaveText(["Sequence", "Times", "Median time", "Total"]);
-  await expect(automation.getByRole("row").nth(1).getByRole("cell")).toHaveText(["Proposal sent → Task created", "12 of 17", "7 min", "1.3 h"]);
+  const automation = card(page, "Repeated By Hand: Automation Candidates");
+  await expect(automation.getByRole("columnheader")).toHaveText(["Sequence", "Times", "Median Time", "Total"]);
+  await expect(automation.getByRole("row").nth(1).getByRole("cell")).toHaveText(["Proposal Sent → Task Created", "12 of 17", "7 min", "1.3 h"]);
 
   const workflows = card(page, "Workflows");
   await expect(workflows.getByRole("columnheader"))
-    .toHaveText(["Workflow", "Completed", "Abandoned", "Median active time", "Median clicks", "Repeated steps", "Errors"]);
+    .toHaveText(["Workflow", "Completed", "Abandoned", "Median Active Time", "Median Clicks", "Repeated Steps", "Errors"]);
   const rows = workflows.getByRole("row");
   await expect(rows).toHaveCount(5);
   for (const [name, completed, abandoned] of [
-    ["Qualify an inquiry", "2", "1"],
-    ["Build and send a proposal", "3", "0"],
+    ["Qualify an Inquiry", "2", "1"],
+    ["Build and Send a Proposal", "3", "0"],
     ["Prepare a BEO", "3", "0"],
-    ["Staff an event", "3", "0"],
+    ["Staff an Event", "3", "0"],
   ]) {
     const cells = rows.filter({ hasText: name }).getByRole("cell");
     await expect(cells).toHaveCount(7);
@@ -90,7 +90,7 @@ test("an Admin sees App analytics with its tag, figures, journey, automation can
 
 test("a role with too few people shows no figures", async ({ page }) => {
   await openAnalytics(page);
-  await expect(tile(page, "Errors shown to staff").locator("strong")).toHaveText(/^\d+$/);
+  await expect(tile(page, "Errors Shown to Staff").locator("strong")).toHaveText(/^\d+$/);
   const report = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/app-usage/report" && response.url().includes("role=staff"));
   await choose(page.getByRole("combobox", { name: "Role" }), "staff");
   await report;
@@ -98,7 +98,7 @@ test("a role with too few people shows no figures", async ({ page }) => {
   await expect(panel(page).locator(".kpi-card strong")).toHaveText(["—", "—", "—", "—"]);
   await expect(panel(page).locator(".analytics-journey")).toHaveCount(0);
   await expect(card(page, "Workflows").getByRole("table")).toHaveCount(0);
-  await expect(card(page, "Repeated by hand: automation candidates").getByRole("table")).toHaveCount(0);
+  await expect(card(page, "Repeated By Hand: Automation Candidates").getByRole("table")).toHaveCount(0);
 });
 
 test("turning collection off asks first, then the page says it is off", async ({ page }) => {
@@ -134,9 +134,9 @@ test("a Sales Manager has no App analytics tab, and its address shows no access"
     await mockBrowserAuth(page, { userId: manager.id });
     await page.goto("/#/company-settings/templates");
     await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-    await expect(page.getByRole("link", { name: "App analytics" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "App Analytics" })).toHaveCount(0);
     await page.goto("/#/company-settings/analytics");
-    await expect(page.getByTestId("no-access")).toContainText("You don't have access to App analytics.");
+    await expect(page.getByTestId("no-access")).toContainText("You don't have access to App Analytics.");
     await expect(page.locator(".kpi-card")).toHaveCount(0);
   } finally {
     await context.close();

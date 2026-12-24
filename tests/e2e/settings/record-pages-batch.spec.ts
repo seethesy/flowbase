@@ -27,7 +27,7 @@ import { createNote } from "../../../worker/records/notes/notes-docs";
 // with the editor open for crowding.
 const admin = actorFor(signedInUser.id, seedUsers[0].role);
 const heading = (page: Page) => page.locator(".page-heading").first();
-const glance = (page: Page) => page.locator('section[aria-label="At a glance"]').first();
+const glance = (page: Page) => page.locator('section[aria-label="At a Glance"]').first();
 const block = (page: Page, id: string) => page.locator(`[data-block-id="${id}"]`);
 const editButton = (scope: Locator) => scope.getByRole("button", { name: "Edit", exact: true });
 
@@ -116,7 +116,7 @@ const pageEdit: (RecordCase & { pageKey: string })[] = [
     title: "Imperio",
     glance: ["orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"],
     card: "vendor-facts",
-    input: (card) => card.getByRole("textbox", { name: "Order cutoff", exact: true }),
+    input: (card) => card.getByRole("textbox", { name: "Order Cutoff", exact: true }),
     value: "Tuesday 2 pm",
     // The cutoff is in At a glance, so the read card leaves it out
     // (in Edit, Ordering facts has its input).
@@ -179,7 +179,7 @@ test("the order list page has a glance, approval and history", async ({ page }) 
     return list.id;
   });
   // A draft list has the page-wide Edit.
-  await openRecord(page, `/#/inventory/orders/${listId}`, /^Order list/, { pageEdit: true });
+  await openRecord(page, `/#/inventory/orders/${listId}`, /^Order List/, { pageEdit: true });
   for (const key of ["status", "dates", "lines", "vendors"]) await expect(glance(page).locator(`[data-glance="${key}"]`)).toBeVisible();
   for (const id of ["vendors", "approval", "history"]) await expect(block(page, id)).toBeVisible();
   await expectRoomyWhileEditing(page);
@@ -192,7 +192,7 @@ test("the note page has no glance; the note, then links", async ({ page }) => {
   // The title is edited where it stands, so the page has no Edit.
   await expect(heading(page).getByRole("heading", { name: "Synthetic prep notes", level: 1 })).toBeVisible();
   await expect(editButton(heading(page))).toHaveCount(0);
-  await expect(page.locator('section[aria-label="At a glance"]')).toHaveCount(0);
+  await expect(page.locator('section[aria-label="At a Glance"]')).toHaveCount(0);
   for (const id of ["note", "linked-records"]) await expect(block(page, id)).toBeVisible();
   await expectRoomyWhileEditing(page, { withGlance: false });
 });
@@ -209,7 +209,7 @@ test("the staff page has Status, Edit and More in the header, a glance and page-
   // The name is the page title, an input in the page's Edit.
   await editRecord(page, "staff.detail");
   await expect(block(page, "staff-facts").getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
-  await heading(page).getByRole("textbox", { name: "Staff member name" }).fill("Jordan Example");
+  await heading(page).getByRole("textbox", { name: "Staff Member Name" }).fill("Jordan Example");
   await saveRecord(page, "staff.detail");
   await page.reload();
   await expect(heading(page).locator("h1")).toHaveText("Jordan Example");
@@ -229,20 +229,20 @@ test("the task page's glance, removed fields, status bubble and Details in the p
 
   // Status, Due, Assignee, Event and Manager; status as its bubble.
   await expectGlance(page, ["status", "dueAt", "assignees", "eventTitle", "overseer"]);
-  await expect(glance(page).locator('[data-glance="status"] .status-pill')).toHaveText("In progress");
+  await expect(glance(page).locator('[data-glance="status"] .status-pill')).toHaveText("In Progress");
   await expect(glance(page).locator('[data-glance="assignees"]')).toContainText(worker.name);
   await expect(glance(page).locator('[data-glance="eventTitle"]')).toContainText(fallGala().title);
   await expect(glance(page).locator('[data-glance="overseer"]')).toContainText("Test Admin");
 
   // The removed fields are gone from the page.
   const main = page.locator("#main-content");
-  for (const removed of ["Priority", "Checklist", "Created by", "Position", "Completed", "Linked SOP"])
+  for (const removed of ["Priority", "Checklist", "Created By", "Position", "Completed", "Linked SOP"])
     await expect(main).not.toContainText(removed);
 
   // Details shows no fact the header or the glance
   // already shows, so Status and Due are on the page once.
   const details = block(page, "details");
-  await expect(heading(page).getByRole("combobox", { name: "Status", exact: true }).locator(".status-pill")).toHaveText("In progress");
+  await expect(heading(page).getByRole("combobox", { name: "Status", exact: true }).locator(".status-pill")).toHaveText("In Progress");
   await expect(details.locator(".status-pill")).toHaveCount(0);
   for (const label of ["Status", "Due", "Assignee", "Manager", "Event"])
     await expect(details.locator("dt", { hasText: new RegExp(`^${label}$`) })).toHaveCount(0);
@@ -252,10 +252,10 @@ test("the task page's glance, removed fields, status bubble and Details in the p
   for (const card of ["details", "notes"]) await expect(editButton(block(page, card))).toHaveCount(0);
   await editRecord(page, "tasks.detail");
   await expect(details.getByRole("combobox", { name: "Assignee", exact: true })).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Task notes" })).toBeVisible();
-  await heading(page).getByRole("textbox", { name: "Task title", exact: true }).fill("Synthetic linen recount");
+  await expect(page.getByRole("textbox", { name: "Task Notes" })).toBeVisible();
+  await heading(page).getByRole("textbox", { name: "Task Title", exact: true }).fill("Synthetic linen recount");
   await saveRecord(page, "tasks.detail");
-  await expect(page.getByRole("textbox", { name: "Task notes" })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "Task Notes" })).toHaveCount(0);
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.tasks).where(eq(s.tasks.id, taskId)))[0].title)).toBe("Synthetic linen recount");
   await page.reload();
   await expect(heading(page).locator("h1")).toHaveText("Synthetic linen recount");
@@ -267,9 +267,9 @@ test("Pick up assigns an unassigned task and logs it in Assignment history", asy
   await openRecord(page, `/#/tasks/${taskId}`, "Synthetic ice delivery", { pageEdit: true });
   const history = block(page, "assignments");
   await expect(history).toContainText("Nobody has been assigned yet.");
-  await heading(page).getByRole("button", { name: "Pick up Synthetic ice delivery", exact: true }).click();
+  await heading(page).getByRole("button", { name: "Pick Up Synthetic ice delivery", exact: true }).click();
   await expect(heading(page).getByRole("button", { name: "Drop Synthetic ice delivery", exact: true })).toBeVisible();
-  const entries = page.getByRole("list", { name: "Assignment history" });
+  const entries = page.getByRole("list", { name: "Assignment History" });
   await expect(entries.getByRole("listitem")).toHaveCount(1);
   await expect(entries).toContainText("Test Admin · Assigned");
   await expect(glance(page).locator('[data-glance="assignees"]')).toContainText("Test Admin");
@@ -297,7 +297,7 @@ test("the invoice header, glance and columns", async ({ page }) => {
   const action = (id: string) => heading(page).locator(`[data-header-action="sales.invoice.${id}"]`);
   // The status beside the number; View PDF and Send under More.
   await expect(heading(page).locator(".record-title-line .status-pill")).toHaveText("Pending");
-  await expect(action("mark-paid").getByRole("button", { name: "Mark paid" })).toBeEnabled();
+  await expect(action("mark-paid").getByRole("button", { name: "Mark Paid" })).toBeEnabled();
   await heading(page).getByRole("combobox", { name: "More", exact: true }).click();
   const options = page.getByRole("listbox", { name: "More" }).getByRole("option");
   await expect(options).toHaveText(["View PDF", "Send"]);
@@ -321,12 +321,12 @@ test("the page-wide Edit adds a line; Save changes updates the figures and store
   await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   const lines = block(page, "document");
   for (const card of ["document", "adjustments", "payment-instructions"]) await expect(editButton(block(page, card))).toHaveCount(0);
-  await expect(lines.getByRole("button", { name: "Add line" })).toHaveCount(0);
+  await expect(lines.getByRole("button", { name: "Add Line" })).toHaveCount(0);
   // The header's Edit makes all three cards editable together.
   await editRecord(page, "sales.invoice");
   await expect(lines).toContainText("The stored PDF refreshes after saving.");
-  await expect(page.getByRole("textbox", { name: "Payment instructions" })).toBeVisible();
-  await lines.getByRole("button", { name: "Add line" }).click();
+  await expect(page.getByRole("textbox", { name: "Payment Instructions" })).toBeVisible();
+  await lines.getByRole("button", { name: "Add Line" }).click();
   await lines.getByRole("textbox", { name: "Description", exact: true }).last().fill("Synthetic dessert table");
   await lines.getByRole("spinbutton", { name: "Amount", exact: true }).last().fill("250");
   await expect(figure(page, "subtotal")).toHaveText("$1,250.00");
@@ -349,13 +349,13 @@ test("Mark paid records a payment in Payments recorded and History", async ({ pa
   await seedInvoice();
   await openRecord(page, `/#/sales/invoices/${invoiceId}`, "INV-1114", { pageEdit: true });
   await expect(figure(page, "balance")).toHaveText("$1,000.00");
-  await heading(page).getByRole("button", { name: "Mark paid" }).click();
+  await heading(page).getByRole("button", { name: "Mark Paid" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Amount", { exact: true }).fill("400");
-  await dialog.getByRole("button", { name: "Record payment" }).click();
+  await dialog.getByRole("button", { name: "Record Payment" }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(page.getByRole("table", { name: "Payments recorded" })).toContainText("$400.00");
-  await expect(page.getByRole("list", { name: "Invoice history" })).toContainText(/Payment of \$400\.00 recorded/);
+  await expect(page.getByRole("table", { name: "Payments Recorded" })).toContainText("$400.00");
+  await expect(page.getByRole("list", { name: "Invoice History" })).toContainText(/Payment of \$400\.00 recorded/);
   await expect(figure(page, "balance")).toHaveText("$600.00");
   await expect(tile(page, "balanceDue")).toContainText("$600.00");
 });

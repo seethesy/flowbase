@@ -63,7 +63,7 @@ describe("New task", () => {
     expect(due("Buy ice")).toHaveTextContent("Tomorrow");
     expect(due("Seat plan")).toHaveTextContent("Tomorrow");
     expect(due("Pack linens")).toHaveTextContent("None");
-    pick(due("Pack linens"), "Same as all rows");
+    pick(due("Pack linens"), "Same As All Rows");
     expect(due("Pack linens")).toHaveTextContent("Tomorrow");
   });
 
@@ -74,7 +74,7 @@ describe("New task", () => {
     fireEvent.click(screen.getByRole("combobox", { name: "Assignee: Pack linens" }));
     await within(screen.getByRole("listbox")).findByRole("option", { name: "Blake Example" });
     const options = () => within(screen.getByRole("listbox")).getAllByRole("option");
-    const follow = () => within(screen.getByRole("listbox")).getByRole("option", { name: "Same as all rows" });
+    const follow = () => within(screen.getByRole("listbox")).getByRole("option", { name: "Same As All Rows" });
     const before = options().map((option) => option.textContent);
     expect(follow()).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(within(screen.getByRole("listbox")).getByRole("option", { name: "Blake Example" }));
@@ -108,8 +108,8 @@ describe("New task", () => {
     fireEvent.click(tab("Add Many"));
     paste(names()[0], "Buy ice\nPack linens");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Keep editing" }));
-    fireEvent.click(await screen.findByRole("button", { name: "Close dialog" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Keep Editing" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Close Dialog" }));
     expect(await screen.findByText("Discard your unsaved changes?")).toBeInTheDocument();
     expect(closed).not.toHaveBeenCalled();
   });

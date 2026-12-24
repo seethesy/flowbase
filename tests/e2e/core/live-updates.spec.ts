@@ -27,7 +27,7 @@ test("an open venue page shows another session's saved change", async ({
     await editor.goto(`/#/venues/${seedId(5, 1)}`);
     // The page's Edit in the header, then Save changes.
     await editRecord(editor, "venues.detail");
-    await block(editor, "venue-facts").getByLabel("Parking notes", { exact: true }).fill(note);
+    await block(editor, "venue-facts").getByLabel("Parking Notes", { exact: true }).fill(note);
     await saveRecord(editor, "venues.detail");
     await expect(editor.getByText(note, { exact: true })).toBeVisible();
   } finally {

@@ -38,7 +38,7 @@ test("the form is ready without a press: Call, tomorrow, and the current time to
   await expect(form(page).getByRole("radio")).toHaveText(["Call", "Email", "Text", "Meeting", "Note"]);
   await expect(form(page).getByRole("radio", { name: "Call" })).toBeChecked();
   await expect(form(page).getByLabel("Next Follow-Up", { exact: true })).toHaveValue("2026-11-18");
-  expect(await shownTime(form(page), "Follow-up time")).toBe("3:30 PM");
+  expect(await shownTime(form(page), "Follow-Up Time")).toBe("3:30 PM");
   // Nobody owns the lead, so the person logging gets the task.
   await expect(form(page)).toContainText("You get a follow-up task due Wed, Nov 18, 2026 at 3:30 PM.");
 });
@@ -46,14 +46,14 @@ test("the form is ready without a press: Call, tomorrow, and the current time to
 test("the time suggests quarter hours and takes any other, and the conversation is logged with its follow-up", async ({ page }) => {
   await seedLeads([maya]);
   await openLead(page);
-  const minutes = timeGroup(form(page), "Follow-up time").locator("datalist").nth(1).locator("option");
+  const minutes = timeGroup(form(page), "Follow-Up Time").locator("datalist").nth(1).locator("option");
   expect(await minutes.evaluateAll((options) => options.map((option) => (option as HTMLOptionElement).value))).toEqual(["00", "15", "30", "45"]);
 
   await form(page).getByRole("button", { name: "Log Conversation" }).click();
   await expect(form(page).getByRole("alert")).toContainText("Enter a summary.");
   await form(page).getByRole("radio", { name: "Meeting" }).click();
   await form(page).getByLabel("Summary").fill("Wants a tasting before booking.");
-  await setTime(form(page), "Follow-up time", "15:40");
+  await setTime(form(page), "Follow-Up Time", "15:40");
   await expect(form(page)).toContainText("due Wed, Nov 18, 2026 at 3:40 PM.");
   await form(page).getByRole("button", { name: "Log Conversation" }).click();
 
@@ -65,7 +65,7 @@ test("the time suggests quarter hours and takes any other, and the conversation 
   // The form is back at its starting values.
   await expect(form(page).getByLabel("Summary")).toHaveValue("");
   await expect(form(page).getByRole("radio", { name: "Call" })).toBeChecked();
-  await expect.poll(() => shownTime(form(page), "Follow-up time")).toBe("3:30 PM");
+  await expect.poll(() => shownTime(form(page), "Follow-Up Time")).toBe("3:30 PM");
   // The follow-up belongs to the lead.
   const tasks = await browserDb((db) => db.select().from(s.tasks).where(eq(s.tasks.leadId, maya.id)));
   expect(tasks.map((task) => [task.title, task.dueAt?.toISOString()])).toEqual([["Follow up: Maya Ortiz", "2026-11-18T20:40:00.000Z"]]);
@@ -118,7 +118,7 @@ test("on a phone the kinds stay inside the card, with the date and the time on o
   await expectNoCrowding(form(page));
   const box = async (at: ReturnType<typeof form>) => (await at.boundingBox())!;
   const date = await box(form(page).getByLabel("Next Follow-Up", { exact: true }));
-  const time = await box(timeGroup(form(page), "Follow-up time"));
+  const time = await box(timeGroup(form(page), "Follow-Up Time"));
   const whole = await box(form(page));
   expect(Math.abs(date.y + date.height / 2 - (time.y + time.height / 2))).toBeLessThanOrEqual(4);
   expect(date.x + date.width).toBeLessThan(time.x);

@@ -47,13 +47,13 @@ it("fetches the next API page when Next needs its rows, and says when more exist
   localStorage.setItem("flowbase.page-size.38000000-0000-4000-8000-000000000001.test.paged", "50");
   render(<Paged />);
   expect(range()).toContain("1–50 of 100+");
-  await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next Page" }));
   expect(range()).toContain("51–100 of 100+");
-  await userEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await userEvent.click(screen.getByRole("button", { name: "Next Page" }));
   await waitFor(() => expect(range()).toContain("101–130 of 130"));
   expect(screen.getByText("Row 130")).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Next page" })).toHaveProperty("disabled", true);
-  await userEvent.click(screen.getByRole("button", { name: "Previous page" }));
+  expect(screen.getByRole("button", { name: "Next Page" })).toHaveProperty("disabled", true);
+  await userEvent.click(screen.getByRole("button", { name: "Previous Page" }));
   expect(range()).toContain("51–100 of 130");
 });
 
@@ -62,7 +62,7 @@ it("shows every row and no pager on a record page's table", () => {
   render(<TestAuth><DataTable data={make(1, 40)} columns={columns} copyKey="test.record" allRows /></TestAuth>);
   expect(screen.getAllByRole("row")).toHaveLength(41);
   expect(document.querySelector(".pagination")).toBeNull();
-  expect(screen.queryByRole("combobox", { name: "Rows per page" })).toBeNull();
+  expect(screen.queryByRole("combobox", { name: "Rows Per Page" })).toBeNull();
 });
 
 it("shares the same range and icon navigation with lead tables", async () => {
@@ -73,10 +73,10 @@ it("shares the same range and icon navigation with lead tables", async () => {
   expect(range()).toContain("26–40 of 40 items");
   expect(range()).toContain("Page 2 of 2");
   expect(screen.queryByRole("button", { name: "1" })).toBeNull();
-  await userEvent.click(screen.getByRole("button", { name: "Previous page" }));
+  await userEvent.click(screen.getByRole("button", { name: "Previous Page" }));
   expect(click.previous).toBe(1);
-  expect(screen.getByRole("button", { name: "Next page" })).toHaveProperty("disabled", true);
-  await userEvent.click(screen.getByRole("combobox", { name: "Rows per page" }));
+  expect(screen.getByRole("button", { name: "Next Page" })).toHaveProperty("disabled", true);
+  await userEvent.click(screen.getByRole("combobox", { name: "Rows Per Page" }));
   await userEvent.click(screen.getByRole("option", { name: "50" }));
   expect(click.size).toBe(50);
 });

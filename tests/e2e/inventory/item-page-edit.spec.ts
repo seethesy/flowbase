@@ -33,11 +33,11 @@ const warehouseQuantity = async (itemId: string) => {
 
 // Records a loss at the Warehouse from the Stock card.
 async function recordLoss(page: Page, quantity: string) {
-  await block(page, "stock").getByRole("button", { name: "Record movement" }).click();
+  await block(page, "stock").getByRole("button", { name: "Record Movement" }).click();
   const dialog = page.getByRole("dialog");
   await choose(dialog.getByLabel(/^Type/), "damage_loss");
   await choose(dialog.getByLabel(/^Location/), { label: "Warehouse" });
-  await dialog.getByLabel("Quantity out (each)").fill(quantity);
+  await dialog.getByLabel("Quantity Out (each)").fill(quantity);
   await dialog.getByLabel("Reason", { exact: true }).fill("Broken legs");
   await dialog.getByRole("button", { name: "Record", exact: true }).click();
   await expect(dialog).toHaveCount(0);
@@ -54,17 +54,17 @@ test("Edit shows Item facts and the kind's details at once, with Cancel and Save
 
   await editRecord(page, pageKey);
   await expectEditing(page, pageKey);
-  await expect(page.locator(".eyebrow").first()).toHaveText("Inventory item · Editing");
+  await expect(page.locator(".eyebrow").first()).toHaveText("Inventory Item · Editing");
   const facts = block(page, "item-facts");
   // Item facts: the name (Item – Subitem) filled, Item and Code as inputs.
   await expect(facts.getByRole("textbox", { name: "Name", exact: true })).toHaveValue("Chiavari Chair");
   await expect(facts.getByRole("textbox", { name: "Item", exact: true })).toHaveValue("Chiavari Chair");
   await expect(facts.getByRole("textbox", { name: "Code", exact: true })).toHaveValue("CH-001");
   // More details, the rental's facts, at the same time.
-  await expect(facts.getByRole("heading", { name: "More details" })).toBeVisible();
-  await expect(facts.getByLabel("Price ($ per unit)", { exact: true })).toBeVisible();
+  await expect(facts.getByRole("heading", { name: "More Details" })).toBeVisible();
+  await expect(facts.getByLabel("Price ($ Per Unit)", { exact: true })).toBeVisible();
   // The stock actions stay, outside Edit's inputs; no card has its own Edit.
-  await expect(block(page, "stock").getByRole("button", { name: "Record movement" })).toBeVisible();
+  await expect(block(page, "stock").getByRole("button", { name: "Record Movement" })).toBeVisible();
   await expectNoCardEdit(page, itemCards);
   await expect(header(page).getByRole("combobox", { name: "More", exact: true })).toBeVisible();
 
@@ -105,8 +105,8 @@ test("Save changes names an emptied Item and keeps every typed value", async ({ 
   await facts.getByRole("textbox", { name: "Description", exact: true }).fill("Kept as typed");
   const item = facts.getByRole("textbox", { name: "Item", exact: true });
   await item.fill("");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "Item facts › Item: Name is required; enter the item." })).toBeVisible();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Item Facts › Item: Name is required; enter the item." })).toBeVisible();
   await expect(item).toHaveAttribute("aria-invalid", "true");
   await expect(item).toBeFocused();
   await expectEditing(page, pageKey);
@@ -127,9 +127,9 @@ test("a Kitchen ingredient's name is the title's input in Edit", async ({ page }
   await expect(title).toHaveValue("Synthetic basil");
   await expect(block(page, "item-facts").getByRole("textbox", { name: "Name", exact: true })).toHaveCount(0);
   // Purchasing's inputs show in the same Edit.
-  await expect(block(page, "purchasing").getByLabel("Preferred vendor", { exact: true })).toBeVisible();
+  await expect(block(page, "purchasing").getByLabel("Preferred Vendor", { exact: true })).toBeVisible();
   await title.fill("");
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Name is required." })).toBeVisible();
   await expect(title).toBeFocused();
   await title.fill("Synthetic Genovese basil");
@@ -143,14 +143,14 @@ test("Record movement works in Edit, and neither Save changes nor Cancel saves o
   const stock = block(page, "stock").locator(".stock-table").first();
   const stockCard = block(page, "stock");
   // Outside Edit, the stock actions are there.
-  for (const name of ["Record movement", "Count", "Transfer"])
+  for (const name of ["Record Movement", "Count", "Transfer"])
     await expect(stockCard.getByRole("button", { name, exact: true })).toBeVisible();
 
   await editRecord(page, pageKey);
   const facts = block(page, "item-facts");
   const description = facts.getByRole("textbox", { name: "Description", exact: true });
   await description.fill("Gold resin chair");
-  for (const name of ["Record movement", "Count", "Transfer"])
+  for (const name of ["Record Movement", "Count", "Transfer"])
     await expect(stockCard.getByRole("button", { name, exact: true })).toBeVisible();
   await recordLoss(page, "2");
   await expect(stock.getByRole("row", { name: "Warehouse 38 each" })).toBeVisible();
@@ -183,7 +183,7 @@ test("with unsaved changes, leaving the item page or Cancel asks first", async (
   const code = block(page, "item-facts").getByRole("textbox", { name: "Code", exact: true });
   await code.fill("CH-LEAVE");
   await sidebarLink(page).click();
-  await answerDialog(page, "Keep editing");
+  await answerDialog(page, "Keep Editing");
   await expect(page).toHaveURL(new RegExp(`#/inventory/${chairs().id}$`));
   await expect(code).toHaveValue("CH-LEAVE");
   await sidebarLink(page).click();
@@ -219,7 +219,7 @@ databaseTest("a role without write access to the item sees no Edit", async ({ br
     await page.goto(`/#/inventory/${item}`);
     await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
     await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Save Changes", exact: true })).toHaveCount(0);
     await expectNoCardEdit(page, ["item-facts", "stock"]);
     await context.close();
   }

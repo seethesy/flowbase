@@ -24,7 +24,7 @@ export async function openAs(browser: Browser, role: (typeof seedUsers)[number][
 
 // A new note's title is ready to be typed over, in a card or on its own page.
 export async function nameNote(page: Page, title: string, scope: Locator = page.locator("#main-content")) {
-  await expect(scope.getByRole("textbox", { name: "Note title" })).toBeFocused();
+  await expect(scope.getByRole("textbox", { name: "Note Title" })).toBeFocused();
   await page.keyboard.type(title);
   await page.keyboard.press("Enter");
   await expect(noteText(scope, title)).toBeVisible();

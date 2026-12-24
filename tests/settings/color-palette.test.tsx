@@ -20,9 +20,9 @@ function Harness({ compact = false }: { compact?: boolean }) {
       <EditorControls />
       {live.editing && (
         <>
-          {compact ? <ColorField label="Background color" value={color} onChange={setColor} /> : <>
-            <ColorPalette label="Background color" value={color} onChange={setColor} />
-            <ColorPalette label="Text color" value={undefined} onChange={() => {}} />
+          {compact ? <ColorField label="Background Color" value={color} onChange={setColor} /> : <>
+            <ColorPalette label="Background Color" value={color} onChange={setColor} />
+            <ColorPalette label="Text Color" value={undefined} onChange={() => {}} />
           </>}
         </>
       )}
@@ -59,36 +59,36 @@ function mount(saved: string[] | null, compact = false) {
   return { puts };
 }
 
-const background = () => screen.getByRole("group", { name: "Background color: Ace CRM colors" });
-const yours = (label = "Background color") => screen.getByRole("group", { name: `${label}: Your colors` });
+const background = () => screen.getByRole("group", { name: "Background Color: Ace CRM colors" });
+const yours = (label = "Background Color") => screen.getByRole("group", { name: `${label}: Your Colors` });
 
 it("shows the Flowbase colors by group, named, then Your colors", async () => {
   mount(["#0f766e"]);
   const names = within(background()).getAllByRole("button").map((button) => button.getAttribute("aria-label"));
-  expect(names).toEqual(flowbaseColorGroups.flatMap((group) => group.colors.map((color) => `Background color: ${color.name} ${color.hex}`)));
-  expect(within(background()).getByRole("button", { name: "Background color: Brand green #327459" })).toHaveAttribute(
+  expect(names).toEqual(flowbaseColorGroups.flatMap((group) => group.colors.map((color) => `Background Color: ${color.name} ${color.hex}`)));
+  expect(within(background()).getByRole("button", { name: "Background Color: Brand green #327459" })).toHaveAttribute(
     "title",
     "Brand green #327459",
   );
-  expect(await within(yours()).findByRole("button", { name: "Background color: Your color #0f766e" })).toBeInTheDocument();
-  fireEvent.click(within(background()).getByRole("button", { name: "Background color: Red #a91e34" }));
+  expect(await within(yours()).findByRole("button", { name: "Background Color: Your Color #0f766e" })).toBeInTheDocument();
+  fireEvent.click(within(background()).getByRole("button", { name: "Background Color: Red #a91e34" }));
   expect(screen.getByTestId("picked")).toHaveTextContent("#a91e34");
   // The hex input stays.
-  expect(screen.getByRole("textbox", { name: "Background color hex" })).toHaveValue("#a91e34");
+  expect(screen.getByRole("textbox", { name: "Background Color hex" })).toHaveValue("#a91e34");
 });
 
 it("adds a color for every control and saves it with Save", async () => {
   const { puts } = mount([]);
   const save = saveButton();
   expect(save).toBeDisabled();
-  fireEvent.click(within(yours()).getByRole("button", { name: "+ Add color (hex)" }));
-  fireEvent.change(within(yours()).getByRole("textbox", { name: "Background color: new color hex" }), { target: { value: "#327459" } });
+  fireEvent.click(within(yours()).getByRole("button", { name: "+ Add Color (Hex)" }));
+  fireEvent.change(within(yours()).getByRole("textbox", { name: "Background Color: new color hex" }), { target: { value: "#327459" } });
   fireEvent.click(within(yours()).getByRole("button", { name: "Add" }));
   expect(within(yours()).getByRole("alert")).toHaveTextContent("That's already one of the app's colors.");
-  fireEvent.change(within(yours()).getByRole("textbox", { name: "Background color: new color hex" }), { target: { value: "#0F766E" } });
+  fireEvent.change(within(yours()).getByRole("textbox", { name: "Background Color: new color hex" }), { target: { value: "#0F766E" } });
   fireEvent.click(within(yours()).getByRole("button", { name: "Add" }));
   // Shared by every color control.
-  expect(within(yours("Text color")).getByRole("button", { name: "Text color: Your color #0f766e" })).toBeInTheDocument();
+  expect(within(yours("Text Color")).getByRole("button", { name: "Text Color: Your Color #0f766e" })).toBeInTheDocument();
   expect(save).toBeEnabled();
   saveAndExit();
   await waitFor(() => expect(puts).toEqual([{ version: 1, colors: ["#0f766e"] }]));
@@ -96,7 +96,7 @@ it("adds a color for every control and saves it with Save", async () => {
 
 it("removes a saved color with its ✕", async () => {
   const { puts } = mount(["#0f766e", "#123456"]);
-  fireEvent.click(await within(yours()).findByRole("button", { name: "Remove #0f766e from Your colors" }));
+  fireEvent.click(await within(yours()).findByRole("button", { name: "Remove #0f766e From Your Colors" }));
   expect(within(yours()).queryByRole("button", { name: /#0f766e/ })).toBeNull();
   saveAndExit();
   await waitFor(() => expect(puts).toEqual([{ version: 1, colors: ["#123456"] }]));
@@ -106,17 +106,17 @@ it("opens a shared ColorField by keyboard, edits spectrum/hue and hex, restores 
   mount([], true);
   const user = userEvent.setup();
   const swatch = screen.getByRole("button", { name: "Pick background color" });
-  expect(screen.queryByRole("textbox", { name: "Background color hex" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Background Color hex" })).toBeNull();
   swatch.focus();
   await user.keyboard("{Enter}");
   expect(swatch).toHaveAttribute("aria-expanded", "true");
   await user.tab();
-  expect(screen.getByRole("slider", { name: "Background color spectrum" })).toHaveFocus();
+  expect(screen.getByRole("slider", { name: "Background Color spectrum" })).toHaveFocus();
   await user.keyboard("{ArrowRight}");
   expect(screen.getByTestId("picked")).toHaveTextContent("#fffcfc");
-  fireEvent.change(screen.getByRole("slider", { name: "Background color hue" }), { target: { value: "180" } });
+  fireEvent.change(screen.getByRole("slider", { name: "Background Color hue" }), { target: { value: "180" } });
   expect(screen.getByTestId("picked")).toHaveTextContent("#fcffff");
-  const hex = screen.getByRole("textbox", { name: "Background color hex" });
+  const hex = screen.getByRole("textbox", { name: "Background Color hex" });
   fireEvent.change(hex, { target: { value: "#0F766E" } });
   expect(screen.getByTestId("picked")).toHaveTextContent("#0f766e");
   fireEvent.change(hex, { target: { value: "#zzzzzz" } });
@@ -127,7 +127,7 @@ it("opens a shared ColorField by keyboard, edits spectrum/hue and hex, restores 
   await user.keyboard("{Escape}");
   expect(swatch).toHaveAttribute("aria-expanded", "false");
   expect(swatch).toHaveFocus();
-  expect(screen.queryByRole("textbox", { name: "Background color hex" })).toBeNull();
+  expect(screen.queryByRole("textbox", { name: "Background Color hex" })).toBeNull();
 });
 
 it("converts the spectrum's HSV values without losing black, white, gray or hue boundaries", () => {
@@ -149,18 +149,18 @@ it("labels each group and names the pointed or focused swatch", () => {
     .toEqual(["Brand green #327459", "Dark green #20543f", "Sidebar #202c27", "Soft green #edf3ee", "Background #f7faf6"]);
   const name = () => background().querySelector(".layout-palette-name")!;
   expect(name().textContent).toBe("\u00a0");
-  fireEvent.mouseEnter(within(background()).getByRole("button", { name: "Background color: Blue #1d4ed8" }));
+  fireEvent.mouseEnter(within(background()).getByRole("button", { name: "Background Color: Blue #1d4ed8" }));
   expect(name()).toHaveTextContent("Blue #1d4ed8");
-  fireEvent.mouseLeave(within(background()).getByRole("button", { name: "Background color: Blue #1d4ed8" }));
+  fireEvent.mouseLeave(within(background()).getByRole("button", { name: "Background Color: Blue #1d4ed8" }));
   expect(name().textContent).toBe("\u00a0");
-  fireEvent.focus(within(background()).getByRole("button", { name: "Background color: Red #a91e34" }));
+  fireEvent.focus(within(background()).getByRole("button", { name: "Background Color: Red #a91e34" }));
   expect(name()).toHaveTextContent("Red #a91e34");
 });
 
 it("moves between swatches with the arrow keys and picks with Enter", async () => {
   mount(["#0f766e"]);
   const user = userEvent.setup();
-  const swatch = (name: string) => within(background()).getByRole("button", { name: `Background color: ${name}` });
+  const swatch = (name: string) => within(background()).getByRole("button", { name: `Background Color: ${name}` });
   // One Tab stop for the groups: the first swatch until another is picked.
   const stops = within(background()).getAllByRole("button").filter((button) => button.tabIndex === 0);
   expect(stops).toEqual([swatch("Brand green #327459")]);
@@ -182,5 +182,5 @@ it("moves between swatches with the arrow keys and picks with Enter", async () =
   expect(swatch("Dark green #20543f")).toHaveAttribute("aria-pressed", "true");
   // Tab leaves the groups for Your colors (unchanged).
   await user.tab();
-  expect(await within(yours()).findByRole("button", { name: "Background color: Your color #0f766e" })).toHaveFocus();
+  expect(await within(yours()).findByRole("button", { name: "Background Color: Your Color #0f766e" })).toHaveFocus();
 });

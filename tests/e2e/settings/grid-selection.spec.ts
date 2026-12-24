@@ -41,7 +41,7 @@ async function dragAcross(page: Page, from: { x: number; y: number }, to: { x: n
 test("selecting an organizer shows its own rows and columns under its name; an empty part of the page brings back the page's grid", async ({ page }) => {
   await seed(page);
   const panel = await openGridPanel(page);
-  await expect(heading(panel)).toHaveText("Grid: Page grid");
+  await expect(heading(panel)).toHaveText("Grid: Page Grid");
   await expect(mapRows(panel)).toHaveCount(3);
 
   await addCard(page, "Card");
@@ -60,7 +60,7 @@ test("selecting an organizer shows its own rows and columns under its name; an e
   const [above, below] = [(await editGrid(page, KEY).locator("> .grid-row").first().boundingBox())!, (await second.boundingBox())!];
   await page.mouse.click(below.x + 16, (above.y + above.height + below.y) / 2);
   await expect(card).not.toHaveAttribute("data-selected", "true");
-  await expect(heading(panel)).toHaveText("Grid: Page grid");
+  await expect(heading(panel)).toHaveText("Grid: Page Grid");
 });
 
 test("after Undo the Grid panel still shows the grid of what is selected", async ({ page }) => {
@@ -71,7 +71,7 @@ test("after Undo the Grid panel still shows the grid of what is selected", async
   const panel = await openGridPanel(page);
   await expect(heading(panel)).toHaveText(`Grid: ${name}`);
   const rows = await mapRows(panel).count();
-  await panel.getByRole("button", { name: "+ Add row" }).click();
+  await panel.getByRole("button", { name: "+ Add Row" }).click();
   await expect(mapRows(panel)).toHaveCount(rows + 1);
 
   const undo = editorBar(page).getByRole("button", { name: /^Undo/ });
@@ -81,7 +81,7 @@ test("after Undo the Grid panel still shows the grid of what is selected", async
   // Undoing the card itself leaves the page's grid.
   await undo.click();
   await expect(card).toHaveCount(0);
-  await expect(heading(panel)).toHaveText("Grid: Page grid");
+  await expect(heading(panel)).toHaveText("Grid: Page Grid");
 });
 
 test("dragging across cells selects them, on the page and in the map, and Merge Cells makes them one until Undo", async ({ page }) => {
@@ -99,7 +99,7 @@ test("dragging across cells selects them, on the page and in the map, and Merge 
 
   await page.keyboard.press("Escape");
   await expect(pickedCells(page)).toHaveCount(0);
-  const map = panel.getByRole("region", { name: "Layout map" });
+  const map = panel.getByRole("region", { name: "Layout Map" });
   const [first, last] = await points(map.getByRole("button", { name: "Empty cell, row 2, column 1" }), map.getByRole("button", { name: "Empty cell, row 2, column 2" }));
   await dragAcross(page, first, last);
   await expect(pickedCells(page)).toHaveCount(2);
@@ -110,15 +110,15 @@ test("dragging across cells selects them, on the page and in the map, and Merge 
 
 test("dragging a card by its handle moves the card and selects no cells", async ({ page }) => {
   await seed(page);
-  const filters = namedBlock(page, KEY, "Photo filters");
-  const tools = await select(page, filters, "Photo filters");
+  const filters = namedBlock(page, KEY, "Photo Filters");
+  const tools = await select(page, filters, "Photo Filters");
   const move = tools.getByRole("button", { name: "Move Photo filters" });
   // Takes the pointer (the toolbar lets presses through just after it shows).
   await move.hover();
   const handle = (await move.boundingBox())!;
   const target = (await cell(page, 2, 1).boundingBox())!;
   await dragAcross(page, { x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 }, { x: target.x + target.width / 2, y: target.y + target.height / 2 });
-  await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /^Photo filters, row 2, column 1/);
+  await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /^Photo Filters, row 2, column 1/);
   await expect(pickedCells(page)).toHaveCount(0);
   await expect((await openGridPanel(page)).getByText(/cells selected\./)).toHaveCount(0);
 
@@ -126,6 +126,6 @@ test("dragging a card by its handle moves the card and selects no cells", async 
   const start = await dragPoint(filters);
   const back = (await cell(page, 1, 1).boundingBox())!;
   await dragAcross(page, start, { x: back.x + back.width / 2, y: back.y + back.height / 2 });
-  await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /^Photo filters, row 1, column 1/);
+  await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", /^Photo Filters, row 1, column 1/);
   await expect(pickedCells(page)).toHaveCount(0);
 });
