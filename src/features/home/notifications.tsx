@@ -108,7 +108,7 @@ export function NotificationBell() {
             <div className="notification-actions">
               {unread > 0 && (
                 <Button variant="outline" onClick={() => void readAll()}>
-                  <T id="notifications.notification-bell.mark-all-as-read">Mark all as read</T>
+                  <T id="notifications.notification-bell.mark-all-as-read">Mark All As Read</T>
                 </Button>
               )}
               {/* dates and times are hidden until asked for; email
@@ -116,8 +116,8 @@ export function NotificationBell() {
               {/* no toggle when there is nothing to show. */}
               {inbox.data.notifications.length > 0 && <Button variant="ghost" aria-pressed={showTimes} onClick={() => setShowTimes((shown) => !shown)}>
                 {showTimes
-                  ? <T id="notifications.notification-bell.hide-date-time">Hide date & time</T>
-                  : <T id="notifications.notification-bell.view-date-time">View date & time</T>}
+                  ? <T id="notifications.notification-bell.hide-date-time">Hide Date & Time</T>
+                  : <T id="notifications.notification-bell.view-date-time">View Date & Time</T>}
               </Button>}
             </div>
             {inbox.data.notifications.length ? (
@@ -245,7 +245,7 @@ export function EmailSettings({ title, collapsible = false, guard = false }: { t
           </ul>
           <div className="form-actions">
             <LayoutRow rowKey="email-settings.actions"><Button shortcut="save" type="submit" disabled={saving}>
-              {saving ? <T id="notifications.settings.saving">Saving…</T> : <T id="notifications.settings.save">Save notification settings</T>}
+              {saving ? <T id="notifications.settings.saving">Saving…</T> : <T id="notifications.settings.save">Save Notification Settings</T>}
             </Button></LayoutRow>
           </div>
         </form>

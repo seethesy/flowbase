@@ -476,7 +476,7 @@ export function NavigationSettings() {
           type="button"
           className="nav-settings-icon"
           aria-label={`Icon for ${label}`}
-          title="Choose an icon"
+          title="Choose an Icon"
           aria-expanded={picker === id}
           onClick={() => setPicker(picker === id ? null : id)}
         >
@@ -556,7 +556,7 @@ export function NavigationSettings() {
         )}
         {tab && codeTab(group.id, tab)?.untabbed && !tab.removed && (
           <Button variant="ghost" aria-label={`Remove the tab ${label}`} title="Take the tab away. The page still opens from search and from links." onClick={() => removePageTab(group, tab)}>
-            <X size={14} aria-hidden="true" /> Remove tab
+            <X size={14} aria-hidden="true" /> Remove Tab
           </Button>
         )}
         {(removed || seen.some) && (
@@ -616,7 +616,7 @@ export function NavigationSettings() {
           Drag headings and tabs into order, or use the arrows. Choose a tab's heading to move it under another one. A blank name goes back to the default.
           Settings, the Dashboard and Company settings are always shown to Admin. Built-in tabs can be hidden, not deleted. A page without a tab opens from search and from links; Add a page gives it a tab.
         </p>
-        <ol className="nav-settings-tree" aria-label="Sidebar headings">
+        <ol className="nav-settings-tree" aria-label="Sidebar Headings">
           {shownGroups.map((group, index) => {
             const name = groupName(group);
             return (
@@ -670,8 +670,8 @@ export function NavigationSettings() {
           ))}
         </ol>
         {unlisted.length > 0 && (
-          <section className="nav-settings-unlisted" aria-label="Hidden tabs">
-            <strong>Hidden tabs</strong>
+          <section className="nav-settings-unlisted" aria-label="Hidden Tabs">
+            <strong>Hidden Tabs</strong>
             <p className="muted">Tabs of your own hidden before. Show one to put it back under its heading, or delete it.</p>
             <ul>
               {unlisted.map(({ group, tab }) => {
@@ -693,7 +693,7 @@ export function NavigationSettings() {
         )}
         {adding === "" ? (
           <NewName
-            label="New heading"
+            label="New Heading"
             onAdd={(name) => {
               setAdding(null);
               const id = navSlug(name, [...groups.map((group) => group.id), ...navigationGroups.map((group) => group.copyId)]);
@@ -704,7 +704,7 @@ export function NavigationSettings() {
           />
         ) : (
           <Button variant="outline" onClick={() => setAdding("")}>
-            <Plus size={14} aria-hidden="true" /> Add heading
+            <Plus size={14} aria-hidden="true" /> Add Heading
           </Button>
         )}
         <p className="nav-settings-message" role="status" aria-live="polite">
@@ -728,10 +728,10 @@ export function NavigationSettings() {
         )}
         <div className="form-actions">
           <Button variant="outline" disabled={!dirty || saving} onClick={() => { setDraft(base); setMessage(""); setError(""); setStale(false); }}>
-            Discard changes
+            Discard Changes
           </Button>
           <Button shortcut="save" disabled={!dirty || saving} onClick={() => void save()}>
-            {saving ? "Saving…" : "Save navigation"}
+            {saving ? "Saving…" : "Save Navigation"}
           </Button>
         </div>
       </div>
@@ -754,7 +754,7 @@ function SidebarPreview({
   hidden: (group: MergedGroup, tab?: MergedTab) => boolean;
 }) {
   return (
-    <aside className="nav-settings-preview" aria-label="Sidebar preview">
+    <aside className="nav-settings-preview" aria-label="Sidebar Preview">
       <strong className="nav-settings-preview-title">Preview</strong>
       <ul>
         {groups.filter((group) => !hidden(group) && group.tabs.some((tab) => !hidden(group, tab))).map((group) => {
@@ -807,7 +807,7 @@ function IconPicker({ label, current, onPick, onClose }: { label: string; curren
     >
       <label className="editor-search">
         <Search size={14} aria-hidden="true" />
-        <input type="search" aria-label="Search icons" placeholder="Search icons" value={query} autoFocus onChange={(event) => setQuery(event.target.value)} />
+        <input type="search" aria-label="Search Icons" placeholder="Search icons" value={query} autoFocus onChange={(event) => setQuery(event.target.value)} />
       </label>
       <div className="nav-settings-icons">
         <button type="button" className="nav-settings-default" aria-pressed={!current} onClick={() => onPick(undefined)}>

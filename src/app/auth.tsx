@@ -370,7 +370,7 @@ export function AuthGate({ children }: { children: ReactNode }) {
           Continue with Google
         </Button>
         <p className="auth-back">
-          <a className="text-link" href={HOME_HASH}>Back to the home page</a>
+          <a className="text-link" href={HOME_HASH}>Back to the Home Page</a>
         </p>
       </section>
     </main>

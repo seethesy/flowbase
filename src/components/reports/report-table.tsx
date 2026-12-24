@@ -23,7 +23,7 @@ function columnsOf(data: ReportData, form: TableForm): Column[] {
       read: (row) => addUp(data.series.map((series) => valueOf(row, series))), total: data.totals ? addUp(each) : null,
     });
   if (form === "funnel")
-    columns.push({ key: "share", name: <T id="shared.report-table.from-step-before">From the step before</T>, unit: "percent", read: (row) => shareOfBefore(data, data.rows.indexOf(row)) });
+    columns.push({ key: "share", name: <T id="shared.report-table.from-step-before">From the Step Before</T>, unit: "percent", read: (row) => shareOfBefore(data, data.rows.indexOf(row)) });
   return columns;
 }
 

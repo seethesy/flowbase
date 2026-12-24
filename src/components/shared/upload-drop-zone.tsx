@@ -41,7 +41,7 @@ export function UploadDropZone({
   const [dragging, setDragging] = useState(false);
   const inputId = useId();
   const folderInputId = useId();
-  const folderLabel = useCopy("shared.upload.folder-label", "A folder to upload");
+  const folderLabel = useCopy("shared.upload.folder-label", "A Folder to Upload");
   const drop = async (transfer: DataTransfer) => {
     if (!onFolder) {
       const dropped = [...transfer.files];
@@ -81,7 +81,7 @@ export function UploadDropZone({
         <>
           <button type="button" className="upload-drop-zone__folder" disabled={disabled}
             onClick={() => document.getElementById(folderInputId)?.click()}>
-            <T id="shared.upload.choose-folder">Choose a folder</T>
+            <T id="shared.upload.choose-folder">Choose a Folder</T>
           </button>
           <input id={folderInputId} type="file" className="upload-drop-zone__input" aria-label={folderLabel} tabIndex={-1} multiple disabled={disabled}
             {...{ webkitdirectory: "" }}

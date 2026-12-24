@@ -37,7 +37,7 @@ export function ShortcutTable({ cell, last, below }: {
   const { keys } = useShortcuts();
   const mine = shortcutDevice();
   const devices = [...shortcutDevices].sort((a, b) => Number(b === mine) - Number(a === mine));
-  const label = useCopy("shortcuts.table", "Keyboard shortcuts");
+  const label = useCopy("shortcuts.table", "Keyboard Shortcuts");
   const columns = 3 + (last ? 1 : 0);
   return (
     <table className="shortcut-table" aria-label={label}>
@@ -79,7 +79,7 @@ export function ShortcutTable({ cell, last, below }: {
 // Show shortcuts (?), over any page.
 export function ShortcutsDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog open size="md" onClose={onClose} title={<T id="shortcuts.dialog.title">Keyboard shortcuts</T>}
+    <Dialog open size="md" onClose={onClose} title={<T id="shortcuts.dialog.title">Keyboard Shortcuts</T>}
       actions={<Button variant="outline" onClick={onClose}><T id="shortcuts.dialog.close">Close</T></Button>}>
       <ShortcutTable />
     </Dialog>

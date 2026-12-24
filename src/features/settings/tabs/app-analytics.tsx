@@ -31,10 +31,10 @@ import "../app-analytics.css";
 // without its number and shows "Not enough people to show this".
 
 const ranges = [
-  { key: "7", days: 7, label: "Last 7 days" },
-  { key: "30", days: 30, label: "Last 30 days" },
-  { key: "90", days: 90, label: "Last 90 days" },
-  { key: "365", days: 365, label: "Last 12 months" },
+  { key: "7", days: 7, label: "Last 7 Days" },
+  { key: "30", days: 30, label: "Last 30 Days" },
+  { key: "90", days: 90, label: "Last 90 Days" },
+  { key: "365", days: 365, label: "Last 12 Months" },
 ] as const;
 type RangeKey = (typeof ranges)[number]["key"];
 
@@ -90,7 +90,7 @@ export function AppAnalyticsTab() {
           <label>
             <span><T id="settings.analytics.role">Role</T></span>
             <Dropdown aria-label="Role" value={role} onChange={(event) => setRole(event.target.value)}>
-              <option value="">All roles</option>
+              <option value="">All Roles</option>
               {roleOptions.map((each) => <option key={each.key} value={each.key}>{each.label}</option>)}
             </Dropdown>
           </label>
@@ -106,12 +106,12 @@ export function AppAnalyticsTab() {
         {loading ? <CardPlaceholder variant="stat" /> : <Headline report={data} />}
       </Block>
       <Block id="journey" name="From inquiry to booked" h={6}>
-        <Section title={<T id="settings.analytics.journey.title">From inquiry to booked</T>}>
+        <Section title={<T id="settings.analytics.journey.title">From Inquiry to Booked</T>}>
           {loading ? <CardPlaceholder lines={2} /> : <Journey report={data} />}
         </Section>
       </Block>
       <Block id="automation" name="Repeated by hand" h={8}>
-        <Section title={<T id="settings.analytics.automation.title">Repeated by hand: automation candidates</T>}>
+        <Section title={<T id="settings.analytics.automation.title">Repeated By Hand: Automation Candidates</T>}>
           {loading ? <CardPlaceholder lines={4} /> : <Automation report={data} />}
         </Section>
       </Block>
@@ -153,21 +153,21 @@ function Headline({ report }: { report: UsageReport | undefined }) {
   return (
     <div className="kpi-grid analytics-tiles">
       <KpiCard icon={<Clock size={16} />}
-        label={<T id="settings.analytics.tile.active">Active time per booked job</T>}
+        label={<T id="settings.analytics.tile.active">Active Time Per Booked Job</T>}
         value={number(active, (value) => (value.median === null ? null : usageDuration(value.median)))}
         comparison={bottom(active, () => active?.state === "ok" && changeLine(active.value.change, (amount, less) =>
           <T id="settings.analytics.tile.active-change" values={{ amount: usageDuration(amount), direction: less ? "less" : "more" }}>{"{amount} {direction} than the range before"}</T>))} />
       <KpiCard icon={<MousePointerClick size={16} />}
-        label={<T id="settings.analytics.tile.clicks">Clicks per booked job</T>}
+        label={<T id="settings.analytics.tile.clicks">Clicks Per Booked Job</T>}
         value={number(clicks, (value) => (value.median === null ? null : round1(value.median)))}
         comparison={bottom(clicks, () => clicks?.state === "ok" && changeLine(clicks.value.change, (amount, less) =>
           <T id="settings.analytics.tile.clicks-change" values={{ amount: round1(amount), direction: less ? "fewer" : "more" }}>{"{amount} {direction} clicks than the range before"}</T>))} />
       <KpiCard icon={<Repeat size={16} />}
-        label={<T id="settings.analytics.tile.first-response">Inquiry to first response</T>}
+        label={<T id="settings.analytics.tile.first-response">Inquiry to First Response</T>}
         value={number(response, (hours) => (hours === null ? null : `${hours} h`))}
         comparison={bottom(response, () => <T id="settings.analytics.tile.first-response-note">Median, in working hours (Mon–Fri, 9 AM–5 PM)</T>)} />
       <KpiCard icon={<AlertTriangle size={16} />}
-        label={<T id="settings.analytics.tile.errors">Errors shown to staff</T>}
+        label={<T id="settings.analytics.tile.errors">Errors Shown to Staff</T>}
         value={number(errors, (value) => value.count)}
         comparison={bottom(errors, () => errors?.state === "ok" && (errors.value.top
           ? <T id="settings.analytics.tile.errors-top" values={{ count: errors.value.top.count, control: usageNameLabel(errors.value.top.name) }}>{"{count} on {control}"}</T>
@@ -202,7 +202,7 @@ const sequenceLabel = (row: SequenceRow) => row.sequence.map(usageNameLabel).joi
 const sequenceColumns: ColumnDef<SequenceRow, unknown>[] = [
   { id: "sequence", header: "Sequence", accessorFn: sequenceLabel },
   { id: "times", header: "Times", accessorFn: (row) => row.times, cell: ({ row }) => `${row.original.times} of ${row.original.of}`, meta: { numeric: true } },
-  { id: "median", header: "Median time", accessorFn: (row) => row.medianMs, cell: ({ row }) => usageDuration(row.original.medianMs), meta: { numeric: true } },
+  { id: "median", header: "Median Time", accessorFn: (row) => row.medianMs, cell: ({ row }) => usageDuration(row.original.medianMs), meta: { numeric: true } },
   { id: "total", header: "Total", accessorFn: (row) => row.totalMs, cell: ({ row }) => usageDuration(row.original.totalMs), meta: { numeric: true } },
 ];
 
@@ -220,7 +220,7 @@ function Automation({ report }: { report: UsageReport | undefined }) {
         <dl className="analytics-card">
           <dt><T id="settings.analytics.automation.sequence">Sequence</T></dt><dd>{sequenceLabel(row)}</dd>
           <dt><T id="settings.analytics.automation.times">Times</T></dt><dd><T id="settings.analytics.automation.times-of" values={{ times: row.times, of: row.of }}>{"{times} of {of}"}</T></dd>
-          <dt><T id="settings.analytics.automation.median">Median time</T></dt><dd>{usageDuration(row.medianMs)}</dd>
+          <dt><T id="settings.analytics.automation.median">Median Time</T></dt><dd>{usageDuration(row.medianMs)}</dd>
           <dt><T id="settings.analytics.automation.total">Total</T></dt><dd>{usageDuration(row.totalMs)}</dd>
         </dl>
       )} />
@@ -244,9 +244,9 @@ const workflowColumns: ColumnDef<WorkflowRow, unknown>[] = [
   { id: "workflow", header: "Workflow", accessorFn: (row) => usageWorkflows[row.workflow].label },
   { id: "completed", header: "Completed", accessorFn: (row) => okNumber(row.completed), cell: ({ row }) => workflowFigures(row.original).completed, meta: { numeric: true } },
   { id: "abandoned", header: "Abandoned", accessorFn: (row) => okNumber(row.abandoned), cell: ({ row }) => workflowFigures(row.original).abandoned, meta: { numeric: true } },
-  { id: "active", header: "Median active time", accessorFn: (row) => okNumber(row.medianActiveMs), cell: ({ row }) => workflowFigures(row.original).active, meta: { numeric: true } },
-  { id: "clicks", header: "Median clicks", accessorFn: (row) => okNumber(row.medianClicks), cell: ({ row }) => workflowFigures(row.original).clicks, meta: { numeric: true } },
-  { id: "repeats", header: "Repeated steps", accessorFn: (row) => okNumber(row.repeatsPerRun), cell: ({ row }) => workflowFigures(row.original).repeats, meta: { numeric: true } },
+  { id: "active", header: "Median Active Time", accessorFn: (row) => okNumber(row.medianActiveMs), cell: ({ row }) => workflowFigures(row.original).active, meta: { numeric: true } },
+  { id: "clicks", header: "Median Clicks", accessorFn: (row) => okNumber(row.medianClicks), cell: ({ row }) => workflowFigures(row.original).clicks, meta: { numeric: true } },
+  { id: "repeats", header: "Repeated Steps", accessorFn: (row) => okNumber(row.repeatsPerRun), cell: ({ row }) => workflowFigures(row.original).repeats, meta: { numeric: true } },
   { id: "errors", header: "Errors", accessorFn: (row) => okNumber(row.errors), cell: ({ row }) => workflowFigures(row.original).errors, meta: { numeric: true } },
 ];
 
@@ -265,9 +265,9 @@ function Workflows({ report }: { report: UsageReport | undefined }) {
             <dt className="analytics-card__title">{usageWorkflows[row.workflow].label}</dt><dd />
             <dt><T id="settings.analytics.workflows.completed">Completed</T></dt><dd>{figures.completed}</dd>
             <dt><T id="settings.analytics.workflows.abandoned">Abandoned</T></dt><dd>{figures.abandoned}</dd>
-            <dt><T id="settings.analytics.workflows.active">Median active time</T></dt><dd>{figures.active}</dd>
-            <dt><T id="settings.analytics.workflows.clicks">Median clicks</T></dt><dd>{figures.clicks}</dd>
-            <dt><T id="settings.analytics.workflows.repeats">Repeated steps</T></dt><dd>{figures.repeats}</dd>
+            <dt><T id="settings.analytics.workflows.active">Median Active Time</T></dt><dd>{figures.active}</dd>
+            <dt><T id="settings.analytics.workflows.clicks">Median Clicks</T></dt><dd>{figures.clicks}</dd>
+            <dt><T id="settings.analytics.workflows.repeats">Repeated Steps</T></dt><dd>{figures.repeats}</dd>
             <dt><T id="settings.analytics.workflows.errors">Errors</T></dt><dd>{figures.errors}</dd>
           </dl>
         );
@@ -293,7 +293,7 @@ function CollectionOff({ status, onChanged }: { status: UsageStatus; onChanged: 
           <span><T id="settings.analytics.off">Collection is off. Nothing new is counted.</T></span>
           <label className="analytics-switch">
             <RoundCheck role="switch" checked={false} onChange={() => void setCollection(true, onChanged).catch((cause: Error) => setError(cause.message))} />
-            <span><T id="settings.analytics.turn-on">Turn on collection</T></span>
+            <span><T id="settings.analytics.turn-on">Turn on Collection</T></span>
           </label>
         </>
         : <span><T id="settings.analytics.not-set-up">Collection is on, but the server isn't set up to count yet.</T></span>}
@@ -310,7 +310,7 @@ function Collection({ status, onChanged }: { status: UsageStatus; onChanged: () 
       const sure = await confirmDialog({
         title: <T id="settings.analytics.confirm-off.title">Turn off collection?</T>,
         body: <T id="settings.analytics.confirm-off.body">{"{crmName} stops counting active time, clicks, steps and errors for everyone. What is already kept stays until it ages out."}</T>,
-        confirmLabel: <T id="settings.analytics.confirm-off.confirm">Turn off</T>,
+        confirmLabel: <T id="settings.analytics.confirm-off.confirm">Turn Off</T>,
       });
       if (!sure) return;
     }
@@ -328,7 +328,7 @@ function Collection({ status, onChanged }: { status: UsageStatus; onChanged: () 
       </p>
       <label className="analytics-switch">
         <RoundCheck role="switch" checked={status.enabled} onChange={(event) => void toggle(event.target.checked)} />
-        <span><T id="settings.analytics.collection.switch">Collect usage for the whole company</T></span>
+        <span><T id="settings.analytics.collection.switch">Collect Usage for the Whole Company</T></span>
       </label>
       <ErrorText message={error} />
     </div>

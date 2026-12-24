@@ -223,12 +223,12 @@ function Profile() {
   return (
     <>
       <PageHeader pageKey="notifications.settings"
-        title={user?.name ?? "Employee profile"}
+        title={user?.name ?? "Employee Profile"}
         subtitle={`Your profile and how ${crmName} reaches you`}
       />
       {user && <StaffProfile id={user.id} heading={false} />}
       {user && <NotificationSettings />}
-      <Button onClick={() => void auth?.signOut()}>Sign out</Button>
+      <Button onClick={() => void auth?.signOut()}>Sign Out</Button>
     </>
   );
 }

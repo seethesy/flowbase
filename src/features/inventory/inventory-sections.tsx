@@ -59,7 +59,7 @@ export function LocationsCard() {
   const columns: ColumnDef<Location, unknown>[] = [
     { accessorKey: "name", header: "Location" },
     { accessorKey: "kind", header: "List", cell: ({ row }) => sectionKindLabels[row.original.kind] },
-    { accessorKey: "totalQuantity", header: "In stock", cell: ({ row }) => Number(row.original.totalQuantity.toFixed(4)) },
+    { accessorKey: "totalQuantity", header: "In Stock", cell: ({ row }) => Number(row.original.totalQuantity.toFixed(4)) },
     { id: "actions", header: "", enableSorting: false, cell: ({ row }) => {
       const location = row.original;
       const peers = (sections.data ?? []).filter((section) => section.kind === location.kind);
@@ -78,7 +78,7 @@ export function LocationsCard() {
         </>}
         {renaming?.id === location.id && <form onSubmit={(event) => { event.preventDefault(); void run(async () => { await sectionsApi.rename(location.id, renaming.name); setRenaming(null); }); }}>
           <input aria-label={`Rename ${location.name}`} value={renaming.name} onChange={(event) => setRenaming({ id: location.id, name: event.target.value })} />
-          <Button shortcut="save" type="submit"><T id="inventory-sections.locations-page.save-name">Save name</T></Button>
+          <Button shortcut="save" type="submit"><T id="inventory-sections.locations-page.save-name">Save Name</T></Button>
         </form>}
       </Allowed></span>;
     } },
@@ -101,7 +101,7 @@ export function LocationsCard() {
               });
             }}
           >
-            <LayoutRow rowKey="locations.add"><FormField label={<T id="inventory-sections.locations-page.new-location-name">New location name</T>}>
+            <LayoutRow rowKey="locations.add"><FormField label={<T id="inventory-sections.locations-page.new-location-name">New Location Name</T>}>
               <input value={name} onChange={(e) => setName(e.target.value)} />
             </FormField>
             <FormField label={<T id="inventory-sections.locations-page.list">List</T>}>
@@ -117,7 +117,7 @@ export function LocationsCard() {
               </Dropdown>
             </FormField>
             <Button type="submit">
-              <Plus size={14} /><T id="inventory-sections.locations-page.add-location">{" Add location"}</T>
+              <Plus size={14} /><T id="inventory-sections.locations-page.add-location">{" Add Location"}</T>
             </Button></LayoutRow>
           </form>
         </Allowed>
@@ -128,7 +128,7 @@ export function LocationsCard() {
             checked={archived}
             onChange={(e) => setArchived(e.target.checked)}
           />
-          <T id="inventory-sections.locations-page.show-archived">Show archived</T>
+          <T id="inventory-sections.locations-page.show-archived">Show Archived</T>
         </label></FilterItem>
       </FilterBar>
       {sections.data && tableMode && <DataTable copyKey="settings.locations" data={sections.data} columns={columns} label={<T id="inventory-sections.locations-page.locations">Locations</T>} />}
@@ -181,7 +181,7 @@ export function LocationsCard() {
                                 }
                               />
                             </FormField>
-                            <Button shortcut="save" type="submit"><T id="inventory-sections.locations-page.save-name">Save name</T></Button>
+                            <Button shortcut="save" type="submit"><T id="inventory-sections.locations-page.save-name">Save Name</T></Button>
                           </form>
                         ) : (
                           section.name

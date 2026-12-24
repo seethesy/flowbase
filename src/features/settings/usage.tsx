@@ -47,7 +47,7 @@ export function UsagePage() {
   };
   return <PageGrid pageKey="settings.usage">
     <Block id="current-usage" name="Current usage" h={10}>
-    <Section title={<T id="usage.usage-page.current-usage">Current usage</T>}>
+    <Section title={<T id="usage.usage-page.current-usage">Current Usage</T>}>
       {usage.error && <p role="alert"><T id="usage.usage-page.unable-to-load-usage">Unable to load usage.</T></p>}
       <ul>{usage.data?.map((row) => <li key={row.metric}>
         <strong>{row.label}</strong>: {format(row.metric, row.value)} / {format(row.metric, row.limit)}
@@ -58,7 +58,7 @@ export function UsagePage() {
       <p className="settings-hint"><T id="usage.usage-page.usage-sources">Worker requests and database queries come from Cloudflare, read hourly, once its Analytics token is set up. Until then they are estimated by the Worker and can run low. Supabase Storage is the size of the files bucket and Supabase database the size of the database, each against what the Supabase Pro plan includes; GitHub minutes are reported by the ops workflow.</T></p>
     </Section>
     </Block>
-    {manage && <Block id="limits" name="Free-tier limits" h={12}><Section title={<T id="usage.usage-page.free-tier-limits">Free-tier limits</T>}>
+    {manage && <Block id="limits" name="Free-tier limits" h={12}><Section title={<T id="usage.usage-page.free-tier-limits">Free-Tier Limits</T>}>
       <form className="settings-form usage-limits" noValidate onSubmit={(event) => void submit(event)}>
         <SaveMessages error={save.error} notice={save.notice} />
         {limitFields.map((field) => <FormField key={field.key}
@@ -70,7 +70,7 @@ export function UsagePage() {
           </span>
         </FormField>)}
         <div className="form-actions">
-          <Button shortcut="save" type="submit" disabled={save.busy}><T id="usage.usage-page.save-limits">Save limits</T></Button>
+          <Button shortcut="save" type="submit" disabled={save.busy}><T id="usage.usage-page.save-limits">Save Limits</T></Button>
         </div>
       </form>
       <p className="settings-hint"><T id="usage.usage-page.sms-uses-the-monthly-cap">SMS uses the monthly cap in Company settings → Company → SMS.</T></p>

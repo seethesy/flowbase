@@ -63,7 +63,7 @@ export function AlbumChoice({ albums, value, onChange, folder, disabled }: {
           }}>
           {folder !== undefined && <option value={NEW_FROM_FOLDER}>{`New album from folder: ${folder}`}</option>}
           {albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}
-          <option value="other">Another event…</option>
+          <option value="other">Another Event…</option>
         </Dropdown>
       </FormField>
       {picksEvent && !disabled && (
@@ -107,8 +107,8 @@ function RowState({ row }: { row: UploadRow }) {
 const stopUploading = () => confirmDialog({
   title: <T id="content.upload.stop.title">Stop uploading?</T>,
   body: <T id="content.upload.stop.body">Files that are done stay in the album. The others are not uploaded.</T>,
-  confirmLabel: <T id="content.upload.stop.confirm">Stop uploading</T>,
-  cancelLabel: <T id="content.upload.stop.keep">Keep uploading</T>,
+  confirmLabel: <T id="content.upload.stop.confirm">Stop Uploading</T>,
+  cancelLabel: <T id="content.upload.stop.keep">Keep Uploading</T>,
   tone: "danger",
 });
 
@@ -251,7 +251,7 @@ export function ContentUpload({ albums, album: startAlbum, picked, start, onClos
 
   return (
     <FormDrawer onClose={() => void close()} onSubmit={submit} error={error} saving={busy} saveDisabled={tried && !waiting && failed === 0} unsaved={!busy && waiting}
-      title={<T id="content.upload.title">Upload photos and videos</T>}
+      title={<T id="content.upload.title">Upload Photos and Videos</T>}
       description={<T id="content.upload.description">JPEG, PNG, WebP, HEIC, MP4, MOV or WebM, up to 200 MB each. Originals are kept at full size.</T>}
       footerNote={
         <span className="content-upload__summary" role="status">
@@ -260,18 +260,18 @@ export function ContentUpload({ albums, album: startAlbum, picked, start, onClos
           <T id="content.upload.start-new">new files start as New</T>
         </span>
       }
-      saveLabel={retrying ? <T id="content.upload.retry">Retry failed</T> : <T id="content.upload.upload">Upload</T>}
+      saveLabel={retrying ? <T id="content.upload.retry">Retry Failed</T> : <T id="content.upload.upload">Upload</T>}
       cancelLabel={tried ? <T id="content.upload.close">Close</T> : <T id="content.upload.cancel">Cancel</T>}>
       <div>
         <AlbumChoice albums={choices} value={album} folder={made ? undefined : folder} disabled={busy || tried}
           onChange={(next) => { setAlbum(next); setAlbumError(null); }} />
         {albumError && <p className="add-field__error" role="alert">{albumError}</p>}
       </div>
-      <UploadDropZone label="Photos and videos" multiple accept={accept} disabled={busy}
+      <UploadDropZone label="Photos and Videos" multiple accept={accept} disabled={busy}
         prompt={<T id="content.upload.choose">Choose or drop photos and videos</T>}
         onFiles={(files) => add({ files })} onFolder={({ name, files }) => add({ files, folder: name })} />
       {rows.length > 0 && (
-        <ul className="content-upload__files" aria-label="Files to upload">
+        <ul className="content-upload__files" aria-label="Files to Upload">
           {rows.map((row) => (
             <li key={row.key} data-state={row.state}>
               {isVideoType(row.file.type) ? <Video size={16} aria-hidden /> : <ImageIcon size={16} aria-hidden />}
@@ -329,11 +329,11 @@ export function NewAlbumForm({ albums, onClose, onCreated }: {
   };
   return (
     <FormDrawer add onClose={onClose} onSubmit={save} error={error} unsaved={picked.length > 0}
-      title={<T id="content.new-album.title">New album</T>}
+      title={<T id="content.new-album.title">New Album</T>}
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="content.new-album.create">Create album</T>} cancelLabel={<T id="content.new-album.cancel">Cancel</T>}>
+      saveLabel={<T id="content.new-album.create">Create Album</T>} cancelLabel={<T id="content.new-album.cancel">Cancel</T>}>
       <RequiredGroup>
-        <AddField label={<T id="content.new-album.name">Album name</T>} htmlFor="new-album-name" required errorId="new-album-name-error"
+        <AddField label={<T id="content.new-album.name">Album Name</T>} htmlFor="new-album-name" required errorId="new-album-name-error"
           error={nameMissing ? <T id="content.new-album.name-missing">Enter a name for the album.</T> : taken ? nameTaken : undefined}>
           <input id="new-album-name" value={name} maxLength={MAX_ALBUM_NAME} autoFocus aria-required="true"
             onChange={(event) => { setName(event.target.value); setTaken(false); }}
@@ -344,8 +344,8 @@ export function NewAlbumForm({ albums, onClose, onCreated }: {
         <T id="content.new-album.banner">Fill in Album name to create the album.</T>
       </MissingBanner>}
       <OptionalGroup>
-        <AddField label={<T id="content.new-album.files">Photos and videos</T>}>
-          <UploadDropZone label="Photos and videos" multiple accept={accept}
+        <AddField label={<T id="content.new-album.files">Photos and Videos</T>}>
+          <UploadDropZone label="Photos and Videos" multiple accept={accept}
             prompt={<T id="content.upload.choose">Choose or drop photos and videos</T>}
             onFiles={(files) => files.length > 0 && setPicked((now) => [...now, { files }])}
             onFolder={({ name: folder, files }) => {
@@ -355,7 +355,7 @@ export function NewAlbumForm({ albums, onClose, onCreated }: {
           {picked.length > 0 && (
             <p className="content-upload__chosen" role="status">
               <span><Plural id="content.new-album.chosen" count={count} one="{count} file to upload" other="{count} files to upload" /></span>
-              <button type="button" className="content-upload__remove" aria-label="Remove the chosen files" onClick={() => setPicked([])}><X size={12} /></button>
+              <button type="button" className="content-upload__remove" aria-label="Remove the Chosen Files" onClick={() => setPicked([])}><X size={12} /></button>
             </p>
           )}
         </AddField>
@@ -386,9 +386,9 @@ export function RenameAlbumForm({ album, folderId, albums, onClose, onSaved }: {
   };
   return (
     <FormDrawer onClose={onClose} onSubmit={save} error={error}
-      title={<T id="content.rename-album.title">Rename album</T>}
-      saveLabel={<T id="content.rename-album.save">Save name</T>} cancelLabel={<T id="content.rename-album.cancel">Cancel</T>}>
-      <AddField label={<T id="content.new-album.name">Album name</T>} htmlFor="rename-album-name" errorId="rename-album-name-error" error={problem}>
+      title={<T id="content.rename-album.title">Rename Album</T>}
+      saveLabel={<T id="content.rename-album.save">Save Name</T>} cancelLabel={<T id="content.rename-album.cancel">Cancel</T>}>
+      <AddField label={<T id="content.new-album.name">Album Name</T>} htmlFor="rename-album-name" errorId="rename-album-name-error" error={problem}>
         <input id="rename-album-name" value={name} maxLength={MAX_ALBUM_NAME} autoFocus
           onChange={(event) => { setName(event.target.value); setProblem(null); }}
           aria-invalid={problem ? true : undefined} aria-describedby={problem ? "rename-album-name-error" : undefined} />

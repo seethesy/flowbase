@@ -200,7 +200,7 @@ export function EventProfit({ event }: { event: FlowEvent }) {
           <div className="financials-complete">
             {data.canEdit
               ? <label className="checkbox-filter"><RoundCheck checked={ticked ?? data.costsComplete} onChange={(change) => void saveCostsComplete(change.target.checked)} />
-                <T id="event-financials.event-financials-section.costs-complete">Costs complete</T></label>
+                <T id="event-financials.event-financials-section.costs-complete">Costs Complete</T></label>
               : data.costsComplete
                 ? <p><T id="event-financials.event-financials-section.costs-complete">Costs complete</T></p>
                 : <p><T id="event-financials.event-financials-section.costs-incomplete">Costs not complete yet</T></p>}

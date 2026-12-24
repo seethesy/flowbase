@@ -72,7 +72,7 @@ function CompanySettings() {
     await save.run(() => settingsApi.saveCompany(parsed.data), "Company profile saved.");
   };
   const fields: SettingsField[] = [
-    { id: "company-name", content: <FormField label={<T id="settings.company-settings.company-name">Company name *</T>}>
+    { id: "company-name", content: <FormField label={<T id="settings.company-settings.company-name">Company Name *</T>}>
       <input value={draft.name} maxLength={200} onChange={(e) => set("name", e.target.value)} />
     </FormField> },
     // What the CRM calls itself. A saved field grid made without it still shows it.
@@ -87,10 +87,10 @@ function CompanySettings() {
     { id: "website", content: <FormField label={<T id="settings.company-settings.website">Website</T>}>
       <input value={draft.website} maxLength={200} onChange={(e) => set("website", e.target.value)} />
     </FormField> },
-    { id: "sales-contact", content: <FormField label={<T id="settings.company-settings.sales-contact">Sales contact</T>} hint={<T id="settings.company-settings.e-g-sales-sales-phone">e.g. Sales · sales@… · phone</T>}>
+    { id: "sales-contact", content: <FormField label={<T id="settings.company-settings.sales-contact">Sales Contact</T>} hint={<T id="settings.company-settings.e-g-sales-sales-phone">e.g. Sales · sales@… · phone</T>}>
       <textarea rows={2} value={draft.salesContact} maxLength={500} onChange={(e) => set("salesContact", e.target.value)} />
     </FormField> },
-    { id: "invoice-address", content: <FormField label={<T id="settings.company-settings.address">Company address</T>}><textarea value={draft.address} onChange={(e) => set("address", e.target.value)} /></FormField> },
+    { id: "invoice-address", content: <FormField label={<T id="settings.company-settings.address">Company Address</T>}><textarea value={draft.address} onChange={(e) => set("address", e.target.value)} /></FormField> },
     { id: "company-email", content: <FormField label={<T id="settings.company-settings.company-email">Email</T>}>
       <input type="email" value={draft.email} maxLength={254} onChange={(e) => set("email", e.target.value)} />
     </FormField> },
@@ -101,19 +101,19 @@ function CompanySettings() {
       {paymentMethods.map((method) => <FormField key={method} label={paymentMethodLabels[method]}><textarea value={draft.invoicePaymentText[method]} onChange={(e) => set("invoicePaymentText", { ...draft.invoicePaymentText, [method]: e.target.value })} maxLength={4000} /></FormField>)}
     </div> },
     { id: "invoice-email", content: <div className="invoice-email-settings">
-      <FormField label={<T id="settings.company-settings.invoice-email-subject">Invoice email subject</T>}>
+      <FormField label={<T id="settings.company-settings.invoice-email-subject">Invoice Email Subject</T>}>
         <input value={draft.invoiceEmail.subject} maxLength={200} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, subject: e.target.value })} />
       </FormField>
-      <FormField label={<T id="settings.company-settings.invoice-email-message">Invoice email message</T>}
+      <FormField label={<T id="settings.company-settings.invoice-email-message">Invoice Email Message</T>}
         hint={<T id="settings.company-settings.invoice-email-fields" values={{ fields: invoiceEmailFields.map((field) => `{${field}}`).join(", ") }}>{"Filled in from the invoice: {fields}"}</T>}>
         <textarea rows={7} value={draft.invoiceEmail.body} maxLength={8000} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, body: e.target.value })} />
       </FormField>
-      <FormField label={<T id="settings.company-settings.invoice-email-cc">Copy every emailed invoice to</T>}
+      <FormField label={<T id="settings.company-settings.invoice-email-cc">Copy Every Emailed Invoice to</T>}
         hint={<T id="settings.company-settings.invoice-email-cc-hint">The event's salesperson always gets a copy.</T>}>
         <input type="email" value={draft.invoiceEmail.cc} maxLength={254} onChange={(e) => set("invoiceEmail", { ...draft.invoiceEmail, cc: e.target.value })} />
       </FormField>
     </div> },
-    { id: "invoice-due-days", content: <FormField label={<T id="settings.company-settings.invoice-due-days">Days to pay a card invoice</T>}
+    { id: "invoice-due-days", content: <FormField label={<T id="settings.company-settings.invoice-due-days">Days to Pay a Card Invoice</T>}
       hint={<T id="settings.company-settings.invoice-due-days-hint">Square shows this due date to the client.</T>}>
       <input type="number" min={0} max={365} step={1} value={Number.isNaN(draft.invoiceDueDays) ? "" : draft.invoiceDueDays} onChange={(e) => set("invoiceDueDays", e.target.valueAsNumber)} />
     </FormField> },
@@ -126,12 +126,12 @@ function CompanySettings() {
       {draft.logo && <div className="settings-logo">
         <img src={draft.logo} alt="Logo preview" />
         <LayoutRow rowKey="company.logo-actions"><Button type="button" variant="outline" onClick={() => set("logo", null)}>
-          <T id="settings.company-settings.remove-logo">Remove logo</T>
+          <T id="settings.company-settings.remove-logo">Remove Logo</T>
         </Button></LayoutRow>
       </div>}</> },
   ];
   return (
-    <Section title={<T id="settings.company-settings.company-profile">Company profile</T>} collapsible>
+    <Section title={<T id="settings.company-settings.company-profile">Company Profile</T>} collapsible>
       <LayoutRow rowKey="company.hint"><p className="settings-hint"><T id="settings.company-settings.shown-at-the-top-of">Shown at the top of printed documents.</T></p></LayoutRow>
       <form className="settings-form" noValidate onSubmit={(e) => void submit(e)}>
         {dirty && <UnsavedLeaveGuard dirty />}
@@ -142,7 +142,7 @@ function CompanySettings() {
         </SettingsFields>
         <div className="form-actions">
           <LayoutRow rowKey="company.actions"><Button shortcut="save" type="submit" disabled={save.busy}>
-            <T id="settings.company-settings.save-company-profile">Save company profile</T>
+            <T id="settings.company-settings.save-company-profile">Save Company Profile</T>
           </Button></LayoutRow>
         </div>
       </form>

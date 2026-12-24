@@ -101,7 +101,7 @@ export function PayrollPage() {
     },
     {
       id: "payType",
-      header: "Pay type",
+      header: "Pay Type",
       accessorFn: (row) => (row.payType ? payTypeLabels[row.payType] : ""),
       meta: { edit: "select", editValue: (row) => row.payType ?? "", canEdit: () => edit,
         editOptions: payTypes.map((value) => ({ value, label: payTypeLabels[value] })),
@@ -120,7 +120,7 @@ export function PayrollPage() {
     },
     {
       id: "secondRate",
-      header: "Second rate",
+      header: "Second Rate",
       accessorFn: (row) => rateLabel(row.secondRateCents, row.rateUnit ?? "hour", row.secondRateLabel),
       meta: { edit: "text", editValue: (row) => centsText(row.secondRateCents), canEdit: () => edit,
         editDisplay: (row) => rateLabel(row.secondRateCents, row.rateUnit ?? "hour", row.secondRateLabel),
@@ -131,12 +131,12 @@ export function PayrollPage() {
     },
     {
       id: "secondRateLabel",
-      header: "Second rate for",
+      header: "Second Rate for",
       accessorKey: "secondRateLabel",
       meta: { edit: "text", canEdit: () => edit,
         onEdit: (row, value) => save(row, { secondRateLabel: value.trim() }) },
     },
-    { id: "hours", header: "Hours worked", accessorFn: (row) => hoursLabel(row.workedSeconds),
+    { id: "hours", header: "Hours Worked", accessorFn: (row) => hoursLabel(row.workedSeconds),
       meta: { csv: (row) => (row.workedSeconds / 3600).toFixed(2) } },
     { id: "exceptions", header: "Exceptions", accessorFn: (row) => exceptionsOf(row.staffFullName).length || "—" },
   ];
@@ -154,7 +154,7 @@ export function PayrollPage() {
             {/* the hours' dates sit in the Pay table's filter row. */}
             <FilterBar state={filters} actionsOf="payroll.pay">
               <FilterItem id="payroll.payroll-page.from" name="Hours from" keys={["from"]}>
-                <DateFilter label={<T id="payroll.payroll-page.from">Hours from</T>} value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
+                <DateFilter label={<T id="payroll.payroll-page.from">Hours From</T>} value={from} max={to} onChange={(e) => e.target.value && setFrom(e.target.value)} />
               </FilterItem>
               <FilterItem id="payroll.payroll-page.to" name="Hours to" keys={["to"]}>
                 <DateFilter label={<T id="payroll.payroll-page.to">to</T>} value={to} min={from} onChange={(e) => e.target.value && setTo(e.target.value)} />
@@ -169,7 +169,7 @@ export function PayrollPage() {
                 {/* with no rates set anywhere, say where they're set. */}
                 {payroll.data.rows.length > 0 && payroll.data.rows.every((row) => row.rateCents == null) && (
                   <p role="note" className="table-note"><Info size={14} aria-hidden="true" />
-                    <T id="payroll.payroll-page.no-rates">Set pay rates on each staff page.</T> <Link to="/staff"><T id="payroll.payroll-page.no-rates-link">Open staff</T></Link></p>
+                    <T id="payroll.payroll-page.no-rates">Set pay rates on each staff page.</T> <Link to="/staff"><T id="payroll.payroll-page.no-rates-link">Open Staff</T></Link></p>
                 )}
                 <DataTable copyKey="payroll.pay" data={payroll.data.rows} columns={columns}
                   label={<T id="payroll.payroll-page.staff">staff</T>} exportName="payroll" />
@@ -206,7 +206,7 @@ function PayExceptions({ exceptions, names, from, to, edit, onChanged }: {
   };
   const columns: ColumnDef<PayException, unknown>[] = [
     { accessorKey: "staffFullName", header: "Name" },
-    { id: "for", header: "Event or project", accessorFn: (item) => item.eventTitle ?? item.project ?? "" },
+    { id: "for", header: "Event or Project", accessorFn: (item) => item.eventTitle ?? item.project ?? "" },
     { id: "amount", header: "Amount", accessorFn: (item) => dollars(item.amountCents),
       meta: { edit: "text", editValue: (item) => centsText(item.amountCents), canEdit: () => edit,
         csv: (item) => centsText(item.amountCents),
@@ -223,8 +223,8 @@ function PayExceptions({ exceptions, names, from, to, edit, onChanged }: {
       ) } satisfies ColumnDef<PayException, unknown>] : []),
   ];
   return (
-    <Section title={<T id="payroll.pay-exceptions.pay-exceptions">Pay exceptions</T>}
-      action={edit && !adding ? <Button onClick={() => setAdding(true)}><T id="payroll.pay-exceptions.add-exception">Add exception</T></Button> : undefined}>
+    <Section title={<T id="payroll.pay-exceptions.pay-exceptions">Pay Exceptions</T>}
+      action={edit && !adding ? <Button onClick={() => setAdding(true)}><T id="payroll.pay-exceptions.add-exception">Add Exception</T></Button> : undefined}>
       <ErrorText message={error} />
       {adding && <ExceptionForm names={names} from={from} to={to} onCancel={() => setAdding(false)}
         onSaved={() => { setAdding(false); onChanged(); }} />}
@@ -285,8 +285,8 @@ function ExceptionForm({ names, from, to, onCancel, onSaved }: {
       </FormField>
       <FormField label="For">
         <Dropdown aria-label="For" value={kind} onChange={(e) => setKind(e.target.value === "project" ? "project" : "event")}>
-          <option value="event">An event</option>
-          <option value="project">A project</option>
+          <option value="event">An Event</option>
+          <option value="project">A Project</option>
         </Dropdown>
       </FormField>
       {kind === "event" ? (
@@ -302,7 +302,7 @@ function ExceptionForm({ names, from, to, onCancel, onSaved }: {
       <FormField label="Amount ($)"><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} /></FormField>
       <FormField label="Note"><input value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} /></FormField>
       <div className="form-actions">
-        <Button shortcut="save" type="submit" disabled={saving}><T id="payroll.exception-form.save">Save exception</T></Button>
+        <Button shortcut="save" type="submit" disabled={saving}><T id="payroll.exception-form.save">Save Exception</T></Button>
         <Button type="button" variant="outline" onClick={onCancel}><T id="payroll.exception-form.cancel">Cancel</T></Button>
       </div>
     </form>

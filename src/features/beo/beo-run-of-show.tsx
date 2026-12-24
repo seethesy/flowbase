@@ -56,7 +56,7 @@ export function BeoRunOfShow({
           {runOfShow.rows.length === 0 ? (
             <p className="doc-card-hint"><T id="beo-schedule.beo-schedule.no-cues-yet">No cues yet.</T></p>
           ) : (
-            <table className="beo-table" aria-label="Run of show">
+            <table className="beo-table" aria-label="Run of Show">
               <thead>
                 <tr>
                   <th scope="col"><T id="beo-schedule.beo-schedule.time">Time</T></th>
@@ -91,7 +91,7 @@ export function BeoRunOfShow({
               }}
             >
               <label className="form-field">
-                <span><T id="beo-schedule.beo-schedule.run-of-show">Run of show</T></span>
+                <span><T id="beo-schedule.beo-schedule.run-of-show">Run of Show</T></span>
                 <Dropdown
                   value={draft.mode}
                   onChange={(e) => setDraft({ ...draft, mode: e.target.value as RunOfShowMode })}
@@ -150,9 +150,9 @@ export function BeoRunOfShow({
                 onClick={() => setDraft({ ...draft, rows: [...draft.rows, { time: "", cue: "", owner: "", notes: "" }] })}
               >
                 <Plus size={14} />
-                <T id="beo-schedule.beo-schedule.add-cue">Add cue</T>
+                <T id="beo-schedule.beo-schedule.add-cue">Add Cue</T>
               </Button>
-              <Button shortcut="save" type="submit"><T id="beo-schedule.beo-schedule.save-run-of-show">Save run of show</T></Button>
+              <Button shortcut="save" type="submit"><T id="beo-schedule.beo-schedule.save-run-of-show">Save Run of Show</T></Button>
               <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
                 <T id="beo-schedule.beo-schedule.cancel">Cancel</T>
               </Button>
@@ -163,7 +163,7 @@ export function BeoRunOfShow({
               variant="outline"
               onClick={() => setDraft({ mode: runOfShow.mode, rows: runOfShow.rows.map((row) => ({ ...row })) })}
             >
-              <T id="beo-schedule.beo-schedule.edit-run-of-show">Edit run of show</T>
+              <T id="beo-schedule.beo-schedule.edit-run-of-show">Edit Run of Show</T>
             </Button>
           )}
         </div>

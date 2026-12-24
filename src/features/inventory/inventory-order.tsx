@@ -29,7 +29,7 @@ const estimatedCents = (item: InventoryItem) => {
 const titles: Record<InventoryList, ReactNode> = {
   master: <T id="inventory-order.reorder.inventory">Inventory</T>,
   bar: <T id="inventory-order.reorder.bar-inventory">Bar Inventory</T>,
-  kitchen: <T id="inventory-order.reorder.kitchen-ingredients">Kitchen ingredients</T>,
+  kitchen: <T id="inventory-order.reorder.kitchen-ingredients">Kitchen Ingredients</T>,
 };
 
 // One list's reorder table: its items at or below par (the shared rule),
@@ -75,13 +75,13 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
       header: "Item",
       cell: ({ row }) => <RecordBubble kind="item" id={row.original.id}>{row.original.name}</RecordBubble>,
     },
-    { id: "onHand", header: "On hand", accessorFn: (item) => quantityLabel(item.totalQuantity, item.unit) },
+    { id: "onHand", header: "On Hand", accessorFn: (item) => quantityLabel(item.totalQuantity, item.unit) },
     { id: "par", header: "Par", accessorFn: (item) => quantityLabel(item.consumable?.parLevel ?? 0, item.unit) },
     { id: "needed", header: "Needed", accessorFn: (item) => quantityLabel(needed(item), item.unit) },
-    { id: "purchase", header: "Bought as", accessorFn: (item) => purchaseLabel(item.consumable) || "—" },
+    { id: "purchase", header: "Bought As", accessorFn: (item) => purchaseLabel(item.consumable) || "—" },
     {
       id: "cost",
-      header: "Unit cost",
+      header: "Unit Cost",
       accessorFn: (item) => (item.consumable?.costHidden ? "Hidden" : centsLabel(item.consumable?.unitCostCents ?? null)),
       meta: { fieldGroup: "internal_cost" },
     },
@@ -92,7 +92,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
     },
     {
       id: "estimate",
-      header: "Est. cost",
+      header: "Est. Cost",
       accessorFn: (item) => (item.consumable?.costHidden ? "Hidden" : centsLabel(estimatedCents(item))),
       meta: { fieldGroup: "internal_cost" },
     },
@@ -104,7 +104,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
           cell: ({ row }: { row: { original: InventoryItem } }) => (
             <Button variant="outline" aria-label={`Add ${row.original.name} to order list`}
               onClick={(event) => { event.stopPropagation(); void add([row.original.id]); }}>
-              <T id="inventory-order.reorder.add-to-order-list">Add to order list</T>
+              <T id="inventory-order.reorder.add-to-order-list">Add to Order List</T>
             </Button>
           ),
         } satisfies ColumnDef<InventoryItem, unknown>]
@@ -122,7 +122,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
       ) : added && (
         <p role="status">
           <T id="inventory-order.reorder.added">Added to the draft order list.</T>{" "}
-          <Link to={`/inventory/orders/${added}`}><T id="inventory-order.reorder.open-list">Open list</T></Link>
+          <Link to={`/inventory/orders/${added}`}><T id="inventory-order.reorder.open-list">Open List</T></Link>
         </p>
       )}
       {items.error ? (

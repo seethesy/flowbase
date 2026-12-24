@@ -76,14 +76,14 @@ function EventNotes({ data, folds }: { data: KitchenEventMenu; folds: boolean })
   return (
     <section className="kitchen-event-section kitchen-event-notes" aria-labelledby="kitchen-notes-title">
       <div className="kitchen-event-notes__head">
-        <h2 id="kitchen-notes-title"><T id="kitchen-event-menu.notes.title">Event notes</T></h2>
+        <h2 id="kitchen-notes-title"><T id="kitchen-event-menu.notes.title">Event Notes</T></h2>
         <small className="muted">
           <Plural id="kitchen-event-menu.notes.count" count={count} one="{count} note" other="{count} notes" />
           {updatedAt && <> · <T id="kitchen-event-menu.notes.updated" values={{ date: shortBusinessDay(updatedAt) }}>{"updated {date}"}</T></>}
         </small>
         {folds && (cut || open) && (
           <Button variant="outline" aria-expanded={open} aria-controls="kitchen-notes-text" onClick={() => setOpen(!open)}>
-            {open ? <T id="kitchen-event-menu.notes.show-less">Show less</T> : <T id="kitchen-event-menu.notes.show-all">Show all</T>}
+            {open ? <T id="kitchen-event-menu.notes.show-less">Show Less</T> : <T id="kitchen-event-menu.notes.show-all">Show All</T>}
           </Button>
         )}
       </div>
@@ -134,7 +134,7 @@ function DishTable({ dishes, kitchenNotes, links }: { dishes: KitchenEventDish[]
           <tr>
             <th scope="col"><T id="kitchen-event-menu.menu.dish">Dish</T></th>
             {shown.display && <th scope="col"><T id="kitchen-event-menu.menu.display">Display</T></th>}
-            {shown.tags && <th scope="col"><T id="kitchen-event-menu.menu.tags">Contains / suits</T></th>}
+            {shown.tags && <th scope="col"><T id="kitchen-event-menu.menu.tags">Contains / Suits</T></th>}
             {shown.servings && <th scope="col" className="kitchen-event-number"><T id="kitchen-event-menu.menu.servings">Servings</T></th>}
           </tr>
         </thead>
@@ -158,7 +158,7 @@ function DishTable({ dishes, kitchenNotes, links }: { dishes: KitchenEventDish[]
                   )}
                   {shown.tags && (
                     <td>
-                      <CellLabel><T id="kitchen-event-menu.menu.tags">Contains / suits</T></CellLabel>
+                      <CellLabel><T id="kitchen-event-menu.menu.tags">Contains / Suits</T></CellLabel>
                       {dish.allergens.length + dish.dietaryTags.length > 0 ? (
                         <span className="kitchen-event-dish-tags">
                           {dish.allergens.length > 0 && <GuestTags tone="allergy" labels={dish.allergens} />}
@@ -209,7 +209,7 @@ function GroupNote({ note }: { note: KitchenEventMenu["kitchenNotes"][number] })
 function GroupNotes({ notes }: { notes: KitchenEventMenu["kitchenNotes"] }) {
   if (!notes.length) return null;
   return (
-    <ul className="kitchen-event-group-notes" aria-label="Kitchen notes">
+    <ul className="kitchen-event-group-notes" aria-label="Kitchen Notes">
       {notes.map((note) => <li key={note.group}><GroupNote note={note} /></li>)}
     </ul>
   );
@@ -217,7 +217,7 @@ function GroupNotes({ notes }: { notes: KitchenEventMenu["kitchenNotes"] }) {
 
 function DrinkTable({ drinks }: { drinks: KitchenEventDrink[] }) {
   return (
-    <table className="kitchen-event-table" aria-label="Drinks (non-alcoholic)">
+    <table className="kitchen-event-table" aria-label="Drinks (Non-Alcoholic)">
       <thead>
         <tr>
           <th scope="col"><T id="kitchen-event-menu.drinks.drink">Drink</T></th>
@@ -276,7 +276,7 @@ export function KitchenEventMenuPage() {
   const navigate = useNavigate();
   const back = (
     <TrailBackLink to="/kitchen/overview">
-      <T id="kitchen-event-menu.back">← Kitchen overview</T>
+      <T id="kitchen-event-menu.back">← Kitchen Overview</T>
     </TrailBackLink>
   );
   if (menu.error) return <>{back}<ErrorText message={menu.error} /></>;
@@ -293,7 +293,7 @@ export function KitchenEventMenuPage() {
             <T id="kitchen-event-menu.print">Print</T>
           </Button>}
           more={[
-            { id: "print-preview", kind: "navigate", text: "Print preview", label: <T id="kitchen-event-menu.print-preview">Print preview</T>,
+            { id: "print-preview", kind: "navigate", text: "Print preview", label: <T id="kitchen-event-menu.print-preview">Print Preview</T>,
               onSelect: () => navigate(kitchenEventPrintPath(data.eventId)) },
           ]}
         />
@@ -310,7 +310,7 @@ export function KitchenEventMenuPage() {
         </Block>}
         {hasDrinks(data) && <Block id="drinks" name="Drinks" h={6}>
           <section className="kitchen-event-section">
-            <h2><T id="kitchen-event-menu.drinks.title">Drinks (non-alcoholic)</T></h2>
+            <h2><T id="kitchen-event-menu.drinks.title">Drinks (Non-Alcoholic)</T></h2>
             <DrinkTable drinks={data.drinks} />
           </section>
         </Block>}
@@ -335,7 +335,7 @@ export function KitchenEventMenuPrint() {
       data={menu.data}
       toolbar={(
         <Button variant="outline" asChild>
-          <Link to={`/kitchen/events/${id}`}><T id="kitchen-event-menu.print-preview.back">Back to the kitchen menu</T></Link>
+          <Link to={`/kitchen/events/${id}`}><T id="kitchen-event-menu.print-preview.back">Back to the Kitchen Menu</T></Link>
         </Button>
       )}
     />

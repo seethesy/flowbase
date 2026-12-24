@@ -52,7 +52,8 @@
       "NavLink",
       "Chip",
       "TrailBackLink",
-      "PhoneAdd"
+      "PhoneAdd",
+      "CellLabel"
     ],
     "sentenceTags": [
       "p",
@@ -121,7 +122,8 @@
       "Dropdown@summary",
       "EmptyState@action",
       "EmptySection@add",
-      "AssignForm@button"
+      "AssignForm@button",
+      "sheetTitle"
     ],
     "sentenceAttrs": [
       "hint",
@@ -200,6 +202,30 @@
         "labelProps": [
           "name"
         ]
+      },
+      "shared/shortcuts.ts": {
+        "labelProps": [
+          "name"
+        ]
+      },
+      "shared/event-cards.ts": {
+        "labelProps": [
+          "name",
+          "group"
+        ]
+      },
+      "shared/dashboard-library.ts": {
+        "labelProps": [
+          "name"
+        ],
+        "labelCalls": [
+          "card"
+        ]
+      },
+      "src/components/reports/report-table.tsx": {
+        "labelProps": [
+          "name"
+        ]
       }
     }
   },
@@ -221,6 +247,7 @@
     "Choose event types",
     "Continue with Google",
     "Delete this tab and its page",
+    "Drag to move",
     "Drag to resize",
     "Drag, or use the arrow keys, to reorder",
     "Drop a file here or click to choose",
@@ -242,6 +269,7 @@
     "No date yet",
     "No due date",
     "No event",
+    "No items yet",
     "No library SOP",
     "No messages yet",
     "No point of contact",
@@ -271,6 +299,7 @@
     "Pick a rental or consumable",
     "Pick a subitem",
     "Pick one",
+    "Press keys…",
     "Read by {read} of {of}",
     "Search anything…",
     "Select text first",
@@ -278,6 +307,7 @@
     "Show it to every role",
     "Show this field's label",
     "The event isn't in Flowbase yet: create it from the file",
+    "The event isn't in {crmName} yet: create it from the file",
     "The proposal has no version yet",
     "Unknown editor",
     "You're on this",

@@ -136,13 +136,13 @@ export function KeyboardShortcutsCard() {
   };
 
   return (
-    <Section title={<T id="settings.shortcuts.title">Keyboard shortcuts</T>} collapsible>
+    <Section title={<T id="settings.shortcuts.title">Keyboard Shortcuts</T>} collapsible>
       <p className="settings-hint"><T id="settings.shortcuts.hint">Click an action's keys, then press one key, two in a row, or Ctrl (⌘ on a Mac) with a key. Esc cancels and Backspace leaves no shortcut. Your keys work on every device you sign in on.</T></p>
       <ErrorText message={error} />
       <ShortcutTable cell={cell} last={last} below={below} />
       <div className="form-actions">
         <Button variant="outline" disabled={!Object.keys(changes).length} onClick={() => void save({})}>
-          <T id="settings.shortcuts.reset-all">Reset all</T>
+          <T id="settings.shortcuts.reset-all">Reset All</T>
         </Button>
       </div>
     </Section>

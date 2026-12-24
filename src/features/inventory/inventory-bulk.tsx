@@ -74,7 +74,7 @@ export function SetVendor({ onSet }: { onSet: (name: string) => Promise<void> })
           event.preventDefault();
           if (name.trim()) void onSet(name.trim()).then(() => { setName(""); close(); });
         }}>
-          <input aria-label="Vendor for selected items" placeholder={placeholder} data-copy-id="inventory-lists.bulk-vendor.vendor-name.placeholder" data-autofocus=""
+          <input aria-label="Vendor for Selected Items" placeholder={placeholder} data-copy-id="inventory-lists.bulk-vendor.vendor-name.placeholder" data-autofocus=""
             value={name} onChange={(event) => setName(event.target.value)} />
           <Button type="submit" disabled={!name.trim()}><T id="inventory-lists.bulk-vendor.set">Set</T></Button>
         </form>

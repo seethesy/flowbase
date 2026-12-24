@@ -208,8 +208,8 @@ export function scanSource(file, text) {
       if (id?.endsWith(".placeholder")) [role, why] = ["sentence", "a placeholder's key"];
       else if (SENTENCES.has(shown)) [role, why] = ["sentence", "listed in scripts/label-case.json"];
       else if (shape && role !== "sentence") [role, why] = ["sentence", `${shape} (${why})`];
-      // Only a prop or an attribute says a plain string is a label.
-      else if (role === "label" && /^(const|return|arrow|array|arg)\b/.test(how)) [role, why] = ["unknown", `a plain string (${why})`];
+      // Only a prop, an attribute or a listed call says a plain string is a label.
+      else if (role === "label" && /^(const|return|arrow|array|arg)\b/.test(how) && !why.endsWith("()")) [role, why] = ["unknown", `a plain string (${why})`];
     }
     sites.push({ file, line: source.getLineAndCharacterOfPosition(start).line + 1, how, id: id ?? "", start, end, raw, text: shown, role, why });
   };

@@ -47,17 +47,17 @@ const documentsTab = ["documents.documents"];
 
 export const libraryPages: readonly LibraryPage[] = [
   page("tasks.dashboard", { tab: "dashboard.tasks", name: "Tasks", path: "/tasks", allowed: "tasks.read" }, [
-    card("my-tasks", "My tasks", "list", "The open tasks assigned to you."),
-    card("all-tasks", "All tasks", "list", "Every open task you can see."),
+    card("my-tasks", "My Tasks", "list", "The open tasks assigned to you."),
+    card("all-tasks", "All Tasks", "list", "Every open task you can see."),
     card("overseeing", "Managing", "list", "The open tasks you manage."),
-    card("needs-delegation", "Needs delegation", "list", "Tasks coming up with nobody on them.", { allowed: "tasks.triage" }),
-    card("needs-approval", "Needs approval", "list", "Finished tasks waiting for your approval."),
+    card("needs-delegation", "Needs Delegation", "list", "Tasks coming up with nobody on them.", { allowed: "tasks.triage" }),
+    card("needs-approval", "Needs Approval", "list", "Finished tasks waiting for your approval."),
   ]),
-  page("tasks.all", { tab: "dashboard.tasks", name: "All tasks", nameId: "all-tasks", path: "/tasks/all", allowed: "tasks.read" }, [
-    card("list", "Task list", "table", "The full task table with its filters."),
+  page("tasks.all", { tab: "dashboard.tasks", name: "All Tasks", nameId: "all-tasks", path: "/tasks/all", allowed: "tasks.read" }, [
+    card("list", "Task List", "table", "The full task table with its filters."),
   ]),
   page("tasks.templates", { tab: "dashboard.tasks", name: "Templates", nameId: "templates", path: "/tasks/templates", allowed: "tasks.templates" }, [
-    card("templates", "Task templates", "list", "The task lists that can be added to an event."),
+    card("templates", "Task Templates", "list", "The task lists that can be added to an event."),
   ]),
 
   page("sales.pipeline", { tab: "sales.pipeline", name: "Pipeline", path: "/sales/pipeline", allowed: "leads.read" }, [
@@ -66,12 +66,12 @@ export const libraryPages: readonly LibraryPage[] = [
   page("leads.inbox", { tab: "sales.leads", name: "Leads", path: "/leads", allowed: "leads.read" }, [
     card("lead-table", "Leads", "table", "New leads and those being pitched."),
   ]),
-  page("leads.dashboard", { tab: "sales.leads", name: "Lead dashboard", nameId: "lead-dashboard", path: "/leads/dashboard", allowed: "leads.read" }, [
-    card("totals", "Lead totals", "tiles", "How many leads came in and how many were booked."),
-    card("by-source", "Leads by source", "chart", "Leads and bookings for each lead source."),
-    card("by-channel", "Leads by channel", "table", "Leads and bookings for each channel."),
-    card("by-status", "Leads by status", "table", "How many leads are at each status."),
-    card("by-salesperson", "Leads by salesperson", "table", "Each salesperson's leads and bookings.", { allowed: (actor) => leadScope(actor) === "all" }),
+  page("leads.dashboard", { tab: "sales.leads", name: "Lead Dashboard", nameId: "lead-dashboard", path: "/leads/dashboard", allowed: "leads.read" }, [
+    card("totals", "Lead Totals", "tiles", "How many leads came in and how many were booked."),
+    card("by-source", "Leads By Source", "chart", "Leads and bookings for each lead source."),
+    card("by-channel", "Leads By Channel", "table", "Leads and bookings for each channel."),
+    card("by-status", "Leads By Status", "table", "How many leads are at each status."),
+    card("by-salesperson", "Leads By Salesperson", "table", "Each salesperson's leads and bookings.", { allowed: (actor) => leadScope(actor) === "all" }),
   ]),
   page("proposals.library", { tab: "sales.proposals", name: "Proposals", path: "/proposals", allowed: "proposals.read" }, [
     card("files", "Proposals", "table", "Every proposal with its lead's status and files."),
@@ -80,20 +80,20 @@ export const libraryPages: readonly LibraryPage[] = [
     card("invoices", "Invoices", "table", "Every invoice with what is paid and due."),
   ]),
   page("reports.time", { ...timeTracking, path: "/sales/time-tracking", allowed: "time.read" }, [
-    card("people", "Time by person", "table", "Active time in the CRM for each person."),
-    card("effort", "Time by event", "table", "Active time in the CRM for each event.", { path: "/sales/time-tracking?view=by-event" }),
-    card("by-date", "Time by date", "table", "Active time in the CRM for each day.", { path: "/sales/time-tracking?view=by-date" }),
+    card("people", "Time By Person", "table", "Active time in the CRM for each person."),
+    card("effort", "Time By Event", "table", "Active time in the CRM for each event.", { path: "/sales/time-tracking?view=by-event" }),
+    card("by-date", "Time By Date", "table", "Active time in the CRM for each day.", { path: "/sales/time-tracking?view=by-date" }),
   ]),
   page("reports.operations", { ...timeTracking, path: "/sales/time-tracking?tab=operations", allowed: readsOperations }, [
-    card("time", "Time per event and proposal", "table", "Time spent on each event and proposal in the last 30 days."),
-    card("workload", "Workload by person and activity", "table", "What each person spent time on in the last 30 days."),
-    card("leads", "Lead source and channel", "table", "Where the leads of the last 30 days came from."),
-    card("rentals", "Rental utilization", "table", "How often each rental item was used in the last 30 days."),
-    card("orders", "Order spend by vendor and month", "table", "What was ordered from each vendor."),
+    card("time", "Time Per Event and Proposal", "table", "Time spent on each event and proposal in the last 30 days."),
+    card("workload", "Workload By Person and Activity", "table", "What each person spent time on in the last 30 days."),
+    card("leads", "Lead Source and Channel", "table", "Where the leads of the last 30 days came from."),
+    card("rentals", "Rental Utilization", "table", "How often each rental item was used in the last 30 days."),
+    card("orders", "Order Spend By Vendor and Month", "table", "What was ordered from each vendor."),
   ]),
   page("sales.overview", { tab: "sales.overview", name: "Overview", path: "/sales/overview", allowed: "leads.read" }, [
-    card("sales-tiles", "Sales tiles", "tiles", "The sales numbers at a glance."),
-    card("needs-action", "Needs action", "list", "Leads and events waiting for a next step."),
+    card("sales-tiles", "Sales Tiles", "tiles", "The sales numbers at a glance."),
+    card("needs-action", "Needs Action", "list", "Leads and events waiting for a next step."),
   ]),
   page("leads.contracts", { tab: "sales.contracts", name: "Contracts", path: "/leads/contracts", allowed: "proposals.read" }, [
     card("list", "Contracts", "table", "Signed contracts with their files and open addendums."),
@@ -105,7 +105,7 @@ export const libraryPages: readonly LibraryPage[] = [
     card("list", "Payments", "table", "Payments due and received."),
   ]),
   page("sales.past-events", { tab: "sales.past-events", name: "Past Events", path: "/sales/past-events", allowed: "events.read" }, [
-    card("table", "Past events", "table", "Events before today, newest first."),
+    card("table", "Past Events", "table", "Events before today, newest first."),
   ]),
   page("clients.list", { ...network, path: "/sales/network?view=clients", allowed: "clients.read" }, [
     card("list", "Clients", "table", "Every client you can see."),
@@ -116,26 +116,26 @@ export const libraryPages: readonly LibraryPage[] = [
   page("sales.corporate", { ...network, path: "/sales/network?view=corporate", allowed: (actor) => can(actor, "clients.read") || can(actor, "venues.read") }, []),
   page("sales.industry", { ...network, path: "/sales/network?view=industry", allowed: (actor) => can(actor, "clients.read") || can(actor, "venues.read") }, []),
   page("sales.tracker", { ...analytics, path: "/sales/analytics?view=tracker", allowed: "proposals.read" }, [
-    card("table", "Sales tracker", "table", "Every proposal with its totals and balance."),
+    card("table", "Sales Tracker", "table", "Every proposal with its totals and balance."),
   ]),
   page("sales.reports", { ...analytics, path: "/sales/analytics?view=reports", allowed: "proposals.read" }, [
-    card("pipeline", "Pipeline by lead status", "table", "How many leads are at each status and their total."),
-    card("booked-by-month", "Booked total by event month", "table", "What is booked for each month."),
-    card("win-rates", "Win rates", "table", "Win rates by salesperson and by lead source."),
+    card("pipeline", "Pipeline By Lead Status", "table", "How many leads are at each status and their total."),
+    card("booked-by-month", "Booked Total By Event Month", "table", "What is booked for each month."),
+    card("win-rates", "Win Rates", "table", "Win rates by salesperson and by lead source."),
   ]),
   page("sales.pricing", { tab: "sales.pricing", name: "Pricing", path: "/sales/pricing", allowed: "proposals.read" }, [
-    card("price-list", "Price list", "table", "The prices proposals are quoted from."),
+    card("price-list", "Price List", "table", "The prices proposals are quoted from."),
   ]),
 
   page("calendar.page", { tab: "events.overview", name: "Overview", path: "/events/overview", allowed: "events.read" }, [
     card("calendar", "Calendar", "calendar", "The events calendar with its views and layers."),
-    card("this-week", "This week", "list", "What is on this week."),
-    card("next-week", "Next week", "list", "What is on next week."),
+    card("this-week", "This Week", "list", "What is on this week."),
+    card("next-week", "Next Week", "list", "What is on next week."),
     card("events", "Events", "table", "The events table with its filters."),
   ]),
   page("production.overview", { tab: "events.production", name: "Production", path: "/production", allowed: "production.read" }, [
-    card("readiness", "Readiness questions", "list", "What is still open before the coming events."),
-    card("days", "Production days", "list", "The coming days with each event's production."),
+    card("readiness", "Readiness Questions", "list", "What is still open before the coming events."),
+    card("days", "Production Days", "list", "The coming days with each event's production."),
   ]),
   page("beos.library", [
     { tab: "events.beos", name: "BEOs", path: "/events/beos", allowed: "beos.read" },
@@ -144,23 +144,23 @@ export const libraryPages: readonly LibraryPage[] = [
     card("files", "BEOs", "table", "Every event's BEO with its files."),
   ]),
 
-  page("staffing.my-schedule", { tab: "staffing.my-schedule", name: "My schedule", path: "/staffing/my-schedule", allowed: "staff.read" }, [
-    card("my-shifts", "My shifts", "list", "The shifts you are assigned to."),
-    card("time-off", "My availability", "list", "When you can and can't work."),
+  page("staffing.my-schedule", { tab: "staffing.my-schedule", name: "My Schedule", path: "/staffing/my-schedule", allowed: "staff.read" }, [
+    card("my-shifts", "My Shifts", "list", "The shifts you are assigned to."),
+    card("time-off", "My Availability", "list", "When you can and can't work."),
   ]),
   page("staffing.schedule", { tab: "staffing.schedule", name: "Schedule", path: "/staffing/schedule", allowed: (actor) => can(actor, "staff.read") && editsSchedule(actor) }, [
-    card("staffing", "Staffing sheet", "table", "Who works each coming event."),
-    card("pinned-note", "Schedule notes", "note", "The notes pinned beside the schedule."),
+    card("staffing", "Staffing Sheet", "table", "Who works each coming event."),
+    card("pinned-note", "Schedule Notes", "note", "The notes pinned beside the schedule."),
   ]),
-  page("staff.list", { tab: "staffing.staff-directory", name: "Staff directory", path: "/staff", allowed: "staff.read" }, [
-    card("list", "Staff directory", "table", "Everyone on staff with their positions."),
+  page("staff.list", { tab: "staffing.staff-directory", name: "Staff Directory", path: "/staff", allowed: "staff.read" }, [
+    card("list", "Staff Directory", "table", "Everyone on staff with their positions."),
   ]),
   page("sops.library", { tab: "staffing.sops", name: "SOPs", path: "/sops", allowed: "sops.read" }, [
     card("procedures", "SOPs", "list", "The standard operating procedures."),
   ]),
   page("staff.payroll", { tab: "staffing.payroll", name: "Payroll", path: "/staffing/payroll", allowed: "staff.pay.read" }, [
     card("pay", "Pay", "table", "Hours and pay for the chosen dates."),
-    card("exceptions", "Pay exceptions", "table", "Changes to the usual pay."),
+    card("exceptions", "Pay Exceptions", "table", "Changes to the usual pay."),
   ]),
   page("notes.list", [
     { tab: "staffing.notes", name: "Notes", path: "/staffing/notes", allowed: (actor) => can(actor, "staff.read") || can(actor, "sops.read") },
@@ -174,13 +174,13 @@ export const libraryPages: readonly LibraryPage[] = [
     card("list", "Inventory", "table", "Every item with what is on hand."),
   ]),
   page("inventory.bar", { tab: "inventory.bar", name: "Bar Inventory", path: "/inventory/bar", allowed: "inventory.read" }, [
-    card("list", "Bar inventory", "table", "Bar stock with what is on hand."),
+    card("list", "Bar Inventory", "table", "Bar stock with what is on hand."),
   ]),
   page("inventory.order", { tab: "inventory.order", name: "Order", path: "/inventory/order", allowed: "inventory.read" }, [
-    card("order-lists", "Order lists", "table", "Every order list and its status."),
-    card("reorder-master", "Inventory to reorder", "table", "Items at or below their reorder point."),
-    card("reorder-bar", "Bar inventory to reorder", "table", "Bar stock at or below its reorder point."),
-    card("reorder-kitchen", "Kitchen ingredients to reorder", "table", "Ingredients at or below their reorder point.", { allowed: "recipes.read" }),
+    card("order-lists", "Order Lists", "table", "Every order list and its status."),
+    card("reorder-master", "Inventory to Reorder", "table", "Items at or below their reorder point."),
+    card("reorder-bar", "Bar Inventory to Reorder", "table", "Bar stock at or below its reorder point."),
+    card("reorder-kitchen", "Kitchen Ingredients to Reorder", "table", "Ingredients at or below their reorder point.", { allowed: "recipes.read" }),
   ]),
   page("approvals.queue", { tab: "inventory.order", name: "Approvals", nameId: "approvals", path: "/inventory/order/approvals", allowed: (actor) => can(actor, "inventory.read") && can(actor, "approvals.read") }, [
     card("queue", "Approvals", "list", "Requests waiting for a decision."),
@@ -189,14 +189,14 @@ export const libraryPages: readonly LibraryPage[] = [
     card("list", "Vendors", "table", "Every vendor."),
   ]),
   page("inventory.photos", { tab: "inventory.photos", name: "Photos", path: "/inventory/photos", allowed: "inventory.read" }, [
-    card("gallery", "Inventory photos", "gallery", "Photos for the inventory team."),
+    card("gallery", "Inventory Photos", "gallery", "Photos for the inventory team."),
   ]),
 
   page("kitchen.overview", { tab: "kitchen.overview", name: "Overview", path: "/kitchen/overview", allowed: (actor) => can(actor, "events.read") && can(actor, "recipes.read") }, [
-    card("menu-items", "Kitchen events", "table", "The next 14 days' events with their kitchen menus."),
+    card("menu-items", "Kitchen Events", "table", "The next 14 days' events with their kitchen menus."),
   ]),
   page("recipes.list", { tab: "kitchen.recipes", name: "Recipes", path: "/recipes", allowed: "recipes.read" }, [
-    card("list", "Recipes and menu items", "table", "Every dish."),
+    card("list", "Recipes and Menu Items", "table", "Every dish."),
   ]),
   page("inventory.consumables", { tab: "kitchen.ingredients", name: "Ingredients", path: "/kitchen/ingredients", allowed: "recipes.read" }, [
     card("list", "Ingredients", "table", "Kitchen ingredients with what is on hand."),
@@ -205,52 +205,52 @@ export const libraryPages: readonly LibraryPage[] = [
     card("menus", "Menus", "table", "Event menus and the uploaded menu files."),
   ]),
   page("kitchen.photos", { tab: "kitchen.photos", name: "Photos", path: "/kitchen/photos", allowed: "recipes.read" }, [
-    card("gallery", "Kitchen photos", "gallery", "Photos for the kitchen team."),
+    card("gallery", "Kitchen Photos", "gallery", "Photos for the kitchen team."),
   ]),
 
   page("marketing.overview", { tab: "marketing.overview", name: "Overview", path: "/marketing/overview", allowed: "marketing.read" }, [
-    card("social-buttons", "Social channels", "tiles", "A button for each social channel."),
-    card("upcoming-events", "Upcoming marketing events", "list", "The next events Marketing works on."),
-    card("open-orders", "Open orders", "list", "Marketing orders still on their way."),
-    card("tagged-unposted", "Tagged, not posted yet", "gallery", "Tagged photos and videos still to post."),
-    card("content-review", "Content to review", "gallery", "Photos and videos waiting for a review."),
-    card("canva-designs", "Canva designs", "tiles", "The Canva designs of every Marketing tab."),
+    card("social-buttons", "Social Channels", "tiles", "A button for each social channel."),
+    card("upcoming-events", "Upcoming Marketing Events", "list", "The next events Marketing works on."),
+    card("open-orders", "Open Orders", "list", "Marketing orders still on their way."),
+    card("tagged-unposted", "Tagged, Not Posted Yet", "gallery", "Tagged photos and videos still to post."),
+    card("content-review", "Content to Review", "gallery", "Photos and videos waiting for a review."),
+    card("canva-designs", "Canva Designs", "tiles", "The Canva designs of every Marketing tab."),
   ]),
   page("marketing.socials", { tab: "marketing.socials", name: "Socials", path: "/marketing/socials", allowed: "marketing.read" }, [
-    card("social-buttons", "Social channel links", "tiles", "The social channels with their links."),
+    card("social-buttons", "Social Channel Links", "tiles", "The social channels with their links."),
   ]),
   page("marketing.influencers", { tab: "marketing.influencers", name: "Influencers", path: "/marketing/influencers", allowed: "marketing.read" }, [
     card("list", "Influencers", "table", "Every influencer with their status."),
   ]),
   page("marketing.photos", { tab: "marketing.content", name: "Content", path: "/marketing", allowed: "auth.read" }, [
-    card("gallery", "Photos and videos", "gallery", "The content library."),
+    card("gallery", "Photos and Videos", "gallery", "The content library."),
   ]),
   page("marketing.partners", { tab: "marketing.partners", name: "Partners", path: "/marketing/partners", allowed: "marketing.read" }, [
     card("partners", "Partners", "table", "Photographers, videographers and event partners."),
   ]),
   page("marketing.events", { tab: "marketing.events", name: "Events", path: "/marketing/events", allowed: "marketing.read" }, [
-    card("events", "Marketing events", "table", "Marketing's events with their posters and menus."),
+    card("events", "Marketing Events", "table", "Marketing's events with their posters and menus."),
   ]),
   page("marketing.orders", { tab: "marketing.orders", name: "Orders", path: "/marketing/orders", allowed: "marketing.read" }, [
-    card("orders", "Marketing orders", "table", "Marketing's orders and who picks each one up."),
+    card("orders", "Marketing Orders", "table", "Marketing's orders and who picks each one up."),
   ]),
   page("marketing.seo", { tab: "marketing.seo", name: "SEO", path: "/marketing/seo", allowed: "marketing.read" }, []),
   page("marketing.website", { tab: "marketing.website", name: "Website", path: "/marketing/website", allowed: "marketing.read" }, []),
   page("marketing.analytics", { tab: "marketing.analytics", name: "Analytics", path: "/marketing/analytics", allowed: "marketing.read" }, []),
   // The Marketing tabs' notes sit on Marketing's Notes tab only.
   page("notes.list", { tab: "marketing.notes", name: "Notes", path: "/marketing/notes", allowed: "marketing.read" }, [
-    card("tab-notes", "Marketing tab notes", "note", "The notes of each Marketing tab."),
+    card("tab-notes", "Marketing Tab Notes", "note", "The notes of each Marketing tab."),
   ]),
 
   page("documents.overview", { tab: "documents.overview", name: "Overview", path: "/documents/overview", allowed: "attachments.read" }, [
-    card("recent-documents", "Recent documents", "list", "The ten documents changed last."),
-    card("pinned-note", "Pinned note", "note", "The note pinned to Documents."),
+    card("recent-documents", "Recent Documents", "list", "The ten documents changed last."),
+    card("pinned-note", "Pinned Note", "note", "The note pinned to Documents."),
   ]),
   page("documents.library", { tab: "documents.documents", name: "Documents", path: "/documents", allowed: "attachments.read" }, [
     card("documents-table", "Documents", "table", "Every document with its type and links."),
   ]),
   page("documents.templates", { tab: "documents.templates", name: "Templates", path: "/documents/templates", needs: documentsTab, allowed: "attachments.read" }, [
-    card("documents-table", "Template documents", "table", "The template documents."),
+    card("documents-table", "Template Documents", "table", "The template documents."),
   ]),
 ];
 
@@ -287,7 +287,7 @@ export const pagesNotOffered: Record<string, string> = {
 };
 
 const dashboardTitles: Record<string, Omit<Card, "block">> = {
-  approvals: { title: "Waiting for your approval", description: "How many requests wait for your decision.", sketch: "tiles" },
+  approvals: { title: "Waiting for Your Approval", description: "How many requests wait for your decision.", sketch: "tiles" },
   "my-leads": { title: "My Leads", description: "The open leads assigned to you.", sketch: "table" },
   "my-tasks": { title: "My Tasks", description: "The tasks assigned to you.", sketch: "list" },
   "all-tasks": { title: "All Tasks", description: "Every task, by role.", sketch: "list" },
