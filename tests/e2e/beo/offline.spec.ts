@@ -81,7 +81,7 @@ async function seed(page: Page) {
 
 const beoUrl = (event: string, beo: string) => `/#/events/${event}/beo/${beo}`;
 const makeOffline = (page: Page) => page.getByRole("button", { name: "Make Available Offline" });
-const available = (page: Page) => page.getByRole("combobox", { name: /^Available offline · / });
+const available = (page: Page) => page.getByRole("combobox", { name: /^Available Offline · / });
 
 test("a BEO made available offline opens with its photos and PDF with the network off; no other BEO is saved", async ({ page, context }) => {
   await keepBlobs(page);

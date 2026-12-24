@@ -320,7 +320,7 @@ describe("live edits across releases", () => {
     startEditing();
     await waitFor(() => expect(screen.getByTestId("count").querySelector(".live-copy-stale")).not.toBeNull());
     const flagged = screen.getByTestId("count").querySelector(".live-copy-stale");
-    expect(flagged).toHaveAttribute("title", "Update for New {count}");
+    expect(flagged).toHaveAttribute("title", "Update for new {count}");
     fireEvent.click(screen.getByText("3 leads"));
     // The editor opens on the saved text; Save stays blocked while it uses {total}.
     expect(textBox()).toHaveAttribute("data-text", "{total} open leads");

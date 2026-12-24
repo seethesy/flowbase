@@ -79,7 +79,7 @@ for (const [device, mod] of [["Windows", "Control"], ["Mac", "Meta"]] as const)
     await page.keyboard.press("e");
     await expect(header.getByRole("button", { name: "Save Changes", exact: true })).toBeVisible();
     const saved = page.waitForResponse((response) => response.url().includes(`/api/events/${fallGala().id}`) && response.request().method() !== "GET" && response.ok());
-    await header.getByLabel("Event name", { exact: true }).fill("Winter gala");
+    await header.getByLabel("Event Name", { exact: true }).fill("Winter gala");
     await page.keyboard.press(`${mod}+s`);
     await saved;
     await expect(header.getByRole("button", { name: "Edit", exact: true })).toBeVisible();

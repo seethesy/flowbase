@@ -120,7 +120,7 @@ test("a note's History views an older version and restores it, and the restore c
   await expect(entries.first()).toContainText("Current");
   await expect(entries.nth(1)).toContainText("Created the note");
   await entries.nth(1).getByRole("button", { name: "View" }).click();
-  const view = page.getByRole("dialog", { name: /^Version from/ });
+  const view = page.getByRole("dialog", { name: /^Version From/ });
   await expect(view.locator(".note-doc-view")).toHaveText("Unlock the front door");
   await view.getByRole("button", { name: "Restore", exact: true }).click();
   await expect(view).toHaveCount(0);
@@ -160,7 +160,7 @@ databaseTest("someone who reads a note opens its History from the Notes tab and 
   await expect(dialog.getByRole("button", { name: "Restore", exact: true })).toHaveCount(0);
   await expectNoCrowding(entries.first());
   await entries.nth(1).getByRole("button", { name: "View" }).click();
-  const view = page.getByRole("dialog", { name: /^Version from/ });
+  const view = page.getByRole("dialog", { name: /^Version From/ });
   await expect(view.locator(".note-doc-view")).toHaveText("Unlock the front door");
   await expect(view.getByRole("button", { name: "Restore", exact: true })).toHaveCount(0);
 });

@@ -107,12 +107,12 @@ test("the lead dashboard names salespeople, shows Unknown sources and a By statu
   await expect(bySalesperson.getByRole("link", { name: sue.name })).toBeVisible();
   await expect(page.locator("main")).not.toContainText(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/);
   await expect(page.getByRole("note")).toHaveCount(0);
-  await expect(page.getByRole("img", { name: /^Closed value adds up/ })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Closed Value adds up/ })).toBeVisible();
   await startEditing(page);
   await expect(page.locator('[data-block-id="by-salesperson"]').getByRole("link", { name: sam.name })).toBeVisible();
   await expect(page.locator('[data-block-id="by-source"]').getByRole("table")).toContainText("Unknown");
   const byStatus = page.locator('[data-block-id="by-status"]').getByRole("table");
-  await expect(byStatus).toContainText("Closed value");
+  await expect(byStatus).toContainText("Closed Value");
   await expect(byStatus.getByRole("row").filter({ hasText: "Pitching" })).toContainText("1");
   for (const block of ["by-source", "by-channel", "by-status", "by-salesperson"]) {
     const table = page.locator(`[data-block-id="${block}"]`).getByRole("table");

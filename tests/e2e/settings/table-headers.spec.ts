@@ -75,7 +75,7 @@ test("the task tables are named: the dashboard's cards and the All tasks list", 
   // Each list draws its table (and so its bar) once it has a task.
   await browserDb((db) => createTask(db, null, taskInputSchema.parse({ managerIds: [], title: "Stack chairs", assigneeIds: [seedUsers[0].id] })));
   await page.goto("/#/tasks");
-  for (const name of ["All Tasks", "My Tasks", "Managing", "Needs approval"])
+  for (const name of ["All Tasks", "My Tasks", "Managing", "Needs Approval"])
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(page.getByRole("row", { name: /Stack chairs/ }).first()).toBeVisible();
   // Each dashboard card's heading is its table's name: no second bar inside it.

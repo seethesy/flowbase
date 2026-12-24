@@ -62,7 +62,7 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
     await choose(line
       .getByRole("combobox", { name: `Ingredient ${index + 1}`, exact: true }), { label: name });
     if (quantity) await line.getByLabel(/^Quantity/).fill(quantity);
-    if (cost) await line.getByLabel(/^Entered cost/).fill(cost);
+    if (cost) await line.getByLabel(/^Entered Cost/).fill(cost);
   }
   // The unit comes from each ingredient's recipe unit.
   await expect(

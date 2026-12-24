@@ -102,7 +102,7 @@ test("searches menu items, adds a custom item and the menu item's associated ren
   // A custom item, priced on top of price per guest × guests.
   await search.fill("Hot Cocoa Bar");
   await page.keyboard.press("ArrowDown");
-  await list.getByRole("option", { name: /Create a custom item/ }).click();
+  await list.getByRole("option", { name: /Create a Custom Item/ }).click();
   const form = page.getByRole("form", { name: "Custom Item" });
   await form.getByLabel("Custom Item Price").fill("250");
   await form.getByLabel("Custom Item Notes").fill("marshmallows, whipped cream, crushed peppermint");
@@ -154,7 +154,7 @@ test("a custom item needs no price: it adds nothing to the Food total, and its N
   const list = page.getByRole("listbox", { name: "Add Item" });
   await search.fill("Late-night sliders");
   await page.keyboard.press("ArrowDown");
-  await list.getByRole("option", { name: /Create a custom item/ }).click();
+  await list.getByRole("option", { name: /Create a Custom Item/ }).click();
   const form = page.getByRole("form", { name: "Custom Item" });
   await expect(form.getByText("Price (Optional)")).toBeVisible();
   await expect(form.getByText("Notes", { exact: true })).toBeVisible();
@@ -168,7 +168,7 @@ test("a custom item needs no price: it adds nothing to the Food total, and its N
   await expect(catering.getByLabel("Food Total")).toHaveText("$5,400.00");
   await search.fill("Hot Cocoa Bar");
   await page.keyboard.press("ArrowDown");
-  await list.getByRole("option", { name: /Create a custom item/ }).click();
+  await list.getByRole("option", { name: /Create a Custom Item/ }).click();
   await form.getByLabel("Custom Item Price").fill("250");
   await form.getByRole("button", { name: "Add Custom Item" }).click();
   await expect(catering.getByLabel("Food Total")).toHaveText("$5,650.00");
@@ -189,7 +189,7 @@ test("a custom section line needs no amount, and custom rows have column heading
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
   await catering.getByRole("combobox", { name: "Add Item" }).fill("Late-night sliders");
   await page.keyboard.press("ArrowDown");
-  await page.getByRole("listbox", { name: "Add Item" }).getByRole("option", { name: /Create a custom item/ }).click();
+  await page.getByRole("listbox", { name: "Add Item" }).getByRole("option", { name: /Create a Custom Item/ }).click();
   const form = page.getByRole("form", { name: "Custom Item" });
   await form.getByLabel("Custom Item Notes").fill("Served at 10 PM");
   await form.getByRole("button", { name: "Add Custom Item" }).click();

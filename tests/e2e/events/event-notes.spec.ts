@@ -118,7 +118,7 @@ test("History lists two people's sessions, views the older version and restores 
   await expectNoCrowding(entries.nth(1));
 
   await entries.nth(1).getByRole("button", { name: "View" }).click();
-  const view = page.getByRole("dialog", { name: /^Version from/ });
+  const view = page.getByRole("dialog", { name: /^Version From/ });
   await expect(view.locator(".note-doc-view")).toHaveText("Gate code 4410, ring twice");
   await view.getByRole("button", { name: "Close", exact: true }).click();
   await entries.nth(1).getByRole("button", { name: "Restore", exact: true }).click();
@@ -235,7 +235,7 @@ test("neither Edit nor New event has Transportation, Guest allergies or internal
   await page.getByRole("button", { name: "New Event" }).click();
   const form = page.getByRole("dialog", { name: "New Event" });
   await expect(form.getByRole("textbox", { name: "Title", exact: true })).toBeVisible();
-  for (const text of ["Transportation notes", "Internal Notes", "Guest Allergies & Dietary Restrictions"]) await expect(form.getByText(text)).toHaveCount(0);
+  for (const text of ["Transportation Notes", "Internal Notes", "Guest Allergies & Dietary Restrictions"]) await expect(form.getByText(text)).toHaveCount(0);
 });
 
 test("the tab has the CRM's name on the home page and after moving to another page", async ({ page, isMobile }) => {

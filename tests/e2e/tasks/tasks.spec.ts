@@ -781,7 +781,7 @@ test("New task's Needs approval is saved", async ({ page }) => {
   await page.getByRole("button", { name: "New Task" }).first().click();
   const drawer = page.getByRole("dialog");
   await drawer.getByLabel("Title").fill("Check the linens");
-  await drawer.getByRole("checkbox", { name: "Needs approval" }).check();
+  await drawer.getByRole("checkbox", { name: "Needs Approval" }).check();
   await drawer.getByRole("button", { name: "Create Task" }).click();
   await expect(drawer).toBeHidden();
   const [row] = await browserDb((db) => db.select().from(taskRows).where(eq(taskRows.title, "Check the linens")));

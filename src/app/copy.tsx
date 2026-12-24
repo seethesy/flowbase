@@ -534,7 +534,7 @@ export function T({
     <span
       className={`live-copy${edited ? " live-copy-edited" : ""}${stale ? " live-copy-stale" : ""}${live.target?.id === id ? " live-copy-active" : ""}`}
       data-copy-id={id}
-      title={stale ? `Update for New ${names.length ? names.map((name) => `{${name}}`).join(", ") : "plain text"}` : undefined}
+      title={stale ? `Update for new ${names.length ? names.map((name) => `{${name}}`).join(", ") : "plain text"}` : undefined}
       onClick={onClick}
       onDoubleClick={onDoubleClick}
     >

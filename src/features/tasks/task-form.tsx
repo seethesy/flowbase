@@ -308,7 +308,7 @@ export function NewTaskDrawer({
               <RoundCheck checked={needsApproval} onChange={(e) => setNeedsApproval(e.target.checked)} />
               <T id="task-lists.new-task-drawer.mark-needs-approval">Needs Approval</T>
             </label>
-            <HintTip field="Needs approval"><T id="task-lists.new-task-drawer.needs-approval-hint">When the assignee finishes it, a manager approves it before it counts as done.</T></HintTip>
+            <HintTip field="Needs Approval"><T id="task-lists.new-task-drawer.needs-approval-hint">When the assignee finishes it, a manager approves it before it counts as done.</T></HintTip>
           </span>
         </div>
       </div>}

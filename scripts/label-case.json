@@ -135,7 +135,8 @@
       "aria",
       "menuLabel",
       "moveLabel",
-      "addLabel"
+      "addLabel",
+      "HintTip@field"
     ],
     "sentenceAttrs": [
       "hint",
@@ -276,6 +277,7 @@
     "Hide it from every role",
     "I confirm the PDF shows no full card number",
     "Last digits of the phone number",
+    "Margin ${spacingPresets[option].margin} px, padding ${spacingPresets[option].padding} px",
     "Message deleted",
     "Method and ingredients for {plannedQuantity} servings",
     "Needs a connection",
@@ -331,6 +333,7 @@
     "The proposal has no version yet",
     "Unknown editor",
     "Unnamed lead",
+    "Update for new ${names.length ? names.map((name) => `{${name}}`).join(\", \") : \"plain text\"}",
     "You're on this",
     "Your role can't see this card",
     "{itemName} · {outstanding} {purchaseUnit} to come",

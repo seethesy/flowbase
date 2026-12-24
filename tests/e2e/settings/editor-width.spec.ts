@@ -63,7 +63,7 @@ test("an event's Edit and its Notes still work at 390px", async ({ page }) => {
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(editPage(page)).toHaveCount(0);
   await editEvent(page);
-  await eventHeader(page).getByRole("textbox", { name: "Event name" }).fill("Fall gala dinner");
+  await eventHeader(page).getByRole("textbox", { name: "Event Name" }).fill("Fall gala dinner");
   await saveEvent(page);
   await expect.poll(async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, fallGala().id))))[0].title).toBe("Fall gala dinner");
   const openNote = () => notesCard(page).getByRole("list", { name: "Notes" }).getByRole("button", { name: /^Event notes/ }).click();

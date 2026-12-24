@@ -56,7 +56,7 @@ test("Edit, change the name, start time, venue and point of contact, Save: all f
   await browserDb((db) => db.insert(s.clientContacts).values({ id: contactId, clientId: juniper().id, name: "Ruth Alder", role: "billing", email: "ruth@juniper.example", sortOrder: 1 }));
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Garden Club Luncheon");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Garden Club Luncheon");
   const basics = eventBasics(page);
   await setTime(basics, "Start Time", "11:30");
   await choose(basics.getByRole("combobox", { name: "Venue" }), { label: "Maple Hall" });
@@ -94,7 +94,7 @@ test("a This record card's boxes are edited with the page and saved in the same 
   const service = card(page, "Service");
   await expect(service).toBeVisible();
   await editEvent(page);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Garden Club Luncheon");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Garden Club Luncheon");
   await choose(service.getByRole("combobox", { name: "Food service style" }), { label: "Plated" });
   await service.getByRole("combobox", { name: "Dress Code" }).fill("Garden party");
   await saveEvent(page);
@@ -111,7 +111,7 @@ test("Cancel after edits restores the page with nothing saved", async ({ page })
   await page.goto(`/#/events/${fallGala().id}`);
   const before = await eventRow();
   await editEvent(page);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Something else");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Something else");
   await eventBasics(page).getByRole("combobox", { name: "Address" }).fill("Nowhere in particular");
   await cancelEvent(page);
   await answerDialog(page, "Discard");
@@ -156,7 +156,7 @@ test("in Edit the name, Client, Date and Venue are boxes, Lead, Proposal and BEO
   await expect(glanceTile(page, "proposal")).toContainText("Set on the lead");
   await expect(page.locator("#main-content").getByRole("switch")).toHaveCount(0);
   const formBox = (await form.boundingBox())!;
-  const name = (await header.getByRole("textbox", { name: "Event name" }).boundingBox())!;
+  const name = (await header.getByRole("textbox", { name: "Event Name" }).boundingBox())!;
   for (const label of ["Cancel", "Save Changes"]) {
     const button = (await header.getByRole("button", { name: label, exact: true }).boundingBox())!;
     // On the name's row, right of it, above the boxes.
@@ -239,10 +239,10 @@ test("leaving the page in Edit asks about what was typed", async ({ page }) => {
   await seed();
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Something else");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Something else");
   await page.locator("#main-content .back-link").first().click();
   await answerDialog(page, "Keep Editing");
-  await expect(page.getByRole("textbox", { name: "Event name" })).toHaveValue("Something else");
+  await expect(page.getByRole("textbox", { name: "Event Name" })).toHaveValue("Something else");
   await page.locator("#main-content .back-link").first().click();
   await answerDialog(page, "Discard");
   await expect(page).toHaveURL(/#\/events\/overview/);

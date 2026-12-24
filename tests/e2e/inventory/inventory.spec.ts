@@ -429,8 +429,8 @@ test("records and corrects a stock movement from the item page", async ({
 
   // The correction is a new, linked movement; the original stays.
   await history.getByRole("button", { name: /^Correct the damage/ }).click();
-  await expect(dialog.getByLabel(/^Should have been/)).toHaveValue("-2");
-  await dialog.getByLabel(/^Should have been/).fill("-3");
+  await expect(dialog.getByLabel(/^Should Have Been/)).toHaveValue("-2");
+  await dialog.getByLabel(/^Should Have Been/).fill("-3");
   await dialog.getByRole("button", { name: "Save Correction" }).click();
   await expect(dialog.getByRole("alert")).toHaveText(
     "Give a reason for the correction.",

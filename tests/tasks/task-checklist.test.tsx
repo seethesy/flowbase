@@ -168,7 +168,7 @@ it("changes the date, the time and the people from the chips", async () => {
   await waitFor(() => expect(sent.at(-1)?.body).toEqual({ dueAt: "2099-11-09T04:59:59.999Z", dueHasTime: false }));
   again();
   expect(screen.getByRole("button", { name: "Due Nov 8, 2099, Pack linens" })).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /^Due at/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Due At/ })).toBeNull();
 
   const people = screen.getByRole("combobox", { name: "Assignee, Pack linens" });
   fireEvent.click(people);

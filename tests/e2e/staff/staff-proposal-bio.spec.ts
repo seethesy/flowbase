@@ -30,9 +30,9 @@ test("Staff submits a proposal title and bio and the Admin approves it", async (
 
   await page.goto("/#/inventory/order/approvals");
   // The request is a row of the table; its Now | Requested compare sits in the row below.
-  const compare = page.getByRole("table", { name: /Changes in Proposal Title and Bio for/ }).filter({ hasText: "Lead Server" });
+  const compare = page.getByRole("table", { name: /Changes in Proposal title and bio for/ }).filter({ hasText: "Lead Server" });
   await expect(compare).toContainText("Synthetic bio line one.");
-  const request = page.getByRole("row").filter({ hasText: /Proposal Title and Bio for/ })
+  const request = page.getByRole("row").filter({ hasText: /Proposal title and bio for/ })
     .filter({ has: page.getByRole("button", { name: "Approve", exact: true }) });
   const decided = page.waitForResponse((r) => r.url().includes("/api/approvals/") && r.url().endsWith("/approve"));
   await request.getByRole("button", { name: "Approve", exact: true }).click();

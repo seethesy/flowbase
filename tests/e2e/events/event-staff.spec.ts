@@ -133,7 +133,7 @@ test("Staffing Notes save on their own and are there after a reload", async ({ p
   expect((await browserDb((db) => db.select().from(s.events).where(eq(s.events.id, dinner))))[0].staffingNotes).toBe(`${NOTES}\nCall the florist.`);
   // The page's Edit carries on from the version the notes left, and saves.
   await editEvent(page);
-  await eventHeader(page).getByRole("textbox", { name: "Event name", exact: true }).fill("Harvest supper");
+  await eventHeader(page).getByRole("textbox", { name: "Event Name", exact: true }).fill("Harvest supper");
   await eventHeader(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Harvest supper" })).toBeVisible();
   await page.goto(`/#/staffing/schedule?event=${dinner}`);

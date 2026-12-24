@@ -43,11 +43,11 @@ test("Email › Proposal sent fills the event, highlights the empty field and op
   await expect(preview).toContainText("Test Admin");
   await expect(preview).not.toContainText("{{");
   // there's no proposal link to fill, so it's highlighted.
-  await expect(preview.locator("mark.email-missing", { hasText: "[Proposal link]" })).toBeVisible();
+  await expect(preview.locator("mark.email-missing", { hasText: "[Proposal Link]" })).toBeVisible();
   await expect(preview.getByRole("note")).toContainText("have no value");
   // Typing the value in clears the highlight.
   const message = card.getByRole("textbox", { name: "Message" });
-  await message.fill((await message.inputValue()).replace("[Proposal link]", "https://example.com/p/1"));
+  await message.fill((await message.inputValue()).replace("[Proposal Link]", "https://example.com/p/1"));
   await expect(preview.locator("mark.email-missing")).toHaveCount(0);
   // Gmail's compose window with To, Subject and Body filled.
   await card.getByRole("button", { name: "Open in Gmail" }).click();
@@ -124,7 +124,7 @@ test("Company settings › Templates: a new email template with a field from the
   await expect(card).toHaveClass(/form-card/);
   await card.getByRole("textbox", { name: "Name" }).fill("Tasting invite");
   await card.getByRole("textbox", { name: "Subject" }).fill("A tasting for ");
-  await choose(card.getByRole("combobox", { name: "Insert Field in Subject" }), "Event name");
+  await choose(card.getByRole("combobox", { name: "Insert Field in Subject" }), "Event Name");
   await expect(card.getByRole("textbox", { name: "Subject" })).toHaveValue("A tasting for {{event_name}}");
   await card.getByRole("textbox", { name: "Message" }).click();
   await page.keyboard.type("Hi ");

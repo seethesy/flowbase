@@ -65,15 +65,15 @@ test("a row shows its date, time and person as chips, red once overdue, and its 
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThanOrEqual(2);
   await expect(row(page, "Pack linens").locator(".status-pill")).toHaveCount(0);
   await expect(row(page, "Order ice").locator(".status-pill")).toHaveText("Blocked");
-  await expect(row(page, "Order ice").getByRole("button", { name: /^Due at/ })).toHaveCount(0);
+  await expect(row(page, "Order ice").getByRole("button", { name: /^Due At/ })).toHaveCount(0);
   // People assigned together are in the order of their ids.
   const lead = cook.id < helper.id ? cook : helper;
   await expect(chips(page, "Order ice").last()).toContainText(`${first(lead)}+1`);
   await expect(chips(page, "No date yet").last()).toHaveText("Needs Delegation");
   const red = await page.evaluate(() => { const probe = document.createElement("i"); probe.style.color = "var(--error)"; document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; });
-  for (const name of [/^Due .*, overdue, Call the florist$/, /^Due at 9:00 AM, overdue, Call the florist$/])
+  for (const name of [/^Due .*, overdue, Call the florist$/, /^Due At 9:00 AM, overdue, Call the florist$/])
     await expect(card(page).getByRole("button", { name }).last()).toHaveCSS("color", red);
-  await expect(row(page, "Pack linens").getByRole("button", { name: /^Due at/ })).not.toHaveCSS("color", red);
+  await expect(row(page, "Pack linens").getByRole("button", { name: /^Due At/ })).not.toHaveCSS("color", red);
   // Picking up and dropping are on the task's page and in the Tasks table.
   await expect(card(page).getByRole("button", { name: /^(Pick Up|Drop)/ })).toHaveCount(0);
   await page.goto("/#/tasks/all");
@@ -137,7 +137,7 @@ test("a task's name opens the task over the page, Escape gives focus back, and O
 test("whoever manages a task changes its date, time and people from the chips, and the Tasks page shows it", async ({ page }) => {
   const day = businessDay();
   await open(page, [{ title: "Pack linens", ...dueOf(day.date(2), "10:00") }]);
-  await row(page, "Pack linens").getByRole("button", { name: /^Due at 10:00 AM/ }).click();
+  await row(page, "Pack linens").getByRole("button", { name: /^Due At 10:00 AM/ }).click();
   const editor = page.getByRole("dialog", { name: "Due Date and Time, Pack linens" });
   await editor.getByLabel("Due Date", { exact: true }).fill(day.date(4));
   await setTime(editor, "Due Time", "14:30");
@@ -162,7 +162,7 @@ test("whoever manages a task changes its date, time and people from the chips, a
   await expect(line).toContainText(cook.name);
   // Cleared, the row keeps a chip to set a date with, and no time.
   await page.goto(path);
-  await row(page, "Pack linens").getByRole("button", { name: /^Due at 2:30 PM/ }).click();
+  await row(page, "Pack linens").getByRole("button", { name: /^Due At 2:30 PM/ }).click();
   await editor.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(row(page, "Pack linens").getByRole("button", { name: "Due, Pack linens" })).toBeVisible();
   await expect(row(page, "Pack linens")).not.toContainText("2:30 PM");

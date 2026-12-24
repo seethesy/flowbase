@@ -128,9 +128,9 @@ test("the page's Edit has no servings, dress code or production lead, and saving
   await page.goto(`/#/events/${fallGala().id}`);
   await editEvent(page);
   await expect(eventBasics(page)).toBeVisible();
-  for (const label of ["Event Type", "Service Type", "Food service style", "Guests", "Servings", "Dress Code", "Arrival At Venue", "Salespeople", "Production Lead", "Assistants"])
+  for (const label of ["Event Type", "Service Type", "Food Service Style", "Guests", "Servings", "Dress Code", "Arrival At Venue", "Salespeople", "Production Lead", "Assistants"])
     await expect(page.locator("#main-content").getByLabel(label, { exact: true })).toHaveCount(0);
-  await page.getByRole("textbox", { name: "Event name" }).fill("Winter gala");
+  await page.getByRole("textbox", { name: "Event Name" }).fill("Winter gala");
   await saveEvent(page);
   await expect(page.getByRole("heading", { name: "Winter gala", level: 1 })).toBeVisible();
   const after = await stored();

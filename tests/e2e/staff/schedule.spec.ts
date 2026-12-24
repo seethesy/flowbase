@@ -240,7 +240,7 @@ test("dragging over date cells selects rows; Delete rows asks, then moves the ev
   await edit(page);
   // Add event makes a booked event, named in place.
   await page.getByRole("button", { name: "Add Event", exact: true }).click();
-  const name = page.getByLabel("Event name").and(page.locator(":focus"));
+  const name = page.getByLabel("Event Name").and(page.locator(":focus"));
   await name.fill("Prep day");
   await name.press("Enter");
   await expect.poll(async () => browserDb(async (db) =>
@@ -277,7 +277,7 @@ test("Add event, then Internal checked, makes an event of type Internal; clearin
   await page.goto("/#/staffing/schedule");
   await edit(page);
   await page.getByRole("button", { name: "Add Event", exact: true }).click();
-  const name = page.getByLabel("Event name").and(page.locator(":focus"));
+  const name = page.getByLabel("Event Name").and(page.locator(":focus"));
   await name.fill("Pickup run");
   await name.press("Enter");
   const added = async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Pickup run"))))[0];
@@ -390,7 +390,7 @@ test("the sheet opens read-only in View; Edit shows the editing bar and inputs, 
   await expectNoCrowding(page.locator(".sheet-toolbar").first());
   // Edit: the editing bar and the inputs; Done goes back to View.
   await edit(page);
-  await expect(rowOf(page, gala).getByLabel("Event name")).toHaveValue("Fall gala");
+  await expect(rowOf(page, gala).getByLabel("Event Name")).toHaveValue("Fall gala");
   await expect(page.getByRole("button", { name: "Add Event", exact: true })).toBeVisible();
   // A change made in Edit shows in View without a reload.
   await rowOf(page, gala).getByLabel("Notes", { exact: true }).fill("Coats go in the back room");
@@ -465,7 +465,7 @@ test("long names and notes wrap: two-line event names, roles without ellipsis, N
   await edit(page);
   const row = rowOf(page, gala);
   // Edit: the name box shows every word on two or more lines, nothing hidden.
-  const name = row.getByLabel("Event name");
+  const name = row.getByLabel("Event Name");
   const nameBox = await name.evaluate((element) => ({
     lines: Math.round(element.clientHeight / parseFloat(getComputedStyle(element).lineHeight)),
     hidden: element.scrollHeight - element.clientHeight,
@@ -521,7 +521,7 @@ test("on a phone the sheet stays readable in View and the Edit button is in reac
   // The page itself doesn't scroll sideways; a wide sheet scrolls in its block.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   await edit(page);
-  await expect(rowOf(page, gala).getByLabel("Event name")).toBeVisible();
+  await expect(rowOf(page, gala).getByLabel("Event Name")).toBeVisible();
 });
 
 test("two events on one day both show their date, and the sheet's headings are Date, Event, Role, Person, Time, Notes in View and Edit", async ({ page }) => {
@@ -755,7 +755,7 @@ test("in Edit a collapsed row is selected on its date and deleted with Delete ro
   // After Collapse all, a new event's row is open with its name focused.
   await sectionOf(page, "Staffing Sheet").getByRole("button", { name: "Collapse All", exact: true }).click();
   await page.getByRole("button", { name: "Add Event", exact: true }).click();
-  const name = page.getByLabel("Event name").and(page.locator(":focus"));
+  const name = page.getByLabel("Event Name").and(page.locator(":focus"));
   await expect(name).toBeVisible();
   await name.fill("Prep day");
   await name.press("Enter");
