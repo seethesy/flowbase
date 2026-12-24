@@ -3665,6 +3665,13 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   min-height: 0;
   overflow: auto;
 }
+/* Nothing in such a cell gives way to make room. The card is a column of its
+   parts, and a part that cuts what overflows it (a table's card) would
+   otherwise shrink and hide its rows instead of making the card scroll. */
+.grid-row[data-fixed] > .page-grid-block > *,
+.grid-row[data-fixed] > .page-grid-block:not([data-folded]) > .panel:only-child > * {
+  flex-shrink: 0;
+}
 /* A folded card's block is just its title bar, so the next card
    starts one grid gap below it. */
 .page-grid-block[data-folded] .panel--folded {
