@@ -3,7 +3,7 @@ import { test, expect, mockBrowserAuth, signedInUser, type Page } from "../auth-
 import { seedUsers } from "../../../worker/db/seed";
 import type { GoogleCalendarStatus } from "../../../shared/google-calendar";
 import { eq } from "drizzle-orm";
-import { uiLayout } from "../../../worker/db/schema";
+import { settings, uiLayout } from "../../../worker/db/schema";
 import type { LayoutDoc } from "../../../shared/layout";
 import { browserDb } from "../database";
 import { blockTab, cancelEditing, saveAndExit, startEditing } from "../live-edit";
@@ -210,6 +210,8 @@ test("the theme, both sound switches and Animations apply at once and survive a 
 });
 
 test("Connect returns to Settings showing Connected, and Disconnect goes back", async ({ page }) => {
+  // The connected line names the CRM as it is named now.
+  await browserDb((db) => db.insert(settings).values({ key: "company", value: { name: "Example Catering", crmName: "Ace CRM" } }));
   let status = notConnected;
   await stubGoogle(page, () => status);
   await page.goto("/#/settings");
