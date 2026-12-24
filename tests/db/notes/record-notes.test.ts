@@ -10,10 +10,12 @@ import type { Actor, Role } from "../../../shared/access";
 import type { Client } from "../../../shared/core-records";
 import type { Influencer } from "../../../shared/influencers";
 import type { InventoryItem } from "../../../shared/inventory";
+import { emptyLayout } from "../../../shared/layout";
 import { defaultMatrix, type Level } from "../../../shared/role-permissions";
 import { noteFromText, type NoteDoc, type NotePlace, type NoteSpace, type PlaceNotes, type TabNoteCount } from "../../../shared/notes";
 import type { Task } from "../../../shared/tasks";
 import type { VendorDetail } from "../../../shared/vendors";
+import { recordNotesSql, recordNotesText } from "../../../worker/records/notes/record-notes";
 
 // The Company and personal notes of tasks, influencers, clients, vendors,
 // inventory items and the Marketing tabs, through the real API and database:
@@ -61,6 +63,9 @@ type Person = ReturnType<typeof as>;
 const [admin, manager, marketer, seller, staffer, parttimer] = (["admin", "manager", "marketer", "seller", "staffer", "parttimer"] as const).map((who) => as(who));
 
 const body = (value: string) => noteFromText(value);
+// A note of plain paragraphs, one per given line (an empty line is an empty paragraph).
+const paragraphsOf = (...lines: string[]) =>
+  ({ type: "doc", content: lines.map((line) => (line ? { type: "paragraph", content: [{ type: "text", text: line }] } : { type: "paragraph" })) });
 const add = (who: Person, place: NotePlace, space: NoteSpace, title: string) =>
   who.send<NoteDoc>("POST", "/api/notes", { title, space, place }, 201);
 const list = (who: Person, place: NotePlace) => who.send<PlaceNotes>("GET", `/api/notes/places/${place.kind}/${place.key}`);
@@ -89,6 +94,11 @@ async function expectPrivate(note: NoteDoc, place: NotePlace, others: Person[]) 
     if (seen.status === 200) expect(ids(((await seen.json()) as PlaceNotes).personal.notes)).not.toContain(note.id);
   }
 }
+// A role's stored level for an area, as Settings saves it. Another file may
+// have emptied the table: a level nobody stored is added.
+const setLevel = (role: Role, area: "clients" | "tasks", level: Level) =>
+  db.insert(schema.rolePermissions).values({ role, area, level })
+    .onConflictDoUpdate({ target: [schema.rolePermissions.role, schema.rolePermissions.area], set: { level } });
 const firstNote = async (column: "taskId" | "influencerId" | "clientId" | "vendorId" | "itemId", id: string) =>
   (await db.select().from(schema.notesDocs).where(eq(schema.notesDocs[column], id)))
     .map((note) => [note.title, note.space, note.source, note.content]);
@@ -110,7 +120,7 @@ beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
 beforeEach(async () => {
-  await db.execute(sql`truncate table notes_docs, deletions, audit_log, tasks, influencers, clients, vendors, master_inventory_items, jobs cascade`);
+  await db.execute(sql`truncate table notes_docs, ui_layout, deletions, audit_log, tasks, influencers, clients, vendors, master_inventory_items, jobs cascade`);
   for (const person of Object.values(people))
     await db.insert(schema.users).values({
       id: person.id, email: `${person.role}@record-notes.example`, name: person.name, role: person.role, mobile: "2025551073", status: "active" as const,
@@ -118,7 +128,7 @@ beforeEach(async () => {
   publish.mockClear();
 });
 afterAll(async () => {
-  await db.execute(sql`truncate table notes_docs, audit_log, tasks, influencers, clients, vendors, master_inventory_items cascade`);
+  await db.execute(sql`truncate table notes_docs, ui_layout, audit_log, tasks, influencers, clients, vendors, master_inventory_items cascade`);
   await db.delete(schema.users).where(inArray(schema.users.id, Object.values(people).map((person) => person.id)));
   await client.end();
 });
@@ -152,7 +162,7 @@ describe("a task's notes", () => {
     await expectReadOnly(parttimer, place, note);
     expect((await add(parttimer, place, "personal", "Reminder")).canEdit).toBe(true);
     // Picked up, its Company notes are theirs to write.
-    await parttimer.send("POST", `/api/tasks/${task.id}/claim`);
+    await parttimer.send("POST", `/api/tasks/${task.id}/claim`, {});
     expect((await list(parttimer, place)).canAdd).toBe(true);
     const mine = await save(parttimer, await add(parttimer, place, "company", "After close"), "Done before close");
     await save(parttimer, await parttimer.send<NoteDoc>("GET", `/api/notes/${note.id}`), "Use the green cloths");
@@ -163,6 +173,22 @@ describe("a task's notes", () => {
     // Dropped, they only read them again.
     await parttimer.send("POST", `/api/tasks/${task.id}/drop`);
     await expectReadOnly(parttimer, place, await parttimer.send<NoteDoc>("GET", `/api/notes/${mine.id}`));
+  });
+
+  it("keeps the Company notes read-only for an assignee whose role only reads tasks", async () => {
+    const task = await newTask({ title: "Confirm the venue", notes: "Call the venue Friday", assigneeIds: [seller.id] });
+    const place = { kind: "task", key: task.id } as const;
+    const [first] = (await list(admin, place)).company.notes;
+    const note = await admin.send<NoteDoc>("GET", `/api/notes/${first.id}`);
+    expect((await list(seller, place)).canAdd).toBe(true);
+    await setLevel("salesperson", "tasks", "read");
+    try {
+      const reader = as("seller", { loadPolicy: true, isolateCaches: false });
+      await expectReadOnly(reader, place, note);
+      expect((await add(reader, place, "personal", "Reminder")).canEdit).toBe(true);
+    } finally {
+      await setLevel("salesperson", "tasks", defaultMatrix.salesperson.tasks);
+    }
   });
 
   it("shows a personal note to its author alone, and never in the task's own notes or a search", async () => {
@@ -260,16 +286,13 @@ describe("a client's notes", () => {
     expect((await marketer.call("GET", `/api/notes/places/client/${created.id}`)).status).toBe(404);
     expect((await marketer.call("GET", `/api/notes/${note.id}`)).status).toBe(404);
     expect((await marketer.call("POST", "/api/notes", { title: "Mine now", space: "company", place })).status).toBe(404);
-    // Another file may have emptied the table: a level nobody stored is added.
-    const setLevel = (level: Level) => db.insert(schema.rolePermissions).values({ role: "sales_manager", area: "clients", level })
-      .onConflictDoUpdate({ target: [schema.rolePermissions.role, schema.rolePermissions.area], set: { level } });
-    await setLevel("read");
+    await setLevel("sales_manager", "clients", "read");
     try {
       const reader = as("manager", { loadPolicy: true, isolateCaches: false });
       await expectReadOnly(reader, place, note);
       expect((await add(reader, place, "personal", "Reminder")).canEdit).toBe(true);
     } finally {
-      await setLevel(defaultMatrix.sales_manager.clients);
+      await setLevel("sales_manager", "clients", defaultMatrix.sales_manager.clients);
     }
   });
 });
@@ -301,6 +324,20 @@ describe("a vendor's notes", () => {
     expect(await marketer.send<VendorDetail[]>("GET", "/api/vendors?search=zucchini")).toEqual([]);
     expect(ids(await admin.send<VendorDetail[]>("GET", "/api/vendors?search=lens"))).toEqual([partner.id]);
   });
+
+  it("saves a vendor whose Company notes are longer than a form's Notes may be, when the save leaves them out", async () => {
+    const partner = await newVendor({ name: "Synthetic Lens Studio", type: "photographer", notes: "Shoots weddings" });
+    await save(admin, await add(admin, { kind: "vendor", key: partner.id }, "company", "Rates"), "Half day, full day. ".repeat(300));
+    const stored = await admin.send<VendorDetail>("GET", `/api/vendors/${partner.id}`);
+    expect(stored.notes.length).toBeGreaterThan(5000);
+    // What Marketing › Partners sends to change the status: the vendor's own fields, never its notes.
+    const saved = await admin.send<VendorDetail>("PUT", `/api/vendors/${partner.id}`, {
+      name: stored.name, type: stored.type, portalUrl: stored.portalUrl, orderCutoff: stored.orderCutoff, deliveryDays: stored.deliveryDays,
+      minimumOrderCents: stored.minimumOrderCents, leadTimeDays: stored.leadTimeDays, orderingInstructions: stored.orderingInstructions,
+      marketingStatus: "worked_with",
+    });
+    expect([saved.marketingStatus, saved.notes]).toEqual(["worked_with", stored.notes]);
+  });
 });
 
 describe("an inventory item's notes", () => {
@@ -321,5 +358,84 @@ describe("an inventory item's notes", () => {
     // One with no notes has no note.
     const bare = await admin.send<InventoryItem>("POST", "/api/inventory/items", { kind: "rental", subtype: "decor", name: "Synthetic runner", rental }, 201);
     expect([bare.rental?.notes, await firstNote("itemId", bare.id)]).toEqual(["", []]);
+  });
+
+  it("saves a table cell of an item whose Company notes are longer than a form's Notes may be", async () => {
+    const item = await newItem("Stack in tens");
+    const place = { kind: "item", key: item.id } as const;
+    const long = "Stack in tens. ".repeat(400);
+    await save(admin, await add(admin, place, "company", "Storage"), long);
+    const stored = await admin.send<InventoryItem>("GET", `/api/inventory/items/${item.id}`);
+    expect(stored.rental!.notes.length).toBeGreaterThan(5000);
+    const changed = await admin.send<InventoryItem>("PATCH", `/api/inventory/items/${item.id}/inline`, { field: "code", value: "SASH-1", updatedAt: stored.updatedAt });
+    expect([changed.code, changed.rental?.notes]).toEqual(["SASH-1", stored.rental!.notes]);
+  });
+});
+
+describe("a record's notes, a page's Notes and the text a search reads", () => {
+  // A record's first note is marked "<kind>:<id>", as a page's Note is marked "<page key>:<item id>".
+  const key = (n: number) => `c1073000-0000-4000-8000-0000000001${String(n).padStart(2, "0")}`;
+  const owners = [
+    ["event", { eventId: key(1) }], ["lead", { leadId: key(2) }], ["proposal", { proposalId: key(3) }], ["task", { taskId: key(4) }],
+    ["influencer", { influencerId: key(5) }], ["client", { clientId: key(6) }], ["vendor", { vendorId: key(7) }], ["item", { itemId: key(8) }],
+    ["tab", { tab: "marketing.seo" }],
+  ] as const;
+
+  it.each(owners)("never answers a page's Note lookup with the first note of a %s", async (kind, at) => {
+    const owner = Object.values(at)[0];
+    const [note] = await db.insert(schema.notesDocs)
+      .values({ title: "Kept apart", content: body("Only for whoever opens it"), source: `${kind}:${owner}`, createdBy: admin.id, updatedBy: admin.id, ...at })
+      .returning();
+    // Nobody reads it by its marker: neither someone who could open the record nor someone who couldn't.
+    for (const who of [admin, manager, marketer, parttimer])
+      expect((await who.call("POST", "/api/notes/source", { pageKey: kind, itemId: owner })).status).toBe(404);
+    // A page layout saved or reset under the kind's name leaves the note alone, and makes no Notes of its own there.
+    const layout = { ...emptyLayout(), version: 6, blocks: [{ kind: "text", id: "note-1", variant: "note", text: "Post on Fridays", x: 0, y: 0, w: 1, h: 1 }] };
+    expect((await admin.call("PUT", `/api/layout/${kind}`, layout)).status).toBe(200);
+    expect((await admin.call("POST", "/api/notes/source", { pageKey: kind, itemId: "note-1" })).status).toBe(404);
+    await admin.call("DELETE", `/api/layout/${kind}`);
+    const rows = await db.select().from(schema.notesDocs);
+    expect(rows.map((row) => [row.id, row.archivedAt, row.source])).toEqual([[note.id, null, `${kind}:${owner}`]]);
+  });
+
+  it("reads the same text in a search or a filter as the record's own answer gives", async () => {
+    const text = (value: string, bold = false) => ({ type: "text", text: value, ...(bold && { marks: [{ type: "bold" }] }) });
+    const paragraph = (...content: unknown[]) => ({ type: "paragraph", content });
+    // Bold in the middle of a word and of a phrase, a line break, a list and an empty last paragraph.
+    const styled = {
+      type: "doc",
+      content: [
+        paragraph(text("Pre"), text("fers", true), text(" email after "), text("noon", true), { type: "hardBreak" }, text("never by phone")),
+        { type: "bulletList", content: [{ type: "listItem", content: [paragraph(text("Ask for "), text("Jo", true), text("rdan"))] }] },
+        { type: "paragraph" },
+      ],
+    };
+    const write = async (place: NotePlace, title: string, content: unknown) => {
+      const made = await add(admin, place, "company", title);
+      return admin.send<NoteDoc>("PUT", `/api/notes/${made.id}`, { content, updatedAt: made.updatedAt });
+    };
+    const one = await newClient({ name: "Juniper & Co." });
+    const several = await newClient({ name: "Northwind Events", notes: "Prefers email" });
+    const blank = await newClient({ name: "Larkspur Group" });
+    const none = await newClient({ name: "Alder Partners" });
+    await write({ kind: "client", key: one.id }, "Contact", styled);
+    await write({ kind: "client", key: several.id }, "Blank", paragraphsOf("   ", ""));
+    await write({ kind: "client", key: several.id }, "Billing", styled);
+    await write({ kind: "client", key: blank.id }, "Blank", paragraphsOf(" "));
+    const answered = await recordNotesText(db, "client", [one.id, several.id, blank.id, none.id]);
+    expect(answered.get(one.id)).toBe("Prefers email after noon\nnever by phone\nAsk for Jordan");
+    expect(answered.get(several.id)).toBe("Client notes\nPrefers email\nBilling\nPrefers email after noon\nnever by phone\nAsk for Jordan");
+    const searched = await db.select({ id: schema.clients.id, text: recordNotesSql("client", schema.clients.id) }).from(schema.clients);
+    expect(Object.fromEntries(searched.map((row) => [row.id, row.text])))
+      .toEqual(Object.fromEntries([one, several, blank, none].map((each) => [each.id, answered.get(each.id) ?? ""])));
+    // A search finds words that bold text runs through, on a vendor and on a task.
+    const vendor = await newVendor();
+    const task = await newTask({ title: "Confirm the venue" });
+    await write({ kind: "vendor", key: vendor.id }, "Contact", styled);
+    await write({ kind: "task", key: task.id }, "Contact", styled);
+    for (const words of ["prefers email after noon", "jordan"]) {
+      expect(ids(await admin.send<VendorDetail[]>("GET", `/api/vendors?search=${encodeURIComponent(words)}`))).toEqual([vendor.id]);
+      expect(ids(await admin.send<Task[]>("GET", `/api/tasks?search=${encodeURIComponent(words)}`))).toEqual([task.id]);
+    }
   });
 });

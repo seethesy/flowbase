@@ -84,13 +84,29 @@ export async function recordNotesText(db: DbLike, kind: NotedRecord, recordIds: 
 export const recordNotesOf = async (db: DbLike, kind: NotedRecord, recordId: string) =>
   (await recordNotesText(db, kind, [recordId])).get(recordId) ?? "";
 
-// The words of a record's Company notes in one string ("" with none), for a
-// list's search and a card's filter. `record` is the record's id in the outer
+// A note's text as `richTextPlain` reads it: one line per paragraph, heading
+// or code block, in the note's order, each the text of its inline nodes run
+// together (bold in the middle of a word leaves no gap) with a hard break as
+// a new line.
+const noteLinesSql = sql`(select coalesce(string_agg(block.line, E'\\n' order by block.ord), '') from (
+    select blk.ord, coalesce((
+      select string_agg(case when leaf.node ->> 'type' = 'hardBreak' then E'\\n' else coalesce(leaf.node ->> 'text', '') end, '' order by leaf.ord)
+      from jsonb_path_query(blk.node, 'strict $.** ? (@.type == "text" || @.type == "hardBreak")') with ordinality as leaf(node, ord)), '') as line
+    from jsonb_path_query(${notesDocs.content}, 'strict $.** ? (@.type == "paragraph" || @.type == "heading" || @.type == "codeBlock")') with ordinality as blk(node, ord)
+  ) block)`;
+
+// A record's Company notes as the one text `recordNotesText` gives ("" with
+// none), for a list's search and a card's filter, so a search finds what the
+// screens show: a lone note as it reads, several under their titles, a note
+// with nothing but spaces left out. `record` is the record's id in the outer
 // query.
 export const recordNotesSql = (kind: NotedRecord, record: AnyColumn | SQL): SQL =>
-  sql`coalesce((select string_agg(word.value #>> '{}', ' ') from ${notesDocs}
-    cross join lateral jsonb_path_query(${notesDocs.content}, '$.**.text') as word(value)
-    where ${notedRecords[kind]} = ${record} and ${live}), '')`;
+  sql`coalesce((select regexp_replace(string_agg(written.body, E'\\n' order by written.made, written.id), '^\\s+|\\s+$', '', 'g') from (
+      select ${notesDocs.createdAt} as made, ${notesDocs.id} as id,
+        case when count(*) over () > 1 then ${notesDocs.title} || E'\\n' else '' end || body.text as body
+      from ${notesDocs} cross join lateral ${noteLinesSql} as body(text)
+      where ${notedRecords[kind]} = ${record} and ${live} and body.text ~ '\\S'
+    ) written), '')`;
 
 // The note a record's form, intake and importer write: one per record, made
 // with the first text they bring and marked by its source.
