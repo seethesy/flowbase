@@ -35,18 +35,18 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 - `src/features/events/`: address-input, calendar-day-panel, calendar-days, calendar-entries, calendar-month, calendar-tooltip, calendar-week, calendar, event-cards-menu, event-client-input, event-closeout, event-content, event-detail, event-docs, event-drinks-custom, event-drinks, event-edit, event-financials-card, event-financials, event-form, event-format, event-glance, event-history, event-influencers, event-list, event-menu-card, event-operations, event-pages-data, event-payments, event-picker, event-planning, event-preparation, event-proposals, event-pull-list, event-salesperson, event-staff, event-status-change, event-status, event-stock-cards, event-tab-change, event-tabs, event-timeline, event-trucks, events-heading, google-reconnect-notice, guest-restrictions-card, internal-event, loaded-event-pages, new-event, open-event, poster-card, production, pull-item-box, quick-client, readiness-questions, record-confirm, record-warnings, salespeople-chips
 - `worker/routes/events/`: calendar, event-staff, event-timeline, google-calendar, places, planning, preparation, production
-- `worker/records/events/`: balance-due, calendar-feed, calendar-views, calendar, closeout-state, closeout, drinks, event-activity, event-cards, event-docs, event-staff, event-tab-changes, event-tabs, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
+- `worker/records/events/`: balance-due, calendar-views, calendar, closeout-state, closeout, drinks, event-activity, event-cards, event-docs, event-staff, event-tab-changes, event-tabs, event-timeline, events, finish-past, google-calendar, holds, internal-events, linked-inventory, planning-output-snapshot, planning-refresh, planning-stale, planning, production-alerts, production, pull-list, pull-sources, readiness, trucks
 - Tables: `worker/db/schema/events.ts`
 - Also owns: `src/services/closeout.ts`, `src/services/event-staff.ts`, `src/services/event-timeline.ts`, `src/services/google-calendar.ts`, `src/services/places.ts`, `src/services/planning.ts`, `src/services/preparation.ts`, `src/services/production.ts`, `shared/calendar.ts`, `shared/closeout.ts`, `shared/event-activity.ts`, `shared/event-hub.ts`, `shared/event-tabs.ts`, `shared/event-lifecycle.ts`, `shared/event-staff.ts`, `shared/event-timeline.ts`, `shared/google-calendar.ts`, `shared/guest-restrictions.ts`, `shared/restriction-icons.ts`, `src/features/common/guest-restrictions.tsx`, `src/features/common/guest-restrictions.css`, `shared/places.ts`, `shared/linked-inventory.ts`, `shared/planning.ts`, `shared/production.ts`, `shared/pull-list.ts`, `shared/readiness.ts`, `shared/rich-text-plain.ts`, `shared/trucks.ts`
-- Tests: `tests/events/` (40), `tests/db/events/` (23), `tests/e2e/events/` (41)
+- Tests: `tests/events/` (40), `tests/db/events/` (22), `tests/e2e/events/` (41)
 
 ### home
 
-- `src/features/home/`: action-bar-button, action-bar-place, action-bar, action-popup, add-cards-dialog, bottom-bars, changelog-data, collector-health, content-library, content-upload, dashboard-columns, dashboard, dictate-switch, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, library-card-pages, library-card, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notifications, operational-reports, page-location, pin-event-tabs, pinned-record, pull-lists-popup, search, selected-text, tab-notes, taskify, tasks-popup, use-bar-place, voice-capture, voice-panel, whats-new
+- `src/features/home/`: action-bar-button, action-bar-place, action-bar, action-popup, add-cards-dialog, bottom-bars, changelog-data, collector-health, content-library, content-upload, dashboard-columns, dashboard, dictate-switch, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, library-card-pages, library-card, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notification-settings, notifications, operational-reports, page-location, pin-event-tabs, pinned-record, pull-lists-popup, search, selected-text, tab-notes, taskify, tasks-popup, use-bar-place, voice-capture, voice-panel, whats-new
 - `worker/routes/home/`: area-notes, help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
 - `worker/records/home/`: action-bar-pin, area-notes, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
 - Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `shared/dashboard-cards.ts`, `shared/dashboard-library.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
-- Tests: `tests/home/` (13), `tests/db/home/` (12), `tests/e2e/home/` (15)
+- Tests: `tests/home/` (15), `tests/db/home/` (14), `tests/e2e/home/` (15)
 
 ### inventory
 
@@ -70,10 +70,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 - `src/features/leads/`: financial-lists, lead-cards, lead-client, lead-dashboard, lead-detail, lead-edit, lead-emails, lead-entry, lead-glance, lead-history, lead-inbox, lead-move, lead-page-state, lead-proposal-redirect, lead-proposals, lead-selection, lead-shared, lead-sort, lead-source-bubble, lead-status-change, leads, lost-details
 - `worker/routes/leads/`: ingest, leads
-- `worker/records/leads/`: client-link, inquiry-acknowledgment, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-journey, lead-status, lead-warnings, leads, shared-details
+- `worker/records/leads/`: client-link, inquiry-acknowledgment, inquiry-notices, lead-audit, lead-columns, lead-dashboard, lead-duplicates, lead-event, lead-journey, lead-status, lead-warnings, leads, shared-details
 - Tables: `worker/db/schema/leads.ts`
 - Also owns: `collector/**`, `src/services/leads.ts`, `shared/collector.ts`, `shared/leads.ts`, `shared/website-inquiry.ts`
-- Tests: `tests/leads/` (17), `tests/db/leads/` (11), `tests/e2e/leads/` (21)
+- Tests: `tests/leads/` (17), `tests/db/leads/` (12), `tests/e2e/leads/` (21)
 
 ### sales
 
@@ -86,20 +86,20 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### settings
 
-- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, company-settings, defaults-draft, drink-packages, event-cards-settings, fields, file-imports, imports, settings-fields, settings, usage-limits, usage, users, lists/, tabs/
+- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, company-settings, defaults-draft, developer-page, drink-packages, event-cards-settings, fields, file-imports, imports, setting-row, settings-fields, settings, usage-limits, usage, users, lists/, tabs/
 - `worker/routes/settings/`: admin, app-usage, automated-emails, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
-- `worker/records/settings/`: app-usage-reports, app-usage, archive, automated-emails, connections, copy, crm-name, deleted, deletions, document-templates, email-templates, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
+- `worker/records/settings/`: app-usage-reports, app-usage, archive, automated-emails, connections, copy, crm-name, deleted, deletions, document-templates, email-templates, engineer-role, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
 - Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/crm-name.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`, `shared/app-usage.ts`, `shared/app-usage-reports.ts`, `src/services/app-usage.ts`
-- Tests: `tests/settings/` (104), `tests/db/settings/` (34), `tests/e2e/settings/` (83)
+- Tests: `tests/settings/` (108), `tests/db/settings/` (35), `tests/e2e/settings/` (87)
 
 ### staff
 
-- `src/features/staff/`: availability, completed-tasks, my-schedule, payroll, person-picker, schedule-availability, schedule-grid, schedule, sheet-row-folds, skills, staff, staffing-sheet, time-tracking
+- `src/features/staff/`: availability, completed-tasks, crop-square, my-schedule, own-profile-header, payroll, person-picker, picture-crop, profile-header, schedule-availability, schedule-grid, schedule, sheet-row-folds, skills, staff-labels, staff-profile, staff, staffing-sheet, time-tracking
 - `worker/routes/staff/`: schedule, skills, staff-pay, staff, time-tracking
-- `worker/records/staff/`: availability, completed-tasks, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
+- `worker/records/staff/`: availability, completed-tasks, profile-pictures, proposal-bio, schedule, skills, staff-pay, staff, time-tracking
 - Tables: `worker/db/schema/staff.ts`
-- Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/completed-tasks.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`, `shared/time-reports.ts`
-- Tests: `tests/staff/` (11), `tests/db/staff/` (10), `tests/e2e/staff/` (16)
+- Also owns: `src/services/staff-pay.ts`, `src/services/staff.ts`, `src/services/profile-pictures.ts`, `src/services/skills.ts`, `src/services/schedule.ts`, `src/services/time-tracking.ts`, `shared/staff-pay.ts`, `shared/staff.ts`, `shared/profile-pictures.ts`, `shared/picture-file.ts`, `shared/completed-tasks.ts`, `shared/skills.ts`, `shared/schedule.ts`, `shared/availability.ts`, `shared/time-tracking.ts`, `shared/time-reports.ts`
+- Tests: `tests/staff/` (13), `tests/db/staff/` (11), `tests/e2e/staff/` (18)
 
 ### tasks
 
@@ -117,8 +117,8 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/features/common/`: attachments, communications, email-draft, guest-restrictions, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
-- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, home-page, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, own-saves, page-search, page-transition, paging, permissions, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
-- `src/components/shared/`: add-form, auto-grow-textarea, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, record-bubble, record-edit, record-header, record-placeholder, reorder-list, roving-focus, row-delete, row-link, row-open, save-on-blur, screen-scale, selection-bar, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
+- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, home-page, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, own-saves, page-search, page-transition, paging, permissions, profile-pictures, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
+- `src/components/shared/`: add-form, auto-grow-textarea, card-edit, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, person-avatar, record-bubble, record-edit, record-header, record-placeholder, reorder-list, roving-focus, row-delete, row-link, row-open, save-on-blur, screen-scale, selection-bar, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
 - Tests: `tests/core/` (108), `tests/worker/` (72), `tests/e2e/core/` (43)
@@ -275,7 +275,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/vendors` | `VendorList` | `src/features/inventory/vendors.tsx` | inventory |
 | `/vendors/:id` | `VendorDetail` | `src/features/inventory/vendors.tsx` | inventory |
 | `/staff` | `StaffDirectory` | `src/features/staff/staff.tsx` | staff |
-| `/staff/:id` | `StaffDetail` | `src/features/staff/staff.tsx` | staff |
+| `/staff/:id` | `StaffDetail` | `src/features/staff/staff-profile.tsx` | staff |
 | `/staffing/my-schedule` | `MySchedulePage` | `src/features/staff/my-schedule.tsx` | staff |
 | `/staffing/schedule` | `StaffingSchedulePage` | `src/features/staff/schedule.tsx` | staff |
 | `/staffing/notes` | `NotesListPage` | `src/features/notes/notes-pages.tsx` | documents |
@@ -290,7 +290,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/documents/templates` | `TemplatesPage` | `src/features/documents/documents.tsx` | documents |
 | `/documents/beos` | `BeoLibrary` | `src/features/beo/beo-library.tsx` | beo |
 | `/documents/:id` | `DocumentPage` | `src/features/documents/document-page.tsx` | documents |
-| `/profile` | `Profile` | `src/app/router.tsx` | core |
+| `/profile` | redirects to `/settings?tab=profile` | | |
 | `/tasks` | `TaskDashboardPage` | `src/features/tasks/task-dashboard.tsx` | tasks |
 | `/tasks/all` | `TaskList` | `src/features/tasks/task-lists.tsx` | tasks |
 | `/tasks/templates` | `TaskTemplates` | `src/features/tasks/task-templates.tsx` | tasks |
@@ -306,9 +306,11 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/analytics/:tab` | `AnalyticsPage` | `src/features/analytics/analytics.tsx` | analytics |
 | `/company-settings` | `CompanySettingsPage` | `src/features/settings/company-settings.tsx` | settings |
 | `/company-settings/:view` | `CompanySettingsPage` | `src/features/settings/company-settings.tsx` | settings |
-| `/settings/collector` | redirects to `/company-settings/connections?tab=collector` | | |
-| `/settings/usage` | redirects to `/company-settings/connections?tab=usage` | | |
-| `/settings/operations` | redirects to `/company-settings/connections?tab=status` | | |
+| `/developer` | `DeveloperPage` | `src/features/settings/developer-page.tsx` | settings |
+| `/developer/:view` | `DeveloperPage` | `src/features/settings/developer-page.tsx` | settings |
+| `/settings/collector` | redirects to `/developer/connections?tab=collector` | | |
+| `/settings/usage` | redirects to `/developer/connections?tab=usage` | | |
+| `/settings/operations` | redirects to `/developer/connections?tab=status` | | |
 | `/:group/p/:tab` | `CustomTabPage` | `src/app/router.tsx` | core |
 | `/help` | `HelpPage` | `src/features/home/help.tsx` | home |
 | `/help/guides` | `ManageGuidesPage` | `src/features/help/guides.tsx` | home |

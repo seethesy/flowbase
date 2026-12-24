@@ -371,6 +371,8 @@ export async function assertListLabels(
   key: ListKey,
   labels: readonly string[],
   kept: readonly string[] = [],
+  // The form field the values are from, named in the refusal so it can be marked.
+  field?: string,
 ) {
   const added = labels.filter((label) => !kept.includes(label));
   if (!added.length) return;
@@ -391,6 +393,7 @@ export async function assertListLabels(
       400,
       "INVALID_VALUE",
       `"${missing}" isn't an active value in ${listLabels[key]}.`,
+      field ? { field } : {},
     );
 }
 

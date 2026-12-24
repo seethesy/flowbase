@@ -559,6 +559,19 @@ strong {
   font-size: 11px;
   font-weight: 600;
 }
+/* A person's profile picture fills their circle, whatever its size. Paper shows
+   their initials. */
+.avatar-picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+@media print {
+  .avatar-picture { display: none; }
+  [data-initials]:has(> .avatar-picture)::before { content: attr(data-initials); }
+}
 /* Collapsed to the icon rail: the labels, WORKSPACE and the logo text are
    hidden but keep their place, shrunk to nothing, so the sidebar can slide
    between its widths. */
@@ -747,7 +760,10 @@ strong {
   position: relative;
   justify-content: flex-start;
 }
+.fixed-page-header .page-header-lead { flex: none; }
 .fixed-page-header .page-header-title { min-width: 0; }
+/* The page's title and what stands beside it: a status, a role, warnings. */
+.record-title-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .fixed-page-header h1 { font-size: 24px; line-height: 1.2; margin: 0; overflow-wrap: anywhere; }
 .fixed-page-header .eyebrow { text-transform: uppercase; margin-bottom: 4px; }
 .fixed-page-header .page-header-left,
@@ -790,6 +806,7 @@ strong {
 @media (max-width: 760px) {
   .page-heading.fixed-page-header { flex-direction: row; align-items: center; }
   .fixed-page-header .page-header-title { flex-basis: 100%; }
+  .fixed-page-header .page-header-lead + .page-header-title { flex: 1 1 0; }
   .fixed-page-header .page-header-right { margin-left: 0; }
 }
 .eyebrow {
@@ -983,6 +1000,8 @@ button.kpi-card:hover {
   :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading:has(> .section-heading-actions > .section-fold) > h2 { line-height: 40px; }
   :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading-actions > .section-fold { position: absolute; top: 6px; right: 0; }
 }
+/* A card's own Edit (card-edit.tsx), the size of the fold arrow beside it. */
+.card-edit-pencil.btn-icon { width: 28px; min-height: 28px; padding: 5px; color: var(--muted); }
 .section-fold:hover {
   background: var(--surface-muted);
   color: var(--text);
@@ -1735,6 +1754,8 @@ tbody tr.table-row-openable {
 .info-grid .info-item--editing > .fb-select { width: 100%; }
 .info-grid .info-item--readonly strong { color: var(--muted); font-weight: 500; }
 .info-item--wide { grid-column: 1 / -1; }
+.info-item__note { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; overflow-wrap: break-word; }
+.info-item--editing > .info-item__note { margin-top: 0; }
 .info-item-inputs { display: flex; flex-wrap: wrap; gap: 6px; }
 .info-item-inputs > * { flex: 1 1 120px; min-width: 0; }
 /* A time's hour, minute and AM/PM stay on one line; the row wraps
@@ -1869,23 +1890,6 @@ tbody tr.table-row-openable {
 .profile-dropdown small {
   font-size: 10px;
   color: var(--muted);
-}
-.profile-dropdown .error-message {
-  margin: 4px 10px 7px;
-}
-/* A sound switch, a row like the menu's links. */
-.profile-sounds {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 10px;
-  font-size: 11px;
-  border-radius: 5px;
-  cursor: pointer;
-}
-.profile-sounds:hover {
-  background: var(--soft);
 }
 .dialog-overlay {
   position: fixed;

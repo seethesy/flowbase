@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import { Hono } from "hono";
 import { readFileSync, readdirSync } from "node:fs";
 import {
+  isAdminRole,
   roles,
   type Actor,
 } from "../../shared/access";
@@ -15,6 +16,7 @@ import {
   leadScope,
   eventScope,
   taskScope,
+  engineerOnly,
   mayOverrideStatus,
   type Action,
 } from "../../shared/policy";
@@ -29,7 +31,8 @@ const actor = (role: Actor["role"]): Actor => ({
 // Columns: Admin, Technical, Sales Manager, Salesperson, Kitchen Lead,
 // Kitchen Staff, Staff, Marketing. F = every role but Part Time
 // Staff (its seeded levels); absent entries are denied. Part Time
-// Staff reads the Staff column.
+// Staff reads the Staff column, and Software Engineer Admin's, with the actions
+// marked E its own.
 const expected: Record<Action, string> = {
   "auth.read": "11111111",
   "venues.read": "11111111",
@@ -55,7 +58,6 @@ const expected: Record<Action, string> = {
   "tasks.completed.read": "10100000",
   "analytics.read": "10110000",
   "home.kitchen": "10001100",
-  "operations.read": "11000000",
   "reports.operations.read": "11100000",
   "notifications.read": "11111111",
   "messages.use": "11111111",
@@ -87,13 +89,11 @@ const expected: Record<Action, string> = {
   "order_lists.approve": "10000000",
   "order_lists.write": "10001000",
   "users.manage": "10000000",
-  "jobs.manage": "10000000",
   "imports.run": "10000000",
-  "connections.read": "10000000",
   "help.manage": "10000000",
-  "usage.analytics": "10000000",
+  "usage.analytics": "E0000000",
+  "developer.read": "E0000000",
   "analytics.targets": "10000000",
-  "ingest.manage": "10000000",
   "inventory.sections": "10000000",
   "inventory.write": "11101000",
   "inventory.changes.request": "111FFFFF",
@@ -127,6 +127,12 @@ it("gives every Admin both live-edit permissions", () => {
   expect(can(actor("admin"), "copy.edit")).toBe(true);
   expect(can(actor("admin"), "layout.edit")).toBe(true);
 });
+it("lets a Software Engineer do everything an Admin can, and the two actions that are theirs alone", () => {
+  for (const action of actions.filter((each) => can(actor("admin"), each)))
+    expect(can(actor("software_engineer"), action), action).toBe(true);
+  const alone = actions.filter((action) => roles.filter((role) => can(actor(role), action)).join() === "software_engineer");
+  expect([...alone].sort()).toEqual([...engineerOnly].sort());
+});
 it("accounts for every protected action in the role matrix", () => {
   expect(Object.keys(expected).sort()).toEqual([...actions].sort());
 });
@@ -134,13 +140,15 @@ for (const [index, role] of roles.entries()) {
   it(`${role} against every protected action`, () => {
     for (const action of actions) {
       const matrix = expected[action];
-      const cell = role === "part_time_staff" ? matrix[6] : role === "marketing" ? matrix[7] : matrix[index];
-      expect(can(actor(role), action), action).toBe(cell === "1" || (cell === "F" && role !== "part_time_staff"));
+      const cell = role === "software_engineer" ? matrix[0] : role === "part_time_staff" ? matrix[6] : role === "marketing" ? matrix[7] : matrix[index];
+      expect(can(actor(role), action), action).toBe(
+        cell === "1" || (cell === "F" && role !== "part_time_staff") || (cell === "E" && role === "software_engineer"),
+      );
     }
   });
   it(`${role} scopes records and stock operations`, () => {
     const who = actor(role);
-    const all = ["admin", "technical", "sales_manager"].includes(role);
+    const all = ["admin", "software_engineer", "technical", "sales_manager"].includes(role);
     const owned = role === "salesperson";
     expect([clientScope(who), leadScope(who), eventScope(who)]).toEqual(
       all ? ["all", "all", "all"] : owned ? ["own", "own", "own"]
@@ -149,11 +157,11 @@ for (const [index, role] of roles.entries()) {
     );
     expect(taskScope(who)).toBe(role === "part_time_staff" ? "own" : "all");
     expect(canCountItem(who, { kind: "consumable", subtype: "ingredient" })).toBe(
-      ["admin", "kitchen_lead", "kitchen_staff"].includes(role),
+      ["admin", "software_engineer", "kitchen_lead", "kitchen_staff"].includes(role),
     );
     expect(canCountItem(who, { kind: "consumable", subtype: "bar" })).toBe(role !== "part_time_staff");
     expect(canMoveItem(who, { kind: "consumable", subtype: "ingredient" })).toBe(
-      ["admin", "technical", "sales_manager", "kitchen_lead"].includes(role),
+      ["admin", "software_engineer", "technical", "sales_manager", "kitchen_lead"].includes(role),
     );
   });
 }
@@ -161,10 +169,10 @@ it("keeps status overrides on Admin or the assigned salesperson", () => {
   for (const role of roles) {
     const who = actor(role);
     expect(mayOverrideStatus(who, { assignedSalespersonId: who.userId })).toBe(
-      role === "admin" || role === "salesperson",
+      isAdminRole(role) || role === "salesperson",
     );
     expect(mayOverrideStatus(who, { assignedSalespersonId: null })).toBe(
-      role === "admin",
+      isAdminRole(role),
     );
   }
 });
@@ -181,9 +189,9 @@ it("denied middleware never invokes a protected handler", async () => {
       return c.json({ ok: true });
     });
     expect((await app.request("/", { method: "POST" })).status).toBe(
-      role === "admin" ? 200 : 403,
+      isAdminRole(role) ? 200 : 403,
     );
-    expect(writes).toBe(role === "admin" ? 1 : 0);
+    expect(writes).toBe(isAdminRole(role) ? 1 : 0);
   }
 });
 
@@ -199,10 +207,9 @@ function unguarded(app: ReturnType<typeof createApp>) {
       continue;
     if (
       // The Google OAuth callback is Google's browser redirect: it trusts only
-      // the signed state (tests/db/events/google-calendar.test.ts). A calendar
-      // feed trusts only the secret token in its address
-      // (tests/db/events/calendar-feed.test.ts).
-      ["/api/health", "/api/auth/config", "/api/google-calendar/callback", "/api/calendar/feed/:file"].includes(route.path) ||
+      // the signed state (tests/db/events/google-calendar.test.ts). An old
+      // calendar feed address only answers 410 (tests/worker/calendar-gone.test.ts).
+      ["/api/health", "/api/auth/config", "/api/google-calendar/callback", "/api/calendar/feed/*"].includes(route.path) ||
       /^\/api\/(ingest|webhooks)\//.test(route.path)
     )
       continue;

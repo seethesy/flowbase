@@ -815,7 +815,7 @@ it("projects contacts consistently in records, event hubs and historical values"
       const who = signedInAs(people.sam, role, employmentType);
       // signedInAs makes any part-time user Part-time Staff.
       const actual = employmentType === "part_time" ? "part_time_staff" : role;
-      const manages = ["admin", "technical", "sales_manager"].includes(actual);
+      const manages = ["admin", "software_engineer", "technical", "sales_manager"].includes(actual);
       const ft = actual !== "part_time_staff";
       const hub = await who.get<EventHub>(`/api/events/${event.id}/hub`);
       const eventJson = JSON.stringify(hub);

@@ -121,7 +121,8 @@ export const databaseTest = base.extend<{ database: void; contracts: void; openC
         const request = route.request();
         const checked = (async () => {
           const response = await route.fetch({ timeout: 10_000 });
-          if (response.status() !== 204) {
+          // A picture is a file, not a record.
+          if (response.status() !== 204 && !response.headers()["content-type"]?.startsWith("image/")) {
             const url = new URL(request.url());
             // A card asks for some of a record's fields (fields=): the
             // answer is a row or rows holding only those fields.
@@ -162,11 +163,15 @@ export const databaseTest = base.extend<{ database: void; contracts: void; openC
     { auto: true },
   ],
 });
-export const test = databaseTest.extend<{ authenticatedWorkspace: void }>({
+type SeedRole = (typeof seedUsers)[number]["role"];
+export const test = databaseTest.extend<{ signInAs: SeedRole; authenticatedWorkspace: void }>({
+  // Who the test's own page is signed in as: the Admin, unless a spec says
+  // `test.use({ signInAs: "software_engineer" })`.
+  signInAs: ["admin", { option: true }],
   authenticatedWorkspace: [
-    async ({ page, database }, use) => {
+    async ({ page, database, signInAs }, use) => {
       void database;
-      await mockBrowserAuth(page);
+      await mockBrowserAuth(page, { userId: signInAs === "admin" ? signedInUser.id : seedUsers.find((user) => user.role === signInAs)!.id });
       await use();
     },
     { auto: true },

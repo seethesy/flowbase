@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { T } from "../../app/copy";
 import { Button, usePhone } from "../../components/shared";
 import { guideTargetLabel } from "../../../shared/help-guides";
+import { myProfileLink } from "../../../shared/settings-tabs";
 import { DRAFT_KEY, PICKED_KEY, endOverlay, readJson, setOverlay, useGuideOverlay, writeJson, type PickedTarget, type TourState } from "./guide-state";
 import "./guides.css";
 
@@ -19,6 +20,13 @@ export function findTarget(key: string): HTMLElement | null {
     if (element.getClientRects().length > 0) return element;
   return null;
 }
+
+// The page a guide names (its path, never a query). Settings' Profile tab goes
+// by its own address, /profile.
+const useGuidePath = () => {
+  const { pathname, search } = useLocation();
+  return `${pathname}${search}` === myProfileLink ? "/profile" : pathname;
+};
 
 type Box = { top: number; left: number; width: number; height: number };
 const boxOf = (element: Element): Box => {
@@ -45,7 +53,7 @@ export function GuideOverlay() {
 
 function Walkthrough({ tour }: { tour: Extract<TourState, { kind: "tour" }> }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const pathname = useGuidePath();
   const phone = usePhone();
   const step = tour.steps[tour.index];
   const [box, setBox] = useState<Box | null>(null);
@@ -156,7 +164,7 @@ function placeCard(box: Box): CSSProperties {
 
 function PickMode({ pick }: { pick: Extract<TourState, { kind: "pick" }> }) {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const pathname = useGuidePath();
   const [hover, setHover] = useState<{ key: string; box: Box } | null>(null);
   const location = useRef(pathname);
   location.current = pathname;

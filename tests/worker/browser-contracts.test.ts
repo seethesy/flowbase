@@ -17,6 +17,7 @@ import { responseSchema } from "../e2e/response-contracts";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
 import { animationsSchema } from "../../shared/animations";
+import { pictureSavedSchema, profilePicturesSchema } from "../../shared/profile-pictures";
 import { shortcutsSchema } from "../../shared/shortcuts";
 import { juniper } from "../e2e/fixtures";
 import { productionListSchema, productionOverviewSchema } from "../../shared/production";
@@ -149,10 +150,18 @@ it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
 });
 
-// Settings › Sounds and the profile menu's two sound switches.
+// Settings' two sound switches.
 it("maps the Sounds setting to its shared contract", () => {
   expect(responseSchema("/api/auth/sounds", "GET", 200)).toBe(soundsSchema);
   expect(responseSchema("/api/auth/sounds", "PUT", 200)).toBe(soundsSchema);
+});
+
+it("maps profile pictures, and a person's own switch, to their shared contracts", () => {
+  expect(responseSchema("/api/auth/profile-pictures", "GET", 200)).toBe(profilePicturesSchema);
+  expect(responseSchema("/api/auth/profile-pictures", "PUT", 200)).toBe(profilePicturesSchema);
+  const picture = "/api/staff/a5000000-0000-4000-8000-000000000001/picture";
+  expect(responseSchema(picture, "PUT", 200)).toBe(pictureSavedSchema);
+  expect(responseSchema(picture, "DELETE", 200)).toBe(pictureSavedSchema);
 });
 
 // Settings › Animations.

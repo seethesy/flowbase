@@ -10,6 +10,7 @@ import { usePermissions } from "../../app/permissions";
 import { LabelT, T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { proposalsApi } from "../../services/proposals";
+import { isAdminRole } from "../../../shared/access";
 import { proposalPath, type ProposalLibraryFile } from "../../../shared/proposals";
 import { pipelineOptions } from "../../../shared/pipeline";
 import { NewProposalButton } from "./new-proposal";
@@ -93,7 +94,7 @@ export function ProposalLibrary() {
   const fresh = useJustCreated();
   // With no default structured proposal template, the Admin is
   // asked to set one up.
-  const isAdmin = actor?.role === "admin";
+  const isAdmin = isAdminRole(actor?.role);
   const template = useResource(["proposals", "template"], proposalsApi.templateStatus, { enabled: isAdmin });
   const [view, setView] = useState<View>(() => readView(actor?.userId));
   const [search, setSearch] = useState("");

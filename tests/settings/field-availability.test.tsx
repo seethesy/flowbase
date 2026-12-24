@@ -105,6 +105,21 @@ describe("field availability", () => {
     expect(removedFields.leads).toBeUndefined();
   });
 
+  it("keeps the staff ID off a person's own page, and in the directory's columns", () => {
+    const box = (field: string, x: number) => ({ id: `box-${field}`, kind: "field" as const, field, x, y: 0, w: 1, h: 1 });
+    const saved = {
+      ...emptyLayout(),
+      fieldBoxes: { "staff-facts": { boxes: [box("mobile", 0), box("employeeId", 1)] } },
+    } as unknown as LayoutDoc;
+    expect(withoutRemovedFields("staff.detail", saved).fieldBoxes["staff-facts"].boxes.map((each) => each.field)).toEqual(["mobile"]);
+    render(
+      <TestAuth>
+        <ColumnPicker source="staff" columns={[{ key: "name" }]} onChange={() => {}} />
+      </TestAuth>,
+    );
+    expect(screen.getByRole("checkbox", { name: "Show Staff ID" })).toBeTruthy();
+  });
+
   it("leaves an unavailable field out of the Columns picker", () => {
     setFieldAvailability({ lead: [], event: [], client: ["notes"] });
     render(

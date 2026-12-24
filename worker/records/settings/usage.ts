@@ -1,5 +1,7 @@
-import { and, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../../shared/settings";
+import { adminRoles } from "../../../shared/access";
+import { developerLink } from "../../../shared/settings-tabs";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, notifications, proposalVersions, settings, smsOutbox, usageCounters, users } from "../../db/schema";
 import { enqueueJob } from "../../jobs/queue";
@@ -220,7 +222,7 @@ export async function refreshUsage(db: Db, now = new Date(), options: UsageOptio
   await setUsage(db, "sms_messages", sms, now);
   const rows = await readUsage(db, now, options);
   const admins = await db.select({ id: users.id }).from(users)
-    .where(and(eq(users.role, "admin"), eq(users.status, "active"), isNull(users.archivedAt)));
+    .where(and(inArray(users.role, adminRoles), eq(users.status, "active"), isNull(users.archivedAt)));
   for (const row of rows) for (const threshold of crossedThresholds(row.value, row.limit)) {
     const alertPeriod = storage.has(row.metric) ? now.toISOString().slice(0, 7) : row.period;
     const sourceKey = `usage:${row.metric}:${alertPeriod}:${threshold}`;
@@ -228,7 +230,7 @@ export async function refreshUsage(db: Db, now = new Date(), options: UsageOptio
       const [alert] = await db.insert(notifications).values({ userId: admin.id,
         type: "production_alert", title: `${row.label} reached ${threshold}%`,
         body: `${row.value.toLocaleString()} of ${row.limit.toLocaleString()} used in ${row.period}.`,
-        link: "/settings/usage", sourceKey })
+        link: developerLink("connections", "usage"), sourceKey })
         .onConflictDoNothing({ target: [notifications.sourceKey, notifications.userId] })
         .returning({ id: notifications.id });
       if (alert) await enqueueJob(db, { type: "notification.email",

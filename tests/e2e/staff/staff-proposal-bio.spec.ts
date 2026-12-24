@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { browserDb } from "../database";
+import { block, editCard, profileCards, saveCard } from "../record-page";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
@@ -19,10 +20,11 @@ test("Staff submits a proposal title and bio and the Admin approves it", async (
   const own = await context.newPage();
   await mockBrowserAuth(own, { userId: staff.id });
   await own.goto("/#/profile");
-  const form = own.getByRole("form", { name: "Proposal title and bio" });
-  await form.getByLabel("Proposal title").fill("Lead Server");
-  await form.getByLabel("Proposal bio").fill("Synthetic bio line one.\nLine two.");
-  await form.getByRole("button", { name: "Submit for approval" }).click();
+  const card = block(own, profileCards.proposals);
+  await editCard(own, profileCards.proposals);
+  await card.getByLabel("Proposal title").fill("Lead Server");
+  await card.getByLabel("Proposal bio").fill("Synthetic bio line one.\nLine two.");
+  await saveCard(own, profileCards.proposals, "Submit for approval");
   await expect(own.getByText("Change waiting for Admin")).toBeVisible();
   // Not live until approved.
   await expect(own.getByLabel("Live on proposals now")).not.toContainText("Lead Server");

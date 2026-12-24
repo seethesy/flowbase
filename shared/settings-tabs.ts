@@ -32,21 +32,43 @@ export const recordsTabs: readonly RecordsTab[] = [
 // Cards a tab got after the split, which no saved Records layout holds.
 export const addedRecordsCards: readonly string[] = ["cost-categories"];
 
-// Settings (the gear): each person's own settings (notifications, Google
-// Calendar, appearance), for everyone, the Admin included. Its page layout is
-// still settings.notifications, the page it grew from, so a saved layout applies.
+// Settings (the gear): each person's own page, for everyone, the Admin
+// included, with its tabs in the address (?tab=, Settings when absent). The
+// Settings tab's page layout is settings.notifications, the page it grew from,
+// so a saved layout applies.
 export const mySettingsLink = "/settings";
+export const myProfileLink = "/settings?tab=profile";
+export const myTemplatesLink = "/settings?tab=templates";
+// One of the person's own proposal templates, open in its builder.
+export const myTemplateLink = (id: string) => `${myTemplatesLink}&template=${id}`;
 
 // Company settings: how the business works, a sidebar heading with one tab per
 // view (src/app/navigation.ts). A view's page keys (settings.<view>) and its
 // sub-tabs' (?tab=) don't depend on its address.
 export const COMPANY_SETTINGS_PATH = "/company-settings";
 export const companySettingsViews = [
-  "company", "staff", "lists", "events", "inventory", "imports", "templates", "connections", "history", "navigation", "analytics",
+  "company", "staff", "lists", "events", "inventory", "imports", "templates", "history", "navigation",
 ] as const;
 export type CompanySettingsView = (typeof companySettingsViews)[number];
 export const companySettingsLink = (view: CompanySettingsView, tab?: string) =>
   `${COMPANY_SETTINGS_PATH}/${view}${tab ? `?tab=${tab}` : ""}`;
+
+// Developer: the pages only a Software Engineer opens, the last sidebar heading
+// with one tab per view, in the order its tabs show. As under Company settings,
+// a view's page keys (settings.<view>) and sub-tabs don't depend on its address.
+export const DEVELOPER_PATH = "/developer";
+export const developerViews = ["analytics", "connections"] as const;
+export type DeveloperView = (typeof developerViews)[number];
+export const developerLink = (view: DeveloperView, tab?: string) =>
+  `${DEVELOPER_PATH}/${view}${tab ? `?tab=${tab}` : ""}`;
+
+// Where a Company settings address (/company-settings/<view>, with its sub-tab
+// and other parameters) opens when Developer holds that view, or null when it
+// doesn't.
+export function developerAddress(view: string | undefined, search = ""): string | null {
+  const moved = developerViews.find((each) => each === view);
+  return moved ? `${developerLink(moved)}${search}` : null;
+}
 
 // The Company settings view of one of Records' former cards, Lists by default.
 const recordsView = (card: string | null) =>
@@ -59,9 +81,11 @@ export const settingsCardLink = (card: string) =>
 // is now, or null for the Settings page's own address. Company and personal
 // settings were tabs of one page: ?view=notifications (and the older
 // ?view=company&tab=notifications) is the person's own settings, ?view=records
-// the tab holding `card`, and any other parameter goes along. A link that
-// names the Drink packages card opens it in Kitchen.
-export function settingsAddress(search: string): string | null {
+// the tab holding `card`, a Developer view its tab there, and any other
+// parameter goes along. A link that names the Drink packages card opens it in
+// Kitchen. ?view=templates held everyone's own templates too: `ownTemplates`,
+// for a person whose own they were, opens My Templates.
+export function settingsAddress(search: string, ownTemplates = false): string | null {
   const params = new URLSearchParams(search);
   const requested = params.get("view");
   if (requested === null) return null;
@@ -72,9 +96,10 @@ export function settingsAddress(search: string): string | null {
   else if (requested === "records") {
     path = settingsCardLink(params.get("card") ?? "");
     params.delete("card");
-  } else {
+  } else if (requested === "templates" && ownTemplates) params.set("tab", "templates");
+  else {
     const view = companySettingsViews.find((each) => each === requested);
-    if (view) path = companySettingsLink(view);
+    path = view ? companySettingsLink(view) : (developerAddress(requested) ?? path);
   }
   const rest = params.toString();
   return rest ? `${path}?${rest}` : path;

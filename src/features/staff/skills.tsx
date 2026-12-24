@@ -11,12 +11,12 @@ import {
 } from "../../../shared/skills";
 import type { StaffMember } from "../../../shared/staff";
 import { T, useCopy } from "../../app/copy";
-import { Button, ErrorText, Section } from "../../components/shared";
+import { Button, ErrorText } from "../../components/shared";
 import { Dropdown, type DropdownOption } from "../../components/ui/Dropdown";
 import { skillsApi, useSkillCatalog } from "../../services/skills";
 import "./skills.css";
 
-// Staff skills: the staff page's Skills card, the chips the
+// Staff skills: the profile's Skills, the chips the
 // directory and the person picker show, and the skill filter's options.
 
 // One skill as a chip; archived skills are greyed.
@@ -71,20 +71,20 @@ export function skillOptions(catalog: SkillCatalog | undefined, only?: (skill: S
     inCategory.map((skill) => ({ value: skill.id, label: skill.name, group: category.name })));
 }
 
-// One skill the person holds in the page's draft, with its note.
+// One skill the person holds in the card's draft, with its note.
 export type HeldSkill = { skillId: string; note: string };
 export const heldSkillsOf = (member: StaffMember): HeldSkill[] => member.skills.map(({ id, note }) => ({ skillId: id, note }));
 
-// The staff page's Skills card (block staff-skills): the person's skills as
-// chips grouped by category. In the page's Edit, whoever may change skills
+// The Skills part of a profile's Work card: the person's skills as chips
+// grouped by category. While the card is in Edit, whoever may change skills
 // (staff.skills.write, Admin by default) adds skills (the "+" chips, narrowed
 // by the search box), removes them (✕), notes each one, and types a new skill
-// with its category, which adds it to the list at once and to the draft;
-// Save changes saves them with the rest of the page. Nobody else changes
-// skills, on their own profile neither: `draft` is null for them.
-export function StaffSkillsCard({ member, draft, onDraft }: {
+// with its category, which adds it to the list at once and to the draft; the
+// card's Save saves them. Nobody else changes skills, their own neither:
+// `draft` is null for them.
+export function StaffSkills({ member, draft, onDraft }: {
   member: StaffMember;
-  // The held skills while the page is in Edit and this viewer may change them.
+  // The held skills while the card is in Edit and this viewer may change them.
   draft: HeldSkill[] | null;
   onDraft: (change: (rows: HeldSkill[]) => HeldSkill[]) => void;
 }) {
@@ -120,27 +120,23 @@ export function StaffSkillsCard({ member, draft, onDraft }: {
   // Read: the person's skills by category.
   if (!draft) {
     const groups = groupSkills(categories, held.map((skill) => ({ ...skill, sortOrder: byId.get(skill.id)?.sortOrder ?? 0 })));
-    return (
-      <Section title={<T id="staff.skills.title">Skills</T>}>
-        {groups.length ? (
-          <dl className="skill-groups">
-            {groups.map(({ category, skills }) => (
-              <div key={category.id} className="skill-group">
-                <dt>{category.name}</dt>
-                <dd className="skill-chips">
-                  {skills.map((skill) => (
-                    <span key={skill.id} className="skill-chip-with-note">
-                      <SkillChip skill={skill} title={skill.archived ? "Archived skill" : undefined} />
-                      {skill.note && <small className="skill-note">{skill.note}</small>}
-                    </span>
-                  ))}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        ) : <p className="muted"><T id="staff.skills.none">No skills yet.</T></p>}
-      </Section>
-    );
+    return groups.length ? (
+      <dl className="skill-groups">
+        {groups.map(({ category, skills }) => (
+          <div key={category.id} className="skill-group">
+            <dt>{category.name}</dt>
+            <dd className="skill-chips">
+              {skills.map((skill) => (
+                <span key={skill.id} className="skill-chip-with-note">
+                  <SkillChip skill={skill} title={skill.archived ? "Archived skill" : undefined} />
+                  {skill.note && <small className="skill-note">{skill.note}</small>}
+                </span>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
+    ) : <p className="muted skill-none"><T id="staff.skills.none">No skills yet.</T></p>;
   }
 
   // Edit: held chips with ✕ and "+" chips for the rest, by category.
@@ -151,7 +147,7 @@ export function StaffSkillsCard({ member, draft, onDraft }: {
   const setNote = (skillId: string, note: string) =>
     onDraft((rows) => rows.map((row) => (row.skillId === skillId ? { ...row, note } : row)));
   return (
-    <Section title={<T id="staff.skills.title">Skills</T>}>
+    <div className="staff-skills-edit">
       <input className="skill-find" type="search" aria-label="Find a skill" placeholder={findPlaceholder}
         data-copy-id="staff.skills.find.placeholder" value={query} onChange={(event) => setQuery(event.target.value)} />
       <ErrorText message={error || catalog.error} />
@@ -196,7 +192,7 @@ export function StaffSkillsCard({ member, draft, onDraft }: {
           onValueChange={setNewCategory} />
         <Button type="submit" variant="outline" disabled={saving}><Plus size={14} aria-hidden="true" /><T id="staff.skills.add-new">Add skill</T></Button>
       </form>
-    </Section>
+    </div>
   );
 }
 

@@ -33,6 +33,7 @@ import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
 import { animationsSchema } from "../../shared/animations";
+import { pictureSavedSchema, profilePicturesSchema } from "../../shared/profile-pictures";
 import { shortcutsSchema } from "../../shared/shortcuts";
 import {
   clientSchema,
@@ -138,7 +139,7 @@ import { staffMemberSchema } from "../../shared/staff";
 import { payExceptionSchema, payrollSchema, staffPaySchema } from "../../shared/staff-pay";
 import {
   notificationInboxSchema,
-  notificationPreferenceSchema,
+  notificationPreferencesSchema,
   notificationSchema,
 } from "../../shared/notifications";
 import {
@@ -162,7 +163,7 @@ import {
   taskViewSchema,
 } from "../../shared/tasks";
 import { approvalRequestSchema } from "../../shared/approvals";
-import { calendarEventSchema, calendarFeedSchema, calendarSchema, calendarViewsSchema } from "../../shared/calendar";
+import { calendarEventSchema, calendarSchema, calendarViewsSchema } from "../../shared/calendar";
 import {
   googleCalendarStatusSchema,
   googleConnectSchema,
@@ -265,15 +266,15 @@ export function responseSchema(
   if (resource === "operational-reports") return operationalReportSchema;
   if (resource === "admin" && id === "usage") return z.array(z.object({ percent: z.number().nullable() }));
   if (resource === "admin" && id === "collector-health") return z.array(z.object({ status: z.string() }));
-  // Company settings › Connections.
+  // Developer › Connections.
   if (resource === "admin" && id === "system-status") return systemStatusSchema;
   if (resource === "admin" && id === "connections") return connectionsSchema;
   if (resource === "admin" && id === "sms-outbox") return z.array(z.object({ id: z.string(), status: z.string() }));
-  // Company settings › Connections › System status: Retry answers with the requeued job.
+  // Developer › Connections › System status: Retry answers with the requeued job.
   if (resource === "admin" && id === "jobs" && action) return z.object({ id: z.string(), status: z.string() });
   if (resource === "admin" && ["jobs", "ingest-receipts"].includes(id ?? "")) return z.array(z.unknown());
   if (resource === "auth")
-    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : id === "shortcuts" ? shortcutsSchema : userSchema;
+    return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : id === "profile-pictures" ? profilePicturesSchema : id === "shortcuts" ? shortcutsSchema : userSchema;
   if (resource === "admin" && id === "users")
     return method === "GET" ? userSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();
@@ -563,6 +564,7 @@ export function responseSchema(
   }
   // A person's whole set of skills.
   if (resource === "staff" && action === "completed-tasks") return completedTasksSchema;
+  if (resource === "staff" && action === "picture") return pictureSavedSchema;
   if (resource === "staff" && action === "skills") return staffSkillSchema.array();
   if (resource === "staff")
     return !id && method === "GET" ? staffMemberSchema.array() : staffMemberSchema;
@@ -598,7 +600,7 @@ export function responseSchema(
   }
   // Notification center and email settings.
   if (resource === "notifications") {
-    if (id === "preferences") return notificationPreferenceSchema.array();
+    if (id === "preferences") return notificationPreferencesSchema;
     if (action === "read") return notificationSchema;
     return notificationInboxSchema;
   }
@@ -632,8 +634,6 @@ export function responseSchema(
   // side panel.
   if (resource === "calendar") {
     if (id === "views") return calendarViewsSchema;
-    // The person's private feed address (the feed itself is a file).
-    if (id === "feed") return calendarFeedSchema;
     if (id === "events") return calendarEventSchema;
     return calendarSchema;
   }

@@ -1,0 +1,14 @@
+[
+  {
+    "kind": "New",
+    "text": "Software Engineer is a new role for whoever maintains the app. It does everything an Admin does, and only a Software Engineer can give it or take it away.",
+    "area": "Settings",
+    "keys": ["FLOW-1015"]
+  },
+  {
+    "kind": "Improved",
+    "text": "App analytics and Connections moved from Company settings to a new Developer page, last in the sidebar, that only Software Engineers see.",
+    "area": "Settings",
+    "keys": ["FLOW-1016"]
+  }
+]

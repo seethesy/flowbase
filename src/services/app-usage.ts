@@ -2,7 +2,7 @@ import { usageStatusSchema } from "../../shared/app-usage";
 import { usageReportSchema, type UsageReportQuery } from "../../shared/app-usage-reports";
 import { request } from "./core";
 
-// App usage analytics: whether the company collects, the Admin's switch and
+// App usage analytics: whether the company collects, the collection switch and
 // the App analytics reports. The recorder sends its batches itself
 // (src/app/usage.ts).
 const query = (filter: UsageReportQuery) => {

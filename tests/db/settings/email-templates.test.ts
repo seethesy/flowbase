@@ -152,7 +152,7 @@ describe("who may change templates", () => {
 });
 
 describe("personal templates for everyone who drafts", () => {
-  it("a Salesperson keeps a personal Clients template and sees it under My templates", async () => {
+  it("a Salesperson keeps a personal Clients template and sees it as their own", async () => {
     const mine = await as("sam").create({ name: "Sam's check-in", audience: "clients", subject: "Checking in", body, shared: false });
     expect(mine).toMatchObject({ group: "mine", canEdit: true, ownerId: people.sam, shared: false });
     // In the drafting card's list, with the company templates.
@@ -183,7 +183,7 @@ describe("personal templates for everyone who drafts", () => {
     await as("sam").update(company.id, { name: "Mine", audience: "clients", subject: "", body, shared: false }, 403);
     await as("sam").archive(company.id, 403);
     await as("sam").create({ name: "For everyone", audience: "clients", subject: "", body, shared: true }, 403);
-    // Make my copy: a personal template with the company one's wording.
+    // Make My Copy: a personal template with the company one's wording.
     const copy = await as("sam").create({ name: company.name, audience: "clients", subject: company.subject, body: company.body, shared: false });
     expect(copy).toMatchObject({ group: "mine", subject: company.subject, body: company.body });
     // Their own template can't be made a company one by them.

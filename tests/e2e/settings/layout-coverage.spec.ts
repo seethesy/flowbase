@@ -74,7 +74,7 @@ test("an Admin colors a custom card and a field box, everyone sees them, Default
   await edit(page);
 
   // A single field box.
-  const boxStyle = await blockTab(page, "Name", "Style");
+  const boxStyle = await blockTab(page, "Address", "Style");
   await boxStyle.getByRole("button", { name: "Pick background color", exact: true }).click();
   await boxStyle.getByRole("button", { name: "Background color: Soft green" }).dispatchEvent("click");
   await styleSection(boxStyle, "Text");
@@ -103,7 +103,7 @@ test("an Admin colors a custom card and a field box, everyone sees them, Default
 
   // Default on the box restores its look.
   await edit(page);
-  const again = await blockTab(page, "Name", "Style");
+  const again = await blockTab(page, "Address", "Style");
   await again.getByRole("button", { name: "Pick background color", exact: true }).click();
   await again.getByRole("group", { name: "Background color picker", exact: true }).getByRole("button", { name: "Default" }).dispatchEvent("click");
   await styleSection(again, "Text");
@@ -196,7 +196,7 @@ test("a restricted role never sees a field box it can't read", async ({ page, br
   await edit(page);
   // From the card's Content tab, into its first empty cell (or a
   // new row at the bottom) at once.
-  await (await fieldCardContent(page, "staff.detail", "staff-facts", "Employee profile")).getByRole("button", { name: "+ Add a field" }).click();
+  await (await fieldCardContent(page, "staff.detail", "staff-facts", "Contact")).getByRole("button", { name: "+ Add a field" }).click();
   await inspector(page).getByRole("menu", { name: "Fields to add" }).getByRole("menuitem", { name: "Notes", exact: true }).click();
   await save(page);
   await expect(page.locator('[data-field-card="staff-facts"]').getByText("Notes", { exact: true })).toBeVisible();

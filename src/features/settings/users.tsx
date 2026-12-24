@@ -10,7 +10,7 @@ import {
   type User,
   type UserAction,
 } from "../../../shared/users";
-import { activeRoleKeys } from "../../../shared/access";
+import { activeRoleKeys, mayGiveRole } from "../../../shared/access";
 import { useResource } from "../../app/useResource";
 import { request } from "../../services/core";
 import { AddField, Button, created, DataTable, ErrorText, FilterBar, FormDrawer, MissingBanner, RecordBubble, RequiredGroup, RequiredStatus, RoleText, Section, useRequiredFields } from "../../components/shared";
@@ -59,10 +59,13 @@ async function postInvite(form: HTMLFormElement) {
 }
 
 function RoleChoice() {
+  const { actor } = usePermissions();
   const roles = useResource(["roles"], rolesApi.list);
+  const offered = (roles.data?.filter((role) => !role.archived).map((role) => role.key) ?? activeRoleKeys())
+    .filter((role) => mayGiveRole(actor?.role, role));
   return (
     <Dropdown name="role" aria-label="Role" defaultValue="staff">
-      {(roles.data?.filter((role) => !role.archived).map((role) => role.key) ?? activeRoleKeys()).map((r) => (
+      {offered.map((r) => (
         <option key={r} value={r}>
           {roleLabel(r)}
         </option>
@@ -226,10 +229,11 @@ export function StaffAccessCard() {
   const columns: ColumnDef<User, unknown>[] = [
     { accessorKey: "name", header: "Name", cell: ({ row }) => row.original.status === "revoked" ? row.original.name : <RecordBubble kind="person" id={row.original.id}>{row.original.name}</RecordBubble> },
     { accessorKey: "email", header: "Email" },
-    // The role is picked in its own column (not your own, not a revoked invite).
+    // The role is picked in its own column (not your own, not a revoked invite,
+    // not a role that isn't yours to take away).
     { accessorKey: "role", header: "Role", meta: { csv: (user: User) => roleLabel(user.role) }, cell: ({ row }) => {
       const user = row.original;
-      if (user.status === "revoked") return <RoleText role={user.role} />;
+      if (user.status === "revoked" || !mayGiveRole(actor?.role, user.role)) return <RoleText role={user.role} />;
       return <Dropdown aria-label={`Role for ${user.name}`} value={user.role} disabled={busy || user.id === actor?.userId}
         onValueChange={async (role) => {
           setBusy(true); setError("");
@@ -237,7 +241,7 @@ export function StaffAccessCard() {
           catch (cause) { setError((cause as Error).message); }
           finally { setBusy(false); }
         }}>
-        {(roles.data ?? []).filter((role) => !role.archived).map((role) => <option key={role.key} value={role.key}>{role.label}</option>)}
+        {(roles.data ?? []).filter((role) => !role.archived && mayGiveRole(actor?.role, role.key)).map((role) => <option key={role.key} value={role.key}>{role.label}</option>)}
       </Dropdown>;
     } },
     { accessorKey: "mobile", header: "Mobile", cell: ({ row }) => formatPhone(row.original.mobile) },
@@ -245,7 +249,7 @@ export function StaffAccessCard() {
     { id: "actions", header: "", enableSorting: false, cell: ({ row }) => {
       const user = row.original;
       return <span className="settings-actions">
-        {actions[user.status].map((action) => <Button key={action} variant="outline" disabled={busy} onClick={() => void change(user, action)}>{labels[action]}</Button>)}
+        {actions[user.status].filter((action) => action === "resend" || mayGiveRole(actor?.role, user.role)).map((action) => <Button key={action} variant="outline" disabled={busy} onClick={() => void change(user, action)}>{labels[action]}</Button>)}
         {user.status !== "revoked" && <Button variant="outline" disabled={busy} onClick={() => { setEditingEmail(user.id); setEmailDraft(user.email); }}><T id="users.user-list.change-email">Change primary email</T></Button>}
         {editingEmail === user.id && <form onSubmit={async (event) => {
           event.preventDefault(); setBusy(true); setError(""); setNotice("");

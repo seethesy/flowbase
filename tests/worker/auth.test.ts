@@ -5,7 +5,7 @@ import { verifyGoogleToken } from "../../worker/auth";
 import type { RunWithDb } from "../../worker/hono";
 import type { Db } from "../../worker/db/client";
 import { resolveUser } from "../../worker/records/settings/users";
-import { roleSchema } from "../../shared/access";
+import { isAdminRole, roleSchema } from "../../shared/access";
 import { nextUserStatus } from "../../shared/users";
 import { testSigningKey } from "../e2e/test-auth";
 
@@ -155,7 +155,7 @@ it("refuses a deactivated/uninvited user on the next request with an existing va
 });
 it("only Admin can call every user management operation", async () => {
   const db = vi.fn<RunWithDb>();
-  for (const role of roleSchema.options.filter((r) => r !== "admin")) {
+  for (const role of roleSchema.options.filter((r) => !isAdminRole(r))) {
     const app = createApp({
       withDb: db as unknown as RunWithDb,
       resolveActor: async () => ({

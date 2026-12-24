@@ -44,7 +44,7 @@ export const usageScreens = [
   "/tasks", "/tasks/all", "/tasks/templates", "/tasks/:id", "/sops", "/sops/:id",
   "/settings", "/settings/imports/files/proposals", "/settings/imports/files/beos", "/settings/imports/log/:id",
   "/settings/imports/:module", "/settings/collector", "/settings/usage", "/settings/operations",
-  "/company-settings", "/company-settings/:view",
+  "/company-settings", "/company-settings/:view", "/developer", "/developer/:view",
   "/:group/p/:tab",
   "/help", "/help/guides", "/help/guides/:id", "/help/guides/:id/edit", "/help/changelog",
   "/messages", "/messages/:id",

@@ -10,18 +10,17 @@ import type { Bindings } from "../../../worker/bindings";
 import type { EmploymentType, Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { EventRoster } from "../../../shared/event-staff";
-import type {
-  NotificationInbox,
-  NotificationPreference,
-} from "../../../shared/notifications";
-import { notificationTypes } from "../../../shared/notifications";
+import type { NotificationInbox, NotificationPreferences } from "../../../shared/notifications";
+import { notificationTypes, type NotificationType } from "../../../shared/notifications";
 import type { Task } from "../../../shared/tasks";
 import { defaultCompanyProfile } from "../../../shared/settings";
 import { updateSetting } from "../../../worker/records/settings/settings";
 import { createJobRegistry } from "../../../worker/jobs/cron";
+import { changeUserEmail } from "../../../worker/records/settings/users";
 import { sendScheduleNotices } from "../../../worker/records/staff/schedule";
 import { emitDomainEvent, runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
 import { EMAIL_JOB, deliver } from "../../../worker/notifications/fanout";
+import { invalidatePolicy } from "../../../worker/records/settings/permissions";
 import type { EmailMessage, EmailProvider } from "../../../worker/notifications/email";
 
 // Notifications through the real jobs system and database: fan-out
@@ -46,6 +45,7 @@ const people = {
   drew: "c4300000-0000-4000-8000-000000000005",
   gone: "c4300000-0000-4000-8000-000000000006",
   sue: "c4300000-0000-4000-8000-000000000007",
+  eve: "c4300000-0000-4000-8000-000000000008",
 };
 const directory: [keyof typeof people, Role, EmploymentType][] = [
   ["admin", "admin", "full_time"],
@@ -55,6 +55,7 @@ const directory: [keyof typeof people, Role, EmploymentType][] = [
   ["drew", "staff", "part_time"],
   ["gone", "staff", "full_time"],
   ["sue", "salesperson", "full_time"],
+  ["eve", "software_engineer", "full_time"],
 ];
 const signedInAs = (who: keyof typeof people) => {
   const [, role, employmentType] = directory.find(([name]) => name === who)!;
@@ -91,6 +92,7 @@ const manager = signedInAs("manager");
 const sam = signedInAs("sam");
 const casey = signedInAs("casey");
 const drew = signedInAs("drew");
+const eve = signedInAs("eve");
 
 // A fake email provider: records what it was asked to send, or fails.
 const sent: EmailMessage[] = [];
@@ -420,7 +422,7 @@ describe("exactly one notification per recipient", () => {
 
 describe("email preferences", () => {
   it("stops emails for a type turned off, while the in-app notification still appears", async () => {
-    const off = await casey.send<NotificationPreference[]>("PUT", "/api/notifications/preferences", {
+    const { preferences: off } = await casey.send<NotificationPreferences>("PUT", "/api/notifications/preferences", {
       email: { task_assigned: false },
     });
     expect(off.find((p) => p.type === "task_assigned")?.email).toBe(false);
@@ -454,25 +456,149 @@ describe("email preferences", () => {
     }
   });
 
-  it("lists every type with delivery off by default and the urgent flag from business settings", async () => {
+  const preferencesOf = (person: ReturnType<typeof signedInAs>) =>
+    person.send<NotificationPreferences>("GET", "/api/notifications/preferences");
+  const savedOf = async (who: keyof typeof people) => new Map((await db.select().from(schema.notificationPreferences)
+    .where(eq(schema.notificationPreferences.userId, people[who]))).map((row) => [row.type as string, row]));
+
+  it("lists the notifications of the person's role, off by default but for three, with the urgent flag from business settings", async () => {
     await db.delete(schema.notificationPreferences);
     await admin.send("PUT", "/api/settings/defaults", {
       urgentNotificationTypes: ["collector_failure", "staff_assigned"],
     });
-    const preferences = await drew.send<NotificationPreference[]>(
-      "GET",
-      "/api/notifications/preferences",
-    );
-    expect(preferences).toHaveLength(notificationTypes.length);
-    expect(preferences.every((p) => p.email === (p.type === "system_health") && !p.sms)).toBe(true);
-    expect(preferences.filter((p) => p.urgent).map((p) => p.type)).toEqual([
-      "staff_assigned",
-      "collector_failure",
-    ]);
+    const { preferences, textsOff } = await preferencesOf(drew);
+    expect(textsOff).toBeNull();
+    expect(preferences.every((p) => !p.email && !p.sms)).toBe(true);
+    expect(preferences.filter((p) => p.urgent).map((p) => p.type)).toEqual(["staff_assigned"]);
+    const sections = (list: NotificationPreferences) => [...new Set(list.preferences.map((p) => p.section))];
+    expect(sections({ textsOff, preferences })).toEqual(["tasks", "schedule", "operations", "messages"]);
+    expect(sections(await preferencesOf(admin)).sort()).toEqual(["messages", "operations", "sales", "schedule", "tasks"]);
+    const engineers = await preferencesOf(eve);
+    expect(sections(engineers).sort()).toEqual(["developer", "messages", "operations", "sales", "schedule", "tasks"]);
+    // On by email until someone unticks them.
+    expect(engineers.preferences.filter((p) => p.email).map((p) => p.type)).toEqual(["inquiry_received", "proposal_answered", "system_health"]);
     const invalid = await drew.call("PUT", "/api/notifications/preferences", {
       email: { not_a_type: false },
     });
     expect(invalid.status).toBe(400);
+  });
+
+  it("refuses a choice for a notification the person's role isn't told about, and saves nothing of that request", async () => {
+    await db.delete(schema.notificationPreferences);
+    for (const [person, type] of [[casey, "payment_due"], [casey, "payment_received"], [sam, "inquiry_received"], [sam, "inventory_conflict"], [admin, "collector_failure"], [admin, "system_health"], [eve, "account_email_changed"]] as const) {
+      const refused = await person.call("PUT", "/api/notifications/preferences", { email: { task_due: true, [type]: true }, sms: { [type]: true } });
+      expect(refused.status, type).toBe(403);
+    }
+    expect(await db.select().from(schema.notificationPreferences)).toEqual([]);
+    // The same choice from someone who is told about it.
+    const saved = await eve.send<NotificationPreferences>("PUT", "/api/notifications/preferences", { email: { collector_failure: true } });
+    expect(saved.preferences.find((p) => p.type === "collector_failure")).toMatchObject({ email: true, sms: false });
+  });
+
+  it("changes a whole column of what the person sees, and nothing else", async () => {
+    await db.update(schema.notificationPreferences).set({ sms: true }).where(eq(schema.notificationPreferences.userId, people.casey));
+    const { preferences } = await preferencesOf(casey);
+    const off = Object.fromEntries(preferences.map((p) => [p.type, false]));
+    const after = await casey.send<NotificationPreferences>("PUT", "/api/notifications/preferences", { sms: off });
+    expect(after.preferences.every((p) => p.email && !p.sms)).toBe(true);
+    expect((await preferencesOf(casey)).preferences).toEqual(after.preferences);
+    const seen = new Set(preferences.map((p) => p.type as string));
+    for (const [type, row] of await savedOf("casey"))
+      expect([type, row.email, row.sms]).toEqual([type, true, !seen.has(type)]);
+    expect([...(await savedOf("drew")).values()].every((row) => row.email && !row.sms)).toBe(true);
+  });
+
+  it("keeps an Email and a Text choice for one notification saved at the same moment", async () => {
+    await db.delete(schema.notificationPreferences);
+    await Promise.all([
+      casey.send("PUT", "/api/notifications/preferences", { email: { task_due: true } }),
+      casey.send("PUT", "/api/notifications/preferences", { sms: { task_due: true } }),
+    ]);
+    expect((await savedOf("casey")).get("task_due")).toMatchObject({ email: true, sms: true });
+    // Ticking only Text leaves email at the notification's own default.
+    await eve.send("PUT", "/api/notifications/preferences", { sms: { system_health: true, collector_failure: true } });
+    const engineer = await savedOf("eve");
+    expect(engineer.get("system_health")).toMatchObject({ email: true, sms: true });
+    expect(engineer.get("collector_failure")).toMatchObject({ email: false, sms: true });
+  });
+
+  it("says why texts are unavailable: no mobile number, or none sent by the company", async () => {
+    await db.update(schema.users).set({ mobile: "" }).where(eq(schema.users.id, people.casey));
+    expect((await preferencesOf(casey)).textsOff).toBe("no_mobile");
+    expect((await preferencesOf(drew)).textsOff).toBeNull();
+    await db.insert(schema.settings).values({ key: "defaults", value: { monthlySmsCap: 0 } });
+    expect((await preferencesOf(drew)).textsOff).toBe("company");
+  });
+});
+
+describe("who may be told", () => {
+  const everyWhere = async (who: keyof typeof people) => ({
+    app: (await notificationsOf(who)).length,
+    email: sent.filter((message) => message.to === `${who}@notify.example`).length,
+    text: (await db.select().from(schema.smsOutbox).where(eq(schema.smsOutbox.userId, people[who]))).length,
+  });
+  const raise = async (name: string, recipientIds: string[]) => {
+    await db.transaction((tx) => emitDomainEvent(tx, { name, entityId: crypto.randomUUID(),
+      data: { recipientIds, title: "Something happened", body: "Details", link: "/home" } }));
+    await drain();
+  };
+  const ticked = async (types: NotificationType[]) => {
+    await db.insert(schema.settings).values({ key: "defaults", value: { urgentNotificationTypes: types, monthlySmsCap: 100 } });
+    await db.update(schema.users).set({ smsConsentAt: new Date() });
+    await db.update(schema.notificationPreferences).set({ email: true, sms: true });
+  };
+
+  it("sends the Developer notifications to a Software Engineer only, whatever anyone ticked", async () => {
+    await ticked(["collector_failure", "system_health"]);
+    const all = Object.values(people);
+    await raise("collector.failed", all);
+    await raise("system.health_alert", all);
+    expect(await everyWhere("eve")).toEqual({ app: 2, email: 2, text: 2 });
+    for (const who of ["admin", "manager", "sam", "casey"] as const)
+      expect(await everyWhere(who), who).toEqual({ app: 0, email: 0, text: 0 });
+  });
+
+  it("never emails or texts someone a notification their role isn't told about, and tells an event's own people in the app", async () => {
+    await ticked(["production_alert", "payment_due"]);
+    await raise("production.alert_raised", [people.casey, people.manager]);
+    await raise("payment.due", [people.casey, people.sam]);
+    // Casey, a Production Lead on staff, reads the event's problem in the bell.
+    expect((await notificationsOf("casey")).map((row) => row.type)).toEqual(["production_alert"]);
+    expect(await everyWhere("casey")).toEqual({ app: 1, email: 0, text: 0 });
+    expect(await everyWhere("manager")).toEqual({ app: 1, email: 1, text: 1 });
+    expect(await everyWhere("sam")).toEqual({ app: 1, email: 1, text: 1 });
+  });
+
+  it("follows a custom role's base role", async () => {
+    await db.insert(schema.roleRecords).values({ key: "notify_owner", label: "Owner", basedOn: "admin", sortOrder: 90 });
+    try {
+      invalidatePolicy();
+      await db.update(schema.users).set({ role: "notify_owner" }).where(eq(schema.users.id, people.admin));
+      await raise("approval.requested", [people.admin, people.casey]);
+      await raise("collector.failed", [people.admin]);
+      expect(await everyWhere("admin")).toEqual({ app: 1, email: 1, text: 0 });
+      expect(await everyWhere("casey")).toEqual({ app: 0, email: 0, text: 0 });
+    } finally {
+      await db.update(schema.users).set({ role: "admin" }).where(eq(schema.users.id, people.admin));
+      await db.delete(schema.rolePermissions).where(eq(schema.rolePermissions.role, "notify_owner"));
+      await db.delete(schema.roleRecords).where(eq(schema.roleRecords.key, "notify_owner"));
+      invalidatePolicy();
+    }
+  });
+
+  it("drops a queued email, and the notice itself, once the person leaves the role", async () => {
+    await db.transaction((tx) => emitDomainEvent(tx, { name: "collector.failed", entityId: "site",
+      data: { recipientIds: [people.eve], title: "Collector stopped", body: "", link: null } }));
+    const [event] = await db.select().from(schema.jobs);
+    await registry.get(event.type)!(event, { db, env: cronEnv });
+    expect(await emailJobs()).toHaveLength(1);
+    expect((await eve.send<NotificationInbox>("GET", "/api/notifications")).unreadCount).toBe(1);
+    await db.update(schema.users).set({ role: "admin" }).where(eq(schema.users.id, people.eve));
+    await drain();
+    expect(sent).toEqual([]);
+    const demoted = createApp({ withDb, resolveActor: async () => ({ userId: people.eve, role: "admin" }) });
+    const inbox = await (await demoted.request("/api/notifications", {}, env)).json() as NotificationInbox;
+    expect(inbox).toEqual({ unreadCount: 0, notifications: [] });
   });
 });
 
@@ -561,18 +687,61 @@ describe("notification center", () => {
 });
 
 // A notice of a type that is no longer sent.
-it("still shows a stored notice about a changed BEO, and offers no choice for one", async () => {
-  await db.insert(schema.notifications).values({ userId: people.casey, type: "beo_changed", title: "BEO changed: Synthetic gala", body: "Guest count", sourceKey: "synthetic-beo-change" });
-  await db.insert(schema.notificationPreferences).values({ userId: people.casey, type: "beo_changed", email: true, sms: true });
+it.each([
+  "beo_changed", "task_claimed", "offline_reminder", "production_urgent", "pickup_assigned", "availability_conflict",
+] as const)("still shows a stored %s notice and opens its record, and offers no choice for one", async (type) => {
+  const link = "/events/e4300000-0000-4000-8000-000000000001";
+  await db.insert(schema.notifications).values({ userId: people.casey, type, title: "Synthetic gala", body: "Guest count", link, sourceKey: `synthetic-${type}` });
+  await db.insert(schema.notificationPreferences).values({ userId: people.casey, type, email: true, sms: true });
   const inbox = await casey.send<NotificationInbox>("GET", "/api/notifications");
-  expect(inbox.notifications.map((n) => n.title)).toEqual(["BEO changed: Synthetic gala"]);
-  const preferences = await casey.send<{ type: string }[]>("GET", "/api/notifications/preferences");
-  expect(preferences.map((p) => p.type)).not.toContain("beo_changed");
-  expect((await casey.call("PUT", "/api/notifications/preferences", { email: { beo_changed: true } })).status).toBe(400);
+  expect(inbox).toMatchObject({ unreadCount: 1, notifications: [{ type, title: "Synthetic gala", link }] });
+  expect(await casey.send("POST", `/api/notifications/${inbox.notifications[0].id}/read`, {})).toMatchObject({ link });
+  const { preferences } = await casey.send<{ preferences: { type: string }[] }>("GET", "/api/notifications/preferences");
+  expect(preferences.map((p) => p.type)).not.toContain(type);
+  expect((await casey.call("PUT", "/api/notifications/preferences", { email: { [type]: true } })).status).toBe(400);
+});
+
+describe("an account's email address changes", () => {
+  const change = (email: string) => changeUserEmail(db, { userId: people.admin, role: "admin" }, people.casey, email);
+
+  it("emails the old and the new address, whatever was saved for it, and no setting stops it", async () => {
+    await db.update(schema.notificationPreferences).set({ email: false }).where(eq(schema.notificationPreferences.userId, people.casey));
+    await change("casey-new@notify.example");
+    await drain();
+    expect(sent.map((message) => message.to).sort()).toEqual(["casey-new@notify.example", "casey@notify.example"]);
+    for (const message of sent) {
+      expect(message.text).toContain("changed from casey@notify.example to casey-new@notify.example");
+      expect(message.text).not.toContain("turn off");
+    }
+    expect(await notificationsOf("casey")).toHaveLength(1);
+    const { preferences } = await casey.send<NotificationPreferences>("GET", "/api/notifications/preferences");
+    expect(preferences.map((p) => p.type)).not.toContain("account_email_changed");
+    expect((await casey.call("PUT", "/api/notifications/preferences", { email: { account_email_changed: false } })).status).toBe(403);
+  });
+
+  it("sends each address its own email once when the first try fails or a job runs again", async () => {
+    const quiet = [vi.spyOn(console, "error"), vi.spyOn(console, "log")].map((spy) => spy.mockImplementation(() => {}));
+    try {
+      failSends = true;
+      await change("casey-new@notify.example");
+      await drain();
+      expect(sent).toEqual([]);
+      failSends = false;
+      await drain(() => new Date(Date.now() + 60 * 60_000));
+      expect(sent.map((message) => message.to).sort()).toEqual(["casey-new@notify.example", "casey@notify.example"]);
+      // The provider drops a repeat of a key it has sent.
+      expect(new Set(sent.map((message) => message.idempotencyKey)).size).toBe(2);
+      const [event] = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:user.email_changed"));
+      await registry.get(event.type)!(event, { db, env: cronEnv });
+      expect(await emailJobs()).toHaveLength(2);
+    } finally {
+      for (const spy of quiet) spy.mockRestore();
+    }
+  });
 });
 
 describe("SMS stub routing", () => {
-  const send = async (key: string, type: "task_assigned" | "collector_failure", userId: string) => {
+  const send = async (key: string, type: "task_assigned" | "task_due", userId: string) => {
     const [job] = await db.insert(schema.jobs).values({ type: `event:${key}`,
       payload: {}, idempotencyKey: key }).returning();
     await deliver(db, job, type, [{ userId, title: key, body: "Urgent update", link: null }]);
@@ -585,7 +754,7 @@ describe("SMS stub routing", () => {
     // SMS is opt-in per type.
     await casey.send("PUT", "/api/notifications/preferences", { sms: { task_assigned: true } });
     await send("urgent-1", "task_assigned", people.casey);
-    await send("ordinary-1", "collector_failure", people.casey);
+    await send("ordinary-1", "task_due", people.casey);
     await send("urgent-no-consent", "task_assigned", people.drew);
     const rows = await db.select().from(schema.smsOutbox);
     expect(rows).toHaveLength(1);

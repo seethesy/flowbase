@@ -1,17 +1,18 @@
 import { z } from "zod";
 import type { JSONContent } from "@tiptap/core";
-import { roleKeyOf, roleKeySchema, type Actor } from "./access";
+import { isAdminRole, roleKeyOf, roleKeySchema, type Actor } from "./access";
 import { isRichTextEmpty } from "./rich-text-plain";
 import { id, text, timestamp } from "./schema-primitives";
 import { layoutItemGone, type LayoutDoc } from "./layout";
 
 // Notes docs: one notes system. A note belongs to one place: a page, an event,
-// a lead or a proposal. It is in one of two spaces, chosen when it is made and never
-// changed after.
+// a lead, a proposal or a person's profile. It is in one of two spaces, chosen
+// when it is made and never changed after.
 //
 // - Company: everyone who can see the place reads it. On a page (a Note placed
 //   in live edit, or one made on a Notes tab) its edit roles say who may change
-//   it, Admin always; on a record, the roles that may edit the record.
+//   it, Admin always; on a record, the roles that may edit the record. On a
+//   person's profile only some who see the profile read them (Contact details).
 // - Personal: only its author ever knows it exists. To everyone else, Admin
 //   included, it answers as a note that isn't there.
 //
@@ -33,6 +34,7 @@ export const notePlaceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("event"), key: id }).strict(),
   z.object({ kind: z.literal("lead"), key: id }).strict(),
   z.object({ kind: z.literal("proposal"), key: id }).strict(),
+  z.object({ kind: z.literal("staff"), key: id }).strict(),
 ]);
 export type NotePlace = z.infer<typeof notePlaceSchema>;
 export type NoteRecordKind = Exclude<NotePlace["kind"], "page">;
@@ -55,12 +57,12 @@ export type NoteEditRoles = z.infer<typeof noteEditRolesSchema>;
 // Who may change a doc: Admin always, else a role in its edit roles (null:
 // every role). The Worker checks it on every write.
 export const mayEditNote = (actor: Actor, editRoles: string[] | null) =>
-  actor.role === "admin" || editRoles === null || editRoles.includes(roleKeyOf(actor));
+  isAdminRole(actor.role) || editRoles === null || editRoles.includes(roleKeyOf(actor));
 
 // Who may edit a new notes doc: Admin, Technical and Sales
 // Manager. Only an Admin changes a doc's edit roles, in live edit.
 export const defaultNoteEditRoles = ["admin", "technical", "sales_manager"];
-export const mayChangeNoteAccess = (actor: Actor) => actor.role === "admin";
+export const mayChangeNoteAccess = (actor: Actor) => isAdminRole(actor.role);
 
 export const noteTitleSchema = text(200).min(1, "Enter a title.");
 
@@ -70,7 +72,7 @@ export const noteDocSummarySchema = z.object({
   space: z.enum(noteSpaces),
   // The place it belongs to. Key: the record's id, or a personal note's
   // heading; null for the pages' Company notes, which every Notes tab lists.
-  place: z.object({ kind: z.enum(["page", "event", "lead", "proposal"]), key: z.string().nullable() }),
+  place: z.object({ kind: z.enum(["page", "event", "lead", "proposal", "staff"]), key: z.string().nullable() }),
   pinned: z.boolean(),
   // Who may edit a Company note on a page; null on any other note.
   editRoles: noteEditRolesSchema,
@@ -93,6 +95,9 @@ export const placeNotesSchema = z.object({
   // Whether the reader may add a Company note here. Everyone who sees the place
   // may add a personal one.
   canAdd: z.boolean(),
+  // False for someone who sees the place but may not read its Company notes:
+  // company is then empty, whatever is stored.
+  readsCompany: z.boolean(),
   company: noteSpaceListSchema,
   personal: noteSpaceListSchema,
 });

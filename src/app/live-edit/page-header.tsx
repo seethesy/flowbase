@@ -14,6 +14,8 @@ import { TrackingNotice } from "../../components/TrackingNotice";
 
 export type PageHeaderProps = {
   title: ReactNode;
+  // Before the title: the picture of the person the page is about.
+  lead?: ReactNode;
   // Record warnings stay beside the record name; they aren't editable wording.
   titleAside?: ReactNode;
   subtitle?: ReactNode;
@@ -62,7 +64,7 @@ function KeyedHeader(props: PageHeaderProps & { pageKey: string }) {
   const layout = usePageLayout(props.pageKey, [], null);
   return <HeaderView {...props} layout={layout} />;
 }
-function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, recordName, belowTitle, children, foldAll = true, layout }: PageHeaderProps & { layout: PageLayout | null }) {
+function HeaderView({ title, lead, titleAside, subtitle, eyebrow, eyebrowAside, recordName, belowTitle, children, foldAll = true, layout }: PageHeaderProps & { layout: PageLayout | null }) {
   const permissions = usePermissions();
   const state = layout?.doc?.pageHeader;
   const recordNames: Record<string, string> = {
@@ -92,6 +94,7 @@ function HeaderView({ title, titleAside, subtitle, eyebrow, eyebrowAside, record
   const actions = (side: "left" | "right") => placed.filter((entry) => (state?.buttons?.[entry.id]?.side ?? "right") === side).map((entry) =>
     <span key={entry.id} className="page-header-action" data-header-action={entry.id} data-variant={state?.buttons?.[entry.id]?.variant}>{entry.child}</span>);
   const body = state?.hidden ? <span className="page-header-placeholder">Header hidden · {entries.length} {entries.length === 1 ? "button hidden" : "buttons hidden"} with it</span> : <>
+    {lead && <div className="page-header-lead">{lead}</div>}
     <div className="page-header-title">{(nameShown || eyebrowAside) && <span className="eyebrow">{nameShown && pageName}{eyebrowAside}</span>}<div className="record-title-line"><h1>{title}</h1>{titleAside}</div>
       {belowTitle}
       {state?.subheadingShown && <p className="page-header-subheading">{subtitle ?? (layout && <T id={`page-header.${layout.pageKey}.subheading`}>{""}</T>)}</p>}

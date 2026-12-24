@@ -1,12 +1,13 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it } from "vitest";
-import { roles, type Actor, type Role } from "../../shared/access";
+import { adminRoles, builtinRoles, followsAdmin, isAdminRole, roles, type Actor, type Role } from "../../shared/access";
 import {
   actions,
   analyticsScope,
   builtInCan,
   can,
   clientScope,
+  engineerOnly,
   eventScope,
   leadScope,
   recordScopes,
@@ -45,8 +46,9 @@ describe("the seeded matrix", () => {
     }
   });
 
-  it("locks Admin to Write on every area, and offers only levels an area supports", () => {
-    for (const area of areas) expect(defaultMatrix.admin[area.key]).toBe("write");
+  it("locks Admin and Software Engineer to Write on every area, and offers only levels an area supports", () => {
+    for (const area of areas) for (const role of adminRoles) expect(defaultMatrix[role][area.key]).toBe("write");
+    expect(matrixProblem(edited("software_engineer", "inventory_bar", "none"))).toMatch(/Software Engineer always has Write/);
     expect(matrixProblem(defaultMatrix)).toBeNull();
     expect(matrixProblem(edited("admin", "inventory_bar", "read"))).toMatch(/Admin always has Write/);
     // Own only where records have an owner; Read only where something can be read.
@@ -76,7 +78,7 @@ describe("the seeded matrix", () => {
 
 describe("a changed matrix", () => {
   it("Completed Tasks starts on for Sales Manager only, and an Admin can switch it either way", () => {
-    expect(roles.filter((role) => defaultMatrix[role].completed_tasks !== "none")).toEqual(["admin", "sales_manager"]);
+    expect(roles.filter((role) => defaultMatrix[role].completed_tasks !== "none")).toEqual(["admin", "sales_manager", "software_engineer"]);
     setPolicyMatrix(edited("sales_manager", "completed_tasks", "none"));
     expect(can(actor("sales_manager"), "tasks.completed.read")).toBe(false);
     expect(can(actor("sales_manager"), "tasks.read")).toBe(true);
@@ -86,8 +88,8 @@ describe("a changed matrix", () => {
 
   it("Analytics starts as everything for Admin and Sales Manager and a salesperson's own leads, and an Admin can change it", () => {
     expect(levelsFor(areas.find((area) => area.key === "analytics")!)).toEqual(["none", "read", "own"]);
-    expect(roles.filter((role) => defaultMatrix[role].analytics !== "none")).toEqual(["admin", "sales_manager", "salesperson"]);
-    expect(roles.filter((role) => analyticsScope(actor(role)) === "all")).toEqual(["admin", "sales_manager"]);
+    expect(roles.filter((role) => defaultMatrix[role].analytics !== "none")).toEqual(["admin", "sales_manager", "salesperson", "software_engineer"]);
+    expect(roles.filter((role) => analyticsScope(actor(role)) === "all")).toEqual(["admin", "sales_manager", "software_engineer"]);
     expect(analyticsScope(actor("salesperson"))).toBe("own");
     setPolicyMatrix(edited("salesperson", "analytics", "read"));
     expect(analyticsScope(actor("salesperson"))).toBe("all");
@@ -135,8 +137,8 @@ describe("a changed matrix", () => {
     setPolicyMatrix(defaultMatrix);
     expect(defaultMatrix.technical.staff_pay).toBe("write");
     for (const role of roles) {
-      expect(can(actor(role), "staff.pay.read"), role).toBe(role === "admin" || role === "technical");
-      expect(can(actor(role), "staff.pay.write"), role).toBe(role === "admin" || role === "technical");
+      expect(can(actor(role), "staff.pay.read"), role).toBe(isAdminRole(role) || role === "technical");
+      expect(can(actor(role), "staff.pay.write"), role).toBe(isAdminRole(role) || role === "technical");
     }
     setPolicyMatrix(edited("sales_manager", "staff_pay", "read"));
     expect(can(actor("sales_manager"), "staff.pay.read")).toBe(true);
@@ -146,14 +148,24 @@ describe("a changed matrix", () => {
     expect(can(actor("technical"), "staff.pay.read")).toBe(false);
   });
 
-  it("never changes actions outside the areas, and never changes Admin", () => {
+  it("no level gives another role what is a Software Engineer's alone", () => {
+    for (const area of areas)
+      expect([...area.read, ...area.write].filter((action) => (engineerOnly as readonly string[]).includes(action)), area.key).toEqual([]);
+    const highest = (area: (typeof areas)[number]) => levelsFor(area).at(-1)!;
+    setPolicyMatrix(completeMatrix(Object.fromEntries(builtinRoles.map((role) => [role, Object.fromEntries(areas.map((area) => [area.key, highest(area)]))]))));
+    for (const role of roles)
+      for (const action of engineerOnly) expect(can(actor(role), action), `${role} ${action}`).toBe(role === "software_engineer");
+  });
+
+  it("never changes actions outside the areas, and never changes Admin or Software Engineer", () => {
     const everything: Matrix = completeMatrix(
       Object.fromEntries(roles.map((role) => [role, Object.fromEntries(areas.map((area) => [area.key, "none"]))])),
     );
     setPolicyMatrix(everything);
     for (const action of ["auth.read", "search.read", "notifications.read", "time.record", "settings.read"] as const)
       expect(can(actor("part_time_staff"), action), action).toBe(true);
-    for (const action of actions) expect(can(actor("admin"), action), action).toBe(true);
+    for (const role of adminRoles)
+      for (const action of actions) expect(can(actor(role), action), `${role} ${action}`).toBe(builtInCan(actor(role), action));
     expect(can(actor("technical"), "events.read")).toBe(false);
   });
 });
@@ -165,6 +177,15 @@ describe("card visibility", () => {
     expect(cardVisibleTo(defaultMatrix, "sales_manager", "events", visibleTo)).toBe(false);
     expect(cardVisibleTo(defaultMatrix, "technical", "events", visibleTo)).toBe(true);
     expect(cardVisibleTo(defaultMatrix, "sales_manager", "events", undefined)).toBe(true);
+  });
+
+  it("a card Admin sees shows to a Software Engineer too, also where the saved list names only Admin", () => {
+    expect(cardVisibleTo(defaultMatrix, "software_engineer", "events", ["admin", "staff"])).toBe(true);
+    expect(cardVisibleTo(defaultMatrix, "software_engineer", "events", ["staff"])).toBe(false);
+    expect(followsAdmin(undefined, "software_engineer")).toBe(true);
+    expect(followsAdmin(["admin"], "software_engineer")).toBe(true);
+    expect(followsAdmin(["staff"], "software_engineer")).toBe(false);
+    expect(followsAdmin(["admin"], "staff")).toBe(false);
   });
 
   it("hides a card whose source area the role can't read", () => {

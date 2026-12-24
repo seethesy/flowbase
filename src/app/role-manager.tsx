@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { activeRoleKeys, setRoles, type RoleInfo } from "../../shared/access";
+import { activeRoleKeys, isAdminRole, mayGiveRole, setRoles, type RoleInfo } from "../../shared/access";
 import { copyRoleCardVisibility, roleKeyFromLabel } from "../../shared/role-manager";
 import { Button, DetailDrawer, ErrorText, LoadingSkeleton, Section } from "../components/shared";
 import { Dropdown } from "../components/ui/Dropdown";
 import { T, Plural } from "./copy";
+import { usePermissions } from "./permissions";
 import { useResource } from "./useResource";
 import { rolesApi } from "../services/roles";
 import { roleLabel } from "../services/users";
@@ -16,6 +17,7 @@ import { LayoutRow } from "./live-edit/layout-row";
 type DialogState = { action: "add" | "rename" | "remove"; role?: RoleInfo };
 
 export function RoleManager({ onChanged }: { onChanged: () => void }) {
+  const { actor } = usePermissions();
   const roles = useResource(["roles"], rolesApi.list);
   const holders = useResource(["role-holders"], rolesApi.holders);
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -84,10 +86,10 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
       </tr></thead>
       <tbody>{roles.data.filter((role) => !role.archived).map((role) => <tr key={role.key}>
         <td>{role.label} {role.builtIn && <span className="badge neutral"><T id="roles.manager.built-in">Built-in</T></span>}</td>
-        <td>{roleLabel(role.basedOn)}</td>
+        <td>{roleLabel(role.builtIn ? role.key : role.basedOn)}</td>
         <td><Plural id="roles.manager.user-count" count={(holders.data ?? []).filter((person) => person.role === role.key).length}
           one="{count} user" other="{count} users" /></td>
-        <td>{role.key !== "admin" && <div className="role-manager-actions">
+        <td>{!isAdminRole(role.key) && <div className="role-manager-actions">
           <Button variant="outline" onClick={() => open("rename", role)}><T id="roles.manager.rename">Rename</T></Button>
           <Button variant="outline" onClick={() => open("remove", role)}><T id="roles.manager.remove">Remove</T></Button>
         </div>}</td>
@@ -109,7 +111,7 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
             <label><T id="roles.manager.move-to">Move to</T>
               <Dropdown aria-label="Move to role" value={target} onValueChange={setTarget}>
                 <option value="">Choose a role</option>
-                {activeRoleKeys().filter((key) => key !== dialog.role?.key).map((key) =>
+                {activeRoleKeys().filter((key) => key !== dialog.role?.key && mayGiveRole(actor?.role, key)).map((key) =>
                   <option key={key} value={key}>{roleLabel(key)}</option>)}
               </Dropdown>
             </label>
@@ -121,7 +123,7 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
         </label>
         {dialog.action === "add" && <label><T id="roles.manager.based-on">Based on</T>
           <Dropdown aria-label="Based on" value={basedOn} onValueChange={(value) => setBasedOn(value as RoleInfo["basedOn"])}>
-            {(roles.data ?? []).filter((role) => role.builtIn && role.key !== "admin" && !role.archived)
+            {(roles.data ?? []).filter((role) => role.builtIn && !isAdminRole(role.key) && !role.archived)
               .map((role) => <option key={role.key} value={role.key}>{role.label}</option>)}
           </Dropdown>
         </label>}

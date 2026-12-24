@@ -1,9 +1,9 @@
-import type { Actor } from "./access";
+import { adminRoles, isAdminRole, type Actor } from "./access";
 import { analyticsScope, can, clientScope, leadScope } from "./policy";
 
 // Contact details and costs follow the Roles & permissions areas of
 // the same names, not the role's name.
-const seesContacts = (actor: Actor) => can(actor, "contacts.read");
+export const seesContacts = (actor: Actor) => can(actor, "contacts.read");
 const seesCosts = (actor: Actor) => can(actor, "costs.read");
 
 export const fieldGroups = [
@@ -35,7 +35,8 @@ const fieldRules: Record<
   lead_contact: (actor) => leadScope(actor) !== "none",
   internal_cost: seesCosts,
   financials: (actor, context) =>
-    ["admin", "technical", "sales_manager"].includes(actor.role) ||
+    isAdminRole(actor.role) ||
+    ["technical", "sales_manager"].includes(actor.role) ||
     (actor.role === "salesperson" &&
       (context.assignedSalespersonId === actor.userId ||
         (context.salespersonIds ?? []).includes(actor.userId))),
@@ -79,17 +80,21 @@ export const seesLostBudgets = (actor: Actor): boolean =>
 // Everyone else keeps My schedule. A custom role acts as its based-on role.
 // It lives here, not with the schedule schemas, because the sidebar reads it
 // on first load.
-export const SCHEDULE_EDITOR_ROLES = ["admin", "sales_manager"] as const;
+export const SCHEDULE_EDITOR_ROLES = [...adminRoles, "sales_manager"] as const;
 export const editsSchedule = (actor: Pick<Actor, "role"> | null | undefined) =>
   actor != null && (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(actor.role);
 
-// Who gets Company settings › Templates: the Admin (document templates), anyone
-// who writes proposals (their own proposal templates), and anyone who drafts
-// client emails or keeps an audience's company email templates. Marketing is
-// readable by everyone, so reading it alone doesn't bring the tab. Here for the
-// sidebar too.
-export const keepsTemplates = (actor: Actor) =>
-  (["settings.manage", "proposals.write", "clients.read", "email_templates.manage", "marketing.write"] as const).some((action) => can(actor, action));
+// Who gets Company settings › Templates: the Admin (document templates) and
+// whoever keeps an audience's company email templates. Here for the sidebar too.
+export const keepsCompanyTemplates = (actor: Actor) =>
+  (["settings.manage", "email_templates.manage", "marketing.write"] as const).some((action) => can(actor, action));
+
+// Who gets Settings › My Templates: anyone who writes proposals (their own
+// proposal templates), and anyone who drafts client emails or keeps an
+// audience's company email templates. Marketing is readable by everyone, so
+// reading it alone doesn't bring the tab.
+export const keepsOwnTemplates = (actor: Actor) =>
+  (["proposals.write", "clients.read", "email_templates.manage", "marketing.write"] as const).some((action) => can(actor, action));
 
 // These paths describe the existing API shapes. Nested values and historical
 // before/after snapshots pass through the very same projection.

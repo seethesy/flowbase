@@ -1,4 +1,4 @@
-import { allRoleKeys, roles, type Role } from "./access";
+import { allRoleKeys, isAdminRole, roles, type Role } from "./access";
 
 // Which roles see each sidebar heading and tab. Each role has a list
 // of hidden nav keys. A heading's key is its copyId ("sales"), and a tab's key is
@@ -15,7 +15,7 @@ export const navTabKey = (groupId: string, tabId: string) => `${groupId}.${tabId
 // are where a hidden heading or tab is shown again. Saving a list that hides
 // one from Admin is refused (nav-visibility-schema.ts), and an entry has no effect.
 const adminKeys: readonly string[] = ["company-settings", navTabKey("company-settings", "navigation")];
-export const adminAlwaysSees = (role: string, key: string) => role === "admin" && adminKeys.includes(key);
+export const adminAlwaysSees = (role: string, key: string) => isAdminRole(role) && adminKeys.includes(key);
 
 // Marketing tabs that hold only notes. Migration 0165
 // added them to every role's list, so they start hidden; an Admin shows them
@@ -82,7 +82,7 @@ export function setNavShowingAll(on: boolean) {
 // Whether a role's setting hides a heading, or a tab under it. An Admin's own
 // setting hides it in their normal view only; live edit shows it.
 export function navHides(hidden: NavHidden, role: string, groupId: string, tabId?: string) {
-  if (role === "admin" && showingAll) return false;
+  if (isAdminRole(role) && showingAll) return false;
   return navHiddenBy(hidden, role, groupId, tabId);
 }
 // The setting alone, whatever mode the screen is in.

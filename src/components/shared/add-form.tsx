@@ -42,17 +42,25 @@ export function placeHint(
   return { left, top: Math.max(TIP_MARGIN, anchor.top - TIP_GAP - size.height) };
 }
 
-export function HintTip({ children, field, className }: { children: ReactNode; field?: ReactNode; className?: string }) {
+// The tip itself, for whatever shows it: `anchor` is the element it hangs under
+// and `press` its events, `hover` the events of the element that shows it to a
+// mouse, `id` what describes that element or another control (aria-describedby),
+// and `tip` goes beside it, in the page for screen readers while closed. It
+// stays while the mouse is over it or the anchor was focused or pressed: after a
+// tap, browsers may report the mouse leaving. A press anywhere else closes it.
+export function useHintTip<E extends HTMLElement>(children: ReactNode) {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const button = useRef<HTMLButtonElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const [held, setHeld] = useState(false);
+  const open = hovered || held;
+  const anchor = useRef<E>(null);
   const tip = useRef<HTMLSpanElement>(null);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   useLayoutEffect(() => {
     if (!open) { setPosition(null); return; }
     const update = () => {
-      if (!button.current || !tip.current) return;
-      setPosition(placeHint(button.current.getBoundingClientRect(),
+      if (!anchor.current || !tip.current) return;
+      setPosition(placeHint(anchor.current.getBoundingClientRect(),
         { width: tip.current.offsetWidth, height: tip.current.offsetHeight },
         { width: window.innerWidth, height: window.innerHeight }));
     };
@@ -64,32 +72,50 @@ export function HintTip({ children, field, className }: { children: ReactNode; f
       window.removeEventListener("scroll", update, true);
     };
   }, [open]);
-  const label = useCopy("shared.add-form.hint-label", "About {field}", { field: nodeText(field) || "this field" });
   // A dialog around the tip listens for Escape in the capture phase on the
   // document, so the open tip takes it first, on the window.
   useEffect(() => {
     if (!open) return;
+    const close = () => { setHovered(false); setHeld(false); };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
-      setOpen(false);
+      close();
+    };
+    const elsewhere = (event: PointerEvent) => {
+      if (!anchor.current?.contains(event.target as Node)) close();
     };
     window.addEventListener("keydown", escape, true);
-    return () => window.removeEventListener("keydown", escape, true);
+    window.addEventListener("pointerdown", elsewhere, true);
+    return () => {
+      window.removeEventListener("keydown", escape, true);
+      window.removeEventListener("pointerdown", elsewhere, true);
+    };
   }, [open]);
   const tipStyle: CSSProperties = position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: "hidden" };
+  const hold = () => setHeld(true);
+  return {
+    id,
+    anchor,
+    hover: { onMouseEnter: () => setHovered(true), onMouseLeave: () => setHovered(false) },
+    press: { onFocus: hold, onBlur: () => setHeld(false), onClick: hold },
+    tip: open
+      ? createPortal(<span ref={tip} role="tooltip" id={id} className="hint-tip__text" data-open style={tipStyle}>{children}</span>,
+        portalHost(anchor.current))
+      : <span role="tooltip" id={id} className="hint-tip__text">{children}</span>,
+  };
+}
+
+export function HintTip({ children, field, className }: { children: ReactNode; field?: ReactNode; className?: string }) {
+  const { id, anchor, hover, press, tip } = useHintTip<HTMLButtonElement>(children);
+  const label = useCopy("shared.add-form.hint-label", "About {field}", { field: nodeText(field) || "this field" });
   return (
-    <span className={["hint-tip", className].filter(Boolean).join(" ")}
-      onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
-      <button ref={button} type="button" className="hint-tip__button" aria-label={label} aria-describedby={id}
-        onFocus={() => setOpen(true)} onBlur={() => setOpen(false)} onClick={() => setOpen(true)}>
+    <span className={["hint-tip", className].filter(Boolean).join(" ")} {...hover}>
+      <button ref={anchor} type="button" className="hint-tip__button" aria-label={label} aria-describedby={id} {...press}>
         <Info size={14} aria-hidden="true" />
       </button>
-      {open
-        ? createPortal(<span ref={tip} role="tooltip" id={id} className="hint-tip__text" data-open style={tipStyle}>{children}</span>,
-          portalHost(button.current))
-        : <span role="tooltip" id={id} className="hint-tip__text">{children}</span>}
+      {tip}
     </span>
   );
 }

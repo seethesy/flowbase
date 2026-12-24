@@ -16,9 +16,10 @@ import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
 import type { Lead } from "../../../shared/leads";
 import { noteFromText, type NoteDoc, type NotePlace, type NoteSpace, type PlaceNotes } from "../../../shared/notes";
 import { paragraphsDoc } from "../../../shared/rich-text-plain";
+import type { StaffMember } from "../../../shared/staff";
 import type { VersionContent, VersionEntry } from "../../../shared/version-history";
 
-// The Company and personal notes of events, leads and the Notes tabs, through
+// The Company and personal notes of events, leads, people and the Notes tabs, through
 // the real API and database: a personal note reaches its author and nobody
 // else, Admin included; a record's Company notes follow the record's rules.
 // Synthetic people and text only.
@@ -36,6 +37,8 @@ const people = {
   // Marketing opens every event but edits none, and opens no lead.
   marketer: { id: "c9340000-0000-4000-8000-000000000003", role: "marketing", name: "Riley Reader" },
   seller: { id: "c9340000-0000-4000-8000-000000000004", role: "salesperson", name: "Sam Seller" },
+  // Part Time Staff see the Staff directory without Contact details.
+  helper: { id: "c9340000-0000-4000-8000-000000000005", role: "part_time_staff", name: "Pat Helper" },
 } as const;
 const publish = vi.fn(async () => {});
 // loadPolicy: the stored role permissions apply, as in the deployed Worker.
@@ -55,7 +58,7 @@ const as = (who: keyof typeof people, options: { loadPolicy?: boolean; isolateCa
   return { id: people[who].id, call, send };
 };
 type Person = ReturnType<typeof as>;
-const [admin, manager, marketer, seller] = (["admin", "manager", "marketer", "seller"] as const).map((who) => as(who));
+const [admin, manager, marketer, seller, helper] = (["admin", "manager", "marketer", "seller", "helper"] as const).map((who) => as(who));
 
 const body = (value: string) => noteFromText(value);
 const newEvent = (over: Record<string, unknown> = {}) =>
@@ -361,6 +364,79 @@ describe("a proposal's notes", () => {
     expect([back.company.notes[0].id, back.personal.notes[0].id]).toEqual([shared.id, mine.id]);
     await admin.send("DELETE", `/api/proposals/${proposal.id}`);
     await admin.send("POST", "/api/deletions/proposal/purge", { ids: [proposal.id] });
+    expect(await db.select().from(schema.notesDocs)).toEqual([]);
+  });
+});
+
+describe("the notes about a person, on their profile", () => {
+  const place = { kind: "staff", key: people.helper.id } as const;
+  const about = async (who: Person, id: string = people.helper.id) =>
+    [(await who.send<StaffMember>("GET", `/api/staff/${id}`)).notes, (await who.send<StaffMember[]>("GET", "/api/staff")).find((member) => member.id === id)!.notes];
+
+  it("keeps a personal note to the manager who wrote it", async () => {
+    const mine = await save(manager, await add(manager, place, "personal", "Pay review"), "Ask about a raise");
+    const [version] = await manager.send<VersionEntry[]>("GET", `/api/notes/${mine.id}/history`);
+    expect(titles((await list(manager, place)).personal)).toEqual(["Pay review"]);
+    for (const other of [admin, seller, helper]) {
+      const seen = await list(other, place);
+      expect([seen.company.count, seen.personal.count]).toEqual([0, 0]);
+      for (const [method, path, input] of everyRoute(mine, version.id))
+        expect((await other.call(method, path, input)).status, `${method} ${path}`).toBe(404);
+    }
+    expect(JSON.stringify(await db.select().from(schema.auditLog))).not.toContain("Ask about a raise");
+    // Nor do the directory and its exports have it, for its author either.
+    for (const who of [admin, manager]) expect(await about(who)).toEqual(["", ""]);
+  });
+
+  it("shows a Company note to whoever reads Contact details, and not to the person when they don't", async () => {
+    const note = await save(admin, await add(admin, place, "company", "Certificates"), "Certified forklift driver");
+    const [version] = await admin.send<VersionEntry[]>("GET", `/api/notes/${note.id}/history`);
+    const seen = await list(manager, place);
+    expect([titles(seen.company), seen.readsCompany, seen.canAdd, seen.company.notes[0].canEdit]).toEqual([["Certificates"], true, false, false]);
+    expect((await manager.send<NoteDoc>("GET", `/api/notes/${note.id}`)).content).toEqual(body("Certified forklift driver"));
+    expect(await about(manager)).toEqual(["Certified forklift driver", "Certified forklift driver"]);
+    // The person: no list, no count, no way in by id, and nothing in the directory.
+    const own = await list(helper, place);
+    expect(own).toMatchObject({ readsCompany: false, canAdd: false, company: { count: 0, notes: [] } });
+    for (const [method, path, input] of everyRoute(note, version.id))
+      expect((await helper.call(method, path, input)).status, `${method} ${path}`).toBe(404);
+    expect((await helper.call("POST", "/api/notes", { title: "Mine", space: "company", place })).status).toBe(403);
+    expect(await about(helper)).toEqual([null, null]);
+    // They still keep notes of their own there.
+    expect((await add(helper, place, "personal", "Shift swaps")).canEdit).toBe(true);
+    expect(await about(helper)).toEqual([null, null]);
+  });
+
+  it("lets only whoever manages users add, change and delete a Company note", async () => {
+    const note = await add(admin, place, "company", "Certificates");
+    for (const reader of [manager, seller, marketer]) {
+      expect((await reader.call("POST", "/api/notes", { title: "Mine", space: "company", place })).status).toBe(403);
+      expect((await reader.call("PUT", `/api/notes/${note.id}`, { content: body("Mine"), updatedAt: note.updatedAt })).status).toBe(403);
+      expect((await reader.call("PATCH", `/api/notes/${note.id}`, { title: "Mine" })).status).toBe(403);
+      expect((await reader.call("POST", `/api/notes/${note.id}/archive`)).status).toBe(403);
+    }
+    expect((await admin.call("POST", `/api/notes/${note.id}/pin`)).status).toBe(400);
+    await admin.send("POST", `/api/notes/${note.id}/archive`);
+    expect((await list(admin, place)).company.count).toBe(0);
+  });
+
+  it("is not on a Notes tab, and 404s for someone who isn't in the directory", async () => {
+    await add(admin, place, "company", "Certificates");
+    expect(titles((await list(admin, { kind: "page", key: "staffing" })).company)).toEqual([]);
+    expect((await admin.call("GET", "/api/notes/places/staff/c9340000-0000-4000-8000-0000000000ff")).status).toBe(404);
+  });
+
+  it("goes with the person when they are deleted, comes back with them, and is deleted with them for good", async () => {
+    const shared = await add(admin, place, "company", "Certificates");
+    const mine = await add(manager, place, "personal", "Pay review");
+    await admin.send("POST", "/api/deletions/staff_member", { ids: [people.helper.id] });
+    expect((await admin.call("GET", `/api/notes/places/staff/${people.helper.id}`)).status).toBe(404);
+    expect((await admin.call("GET", `/api/notes/${shared.id}`)).status).toBe(404);
+    await admin.send("POST", "/api/deletions/staff_member/restore", { ids: [people.helper.id] });
+    expect((await list(admin, place)).company.notes[0].id).toBe(shared.id);
+    expect((await list(manager, place)).personal.notes[0].id).toBe(mine.id);
+    await admin.send("POST", "/api/deletions/staff_member", { ids: [people.helper.id] });
+    await admin.send("POST", "/api/deletions/staff_member/purge", { ids: [people.helper.id] });
     expect(await db.select().from(schema.notesDocs)).toEqual([]);
   });
 });

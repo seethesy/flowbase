@@ -4,6 +4,7 @@ import { email } from "../../../shared/schema-primitives";
 import { T } from "../../app/copy";
 import { refreshCards } from "../custom-card";
 import { isStale } from "../stale-reload";
+import { ApiRequestError } from "../../services/core";
 import { Button } from "../ui/button";
 import { discardChanges } from "./dialog";
 import { UnsavedLeaveGuard, staleMessage } from "./record-edit";
@@ -70,6 +71,12 @@ export class PartlySaved<R> extends Error {
     this.saved = saved;
   }
 }
+
+// The field a refused save names (`field` beside the API's error).
+const refusedField = (cause: unknown): string | null => {
+  const field = cause instanceof ApiRequestError ? (cause.body as { field?: unknown } | null)?.field : null;
+  return typeof field === "string" ? field : null;
+};
 
 // The input for a field, found by its data-edit-field: scrolled to the middle
 // of the screen and focused.
@@ -208,7 +215,13 @@ export function usePageEdit<R extends { id: string }, D>({
         setBase(cause.saved as R);
         setError(cause.message);
       } else if (!isStale(cause)) {
-        // Nothing saved: every typed value stays.
+        // Nothing saved: every typed value stays, and the field the server
+        // refused is marked.
+        const field = refusedField(cause);
+        if (field) {
+          setProblem({ field, message: (cause as Error).message });
+          setFocusTurn((turn) => turn + 1);
+        }
         setError((cause as Error).message);
       } else {
         try {
