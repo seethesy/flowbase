@@ -38,8 +38,10 @@ const uploadPicture = async (page: Page, buffer = pngOf(300, 200)) => {
   await expect(crop).toHaveCount(0);
   await expect(pictureIn(header(page))).toBeVisible();
 };
-// Its circle, to compare before and after.
+// Its circle, to compare before and after: measured in the app's own font, which
+// a first load may still be fetching.
 const size = async (scope: ReturnType<Page["locator"]>) => {
+  await scope.evaluate(() => document.fonts.ready.then(() => undefined));
   const box = (await scope.boundingBox())!;
   return { width: Math.round(box.width * 10) / 10, height: Math.round(box.height * 10) / 10 };
 };
