@@ -96,7 +96,8 @@ it("seeds repeatable counts, all roles and employment types, event statuses and 
       { ASSETS: { fetch } },
     );
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ name: "Juniper & Co." });
+    // The client keeps the name edited above.
+    expect(await response.json()).toMatchObject({ id: seedId(3, 1), name: "Keep development edits" });
   } finally {
     await client.end();
   }
