@@ -46,13 +46,13 @@ export function ProposalEditorPage() {
       <>
         {!phone && (
           <PageHeader pageKey="proposals.editor"
-            title={detail.data ? <T id="proposal-editor.page.title" values={{ title: detail.data.title }}>{"Edit {title}"}</T> : <T id="proposal-editor.page.loading-title">Edit proposal</T>}
+            title={detail.data ? <T id="proposal-editor.page.title" values={{ title: detail.data.title }}>{"Edit {title}"}</T> : <T id="proposal-editor.page.loading-title">Edit Proposal</T>}
             subtitle={fresh
               ? <T id="structured-editor.page.subtitle-new">From the default proposal template. Saving makes a new version.</T>
               : version ? <T id="proposal-editor.page.subtitle" values={{ number: version.number }}>{"From version {number}. Saving makes a new version."}</T> : undefined}>
             {detail.data && (
               <Button variant="outline" asChild>
-                <Link to={proposalPath(id)}><T id="proposal-editor.page.back">Back to the proposal</T></Link>
+                <Link to={proposalPath(id)}><T id="proposal-editor.page.back">Back to the Proposal</T></Link>
               </Button>
             )}
           </PageHeader>
@@ -74,11 +74,11 @@ export function ProposalEditorPage() {
   return (
     <>
       <PageHeader pageKey="proposals.editor"
-        title={detail.data ? <T id="proposal-editor.page.title" values={{ title: detail.data.title }}>{"Edit {title}"}</T> : <T id="proposal-editor.page.loading-title">Edit proposal</T>}
+        title={detail.data ? <T id="proposal-editor.page.title" values={{ title: detail.data.title }}>{"Edit {title}"}</T> : <T id="proposal-editor.page.loading-title">Edit Proposal</T>}
         subtitle={version ? <T id="proposal-editor.page.word-subtitle" values={{ number: version.number }}>{"Version {number}, a Word file. Read-only."}</T> : undefined}>
         {detail.data && (
           <Button variant="outline" asChild>
-            <Link to={proposalPath(id)}><T id="proposal-editor.page.back">Back to the proposal</T></Link>
+            <Link to={proposalPath(id)}><T id="proposal-editor.page.back">Back to the Proposal</T></Link>
           </Button>
         )}
       </PageHeader>
@@ -125,7 +125,7 @@ function WordVersionView({ proposalId, docx, mayStart }: { proposalId: string; d
         <p><T id="proposal-editor.word.read-only">This version is a Word file, so it's read-only here. To change the proposal, start a new version from the proposal template.</T></p>
         {mayStart && (
           <Button asChild>
-            <Link to={`/proposals/${proposalId}/edit?new=template`}><FilePlus2 size={14} aria-hidden /><T id="proposal-page.toolbar.new-from-template">New from template</T></Link>
+            <Link to={`/proposals/${proposalId}/edit?new=template`}><FilePlus2 size={14} aria-hidden /><T id="proposal-page.toolbar.new-from-template">New From Template</T></Link>
           </Button>
         )}
       </div>

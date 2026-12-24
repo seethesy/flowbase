@@ -27,11 +27,11 @@ export const venueFields: SourceDef = {
       sortable: true,
       filterable: true,
     },
-    { key: "loadInNotes", label: "Load-in notes", type: "text" },
-    { key: "parkingNotes", label: "Parking notes", type: "text" },
-    { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
+    { key: "loadInNotes", label: "Load-In Notes", type: "text" },
+    { key: "parkingNotes", label: "Parking Notes", type: "text" },
+    { key: "updatedAt", label: "Last Updated", type: "datetime", sortable: true, filterable: true },
     // At a glance facts the venue page works out (no stored column).
-    { key: "eventsHeld", label: "Events held", type: "number" },
-    { key: "nextEvent", label: "Next event", type: "text" },
+    { key: "eventsHeld", label: "Events Held", type: "number" },
+    { key: "nextEvent", label: "Next Event", type: "text" },
   ],
 };

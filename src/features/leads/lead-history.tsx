@@ -19,35 +19,35 @@ const fieldLabels: Record<string, string> = {
   receivedAt: "Received",
   channel: "Channel",
   source: "Source",
-  sourceLeadId: "Source lead",
-  sourceLeadUrl: "Source lead link",
+  sourceLeadId: "Source Lead",
+  sourceLeadUrl: "Source Lead Link",
   purchased: "Purchased",
   name: "Name",
   email: "Email",
   phone: "Phone",
-  eventName: "Event name",
-  eventDate: "Requested date",
-  startTime: "Start time",
-  endTime: "End time",
+  eventName: "Event Name",
+  eventDate: "Requested Date",
+  startTime: "Start Time",
+  endTime: "End Time",
   guestCount: "Guests",
   location: "Location",
   venueId: "Venue",
   company: "Company",
-  eventType: "Event type",
+  eventType: "Event Type",
   budget: "Budget",
   message: "Client notes",
-  foodServiceStyle: "Service style",
+  foodServiceStyle: "Service Style",
   socialHandle: "Handle",
   status: "Status",
-  lostReason: "Lost reason",
-  firstRespondedAt: "First response",
+  lostReason: "Lost Reason",
+  firstRespondedAt: "First Response",
   assignedSalespersonId: "Salesperson",
   clientId: "Client",
-  mergedIntoLeadId: "Merged into",
+  mergedIntoLeadId: "Merged Into",
   archivedAt: "Archived",
   notes: "Notes",
   // A warning someone dismissed on the lead.
-  warningDismissed: "Warning dismissed",
+  warningDismissed: "Warning Dismissed",
 };
 const actionLabels: Record<HistoryEntry["action"], string> = {
   create: "Created",
@@ -85,11 +85,11 @@ export function LeadHistorySection({ leadId, version }: {
   if (!list.data) return <LoadingSkeleton />;
   return (
     <Section title={title}>
-      <h3><T id="lead-detail.history.status-history">Status history</T></h3>
+      <h3><T id="lead-detail.history.status-history">Status History</T></h3>
       {statuses.error ? (
         <ErrorText message={statuses.error} />
       ) : (
-        <ul aria-label="Status history" className="lead-history-list">
+        <ul aria-label="Status History" className="lead-history-list">
           {statuses.data?.map((entry) => (
             <li key={entry.id}>
               <strong>
@@ -106,10 +106,10 @@ export function LeadHistorySection({ leadId, version }: {
           ))}
         </ul>
       )}
-      <LoadMore list={statuses} label={<T id="lead-detail.history.older-status-changes">Show older status changes</T>} />
+      <LoadMore list={statuses} label={<T id="lead-detail.history.older-status-changes">Show Older Status Changes</T>} />
       <h3><T id="lead-detail.history.changes">Changes</T></h3>
       {list.data.length ? (
-        <ul aria-label="Lead history" className="lead-history-list">
+        <ul aria-label="Lead History" className="lead-history-list">
           {list.data.map((entry) => {
             const changes = Object.entries(entry.changes);
             return (
@@ -138,7 +138,7 @@ export function LeadHistorySection({ leadId, version }: {
       ) : (
         <p className="muted"><T id="lead-detail.history.none">No changes recorded yet.</T></p>
       )}
-      <LoadMore list={list} label={<T id="lead-detail.history.older-changes">Show older changes</T>} />
+      <LoadMore list={list} label={<T id="lead-detail.history.older-changes">Show Older Changes</T>} />
     </Section>
   );
 }

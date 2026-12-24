@@ -177,7 +177,7 @@ export function useTaskReview({ mode, rows: given, shared: first, active = true 
       title: <T id="tasks.review-list.discard-title">Discard these tasks?</T>,
       body: <T id="tasks.review-list.discard-body">The ticked and changed rows are not created.</T>,
       confirmLabel: <T id="tasks.review-list.discard">Discard</T>,
-      cancelLabel: <T id="tasks.review-list.keep-editing">Keep editing</T>,
+      cancelLabel: <T id="tasks.review-list.keep-editing">Keep Editing</T>,
       tone: "danger",
     }),
   };
@@ -258,8 +258,8 @@ export function TaskReviewList({ review, fixedRecord = false, groups = [], alrea
         <ul className="task-review__rows">{loose.map(rowView)}</ul>
       </div>
       {alreadyOn.length > 0 && (
-        <section className="task-review__already" aria-label="Already on this event">
-          <h3 className="task-review__group-head"><T id="tasks.review-list.already-on">Already on this event · not offered again</T></h3>
+        <section className="task-review__already" aria-label="Already on This Event">
+          <h3 className="task-review__group-head"><T id="tasks.review-list.already-on">Already on This Event · Not Offered Again</T></h3>
           <ul className="task-review__rows">
             {alreadyOn.map((task) => (
               <li key={task.taskId} className="task-review__done-row">

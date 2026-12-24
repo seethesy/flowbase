@@ -97,7 +97,7 @@ export function FiltersList({
           </ul>
           {addable.length + gone.length > 0 && (
             <Dropdown
-              aria-label="Add filter"
+              aria-label="Add Filter"
               value=""
               onChange={(event) => {
                 const field = event.target.value;
@@ -111,7 +111,7 @@ export function FiltersList({
                 set([...items, { id, field }]);
               }}
             >
-              <option value="">Add filter…</option>
+              <option value="">Add Filter…</option>
               {gone.map((item) => (
                 <option key={item.id} value={`${BUILTIN}${item.id}`}>
                   {nameOf(item)}

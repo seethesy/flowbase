@@ -22,8 +22,8 @@ export function SalesTimeTrackingPage() {
     </PageGrid>
   );
   const tabs = [
-    ...(time ? [{ tab: "time", name: "Time tracking", page: page("time") }] : []),
-    ...(operations ? [{ tab: "operations", name: "Operational reports", page: page("operations") }] : []),
+    ...(time ? [{ tab: "time", name: "Time Tracking", page: page("time") }] : []),
+    ...(operations ? [{ tab: "operations", name: "Operational Reports", page: page("operations") }] : []),
   ];
   return <>
     <PageHeader pageKey="sales.time-tracking" title={<T id="sales.time-tracking.title">Time Tracking</T>} />

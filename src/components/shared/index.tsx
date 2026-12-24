@@ -365,7 +365,7 @@ export function SearchInput({
         data-copy-id={copyId}
       />
       {value && (
-        <button aria-label="Clear search" onClick={() => onChange("")}>
+        <button aria-label="Clear Search" onClick={() => onChange("")}>
           <X size={14} />
         </button>
       )}
@@ -1083,7 +1083,7 @@ function DataTableView<Row>({
       {!placeholder && !total && (searching || filtered
         ? <EmptyState icon={Search}
           title={<T id="shared.data-table.no-match" values={{ label }}>{"No {label} match these filters."}</T>}
-          action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear filters</T>, onClick: onClearFilters }} />
+          action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear Filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
       {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
@@ -1226,7 +1226,7 @@ export function DetailDrawer({
               {description && <Dialog.Description>{description}</Dialog.Description>}
             </div>
             {sheet !== "bottom" && (
-              <Button variant="ghost" size="icon" aria-label="Close dialog" onClick={requestClose}>
+              <Button variant="ghost" size="icon" aria-label="Close Dialog" onClick={requestClose}>
                 <X size={20} />
               </Button>
             )}

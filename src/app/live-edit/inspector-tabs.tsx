@@ -226,7 +226,7 @@ export function FoldSettings({ fold, onChange }: { fold: CardFoldConfig | undefi
       </p>
       {fold && (
         <button type="button" className="layout-inspector-action" onClick={() => onChange(undefined)}>
-          Use the page's setting
+          Use the Page's Setting
         </button>
       )}
     </>

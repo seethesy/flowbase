@@ -66,7 +66,7 @@ export function HandleRows({ handles, onChange, field }: {
       ))}
       {handles.length < MAX_HANDLES && (
         <Button type="button" variant="outline" onClick={() => onChange([...handles, { platform: "instagram", handle: "" }])}>
-          <Plus aria-hidden size={14} /> <T id="vendors.handles.add">Add handle</T>
+          <Plus aria-hidden size={14} /> <T id="vendors.handles.add">Add Handle</T>
         </Button>
       )}
     </div>

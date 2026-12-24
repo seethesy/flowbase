@@ -81,7 +81,7 @@ export function BeoPage() {
 
   const back = (
     <TrailBackLink to={`/events/${id}`}>
-      <T id="event-beo.event-beo-page.back-to-event">← Back to event</T>
+      <T id="event-beo.event-beo-page.back-to-event">← Back to Event</T>
     </TrailBackLink>
   );
   if (event.error || beo.error)

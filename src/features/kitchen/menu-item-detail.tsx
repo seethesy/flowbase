@@ -54,7 +54,7 @@ function Facts({ item, onLink }: { item: Recipe; onLink?: () => void }) {
   // Costs are full-time staff only: no tile without one.
   if (!item.costHidden) tiles.push({
     key: "cost-each",
-    label: <T id="recipes.menu-item.cost-each">Cost each</T>,
+    label: <T id="recipes.menu-item.cost-each">Cost Each</T>,
     value: recipeNotCosted(item) ? <T id="recipes.menu-item.not-costed">Not costed</T> : centsLabel(item.costEachCents),
     subline: item.stock ? <T id="recipes.menu-item.from-stock">From the stock item</T> : undefined,
   });
@@ -65,7 +65,7 @@ function Facts({ item, onLink }: { item: Recipe; onLink?: () => void }) {
       value: item.stock ? item.stock.name : <span className="muted"><T id="recipes.menu-item.not-linked">Not linked</T></span>,
       subline: item.stock ? onHandLabel(item.stock) : onLink && (
         <Button type="button" variant="ghost" onClick={onLink}>
-          <Link2 size={14} aria-hidden /><T id="recipes.menu-item.link-stock">Link stock item</T>
+          <Link2 size={14} aria-hidden /><T id="recipes.menu-item.link-stock">Link Stock Item</T>
         </Button>
       ),
     },
@@ -128,7 +128,7 @@ export function MenuItemPage({ item, back }: { item: RecipeResource; back: React
       <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
         <PageHeader pageKey="recipes.menu-item" eyebrowAside={<EditingMark edit={edit} />}
           title={draft
-            ? <RecordTitleInput label="Menu item name" value={draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
+            ? <RecordTitleInput label="Menu Item Name" value={draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
             : m.name}
           titleAside={<>
             <RecipeKindPill kind="menu_item" />

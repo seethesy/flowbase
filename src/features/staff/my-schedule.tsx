@@ -44,7 +44,7 @@ function shiftColumns(): ColumnDef<ShiftRow, unknown>[] {
       meta: { csv: (shift) => formatBusinessInstant(shift.startsAt) } },
     { id: "end", header: "End", accessorFn: (shift) => shift.endsAt, cell: ({ row }) => formatBusinessInstant(row.original.endsAt),
       meta: { csv: (shift) => formatBusinessInstant(shift.endsAt) } },
-    { id: "call", header: "Call time", accessorFn: (shift) => shift.arrivesAt ?? "",
+    { id: "call", header: "Call Time", accessorFn: (shift) => shift.arrivesAt ?? "",
       cell: ({ row }) => formatBusinessInstant(row.original.arrivesAt) || "—",
       meta: { csv: (shift) => formatBusinessInstant(shift.arrivesAt) } },
     { id: "venue", header: "Venue", accessorFn: (shift) => [shift.venue, shift.address].filter(Boolean).join(", "),
@@ -66,8 +66,8 @@ function MyShifts() {
   const open = useOpenShift();
   const now = today();
   return (
-    <Section title={<T id="schedule.my-shifts.title">My shifts</T>}
-      action={<label className="checkbox-filter"><RoundCheck checked={past} onChange={(event) => setPast(event.target.checked)} /><T id="schedule.my-shifts.show-past">Show past</T></label>}>
+    <Section title={<T id="schedule.my-shifts.title">My Shifts</T>}
+      action={<label className="checkbox-filter"><RoundCheck checked={past} onChange={(event) => setPast(event.target.checked)} /><T id="schedule.my-shifts.show-past">Show Past</T></label>}>
       {shifts.error ? <ErrorText message={shifts.error} /> : !shifts.data || shifts.data.length ? (
         <DataTable loading={!shifts.data} copyKey="staffing.schedule.my-shifts" exportName="my-shifts" data={shifts.data ?? []} columns={shiftColumns()}
           onRow={open} label={<T id="schedule.my-shifts.label">shifts</T>}
@@ -85,10 +85,10 @@ export function MySchedulePage() {
   const stacked = useMediaQuery(STACKED);
   return (
     <>
-      <PageHeader pageKey="staffing.my-schedule" eyebrow={<T id="notes.schedule.eyebrow">Staffing</T>} title={<T id="schedule.my-schedule.title">My schedule</T>} />
+      <PageHeader pageKey="staffing.my-schedule" eyebrow={<T id="notes.schedule.eyebrow">Staffing</T>} title={<T id="schedule.my-schedule.title">My Schedule</T>} />
       <PageGrid pageKey="staffing.my-schedule" columns={stacked ? undefined : { columns: [["my-shifts"], ["time-off"]] }}>
         <Block id="my-shifts" name="My shifts" h={14}><MyShifts /></Block>
-        <Block id="time-off" name="My availability" h={14}><AvailabilityCard title={<T id="schedule.time-off.title">My availability</T>} /></Block>
+        <Block id="time-off" name="My availability" h={14}><AvailabilityCard title={<T id="schedule.time-off.title">My Availability</T>} /></Block>
       </PageGrid>
     </>
   );

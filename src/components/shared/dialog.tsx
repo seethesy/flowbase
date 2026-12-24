@@ -237,6 +237,6 @@ export const discardChanges = () =>
   confirmDialog({
     title: <T id="shared.discard-changes.title">Discard your unsaved changes?</T>,
     confirmLabel: <T id="shared.discard-changes.discard">Discard</T>,
-    cancelLabel: <T id="shared.discard-changes.keep-editing">Keep editing</T>,
+    cancelLabel: <T id="shared.discard-changes.keep-editing">Keep Editing</T>,
     tone: "danger",
   });

@@ -18,7 +18,7 @@ export function NewProposalButton({ onCreated }: { onCreated: () => void }) {
   const [open, setOpen] = useState(false);
   return (
     <Allowed action="proposals.write">
-      <Button data-guide="proposals.new-proposal" data-usage="proposal.new" onClick={() => setOpen(true)}><T id="proposals.library.new-proposal">New proposal</T></Button>
+      <Button data-guide="proposals.new-proposal" data-usage="proposal.new" onClick={() => setOpen(true)}><T id="proposals.library.new-proposal">New Proposal</T></Button>
       {open && <NewProposalDrawer onClose={() => setOpen(false)} onCreated={onCreated} />}
     </Allowed>
   );
@@ -72,14 +72,14 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
     <FormDrawer
       add
       onClose={onClose}
-      title={<T id="proposals.new-proposal.title">New proposal</T>}
+      title={<T id="proposals.new-proposal.title">New Proposal</T>}
       usage="proposal.create"
       onSubmit={save}
       error={error}
       saving={saving}
       // Nothing red until the first Create proposal.
       footerNote={<RequiredStatus missing={missing.length} tried={required.tried} />}
-      saveLabel={<T id="proposals.new-proposal.save">Create proposal</T>}
+      saveLabel={<T id="proposals.new-proposal.save">Create Proposal</T>}
       cancelLabel={<T id="proposals.new-proposal.cancel">Cancel</T>}
     >
       <RequiredGroup>
@@ -105,9 +105,9 @@ export function NewProposalDrawer({ onClose, onCreated }: { onClose: () => void;
         <T id="proposals.new-proposal.banner" values={{ fields: missing.map((key) => nameOf[key]).join(" and ") }}>{"Fill in {fields} to create the proposal."}</T>
       </MissingBanner>}
       <OptionalGroup>
-        <AddField label={<T id="proposals.new-proposal.files">First version</T>}
+        <AddField label={<T id="proposals.new-proposal.files">First Version</T>}
           hint={<T id="proposals.new-proposal.files-hint">A Word (.docx) file, a PDF, or one of each.</T>}>
-          <UploadDropZone label="Proposal files" multiple accept=".docx,.pdf" files={files} onFiles={setFiles} />
+          <UploadDropZone label="Proposal Files" multiple accept=".docx,.pdf" files={files} onFiles={setFiles} />
         </AddField>
       </OptionalGroup>
     </FormDrawer>

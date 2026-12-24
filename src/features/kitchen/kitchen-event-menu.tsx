@@ -41,7 +41,7 @@ function EventNotes({ notes }: { notes: KitchenEventMenu["eventNotes"] }) {
   const empty = isRichTextEmpty(notes);
   return (
     <section className={empty ? "kitchen-allergies kitchen-allergies--empty" : "kitchen-allergies"} aria-labelledby="kitchen-notes-title">
-      <h2 id="kitchen-notes-title"><T id="kitchen-event-menu.notes.title">Event notes</T></h2>
+      <h2 id="kitchen-notes-title"><T id="kitchen-event-menu.notes.title">Event Notes</T></h2>
       {empty
         ? <p className="kitchen-allergies-text muted"><T id="kitchen-event-menu.notes.none">No notes</T></p>
         : <RichTextView doc={notes} className="kitchen-allergies-text" />}
@@ -151,7 +151,7 @@ function GroupNote({ note }: { note: KitchenEventMenu["kitchenNotes"][number] })
 function GroupNotes({ notes }: { notes: KitchenEventMenu["kitchenNotes"] }) {
   if (!notes.length) return null;
   return (
-    <ul className="kitchen-event-group-notes" aria-label="Kitchen notes">
+    <ul className="kitchen-event-group-notes" aria-label="Kitchen Notes">
       {notes.map((note) => <li key={note.group}><GroupNote note={note} /></li>)}
     </ul>
   );
@@ -159,7 +159,7 @@ function GroupNotes({ notes }: { notes: KitchenEventMenu["kitchenNotes"] }) {
 
 function DrinkTable({ drinks }: { drinks: KitchenEventDrink[] }) {
   return (
-    <table className="kitchen-event-table" aria-label="Drinks (non-alcoholic)">
+    <table className="kitchen-event-table" aria-label="Drinks (Non-Alcoholic)">
       <thead>
         <tr>
           <th scope="col"><T id="kitchen-event-menu.drinks.drink">Drink</T></th>
@@ -186,9 +186,9 @@ const hasMenu = (data: KitchenEventMenu) => data.dishes.length > 0 || data.kitch
 const hasDrinks = (data: KitchenEventMenu) => data.drinks.length > 0;
 
 const tilesOf = (data: KitchenEventMenu) => [
-  { key: "ready", label: <T id="kitchen-event-menu.glance.food-ready-by">Food ready by</T>, value: time(data.foodReadyTime) },
+  { key: "ready", label: <T id="kitchen-event-menu.glance.food-ready-by">Food Ready By</T>, value: time(data.foodReadyTime) },
   { key: "servings", label: <T id="kitchen-event-menu.glance.servings"># Servings</T>, value: data.servings ?? "—" },
-  { key: "sales", label: <T id="kitchen-event-menu.glance.sales-manager">Sales manager</T>, value: data.salesManager ?? "—" },
+  { key: "sales", label: <T id="kitchen-event-menu.glance.sales-manager">Sales Manager</T>, value: data.salesManager ?? "—" },
 ];
 
 // The printed page (and Print preview): the event notes first, then the
@@ -227,7 +227,7 @@ export function KitchenEventMenuPage() {
   const navigate = useNavigate();
   const back = (
     <TrailBackLink to="/kitchen/overview">
-      <T id="kitchen-event-menu.back">← Kitchen overview</T>
+      <T id="kitchen-event-menu.back">← Kitchen Overview</T>
     </TrailBackLink>
   );
   if (menu.error) return <>{back}<ErrorText message={menu.error} /></>;
@@ -244,7 +244,7 @@ export function KitchenEventMenuPage() {
             <T id="kitchen-event-menu.print">Print</T>
           </Button>}
           more={[
-            { id: "print-preview", kind: "navigate", text: "Print preview", label: <T id="kitchen-event-menu.print-preview">Print preview</T>,
+            { id: "print-preview", kind: "navigate", text: "Print preview", label: <T id="kitchen-event-menu.print-preview">Print Preview</T>,
               onSelect: () => navigate(kitchenEventPrintPath(data.eventId)) },
           ]}
         />
@@ -264,7 +264,7 @@ export function KitchenEventMenuPage() {
         </Block>}
         {hasDrinks(data) && <Block id="drinks" name="Drinks" h={6}>
           <section className="kitchen-event-section">
-            <h2><T id="kitchen-event-menu.drinks.title">Drinks (non-alcoholic)</T></h2>
+            <h2><T id="kitchen-event-menu.drinks.title">Drinks (Non-Alcoholic)</T></h2>
             <DrinkTable drinks={data.drinks} />
           </section>
         </Block>}
@@ -286,7 +286,7 @@ export function KitchenEventMenuPrint() {
       data={menu.data}
       toolbar={(
         <Button variant="outline" asChild>
-          <Link to={`/kitchen/events/${id}`}><T id="kitchen-event-menu.print-preview.back">Back to the kitchen menu</T></Link>
+          <Link to={`/kitchen/events/${id}`}><T id="kitchen-event-menu.print-preview.back">Back to the Kitchen Menu</T></Link>
         </Button>
       )}
     />

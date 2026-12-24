@@ -104,18 +104,18 @@ export function screenFor(pathname: string): UsageScreenContext {
 // data-usage="<name>" on a button or link. Never a label, never anything from
 // the data. The label is what the App analytics page shows.
 export const usageControlLabels = {
-  "lead.new": "New lead",
-  "lead.save": "Create lead",
-  "lead.open-event": "Open event",
-  "proposal.new": "New proposal",
-  "proposal.create": "Create proposal",
-  "proposal.edit": "Edit proposal",
-  "proposal.send": "Mark proposal sent",
+  "lead.new": "New Lead",
+  "lead.save": "Create Lead",
+  "lead.open-event": "Open Event",
+  "proposal.new": "New Proposal",
+  "proposal.create": "Create Proposal",
+  "proposal.edit": "Edit Proposal",
+  "proposal.send": "Mark Proposal Sent",
   "beo.edit": "Edit BEO",
   "beo.save": "Save BEO",
   "staffing.open": "Open in Schedule",
-  "task.new": "New task",
-  "task.save": "Create task",
+  "task.new": "New Task",
+  "task.save": "Create Task",
   "undo": "Undo",
 } as const;
 export type UsageControl = keyof typeof usageControlLabels;
@@ -123,17 +123,17 @@ export const usageControls = Object.keys(usageControlLabels) as [UsageControl, .
 
 // Named points in a workflow, sent by the screens the moment they happen.
 export const usageStepLabels = {
-  "lead.created": "Lead created",
-  "lead.inquiry-opened": "Inquiry opened",
-  "lead.first-response": "First response",
-  "lead.status-changed": "Lead status changed",
-  "proposal.created": "Proposal created",
-  "proposal.sent": "Proposal sent",
-  "beo.opened": "BEO opened",
-  "beo.saved": "BEO saved",
-  "staffing.opened": "Staffing opened",
-  "staff.assigned": "Staff assigned",
-  "task.created": "Task created",
+  "lead.created": "Lead Created",
+  "lead.inquiry-opened": "Inquiry Opened",
+  "lead.first-response": "First Response",
+  "lead.status-changed": "Lead Status Changed",
+  "proposal.created": "Proposal Created",
+  "proposal.sent": "Proposal Sent",
+  "beo.opened": "BEO Opened",
+  "beo.saved": "BEO Saved",
+  "staffing.opened": "Staffing Opened",
+  "staff.assigned": "Staff Assigned",
+  "task.created": "Task Created",
 } as const;
 export type UsageStep = keyof typeof usageStepLabels;
 export const usageSteps = Object.keys(usageStepLabels) as [UsageStep, ...UsageStep[]];

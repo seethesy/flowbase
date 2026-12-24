@@ -191,7 +191,7 @@ export default function PageGridEditor({
         ? [{ key: `table/${key}`, name: tableName(tableOfKey(layout.pageKey, key) ?? key), show: () => commit({ ...doc, tables: { ...doc.tables, [key]: { ...table, hidden: undefined } } }) }]
         : []),
     ...Object.entries(doc.rows ?? {}).flatMap(([rowKey, row]) => [
-      ...(row.hidden ? [{ key: `row/${rowKey}`, name: "Filter bar", show: () => commit({ ...doc, rows: { ...doc.rows, [rowKey]: { ...row, hidden: undefined } } }) }] : []),
+      ...(row.hidden ? [{ key: `row/${rowKey}`, name: "Filter Bar", show: () => commit({ ...doc, rows: { ...doc.rows, [rowKey]: { ...row, hidden: undefined } } }) }] : []),
       ...Object.entries(row.items ?? {}).flatMap(([id, item]) =>
         item.hidden && !layoutItemGone(item)
           ? [{
@@ -381,7 +381,7 @@ export default function PageGridEditor({
     const base = { id: "edit", label: "Edit", name: `Edit ${name}`, icon: <Pencil size={14} aria-hidden="true" /> };
     if (block.kind === "text" && block.variant === "divider") return { ...base, disabled: "A divider has no words." };
     if (block.kind === "text")
-      return { ...base, label: "Edit words", onClick: () => document.querySelector<HTMLTextAreaElement>(`[data-block-id="${block.id}"] textarea`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })) };
+      return { ...base, label: "Edit Words", onClick: () => document.querySelector<HTMLTextAreaElement>(`[data-block-id="${block.id}"] textarea`)?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true })) };
     if (isGlance(block) || block.kind === "card" || builtinCard(layout.pageKey, block.id, block.data) || blockPartKind(layout.pageKey, block.id) || fieldCardsOf(block).length)
       return { ...base, onClick: () => editor?.showInspector("content") };
     const reason = blockFixedReason(layout.pageKey, block.id);
@@ -633,7 +633,7 @@ export default function PageGridEditor({
           {/* A card holding a table: its columns are the table's, one press away. */}
           {block.kind === "builtin" && (blockParts[`${layout.pageKey}/${block.id}`]?.tables ?? []).map((tableKey) => (
             <Button key={tableKey} variant="outline" className="layout-edit-columns" onClick={() => selectTable(block.id, tableKey)}>
-              Edit columns
+              Edit Columns
             </Button>
           ))}
         </>
@@ -784,7 +784,7 @@ export default function PageGridEditor({
   const readingOrder = allSlots(doc.grid).flatMap((slot) => occupants(doc, slot));
   const hiddenEntries: HiddenEntry[] = [
     ...hidden.map((block) => ({ key: `block/${block.id}`, name: blockName(block, builtins), kind: "Card", show: () => restore(block.id, false) })),
-    ...hiddenElements.map((element) => ({ key: element.key, name: element.name, kind: element.key.startsWith("table/") ? "Table" : element.key.startsWith("row/") ? "Filter bar" : "Button", show: element.show })),
+    ...hiddenElements.map((element) => ({ key: element.key, name: element.name, kind: element.key.startsWith("table/") ? "Table" : element.key.startsWith("row/") ? "Filter Bar" : "Button", show: element.show })),
   ];
   const deletedEntries: DeletedEntry[] = [
     ...layoutItems(doc)
@@ -805,7 +805,7 @@ export default function PageGridEditor({
   const pageTools: PageTools = {
         pageKey: layout.pageKey,
         // A page grid nested in a card (an event's Timeline tab) by its own name.
-        label: nested ? idName(layout.pageKey) : "This page",
+        label: nested ? idName(layout.pageKey) : "This Page",
         main: !nested,
         refusal,
         add,
@@ -912,12 +912,12 @@ export default function PageGridEditor({
   };
 
   const toolbar = (
-    <div className="layout-toolbar" role="toolbar" aria-label="Page layout">
+    <div className="layout-toolbar" role="toolbar" aria-label="Page Layout">
       {placing && (
-        <span className="layout-picker" role="group" aria-label="Where it goes">
+        <span className="layout-picker" role="group" aria-label="Where It Goes">
           <span>Pick an empty cell, or</span>
           <Button variant="outline" onClick={() => place(placing, "bottom")}>
-            New row at bottom
+            New Row At Bottom
           </Button>
           <Button variant="ghost" onClick={() => setPlacing(null)}>
             Cancel
@@ -945,7 +945,7 @@ export default function PageGridEditor({
         gridKey={gridKey}
         page={pageTools}
         rootProps={{ "data-page-defaults": layout.pageKey, onDragOver: (event) => dropAdd(event, false), onDrop: (event) => dropAdd(event, true), onDragLeave: (event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setInsertLine(null); } }}
-        label="Page grid"
+        label="Page Grid"
         main={!nested}
         maxColumns={nested ? undefined : MAX_PAGE_COLUMNS}
         doc={doc}
@@ -990,7 +990,7 @@ export default function PageGridEditor({
               <ConditionalTag source={conditionSource} conditions={block.showWhen} />
               {hiddenHere.has(block.id) && (
                 <span className="nav-hidden-badge layout-block-badge layout-hidden-here" title="Hidden on this event (Cards menu)">
-                  Hidden on this event
+                  Hidden on This Event
                 </span>
               )}
               {mark?.kind === "dimmed" && (

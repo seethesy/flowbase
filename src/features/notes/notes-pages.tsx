@@ -238,7 +238,7 @@ function NotePageFrame({ title, aside, note, links }: { title: ReactNode; aside?
       <PageGrid pageKey="notes.doc" columns={{ columns: [["note"], ["linked-records"]], weights: [2, 1] }}>
         <Block id="note" name="Note" h={24}><section className="panel note-doc-page">{note}</section></Block>
         <Block id="linked-records" name="Linked records" h={6}>
-          <Section title={<T id="notes.doc.linked-records">Linked records</T>}>{links}</Section>
+          <Section title={<T id="notes.doc.linked-records">Linked Records</T>}>{links}</Section>
         </Block>
       </PageGrid>
       </RecordPageLayout>

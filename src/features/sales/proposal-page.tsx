@@ -43,7 +43,7 @@ import "./proposal-page.css";
 // as the placeholder draws them.
 const proposalColumns = { above: ["at-a-glance", "notes"], columns: [["document"]] };
 const placeholderCards = [
-  { id: "at-a-glance", name: "At a glance", h: 4, variant: "stat" as const },
+  { id: "at-a-glance", name: "At a Glance", h: 4, variant: "stat" as const },
   { id: "notes", name: "Notes", h: 8 },
   { id: "document", name: "Document", h: 30 },
 ];
@@ -220,8 +220,8 @@ function OneProposalPage({ id }: { id: string }) {
                 {editable && (
                   <div className="document-card-start__actions">
                     {edit}
-                    <Button variant="outline" disabled={busy} onClick={more.upload}><Upload size={14} aria-hidden /><T id="proposal-page.toolbar.upload-new-version">Upload new version</T></Button>
-                    <Button variant="outline" asChild><Link to={`/proposals/${p.id}/edit?new=template`}><FilePlus2 size={14} aria-hidden /><T id="proposal-page.toolbar.new-from-template">New from template</T></Link></Button>
+                    <Button variant="outline" disabled={busy} onClick={more.upload}><Upload size={14} aria-hidden /><T id="proposal-page.toolbar.upload-new-version">Upload New Version</T></Button>
+                    <Button variant="outline" asChild><Link to={`/proposals/${p.id}/edit?new=template`}><FilePlus2 size={14} aria-hidden /><T id="proposal-page.toolbar.new-from-template">New From Template</T></Link></Button>
                   </div>
                 )}
                 {canWrite && !editable && <p className="muted">{lostLeadRefusal}</p>}

@@ -51,7 +51,7 @@ export function SettingsFields({ cardKey, fields, children }: {
             const fieldBoxes = { ...doc.fieldBoxes };
             delete fieldBoxes[cardKey];
             return { ...doc, fieldBoxes };
-          })}><T id="settings.fields-grid.reset">Reset fields</T></button>} />
+          })}><T id="settings.fields-grid.reset">Reset Fields</T></button>} />
     </Suspense>
   </div>;
 }

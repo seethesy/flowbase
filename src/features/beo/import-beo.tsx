@@ -110,7 +110,7 @@ export function draftOf(review: Review): BeoImportDraft {
     scheduleNotes: split(review.scheduleNotes),
     setup: split(review.setup),
     prep: split(review.prep),
-    other: review.other.trim() ? [{ heading: "Further sections", lines: split(review.other) }] : [],
+    other: review.other.trim() ? [{ heading: "Further Sections", lines: split(review.other) }] : [],
     unrecognized: split(review.unrecognized),
   };
 }
@@ -218,7 +218,7 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
         {saved.replaced && (
           <p>
             <FormerBeo />{" "}
-            {can("settings.manage") && <Link to={DELETED_RECORDS}><T id="beo.import.deleted-records">Deleted records</T></Link>}
+            {can("settings.manage") && <Link to={DELETED_RECORDS}><T id="beo.import.deleted-records">Deleted Records</T></Link>}
           </p>
         )}
       </FormDrawer>
@@ -234,7 +234,7 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
         onSubmit={read}
         error={error}
         saving={busy}
-        saveLabel={<T id="beo.import.read">Read file</T>}
+        saveLabel={<T id="beo.import.read">Read File</T>}
         cancelLabel={<T id="beo.import.cancel">Cancel</T>}
       >
         <AddFormScope>
@@ -247,8 +247,8 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
           {!fixed && !createEvent && <EventPicker value={event} onChange={setEvent} />}
           {fixed && <p><T id="beo.import.for-event" values={{ title: fixed.title }}>{"For {title}"}</T></p>}
           {replaces && <ReplacesBeo />}
-          <AddField label={<T id="beo.import.file">BEO file</T>} required>
-            <UploadDropZone label="BEO file"
+          <AddField label={<T id="beo.import.file">BEO File</T>} required>
+            <UploadDropZone label="BEO File"
               accept=".docx,.pdf,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
               files={file ? [file] : []} onFiles={(picked) => setFile(picked[0] ?? null)} />
           </AddField>
@@ -260,7 +260,7 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
     <FormDrawer
       onClose={onClose}
       size="xl"
-      title={<T id="beo.import.review-title">Review the import</T>}
+      title={<T id="beo.import.review-title">Review the Import</T>}
       description={<T id="beo.import.review-description" values={{ file: review.file.name }}>{"Read from {file}. Fix or skip anything before importing; nothing is saved until then."}</T>}
       onSubmit={confirm}
       error={error}
@@ -270,17 +270,17 @@ export function ImportBeoDrawer({ event: fixed, onImported, onClose }: { event?:
     >
       {replaces && <ReplacesBeo />}
       {createEvent && (
-        <section aria-label="New event">
-          <h3><T id="beo.import.new-event">New event</T></h3>
+        <section aria-label="New Event">
+          <h3><T id="beo.import.new-event">New Event</T></h3>
           <div className="form-grid">
-            <FormField label={<T id="beo.import.event-title">Event title *</T>}>
-              <input aria-label="Event title" value={newEvent.title} maxLength={200} onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })} />
+            <FormField label={<T id="beo.import.event-title">Event Title *</T>}>
+              <input aria-label="Event Title" value={newEvent.title} maxLength={200} onChange={(e) => setNewEvent({ ...newEvent, title: e.target.value })} />
             </FormField>
             <FormField label={<T id="beo.import.event-date">Date *</T>}>
-              <input aria-label="Event date" type="date" value={newEvent.date} onChange={(e) => setNewEvent({ ...newEvent, date: e.target.value })} />
+              <input aria-label="Event Date" type="date" value={newEvent.date} onChange={(e) => setNewEvent({ ...newEvent, date: e.target.value })} />
             </FormField>
-            <FormField label={<T id="beo.import.event-start">Start time *</T>}>
-              <TimeInput aria-label="Event start time" value={newEvent.startTime} onChange={(e) => setNewEvent({ ...newEvent, startTime: e.target.value })} />
+            <FormField label={<T id="beo.import.event-start">Start Time *</T>}>
+              <TimeInput aria-label="Event Start Time" value={newEvent.startTime} onChange={(e) => setNewEvent({ ...newEvent, startTime: e.target.value })} />
             </FormField>
           </div>
         </section>
@@ -303,8 +303,8 @@ export function BeoReviewFields({ review, onChange }: { review: Review; onChange
   const notes = <T id="beo.import.goes-to-notes">Goes to: BEO additional notes</T>;
   return (
     <>
-      <section aria-label="Event summary">
-        <h3><T id="beo.import.summary">Event summary</T></h3>
+      <section aria-label="Event Summary">
+        <h3><T id="beo.import.summary">Event Summary</T></h3>
         <p className="muted">{notes}</p>
         {beoImportSummaryKeys.map((key) => (
           <div key={key} className="form-grid">
@@ -340,11 +340,11 @@ export function BeoReviewFields({ review, onChange }: { review: Review; onChange
             </div>
           );
         })}
-        {area("scheduleNotes", <T id="beo.import.schedule-notes">Schedule notes</T>, notes)}
+        {area("scheduleNotes", <T id="beo.import.schedule-notes">Schedule Notes</T>, notes)}
       </section>
-      {area("setup", <T id="beo.import.setup">Setup and decor</T>, <T id="beo.import.goes-to-setup">Goes to: BEO setup details</T>)}
+      {area("setup", <T id="beo.import.setup">Setup and Decor</T>, <T id="beo.import.goes-to-setup">Goes to: BEO setup details</T>)}
       {area("prep", <T id="beo.import.prep">Prep</T>, notes)}
-      {area("other", <T id="beo.import.other">Further sections</T>, notes)}
+      {area("other", <T id="beo.import.other">Further Sections</T>, notes)}
       {review.unrecognized.trim() ? (
         area("unrecognized", <T id="beo.import.unrecognized">Not recognized</T>, <T id="beo.import.unrecognized-hint">{"Kept, not lost: goes to the BEO's additional notes."}</T>)
       ) : (

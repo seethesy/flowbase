@@ -177,10 +177,10 @@ export function WordingEditor({
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => setMenu(!menu)}
           >
-            Insert value ▾
+            Insert Value ▾
           </button>
           {menu && (
-            <div className="live-copy-insert-menu" role="menu" aria-label="Values this text can show">
+            <div className="live-copy-insert-menu" role="menu" aria-label="Values This Text Can Show">
               {allowed.map((name) => (
                 <button
                   type="button"

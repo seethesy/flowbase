@@ -39,7 +39,7 @@ export function MovementHistory({
       .filter((other) => other.correctsId === movement.id)
       .reduce((sum, other) => sum + other.quantity, 0);
   return (
-    <Section title={<T id="inventory-histories.movement-history.movement-history">Movement history</T>}>
+    <Section title={<T id="inventory-histories.movement-history.movement-history">Movement History</T>}>
       {movements.error ? (
         <ErrorText message={movements.error} />
       ) : !movements.data ? (
@@ -110,7 +110,7 @@ export function MovementHistory({
           onSaved={onCorrected}
         />
       )}
-      <LoadMore list={movements} label={<T id="inventory-histories.movement-history.show-older-movements">Show older movements</T>} />
+      <LoadMore list={movements} label={<T id="inventory-histories.movement-history.show-older-movements">Show Older Movements</T>} />
     </Section>
   );
 }
@@ -129,7 +129,7 @@ export function CostHistory({
   );
   const unit = item.consumable ? unitLabel(item.consumable.purchaseUnit) : "";
   return (
-    <Section title={<T id="inventory-histories.cost-history.cost-history">Cost history</T>}>
+    <Section title={<T id="inventory-histories.cost-history.cost-history">Cost History</T>}>
       {history.error ? (
         <ErrorText message={history.error} />
       ) : !history.data ? (
@@ -141,7 +141,7 @@ export function CostHistory({
           <thead>
             <tr>
               <th><T id="inventory-histories.cost-history.when">When</T></th>
-              <th><T id="inventory-histories.cost-history.cost-per" values={{ unit }}>{"Cost per {unit}"}</T></th>
+              <th><T id="inventory-histories.cost-history.cost-per" values={{ unit }}>{"Cost Per {unit}"}</T></th>
               <th><T id="inventory-histories.cost-history.was">Was</T></th>
               <th><T id="inventory-histories.cost-history.source">Source</T></th>
             </tr>
@@ -158,7 +158,7 @@ export function CostHistory({
           </tbody>
         </table>
       )}
-      <LoadMore list={history} label={<T id="inventory-histories.cost-history.show-older-changes">Show older changes</T>} />
+      <LoadMore list={history} label={<T id="inventory-histories.cost-history.show-older-changes">Show Older Changes</T>} />
     </Section>
   );
 }

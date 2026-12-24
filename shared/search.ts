@@ -17,7 +17,7 @@ export const searchResultTypeLabels: Record<SearchResultType, string> = {
   lead: "Lead",
   event: "Event",
   venue: "Venue",
-  item: "Inventory item",
+  item: "Inventory Item",
   vendor: "Vendor",
   recipe: "Recipe",
 };

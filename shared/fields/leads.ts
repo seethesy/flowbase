@@ -34,9 +34,9 @@ export const leadFields: SourceDef = {
     { key: "name", label: "Client", type: "text", required: true, editable: true, sortable: true, filterable: true },
     { key: "status", label: "Status", type: "status", options: pipeline, sortable: true, filterable: true },
     { key: "eventName", label: "Event", type: "text", editable: true, sortable: true, filterable: true },
-    { key: "eventDate", label: "Event date", type: "date", editable: true, sortable: true, filterable: true },
+    { key: "eventDate", label: "Event Date", type: "date", editable: true, sortable: true, filterable: true },
     { key: "guestCount", label: "Guests", type: "number", editable: true, sortable: true, filterable: true },
-    { key: "eventType", label: "Event type", type: "text", editable: true, sortable: true, filterable: true },
+    { key: "eventType", label: "Event Type", type: "text", editable: true, sortable: true, filterable: true },
     { key: "location", label: "Location", type: "text", editable: true, sortable: true, filterable: true },
     {
       key: "email",
@@ -81,9 +81,9 @@ export const leadFields: SourceDef = {
     },
     // Every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
     { key: "salespeople", label: "Salespeople", type: "person", filterable: true },
-    { key: "assignedSalespersonId", label: "Lead salesperson", type: "person", sortable: true, filterable: true },
-    { key: "foodServiceStyle", label: "Service style", type: "text", editable: true },
-    { key: "message", label: "Client notes", type: "text", editable: true },
+    { key: "assignedSalespersonId", label: "Lead Salesperson", type: "person", sortable: true, filterable: true },
+    { key: "foodServiceStyle", label: "Service Style", type: "text", editable: true },
+    { key: "message", label: "Client Notes", type: "text", editable: true },
     {
       key: "latestProposal",
       label: "Proposal",
@@ -95,7 +95,7 @@ export const leadFields: SourceDef = {
     },
     {
       key: "activeProposal",
-      label: "Active proposal",
+      label: "Active Proposal",
       type: "link",
       read: (actor) => can(actor, "proposals.read"),
       href: (row) => {
@@ -105,15 +105,15 @@ export const leadFields: SourceDef = {
     },
     {
       key: "latestEvent",
-      label: "Latest event",
+      label: "Latest Event",
       type: "link",
       href: (row) => (nested(row, "latestEvent") ? `/events/${nested(row, "latestEvent")}` : null),
     },
-    { key: "needsReview", label: "Needs review", type: "boolean", filterable: true },
+    { key: "needsReview", label: "Needs Review", type: "boolean", filterable: true },
     { key: "receivedAt", label: "Received", type: "datetime", editable: true, sortable: true, filterable: true },
-    { key: "firstRespondedAt", label: "First response", type: "datetime", sortable: true, filterable: true },
-    { key: "lostReason", label: "Lost reason", type: "text", editable: true },
+    { key: "firstRespondedAt", label: "First Response", type: "datetime", sortable: true, filterable: true },
+    { key: "lostReason", label: "Lost Reason", type: "text", editable: true },
     { key: "createdAt", label: "Created", type: "datetime", sortable: true, filterable: true },
-    { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
+    { key: "updatedAt", label: "Last Updated", type: "datetime", sortable: true, filterable: true },
   ],
 };

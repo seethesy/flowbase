@@ -321,7 +321,7 @@ export function CalendarPage() {
         {(
           <Dropdown
             variant="filter"
-            aria-label="Saved views"
+            aria-label="Saved Views"
             data-testid="calendar-role-default"
             value=""
             placeholder={<T id="calendar.calendar-page.saved-views">Saved views</T>}
@@ -329,7 +329,7 @@ export function CalendarPage() {
               value: role,
               label: (
                 <>
-                  <T id="calendar.calendar-page.save-default-for" values={{ role: roleLabel(role) }}>{"Save as default for {role}"}</T>
+                  <T id="calendar.calendar-page.save-default-for" values={{ role: roleLabel(role) }}>{"Save As Default for {role}"}</T>
                   {roleDefaults[role] && <small> <T id="calendar.calendar-page.role-has-default">(has a default)</T></small>}
                 </>
               ),
@@ -381,11 +381,11 @@ export function CalendarPage() {
             checkboxes
             searchable
             variant="filter"
-            aria-label="Event type"
+            aria-label="Event Type"
             data-testid="calendar-type"
             value={filter.type}
             className={filter.type.length ? "is-filtering" : undefined}
-            summary={filterCount("Event type", filter.type)}
+            summary={filterCount("Event Type", filter.type)}
             placeholder={<T id="calendar.calendar-page.all-event-types">All event types</T>}
             options={typeOptions}
             onValueChange={(next) => setFilter("type", next)}
@@ -417,7 +417,7 @@ export function CalendarPage() {
             data-testid="calendar-layers"
             value={chosenLayers}
             summary={
-              <Plural id="calendar.calendar-page.show-layers" count={chosenLayers.length} one="Show: {count} layer" other="Show: {count} layers" />
+              <Plural id="calendar.calendar-page.show-layers" count={chosenLayers.length} one="Show: {count} Layer" other="Show: {count} Layers" />
             }
             options={[
               ...calendarLayers
@@ -561,8 +561,8 @@ const pageColumns: CodeColumns = { above: ["calendar"], columns: [["this-week"],
 // and a Day, Time, Event, Status, Guests table of the calendar's events in it,
 // following the calendar's filters. A row opens the event's page.
 const weekTitles: Record<WeekRange, ReactNode> = {
-  "this-week": <T id="calendar.week-card.this-week">This week</T>,
-  "next-week": <T id="calendar.week-card.next-week">Next week</T>,
+  "this-week": <T id="calendar.week-card.this-week">This Week</T>,
+  "next-week": <T id="calendar.week-card.next-week">Next Week</T>,
 };
 function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: string; filter: CalendarFilter; userId: string }) {
   const navigate = useNavigate();

@@ -182,7 +182,7 @@ function NoteTitles({ notes, open, onOpen }: { notes: NoteDocSummary[]; open: No
         ))}
       </div>
       {rest.length > 0 && (
-        <Dropdown variant="filter" aria-label="More notes" value="" summary={<T id="notes.card.more" values={{ count: rest.length }}>{"More · {count}"}</T>}
+        <Dropdown variant="filter" aria-label="More Notes" value="" summary={<T id="notes.card.more" values={{ count: rest.length }}>{"More · {count}"}</T>}
           options={rest.map((note) => ({ value: note.id, label: note.title, text: note.title }))}
           onValueChange={onOpen} />
       )}
@@ -248,7 +248,7 @@ function OpenCardNote({ doc, onSaved, isNew, flush, onChanged, onDelete }: Omit<
       <div className="card-note__heading">
         {doc.canEdit ? <NoteTitle note={note} selected={isNew} /> : <h3>{doc.title}</h3>}
         {doc.canEdit && (
-          <Dropdown variant="button" className="card-note__menu" aria-label="Note menu" value="" summary={<MoreHorizontal size={16} aria-hidden />}
+          <Dropdown variant="button" className="card-note__menu" aria-label="Note Menu" value="" summary={<MoreHorizontal size={16} aria-hidden />}
             options={[
               { value: "rename", label: <T id="notes.list.rename">Rename</T>, text: "Rename" },
               { value: "delete", label: <T id="notes.list.delete">Delete</T>, text: "Delete", danger: true },

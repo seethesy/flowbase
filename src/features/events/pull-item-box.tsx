@@ -92,7 +92,7 @@ export function PullItemBox({ box, inventory, name, item, onType, onPick, onAddT
         }}
       />
       {rows > 0 && (
-        <SuggestionList box={box} id={listId} label="Inventory items" className="pull-suggestions" maxHeight={LIST_HEIGHT} onClose={close}>
+        <SuggestionList box={box} id={listId} label="Inventory Items" className="pull-suggestions" maxHeight={LIST_HEIGHT} onClose={close}>
           {found.map((each, index) => (
             <div key={each.id} {...option(index)}>
               <span>{each.name}</span>

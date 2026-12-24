@@ -186,14 +186,14 @@ function ItemFormFields({
     }
   };
   const titles = {
-    item: <T id="inventory-item-form.item-form-fields.new-item">New item</T>,
-    bar: <T id="inventory-item-form.new-item.new-bar-item">New bar item</T>,
-    ingredient: <T id="inventory-item-form.new-item.new-ingredient">New ingredient</T>,
+    item: <T id="inventory-item-form.item-form-fields.new-item">New Item</T>,
+    bar: <T id="inventory-item-form.new-item.new-bar-item">New Bar Item</T>,
+    ingredient: <T id="inventory-item-form.new-item.new-ingredient">New Ingredient</T>,
   };
   const creates = {
-    item: <T id="inventory-item-form.new-item.create-item">Create item</T>,
-    bar: <T id="inventory-item-form.new-item.create-bar-item">Create bar item</T>,
-    ingredient: <T id="inventory-item-form.new-item.create-ingredient">Create ingredient</T>,
+    item: <T id="inventory-item-form.new-item.create-item">Create Item</T>,
+    bar: <T id="inventory-item-form.new-item.create-bar-item">Create Bar Item</T>,
+    ingredient: <T id="inventory-item-form.new-item.create-ingredient">Create Ingredient</T>,
   };
   // New item is an add form: Item (or Name) in the Required box, then the
   // rest most used first, prices and costs after Description. Ratio and
@@ -203,15 +203,15 @@ function ItemFormFields({
     <FormDrawer
       add={!item}
       onClose={onClose}
-      title={item ? <T id="inventory-item-form.item-form-fields.edit-item">Edit item</T> : titles[formKind]}
+      title={item ? <T id="inventory-item-form.item-form-fields.edit-item">Edit Item</T> : titles[formKind]}
       wide
       onSubmit={save}
       before={<ErrorText message={conflict} />}
       error={error}
       saving={saving}
       footerNote={item ? undefined : <RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={needsApproval ? <T id="inventory-item-form.item-form-fields.submit-for-approval">Submit for approval</T>
-        : item ? <T id="inventory-item-form.item-form-fields.save-item">Save item</T> : creates[formKind]}
+      saveLabel={needsApproval ? <T id="inventory-item-form.item-form-fields.submit-for-approval">Submit for Approval</T>
+        : item ? <T id="inventory-item-form.item-form-fields.save-item">Save Item</T> : creates[formKind]}
       cancelLabel={<T id="inventory-item-form.item-form-fields.cancel">Cancel</T>}
     >
       {notice && <p role="status" className="success-message">{notice}</p>}
@@ -305,7 +305,7 @@ function ItemFormFields({
         >
           <FieldInput form={form} name="ratioQuantity" type="number" />
         </FormField>
-        <FormField label={<T id="inventory-item-form.item-form-fields.ratio-basis">Ratio basis</T>}>
+        <FormField label={<T id="inventory-item-form.item-form-fields.ratio-basis">Ratio Basis</T>}>
           <Dropdown
             value={fields.ratioBasis}
             onChange={(e) => set("ratioBasis")(e.target.value)}

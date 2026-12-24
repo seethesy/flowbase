@@ -49,7 +49,7 @@ export function PastEventsPage() {
   const showLabel = useCopy("sales.past-events.show", "Show");
   return (
     <>
-      <PageHeader pageKey="sales.past-events" title={<T id="sales.past-events.title">Past events</T>}
+      <PageHeader pageKey="sales.past-events" title={<T id="sales.past-events.title">Past Events</T>}
         subtitle={period === "past"
           ? <T id="sales.past-events.subtitle">Events dated before today that reached Closed, newest first.</T>
           : <T id="sales.lost-events.subtitle">Events dated before today that never reached Closed or were marked Lost, newest first.</T>} />
@@ -135,9 +135,9 @@ export function SalesAnalyticsPage() {
   const marketing = useMarketingAnalyticsShown(can("marketing.read"));
   return (
     <SubPages copyKey="sales.analytics" views={[
-      { view: "tracker", name: "Sales tracker", page: <SalesTracker /> },
-      { view: "reports", name: "Sales reports", page: <SalesReports /> },
-      ...(can("marketing.read") && marketing ? [{ view: "marketing" as const, name: "Marketing analytics", page: <MarketingAnalytics /> }] : []),
+      { view: "tracker", name: "Sales Tracker", page: <SalesTracker /> },
+      { view: "reports", name: "Sales Reports", page: <SalesReports /> },
+      ...(can("marketing.read") && marketing ? [{ view: "marketing" as const, name: "Marketing Analytics", page: <MarketingAnalytics /> }] : []),
     ]} />
   );
 }

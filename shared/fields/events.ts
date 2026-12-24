@@ -68,30 +68,30 @@ export const eventFields: SourceDef = {
     { key: "proposal", label: "Proposal", type: "text", read: (actor) => can(actor, "proposals.read") },
     { key: "beo", label: "BEO", type: "text", read: (actor) => can(actor, "beos.read") },
     { key: "address", label: "Address", type: "text", filterable: true },
-    { key: "eventType", label: "Event type", type: "text", sortable: true, filterable: true },
-    { key: "serviceType", label: "Service type", type: "text", sortable: true, filterable: true },
-    { key: "foodServiceStyle", label: "Food service style", type: "text", sortable: true, filterable: true },
+    { key: "eventType", label: "Event Type", type: "text", sortable: true, filterable: true },
+    { key: "serviceType", label: "Service Type", type: "text", sortable: true, filterable: true },
+    { key: "foodServiceStyle", label: "Food Service Style", type: "text", sortable: true, filterable: true },
     { key: "guestCount", label: "Guests", type: "number", sortable: true, filterable: true },
     { key: "staff", label: "Staff", type: "text" },
     { key: "readiness", label: "Readiness", type: "text" },
     { key: "servingsCount", label: "Servings", type: "number", sortable: true, filterable: true },
     // Every salesperson (`salespeople`, in order); the lead salesperson alone is the older field.
     { key: "salespeople", label: "Salespeople", type: "person", filterable: true },
-    { key: "assignedSalespersonId", label: "Lead salesperson", type: "person", sortable: true, filterable: true },
+    { key: "assignedSalespersonId", label: "Lead Salesperson", type: "person", sortable: true, filterable: true },
     { key: "productionLeadId", label: "Production Lead", type: "person", sortable: true, filterable: true },
     { key: "assistantLeadIds", label: "Assistants", type: "person" },
-    { key: "dressCode", label: "Dress code", type: "text" },
-    { key: "arrivalTime", label: "Arrival at venue", type: "text", sortable: true },
+    { key: "dressCode", label: "Dress Code", type: "text" },
+    { key: "arrivalTime", label: "Arrival At Venue", type: "text", sortable: true },
     { key: "documents", label: "Documents", type: "link" },
     // Hidden by default (no card lists it); an Admin can add it to a layout.
-    { key: "linkedInventory", label: "Linked inventory items", type: "text" },
+    { key: "linkedInventory", label: "Linked Inventory Items", type: "text" },
     // The Notes card's rich text; a column or field box shows a
     // plain-text excerpt. Also shown read-only on the kitchen menu page.
     { key: "eventNotes", label: "Notes", type: "text" },
     // Picked when the record moves to Closing, or on the event page.
     {
       key: "paymentMethod",
-      label: "Payment method",
+      label: "Payment Method",
       type: "status",
       options: { labels: paymentMethodLabels, copyId: "labels.payment-method" },
       sortable: true,
@@ -100,6 +100,6 @@ export const eventFields: SourceDef = {
     { key: "dateTbd", label: "No date yet", type: "boolean", filterable: true },
     { key: "bookedAt", label: "Booked", type: "datetime", sortable: true, filterable: true },
     { key: "createdAt", label: "Created", type: "datetime", sortable: true, filterable: true },
-    { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
+    { key: "updatedAt", label: "Last Updated", type: "datetime", sortable: true, filterable: true },
   ],
 };

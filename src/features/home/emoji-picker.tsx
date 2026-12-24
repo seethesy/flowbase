@@ -93,7 +93,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
       : (groups.find((group) => group.key === tab)?.emoji ?? null);
   return (
     <div className="emoji-picker" ref={root}>
-      <Button type="button" variant="ghost" size="icon" aria-label="Add emoji" aria-expanded={open} className="emoji-button"
+      <Button type="button" variant="ghost" size="icon" aria-label="Add Emoji" aria-expanded={open} className="emoji-button"
         onClick={() => setOpen((value) => !value)}>
         <Smile size={18} aria-hidden="true" />
       </Button>
@@ -101,7 +101,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
         <div className="emoji-panel" role="dialog" aria-label="Emoji">
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="messages.emoji.search" className="emoji-search" />
           {!results && (
-            <div className="emoji-tabs" role="tablist" aria-label="Emoji groups">
+            <div className="emoji-tabs" role="tablist" aria-label="Emoji Groups">
               <button type="button" role="tab" aria-selected={tab === "recent"} className={tab === "recent" ? "is-active" : undefined} onClick={() => setTab("recent")}>
                 <T id="messages.emoji.recent">Recent</T>
               </button>
@@ -116,7 +116,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
           {!data ? (
             <LinesPlaceholder lines={3} />
           ) : shown && shown.length ? (
-            <div className="emoji-grid" role="listbox" aria-label={results ? "Matching emoji" : "Emoji"}>
+            <div className="emoji-grid" role="listbox" aria-label={results ? "Matching Emoji" : "Emoji"}>
               {shown.map(([emoji, names]) => (
                 <button key={emoji} type="button" role="option" aria-selected={false} aria-label={emoji} title={names === emoji ? undefined : names}
                   onClick={() => pick(emoji)}>

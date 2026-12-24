@@ -115,7 +115,7 @@ export function Attachments({
             onClick={() => input.current?.click()}
           >
             <Upload size={14} />
-            {busy ? <T id="attachments.attachments.uploading">Uploading…</T> : <T id="attachments.attachments.add-files">Add files</T>}
+            {busy ? <T id="attachments.attachments.uploading">Uploading…</T> : <T id="attachments.attachments.add-files">Add Files</T>}
           </Button>
         </Allowed></LayoutItem>
       }

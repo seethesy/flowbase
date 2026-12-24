@@ -694,12 +694,12 @@ export const layoutTables: Record<string, LayoutTable> = {
   "venues.venue-list": { title: "Venues", source: "venues", locked: [], code: ["areas"], deletable: "venue" },
   "vendors.vendor-list": { title: "Vendors", source: "vendors", locked: [], code: ["leadTime"], deletable: "vendor" },
   "staff.staff-directory": { title: "Staff", source: "staff", locked: [], code: [], deletable: "staff_member" },
-  "settings.staff-access": { title: "Staff access", source: "staff", locked: [], code: ["actions"] },
-  "settings.deleted-records": { title: "Deleted records", source: "settings-deleted", locked: [], code: ["type", "actions"] },
-  "settings.settings-history": { title: "Settings history", source: "settings-history", locked: [], code: ["who"] },
+  "settings.staff-access": { title: "Staff Access", source: "staff", locked: [], code: ["actions"] },
+  "settings.deleted-records": { title: "Deleted Records", source: "settings-deleted", locked: [], code: ["type", "actions"] },
+  "settings.settings-history": { title: "Settings History", source: "settings-history", locked: [], code: ["who"] },
   "settings.locations": { title: "Locations", source: "settings-locations", locked: [], code: ["actions"] },
   "settings.categories": { title: "Categories", source: "settings-categories", locked: [], code: ["types", "actions"] },
-  "settings.import-log": { title: "Import log", source: "settings-imports", locked: [], code: [] },
+  "settings.import-log": { title: "Import Log", source: "settings-imports", locked: [], code: [] },
   "inventory-lists.inventory-list": {
     title: "Inventory",
     source: "inventory",
@@ -737,15 +737,15 @@ export const layoutTables: Record<string, LayoutTable> = {
   "sops.library": { title: "SOPs", source: "sops", locked: [], code: ["owner", "updated"], deletable: "sop" },
   "recipes.recipe-list": { title: "Recipes", source: "recipes", locked: [], code: ["yield", "dietary", "perServing", "updated", "flags"], deletable: "recipe" },
   "documents.library": { title: "Documents", source: "documents", locked: [], code: ["file", "linked", "uploaded", "size"] },
-  "lead-dashboard.by-source": { title: "By source", source: null, locked: [], code: [] },
-  "lead-dashboard.by-channel": { title: "By channel", source: null, locked: [], code: [] },
-  "lead-dashboard.by-salesperson": { title: "By salesperson", source: null, locked: [], code: [] },
-  "lead-dashboard.by-status": { title: "By status", source: null, locked: [], code: [] },
-  "time-tracking.by-event": { title: "By event", source: null, locked: [], code: [] },
+  "lead-dashboard.by-source": { title: "By Source", source: null, locked: [], code: [] },
+  "lead-dashboard.by-channel": { title: "By Channel", source: null, locked: [], code: [] },
+  "lead-dashboard.by-salesperson": { title: "By Salesperson", source: null, locked: [], code: [] },
+  "lead-dashboard.by-status": { title: "By Status", source: null, locked: [], code: [] },
+  "time-tracking.by-event": { title: "By Event", source: null, locked: [], code: [] },
   // The People view (Workload is gone; People replaces it).
-  "time-tracking.people": { title: "Time by person", source: null, locked: [], code: [] },
-  "time-tracking.by-date": { title: "By date", source: null, locked: [], code: [] },
-  "settings.analytics.automation": { title: "Automation candidates", source: null, locked: [], code: [] },
+  "time-tracking.people": { title: "Time By Person", source: null, locked: [], code: [] },
+  "time-tracking.by-date": { title: "By Date", source: null, locked: [], code: [] },
+  "settings.analytics.automation": { title: "Automation Candidates", source: null, locked: [], code: [] },
   "settings.analytics.workflows": { title: "Workflows", source: null, locked: [], code: [] },
   // Guests, Last edited by and Saved PDF are added in Columns.
   "beo-list.table": { title: "BEOs", source: null, locked: [], code: [], codePicker: true },
@@ -753,20 +753,20 @@ export const layoutTables: Record<string, LayoutTable> = {
   // influencer page's Events table. Email, Phone, Total revenue and Added on
   // are left out of the Influencers table until an Admin adds them.
   "marketing.influencers": { title: "Influencers", source: null, locked: ["favorite", "name"], code: [], codePicker: true },
-  "marketing.social-leads": { title: "Social leads", source: null, locked: ["handle"], code: [], codePicker: true },
+  "marketing.social-leads": { title: "Social Leads", source: null, locked: ["handle"], code: [], codePicker: true },
   "marketing.influencer.events": { title: "Events", source: null, locked: ["title"], code: [], codePicker: true },
   // The Sales tracker and Invoices tables moved onto DataTable.
-  "sales.sales-tracker.table": { title: "Sales tracker", source: null, locked: [], code: [] },
+  "sales.sales-tracker.table": { title: "Sales Tracker", source: null, locked: [], code: [] },
   "invoices.table": { title: "Invoices", source: null, locked: [], code: [] },
   "purchasing.table": { title: "Purchasing", source: null, locked: [], code: [] },
   // The Order tab's reorder tables.
-  "inventory-order.reorder-master": { title: "Master inventory", source: null, locked: [], code: [] },
+  "inventory-order.reorder-master": { title: "Master Inventory", source: null, locked: [], code: [] },
   "inventory-order.reorder-bar": { title: "Bar", source: null, locked: [], code: [] },
   "inventory-order.reorder-kitchen": { title: "Kitchen", source: null, locked: [], code: [] },
   // Every other DataTable on a routed page.
-  "tasks.all.table": { title: "All tasks", source: "tasks", locked: ["done", "title", "actions"], code: ["done", "managers"] },
+  "tasks.all.table": { title: "All Tasks", source: "tasks", locked: ["done", "title", "actions"], code: ["done", "managers"] },
   // Staffing › Schedule's shift tables (columns choosable in live edit).
-  "staffing.schedule.my-shifts": { title: "My shifts", source: null, locked: [], code: [] },
+  "staffing.schedule.my-shifts": { title: "My Shifts", source: null, locked: [], code: [] },
   // Its columns can be picked; Serving size, Special requests and
   // Allergies left the default set (meta.defaultHidden).
   "kitchen-overview.table": { title: "Kitchen", source: null, locked: [], code: [], codePicker: true },
@@ -775,7 +775,7 @@ export const layoutTables: Record<string, LayoutTable> = {
   "marketing.partners-table": { title: "Partners", source: "vendors", locked: ["name"], code: ["handles", "email", "phone", "marketingStatus"] },
   "marketing.orders-table": { title: "Orders", source: null, locked: ["title"], code: [], codePicker: true },
   // Kitchen › Menus' Event menus.
-  "kitchen-screen.event-menus": { title: "Event menus", source: null, locked: [], code: [] },
+  "kitchen-screen.event-menus": { title: "Event Menus", source: null, locked: [], code: [] },
   "payroll.pay": { title: "Pay", source: null, locked: [], code: [] },
   "payroll.exceptions": { title: "Exceptions", source: null, locked: [], code: [] },
 };
@@ -845,7 +845,7 @@ export const settingsFieldCards: Record<string, string[]> = {
 export const builtinCards: Record<string, CardConfig> = {
   "dashboard.home/working-staff": {"title": "Working Staff", "source": {"type": "list", "list": "working-staff"}, "filters": [], "sort": {"field": "since", "dir": "asc"}, "limit": 20, "display": {"type": "table", "columns": [{"key": "name"}, {"key": "position"}, {"key": "since"}]}},
   "vendors.detail/vendor-items": {"title": "Items", "source": {"type": "related", "relation": "items"}, "filters": [], "sort": {"field": "name", "dir": "asc"}, "limit": 20, "display": {"type": "table", "columns": [{"key": "name"}, {"key": "code"}, {"key": "kind"}, {"key": "subtype"}]}},
-  "venues.detail/event-history": {"title": "Event history", "source": {"type": "related", "relation": "events"}, "filters": [], "sort": {"field": "date", "dir": "asc"}, "limit": 20, "display": {"type": "table", "columns": [{"key": "title"}, {"key": "date"}, {"key": "status"}, {"key": "guestCount"}]}},
+  "venues.detail/event-history": {"title": "Event History", "source": {"type": "related", "relation": "events"}, "filters": [], "sort": {"field": "date", "dir": "asc"}, "limit": 20, "display": {"type": "table", "columns": [{"key": "title"}, {"key": "date"}, {"key": "status"}, {"key": "guestCount"}]}},
 
   "dashboard.home/my-leads": {
     title: "My Leads",
@@ -891,7 +891,7 @@ export const builtinCards: Record<string, CardConfig> = {
   },
   // Documents › Overview's default card.
   "documents.overview/recent-documents": {
-    title: "Recent documents",
+    title: "Recent Documents",
     source: { type: "list", list: "documents" },
     filters: [],
     sort: { field: "updatedAt", dir: "desc" },

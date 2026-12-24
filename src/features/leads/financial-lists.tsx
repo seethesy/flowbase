@@ -35,12 +35,12 @@ export function ContractsPage() {
       {!contracts.data ? <LoadingSkeleton /> : <div className="table-card"><TableScroll><table>
         <thead><tr><th><T id="leads.contracts.event">Event</T></th><th><T id="leads.contracts.client">Client</T></th>
           <th><T id="leads.contracts.proposal">Proposal</T></th>
-          <th><T id="leads.contracts.signed">Signed</T></th><th><T id="leads.contracts.file">Contract file</T></th>
-          <th><T id="leads.contracts.addendums">Open addendums</T></th></tr></thead>
+          <th><T id="leads.contracts.signed">Signed</T></th><th><T id="leads.contracts.file">Contract File</T></th>
+          <th><T id="leads.contracts.addendums">Open Addendums</T></th></tr></thead>
         <tbody>{contracts.data.map((row) => <tr key={row.id}>
           <td><RecordBubble kind="event" id={row.eventId}>{row.eventTitle}</RecordBubble></td><td>{row.clientName ?? "—"}</td>
           <td><RecordBubble kind="proposal" id={row.proposalId} to={proposalPath(row.proposalId)}>{row.proposalTitle}</RecordBubble></td>
-          <td>{formatBusinessDate(row.signedAt)}</td><td>{row.attachmentId ? <button type="button" onClick={() => void openFile(row)}><T id="leads.contracts.open-file">Open file</T></button> : "—"}</td>
+          <td>{formatBusinessDate(row.signedAt)}</td><td>{row.attachmentId ? <button type="button" onClick={() => void openFile(row)}><T id="leads.contracts.open-file">Open File</T></button> : "—"}</td>
           {/* record-link-ok: a count, not a name */}
           <td><Link to={`/events/${row.eventId}`}>{row.openAddendums}</Link></td>
         </tr>)}</tbody>
@@ -57,7 +57,7 @@ export function PaymentPage() {
       {payments.error ? <ErrorText message={payments.error} /> : !payments.data ? <LoadingSkeleton /> :
         <div className="table-card"><TableScroll><table>
           <thead><tr><th><T id="leads.payment.event">Event</T></th><th><T id="leads.payment.client">Client</T></th>
-            <th><T id="leads.payment.kind">Kind</T></th><th><T id="leads.payment.date">Due / received</T></th>
+            <th><T id="leads.payment.kind">Kind</T></th><th><T id="leads.payment.date">Due / Received</T></th>
             <th><T id="leads.payment.amount">Amount</T></th><th><T id="leads.payment.paid">Paid</T></th>
             <th><T id="leads.payment.balance">Balance</T></th></tr></thead>
           <tbody>{payments.data.map((row) => <tr key={`${row.type}:${row.id}`}>

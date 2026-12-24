@@ -64,7 +64,7 @@ export function AssignForm({
       <ErrorText message={error} />
       <div className="filter-bar">
         <FormField label={label}>
-          <SalespeoplePicker value={salespeopleIds} onChange={setSalespeopleIds} label="Assign selected to" />
+          <SalespeoplePicker value={salespeopleIds} onChange={setSalespeopleIds} label="Assign Selected to" />
         </FormField>
         <Button type="submit" variant="outline" disabled={saving}>
           {button}

@@ -99,17 +99,17 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
     : `row ${y + 1}`;
   return (
     <div className="editor-grid-panel">
-      <section className="editor-grid-actions" aria-label="Grid actions">
+      <section className="editor-grid-actions" aria-label="Grid Actions">
         <p className="editor-grid-of">{heading ?? `Grid: ${grid.title ?? grid.label}`}</p>
         {prefs && editor && (
           <div className="editor-grid-prefs">
             <label className="editor-switch">
               <RoundCheck role="switch" checked={editor.prefs.gridLines} onChange={(event) => editor.setPrefs({ gridLines: event.target.checked })} />
-              <span>Show grid lines</span>
+              <span>Show Grid Lines</span>
             </label>
           </div>
         )}
-        <div className="editor-pick" role="group" aria-label="Picked cells">
+        <div className="editor-pick" role="group" aria-label="Picked Cells">
           <span>{cells.length > 1 ? cellCount(cells.length) : cell ? `Picked: ${where}` : "No cell selected."}</span>
           <span>Drag across the map or the page to select a block of cells.</span>
           <div className="editor-grid-buttons">
@@ -157,7 +157,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
               ))}
             {stack && (
               <Button variant="outline" onClick={() => run(addRow(doc, { y, at: stack.x }, stack.rows.length, undefined, grid.maxColumns))}>
-                + Stack row
+                + Stack Row
               </Button>
             )}
             <div className="editor-grid-row-actions">
@@ -179,7 +179,7 @@ export function GridTab({ grid, gap, prefs = false, heading }: { grid: GridHandl
           </div>
         )}
         <Button variant="outline" onClick={() => run(addRow(doc, {}, rows.length, undefined, grid.maxColumns))}>
-          + Add row
+          + Add Row
         </Button>
         {gap && <Choice label="Gap" value={gap.value} options={boxGapOptions} names={gapNames} onChange={(value) => value && gap.onChange(value)} />}
       </section>
@@ -230,7 +230,7 @@ function LineControls({ grid, refAt, line, title }: { grid: GridHandle; refAt: L
             {field(`${name}, column ${index + 1} width (%)`, share, (basis) => grid.run(setColumnShare(grid.doc, refAt, index, basis)))}
             <span>%</span>
             {line.cols.length > 1 && (
-              <button type="button" className="editor-icon-button" aria-label={`Remove column ${index + 1} of ${name.toLowerCase()}`} title="Remove column"
+              <button type="button" className="editor-icon-button" aria-label={`Remove column ${index + 1} of ${name.toLowerCase()}`} title="Remove Column"
                 onClick={() => grid.run(removeColumn(grid.doc, refAt, index, grid.names))}>
                 <X size={12} aria-hidden="true" />
               </button>
@@ -268,7 +268,7 @@ function SplitMenu({ grid, y }: { grid: GridHandle; y: number }) {
         if (cell) grid.run(splitIntoStack(grid.doc, cell, 2, grid.names));
       }}
     >
-      <option value="">Split a cell ▾</option>
+      <option value="">Split a Cell ▾</option>
       {cells.map((cell, index) => (
         <option key={`${cell.x}`} value={String(index)}>
           {cellCrumb(cell)}
@@ -469,7 +469,7 @@ function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: numb
     />
   );
   return (
-    <section className="editor-grid-map" aria-label="Layout map">
+    <section className="editor-grid-map" aria-label="Layout Map">
       <p className="muted editor-hint">Click to select, Shift-click to add. Drag a filled cell to move it, or from an empty one to select cells.</p>
       <div ref={root} className={`grid-map${drag?.moving ? " is-moving" : ""}${sweep?.on ? " is-sweeping" : ""}`} role="group" aria-label={`Layout map of ${grid.label}`}>
         {doc.grid.rows.map((row, y) => (

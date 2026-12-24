@@ -188,7 +188,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
 
   const bar =
     options && selected.length > 0 ? (
-      <div className="bulk-bar" role="region" aria-label="Selected rows">
+      <div className="bulk-bar" role="region" aria-label="Selected Rows">
         <strong>
           <Plural id="shared.table-selection.selected" count={selected.length} one="{count} selected" other="{count} selected" />
         </strong>

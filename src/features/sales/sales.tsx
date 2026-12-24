@@ -81,7 +81,7 @@ export function SalesTracker() {
   const patch = (value: Partial<SalesFilter>) => setFilter({ ...filter, ...value });
   const filters: FilterState = { value: filter, empty: salesFilterSchema.parse({}), apply: (next) => setFilter(salesFilterSchema.parse(next)) };
   return <>
-    <PageHeader pageKey="sales.tracker" title={<T id="sales.sales-tracker.sales-tracker">Sales tracker</T>} subtitle={<T id="sales.sales-tracker.open-leads-clients-events-and">Open leads, clients, events and proposals</T>} />
+    <PageHeader pageKey="sales.tracker" title={<T id="sales.sales-tracker.sales-tracker">Sales Tracker</T>} subtitle={<T id="sales.sales-tracker.open-leads-clients-events-and">Open leads, clients, events and proposals</T>} />
     {error && <p role="alert">{error}</p>}
     <PageGrid pageKey="sales.tracker">
     <Block id="filters" name="Filters" h={5}>
@@ -99,22 +99,22 @@ export function SalesTracker() {
         <SearchInput value={filter.search} onChange={(search) => patch({ search })} placeholder={searchPlaceholder} copyId="sales.sales-tracker.search" />
       </FilterItem>
       <FilterItem id="sales.sales-tracker.type-filter" name="Type" keys={["kind"]}><Dropdown variant="filter" aria-label="Type" value={filter.kind} className={filter.kind !== "all" ? "is-filtering" : undefined}
-        options={salesKinds.map((kind) => ({ value: kind, label: kind === "all" ? <T id="sales.sales-tracker.all-types">All types</T> : salesKindLabels[kind] }))}
+        options={salesKinds.map((kind) => ({ value: kind, label: kind === "all" ? <T id="sales.sales-tracker.all-types">All Types</T> : salesKindLabels[kind] }))}
         onValueChange={(kind) => patch({ kind: kind as SalesFilter["kind"] })} /></FilterItem>
       <FilterItem id="sales.sales-tracker.stage-filter" name="Stage" keys={["stage"]}><Dropdown variant="filter" aria-label="Stage" value={filter.stage} className={filter.stage ? "is-filtering" : undefined}
-        options={[{ value: "", label: <T id="sales.sales-tracker.all-stages">All stages</T> },
+        options={[{ value: "", label: <T id="sales.sales-tracker.all-stages">All Stages</T> },
           ...[...new Set(data.data.rows.map((row) => row.stage))].sort().map((stage) => ({ value: stage, label: stageLabel(stage) }))]}
         onValueChange={(stage) => patch({ stage })} /></FilterItem>
       <FilterItem id="sales.sales-tracker.salesperson-filter" name="Salesperson" keys={["owner"]}><Dropdown variant="filter" aria-label="Salesperson" value={filter.owner ?? ""} className={filter.owner ? "is-filtering" : undefined}
-        options={[{ value: "", label: <T id="sales.sales-tracker.all-salespeople">All salespeople</T> }, ...owners.map(([id, name]) => ({ value: id, label: name }))]}
+        options={[{ value: "", label: <T id="sales.sales-tracker.all-salespeople">All Salespeople</T> }, ...owners.map(([id, name]) => ({ value: id, label: name }))]}
         onValueChange={(owner) => patch({ owner: owner || undefined })} /></FilterItem>
       <FilterItem id="sales.sales-tracker.sort-filter" name="Sort" keys={["sort"]}><Dropdown variant="filter" aria-label="Sort" value={filter.sort}
-        options={[{ value: "activity", label: <T id="sales.sales-tracker.sort-activity">Sort: Recent activity</T> }, { value: "eventDate", label: <T id="sales.sales-tracker.sort-event-date">Sort: Event date</T> },
+        options={[{ value: "activity", label: <T id="sales.sales-tracker.sort-activity">Sort: Recent Activity</T> }, { value: "eventDate", label: <T id="sales.sales-tracker.sort-event-date">Sort: Event Date</T> },
           { value: "client", label: <T id="sales.sales-tracker.sort-client">Sort: Client</T> }, { value: "total", label: <T id="sales.sales-tracker.sort-total">Sort: Total</T> }]}
         onValueChange={(sort) => patch({ sort: sort as SalesFilter["sort"] })} /></FilterItem>
       {/* a checkbox with its label beside it. */}
       <FilterItem id="sales.sales-tracker.include-finished-and-lost-events" name="Include finished and lost events" keys={["history"]}>
-        <label className="checkbox-filter"><RoundCheck checked={filter.history} onChange={(event) => patch({ history: event.target.checked })} /><T id="sales.sales-tracker.include-finished-and-lost-events">{" Include finished and lost events"}</T></label>
+        <label className="checkbox-filter"><RoundCheck checked={filter.history} onChange={(event) => patch({ history: event.target.checked })} /><T id="sales.sales-tracker.include-finished-and-lost-events">{" Include Finished and Lost Events"}</T></label>
       </FilterItem>
     </FilterBar>
     </Block>
@@ -136,7 +136,7 @@ export function ClientSalesTracker({ clientId }: { clientId: string }) {
   const data = useResource(["sales", "client", clientId], () => salesApi.client(clientId));
   if (data.error) return <ErrorText message={data.error} />;
   if (!data.data) return <LoadingSkeleton />;
-  return <Section title={<T id="sales.client-sales-tracker.client-proposal-tracker">Client proposal tracker</T>}>
+  return <Section title={<T id="sales.client-sales-tracker.client-proposal-tracker">Client Proposal Tracker</T>}>
     <p><T id="sales.client-sales-tracker.events-lifetime-booked-total" values={{ eventCount: data.data.eventCount, dollars: dollars(data.data.lifetimeBookedCents) }}>{"{eventCount} events · Lifetime booked total: {dollars}"}</T></p>
     {data.data.events.map((event) => <article className="sales-client-event" key={event.eventId}>
       <h3><RecordBubble kind="event" id={event.eventId}>{event.title}</RecordBubble></h3>
@@ -167,21 +167,21 @@ export function SalesReports() {
     const safe = typeof value === "string" && /^[\s]*[=+@-]/.test(content) ? `'${content}` : content;
     return `"${safe.replaceAll('"', '""')}"`;
   }).join(",")).join("\r\n");
-  return <><PageHeader pageKey="sales.reports" title={<T id="sales.sales-reports.sales-reports">Sales reports</T>} subtitle={<T id="sales.sales-reports.pipeline-booked-events-and-win">Pipeline, booked events and win rates</T>} />
+  return <><PageHeader pageKey="sales.reports" title={<T id="sales.sales-reports.sales-reports">Sales Reports</T>} subtitle={<T id="sales.sales-reports.pipeline-booked-events-and-win">Pipeline, booked events and win rates</T>} />
     <PageGrid pageKey="sales.reports">
     <Block id="actions" name="Dates and export" h={4}>
-    <p><Link to="/sales/analytics"><T id="sales.sales-reports.sales-tracker">← Sales tracker</T></Link></p>
+    <p><Link to="/sales/analytics"><T id="sales.sales-reports.sales-tracker">← Sales Tracker</T></Link></p>
     {/* date pills, as on every list page. */}
-    <div className="sales-actions"><DateFilter label={<T id="sales.sales-reports.from">{"From "}</T>} aria-label="Report from" value={from} onChange={(event) => { setFrom(event.target.value); if (to && event.target.value > to) setTo(""); }} /><DateFilter label={<T id="sales.sales-reports.to">{"To "}</T>} aria-label="Report to" value={to} onChange={(event) => { setTo(event.target.value); if (from && event.target.value < from) setFrom(""); }} /><Button onClick={() => download("sales-reports.csv", csv)}><T id="sales.sales-reports.export-csv">Export CSV</T></Button></div>
+    <div className="sales-actions"><DateFilter label={<T id="sales.sales-reports.from">{"From "}</T>} aria-label="Report From" value={from} onChange={(event) => { setFrom(event.target.value); if (to && event.target.value > to) setTo(""); }} /><DateFilter label={<T id="sales.sales-reports.to">{"To "}</T>} aria-label="Report to" value={to} onChange={(event) => { setTo(event.target.value); if (from && event.target.value < from) setFrom(""); }} /><Button onClick={() => download("sales-reports.csv", csv)}><T id="sales.sales-reports.export-csv">Export CSV</T></Button></div>
     </Block>
     <Block id="pipeline" name="Pipeline by lead status" h={10} w={6}>
-    <Section title={<T id="sales.sales-reports.pipeline-by-lead-status">Pipeline by lead status</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.lead-status">Lead status</T></th><th><T id="sales.sales-reports.count">Count</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.pipeline.map((row) => <tr key={row.status}><td><StatusPill status={row.status} /></td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
+    <Section title={<T id="sales.sales-reports.pipeline-by-lead-status">Pipeline By Lead Status</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.lead-status">Lead Status</T></th><th><T id="sales.sales-reports.count">Count</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.pipeline.map((row) => <tr key={row.status}><td><StatusPill status={row.status} /></td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
     </Block>
     <Block id="booked-by-month" name="Booked total by event month" h={10} w={6}>
-    <Section title={<T id="sales.sales-reports.booked-total-by-event-month">Booked total by event month</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.month">Month</T></th><th><T id="sales.sales-reports.events">Events</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.bookedByMonth.map((row) => <tr key={row.month}><td>{row.month}</td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
+    <Section title={<T id="sales.sales-reports.booked-total-by-event-month">Booked Total By Event Month</T>}><table className="sales-table"><thead><tr><th><T id="sales.sales-reports.month">Month</T></th><th><T id="sales.sales-reports.events">Events</T></th><th><T id="sales.sales-reports.total">Total</T></th></tr></thead><tbody>{report.bookedByMonth.map((row) => <tr key={row.month}><td>{row.month}</td><td>{row.count}</td><td>{dollars(row.totalCents)}</td></tr>)}</tbody></table></Section>
     </Block>
     <Block id="win-rates" name="Win rates" h={14}>
-    {(["winBySalesperson", "winBySource"] as const).map((key) => <Section key={key} title={key === "winBySource" ? <T id="sales.sales-reports.win-rate-by-lead-source">Win rate by lead source</T> : <T id="sales.sales-reports.win-rate-by-salesperson">Win rate by salesperson</T>}><table className="sales-table"><thead><tr><th>{key === "winBySource" ? <T id="sales.sales-reports.source">Source</T> : <T id="sales.sales-reports.salesperson">Salesperson</T>}</th><th><T id="sales.sales-reports.wins">Wins</T></th><th><T id="sales.sales-reports.decided">Decided</T></th><th><T id="sales.sales-reports.win-rate">Win rate</T></th></tr></thead><tbody>{report[key].map((row) => <tr key={"source" in row ? row.source : row.owner}><td>{"source" in row ? row.source : row.owner}</td><td>{row.wins}</td><td>{row.decided}</td><td>{row.rate === null ? "—" : `${Math.round(row.rate * 100)}%`}</td></tr>)}</tbody></table></Section>)}
+    {(["winBySalesperson", "winBySource"] as const).map((key) => <Section key={key} title={key === "winBySource" ? <T id="sales.sales-reports.win-rate-by-lead-source">Win Rate By Lead Source</T> : <T id="sales.sales-reports.win-rate-by-salesperson">Win Rate By Salesperson</T>}><table className="sales-table"><thead><tr><th>{key === "winBySource" ? <T id="sales.sales-reports.source">Source</T> : <T id="sales.sales-reports.salesperson">Salesperson</T>}</th><th><T id="sales.sales-reports.wins">Wins</T></th><th><T id="sales.sales-reports.decided">Decided</T></th><th><T id="sales.sales-reports.win-rate">Win Rate</T></th></tr></thead><tbody>{report[key].map((row) => <tr key={"source" in row ? row.source : row.owner}><td>{"source" in row ? row.source : row.owner}</td><td>{row.wins}</td><td>{row.decided}</td><td>{row.rate === null ? "—" : `${Math.round(row.rate * 100)}%`}</td></tr>)}</tbody></table></Section>)}
     </Block>
     </PageGrid>
   </>;
@@ -195,14 +195,14 @@ function salesColumns(edits: ReturnType<typeof useProposalEdits>): ColumnDef<Sal
     // sentence-case types; the client once, and no leading "· ".
     { id: "kind", header: "Type", accessorFn: (row) => salesKindLabels[row.kind], cell: ({ row }) => <T id={`sales.sales-tracker.kind.${row.original.kind}`}>{salesKindLabels[row.original.kind]}</T> },
     {
-      id: "client", header: "Client / record", accessorFn: (row) => clientRecord(row),
+      id: "client", header: "Client / Record", accessorFn: (row) => clientRecord(row),
       cell: ({ row: { original: row } }) => row.kind === "proposal" && edits.canEdit
-        ? <>{row.client.trim() && <><RecordBubble kind={bubbleKind(row)} to={path(row)}>{row.client}</RecordBubble>{" · "}</>}<EditableCell label="Proposal title" row={row} edit="text" value={row.title}
+        ? <>{row.client.trim() && <><RecordBubble kind={bubbleKind(row)} to={path(row)}>{row.client}</RecordBubble>{" · "}</>}<EditableCell label="Proposal Title" row={row} edit="text" value={row.title}
           save={(_row, value) => edits.save(row.id, { title: value })} /></>
         : <RecordBubble kind={bubbleKind(row)} to={path(row)}>{clientRecord(row)}</RecordBubble>,
     },
-    { id: "eventDate", header: "Event date", accessorFn: (row) => row.eventDate ?? "", cell: ({ row }) => day(row.original.eventDate) },
-    { id: "eventType", header: "Event type", accessorFn: (row) => row.eventType || "—" },
+    { id: "eventDate", header: "Event Date", accessorFn: (row) => row.eventDate ?? "", cell: ({ row }) => day(row.original.eventDate) },
+    { id: "eventType", header: "Event Type", accessorFn: (row) => row.eventType || "—" },
     {
       id: "stage", header: "Stage", accessorFn: (row) => row.stage,
       cell: ({ row: { original: row } }) => row.kind === "proposal" && row.leadStatus ? <StatusPill status={row.leadStatus} /> : row.eventStatus ? <StatusPill status={row.eventStatus} /> : row.leadStatus ? <StatusPill status={row.leadStatus} /> : row.stage,
@@ -219,13 +219,13 @@ function salesColumns(edits: ReturnType<typeof useProposalEdits>): ColumnDef<Sal
     // The event's salespeople, read-only; a proposal keeps its own one
     // Salesperson (its writer) in the column before.
     {
-      id: "eventSalespeople", header: "Event salespeople", accessorFn: (row) => salespeopleText(row.eventSalespeople),
+      id: "eventSalespeople", header: "Event Salespeople", accessorFn: (row) => salespeopleText(row.eventSalespeople),
       cell: ({ row: { original: row } }) => <SalespeopleNames people={row.eventSalespeople} oneLine empty="—" />,
     },
     { id: "source", header: "Source", accessorFn: (row) => row.source ?? "—" },
     { id: "total", header: "Total", accessorFn: (row) => row.totalCents, cell: ({ row }) => dollars(row.original.totalCents), meta: { numeric: true } },
-    { id: "balance", header: "Balance due", accessorFn: (row) => row.balanceCents, cell: ({ row }) => dollars(row.original.balanceCents), meta: { numeric: true } },
-    { id: "lastActivity", header: "Last activity", accessorFn: (row) => row.lastActivity ?? "", cell: ({ row }) => day(row.original.lastActivity) },
-    { id: "nextFollowUp", header: "Next follow-up", accessorFn: (row) => row.nextFollowUp ?? "", cell: ({ row }) => day(row.original.nextFollowUp) },
+    { id: "balance", header: "Balance Due", accessorFn: (row) => row.balanceCents, cell: ({ row }) => dollars(row.original.balanceCents), meta: { numeric: true } },
+    { id: "lastActivity", header: "Last Activity", accessorFn: (row) => row.lastActivity ?? "", cell: ({ row }) => day(row.original.lastActivity) },
+    { id: "nextFollowUp", header: "Next Follow-Up", accessorFn: (row) => row.nextFollowUp ?? "", cell: ({ row }) => day(row.original.nextFollowUp) },
   ];
 }

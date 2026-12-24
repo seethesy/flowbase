@@ -73,7 +73,7 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
 
   return <Section title={<T id="roles.manager.title">Roles</T>} collapsible>
     <LayoutRow rowKey="roles.hint"><p className="muted"><T id="roles.manager.description">Add roles based on a built-in role, then adjust their permissions below.</T></p></LayoutRow>
-    <LayoutRow rowKey="roles.actions"><Button onClick={() => open("add")}><T id="roles.manager.add">Add role</T></Button></LayoutRow>
+    <LayoutRow rowKey="roles.actions"><Button onClick={() => open("add")}><T id="roles.manager.add">Add Role</T></Button></LayoutRow>
     <ErrorText message={roles.error || holders.error} />
     {!roles.data || !holders.data ? <LoadingSkeleton /> : <div className="table-scroll"><table className="perm-grid" aria-label="Roles">
       <thead><tr>
@@ -83,7 +83,7 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
         <th><T id="roles.manager.column-actions">Actions</T></th>
       </tr></thead>
       <tbody>{roles.data.filter((role) => !role.archived).map((role) => <tr key={role.key}>
-        <td>{role.label} {role.builtIn && <span className="badge neutral"><T id="roles.manager.built-in">Built-in</T></span>}</td>
+        <td>{role.label} {role.builtIn && <span className="badge neutral"><T id="roles.manager.built-in">Built-In</T></span>}</td>
         <td>{roleLabel(role.basedOn)}</td>
         <td><Plural id="roles.manager.user-count" count={(holders.data ?? []).filter((person) => person.role === role.key).length}
           one="{count} user" other="{count} users" /></td>
@@ -94,9 +94,9 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
       </tr>)}</tbody>
     </table></div>}
     {dialog && <DetailDrawer card="md" failed={error} open onClose={() => setDialog(null)}
-      title={dialog.action === "add" ? <T id="roles.manager.add-title">Add role</T>
-        : dialog.action === "rename" ? <T id="roles.manager.rename-title">Rename role</T>
-          : <T id="roles.manager.remove-title">Remove role</T>}
+      title={dialog.action === "add" ? <T id="roles.manager.add-title">Add Role</T>
+        : dialog.action === "rename" ? <T id="roles.manager.rename-title">Rename Role</T>
+          : <T id="roles.manager.remove-title">Remove Role</T>}
       description={<T id="roles.manager.dialog-description">Changes to roles apply on the next request.</T>}>
       <ErrorText message={error} />
       {dialog.action === "remove" ? <>
@@ -107,7 +107,7 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
             <p><T id="roles.manager.move-first">These people must move to another role first:</T></p>
             <ul>{people.map((person) => <li key={person.id}>{person.name}</li>)}</ul>
             <label><T id="roles.manager.move-to">Move to</T>
-              <Dropdown aria-label="Move to role" value={target} onValueChange={setTarget}>
+              <Dropdown aria-label="Move to Role" value={target} onValueChange={setTarget}>
                 <option value="">Choose a role</option>
                 {activeRoleKeys().filter((key) => key !== dialog.role?.key).map((key) =>
                   <option key={key} value={key}>{roleLabel(key)}</option>)}
@@ -130,9 +130,9 @@ export function RoleManager({ onChanged }: { onChanged: () => void }) {
         <Button variant="outline" onClick={() => setDialog(null)}><T id="roles.manager.cancel">Cancel</T></Button>
         <Button disabled={busy} onClick={() => void submit()}>
           {dialog.action === "remove" ? (holders.data ?? []).some((person) => person.role === dialog.role?.key)
-            ? <T id="roles.manager.confirm-remove">Move and remove</T>
-            : <T id="roles.manager.confirm-remove-empty">Remove role</T>
-            : <T id="roles.manager.save">Save role</T>}
+            ? <T id="roles.manager.confirm-remove">Move and Remove</T>
+            : <T id="roles.manager.confirm-remove-empty">Remove Role</T>
+            : <T id="roles.manager.save">Save Role</T>}
         </Button>
       </div>
     </DetailDrawer>}

@@ -92,9 +92,9 @@ export function useTaskify(voice: VoiceCapture) {
   const { pathname } = useLocation();
   const lines = selected?.lines ?? 0;
   const label = useCopy("home.action-bar.taskify", "Taskify");
-  const litOne = useCopy("home.action-bar.taskify-lines.one", "Taskify {count} selected line", { count: lines });
-  const litOther = useCopy("home.action-bar.taskify-lines.other", "Taskify {count} selected lines", { count: lines });
-  const moreLabel = useCopy("home.action-bar.taskify-more", "More ways to Taskify");
+  const litOne = useCopy("home.action-bar.taskify-lines.one", "Taskify {count} Selected Line", { count: lines });
+  const litOther = useCopy("home.action-bar.taskify-lines.other", "Taskify {count} Selected Lines", { count: lines });
+  const moreLabel = useCopy("home.action-bar.taskify-more", "More Ways to Taskify");
 
   // The menu closes on Esc, an outside press and on leaving the page.
   useEffect(() => setMenu(false), [pathname]);
@@ -180,7 +180,7 @@ export function useTaskify(voice: VoiceCapture) {
             <button type="button" role="menuitem" tabIndex={-1} data-row="selection"
               className={`pin-menu__row${pick ? "" : " is-missing"}`} aria-disabled={pick ? undefined : true}
               onMouseDown={keepFocus} onClick={() => pick && fromSelection(pick)}>
-              <span className="pin-menu__name"><T id="home.taskify.from-selection">From selection</T></span>
+              <span className="pin-menu__name"><T id="home.taskify.from-selection">From Selection</T></span>
               <span className="pin-menu__detail">
                 {pick ? <Plural id="home.taskify.lines" count={pick.lines} one="{count} line" other="{count} lines" />
                   : <T id="home.taskify.select-first">Select text first</T>}
@@ -190,7 +190,7 @@ export function useTaskify(voice: VoiceCapture) {
               <button type="button" role="menuitem" tabIndex={-1} data-row="say"
                 className={`pin-menu__row${voice.online ? "" : " is-missing"}`} aria-disabled={voice.online ? undefined : true}
                 onMouseDown={keepFocus} onClick={(event) => say(event.detail === 0)}>
-                <span className="pin-menu__name"><T id="home.taskify.say">Say the tasks</T></span>
+                <span className="pin-menu__name"><T id="home.taskify.say">Say the Tasks</T></span>
                 {!voice.online && <span className="pin-menu__detail"><T id="home.action-bar.dictate-offline">Needs a connection</T></span>}
               </button>
             )}
@@ -206,7 +206,7 @@ export function useTaskify(voice: VoiceCapture) {
       tag={ready ? (record ? <T id="home.taskify.tag" values={{ record: record.title }}>{"For: {record}"}</T>
         : <T id="home.taskify.tag-none">For: no record</T>) : undefined}
       note={<T id="home.taskify.voice-note">The recording is deleted. Nothing is created until you review the tasks.</T>}
-      primary={<Button type="button" onClick={makeTasks} disabled={!voice.text.trim()}><T id="home.taskify.make-tasks">Make tasks</T></Button>} />
+      primary={<Button type="button" onClick={makeTasks} disabled={!voice.text.trim()}><T id="home.taskify.make-tasks">Make Tasks</T></Button>} />
   ) : null;
 
   const shared: SharedValues = {
@@ -217,7 +217,7 @@ export function useTaskify(voice: VoiceCapture) {
     managerIds: null,
   };
   const dialog = review && ready ? <Suspense fallback={null}>
-    <TaskReviewDialog mode="entry" title={<T id="home.taskify.title">Review tasks</T>}
+    <TaskReviewDialog mode="entry" title={<T id="home.taskify.title">Review Tasks</T>}
       rows={review.rows} shared={shared}
       lead={review.leftOut > 0 ? <Plural id="home.taskify.left-out" count={review.leftOut} values={{ limit: TASKIFY_MAX_ROWS }}
         one="{count} more task was left out: at most {limit} are made at once." other="{count} more tasks were left out: at most {limit} are made at once." /> : undefined}

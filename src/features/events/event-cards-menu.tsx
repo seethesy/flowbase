@@ -76,7 +76,7 @@ export function EventCardsMenu({
         onOpenChange={onClose && ((open) => { if (!open) onClose(); })}
         summary={<T id="events.event-cards-menu.title">Cards</T>}
         options={[
-          { value: ALL, label: allShown ? <T id="events.event-cards-menu.deselect-all">Deselect all</T> : <T id="events.event-cards-menu.select-all">Select all</T>, text: allShown ? "Deselect all" : "Select all" },
+          { value: ALL, label: allShown ? <T id="events.event-cards-menu.deselect-all">Deselect All</T> : <T id="events.event-cards-menu.select-all">Select All</T>, text: allShown ? "Deselect all" : "Select all" },
           ...cards.map((card) => unavailable.includes(card.id)
             ? { value: card.id, text: card.name, group: card.group, disabled: true, hint: hints[card.id],
                 label: <span className="event-cards-menu__unavailable">{card.name}{hints[card.id] && <small>{hints[card.id]}</small>}</span> }

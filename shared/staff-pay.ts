@@ -12,7 +12,7 @@ export const payTypeSchema = z.enum(payTypes);
 export type PayType = z.infer<typeof payTypeSchema>;
 export const payTypeLabels: Record<PayType, string> = {
   hourly: "Hourly",
-  per_event: "Per event",
+  per_event: "Per Event",
   salary: "Salary",
 };
 // The unit a rate is quoted in, from the pay type.

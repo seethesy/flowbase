@@ -72,7 +72,7 @@ export function useCardExpansion(name: string) {
 }
 
 export function ExpandButton({ expansion }: { expansion: CardExpansion }) {
-  const label = useCopy("notes.card.expand", "Expand notes");
+  const label = useCopy("notes.card.expand", "Expand Notes");
   return (
     <Button ref={expansion.button} variant="outline" size="icon" aria-label={label} title={label} aria-haspopup="dialog" onClick={expansion.expand}>
       <Maximize2 size={14} aria-hidden />
@@ -98,7 +98,7 @@ export function ExpandingBody({ expansion, title, actions, over, children }: {
   expansion: CardExpansion; title: ReactNode; actions?: ReactNode; over?: ReactNode; children: ReactNode;
 }) {
   const { expanded, moving, host, panel, button, collapse } = expansion;
-  const label = useCopy("notes.card.collapse", "Collapse notes");
+  const label = useCopy("notes.card.collapse", "Collapse Notes");
   const collapseButton = useRef<HTMLButtonElement>(null);
   // The body isn't inside the panel for React, so Tab on its last control is
   // brought round to the heading's first here.

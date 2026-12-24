@@ -41,7 +41,7 @@ export function LiveEditControls() {
   // No page editing on a phone or tablet-width window (editor-width.ts).
   if (!live.canEdit || live.editing || !fits) return null;
   return (
-    <button type="button" className="live-edit-toggle" aria-label="Edit page" title="Edit page" onClick={() => live.setEditing(true)}>
+    <button type="button" className="live-edit-toggle" aria-label="Edit Page" title="Edit Page" onClick={() => live.setEditing(true)}>
       <Pencil size={16} aria-hidden="true" />
     </button>
   );
@@ -150,7 +150,7 @@ export function OrphanList() {
   const count = orphans ? orphans.copy.length + orphans.blocks.length : 0;
   const act = (action: OrphanAction) => resolve.mutate(action);
   return (
-    <section className="live-edit-orphans" aria-label="Saved edits that no longer match a screen">
+    <section className="live-edit-orphans" aria-label="Saved Edits That No Longer Match a Screen">
       <h5>{`Saved edits that no longer match a screen (${count})`}</h5>
       {!count ? (
         <p className="muted">Every saved edit matches a screen.</p>
@@ -222,7 +222,7 @@ function OrphanRow({
       ) : (
         <span className="live-edit-orphan-actions">
           <Button variant="outline" disabled={busy} onClick={() => setMoving(true)}>
-            Move to key
+            Move to Key
           </Button>
           <Button variant="destructive" disabled={busy} onClick={onDelete}>
             Delete

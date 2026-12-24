@@ -73,7 +73,7 @@ export function UpdateNote() {
       )}
       <div>
         <Button asChild onClick={recordVersion}>
-          <Link to="/help/changelog"><T id="update-note.update-note.see">See what's new</T></Link>
+          <Link to="/help/changelog"><T id="update-note.update-note.see">See What's New</T></Link>
         </Button>
       </div>
     </aside>

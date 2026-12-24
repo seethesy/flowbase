@@ -13,7 +13,7 @@ import "./event-status.css";
 export function BalanceDuePill({ event }: { event: FlowEvent }) {
   if (event.status !== "finished" || !event.balanceDueCents) return null;
   return <span className="badge warning balance-due">
-    <T id="events.event-status.balance-due" values={{ amount: formatCents(event.balanceDueCents) }}>{"Balance due {amount}"}</T>
+    <T id="events.event-status.balance-due" values={{ amount: formatCents(event.balanceDueCents) }}>{"Balance Due {amount}"}</T>
   </span>;
 }
 
@@ -38,7 +38,7 @@ export function EventStatusBand({ event: e, canChangeStatus, internal = Boolean(
       <div className="record-heading-meta">
         {canChangeStatus ? (
           <StatusSelect
-            label="Event status"
+            label="Event Status"
             value={e.status}
             options={eventStatuses}
             onChange={(value) => void moves.change(e, eventStatusSchema.parse(value))}

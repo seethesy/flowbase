@@ -19,7 +19,7 @@ export const proposalFields: SourceDef = {
     {
       // A proposal has no status of its own.
       key: "leadStatus",
-      label: "Lead status",
+      label: "Lead Status",
       type: "status",
       options: { labels: pipelineLabels, copyId: "labels.pipeline-status", pill: true },
       sortable: true,
@@ -37,6 +37,6 @@ export const proposalFields: SourceDef = {
     { key: "beo", label: "BEO", type: "text", read: (actor) => can(actor, "beos.read") },
     { key: "sentAt", label: "Sent", type: "datetime", sortable: true, filterable: true },
     { key: "createdAt", label: "Created", type: "datetime", sortable: true, filterable: true },
-    { key: "updatedAt", label: "Last updated", type: "datetime", sortable: true, filterable: true },
+    { key: "updatedAt", label: "Last Updated", type: "datetime", sortable: true, filterable: true },
   ],
 };

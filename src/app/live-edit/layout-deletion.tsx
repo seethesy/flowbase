@@ -23,7 +23,7 @@ export function DeleteLayoutButton({ name, onDelete, permanent = false, label, w
   const [open, setOpen] = useState(false);
   return <>
     <button type="button" className={permanent ? "layout-delete layout-delete--permanent" : label ? "layout-delete layout-delete--words" : "layout-delete"} aria-label={label ?? `${permanent ? "Delete forever" : "Delete"} ${name}`} onClick={() => setOpen(true)}>
-      {permanent ? "Delete forever" : label ? <><Trash2 size={14} /> {label}</> : <Trash2 size={14} />}
+      {permanent ? "Delete Forever" : label ? <><Trash2 size={14} /> {label}</> : <Trash2 size={14} />}
     </button>
     <DeleteLayoutDialog open={open} name={name} permanent={permanent} warning={warning} onClose={() => setOpen(false)} onDelete={onDelete} />
   </>;
@@ -83,7 +83,7 @@ export function PageSubtitle({ pageKey, children }: { pageKey: string; children:
   if (!layout.editing) return <p className={styleClass(look, "subheading") || undefined} style={styleVars(look, "subheading")}>{children}</p>;
   const key = `text:${pageKey}:page-subtitle`;
   return (
-    <Selectable as="div" kind="text" selectionKey={key} label="Page subtitle" className={`layout-subtitle ${styleClass(look, "subheading")}`} style={styleVars(look, "subheading")}
+    <Selectable as="div" kind="text" selectionKey={key} label="Page Subtitle" className={`layout-subtitle ${styleClass(look, "subheading")}`} style={styleVars(look, "subheading")}
       chrome={<ElementChrome layout={layout} headerKey="page-subtitle" name="Page subtitle" selectionKey={key} text />}>
       <p>{children}</p>
     </Selectable>

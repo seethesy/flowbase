@@ -37,7 +37,7 @@ export function CalendarFeedCard() {
       const sure = await confirmDialog({
         title: <T id="settings.calendar-feed.replace-title">Make a new address?</T>,
         body: <T id="settings.calendar-feed.replace-body">Calendars subscribed to the current address stop updating. Subscribe again with the new one.</T>,
-        confirmLabel: <T id="settings.calendar-feed.replace-confirm">Make a new address</T>,
+        confirmLabel: <T id="settings.calendar-feed.replace-confirm">Make a New Address</T>,
       });
       if (!sure) return;
     }
@@ -47,7 +47,7 @@ export function CalendarFeedCard() {
     const sure = await confirmDialog({
       title: <T id="settings.calendar-feed.stop-title">Turn off your calendar feed?</T>,
       body: <T id="settings.calendar-feed.stop-body">Calendars subscribed to it stop updating, and the address stops working.</T>,
-      confirmLabel: <T id="settings.calendar-feed.stop-confirm">Turn off</T>,
+      confirmLabel: <T id="settings.calendar-feed.stop-confirm">Turn Off</T>,
       tone: "danger",
     });
     if (sure) await change(calendarApi.stopFeed, <T id="settings.calendar-feed.stopped">Your calendar feed is off.</T>);
@@ -63,7 +63,7 @@ export function CalendarFeedCard() {
     }
   };
   return (
-    <Section title={<T id="settings.calendar-feed.title">Calendar feed</T>} collapsible>
+    <Section title={<T id="settings.calendar-feed.title">Calendar Feed</T>} collapsible>
       <p className="settings-hint">
         <T id="settings.calendar-feed.intro">See your Flowbase events and shifts in Google Calendar or another calendar app, read-only. Anyone with the address can see them, so keep it private.</T>
       </p>
@@ -73,9 +73,9 @@ export function CalendarFeedCard() {
       {address && (
         <>
           <div className="settings-inline">
-            <input aria-label="Calendar feed address" readOnly value={address} onFocus={(event) => event.currentTarget.select()} />
+            <input aria-label="Calendar Feed Address" readOnly value={address} onFocus={(event) => event.currentTarget.select()} />
             <Button variant="outline" type="button" onClick={() => void copy()}>
-              <Copy size={14} aria-hidden /><T id="settings.calendar-feed.copy">Copy address</T>
+              <Copy size={14} aria-hidden /><T id="settings.calendar-feed.copy">Copy Address</T>
             </Button>
           </div>
           <p className="settings-hint">
@@ -91,11 +91,11 @@ export function CalendarFeedCard() {
           <LayoutRow rowKey="my-settings.calendar-feed.actions">
             <Button variant="outline" disabled={busy} onClick={() => void make()}>
               {address
-                ? <T id="settings.calendar-feed.new-address">Make a new address</T>
-                : <T id="settings.calendar-feed.get-address">Get my calendar address</T>}
+                ? <T id="settings.calendar-feed.new-address">Make a New Address</T>
+                : <T id="settings.calendar-feed.get-address">Get My Calendar Address</T>}
             </Button>
             {address && <Button variant="ghost" disabled={busy} onClick={() => void stop()}>
-              <T id="settings.calendar-feed.stop">Turn off</T>
+              <T id="settings.calendar-feed.stop">Turn Off</T>
             </Button>}
           </LayoutRow>
         </div>

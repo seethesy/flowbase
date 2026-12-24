@@ -94,7 +94,7 @@ function InventoryCategoryFilter({ kind, categoryId, typeId, onCategory, onType 
 }) {
   const { categories, typesOf } = useClassification(kind);
   return (
-    <MultiFilter label="Inventory category" value={categoryId}
+    <MultiFilter label="Inventory Category" value={categoryId}
       options={categories.map((entry) => ({ value: entry.id, label: kind === "master" ? `${entry.kind} · ${entry.name}` : entry.name }))}
       onChange={(next) => {
         onCategory(next);
@@ -113,7 +113,7 @@ function InventoryTypeFilter({ kind, categoryId, typeId, onType }: {
   const { categories, typesOf } = useClassification(kind);
   const nameOf = (id: string) => categories.find((category) => category.id === id)?.name;
   return (
-    <MultiFilter label="Inventory type" value={typeId}
+    <MultiFilter label="Inventory Type" value={typeId}
       options={typesOf(categoryId).map((entry) => ({ value: entry.id, label: entry.name, group: nameOf(entry.categoryId) }))}
       onChange={onType} />
   );
@@ -131,7 +131,7 @@ function purchaseColumns(
   return [
     {
       id: "purchase",
-      header: "Bought as",
+      header: "Bought As",
       accessorFn: (item) => purchaseLabel(item.consumable),
       // The trigger reads like the column ("case of 12 × 750 ml"); the menu picks the unit.
       meta: { edit: "select", canEdit: editable, editValue: (item) => item.consumable?.purchaseUnit ?? "",
@@ -139,19 +139,19 @@ function purchaseColumns(
     },
     {
       id: "packCount",
-      header: "Pack count",
+      header: "Pack Count",
       accessorFn: (item) => item.consumable?.packCount ?? "",
       meta: { defaultHidden: true, edit: "number", canEdit: editable, onEdit: (item, value) => save(item, "consumable.packCount", value) },
     },
     {
       id: "eachSize",
-      header: "Each size",
+      header: "Each Size",
       accessorFn: (item) => item.consumable?.eachSize ? Number(item.consumable.eachSize.quantity) : "",
       meta: { defaultHidden: true, edit: "number", canEdit: editable, onEdit: (item, value) => save(item, "consumable.eachSize.quantity", value) },
     },
     {
       id: "eachUnit",
-      header: "Each unit",
+      header: "Each Unit",
       accessorFn: (item) => item.consumable?.eachSize ? unitLabel(item.consumable.eachSize.unit) : "",
       meta: { defaultHidden: true, edit: "select", canEdit: editable, editValue: (item) => item.consumable?.eachSize?.unit ?? "",
         editOptions: units, onEdit: (item, value) => save(item, "consumable.eachSize.unit", value) },
@@ -165,13 +165,13 @@ function countedColumns(): ColumnDef<InventoryItem, unknown>[] {
   return [
     {
       id: "lastCounted",
-      header: "Last counted",
+      header: "Last Counted",
       accessorFn: (item) => item.lastCountedAt ?? "",
       cell: ({ row }) => (row.original.lastCountedAt ? dateTimeLabel(row.original.lastCountedAt) : "—"),
     },
     {
       id: "lastCountedBy",
-      header: "Last counted by",
+      header: "Last Counted By",
       accessorFn: (item) => item.lastCountedBy ?? "—",
     },
   ];
@@ -295,7 +295,7 @@ export function InventoryList() {
     ...classificationColumns(catalog.data, save, canEdit, can("inventory.sections"), () => catalog.refresh()),
     {
       id: "quantity",
-      header: "On hand",
+      header: "On Hand",
       accessorFn: (item) => (item.kind === "service" ? null : item.totalQuantity),
       sortingFn: "basic",
       cell: (c) => (c.row.original.kind === "service" ? "—" : quantityLabel(c.row.original.totalQuantity, c.row.original.unit)),
@@ -329,7 +329,7 @@ export function InventoryList() {
     },
     {
       id: "cost",
-      header: "Unit cost",
+      header: "Unit Cost",
       accessorFn: (item) => item.consumable?.unitCostCents ?? null,
       cell: ({ row }) => (row.original.consumable?.unitCostCents == null ? "—" : centsLabel(row.original.consumable.unitCostCents)),
     },
@@ -366,8 +366,8 @@ export function InventoryList() {
     ...deletable,
     actions: can("inventory.write")
       ? (ids: string[], clear: () => void) => <>
-        <Dropdown variant="dark" aria-label="Move to storage" value=""
-          options={[{ value: "", label: <T id="inventory-lists.inventory-list.move-to-storage">Move to storage</T>, text: "Move to storage" },
+        <Dropdown variant="dark" aria-label="Move to Storage" value=""
+          options={[{ value: "", label: <T id="inventory-lists.inventory-list.move-to-storage">Move to Storage</T>, text: "Move to storage" },
             ...(storage.data ?? []).map((section) => ({ value: section.id, label: section.name }))]}
           onValueChange={(next) => next && void bulk(ids, clear, "consumable.storageSectionId", next)} />
         <BulkVendor onSet={(name) => bulk(ids, clear, "consumable.preferredVendor", name)} />
@@ -383,7 +383,7 @@ export function InventoryList() {
         {actor && (can("inventory.write") || can("inventory.changes.request")) && (
           <Button onClick={() => setCreate(true)}>
             <Plus size={16} />
-            <T id="inventory-lists.inventory-list.new-item">New item</T>
+            <T id="inventory-lists.inventory-list.new-item">New Item</T>
           </Button>
         )}
       </InventoryHeading>
@@ -406,13 +406,13 @@ export function InventoryList() {
             <FilterItem id="below-par" name="Below par only" keys={["belowPar"]}>
               <label className="checkbox-filter">
                 <RoundCheck checked={belowPar} onChange={(e) => setBelowPar(e.target.checked)} />
-                <T id="inventory-lists.inventory-list.below-par-only">Below par only</T>
+                <T id="inventory-lists.inventory-list.below-par-only">Below Par Only</T>
               </label>
             </FilterItem>
             <FilterItem id="archived" name="Show archived">
               <label className="checkbox-filter">
                 <RoundCheck checked={archived} onChange={(e) => setArchived(e.target.checked)} />
-                <T id="inventory-lists.inventory-list.show-archived">Show archived</T>
+                <T id="inventory-lists.inventory-list.show-archived">Show Archived</T>
               </label>
             </FilterItem>
           </FilterBar>
@@ -426,7 +426,7 @@ export function InventoryList() {
                   title: <T id="inventory-lists.inventory-list.empty">No inventory items yet.</T>,
                   icon: Package,
                   action: actor && (can("inventory.write") || can("inventory.changes.request"))
-                    ? { label: <T id="inventory-lists.inventory-list.new-item">New item</T>, onClick: () => setCreate(true) } : undefined,
+                    ? { label: <T id="inventory-lists.inventory-list.new-item">New Item</T>, onClick: () => setCreate(true) } : undefined,
                 }}
                 data={data}
                 columns={columns}
@@ -461,9 +461,9 @@ function BulkVendor({ onSet }: { onSet: (name: string) => Promise<void> }) {
   const [name, setName] = useState("");
   return (
     <form className="bulk-inline-form" onSubmit={(event) => { event.preventDefault(); if (name.trim()) void onSet(name.trim()).then(() => setName("")); }}>
-      <input aria-label="Vendor for selected items" placeholder={placeholder} data-copy-id="inventory-lists.bulk-vendor.vendor-name.placeholder"
+      <input aria-label="Vendor for Selected Items" placeholder={placeholder} data-copy-id="inventory-lists.bulk-vendor.vendor-name.placeholder"
         value={name} onChange={(event) => setName(event.target.value)} />
-      <Button type="submit" variant="outline" disabled={!name.trim()}><T id="inventory-lists.bulk-vendor.set-vendor">Set vendor</T></Button>
+      <Button type="submit" variant="outline" disabled={!name.trim()}><T id="inventory-lists.bulk-vendor.set-vendor">Set Vendor</T></Button>
     </form>
   );
 }
@@ -532,7 +532,7 @@ export function IngredientList() {
     ...purchaseColumns(save, canEdit),
     {
       id: "recipeUnit",
-      header: "Recipe unit",
+      header: "Recipe Unit",
       accessorFn: (item) =>
         item.consumable?.recipeUnit
           ? unitLabel(item.consumable.recipeUnit)
@@ -543,7 +543,7 @@ export function IngredientList() {
     },
     {
       id: "cost",
-      header: "Unit cost",
+      header: "Unit Cost",
       accessorFn: (item) =>
         item.consumable?.costHidden
           ? "Hidden"
@@ -566,14 +566,14 @@ export function IngredientList() {
     },
     {
       id: "onHand",
-      header: "On hand",
+      header: "On Hand",
       accessorFn: (item) => item.totalQuantity,
       sortingFn: "basic",
       cell: (c) => (
         <>
           {quantityLabel(c.row.original.totalQuantity, c.row.original.unit)}
           {c.row.original.belowPar && (
-            <span className="badge warning"><T id="inventory-lists.ingredient-list.below-par">Below par</T></span>
+            <span className="badge warning"><T id="inventory-lists.ingredient-list.below-par">Below Par</T></span>
           )}
         </>
       ),
@@ -621,7 +621,7 @@ export function IngredientList() {
         <Allowed action="recipes.write">
           <Button onClick={() => setCreate(true)}>
             <Plus size={16} />
-            <T id="inventory-lists.ingredient-list.new-ingredient">New ingredient</T>
+            <T id="inventory-lists.ingredient-list.new-ingredient">New Ingredient</T>
           </Button>
         </Allowed>
       </KitchenHeading>
@@ -656,7 +656,7 @@ export function IngredientList() {
                 value={sectionId}
                 onChange={setSectionId}
                 kind="storage"
-                label="Storage area"
+                label="Storage Area"
               />
             </FilterItem>
             <FilterItem id="below-par" name="Below par only" keys={["belowPar"]}>
@@ -665,7 +665,7 @@ export function IngredientList() {
                   checked={belowPar}
                   onChange={(e) => setBelowPar(e.target.checked)}
                 />
-                <T id="inventory-lists.ingredient-list.below-par-only">Below par only</T>
+                <T id="inventory-lists.ingredient-list.below-par-only">Below Par Only</T>
               </label>
             </FilterItem>
             <span className="result-count">
@@ -680,7 +680,7 @@ export function IngredientList() {
             empty={{
               title: <T id="inventory-lists.ingredient-list.empty">No ingredients yet.</T>,
               icon: Carrot,
-              action: { label: <T id="inventory-lists.ingredient-list.new-ingredient">New ingredient</T>, onClick: () => setCreate(true), allowed: "recipes.write" },
+              action: { label: <T id="inventory-lists.ingredient-list.new-ingredient">New Ingredient</T>, onClick: () => setCreate(true), allowed: "recipes.write" },
             }}
             selection={{
               rowId: (row) => row.id,
@@ -771,15 +771,15 @@ export function BarList() {
     { accessorKey: "name", header: "Item", meta: { edit: "text", canEdit, onEdit: (item, value) => save(item, "name", value) } },
     {
       id: "brand",
-      header: "Brand / varietal",
+      header: "Brand / Varietal",
       accessorFn: (item) => item.bar?.brand ?? "",
       meta: { edit: "text", canEdit, onEdit: (item, value) => save(item, "bar.brand", value) },
     },
     ...classificationColumns(catalog.data, save, canEdit, can("inventory.sections"), () => catalog.refresh()),
-    { accessorKey: "category", header: "Bar category", meta: { edit: "select", canEdit,
+    { accessorKey: "category", header: "Bar Category", meta: { edit: "select", canEdit,
       editOptions: barCategories.map((entry) => ({ value: entry, label: entry })),
       onEdit: (item, value) => save(item, "legacyCategory", value) } },
-    { id: "subcategory", header: "Bar subcategory", accessorFn: (item) => item.bar?.subcategory ?? "",
+    { id: "subcategory", header: "Bar Subcategory", accessorFn: (item) => item.bar?.subcategory ?? "",
       meta: { edit: "select", canEdit,
         editOptions: (item) => [{ value: "", label: "None" }, ...(barSubcategories[item.category] ?? []).map((entry) => ({ value: entry, label: entry }))],
         onEdit: (item, value) => save(item, "bar.subcategory", value) } },
@@ -831,7 +831,7 @@ export function BarList() {
     },
     {
       id: "cost",
-      header: "Unit cost",
+      header: "Unit Cost",
       accessorFn: (item) =>
         item.consumable?.costHidden
           ? "Hidden"
@@ -840,14 +840,14 @@ export function BarList() {
     },
     {
       id: "onHand",
-      header: "On hand",
+      header: "On Hand",
       accessorFn: (item) => item.totalQuantity,
       sortingFn: "basic",
       cell: (c) => (
         <>
           {quantityLabel(c.row.original.totalQuantity, c.row.original.unit)}
           {c.row.original.belowPar && (
-            <span className="badge warning"><T id="inventory-lists.bar-list.below-par">Below par</T></span>
+            <span className="badge warning"><T id="inventory-lists.bar-list.below-par">Below Par</T></span>
           )}
         </>
       ),
@@ -892,7 +892,7 @@ export function BarList() {
         <Allowed action="inventory.write">
           <Button onClick={() => setCreate(true)}>
             <Plus size={16} />
-            <T id="inventory-lists.bar-list.new-bar-item">New bar item</T>
+            <T id="inventory-lists.bar-list.new-bar-item">New Bar Item</T>
           </Button>
         </Allowed>
       </InventoryHeading>
@@ -940,7 +940,7 @@ export function BarList() {
                   checked={belowPar}
                   onChange={(e) => setBelowPar(e.target.checked)}
                 />
-                <T id="inventory-lists.bar-list.below-par-only">Below par only</T>
+                <T id="inventory-lists.bar-list.below-par-only">Below Par Only</T>
               </label>
             </FilterItem>
             <span className="result-count">
@@ -954,14 +954,14 @@ export function BarList() {
             empty={{
               title: <T id="inventory-lists.bar-list.empty">No bar items yet.</T>,
               icon: Wine,
-              action: { label: <T id="inventory-lists.bar-list.new-bar-item">New bar item</T>, onClick: () => setCreate(true), allowed: "inventory.write" },
+              action: { label: <T id="inventory-lists.bar-list.new-bar-item">New Bar Item</T>, onClick: () => setCreate(true), allowed: "inventory.write" },
             }}
             selection={{
               rowId: (row) => row.id,
               ...deletable,
               actions: can("inventory.write")
-                ? (ids, clear) => <Dropdown variant="dark" aria-label="Set tier" value=""
-                  options={[{ value: "", label: <T id="inventory-lists.bar-list.set-tier">Set tier</T>, text: "Set tier" },
+                ? (ids, clear) => <Dropdown variant="dark" aria-label="Set Tier" value=""
+                  options={[{ value: "", label: <T id="inventory-lists.bar-list.set-tier">Set Tier</T>, text: "Set tier" },
                     ...barTierSchema.options.map((option) => ({ value: option, label: barTierLabels[option] }))]}
                   onValueChange={(next) => next && void setTiers(ids, clear, next)} />
                 : undefined,

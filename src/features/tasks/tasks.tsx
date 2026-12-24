@@ -57,7 +57,7 @@ function AssignmentHistory({ history }: { history: { data?: Awaited<ReturnType<t
   // Newest first.
   const entries = [...history.data].sort((a, b) => b.at.localeCompare(a.at));
   if (!entries.length) return <EmptyState compact icon={Users} title={<T id="tasks.task-detail.no-assignments-yet">Nobody has been assigned yet.</T>} />;
-  return <ul className="task-history" aria-label="Assignment history">{entries.map((entry) => <li key={entry.id}>
+  return <ul className="task-history" aria-label="Assignment History">{entries.map((entry) => <li key={entry.id}>
     {entry.user.name} · {entry.action === "added" ? <T id="tasks.task-detail.assigned">Assigned</T> : <T id="tasks.task-detail.removed">Removed</T>}
     {entry.actor && <> · <T id="tasks.task-detail.history-by" values={{ name: entry.actor.name }}>{"by {name}"}</T></>} · {dateTimeLabel(entry.at)}
   </li>)}</ul>;
@@ -161,7 +161,7 @@ function TaskDetailsCard({ task, inputs }: { task: Task; inputs: TaskInputs | nu
   const input = (field: string) => (inputs && field in inputs ? (inputs[field] ?? undefined) : undefined);
   const eventValue = !task.eventId ? "—" : task.eventTitle
     ? <><RecordBubble kind="event" id={task.eventId}>{task.eventTitle}</RecordBubble>{task.eventDate && <> · {formatBusinessWeekdayDate(task.eventDate)}</>}</>
-    : <T id="tasks.task-detail.another-event">Another event</T>;
+    : <T id="tasks.task-detail.another-event">Another Event</T>;
   const typeLabel = <LabelT id="labels.task-type" value={task.type}>{taskTypeLabels[task.type]}</LabelT>;
   const title = <T id="tasks.task-detail.details">Details</T>;
   if (inputs)
@@ -277,7 +277,7 @@ export function TaskDetail() {
     (member) => member.active || draft?.assigneeIds.includes(member.id) || draft?.managerIds.includes(member.id),
   );
   const events = data.eventId && !upcoming.some((event) => event.id === data.eventId)
-    ? [{ id: data.eventId, title: data.eventTitle ?? "Another event", date: data.eventDate }, ...upcoming]
+    ? [{ id: data.eventId, title: data.eventTitle ?? "Another Event", date: data.eventDate }, ...upcoming]
     : upcoming;
   const inputs: TaskInputs | null = draft && managing
     ? {
@@ -290,8 +290,8 @@ export function TaskDetail() {
         ),
         dueAt: (
           <span className="info-item-inputs" {...edit.field("dueAt")}>
-            <input type="date" aria-label="Due date" value={draft.dueDate} onChange={(event) => set("dueDate", event.target.value)} />
-            <TimeInput aria-label="Due time" value={draft.dueTime} onChange={(event) => set("dueTime", event.target.value)} />
+            <input type="date" aria-label="Due Date" value={draft.dueDate} onChange={(event) => set("dueDate", event.target.value)} />
+            <TimeInput aria-label="Due Time" value={draft.dueTime} onChange={(event) => set("dueTime", event.target.value)} />
           </span>
         ),
         assignees: <PeoplePicker label="Assignee" staff={people} kind="assignees" value={draft.assigneeIds} onChange={(ids) => set("assigneeIds", ids)} />,
@@ -325,7 +325,7 @@ export function TaskDetail() {
       <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
       <PageHeader pageKey="tasks.detail" eyebrowAside={<EditingMark edit={edit} />}
         title={draft && managing
-          ? <RecordTitleInput label="Task title" value={draft.title} onChange={(title) => set("title", title)} {...edit.field("title", true)} />
+          ? <RecordTitleInput label="Task Title" value={draft.title} onChange={(title) => set("title", title)} {...edit.field("title", true)} />
           : data.title}
         titleAside={
         // The new status shows at once; a failed save puts it back.
@@ -352,7 +352,7 @@ export function TaskDetail() {
             data.sopId && { id: "sop", kind: "navigate", text: "Open SOP", label: <T id="tasks.task-detail.open-sop">Open SOP</T>,
               onSelect: () => navigate(`/sops/${data.sopId}`) },
             // It asks first, then offers Undo.
-            data.canManage && { id: "delete", kind: "destructive", text: "Delete task", label: <T id="tasks.task-detail.delete">Delete task</T>,
+            data.canManage && { id: "delete", kind: "destructive", text: "Delete task", label: <T id="tasks.task-detail.delete">Delete Task</T>,
               onSelect: () => void confirmDialog({ title: deleteQuestion, confirmLabel: <T id="tasks.task-detail.delete-yes">Delete</T>, cancelLabel: <T id="tasks.task-detail.delete-cancel">Cancel</T>, tone: "danger" })
                 .then((ok) => { if (ok) void remove(); }) },
           ]}
@@ -388,13 +388,13 @@ export function TaskDetail() {
       <Block id="notes" name="Notes" h={8}>
         <Section title={<T id="tasks.task-detail.notes">Notes</T>}>
           {draft
-            ? <textarea className="task-notes-input" aria-label="Task notes" rows={5} maxLength={5000} value={draft.notes}
+            ? <textarea className="task-notes-input" aria-label="Task Notes" rows={5} maxLength={5000} value={draft.notes}
               onChange={(event) => set("notes", event.target.value)} {...edit.field("notes")} />
             : data.notes ? <p className="task-notes">{data.notes}</p>
               : <EmptyState compact icon={StickyNote} title={<T id="tasks.task-detail.no-notes">No notes yet.</T>} />}
         </Section>
       </Block>
-      <Block id="assignments" name="Assignment history" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment history</T>}>
+      <Block id="assignments" name="Assignment history" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment History</T>}>
         <AssignmentHistory history={history} />
       </Section></Block>
       <Block id="comments" name="Comments" h={10}>
@@ -410,7 +410,7 @@ export function TaskDetail() {
         </ul>
         <form className="task-inline-form" onSubmit={addComment}>
           <textarea
-            aria-label="New comment"
+            aria-label="New Comment"
             placeholder={writeACommentPlaceholder} data-copy-id="tasks.task-detail.write-a-comment.placeholder"
             rows={2}
             maxLength={5000}

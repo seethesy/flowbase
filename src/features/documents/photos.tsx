@@ -108,7 +108,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
         {canWrite && (
           <Button onClick={() => setUploadOpen(true)}>
             <Plus size={16} />
-            <T id="photos.gallery.upload-photos">Upload photos</T>
+            <T id="photos.gallery.upload-photos">Upload Photos</T>
           </Button>
         )}
       </PageHeader>
@@ -116,7 +116,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
       <ErrorText message={photos.error} />
       <GalleryBlocks area={area} gallery={<>
           {picked.length > 0 && (
-            <div className="bulk-bar" role="region" aria-label="Selected photos">
+            <div className="bulk-bar" role="region" aria-label="Selected Photos">
               <strong>
                 <Plural id="photos.gallery.selected" count={picked.length} one="{count} selected" other="{count} selected" />
               </strong>
@@ -185,7 +185,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
                 </Dialog.Close>
               </div>
               <div className="photo-lightbox__stage">
-                <Button variant="outline" aria-label="Previous photo" onClick={() => move(-1)}>
+                <Button variant="outline" aria-label="Previous Photo" onClick={() => move(-1)}>
                   <ChevronLeft size={18} />
                 </Button>
                 {current.urls ? (
@@ -193,7 +193,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
                 ) : (
                   <p><T id="photos.lightbox.unavailable">This photo can't be shown right now.</T></p>
                 )}
-                <Button variant="outline" aria-label="Next photo" onClick={() => move(1)}>
+                <Button variant="outline" aria-label="Next Photo" onClick={() => move(1)}>
                   <ChevronRight size={18} />
                 </Button>
               </div>
@@ -322,7 +322,7 @@ function PhotoUpload({ area, onClose, onSaved }: { area: GalleryArea; onClose: (
       card="md"
       open
       onClose={onClose}
-      title={<T id="photos.upload.title">Upload photos</T>}
+      title={<T id="photos.upload.title">Upload Photos</T>}
       description={<T id="photos.upload.description">JPEG, PNG, WebP or HEIC, up to 25 MB each.</T>}
       footer={<>
         <Button variant="outline" onClick={onClose}><T id="photos.upload.cancel">Cancel</T></Button>
@@ -372,7 +372,7 @@ export function KitchenPhotosPage() {
   return (
     <PhotoGallery
       area="kitchen"
-      title={<T id="photos.kitchen.title">Kitchen photos</T>}
+      title={<T id="photos.kitchen.title">Kitchen Photos</T>}
       subtitle={<T id="photos.kitchen.subtitle">Photos for the kitchen team.</T>}
     />
   );
@@ -382,7 +382,7 @@ export function InventoryPhotosPage() {
   return (
     <PhotoGallery
       area="inventory"
-      title={<T id="photos.inventory.title">Inventory photos</T>}
+      title={<T id="photos.inventory.title">Inventory Photos</T>}
       subtitle={<T id="photos.inventory.subtitle">Photos for the inventory team.</T>}
     />
   );

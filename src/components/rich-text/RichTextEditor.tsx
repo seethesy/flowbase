@@ -159,12 +159,12 @@ export function RichTextEditor({ label, value, onChange, tools, controls }: Prop
           </ToolbarButton>
         )}
         {shows("bulletList") && (
-          <ToolbarButton label="Bulleted list" active={state.bulletList} onClick={() => chain().toggleBulletList().run()}>
+          <ToolbarButton label="Bulleted List" active={state.bulletList} onClick={() => chain().toggleBulletList().run()}>
             <List size={16} />
           </ToolbarButton>
         )}
         {shows("orderedList") && (
-          <ToolbarButton label="Numbered list" active={state.orderedList} onClick={() => chain().toggleOrderedList().run()}>
+          <ToolbarButton label="Numbered List" active={state.orderedList} onClick={() => chain().toggleOrderedList().run()}>
             <ListOrdered size={16} />
           </ToolbarButton>
         )}
@@ -220,7 +220,7 @@ export function RichTextEditor({ label, value, onChange, tools, controls }: Prop
           </label>
           {linkInvalid && <small role="alert"><T id="rich-text-editor.rich-text-editor.use-an-http-https-mailto">Use an http, https, mailto or tel link.</T></small>}
           <Button type="submit" variant="outline">
-            {linkDraft.trim() ? <T id="rich-text-editor.rich-text-editor.apply-link">Apply link</T> : <T id="rich-text-editor.rich-text-editor.remove-link">Remove link</T>}
+            {linkDraft.trim() ? <T id="rich-text-editor.rich-text-editor.apply-link">Apply Link</T> : <T id="rich-text-editor.rich-text-editor.remove-link">Remove Link</T>}
           </Button>
           <Button type="button" variant="ghost" onClick={() => setLinkDraft(null)}>
             <T id="rich-text-editor.rich-text-editor.cancel">Cancel</T>

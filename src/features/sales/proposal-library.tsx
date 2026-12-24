@@ -123,11 +123,11 @@ export function ProposalLibrary() {
       <FilterItem id="proposals.library.search.placeholder" name="Search box" keys={["search"]}>
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="proposals.library.search.placeholder" />
       </FilterItem>
-      <FilterItem id="proposal-library.status" name="Lead status" keys={["status"]}><Dropdown aria-label="Lead status" value={status} onValueChange={setStatus}
-        options={[{ value: "", label: <T id="proposals.library.all-statuses">All statuses</T>, text: "All statuses" },
+      <FilterItem id="proposal-library.status" name="Lead status" keys={["status"]}><Dropdown aria-label="Lead Status" value={status} onValueChange={setStatus}
+        options={[{ value: "", label: <T id="proposals.library.all-statuses">All Statuses</T>, text: "All statuses" },
           ...pipelineOptions().map(({ value, label }) => ({ value, label: <LabelT id="labels.pipeline-status" value={value}>{label}</LabelT>, text: label }))]} /></FilterItem>
       <FilterItem id="proposal-library.uploaded" name="Uploaded" keys={["uploaded"]}><Dropdown aria-label="Uploaded" value={uploaded} onValueChange={setUploaded}>
-        <option value="">Any time</option><option value="7">Last 7 days</option><option value="90">Last 90 days</option>
+        <option value="">Any Time</option><option value="7">Last 7 Days</option><option value="90">Last 90 Days</option>
       </Dropdown></FilterItem>
     </FilterBar>
     {/* only when there is no default structured template, which the
@@ -145,7 +145,7 @@ export function ProposalLibrary() {
         <span key="actions" className="sr-only"><T id="proposals.library.actions">Actions</T></span>]} />
       : !rows.length ? <EmptyState icon={FileText} title={<T id="proposals.library.no-proposals">No proposals</T>} />
       : view === "list"
-        ? <div className="table-scroll"><table className="proposal-file-table" aria-label="Proposal files">
+        ? <div className="table-scroll"><table className="proposal-file-table" aria-label="Proposal Files">
           <thead><tr>
             <th><T id="proposals.library.name">Name</T></th>
             <th><T id="proposals.library.file">File</T></th>
@@ -166,7 +166,7 @@ export function ProposalLibrary() {
             </span></td>
           </tr>)}</tbody>
         </table></div>
-        : <ul className="proposal-file-grid" aria-label="Proposal files">{rows.map((row) => <li key={row.proposalId}
+        : <ul className="proposal-file-grid" aria-label="Proposal Files">{rows.map((row) => <li key={row.proposalId}
           className={fresh.has(row.proposalId) ? "proposal-file-card proposal-file-card--openable created-glow" : "proposal-file-card proposal-file-card--openable"} tabIndex={0} {...openRow(row)}>
           <FileText size={28} aria-hidden />
           <strong>{row.title}</strong>

@@ -157,20 +157,20 @@ function TemplateEditor({
     <FormDrawer
       onClose={onClose}
       wide
-      title={template ? <T id="task-templates.template-editor.edit" values={{ name: template.name }}>{"Edit {name}"}</T> : <T id="task-templates.template-editor.new-task-template">New task template</T>}
+      title={template ? <T id="task-templates.template-editor.edit" values={{ name: template.name }}>{"Edit {name}"}</T> : <T id="task-templates.template-editor.new-task-template">New Task Template</T>}
       description={<T id="task-templates.template-editor.each-task-is-due-a">{"Each task is due a number of days from the event, at its own time or the event's start time."}</T>}
       className="task-form"
       noValidate={false}
       onSubmit={submit}
       error={error}
       saveDisabled={busy || !name.trim()}
-      saveLabel={<T id="task-templates.template-editor.save-template">Save template</T>}
+      saveLabel={<T id="task-templates.template-editor.save-template">Save Template</T>}
       cancelLabel={<T id="task-templates.template-editor.cancel">Cancel</T>}
     >
-      <FormField label={<T id="task-templates.template-editor.template-name">Template name</T>}>
+      <FormField label={<T id="task-templates.template-editor.template-name">Template Name</T>}>
         <input required maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
       </FormField>
-      <FormField label={<T id="task-templates.template-editor.sop-link">SOP link</T>} hint={<T id="task-templates.template-editor.optional-added-to-each-task">{"Optional. Added to each task's description."}</T>}>
+      <FormField label={<T id="task-templates.template-editor.sop-link">SOP Link</T>} hint={<T id="task-templates.template-editor.optional-added-to-each-task">{"Optional. Added to each task's description."}</T>}>
         <input
           type="url"
           maxLength={2000}
@@ -186,15 +186,15 @@ function TemplateEditor({
         </Dropdown>
       </FormField>
       <SuggestedFor template={template} />
-      <FormField label={<T id="task-templates.template-editor.service-offering">Service offering</T>} hint={<T id="task-templates.template-editor.suggested-only-when-offering">Suggested only when a mapped proposal contains this offering.</T>}>
+      <FormField label={<T id="task-templates.template-editor.service-offering">Service Offering</T>} hint={<T id="task-templates.template-editor.suggested-only-when-offering">Suggested only when a mapped proposal contains this offering.</T>}>
         <Dropdown value={matchCatalogId} onChange={(e) => setMatchCatalogId(e.target.value)}>
-          <option value="">Any offering</option>
+          <option value="">Any Offering</option>
           {(services.data ?? []).map((service) => <option key={service.id} value={service.id}>{service.name}</option>)}
         </Dropdown>
       </FormField>
-      <FormField label={<T id="task-templates.template-editor.proposal-line-type">Proposal line type</T>} hint={<T id="task-templates.template-editor.suggested-only-when-line-type">Suggested only when a mapped proposal contains this line type.</T>}>
+      <FormField label={<T id="task-templates.template-editor.proposal-line-type">Proposal Line Type</T>} hint={<T id="task-templates.template-editor.suggested-only-when-line-type">Suggested only when a mapped proposal contains this line type.</T>}>
         <Dropdown value={matchLineKind} onChange={(e) => setMatchLineKind(e.target.value)}>
-          <option value="">Any type</option>
+          <option value="">Any Type</option>
           {taskTemplateLineKinds.map((kind) => <option key={kind} value={kind}>{kind}</option>)}
         </Dropdown>
       </FormField>
@@ -226,9 +226,9 @@ function TemplateEditor({
                 value={item.when}
                 onChange={(e) => edit(index, { when: e.target.value as Draft["when"] })}
               >
-                <option value="before">Days before the event</option>
-                <option value="on">On the event day</option>
-                <option value="after">Days after the event</option>
+                <option value="before">Days Before the Event</option>
+                <option value="on">On the Event Day</option>
+                <option value="after">Days After the Event</option>
               </Dropdown>
             </FormField>
             {item.when !== "on" && (
@@ -248,7 +248,7 @@ function TemplateEditor({
                 onChange={(e) => edit(index, { time: e.target.value })}
               />
             </FormField>
-            <FormField label={<T id="task-templates.template-editor.default-position">Default position</T>}>
+            <FormField label={<T id="task-templates.template-editor.default-position">Default Position</T>}>
               <ListSelect
                 list="staff_position"
                 empty="Any position"
@@ -267,14 +267,14 @@ function TemplateEditor({
                 variant="ghost"
                 onClick={() => setItems(items.filter((_, i) => i !== index))}
               >
-                <T id="task-templates.template-editor.remove-task" values={{ value: index + 1 }}>{"Remove task {value}"}</T>
+                <T id="task-templates.template-editor.remove-task" values={{ value: index + 1 }}>{"Remove Task {value}"}</T>
               </Button>
             )}
           </li>
         ))}
       </ol>
       <Button type="button" variant="outline" onClick={() => setItems([...items, blankItem()])}>
-        <T id="task-templates.template-editor.add-another-task">Add another task</T>
+        <T id="task-templates.template-editor.add-another-task">Add Another Task</T>
       </Button>
     </FormDrawer>
   );
@@ -309,10 +309,10 @@ export function TaskTemplates() {
         <T id="task-templates.task-templates.tasks">← Tasks</T>
       </TrailBackLink>
       <PageHeader pageKey="tasks.templates"
-        title={<T id="task-templates.task-templates.task-templates">Task templates</T>}
+        title={<T id="task-templates.task-templates.task-templates">Task Templates</T>}
         subtitle={<T id="task-templates.task-templates.reusable-sets-of-tasks-due">{"Reusable sets of tasks, due relative to the event. Apply one from an event's Tasks section."}</T>}
       >
-        {manage && <Button onClick={() => setEditing("new")}><T id="task-templates.task-templates.new-template">New template</T></Button>}
+        {manage && <Button onClick={() => setEditing("new")}><T id="task-templates.task-templates.new-template">New Template</T></Button>}
       </PageHeader>
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.templates">

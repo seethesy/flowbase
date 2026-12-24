@@ -49,7 +49,7 @@ function VersionView({ noteId, entry, onClose, footer }: { noteId: string; entry
   const content = version.data?.content as RichTextDoc | null | undefined;
   return (
     <Dialog open onClose={onClose} size="lg" className="version-view"
-      title={<T id="notes.history.view.title" values={{ at: sittingTime(entry) }}>{"Version from {at}"}</T>}
+      title={<T id="notes.history.view.title" values={{ at: sittingTime(entry) }}>{"Version From {at}"}</T>}
       description={<T id="notes.history.view.by" values={{ name: someone(entry) }}>{"Saved by {name}"}</T>}
       actions={<>
         {footer}
@@ -124,7 +124,7 @@ function VersionHistoryList({ note, version, onRestored, onReload }: NoteHistory
       ) : (
         <p className="muted"><T id="notes.history.empty">No saved versions yet.</T></p>
       )}
-      <LoadMore list={list} label={<T id="notes.history.older">Show older versions</T>} />
+      <LoadMore list={list} label={<T id="notes.history.older">Show Older Versions</T>} />
       {viewing && <VersionView noteId={note.id} entry={viewing} onClose={() => setViewing(null)} footer={restoreButton(viewing)} />}
     </div>
   );
@@ -135,8 +135,8 @@ export function StaleWarning({ busy = false, onReload, onOverwrite }: { busy?: b
   return (
     <div className="note-doc-stale" role="alert">
       <p><T id="notes.note-body.stale">Someone else saved this note since you opened it.</T></p>
-      <Button variant="outline" onClick={onReload}><T id="notes.note-body.reload">Reload theirs</T></Button>
-      <Button variant="destructive" disabled={busy} onClick={onOverwrite}><T id="notes.note-body.overwrite">Overwrite with mine</T></Button>
+      <Button variant="outline" onClick={onReload}><T id="notes.note-body.reload">Reload Theirs</T></Button>
+      <Button variant="destructive" disabled={busy} onClick={onOverwrite}><T id="notes.note-body.overwrite">Overwrite With Mine</T></Button>
     </div>
   );
 }

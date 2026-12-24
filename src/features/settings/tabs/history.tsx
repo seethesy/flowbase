@@ -71,7 +71,7 @@ function SettingsHistory() {
         .toLowerCase().includes(search.toLowerCase()))
     : all;
   return (
-    <Section title={<T id="settings.settings-history.recent-changes">Recent changes</T>} collapsible>
+    <Section title={<T id="settings.settings-history.recent-changes">Recent Changes</T>} collapsible>
       {history.error && <ErrorText message="Unable to load the change history." />}
       {!history.data ? !history.error && <LoadingSkeleton /> : !all.length && !editing ? (
         <EmptyState icon={History}

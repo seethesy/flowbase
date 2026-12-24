@@ -84,7 +84,7 @@ export function InternalClientBox({ id }: { id?: string }) {
 export function EventTypePicker({ value, onChange, id }: { value: string; onChange: (value: string) => void; id?: string }) {
   const types = useBusinessSettings().lists.event_type;
   return (
-    <Dropdown id={id} aria-label="Event type" variant="field" searchable value={value} onValueChange={onChange}
+    <Dropdown id={id} aria-label="Event Type" variant="field" searchable value={value} onValueChange={onChange}
       options={[
         { value: "", label: <T id="events.event-type.not-set">Not set</T>, text: "Not set" },
         ...eventTypeOptions(types, value).map((option) => ({
@@ -194,14 +194,14 @@ export function EventForm({ onClose, onSaved, initial }: {
       add
       onClose={onClose}
       className="new-event-form"
-      title={<T id="events.event-form-fields.new-event">New event</T>}
+      title={<T id="events.event-form-fields.new-event">New Event</T>}
       wide
       onSubmit={save}
       error={error}
       saving={saving}
       // Nothing red until the first Create event.
       footerNote={<RequiredStatus missing={missing.length} tried={required.tried} />}
-      saveLabel={<T id="events.new-event.create">Create event</T>}
+      saveLabel={<T id="events.new-event.create">Create Event</T>}
       cancelLabel={<T id="events.event-form-fields.cancel">Cancel</T>}
     >
       <div ref={form}>
@@ -217,8 +217,8 @@ export function EventForm({ onClose, onSaved, initial }: {
               <input id="new-event-date" type="date" aria-label="Date" aria-required="true" value={draft.date}
                 onChange={(e) => set("date", e.target.value)} {...invalid("date")} />
             </AddField>
-            <AddField label={<T id="events.new-event.start-time">Start time</T>} htmlFor="new-event-startTime" required {...errorProps("startTime")}>
-              <TimeInput id="new-event-startTime" aria-label="Start time" required value={draft.startTime}
+            <AddField label={<T id="events.new-event.start-time">Start Time</T>} htmlFor="new-event-startTime" required {...errorProps("startTime")}>
+              <TimeInput id="new-event-startTime" aria-label="Start Time" required value={draft.startTime}
                 onChange={(e) => set("startTime", e.target.value)} />
             </AddField>
           </div>
@@ -228,7 +228,7 @@ export function EventForm({ onClose, onSaved, initial }: {
         </MissingBanner>}
         <OptionalGroup>
           {/* The type decides whether the event is internal. */}
-          <AddField label={<T id="events.event-form-fields.event-type">Event type</T>} htmlFor="new-event-eventType">
+          <AddField label={<T id="events.event-form-fields.event-type">Event Type</T>} htmlFor="new-event-eventType">
             <EventTypePicker id="new-event-eventType" value={draft.eventType ?? ""} onChange={setType} />
           </AddField>
           {/* While the type is Internal the box reads "Internal" and can't
@@ -264,8 +264,8 @@ export function EventForm({ onClose, onSaved, initial }: {
             <SalespeoplePicker value={draft.salespeopleIds ?? []} onChange={(ids) => set("salespeopleIds", ids)} />
           </AddField>}
           <div className="new-event__row">
-            <AddField label={<T id="events.new-event.end-time">End time</T>}>
-              <TimeInput aria-label="End time" value={draft.endTime ?? ""} onChange={(e) => set("endTime", e.target.value || null)} />
+            <AddField label={<T id="events.new-event.end-time">End Time</T>}>
+              <TimeInput aria-label="End Time" value={draft.endTime ?? ""} onChange={(e) => set("endTime", e.target.value || null)} />
             </AddField>
             <AddField label={<T id="events.event-form-fields.venue">Venue</T>}>
               {venue

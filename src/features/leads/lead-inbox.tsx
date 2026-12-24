@@ -192,9 +192,9 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const selection = useTableSelection({
     ...deletable,
     actions: (ids, clear) => <>
-      <Allowed action="leads.assign"><AssignForm label={<T id="leads.inbox.assign-selected-to">Assign selected to</T>} button={<T id="leads.inbox.assign-selected">Assign selected</T>}
+      <Allowed action="leads.assign"><AssignForm label={<T id="leads.inbox.assign-selected-to">Assign Selected to</T>} button={<T id="leads.inbox.assign-selected">Assign Selected</T>}
         onAssign={async (salespeople) => { await leadsApi.bulkAssign(ids, salespeople); clear(); leads.reload(); }} /></Allowed>
-      <Dropdown variant="dark" aria-label="Change selected status" value="" onChange={async (event) => {
+      <Dropdown variant="dark" aria-label="Change Selected Status" value="" onChange={async (event) => {
         const next = event.target.value as Lead["status"];
         if (!next) return;
         const picked = data.filter((lead) => ids.includes(lead.id));
@@ -203,7 +203,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         // Leads that couldn't move stay selected, under the reason.
         if (saved.length === picked.length) clear();
         leads.reload();
-      }}><option value="">Change status</option>{leadStatusSchema.options.filter((value) => value !== "closed")
+      }}><option value="">Change Status</option>{leadStatusSchema.options.filter((value) => value !== "closed")
         .map((value) => <option key={value} value={value}>{leadStatusLabels[value]}</option>)}</Dropdown>
     </>,
   }, shown.map((lead) => lead.id));
@@ -219,7 +219,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
   const everyColumn: { key: string; heading: string; slug?: string; cell: (lead: Lead) => ReactNode }[] = [
     { key: "status", heading: "Status", cell: (lead) => <StatusSelect label={`Status for ${leadTitle(lead)}`} value={lead.status} onChange={(value) => void changeStatus(lead, value as Lead["status"])} /> },
     { key: "receivedAt", heading: "Created", cell: (lead) => businessDate(lead.receivedAt) },
-    { key: "updatedAt", heading: "Last updated", cell: (lead) => businessDate(lead.updatedAt) },
+    { key: "updatedAt", heading: "Last Updated", cell: (lead) => businessDate(lead.updatedAt) },
     // The record's client (a bubble) when it has one, else the
     // person who inquired as a link, else nothing. Warnings are not words here:
     // the row is yellow and a triangle sits at its far left.
@@ -244,7 +244,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
     { key: "salespeople", heading: "Salespeople", cell: (lead) => <SalespeopleNames people={lead.salespeople} oneLine empty="—" /> },
     { key: "latestProposal", heading: "Proposal", cell: (lead) => lead.latestProposal ? <RecordBubble kind="proposal" id={lead.latestProposal.id} draggable={false}>{lead.latestProposal.title}</RecordBubble> : "—" },
     // The lead's proposals' current versions added up (not the Lost ones).
-    { key: "proposalTotal", heading: "Proposal total", cell: (lead) => lead.proposalTotalCents == null ? "—" : formatCents(lead.proposalTotalCents) },
+    { key: "proposalTotal", heading: "Proposal Total", cell: (lead) => lead.proposalTotalCents == null ? "—" : formatCents(lead.proposalTotalCents) },
     { key: "latestBeo", heading: "BEO", cell: (lead) => lead.latestBeo ? <RecordBubble kind="beo" to={`/events/${lead.latestBeo.eventId}/beo/${lead.latestBeo.id}`} draggable={false}><T id="leads.inbox.beo">BEO</T></RecordBubble> : "—" },
   ];
   // Sales › Pipeline opens with the columns a salesperson reads first; the
@@ -260,8 +260,8 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         </FilterItem>
         <FilterItem id="owners" name="Owners">
         <Dropdown multiple checkboxes searchable variant="filter" aria-label="Owners" value={ownerValues}
-          summary={owner === "" ? <T id="leads.inbox.all-owners">All owners</T> : ownerValues.length === 1 ? ownerOptions.find((option) => option.value === ownerValues[0])?.label : <T id="leads.inbox.owner-count" values={{ count: ownerValues.length }}>{"{count} owners"}</T>}
-          options={[{ value: "__all__", label: ownerValues.length === ownerOptions.length ? <T id="leads.inbox.deselect-all">Deselect all</T> : <T id="leads.inbox.select-all">Select all</T> }, ...ownerOptions]}
+          summary={owner === "" ? <T id="leads.inbox.all-owners">All Owners</T> : ownerValues.length === 1 ? ownerOptions.find((option) => option.value === ownerValues[0])?.label : <T id="leads.inbox.owner-count" values={{ count: ownerValues.length }}>{"{count} owners"}</T>}
+          options={[{ value: "__all__", label: ownerValues.length === ownerOptions.length ? <T id="leads.inbox.deselect-all">Deselect All</T> : <T id="leads.inbox.select-all">Select All</T> }, ...ownerOptions]}
           onValueChange={(values) => changeMulti("owners", values, ownerOptions.map((option) => option.value))} />
         </FilterItem>
         <FilterItem id="statuses" name="Statuses" keys={["status"]}>
@@ -270,8 +270,8 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
         </FilterItem>
         <FilterItem id="sources" name="Sources">
         <Dropdown multiple checkboxes searchable variant="filter" aria-label="Sources" value={sourceValues}
-          summary={source === "" ? <T id="leads.inbox.all-sources">All sources</T> : sourceValues.length === 1 ? sourceValues[0] : <T id="leads.inbox.source-count" values={{ count: sourceValues.length }}>{"{count} sources"}</T>}
-          options={[{ value: "__all__", label: sourceValues.length === sources.length ? <T id="leads.inbox.deselect-all">Deselect all</T> : <T id="leads.inbox.select-all">Select all</T> }, ...sources.map((value) => ({ value, label: value }))]}
+          summary={source === "" ? <T id="leads.inbox.all-sources">All Sources</T> : sourceValues.length === 1 ? sourceValues[0] : <T id="leads.inbox.source-count" values={{ count: sourceValues.length }}>{"{count} sources"}</T>}
+          options={[{ value: "__all__", label: sourceValues.length === sources.length ? <T id="leads.inbox.deselect-all">Deselect All</T> : <T id="leads.inbox.select-all">Select All</T> }, ...sources.map((value) => ({ value, label: value }))]}
           onValueChange={(values) => changeMulti("sources", values, sources)} />
         </FilterItem>
         <span className="result-count"><T id="leads.inbox.lead-count" values={{ count: data.length }}>{"{count} leads"}</T></span>
@@ -370,8 +370,8 @@ export function LeadInbox() {
   return <>
     {/* One table that never folds, so there is nothing for Collapse to do; a card an Admin adds has its own arrow. */}
     <PageHeader foldAll={false} pageKey="leads.inbox" title={<T id="leads.inbox.title">Leads</T>} subtitle={<T id="leads.inbox.subtitle">Every inquiry from every source, in one place.</T>} eyebrow={<T id="leads.inbox.eyebrow">Leads</T>}>
-      <Allowed action="leads.create"><Button data-guide="leads.new-lead" data-usage="lead.new" onClick={() => setEntering(true)}><T id="leads.inbox.new-lead">New lead</T></Button></Allowed>
-      <Button variant="outline" asChild><Link to="/leads/dashboard"><T id="leads.inbox.lead-dashboard">Lead dashboard</T></Link></Button>
+      <Allowed action="leads.create"><Button data-guide="leads.new-lead" data-usage="lead.new" onClick={() => setEntering(true)}><T id="leads.inbox.new-lead">New Lead</T></Button></Allowed>
+      <Button variant="outline" asChild><Link to="/leads/dashboard"><T id="leads.inbox.lead-dashboard">Lead Dashboard</T></Link></Button>
     </PageHeader>
     <PageGrid pageKey="leads.inbox">
       <Block id="lead-table" name="Leads table" h={24}>{leads.table}</Block>

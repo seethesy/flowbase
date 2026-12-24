@@ -164,7 +164,7 @@ export function LayoutFilterBar({ table, children }: { table: string; children: 
   // Selected as a whole in live edit; its inspector holds the filters.
   const key = `filters:${layout.pageKey}:${table}`;
   return (
-    <Selectable as="div" kind="filters" selectionKey={key} label="Filter bar" press="background" className={className} style={styleVars(look)}
+    <Selectable as="div" kind="filters" selectionKey={key} label="Filter Bar" press="background" className={className} style={styleVars(look)}
       data={{ "data-table-filters": table }}
       chrome={<FilterBarChrome layout={layout} rowKey={filterBarRowKey(table)} table={{ key: table, source, builtins }} selectionKey={key} />}>
       {body}

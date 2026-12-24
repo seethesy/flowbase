@@ -200,13 +200,13 @@ function Loaded({ children }: { children: ReactNode }) {
       <ErrorText message={error} />
       {notice && <p role="status">{notice}</p>}
       {dirty && (
-        <div className="perm-save-bar" role="region" aria-label="Unsaved changes">
+        <div className="perm-save-bar" role="region" aria-label="Unsaved Changes">
           <span>You have unsaved changes.</span>
           <Button variant="outline" onClick={discard} disabled={saving}>
             Discard
           </Button>
           <Button onClick={() => void save()} disabled={saving}>
-            {saving ? "Saving…" : "Save permissions"}
+            {saving ? "Saving…" : "Save Permissions"}
           </Button>
         </div>
       )}
@@ -225,7 +225,7 @@ export function AreaPermissionsCard() {
       <LayoutRow rowKey="areas.hint"><p className="muted"><T id="roles-permissions.areas.hint">None hides the area. Read lets a role view every record. Own lets a role work only on records assigned to them. Write lets a role change every record. Admin always has Write.</T></p></LayoutRow>
       {!matrix ? <LoadingSkeleton /> : (
         <div className="table-scroll">
-          <table className="perm-grid table-sticky-first" aria-label="Area permissions by role">
+          <table className="perm-grid table-sticky-first" aria-label="Area Permissions By Role">
             <thead>
               <tr>
                 <th scope="col">Area</th>
@@ -274,11 +274,11 @@ export function AreaPermissionsCard() {
 export function CardVisibilityCard() {
   const { matrix, rows, cards, toggleCard } = useEditor();
   return (
-    <Section title={<T id="roles-permissions.cards.dashboard-and-custom-cards">Dashboard and custom cards</T>} collapsible>
+    <Section title={<T id="roles-permissions.cards.dashboard-and-custom-cards">Dashboard and Custom Cards</T>} collapsible>
       <LayoutRow rowKey="cards.hint"><p className="muted"><T id="roles-permissions.cards.hint">A card shows only to the roles marked Visible, and only if the role can also read the area it comes from.</T></p></LayoutRow>
       {!matrix ? <LoadingSkeleton /> : (
         <div className="table-scroll">
-          <table className="perm-grid table-sticky-first" aria-label="Card visibility by role">
+          <table className="perm-grid table-sticky-first" aria-label="Card Visibility By Role">
             <thead>
               <tr>
                 <th scope="col">Card</th>
@@ -351,10 +351,10 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
     <Section title={<T id="roles-permissions.navigation.navigation">Navigation</T>} collapsible>
       <LayoutRow rowKey="navigation.hint"><p className="muted"><T id="roles-permissions.navigation.hint">Choose which roles see each sidebar heading and tab. A role sees a tab only if it is checked here and the role can open it. This only hides navigation: it isn't a security boundary, and what a role can read or write still follows the areas above. Hiding something from Admin hides it in Admin's normal view only: live edit always shows everything to Admin, and Settings, Company settings and its Navigation tab can't be hidden.</T></p></LayoutRow>
       {!hidden ? <LoadingSkeleton /> : <div className="table-scroll">
-        <table className="perm-grid perm-nav-grid table-sticky-first" aria-label="Navigation by role">
+        <table className="perm-grid perm-nav-grid table-sticky-first" aria-label="Navigation By Role">
           <thead>
             <tr>
-              <th scope="col">Heading or tab</th>
+              <th scope="col">Heading or Tab</th>
               {activeRoleKeys().map((role) => (
                 <th scope="col" key={role}>
                   {roleLabel(role)}

@@ -36,11 +36,11 @@ export const cornerOptions = [0, 6, 10, 16] as const;
 export const defaultTextKinds = ["pageTitle", "organizerTitle", "body", "label", "table"] as const;
 export type DefaultTextKind = (typeof defaultTextKinds)[number];
 export const defaultTextNames: Record<DefaultTextKind, string> = {
-  pageTitle: "Page title",
-  organizerTitle: "Organizer titles",
+  pageTitle: "Page Title",
+  organizerTitle: "Organizer Titles",
   body: "Body text",
-  label: "Field labels",
-  table: "Table text",
+  label: "Field Labels",
+  table: "Table Text",
 };
 export const BASE_TEXT_PX: Record<DefaultTextKind, number> = { pageTitle: 24, organizerTitle: 13, body: 13, label: 10.5, table: 12 };
 // S / M / L for each kind, M being its base size.

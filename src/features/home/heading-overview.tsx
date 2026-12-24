@@ -54,7 +54,7 @@ export function MarketingOverview() {
   const hasSocials = Boolean(socials.data && (Object.values(socials.data.links).some(Boolean) || socials.data.custom.length));
   return (
     <>
-      <PageHeader pageKey="marketing.overview" foldAll={false} title={<T id="heading-overview.marketing.title">Marketing overview</T>} eyebrow={<T id="heading-overview.marketing.eyebrow">Marketing</T>} />
+      <PageHeader pageKey="marketing.overview" foldAll={false} title={<T id="heading-overview.marketing.title">Marketing Overview</T>} eyebrow={<T id="heading-overview.marketing.eyebrow">Marketing</T>} />
       <PageGrid pageKey="marketing.overview" columns={overviewColumns}>
         {/* the social channel buttons as a small row. */}
         {hasSocials && <Block id="social-buttons" name="Social channels" h={2} fold={false}><SocialButtons compact /></Block>}
@@ -77,12 +77,12 @@ function RecentDocuments() {
   const files = useResource(["documents"], documentsApi.list);
   const recent = [...(files.data ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, RECENT_DOCUMENTS);
   return (
-    <Section title={<T id="heading-overview.recent-documents.title">Recent documents</T>}
-      action={<Link to="/documents"><T id="heading-overview.recent-documents.view-all">View all</T></Link>}>
+    <Section title={<T id="heading-overview.recent-documents.title">Recent Documents</T>}
+      action={<Link to="/documents"><T id="heading-overview.recent-documents.view-all">View All</T></Link>}>
       {files.error ? <ErrorText message={files.error} />
         : !files.data ? <LoadingSkeleton />
         : !recent.length ? <EmptyState icon={FileText} title={<T id="heading-overview.recent-documents.empty">No documents yet</T>} />
-        : <ul className="recent-documents" aria-label="Recent documents">
+        : <ul className="recent-documents" aria-label="Recent Documents">
           {recent.map((row) => (
             <li key={row.id}>
               <RecordBubble kind="document" id={row.id} to={documentPath(row)}>{row.name}</RecordBubble>
@@ -98,7 +98,7 @@ function RecentDocuments() {
 export function DocumentsOverview() {
   return (
     <>
-      <PageHeader pageKey="documents.overview" title={<T id="heading-overview.documents.title">Documents overview</T>} eyebrow={<T id="heading-overview.documents.eyebrow">Documents</T>} />
+      <PageHeader pageKey="documents.overview" title={<T id="heading-overview.documents.title">Documents Overview</T>} eyebrow={<T id="heading-overview.documents.eyebrow">Documents</T>} />
       <PageGrid pageKey="documents.overview">
         {/* default cards, recent documents beside the pinned note. */}
         <Block id="recent-documents" name="Recent documents" w={6} h={12}><RecentDocuments /></Block>
@@ -112,7 +112,7 @@ export function DocumentsOverview() {
 export function ReportsOverview() {
   return (
     <>
-      <PageHeader pageKey="reports.overview" title={<T id="heading-overview.reports.title">Reports overview</T>} eyebrow={<T id="heading-overview.reports.eyebrow">Reports</T>} />
+      <PageHeader pageKey="reports.overview" title={<T id="heading-overview.reports.title">Reports Overview</T>} eyebrow={<T id="heading-overview.reports.eyebrow">Reports</T>} />
       <PageGrid pageKey="reports.overview"><NothingYet /></PageGrid>
     </>
   );
@@ -221,7 +221,7 @@ export function MarketingWebsite() {
 export function MarketingAnalytics() {
   return (
     <>
-      <PageHeader pageKey="marketing.analytics" foldAll={false} title={<T id="marketing-area.analytics.title">Marketing analytics</T>} eyebrow={marketingEyebrow}>
+      <PageHeader pageKey="marketing.analytics" foldAll={false} title={<T id="marketing-area.analytics.title">Marketing Analytics</T>} eyebrow={marketingEyebrow}>
         <LayoutItem id="marketing-tab.links" name="Designs link"><MarketingTabLinks tab="analytics" /></LayoutItem>
       </PageHeader>
       <PageGrid pageKey="marketing.analytics"><NothingYet /></PageGrid>

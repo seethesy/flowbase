@@ -107,7 +107,7 @@ export function MarketingPartnersTable() {
     <>
       <FilterBar table="marketing.partners-table" state={filters} views={false}
         actions={writer && (
-          <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-partners.add">Add partner</T></Button>
+          <Button onClick={() => setCreate(true)}><Plus aria-hidden size={16} /> <T id="marketing-partners.add">Add Partner</T></Button>
         )}>
         <FilterItem id="search" name="Search">
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-partners.search.placeholder" />

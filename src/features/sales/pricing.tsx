@@ -39,7 +39,7 @@ import { MultiFilter, useFilterSet } from "../../components/filter-row";
 
 const categoryHeadings: Record<PriceCategory, ReactNode> = {
   package: <T id="sales.pricing.category.packages">Packages</T>,
-  per_guest_rate: <T id="sales.pricing.category.per-guest-rates">Per-guest rates</T>,
+  per_guest_rate: <T id="sales.pricing.category.per-guest-rates">Per-Guest Rates</T>,
   minimum: <T id="sales.pricing.category.minimums">Minimums</T>,
   fee: <T id="sales.pricing.category.fees">Fees</T>,
 };
@@ -72,7 +72,7 @@ export function PricingPage() {
     <PageHeader pageKey="sales.pricing" title={<T id="sales.pricing.title">Pricing</T>}
       subtitle={<T id="sales.pricing.subtitle">Packages, per-guest rates, minimums and fees to quote from.</T>}
       eyebrow={<T id="sales.pricing.eyebrow">Sales</T>}>
-      {manage && <Button onClick={() => setEditing("new")}><T id="sales.pricing.new-price">New price</T></Button>}
+      {manage && <Button onClick={() => setEditing("new")}><T id="sales.pricing.new-price">New Price</T></Button>}
     </PageHeader>
     <PageGrid pageKey="sales.pricing">
       <Block id="price-list" name="Price list" h={24}>
@@ -87,7 +87,7 @@ export function PricingPage() {
         {prices.error ? <ErrorText message={prices.error} /> : prices.loading && !prices.data ? <LoadingSkeleton /> :
           shown.length === 0 ? <EmptyState icon={Tag}
             title={<T id="sales.pricing.empty.title">No prices yet.</T>}
-            action={manage ? { label: <T id="sales.pricing.new-price">New price</T>, onClick: () => setEditing("new") } : undefined} /> :
+            action={manage ? { label: <T id="sales.pricing.new-price">New Price</T>, onClick: () => setEditing("new") } : undefined} /> :
             groupPrices(shown).map((group) => (
               <section key={group.category} className="price-group" aria-label={priceCategoryLabels[group.category]}>
                 <h2>{categoryHeadings[group.category]}</h2>
@@ -142,8 +142,8 @@ function PriceForm({ price, onClose, onSaved }: { price: PriceItem | null; onClo
   };
   return (
     <FormDrawer onClose={onClose} onSubmit={save} error={error} saving={saving}
-      title={price ? <T id="sales.pricing.form.edit-price">Edit price</T> : <T id="sales.pricing.form.new-price">New price</T>}
-      saveLabel={<T id="sales.pricing.form.save">Save price</T>} cancelLabel={<T id="sales.pricing.form.cancel">Cancel</T>}>
+      title={price ? <T id="sales.pricing.form.edit-price">Edit Price</T> : <T id="sales.pricing.form.new-price">New Price</T>}
+      saveLabel={<T id="sales.pricing.form.save">Save Price</T>} cancelLabel={<T id="sales.pricing.form.cancel">Cancel</T>}>
       <FormField label={<T id="sales.pricing.form.name">Name *</T>}><input name="name" defaultValue={price?.name ?? ""} autoFocus /></FormField>
       <FormField label={<T id="sales.pricing.form.category">Category</T>}>
         <Dropdown name="category" aria-label="Category" defaultValue={price?.category ?? "package"}>

@@ -25,7 +25,7 @@ const statusLabels: Record<OrderListStatus, string> = {
   approved: "Approved",
   rejected: "Rejected",
   ordered: "Ordered",
-  partially_received: "Partially received",
+  partially_received: "Partially Received",
   received: "Received",
   cancelled: "Cancelled",
 };
@@ -79,7 +79,7 @@ export function OrderListsTable() {
     // The estimated cost, its notes (edited in place) and who made it.
     {
       id: "est-total",
-      header: "Est. total",
+      header: "Est. Total",
       accessorFn: (list) => list.estTotalCents,
       cell: ({ row }) => centsLabel(row.original.estTotalCents),
       meta: { fieldGroup: "internal_cost" },
@@ -91,7 +91,7 @@ export function OrderListsTable() {
       meta: { edit: "text", canEdit: () => canEdit,
         onEdit: async (list, value) => { await orderListsApi.setNotes(list.id, value); lists.reload(); } },
     },
-    { id: "created-by", header: "Created by", accessorFn: (list) => list.createdBy?.name || "—" },
+    { id: "created-by", header: "Created By", accessorFn: (list) => list.createdBy?.name || "—" },
     {
       id: "updated",
       header: "Updated",
@@ -102,7 +102,7 @@ export function OrderListsTable() {
   return (
     <>
           <div className="section-heading" id="order-lists">
-            <h2><T id="purchasing.page.order-lists">Order lists</T></h2>
+            <h2><T id="purchasing.page.order-lists">Order Lists</T></h2>
           </div>
           <FilterBar state={filters} actionsOf="purchasing.table">
             <FilterItem id="purchasing.status" name="Status" keys={["status"]}><MultiFilter
@@ -154,7 +154,7 @@ export function NewOrderListButton() {
   const [creating, setCreating] = useState(false);
   return (
     <>
-      <Button data-guide="inventory.new-order-list" onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" /><T id="purchasing.page.new-order-list">New order list</T></Button>
+      <Button data-guide="inventory.new-order-list" onClick={() => setCreating(true)}><Plus size={16} aria-hidden="true" /><T id="purchasing.page.new-order-list">New Order List</T></Button>
       {creating && <NewOrderList onClose={() => setCreating(false)} onCreated={(list) => { setCreating(false); navigate(`/inventory/orders/${list.id}`); }} />}
     </>
   );
@@ -176,10 +176,10 @@ function NewOrderList({ onClose, onCreated }: { onClose: () => void; onCreated: 
     finally { setSaving(false); }
   };
   return (
-    <FormDrawer onClose={onClose} title={<T id="purchasing.new-order-list.new-order-list">New order list</T>}
+    <FormDrawer onClose={onClose} title={<T id="purchasing.new-order-list.new-order-list">New Order List</T>}
       description={<T id="purchasing.new-order-list.built-from-the-events">Built from the events and low stock in these dates.</T>}
       noValidate={false} onSubmit={create} error={error} saving={saving}
-      saveLabel={<T id="purchasing.new-order-list.build-list">Build list</T>}
+      saveLabel={<T id="purchasing.new-order-list.build-list">Build List</T>}
       cancelLabel={<T id="purchasing.new-order-list.cancel">Cancel</T>}>
       <FormField label={<T id="purchasing.new-order-list.from">From</T>}>
         <input aria-label="From" type="date" required value={from} onChange={(event) => setFrom(event.target.value)} />

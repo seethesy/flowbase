@@ -81,7 +81,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
       {canEdit && offered.length > 0 && (
         <CardActions>
           <Dropdown
-            aria-label="Add package"
+            aria-label="Add Package"
             value=""
             placeholder={<><Plus size={14} /> <T id="event-drinks.add-package">Add package</T></>}
             options={offered.map((each) => ({ value: each.id, label: each.name }))}
@@ -128,7 +128,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
                 <>
                   {" · "}
                   <label>
-                    <T id="event-drinks.event-price">Price on this event</T>{" "}
+                    <T id="event-drinks.event-price">Price on This Event</T>{" "}
                     <input className="drinks-qty" aria-label={`Event price of ${each.name}`} inputMode="decimal"
                       key={`${each.pricing.priceCents}`}
                       defaultValue={each.pricing.priceCents === null ? "" : (each.pricing.priceCents / 100).toFixed(2)}
@@ -138,13 +138,13 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
                     <>
                       {" "}
                       <label>
-                        <T id="event-drinks.servings-hour">Servings per guest per hour</T>{" "}
+                        <T id="event-drinks.servings-hour">Servings Per Guest Per Hour</T>{" "}
                         <input className="drinks-qty" aria-label={`Servings per guest per hour of ${each.name}`} inputMode="decimal"
                           key={`s${each.pricing.servingsPerGuestPerHour}`} defaultValue={each.pricing.servingsPerGuestPerHour}
                           onBlur={(e) => override(each.packageId, "servingsPerGuestPerHour", e.target.value, each.pricing.mode === "per_serving_hourly" ? each.pricing.servingsPerGuestPerHour : null)} />
                       </label>{" "}
                       <label>
-                        <T id="event-drinks.bar-hours">Bar hours</T>{" "}
+                        <T id="event-drinks.bar-hours">Bar Hours</T>{" "}
                         <input className="drinks-qty" aria-label={`Bar hours of ${each.name}`} inputMode="decimal"
                           key={`h${each.barHours}`} defaultValue={each.barHours}
                           onBlur={(e) => override(each.packageId, "barHours", e.target.value, each.barHours)} />
@@ -259,7 +259,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
       )}
       {(data.extras.length > 0 || canEdit) && (
         <div className="drinks-extras">
-          <h3><T id="event-drinks.just-for-this-event">Just for this event</T></h3>
+          <h3><T id="event-drinks.just-for-this-event">Just for This Event</T></h3>
           {data.extras.length > 0 && (
             <table className="drinks-table">
               <tbody>
@@ -311,7 +311,7 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
             >
               <Dropdown
                 searchable
-                aria-label="Item just for this event"
+                aria-label="Item Just for This Event"
                 value={extra.itemId}
                 placeholder={<T id="event-drinks.choose-item">Choose a Bar Inventory item</T>}
                 options={extraOptions.map((item) => ({ value: item.id, label: item.name }))}
@@ -319,14 +319,14 @@ export function EventDrinksTab({ event }: { event: FlowEvent }) {
               />
               <input
                 className="drinks-qty"
-                aria-label="Quantity just for this event"
+                aria-label="Quantity Just for This Event"
                 inputMode="numeric"
                 placeholder={qtyPlaceholder} data-copy-id="event-drinks.qty.placeholder"
                 value={extra.quantity}
                 onChange={(e) => setExtra({ ...extra, quantity: e.target.value })}
               />
               <Button type="submit" variant="outline">
-                <Plus size={14} /> <T id="event-drinks.add-item">Add an item just for this event</T>
+                <Plus size={14} /> <T id="event-drinks.add-item">Add an Item Just for This Event</T>
               </Button>
             </form>
           )}

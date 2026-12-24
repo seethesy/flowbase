@@ -51,10 +51,10 @@ export function RecipeFlags({ recipe }: { recipe: Recipe }) {
   return (
     <>
       {recipe.duplicates.length > 0 && (
-        <span className="badge warning"><T id="recipes.recipe-flags.duplicate-name">Duplicate name</T></span>
+        <span className="badge warning"><T id="recipes.recipe-flags.duplicate-name">Duplicate Name</T></span>
       )}
       {/* a menu item never has a yield. */}
-      {recipe.kind === "recipe" && !recipe.yield && <span className="badge neutral"><T id="recipes.recipe-flags.no-yield">No yield</T></span>}
+      {recipe.kind === "recipe" && !recipe.yield && <span className="badge neutral"><T id="recipes.recipe-flags.no-yield">No Yield</T></span>}
       {!recipe.active && <span className="badge error"><T id="recipes.recipe-flags.inactive">Inactive</T></span>}
     </>
   );
@@ -116,7 +116,7 @@ export function RecipeList() {
   const data = kind ? matching.filter((recipe) => recipe.kind === kind) : matching;
   const allLabel = useCopy("recipes.recipe-list.kind.all", "All");
   const recipesLabel = useCopy("recipes.recipe-list.kind.recipes", "Recipes · {count}", { count: counts.recipe });
-  const menuItemsLabel = useCopy("recipes.recipe-list.kind.menu-items", "Menu items · {count}", { count: counts.menu_item });
+  const menuItemsLabel = useCopy("recipes.recipe-list.kind.menu-items", "Menu Items · {count}", { count: counts.menu_item });
   const typeLabel = useCopy("recipes.recipe-list.kind.label", "Type");
   const subcategoryLabels = [...new Set((recipes.data ?? []).flatMap((recipe) =>
     [recipe.subcategory, ...recipe.otherCategories.map((entry) => entry.subcategory)]).filter(Boolean))]
@@ -140,7 +140,7 @@ export function RecipeList() {
   const columns: ColumnDef<Recipe, unknown>[] = [
     { accessorKey: "name", header: "Dish", cell: ({ row }) => <RecordBubble kind="recipe" id={row.original.id}>{row.original.name}</RecordBubble>, meta: { edit: "text", canEdit: () => can("recipes.write"), onEdit: (row, value) => edit(row, { name: value }) } },
     // Recipe or Menu item; the type is set when the row is made.
-    { id: "kind", header: "Type", accessorFn: (recipe) => (recipe.kind === "recipe" ? "Recipe" : "Menu item"),
+    { id: "kind", header: "Type", accessorFn: (recipe) => (recipe.kind === "recipe" ? "Recipe" : "Menu Item"),
       cell: ({ row }) => <RecipeKindPill kind={row.original.kind} /> },
     // A menu item's linked stock item and what is on hand; "—" for a recipe.
     { id: "stock", header: "Stock",
@@ -178,7 +178,7 @@ export function RecipeList() {
       : [
           {
             id: "perServing",
-            header: "Cost per serving",
+            header: "Cost Per Serving",
             // No costed ingredient (or a menu item without a cost each)
             // reads "Not costed", not $0.00; a menu item shows its cost each.
             accessorFn: (recipe: Recipe) =>
@@ -208,10 +208,10 @@ export function RecipeList() {
   return (
     <>
       <KitchenHeading tab="recipes">
-        <Button asChild variant="outline"><Link to="/recipes/client"><T id="recipes.recipe-list.client-recipe-book">Client recipe book</T></Link></Button>
+        <Button asChild variant="outline"><Link to="/recipes/client"><T id="recipes.recipe-list.client-recipe-book">Client Recipe Book</T></Link></Button>
         {/* the Recipes importer, for whoever may run imports (Admin). */}
         <Allowed action="imports.run">
-          <Button asChild variant="outline"><Link to="/settings/imports/recipes"><T id="recipes.recipe-list.import-recipes">Import recipes</T></Link></Button>
+          <Button asChild variant="outline"><Link to="/settings/imports/recipes"><T id="recipes.recipe-list.import-recipes">Import Recipes</T></Link></Button>
         </Allowed>
         {/* The header row item keeps the id the New recipe button had, so a
             saved header arrangement still places it. */}
@@ -243,7 +243,7 @@ export function RecipeList() {
           <MultiFilter label="Allergen" options={allergenLabels.map((tag) => ({ value: tag, label: `Free of ${markAllergen(tag)}` }))} value={allergen} onChange={setAllergen} />
         </FilterItem>
         <FilterItem id="dietary-tag" name="Dietary tag" keys={["dietaryTag"]}>
-          <MultiFilter label="Dietary tag" options={dietaryTagLabels.map((tag) => ({ value: tag, label: markDietaryTag(tag) }))} value={dietaryTag} onChange={setDietaryTag} />
+          <MultiFilter label="Dietary Tag" options={dietaryTagLabels.map((tag) => ({ value: tag, label: markDietaryTag(tag) }))} value={dietaryTag} onChange={setDietaryTag} />
         </FilterItem>
         <FilterItem id="archived" name="Show archived">
           <label className="checkbox-filter">
@@ -251,7 +251,7 @@ export function RecipeList() {
               checked={archived}
               onChange={(e) => setArchived(e.target.checked)}
             />
-            <T id="recipes.recipe-list.show-archived">Show archived</T>
+            <T id="recipes.recipe-list.show-archived">Show Archived</T>
           </label>
         </FilterItem>
         <span className="result-count"><T id="recipes.recipe-list.recipes" values={{ dataCount: data.length }}>{"{dataCount} shown"}</T></span>

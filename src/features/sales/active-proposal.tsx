@@ -12,7 +12,7 @@ import "./active-proposal.css";
 // The proposal page's header says "Active proposal".
 export function ActiveProposalBadge({ header = false }: { header?: boolean }) {
   return header
-    ? <span className="status-pill status-pill--success proposal-active" data-testid="active-proposal-badge"><T id="proposals.active.badge-header">Active proposal</T></span>
+    ? <span className="status-pill status-pill--success proposal-active" data-testid="active-proposal-badge"><T id="proposals.active.badge-header">Active Proposal</T></span>
     : <span className="status-pill status-pill--success proposal-active"><T id="proposals.active.badge">Active</T></span>;
 }
 

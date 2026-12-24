@@ -75,7 +75,7 @@ export function CalendarDayPanel({ day, entries, onClose }: { day: string; entri
     <div role="region" className="calendar-day-panel" aria-labelledby="calendar-day-panel-title" data-testid="calendar-day-panel">
       <div className="calendar-day-panel-head">
         <h3 id="calendar-day-panel-title">{formatBusinessWeekdayDate(day)}</h3>
-        <Button variant="ghost" size="icon" aria-label="Close day" onClick={onClose}>
+        <Button variant="ghost" size="icon" aria-label="Close Day" onClick={onClose}>
           <X size={16} />
         </Button>
       </div>

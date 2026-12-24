@@ -87,9 +87,9 @@ export function DocumentPage() {
           {/* the button and its hidden file input move together. */}
           <LayoutItem id="documents.page.new-version" name="Upload new version">
           <Button variant="outline" disabled={busy} onClick={() => uploadInput.current?.click()}>
-            <Upload size={14} aria-hidden /><T id="documents.page.new-version">Upload new version</T>
+            <Upload size={14} aria-hidden /><T id="documents.page.new-version">Upload New Version</T>
           </Button>
-          <input hidden ref={uploadInput} type="file" aria-label="Upload new version"
+          <input hidden ref={uploadInput} type="file" aria-label="Upload New Version"
             accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.heic"
             onChange={(event) => { const picked = event.target.files?.[0]; event.target.value = ""; void uploadVersion(picked); }} />
           </LayoutItem>
@@ -104,7 +104,7 @@ export function DocumentPage() {
         </Block>
         <Block id="history" name="History" w={12} h={6}>
           <details className="document-history">
-            <summary><T id="documents.page.history" values={{ count: document.versions.length }}>{"History ({count} versions)"}</T></summary>
+            <summary><T id="documents.page.history" values={{ count: document.versions.length }}>{"History ({count} Versions)"}</T></summary>
             <ul>{document.versions.map((version) => <li key={version.id}>
               <T id="documents.page.version" values={{ number: version.number, name: version.fileName }}>{"Version {number}: {name}"}</T>
               {" · "}{sizeText(version.size)}{" · "}{formatBusinessDate(version.createdAt)}

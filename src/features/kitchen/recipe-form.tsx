@@ -235,12 +235,12 @@ export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
           onChange={(e) => set("subcategory", e.target.value)}
         />
       </FormField>
-      <FormField label={<T id="recipes.recipe-form.also-listed-under">Also listed under</T>} hint={<T id="recipes.recipe-form.also-listed-under-hint">Other menu categories this dish appears in</T>}>
+      <FormField label={<T id="recipes.recipe-form.also-listed-under">Also Listed Under</T>} hint={<T id="recipes.recipe-form.also-listed-under-hint">Other menu categories this dish appears in</T>}>
         <Dropdown
           multiple
           checkboxes
           searchable
-          aria-label="Also listed under"
+          aria-label="Also Listed Under"
           value={draft.otherCategories}
           options={listOptions(settings.lists.recipe_category, draft.otherCategories)
             .filter((option) => option.label !== draft.category)
@@ -257,7 +257,7 @@ export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
       </FormField>
       <div className="form-grid">
         <FormField
-          label={<T id="recipes.recipe-form.yield-servings">Yield (servings)</T>}
+          label={<T id="recipes.recipe-form.yield-servings">Yield (Servings)</T>}
           hint={<T id="recipes.recipe-form.leave-empty-if-unknown-the">{"Leave empty if unknown; the dish can't be scaled without it"}</T>}
         >
           <input
@@ -269,7 +269,7 @@ export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
             {...field("servings")}
           />
         </FormField>
-        <FormField label={<T id="recipes.recipe-form.portion-size">Portion size</T>} hint={<T id="recipes.recipe-form.e-g-6-oz">e.g. 6 oz</T>}>
+        <FormField label={<T id="recipes.recipe-form.portion-size">Portion Size</T>} hint={<T id="recipes.recipe-form.e-g-6-oz">e.g. 6 oz</T>}>
           <input
             value={draft.portionSize}
             onChange={(e) => set("portionSize", e.target.value)}
@@ -385,7 +385,7 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
                 ))}
               </Dropdown></span>
             </FormField>
-            <FormField label={<T id="recipes.recipe-form.prep-note">Prep note</T>}>
+            <FormField label={<T id="recipes.recipe-form.prep-note">Prep Note</T>}>
               <input
                 value={line.prepNote}
                 onChange={(e) =>
@@ -395,7 +395,7 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
             </FormField>
             {showCost && (
               <FormField
-                label={<T id="recipes.recipe-form.entered-cost">Entered cost ($)</T>}
+                label={<T id="recipes.recipe-form.entered-cost">Entered Cost ($)</T>}
                 hint={<T id="recipes.recipe-form.used-until-the-ingredient-has">Used until the ingredient has a unit cost</T>}
               >
                 <input
@@ -417,7 +417,7 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
               )
             }
           >
-            <T id="recipes.recipe-form.remove-ingredient">Remove ingredient</T>
+            <T id="recipes.recipe-form.remove-ingredient">Remove Ingredient</T>
           </Button>
         </fieldset>;
       })}
@@ -438,7 +438,7 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
           ])
         }
       >
-        <Plus size={14} /><T id="recipes.recipe-form.add-ingredient">{" Add ingredient"}</T>
+        <Plus size={14} /><T id="recipes.recipe-form.add-ingredient">{" Add Ingredient"}</T>
       </Button>
   </>;
 }
@@ -462,16 +462,16 @@ export function RecipeMethodFields({ edit }: { edit: RecipeDraftEdit }) {
 export type RecipeNotes = { finishingNote: string; beoNote: string };
 export function NoteFields({ value, onChange }: { value: RecipeNotes; onChange: (change: Partial<RecipeNotes>) => void }) {
   return <>
-      <FormField label={<T id="recipes.recipe-form.finishing-note">Finishing note</T>} hint={<T id="recipes.recipe-form.e-g-garnish-with-microgreens">e.g. garnish with microgreens</T>}>
+      <FormField label={<T id="recipes.recipe-form.finishing-note">Finishing Note</T>} hint={<T id="recipes.recipe-form.e-g-garnish-with-microgreens">e.g. garnish with microgreens</T>}>
         <input
           maxLength={1000}
           value={value.finishingNote}
           onChange={(e) => onChange({ finishingNote: e.target.value })}
         />
       </FormField>
-      <FormField label={<T id="recipes.recipe-form.beo-note">BEO note</T>} hint={<T id="recipes.recipe-form.beo-note-hint">{"Starts as this dish's note on every new BEO. For example how to make or plate it."}</T>}>
+      <FormField label={<T id="recipes.recipe-form.beo-note">BEO Note</T>} hint={<T id="recipes.recipe-form.beo-note-hint">{"Starts as this dish's note on every new BEO. For example how to make or plate it."}</T>}>
         <textarea
-          aria-label="BEO note"
+          aria-label="BEO Note"
           rows={2}
           maxLength={1000}
           value={value.beoNote}
@@ -501,16 +501,16 @@ export function TagFields({ value, onChange }: { value: RecipeTags; onChange: (c
         value={value.allergens}
         onChange={(allergens) => onChange({ allergens })}
       />
-      <FormField label={<T id="recipes.recipe-form.allergen-note">Allergen note</T>} hint={<T id="recipes.recipe-form.allergen-note-hint">e.g. Dairy (in the dressing)</T>}>
+      <FormField label={<T id="recipes.recipe-form.allergen-note">Allergen Note</T>} hint={<T id="recipes.recipe-form.allergen-note-hint">e.g. Dairy (in the dressing)</T>}>
         <input
-          aria-label="Allergen note"
+          aria-label="Allergen Note"
           maxLength={1000}
           value={value.allergenNote}
           onChange={(e) => onChange({ allergenNote: e.target.value })}
         />
       </FormField>
       <TagChoices
-        label="Dietary tags"
+        label="Dietary Tags"
         options={listOptions(settings.lists.dietary_tag, value.dietaryTags)}
         hints={dietaryTagHints}
         value={value.dietaryTags}
@@ -597,12 +597,12 @@ export function RecipeForm({
     <FormDrawer
       add
       onClose={onClose}
-      title={<T id="recipes.recipe-form.new-recipe">New recipe</T>}
+      title={<T id="recipes.recipe-form.new-recipe">New Recipe</T>}
       onSubmit={save}
       error={error}
       saving={saving}
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="recipes.recipe-form.create-recipe">Create recipe</T>}
+      saveLabel={<T id="recipes.recipe-form.create-recipe">Create Recipe</T>}
       cancelLabel={<T id="recipes.recipe-form.cancel">Cancel</T>}
     >
       <RequiredGroup>
@@ -630,7 +630,7 @@ export function RecipeForm({
         <RecipeMethodFields edit={edit} />
         <h3 className="form-subheading"><T id="recipes.recipe-form.notes">Notes</T></h3>
         <RecipeNoteFields edit={edit} />
-        <h3 className="form-subheading"><T id="recipes.recipe-form.allergens-and-dietary-tags">Allergens and dietary tags</T></h3>
+        <h3 className="form-subheading"><T id="recipes.recipe-form.allergens-and-dietary-tags">Allergens and Dietary Tags</T></h3>
         <RecipeTagFields edit={edit} />
       </OptionalGroup>
     </FormDrawer>

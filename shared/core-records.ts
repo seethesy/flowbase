@@ -22,8 +22,8 @@ export type ContactRole = z.infer<typeof contactRoleSchema>;
 export const contactRoleLabels: Record<ContactRole, string> = {
   primary_poc: "Primary POC",
   billing: "Billing",
-  venue_manager: "Venue manager",
-  event_coordinator: "Event coordinator",
+  venue_manager: "Venue Manager",
+  event_coordinator: "Event Coordinator",
 };
 export const contactInputSchema = z.object({
   id: id.optional(),

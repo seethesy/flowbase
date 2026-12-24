@@ -141,11 +141,11 @@ export function ColorPalette({ label, value, onChange }: ColorProps) {
         <span className="layout-palette-name" aria-hidden="true">{shown ? swatchLabel(shown) : "\u00a0"}</span>
       </div>
       <div className="layout-palette-custom" role="group" aria-label={`${label}: Your colors`}>
-        <span className="layout-palette-heading">Your colors</span>
+        <span className="layout-palette-heading">Your Colors</span>
         <div className="layout-swatches">
           {custom.colors.map((hex) => (
             <span key={hex} className="layout-swatch-custom">
-              <Swatch label={label} color={{ name: "Your color", hex }} selected={value === hex} onPick={() => pick(hex)} />
+              <Swatch label={label} color={{ name: "Your Color", hex }} selected={value === hex} onPick={() => pick(hex)} />
               <button type="button" className="layout-swatch-remove" aria-label={`Remove ${hex} from Your colors`} title={`Remove ${hex}`} onClick={() => custom.stage(custom.colors.filter((color) => color !== hex))}>✕</button>
             </span>
           ))}
@@ -157,7 +157,7 @@ export function ColorPalette({ label, value, onChange }: ColorProps) {
             <Button variant="outline" onClick={add}>Add</Button>
             <Button variant="ghost" onClick={() => { setAdding(false); setAddError(""); }}>Cancel</Button>
           </div>
-        ) : <button type="button" className="layout-palette-add" onClick={() => setAdding(true)}>+ Add color (hex)</button>}
+        ) : <button type="button" className="layout-palette-add" onClick={() => setAdding(true)}>+ Add Color (Hex)</button>}
         {addError && <p role="alert" className="live-copy-error">{addError}</p>}
       </div>
       <div className="layout-color-row">

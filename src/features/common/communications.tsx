@@ -78,7 +78,7 @@ export function CommunicationLog({ target, salesperson }: { target: Communicatio
           <ul className="communication-log">
             {entries.data.map((entry) => <LogEntry key={entry.id} entry={entry} now={now} />)}
           </ul>
-          <LoadMore list={entries} label={<T id="communications.communication-log.load-more-entries">Load more entries</T>} />
+          <LoadMore list={entries} label={<T id="communications.communication-log.load-more-entries">Load More Entries</T>} />
         </>
       )}
     </Section>
@@ -105,7 +105,7 @@ function LogForm({ target, salesperson, now, onLogged }: {
   const kindName = useCopy("communications.communication-log.kind", "Kind");
   const summaryName = useCopy("communications.communication-log.summary-field", "Summary");
   const summaryHint = useCopy("communications.communication-log.summary-hint", "What was said?");
-  const timeName = useCopy("communications.communication-log.time-field", "Follow-up time");
+  const timeName = useCopy("communications.communication-log.time-field", "Follow-Up Time");
   const clearName = useCopy("communications.communication-log.no-follow-up", "No Follow-Up");
   const { date, time } = chosen ?? followUpStart(now);
   const submit = async () => {

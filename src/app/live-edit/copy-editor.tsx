@@ -83,7 +83,7 @@ export function WordingField({
           }}
         >
           <RotateCcw size={14} />
-          Use original
+          Use Original
         </Button>
       )}
     </div>
@@ -135,7 +135,7 @@ export function CopyEditor({ target }: { target: EditorTarget }) {
     <div
       className={`live-copy-editor${target.plural ? " live-copy-editor--plural" : ""}`}
       role="dialog"
-      aria-label="Edit text"
+      aria-label="Edit Text"
       style={{ top: position.top, left: position.left }}
       onKeyDown={(event) => {
         event.stopPropagation();
@@ -160,7 +160,7 @@ export function CopyEditor({ target }: { target: EditorTarget }) {
               live.close();
             }}
           >
-            <Trash2 size={14} /> Delete text
+            <Trash2 size={14} /> Delete Text
           </Button>
         )}
         <Button variant="outline" onClick={() => live.close()}>

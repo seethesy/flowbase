@@ -29,7 +29,7 @@ export function StaffTab() {
         <Block id="time-tracking" name="Time tracking" h={8}><TimeTrackingSettings /></Block>
       </PageGrid> }] : []),
       ...(canEditPermissions ? [
-        { tab: "roles", name: "Roles & access", page: <PageGrid pageKey="settings.roles">
+        { tab: "roles", name: "Roles & Access", page: <PageGrid pageKey="settings.roles">
           <Block id="roles" name="Roles" h={12}><RolesCard /></Block>
           <Block id="areas" name="Area permissions" h={24}><AreaPermissionsCard /></Block>
           <Block id="cards" name="Card visibility" h={16}><CardVisibilityCard /></Block>

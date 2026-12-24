@@ -106,7 +106,7 @@ export function EventDetail() {
   }, [tab, loaded, cards.data]);
   const back = (
     <TrailBackLink to="/events/overview">
-      <T id="events.event-detail.all-events">← All events</T>
+      <T id="events.event-detail.all-events">← All Events</T>
     </TrailBackLink>
   );
   // An old link to the proposal drawer (?proposal=<id>) lands on
@@ -207,7 +207,7 @@ export function EventDetail() {
                 disabled: invoice === "none" || creating !== null, hint: "None yet", onSelect: openInvoice },
               // Marketing › Events lists no archived event.
               canEdit && can("events.write") && !e.archivedAt && (e.marketing
-                ? { id: "marketing", label: <T id="events.event-detail.hide-from-marketing">Hide from Marketing</T>, text: "Hide from Marketing", onSelect: () => setMarketing(false) }
+                ? { id: "marketing", label: <T id="events.event-detail.hide-from-marketing">Hide From Marketing</T>, text: "Hide from Marketing", onSelect: () => setMarketing(false) }
                 : { id: "marketing", label: <T id="events.event-detail.show-on-marketing">Show on Marketing</T>, text: "Show on Marketing", onSelect: () => setMarketing(true) }),
               has("history") && { id: "history", label: <T id="event-history.title">History</T>, text: "History", onSelect: () => setHistoryOpen(true) },
               // Archive (Restore once archived).

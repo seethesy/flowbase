@@ -40,14 +40,14 @@ export function UpcomingEventsCard() {
   const events = useResource(["marketing", "events", "overview"], async () => (await marketingApi.events({})).rows);
   const rows = events.data ?? [];
   return (
-    <OverviewCard title={<T id="marketing-overview.events.title">Upcoming marketing events</T>}
+    <OverviewCard title={<T id="marketing-overview.events.title">Upcoming Marketing Events</T>}
       count={events.data ? rows.length : null}
-      footer={<Link to="/marketing/events"><T id="marketing-overview.events.all">All events</T></Link>}>
+      footer={<Link to="/marketing/events"><T id="marketing-overview.events.all">All Events</T></Link>}>
       {events.error ? <ErrorText message={events.error} />
         : !events.data ? <LoadingSkeleton />
         : !rows.length ? <Empty><T id="marketing-overview.events.empty">No marketing events coming up.</T></Empty>
         : (
-          <ul className="marketing-card__rows" aria-label="Upcoming marketing events">
+          <ul className="marketing-card__rows" aria-label="Upcoming Marketing Events">
             {rows.slice(0, ROWS).map((row) => (
               <li key={row.id} className="marketing-card__row">
                 <PosterThumb row={row} />
@@ -73,14 +73,14 @@ export function OpenOrdersCard() {
   const orders = useResource(["marketing", "orders", "overview"], () => marketingApi.orders({ statuses: openStatuses }));
   const rows = (orders.data ?? []).filter((order) => isOpenOrder(order.status)).sort(byNeeded);
   return (
-    <OverviewCard title={<T id="marketing-overview.orders.title">Open orders</T>}
+    <OverviewCard title={<T id="marketing-overview.orders.title">Open Orders</T>}
       count={orders.data ? rows.length : null}
-      footer={<Link to="/marketing/orders"><T id="marketing-overview.orders.all">All orders</T></Link>}>
+      footer={<Link to="/marketing/orders"><T id="marketing-overview.orders.all">All Orders</T></Link>}>
       {orders.error ? <ErrorText message={orders.error} />
         : !orders.data ? <LoadingSkeleton />
         : !rows.length ? <Empty><T id="marketing-overview.orders.empty">No open orders.</T></Empty>
         : (
-          <ul className="marketing-card__rows" aria-label="Open orders">
+          <ul className="marketing-card__rows" aria-label="Open Orders">
             {rows.slice(0, ROWS).map((order) => (
               <li key={order.id} className="marketing-card__row">
                 <span className="marketing-card__main">
@@ -109,14 +109,14 @@ export function OpenOrdersCard() {
 export function TaggedNotPostedCard() {
   const tags = useResource(["influencers", "unposted"], influencersApi.unposted);
   return (
-    <OverviewCard title={<T id="marketing-overview.tagged.title">Tagged, not posted yet</T>}
+    <OverviewCard title={<T id="marketing-overview.tagged.title">Tagged, Not Posted Yet</T>}
       count={tags.data ? tags.data.count : null}
-      footer={<Link to="/marketing/influencers"><T id="marketing-overview.tagged.all">All influencers</T></Link>}>
+      footer={<Link to="/marketing/influencers"><T id="marketing-overview.tagged.all">All Influencers</T></Link>}>
       {tags.error ? <ErrorText message={tags.error} />
         : !tags.data ? <LoadingSkeleton />
         : !tags.data.rows.length ? <Empty><T id="marketing-overview.tagged.empty">Everyone tagged has a post recorded.</T></Empty>
         : (
-          <ul className="marketing-card__rows" aria-label="Tagged, not posted yet">
+          <ul className="marketing-card__rows" aria-label="Tagged, Not Posted Yet">
             {tags.data.rows.map((tag) => (
               <li key={tag.linkId} className="marketing-card__row">
                 <span className="marketing-card__main">
@@ -139,14 +139,14 @@ export function ContentToReviewCard() {
   const review = useResource(["content-review"], contentApi.review);
   const count = review.data?.count ?? 0;
   return (
-    <OverviewCard title={<T id="marketing-overview.content.title">Content to review</T>}
+    <OverviewCard title={<T id="marketing-overview.content.title">Content to Review</T>}
       count={review.data ? <Plural id="marketing-overview.content.count" count={count} one="{count} new" other="{count} new" /> : null}
-      footer={<Link to="/marketing?status=new"><T id="marketing-overview.content.open">Open content</T></Link>}>
+      footer={<Link to="/marketing?status=new"><T id="marketing-overview.content.open">Open Content</T></Link>}>
       {review.error ? <ErrorText message={review.error} />
         : !review.data ? <LoadingSkeleton />
         : !review.data.items.length ? <Empty><T id="marketing-overview.content.empty">Nothing new to review.</T></Empty>
         : (
-          <ul className="marketing-review" aria-label="Content to review">
+          <ul className="marketing-review" aria-label="Content to Review">
             {review.data.items.slice(0, CONTENT_REVIEW_ITEMS).map((item) => (
               <li key={item.id}>
                 <Link to={`/marketing?album=${encodeURIComponent(item.album)}&status=new`} className="marketing-review__tile" title={item.title}>

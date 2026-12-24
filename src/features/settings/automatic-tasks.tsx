@@ -41,7 +41,7 @@ export const suggestedTasksLink = companySettingsLink("events", "automatic-tasks
 // templates page shows in place of the choice.
 export function SuggestedFor({ template }: { template: Pick<TaskTemplate, "autoAdd" | "autoEventTypes"> | null }) {
   const autoAdd = template?.autoAdd ?? "off";
-  const value = autoAdd === "all" ? <T id="settings.automatic-tasks.all-events">All events</T>
+  const value = autoAdd === "all" ? <T id="settings.automatic-tasks.all-events">All Events</T>
     : autoAdd === "types" ? template!.autoEventTypes.join(", ")
     : <T id="settings.automatic-tasks.off">Off</T>;
   return (
@@ -56,8 +56,8 @@ export function SuggestedTasksCard() {
   const templates = useResource(["tasks", "templates"], () => tasksApi.templates());
   const manage = usePermissions().can("tasks.templates");
   return (
-    <Section title={<T id="settings.automatic-tasks.suggested-title">Suggested tasks</T>}
-      action={manage && <Link className="btn btn-outline" to={newTemplateLink}><T id="settings.automatic-tasks.new-template">New template</T></Link>}>
+    <Section title={<T id="settings.automatic-tasks.suggested-title">Suggested Tasks</T>}
+      action={manage && <Link className="btn btn-outline" to={newTemplateLink}><T id="settings.automatic-tasks.new-template">New Template</T></Link>}>
       <LayoutRow rowKey="automatic-tasks.hint"><p className="settings-hint">
         <T id="settings.automatic-tasks.suggest-hint">{"Task templates suggest their tasks on an event. Choose which events each one is suggested for and who gets each task. Nothing is created until someone presses Generate tasks."}</T>
       </p></LayoutRow>
@@ -71,7 +71,7 @@ export function SuggestedTasksCard() {
           </div>
         ) : (
           <EmptyState icon={ClipboardList} title={<T id="settings.automatic-tasks.empty">No task templates yet.</T>}
-            action={manage ? { label: <T id="settings.automatic-tasks.empty-new">New template</T>, to: newTemplateLink } : undefined} />
+            action={manage ? { label: <T id="settings.automatic-tasks.empty-new">New Template</T>, to: newTemplateLink } : undefined} />
         )}
     </Section>
   );
@@ -99,7 +99,7 @@ function TemplateCard({ template, manage, onSaved }: { template: TaskTemplate; m
     <article className="auto-template" aria-labelledby={headingId}>
       <header className="auto-template__head">
         <h3 id={headingId}>{template.name}</h3>
-        {manage && <Link className="btn btn-ghost" to={templateEditLink(template.id)}><T id="settings.automatic-tasks.edit-template">Edit template</T></Link>}
+        {manage && <Link className="btn btn-ghost" to={templateEditLink(template.id)}><T id="settings.automatic-tasks.edit-template">Edit Template</T></Link>}
       </header>
       <AddTo template={template} draft={draft} manage={manage} onChange={(change) => setDraft({ ...draft, ...change })} />
       <ol className="auto-template__items">
@@ -136,9 +136,9 @@ function AddTo({ template, draft, manage, onChange }: {
 }) {
   const label = useCopy("settings.automatic-tasks.suggest-for", "Suggest for");
   const off = useCopy("settings.automatic-tasks.off", "Off");
-  const all = useCopy("settings.automatic-tasks.all-events", "All events");
-  const types = useCopy("settings.automatic-tasks.event-types", "These event types");
-  const typesLabel = useCopy("settings.automatic-tasks.pick-types", "Event types for {name}", { name: template.name });
+  const all = useCopy("settings.automatic-tasks.all-events", "All Events");
+  const types = useCopy("settings.automatic-tasks.event-types", "These Event Types");
+  const typesLabel = useCopy("settings.automatic-tasks.pick-types", "Event Types for {name}", { name: template.name });
   const options: { value: TaskTemplateAutoAdd; label: string }[] = [
     { value: "off", label: off },
     { value: "all", label: all },
@@ -226,8 +226,8 @@ function DueText({ offsetDays, time }: { offsetDays: number; time: string | null
 export function AssigneeChoice({ title, manage, value, onChange }: { title: string; manage: boolean; value: string; onChange: (value: string) => void }) {
   const staff = useActiveStaff();
   const label = useCopy("settings.automatic-tasks.assignee-for", "Assignee for {title}", { title });
-  const nobody = useCopy("settings.automatic-tasks.assignee.nobody", "Nobody (Needs delegation)");
-  const salespeople = useCopy("settings.automatic-tasks.assignee.salespeople", "Event's salespeople");
+  const nobody = useCopy("settings.automatic-tasks.assignee.nobody", "Nobody (Needs Delegation)");
+  const salespeople = useCopy("settings.automatic-tasks.assignee.salespeople", "Event's Salespeople");
   const assigneeLabel = useCopy("settings.automatic-tasks.assignee", "Assignee");
   const people = peopleOptions(staff, "assignees");
   const picked = value.startsWith("person:") ? value.slice("person:".length) : "";

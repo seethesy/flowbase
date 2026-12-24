@@ -18,7 +18,7 @@ export function NothingForRole() {
       <p><T id="shared.nothing-for-role.description">This page has no parts shown to your role.</T></p>
       {home !== pathname && (
         <Button asChild variant="outline">
-          <Link to={home}><T id="shared.nothing-for-role.dashboard">Go to my dashboard</T></Link>
+          <Link to={home}><T id="shared.nothing-for-role.dashboard">Go to My Dashboard</T></Link>
         </Button>
       )}
     </section>

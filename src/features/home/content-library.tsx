@@ -51,7 +51,7 @@ function StatusPill({ status }: { status: ContentStatus }) {
   return (
     <span className={clsx("pill content-status", statusTone[status])} data-status={status}>
       {status === "new" ? <T id="content.status.new">New</T>
-        : status === "ready_to_post" ? <T id="content.status.ready">Ready to post</T>
+        : status === "ready_to_post" ? <T id="content.status.ready">Ready to Post</T>
         : <T id="content.status.posted">Posted</T>}
     </span>
   );
@@ -197,7 +197,7 @@ export function ContentLibraryPage() {
             <T id="content.filter.new">New</T>
           </button>
           <button type="button" className={clsx("pill content-filter", status === "ready_to_post" && "is-on")} aria-pressed={status === "ready_to_post"} onClick={() => setParam("status", "ready_to_post")}>
-            <T id="content.filter.ready">Ready to post</T>
+            <T id="content.filter.ready">Ready to Post</T>
           </button>
           <button type="button" className={clsx("pill content-filter", status === "posted" && "is-on")} aria-pressed={status === "posted"} onClick={() => setParam("status", "posted")}>
             <T id="content.filter.posted">Posted</T>
@@ -207,7 +207,7 @@ export function ContentLibraryPage() {
       {inAlbum && shown.length > 0 && (
         <LayoutItem id="content.select-all" name="Select all">
           <Button variant="outline" onClick={() => setSelected(picked.length === shown.length ? [] : shown.map((item) => item.id))}>
-            {picked.length === shown.length ? <T id="content.select.none">Clear selection</T> : <T id="content.select.all">Select all</T>}
+            {picked.length === shown.length ? <T id="content.select.none">Clear Selection</T> : <T id="content.select.all">Select All</T>}
           </Button>
         </LayoutItem>
       )}
@@ -253,18 +253,18 @@ export function ContentLibraryPage() {
 
   const grid = (
     <>
-      <UploadDropZone className="content-drop" label="Upload photos and videos to this album" multiple accept={MEDIA_TYPES.join(",")} disabled={busy}
+      <UploadDropZone className="content-drop" label="Upload Photos and Videos to This Album" multiple accept={MEDIA_TYPES.join(",")} disabled={busy}
         prompt={<T id="content.drop.prompt">Drop photos or videos here, or choose files</T>}
         onFiles={(files) => files.length > 0 && setPendingFiles(files)} />
       {picked.length > 0 && (
-        <div className="bulk-bar content-bulk" role="region" aria-label="Selected items">
+        <div className="bulk-bar content-bulk" role="region" aria-label="Selected Items">
           <strong><Plural id="content.selected" count={picked.length} one="{count} selected" other="{count} selected" /></strong>
           {canManage && (
             <>
-              <Button disabled={busy} onClick={() => void mark(picked, "ready_to_post")}><CheckCircle2 size={14} /><T id="content.bulk.ready">Mark ready to post</T></Button>
-              <Button variant="outline" disabled={busy} onClick={() => void mark(picked, "posted")}><Send size={14} /><T id="content.bulk.posted">Mark posted</T></Button>
-              <Button variant="outline" disabled={busy} onClick={() => void mark(picked, "new")}><Undo2 size={14} /><T id="content.bulk.new">Back to new</T></Button>
-              <Button variant="outline" disabled={busy} onClick={() => setMoving(true)}><FolderInput size={14} /><T id="content.bulk.move">Move to album</T></Button>
+              <Button disabled={busy} onClick={() => void mark(picked, "ready_to_post")}><CheckCircle2 size={14} /><T id="content.bulk.ready">Mark Ready to Post</T></Button>
+              <Button variant="outline" disabled={busy} onClick={() => void mark(picked, "posted")}><Send size={14} /><T id="content.bulk.posted">Mark Posted</T></Button>
+              <Button variant="outline" disabled={busy} onClick={() => void mark(picked, "new")}><Undo2 size={14} /><T id="content.bulk.new">Back to New</T></Button>
+              <Button variant="outline" disabled={busy} onClick={() => setMoving(true)}><FolderInput size={14} /><T id="content.bulk.move">Move to Album</T></Button>
             </>
           )}
           <Button variant="outline" disabled={busy} onClick={() => void download(shown.filter((item) => picked.includes(item.id)))}>
@@ -273,7 +273,7 @@ export function ContentLibraryPage() {
           {canManage && (
             <Button variant="destructive" disabled={busy} onClick={() => void remove(picked)}><Trash2 size={14} /><T id="content.bulk.delete">Delete</T></Button>
           )}
-          <Button variant="ghost" aria-label="Clear selection" onClick={() => setSelected([])}><X size={14} /></Button>
+          <Button variant="ghost" aria-label="Clear Selection" onClick={() => setSelected([])}><X size={14} /></Button>
         </div>
       )}
       {items.loading && !items.data ? <LoadingSkeleton /> : shown.length === 0 ? (
@@ -281,7 +281,7 @@ export function ContentLibraryPage() {
           <EmptyState icon={Image} title={<T id="content.empty.title">No photos or videos yet.</T>} />
         </section>
       ) : (
-        <ul className="content-grid" aria-label="Photos and videos">
+        <ul className="content-grid" aria-label="Photos and Videos">
           {shown.map((item) => (
             <li key={item.id} className={clsx("content-tile", selected.includes(item.id) && "is-selected")} data-kind={item.kind}>
               <button type="button" className="content-tile__open" aria-label={`Open ${item.title}`} onClick={() => setOpenId(item.id)}>
@@ -342,20 +342,20 @@ export function ContentLibraryPage() {
           </p>
           <div className="content-lightbox__actions">
             {canManage && current.status !== "ready_to_post" && (
-              <Button disabled={busy} onClick={() => void mark([current.id], "ready_to_post")}><CheckCircle2 size={14} /><T id="content.lightbox.ready">Mark ready to post</T></Button>
+              <Button disabled={busy} onClick={() => void mark([current.id], "ready_to_post")}><CheckCircle2 size={14} /><T id="content.lightbox.ready">Mark Ready to Post</T></Button>
             )}
             {canManage && current.status !== "posted" && (
-              <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "posted")}><Send size={14} /><T id="content.lightbox.posted">Mark posted</T></Button>
+              <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "posted")}><Send size={14} /><T id="content.lightbox.posted">Mark Posted</T></Button>
             )}
             {canManage && current.status !== "new" && (
-              <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "new")}><Undo2 size={14} /><T id="content.lightbox.new">Back to new</T></Button>
+              <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "new")}><Undo2 size={14} /><T id="content.lightbox.new">Back to New</T></Button>
             )}
             <Button variant="outline" disabled={busy || !current.urls} onClick={() => void download([current])}>
-              <Download size={14} /><T id="content.lightbox.download">Download original</T>
+              <Download size={14} /><T id="content.lightbox.download">Download Original</T>
             </Button>
             {canManage && (
               <Button variant="outline" disabled={busy} onClick={() => { setSelected([current.id]); setMoving(true); }}>
-                <FolderInput size={14} /><T id="content.lightbox.move">Move to album</T>
+                <FolderInput size={14} /><T id="content.lightbox.move">Move to Album</T>
               </Button>
             )}
             {canManage && (
@@ -400,7 +400,7 @@ function AlbumChoice({ albums, value, onChange }: { albums: ContentAlbum[]; valu
             else { setOther(false); onChange(next); }
           }}>
           {albums.map((album) => <option key={album.id} value={album.id}>{album.name}</option>)}
-          <option value="other">Another event…</option>
+          <option value="other">Another Event…</option>
         </Dropdown>
       </FormField>
       {(other || !listed) && (
@@ -454,15 +454,15 @@ function ContentUpload({ albums, album: start, files: startFiles, onClose, onSav
   };
   return (
     <FormDrawer onClose={onClose} onSubmit={submit} error={error} saving={busy}
-      title={<T id="content.upload.title">Upload photos and videos</T>}
+      title={<T id="content.upload.title">Upload Photos and Videos</T>}
       description={<T id="content.upload.description">JPEG, PNG, WebP, HEIC, MP4, MOV or WebM, up to 200 MB each. Originals are kept at full size.</T>}
       saveLabel={<T id="content.upload.upload">Upload</T>} cancelLabel={<T id="content.upload.cancel">Cancel</T>}>
       <AlbumChoice albums={albums} value={album} onChange={setAlbum} />
-      <UploadDropZone label="Photos and videos" multiple accept={MEDIA_TYPES.join(",")} disabled={busy}
+      <UploadDropZone label="Photos and Videos" multiple accept={MEDIA_TYPES.join(",")} disabled={busy}
         prompt={<T id="content.upload.choose">Choose or drop photos and videos</T>} onFiles={add} />
       {refused && <p role="alert" className="error-message">{refused}</p>}
       {files.length > 0 && (
-        <ul className="content-upload__files" aria-label="Files to upload">
+        <ul className="content-upload__files" aria-label="Files to Upload">
           {files.map((entry, i) => (
             <li key={`${entry.file.name}-${i}`} data-state={entry.state}>
               <span className="content-upload__name">{entry.file.name}</span>
@@ -490,7 +490,7 @@ function MoveDialog({ albums, count, busy, error, onClose, onMove }: {
 }) {
   const [album, setAlbum] = useState(GENERAL_ALBUM);
   return (
-    <Dialog open onClose={onClose} title={<T id="content.move.title">Move to album</T>}
+    <Dialog open onClose={onClose} title={<T id="content.move.title">Move to Album</T>}
       description={<Plural id="content.move.description" count={count} one="Move {count} item to another album." other="Move {count} items to another album." />}
       actions={<>
         <Button variant="outline" onClick={onClose}><T id="content.move.cancel">Cancel</T></Button>

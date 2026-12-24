@@ -152,7 +152,7 @@ export function Breadcrumbs() {
   return (
     <nav className="breadcrumbs" aria-label="Breadcrumb" ref={fit.ref}>
       {shown.map((crumb, index) => {
-        if (!crumb) return <span className="crumb" key={`ellipsis-${index}`} aria-label="Earlier pages">…</span>;
+        if (!crumb) return <span className="crumb" key={`ellipsis-${index}`} aria-label="Earlier Pages">…</span>;
         const label = <CrumbText crumb={crumb} name={name} />;
         return (
           <span className={index === 0 ? "crumb crumb-root" : "crumb"} key={`${index}:${crumb.label}`}>
@@ -254,7 +254,7 @@ function Sidebar({
       {mobile && (
         <button
           className="sidebar-scrim"
-          aria-label="Close navigation"
+          aria-label="Close Navigation"
           onClick={() => setMobile(false)}
         />
       )}
@@ -276,7 +276,7 @@ function Sidebar({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <nav className="secondary-nav" aria-label="Settings and help">
+          <nav className="secondary-nav" aria-label="Settings and Help">
             {secondaryPages.map(({ copyId, name, to }) => {
               const Icon = to === "/settings" ? Settings : CircleHelp;
               // An import's page (/settings/imports/…) is Company settings'.
@@ -318,8 +318,8 @@ function Sidebar({
       <button
         type="button"
         className="sidebar-edge"
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-        title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        aria-label={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
+        title={collapsed ? "Expand Sidebar" : "Collapse Sidebar"}
         onClick={() => setCollapsed(!collapsed)}
       >
         <span className="sidebar-edge-bar" aria-hidden="true">
@@ -468,11 +468,11 @@ function SoundSwitches() {
   return (
     <>
       <label className="profile-sounds">
-        <span><T id="app-shell.top-header.sound-effects">Sound effects</T></span>
+        <span><T id="app-shell.top-header.sound-effects">Sound Effects</T></span>
         <RoundCheck role="switch" checked={sounds.soundEffects} onChange={(event) => toggle("soundEffects", event.target.checked)} />
       </label>
       <label className="profile-sounds">
-        <span><T id="app-shell.top-header.message-sounds">Message sounds</T></span>
+        <span><T id="app-shell.top-header.message-sounds">Message Sounds</T></span>
         <RoundCheck role="switch" checked={sounds.messageSounds} onChange={(event) => toggle("messageSounds", event.target.checked)} />
       </label>
       <ErrorText message={error} />
@@ -520,7 +520,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       <header className="top-header">
         <button
           className="mobile-menu"
-          aria-label="Open navigation"
+          aria-label="Open Navigation"
           onClick={() => setMobile(true)}
         >
           <Menu size={22} />
@@ -529,7 +529,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
         <div className="header-right">
           <button
             className="global-search-trigger"
-            aria-label="Search anything"
+            aria-label="Search Anything"
             onClick={() => setGlobal(true)}
           >
             <Search size={16} />
@@ -540,7 +540,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
           <div className="menu-wrap" ref={menu}>
             <button
               className="avatar header-avatar"
-              aria-label="Open profile menu"
+              aria-label="Open Profile Menu"
               aria-expanded={profile}
               onClick={() => setProfile(!profile)}
             >
@@ -551,15 +551,15 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
                 <strong>{displayName}</strong>
                 <small>{auth ? <RoleText role={auth.user.role} /> : ""}</small>
                 <Link to="/profile" onClick={() => setProfile(false)}>
-                  <T id="app-shell.top-header.employee-profile">Employee profile</T>
+                  <T id="app-shell.top-header.employee-profile">Employee Profile</T>
                 </Link>
                 {permissions.can("users.manage") && (
                   <Link to={companySettingsLink("staff")} onClick={() => setProfile(false)}>
-                    <T id="app-shell.top-header.manage-users">Manage users</T>
+                    <T id="app-shell.top-header.manage-users">Manage Users</T>
                   </Link>
                 )}
                 <SoundSwitches />
-                <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign out</T></button>
+                <button onClick={() => void auth?.signOut()}><T id="app-shell.top-header.sign-out">Sign Out</T></button>
               </div>
             )}
           </div>
@@ -568,7 +568,7 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       <DetailDrawer
         open={global}
         onClose={() => setGlobal(false)}
-        title={<T id="app-shell.top-header.search-your-workspace">Search your workspace</T>}
+        title={<T id="app-shell.top-header.search-your-workspace">Search Your Workspace</T>}
         description={<T id="app-shell.top-header.find-clients-leads-events-venues">Find pages, clients, leads, events, venues, inventory items, vendors and recipes.</T>}
       >
         <GlobalSearch
@@ -629,7 +629,7 @@ export function AppShell() {
   return (
     <EditorProvider><NavigationTrail><div className={`app-shell ${collapsed ? "shell-collapsed" : ""}${live.editing ? " shell-editing" : ""}${motion ? " sidebar-motion" : ""}`} data-sidebar={collapsed ? "collapsed" : "open"}>
       <a className="skip-link" href="#main-content">
-        <T id="app-shell.app-shell.skip-to-content">Skip to content</T>
+        <T id="app-shell.app-shell.skip-to-content">Skip to Content</T>
       </a>
       {!live.editing && <Sidebar {...{ collapsed, setCollapsed, mobile, setMobile }} />}
       <div className="app-main">
@@ -674,7 +674,7 @@ export function AppShell() {
       {mobile && (
         <button
           className="drawer-mobile-close"
-          aria-label="Close mobile navigation"
+          aria-label="Close Mobile Navigation"
           onClick={() => setMobile(false)}
         >
           <X size={20} />

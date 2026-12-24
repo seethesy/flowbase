@@ -63,9 +63,9 @@ const plannedImporters = [{ key: "leads", label: "Leads" }];
 // Bulk file imports: many Word or PDF files at once, each matched to
 // its event and reviewed before anything is saved.
 const fileImporters = [
-  { path: "/settings/imports/files/proposals", label: <T id="imports.import-list.proposal-files">Proposal files</T>,
+  { path: "/settings/imports/files/proposals", label: <T id="imports.import-list.proposal-files">Proposal Files</T>,
     description: <T id="imports.import-list.proposal-files-description">Many proposal .docx and PDF files, each added to its event.</T> },
-  { path: "/settings/imports/files/beos", label: <T id="imports.import-list.beo-files">BEO files</T>,
+  { path: "/settings/imports/files/beos", label: <T id="imports.import-list.beo-files">BEO Files</T>,
     description: <T id="imports.import-list.beo-files-description">{"Many BEO .docx and PDF files, each read into its event's BEO."}</T> },
 ];
 const importPath = (key: string) => `/settings/imports/${encodeURIComponent(key)}`;
@@ -108,7 +108,7 @@ function Imports() {
                 </small>
                 <Button variant="outline" asChild>
                   <Link to={importPath(module.key)}>
-                    <T id="imports.import-list.import-file">Import file</T>
+                    <T id="imports.import-list.import-file">Import File</T>
                   </Link>
                 </Button>
               </li>
@@ -119,7 +119,7 @@ function Imports() {
               <h3><Link to={importer.path}>{importer.label}</Link></h3>
               <p>{importer.description}</p>
               <Button variant="outline" asChild>
-                <Link to={importer.path}><T id="imports.import-list.import-files">Import files</T></Link>
+                <Link to={importer.path}><T id="imports.import-list.import-files">Import Files</T></Link>
               </Button>
             </li>
           ))}
@@ -152,7 +152,7 @@ function ImportModulePage() {
         subtitle={<T id="imports.import-page.choose-a-csv-or-excel">Choose a CSV or Excel (.xlsx) file. Nothing is saved until you import.</T>}
       >
         <Button asChild variant="outline">
-          <Link to={companySettingsLink("imports")}><T id="imports.import-page.all-imports">All imports</T></Link>
+          <Link to={companySettingsLink("imports")}><T id="imports.import-page.all-imports">All Imports</T></Link>
         </Button>
       </PageHeader>
       {module.error ? (
@@ -388,7 +388,7 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
               disabled={!rows.length || missing.length > 0 || Boolean(busy)}
               onClick={() => void check()}
             >
-              <T id="imports.import-flow.check-rows">Check rows</T>
+              <T id="imports.import-flow.check-rows">Check Rows</T>
             </Button>
           </div>
         </Section>
@@ -464,8 +464,8 @@ function DryRunReport({
   const described = plans.filter((plan) => plan.summary && plan.action !== "error");
   const reviewed = plans.filter((plan) => plan.notes?.length);
   return (
-    <Section title={<T id="imports.dry-run-report.dry-run">Dry run</T>}>
-      <ul className="import-summary" aria-label="Dry run summary">
+    <Section title={<T id="imports.dry-run-report.dry-run">Dry Run</T>}>
+      <ul className="import-summary" aria-label="Dry Run Summary">
         <li><T id="imports.dry-run-report.to-create" values={{ count: count("create") }}>{"{count} to create"}</T></li>
         <li><T id="imports.dry-run-report.to-update" values={{ count: count("update") }}>{"{count} to update"}</T></li>
         <li><T id="imports.dry-run-report.unchanged" values={{ count: count("skip") }}>{"{count} unchanged"}</T></li>
@@ -473,22 +473,22 @@ function DryRunReport({
       </ul>
       {errors.length > 0 && (
         <>
-          <h3><T id="imports.dry-run-report.rows-with-errors">Rows with errors</T></h3>
+          <h3><T id="imports.dry-run-report.rows-with-errors">Rows With Errors</T></h3>
           <p className="muted"><T id="imports.dry-run-report.these-rows-are-skipped-the">These rows are skipped; the others still import.</T></p>
           <RowTable
-            label="Rows with errors"
+            label="Rows With Errors"
             rows={errors.map((plan) => [plan.rowNumber, plan.errors.join(" ")])}
           />
         </>
       )}
       {dropped.length > 0 && (
         <>
-          <h3><T id="imports.dry-run-report.skipped-merged-or-renamed-rows">Skipped, merged or renamed rows</T></h3>
+          <h3><T id="imports.dry-run-report.skipped-merged-or-renamed-rows">Skipped, Merged or Renamed Rows</T></h3>
           <p className="muted">
             <T id="imports.dry-run-report.the-importer-s-row-rules" values={{ plural: plural(dropped.length, "row") }}>{"{plural} the importer's row rules left out or renamed; every other row of the file is checked below."}</T>
           </p>
           <RowTable
-            label="Skipped, merged or renamed rows"
+            label="Skipped, Merged or Renamed Rows"
             column="Note"
             rows={dropped.map((note) => [note.rowNumber, note.text])}
           />
@@ -496,9 +496,9 @@ function DryRunReport({
       )}
       {reviewed.length > 0 && (
         <>
-          <h3><T id="imports.dry-run-report.to-review">To review</T></h3>
+          <h3><T id="imports.dry-run-report.to-review">To Review</T></h3>
           <RowTable
-            label="To review"
+            label="To Review"
             column="Note"
             rows={reviewed.map((plan) => [plan.rowNumber, (plan.notes ?? []).join(" ")])}
           />
@@ -519,9 +519,9 @@ function DryRunReport({
       )}
       {duplicates.length > 0 && (
         <>
-          <h3><T id="imports.dry-run-report.possible-duplicates">Possible duplicates</T></h3>
+          <h3><T id="imports.dry-run-report.possible-duplicates">Possible Duplicates</T></h3>
           <RowTable
-            label="Possible duplicates"
+            label="Possible Duplicates"
             rows={duplicates.map((plan) => [
               plan.rowNumber,
               <T id="imports.dry-run-report.looks-like" values={{ matches: plan.duplicates.map((match) => match.label).join(", ") }}>{"Looks like {matches}"}</T>,
@@ -531,9 +531,9 @@ function DryRunReport({
       )}
       {repeated.length > 0 && (
         <>
-          <h3><T id="imports.dry-run-report.repeated-in-this-file">Repeated in this file</T></h3>
+          <h3><T id="imports.dry-run-report.repeated-in-this-file">Repeated in This File</T></h3>
           <RowTable
-            label="Repeated in this file"
+            label="Repeated in This File"
             rows={repeated.map((row) => [
               row.rowNumber,
               <T id="imports.dry-run-report.same-key-as-row" values={{ row: row.firstRow }}>{"Same key as row {row}; it updates that record."}</T>,
@@ -601,7 +601,7 @@ function CommitSummary({ committed }: { committed: Committed }) {
       </p>
       {failures.length > 0 && (
         <RowTable
-          label="Rows that failed"
+          label="Rows That Failed"
           rows={failures.map((row) => [row.rowNumber, row.error ?? ""])}
         />
       )}
@@ -674,7 +674,7 @@ function ImportLogTable({
     { id: "createdByName", accessorFn: (row) => row.createdByName ?? "—", header: "By" },
   ];
   return (
-    <Section title={<T id="imports.import-log-table.recent-imports">Recent imports</T>}
+    <Section title={<T id="imports.import-log-table.recent-imports">Recent Imports</T>}
       action={!tableMode && Boolean(logs.data?.length) ? <LayoutItem id="imports.import-log-table.hint" name="Hint"><RowLinkHint /></LayoutItem> : undefined}>
       {logs.error ? (
         <ErrorText message={logs.error} />
@@ -683,9 +683,9 @@ function ImportLogTable({
       ) : !logs.data.length && !tableMode ? (
         <p className="muted"><T id="imports.import-log-table.no-imports-yet">No imports yet.</T></p>
       ) : tableMode ? <><FilterBar table="settings.import-log">{null}</FilterBar>
-        <DataTable copyKey="settings.import-log" data={logs.data} columns={columns} rowHref={(log) => importLogPath(log.id)} label={<T id="imports.import-log-table.recent-imports">Recent imports</T>} tip={rowLinkTip} /></> : (
+        <DataTable copyKey="settings.import-log" data={logs.data} columns={columns} rowHref={(log) => importLogPath(log.id)} label={<T id="imports.import-log-table.recent-imports">Recent Imports</T>} tip={rowLinkTip} /></> : (
         <div className="table-scroll">
-          <table className="stock-table" aria-label="Recent imports">
+          <table className="stock-table" aria-label="Recent Imports">
             <thead>
               <tr>
                 <th><T id="imports.import-log-table.date">Date</T></th>
@@ -737,7 +737,7 @@ function ImportLogRecord() {
         subtitle={<T id="imports.import-log-detail.read-only">Import records are kept as history and can't be edited or deleted.</T>}
       >
         <Button asChild variant="outline">
-          <Link to={companySettingsLink("imports")}><T id="imports.import-page.all-imports">All imports</T></Link>
+          <Link to={companySettingsLink("imports")}><T id="imports.import-page.all-imports">All Imports</T></Link>
         </Button>
       </PageHeader>
       <PageGrid pageKey="imports.log">
@@ -764,8 +764,8 @@ function ImportLogDetail({ log, importer }: { log: ImportLog; importer: string }
       ? <T id="imports.import-log-table.done">Done</T> : <T id="imports.import-log-table.not-finished">Not finished</T>],
   ];
   return (
-    <Section title={<T id="imports.import-log-page.record">Import record</T>}>
-      <dl className="import-log-detail" aria-label="Import record">
+    <Section title={<T id="imports.import-log-page.record">Import Record</T>}>
+      <dl className="import-log-detail" aria-label="Import Record">
         {rows.map(([label, value], index) => (
           <div key={index}><dt>{label}</dt><dd>{value}</dd></div>
         ))}

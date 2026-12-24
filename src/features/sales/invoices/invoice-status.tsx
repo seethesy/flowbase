@@ -22,5 +22,5 @@ export function useEventInvoices(eventId: string) {
 export function EventInvoiceStatus({ eventId }: { eventId: string }) {
   const { allowed, resource } = useEventInvoices(eventId);
   if (!allowed || !resource.data?.length) return null;
-  return <div className="event-invoices">{resource.data.map((invoice) => <span key={invoice.id}><RecordBubble kind="invoice" id={invoice.id}>{invoice.number}</RecordBubble> <InvoiceStatus status={invoice.status} />{invoice.balanceDue > 0 && <span>· <T id="invoices.outstanding">Balance due</T> {formatCents(invoice.balanceDue)}</span>}</span>)}</div>;
+  return <div className="event-invoices">{resource.data.map((invoice) => <span key={invoice.id}><RecordBubble kind="invoice" id={invoice.id}>{invoice.number}</RecordBubble> <InvoiceStatus status={invoice.status} />{invoice.balanceDue > 0 && <span>· <T id="invoices.outstanding">Balance Due</T> {formatCents(invoice.balanceDue)}</span>}</span>)}</div>;
 }

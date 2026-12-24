@@ -134,8 +134,8 @@ function Bar({ userId }: { userId: string }) {
   const toolbar = useRef<HTMLDivElement>(null);
   const lift = useBottomBarLift(host);
   const roving = useRovingFocus(toolbar);
-  const toolbarLabel = useCopy("home.action-bar.toolbar", "Quick actions");
-  const collapseLabel = useCopy("home.action-bar.collapse", "Collapse action bar");
+  const toolbarLabel = useCopy("home.action-bar.toolbar", "Quick Actions");
+  const collapseLabel = useCopy("home.action-bar.collapse", "Collapse Action Bar");
   const setCollapsed = (value: boolean) => {
     setCollapsedState(value);
     storeCollapsed(userId, value);

@@ -25,7 +25,7 @@ export type TaskType = z.infer<typeof taskTypeSchema>;
 export const taskTypeLabels: Record<TaskType, string> = {
   none: "-",
   sales: "Sales",
-  core_team: "Core team",
+  core_team: "Core Team",
   kitchen: "Kitchen",
   prep: "Prep",
   production: "Production",
@@ -40,10 +40,10 @@ export const taskStatuses = ["todo", "in_progress", "blocked", "awaiting_approva
 export const taskStatusSchema = z.enum(taskStatuses);
 export type TaskStatus = z.infer<typeof taskStatusSchema>;
 export const taskStatusLabels: Record<TaskStatus, string> = {
-  todo: "To do",
-  in_progress: "In progress",
+  todo: "To Do",
+  in_progress: "In Progress",
   blocked: "Blocked",
-  awaiting_approval: "Needs approval",
+  awaiting_approval: "Needs Approval",
   done: "Done",
 };
 
@@ -185,7 +185,7 @@ export const taskDueBucketSchema = z.enum(taskDueBuckets);
 export type TaskDueBucket = z.infer<typeof taskDueBucketSchema>;
 export const taskDueBucketLabels: Record<TaskDueBucket, string> = {
   overdue: "Overdue",
-  today: "Due today",
+  today: "Due Today",
   upcoming: "Upcoming",
 };
 

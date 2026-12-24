@@ -8,8 +8,8 @@ export const documentFields: SourceDef = {
     { key: "name", label: "Name", type: "text", required: true, sortable: true, filterable: true },
     { key: "docType", label: "Type", type: "status", sortable: true, filterable: true,
       options: { labels: documentTypeLabels, copyId: "labels.document-type" } },
-    { key: "recordType", label: "Linked record type", type: "text", filterable: true },
+    { key: "recordType", label: "Linked Record Type", type: "text", filterable: true },
     { key: "updatedAt", label: "Updated", type: "datetime", sortable: true, filterable: true },
-    { key: "protected", label: "Kept permanently", type: "boolean", filterable: true },
+    { key: "protected", label: "Kept Permanently", type: "boolean", filterable: true },
   ],
 };

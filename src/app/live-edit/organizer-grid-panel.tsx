@@ -53,7 +53,7 @@ export function OrganizerGridTab({ gridKey, container, source, onChange }: { gri
     onChange(next);
   };
   return (
-    <section className="layout-organizer-grid" aria-label="Inside this organizer">
+    <section className="layout-organizer-grid" aria-label="Inside This Organizer">
       <div className="layout-inspector-number">
         <span>Rows</span>
         <Stepper label="Rows" min={1} max={40} value={shape.rows} onChange={(rows) => run(setOrganizerRows(doc, rows, names))} />
@@ -65,7 +65,7 @@ export function OrganizerGridTab({ gridKey, container, source, onChange }: { gri
       {shape.cols === null && <p className="muted layout-inspector-hint">Its rows have different columns; Columns sets every row.</p>}
       {grid ? (
         <Suspense fallback={null}>
-          <GridTab grid={grid} heading="Inside this card" gap={{ value: container.gap ?? "fit", onChange: setGap }} />
+          <GridTab grid={grid} heading="Inside This Card" gap={{ value: container.gap ?? "fit", onChange: setGap }} />
         </Suspense>
       ) : (
         <p className="muted">Select the organizer on the page to see its grid.</p>

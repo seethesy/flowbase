@@ -292,7 +292,7 @@ function PullLineRow({
               checked={line.setupDay}
               onChange={(e) => update({ setupDay: e.target.checked })}
             />
-            <T id="event-preparation.event-pull-list-section.setup-day">Setup day</T>
+            <T id="event-preparation.event-pull-list-section.setup-day">Setup Day</T>
           </label>
           <Dropdown
             aria-label={`Status of ${line.name}`}
@@ -430,7 +430,7 @@ export function PullListTab({ event, list: key }: { event: FlowEvent; list: Pull
         <span className="page-actions">
           {/* a list with a warning says so in the card's header. */}
           {needsCheck && (
-            <span className="card-chip card-chip--warn"><T id="event-preparation.event-pull-list-section.needs-a-check">Needs a check</T></span>
+            <span className="card-chip card-chip--warn"><T id="event-preparation.event-pull-list-section.needs-a-check">Needs a Check</T></span>
           )}
           {hasLines && (
             <Button variant="outline" onClick={printer.print}>
@@ -453,7 +453,7 @@ export function PullListTab({ event, list: key }: { event: FlowEvent; list: Pull
       )}
       {manage && (
         <div className="form-grid pull-schedule">
-          <FormField label={<T id="event-preparation.event-pull-list-section.start-pulling-date">Start pulling (date)</T>}>
+          <FormField label={<T id="event-preparation.event-pull-list-section.start-pulling-date">Start Pulling (Date)</T>}>
             <input
               type="date"
               value={data.scheduledDate ?? ""}
@@ -467,8 +467,8 @@ export function PullListTab({ event, list: key }: { event: FlowEvent; list: Pull
               }
             />
           </FormField>
-          <FormField label={<T id="event-preparation.event-pull-list-section.start-pulling-time">Start pulling (time)</T>}>
-            <TimeInput aria-label="Start pulling time"
+          <FormField label={<T id="event-preparation.event-pull-list-section.start-pulling-time">Start Pulling (Time)</T>}>
+            <TimeInput aria-label="Start Pulling Time"
               value={data.scheduledTime ?? ""}
               onChange={(e) =>
                 void change(() =>
@@ -676,7 +676,7 @@ function PullPrintSheet({ event, data }: { event: FlowEvent; data: PullList }) {
     <T id="event-preparation.pull-print-sheet.printed" values={{ at: printedAt }}>{"Printed {at}"}</T>,
   ].filter((fact) => fact !== null && fact !== "");
   return (
-    <article className="pull-print-sheet theme-light" aria-label="Pull list printout">
+    <article className="pull-print-sheet theme-light" aria-label="Pull List Printout">
       <header className="pull-print-head">
         <h1><T id="event-preparation.pull-print-sheet.title" values={{ title: event.title }}>{"{title} — pull list"}</T></h1>
         <p className="pull-print-facts">{facts.map((fact, index) => <span key={index}>{index > 0 && " · "}{fact}</span>)}</p>
@@ -713,7 +713,7 @@ function PullPrintSheet({ event, data }: { event: FlowEvent; data: PullList }) {
                     return (
                       <tr key={line.id} data-checked={checked || undefined}>
                         <td className="pull-print-box">
-                          <span className="pull-print-check" role="img" aria-label={checked ? "Checked" : "Not checked"}>{checked ? "\u2713" : ""}</span>
+                          <span className="pull-print-check" role="img" aria-label={checked ? "Checked" : "Not Checked"}>{checked ? "\u2713" : ""}</span>
                         </td>
                         <td className="pull-print-qty">{line.tbd || line.quantity === null ? <T id="event-preparation.event-pull-list-section.tbd">TBD</T> : line.quantity}</td>
                         <td>{line.name}</td>

@@ -112,7 +112,7 @@ export function ColumnPicker({
       </ul>
       {notShown.length > 0 && (
         <>
-          <h5 className="layout-column-group" id={groupId}>Not shown</h5>
+          <h5 className="layout-column-group" id={groupId}>Not Shown</h5>
           <ul className="layout-column-picker layout-column-picker--hidden" aria-labelledby={groupId}>
             {notShown.map((row) => (
               <li key={row.key}>

@@ -106,7 +106,7 @@ export function ShowWhenEditor({
   const first = fields.find((field) => field.key === "status") ?? fields[0];
   return (
     <fieldset className="layout-color layout-show-when">
-      <legend>Show only when…</legend>
+      <legend>Show Only When…</legend>
       {list.map((condition, index) => {
         const def = fields.find((field) => field.key === condition.field);
         const kind = def ? conditionKind(def) : null;
@@ -148,7 +148,7 @@ export function ShowWhenEditor({
       {list.length > 0 && <p className="muted layout-inspector-hint">{`Shows when ${conditionsText(source, list)}.`}</p>}
       {first && list.length < MAX_CONDITIONS && (
         <Button variant="outline" onClick={() => set([...list, newCondition(first)])}>
-          + Add condition
+          + Add Condition
         </Button>
       )}
       <p className="muted layout-inspector-hint">

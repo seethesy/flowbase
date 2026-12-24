@@ -45,7 +45,7 @@ export const recipeKindSchema = z.enum(recipeKinds);
 export type RecipeKind = z.infer<typeof recipeKindSchema>;
 export const recipeKindLabels: Record<RecipeKind, string> = {
   recipe: "Recipe",
-  menu_item: "Menu item",
+  menu_item: "Menu Item",
 };
 
 // One value from a settings list. The API checks it against the list.
@@ -153,7 +153,7 @@ export type LineCostSource = z.infer<typeof costSourceSchema>;
 export const lineCostSourceLabels: Record<LineCostSource, string> = {
   calculated: "Calculated",
   entered: "Entered",
-  none: "No cost",
+  none: "No Cost",
 };
 export const lineCostSchema = z.object({
   source: costSourceSchema,

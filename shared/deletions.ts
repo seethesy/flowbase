@@ -34,12 +34,12 @@ export const deletableLabels: Record<DeletableEntity, string> = {
   venue: "Venue",
   event: "Event",
   vendor: "Vendor",
-  inventory_item: "Inventory item",
+  inventory_item: "Inventory Item",
   recipe: "Recipe",
-  staff_member: "Staff member",
+  staff_member: "Staff Member",
   sop: "SOP",
   beo: "BEO",
-  order_list: "Order list",
+  order_list: "Order List",
   proposal: "Proposal",
 };
 

@@ -55,8 +55,8 @@ export function PageJump() {
   const topButton = useRef<HTMLButtonElement>(null);
   const bottomButton = useRef<HTMLButtonElement>(null);
   const lift = useBottomBarLift(host);
-  const topLabel = useCopy("app-shell.page-jump.back-to-top", "Back to top");
-  const bottomLabel = useCopy("app-shell.page-jump.jump-to-bottom", "Jump to bottom");
+  const topLabel = useCopy("app-shell.page-jump.back-to-top", "Back to Top");
+  const bottomLabel = useCopy("app-shell.page-jump.jump-to-bottom", "Jump to Bottom");
   // A pressed button that hides once the page gets there hands its focus to
   // the other one, so focus stays on the buttons and never jumps to the page.
   useEffect(() => {

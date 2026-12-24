@@ -36,20 +36,20 @@ export function ButtonLinkField({ link, onChange }: { link: ButtonLink | undefin
   return (
     <fieldset className="layout-color layout-button-link">
       <legend>Opens</legend>
-      <Choice label="Goes to" value={kind} options={["page", "url"] as const} names={{ page: "Flowbase page", url: "Web link" }} onChange={(next) => next && setKind(next)} />
+      <Choice label="Goes to" value={kind} options={["page", "url"] as const} names={{ page: "Flowbase Page", url: "Web Link" }} onChange={(next) => next && setKind(next)} />
       {kind === "page" ? (
         <Dropdown
-          aria-label="Flowbase page"
+          aria-label="Flowbase Page"
           value={link && "page" in link ? link.page : ""}
           options={[{ value: "", label: "Pick a page" }, ...pages]}
           onValueChange={(page) => onChange(page ? { page } : undefined)}
         />
       ) : (
         <label className="form-field">
-          <span>Web link</span>
+          <span>Web Link</span>
           <input
             type="url"
-            aria-label="Web link"
+            aria-label="Web Link"
             placeholder="https://"
             value={url}
             maxLength={LINK_MAX}
@@ -75,7 +75,7 @@ export function ContentSettings({ name, values, onChange }: { name: string; valu
   return (
     <>
       <label className="form-field">
-        <span>{kind === "button" ? "Label" : kind === "list" ? "Items, one per line" : "Words"}</span>
+        <span>{kind === "button" ? "Label" : kind === "list" ? "Items, One Per Line" : "Words"}</span>
         {kind === "button" ? (
           <input aria-label={`${name} words`} value={values.text} maxLength={120} onChange={(event) => onChange({ text: event.target.value })} />
         ) : (

@@ -28,7 +28,7 @@ export const jumpLinks = {
   directions: { id: sectionIds.directions, label: <T id="recipes.jump-links.directions">Directions</T> },
   notes: { id: sectionIds.notes, label: <T id="recipes.jump-links.notes">Notes</T> },
   photos: { id: sectionIds.photos, label: <T id="recipes.jump-links.photos">Photos</T> },
-  associated: { id: sectionIds.associated, label: <T id="recipes.jump-links.associated-items">Associated items</T> },
+  associated: { id: sectionIds.associated, label: <T id="recipes.jump-links.associated-items">Associated Items</T> },
 } satisfies Record<string, JumpLink>;
 
 // An empty section's line and, when given, its add action.
@@ -42,8 +42,8 @@ export function EmptySection({ line, add, onAdd }: { line: ReactNode; add?: Reac
 // Notes: the finishing note and the BEO note, each labelled.
 export function NotesSection({ recipe, form, onAdd }: { recipe: Recipe; form?: ReactNode; onAdd?: () => void }) {
   const notes: { key: string; label: ReactNode; text: string }[] = [];
-  if (recipe.finishingNote) notes.push({ key: "finishing", label: <T id="recipes.notes.finishing-note">Finishing note:</T>, text: recipe.finishingNote });
-  if (recipe.beoNote) notes.push({ key: "beo", label: <T id="recipes.notes.beo-note">BEO note:</T>, text: recipe.beoNote });
+  if (recipe.finishingNote) notes.push({ key: "finishing", label: <T id="recipes.notes.finishing-note">Finishing Note:</T>, text: recipe.finishingNote });
+  if (recipe.beoNote) notes.push({ key: "beo", label: <T id="recipes.notes.beo-note">BEO Note:</T>, text: recipe.beoNote });
   return (
     <JumpTarget id={sectionIds.notes}>
       <Section title={<T id="recipes.notes.title">Notes</T>}>
@@ -53,7 +53,7 @@ export function NotesSection({ recipe, form, onAdd }: { recipe: Recipe; form?: R
           </ul>
         ) : (
           <EmptySection line={<T id="recipes.notes.empty">No notes yet.</T>}
-            add={<T id="recipes.notes.add">Add a note</T>} onAdd={onAdd} />
+            add={<T id="recipes.notes.add">Add a Note</T>} onAdd={onAdd} />
         ))}
       </Section>
     </JumpTarget>

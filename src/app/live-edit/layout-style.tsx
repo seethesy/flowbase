@@ -64,18 +64,18 @@ export function ButtonControls({ style, onChange, version = 0 }: { style: BlockS
     ? contrastRatio(style?.buttonText ?? fill, DEFAULT_BACKGROUND)
     : contrastRatio(style?.buttonText ?? readableText(fill), fill);
   return (
-    <div className="layout-button-controls" role="group" aria-label="Button look">
+    <div className="layout-button-controls" role="group" aria-label="Button Look">
       <Choice label="Shape" value={style?.buttonShape} options={buttonShapeOptions} names={shapeNames} onChange={(buttonShape) => set({ buttonShape })} />
       <SizePick
-        label="Button size"
+        label="Button Size"
         value={style?.buttonSize}
         options={textSizeOptions}
         names={sizeLetters}
         onChange={(buttonSize) => set({ buttonSize })}
       />
-      <Choice label="Button style" value={style?.buttonVariant} options={buttonVariantOptions} names={variantNames} onChange={(buttonVariant) => set({ buttonVariant })} />
-      <ColorField key={`button-${version}`} label="Button color" value={style?.buttonFill} onChange={(value) => set({ buttonFill: value })} />
-      <ColorField key={`button-text-${version}`} label="Button text color" value={style?.buttonText} onChange={(value) => set({ buttonText: value })} />
+      <Choice label="Button Style" value={style?.buttonVariant} options={buttonVariantOptions} names={variantNames} onChange={(buttonVariant) => set({ buttonVariant })} />
+      <ColorField key={`button-${version}`} label="Button Color" value={style?.buttonFill} onChange={(value) => set({ buttonFill: value })} />
+      <ColorField key={`button-text-${version}`} label="Button Text Color" value={style?.buttonText} onChange={(value) => set({ buttonText: value })} />
       <p className="muted layout-inspector-hint">
         {style?.buttonText ? "Set by you." : unfilled ? "Text is the button color." : "Text color is picked automatically to read on the button."} Hover is about 10% darker.
       </p>
@@ -127,12 +127,12 @@ function Section({ id, title, preview, colors = [], open, onToggle, children }: 
 // Every change applies at once (Undo takes it back).
 // The inspector's names for style options, for the "Mixed" note.
 const styleOptionNames: Record<string, string> = {
-  text: "Text color", background: "Background color", border: "Border", accent: "Accent color",
-  radius: "Corners", radiusPx: "Corners", shadow: "Shadow", titleSize: "Title size", titleHidden: "Title bar", titleColor: "Title color",
-  padding: "Spacing", paddingPx: "Spacing", margin: "Spacing", borderWidth: "Border width", borderStyle: "Spacing",
-  buttonFill: "Button color", buttonText: "Button text color", buttonBorder: "Button border",
-  buttonShape: "Button shape", buttonSize: "Button size", buttonVariant: "Button style",
-  preset: "Preset", tableHeader: "Table header", tableStripes: "Striped rows",
+  text: "Text color", background: "Background Color", border: "Border", accent: "Accent Color",
+  radius: "Corners", radiusPx: "Corners", shadow: "Shadow", titleSize: "Title Size", titleHidden: "Title Bar", titleColor: "Title Color",
+  padding: "Spacing", paddingPx: "Spacing", margin: "Spacing", borderWidth: "Border Width", borderStyle: "Spacing",
+  buttonFill: "Button Color", buttonText: "Button Text Color", buttonBorder: "Button Border",
+  buttonShape: "Button Shape", buttonSize: "Button Size", buttonVariant: "Button Style",
+  preset: "Preset", tableHeader: "Table Header", tableStripes: "Striped Rows",
 };
 const cornerOptions = ["0", "8", "16"] as const;
 const shadowNames = { none: "None", small: "Soft", large: "Lifted" } as const;
@@ -221,7 +221,7 @@ export function StylePanel({
   const width = evenWidth(style?.borderWidth);
   const corners = style?.radiusPx ?? (style?.radius ? presetPx.radius[style.radius] : spacing.radius);
   const cardPreview = [
-    borderNone ? "No border" : `Border ${width ?? 1} px`,
+    borderNone ? "No Border" : `Border ${width ?? 1} px`,
     `${corners} px corners`,
     ...(options.includes("shadow") ? [`${shadowNames[style?.shadow ?? (current === "outline" ? "none" : "small")]} shadow`] : []),
   ].join(" · ");
@@ -231,7 +231,7 @@ export function StylePanel({
       {mixed && mixed.size > 0 && (
         <p className="muted layout-inspector-hint layout-mixed">{`Mixed: ${[...new Set([...mixed].map((key) => styleOptionNames[key] ?? key))].join(", ")} differ between the selected elements. A change you make here applies to all of them.`}</p>
       )}
-      {header && <InspectorCheck label="Show header" checked={header.shown} onChange={header.onShown} />}
+      {header && <InspectorCheck label="Show Header" checked={header.shown} onChange={header.onShown} />}
       {presets && (
         <>
           <fieldset className="layout-style-choice layout-style-presets">
@@ -258,7 +258,7 @@ export function StylePanel({
               </span>
             )}
           </fieldset>
-          <ColorField key={`accent-${version}`} label={label("Accent color", "accent")} value={style?.accent} onChange={(value) => set("accent", value)} />
+          <ColorField key={`accent-${version}`} label={label("Accent Color", "accent")} value={style?.accent} onChange={(value) => set("accent", value)} />
         </>
       )}
       <div className="layout-style-accordion">
@@ -270,18 +270,18 @@ export function StylePanel({
           open={open === "card"}
           onToggle={toggle}
         >
-          <ColorField control="background" key={`background-${version}`} label={label("Background color", "background")} value={style?.background} onChange={(value) => set("background", value)} />
+          <ColorField control="background" key={`background-${version}`} label={label("Background Color", "background")} value={style?.background} onChange={(value) => set("background", value)} />
           <fieldset className="layout-style-choice" data-control="border">
             <legend>{label("Border", "border")}</legend>
             <button type="button" aria-pressed={borderNone} onClick={() => set("border", borderNone ? undefined : "none")}>
-              No border
+              No Border
             </button>
           </fieldset>
           {!borderNone && (
             <>
-              <ColorField key={`border-${version}`} label={label("Border color", "border")} value={style?.border} onChange={(value) => set("border", value)} />
+              <ColorField key={`border-${version}`} label={label("Border Color", "border")} value={style?.border} onChange={(value) => set("border", value)} />
               <Choice
-                label={label("Border width", "borderWidth")}
+                label={label("Border Width", "borderWidth")}
                 value={width as (typeof borderWidths)[number] | undefined}
                 options={borderWidths}
                 names={{ "1": "1 px", "2": "2 px", "3": "3 px" }}
@@ -290,7 +290,7 @@ export function StylePanel({
             </>
           )}
           {options.includes("accent") && !presets && (
-            <ColorField key={`stripe-${version}`} label={label("Accent stripe", "accent")} value={style?.accent} onChange={(value) => set("accent", value)} />
+            <ColorField key={`stripe-${version}`} label={label("Accent Stripe", "accent")} value={style?.accent} onChange={(value) => set("accent", value)} />
           )}
           <Choice
             label={label("Corners", "radius", "radiusPx")}
@@ -315,16 +315,16 @@ export function StylePanel({
           >
             {/* Hiding the title is deleting its heading, not a style. */}
             <SizePick
-              label={label("Title size", "titleSize")}
+              label={label("Title Size", "titleSize")}
               value={style?.titleSize}
               names={{ small: "S", normal: "M", large: "L" }}
               onChange={(value) => set("titleSize", value)}
             />
-            <ColorField key={`title-${version}`} label={label("Title color", "titleColor")} value={style?.titleColor} onChange={(value) => set("titleColor", value)} />
+            <ColorField key={`title-${version}`} label={label("Title Color", "titleColor")} value={style?.titleColor} onChange={(value) => set("titleColor", value)} />
           </Section>
         )}
         <Section id="text" title="Text" preview={style?.text ? "Your color" : "Default"} colors={[style?.text ?? DEFAULT_TEXT]} open={open === "text"} onToggle={toggle}>
-          <ColorField key={`text-${version}`} label={label("Text color", "text")} value={style?.text} onChange={(value) => set("text", value)} />
+          <ColorField key={`text-${version}`} label={label("Text Color", "text")} value={style?.text} onChange={(value) => set("text", value)} />
           <p className="layout-style-preview" style={{ color: style?.text ?? DEFAULT_TEXT, background: style?.background ?? DEFAULT_BACKGROUND }}>
             Sample text
           </p>
@@ -351,16 +351,16 @@ export function StylePanel({
           <Section
             id="table"
             title="Table"
-            preview={[style?.tableHeader ? "Header color" : "Default header", style?.tableStripes ? "striped" : "plain rows"].join(" · ")}
+            preview={[style?.tableHeader ? "Header Color" : "Default Header", style?.tableStripes ? "striped" : "plain rows"].join(" · ")}
             colors={[style?.tableHeader]}
             open={open === "table"}
             onToggle={toggle}
           >
-            <ColorField key={`table-${version}`} label={label("Header color", "tableHeader")} value={style?.tableHeader} onChange={(value) => set("tableHeader", value)} />
+            <ColorField key={`table-${version}`} label={label("Header Color", "tableHeader")} value={style?.tableHeader} onChange={(value) => set("tableHeader", value)} />
             <fieldset className="layout-style-choice">
               <legend>{label("Rows", "tableStripes")}</legend>
               <button type="button" aria-pressed={Boolean(style?.tableStripes)} onClick={() => set("tableStripes", style?.tableStripes ? undefined : true)}>
-                Striped rows
+                Striped Rows
               </button>
             </fieldset>
           </Section>
@@ -375,7 +375,7 @@ export function StylePanel({
           setVersion((n) => n + 1);
         }}
       >
-        Default look
+        Default Look
       </button>
     </div>
   );

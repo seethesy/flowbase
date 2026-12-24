@@ -63,9 +63,9 @@ export function StartCount({ kind = "location" }: { kind?: SectionKind }) {
           locations instead of repeating its own label as a ticked option. */}
       <Dropdown
         variant="button"
-        aria-label="Start stock count"
+        aria-label="Start Stock Count"
         value=""
-        summary={<T id="stock-counts.start-count.start-stock-count">Start stock count</T>}
+        summary={<T id="stock-counts.start-count.start-stock-count">Start Stock Count</T>}
         options={(sections.data ?? []).map((section) => ({ value: section.id, label: section.name, group: whichLocations }))}
         onValueChange={(next) => next && void start(next)}
       />
@@ -194,11 +194,11 @@ function CountSummary({ lines }: { lines: CountLine[] }) {
   const counted = lines.filter((line) => line.counted);
   if (!counted.length) return <p><T id="stock-counts.count-summary.nothing-counted">Nothing was counted.</T></p>;
   return (
-    <table className="count-summary" aria-label="Counted items">
+    <table className="count-summary" aria-label="Counted Items">
       <thead>
         <tr>
           <th scope="col"><T id="stock-counts.count-summary.item">Item</T></th>
-          <th scope="col"><T id="stock-counts.count-summary.in-system">In system</T></th>
+          <th scope="col"><T id="stock-counts.count-summary.in-system">In System</T></th>
           <th scope="col"><T id="stock-counts.count-summary.counted">Counted</T></th>
           <th scope="col"><T id="stock-counts.count-summary.difference">Difference</T></th>
         </tr>
@@ -232,7 +232,7 @@ export function CountMode() {
   const [error, setError] = useState("");
   const back = (
     <TrailBackLink to="/inventory">
-      <T id="stock-counts.count-mode.all-inventory">← All inventory</T>
+      <T id="stock-counts.count-mode.all-inventory">← All Inventory</T>
     </TrailBackLink>
   );
   // A 403 is the no-access page; other errors keep the error line.
@@ -289,7 +289,7 @@ export function CountMode() {
         />
         <div className="count-show" role="group" aria-label="Show">
           <Button type="button" variant={show === "not_counted" ? "default" : "outline"} aria-pressed={show === "not_counted"} onClick={() => setShow("not_counted")}>
-            <T id="stock-counts.count-mode.not-counted">Not counted</T>
+            <T id="stock-counts.count-mode.not-counted">Not Counted</T>
           </Button>
           <Button type="button" variant={show === "all" ? "default" : "outline"} aria-pressed={show === "all"} onClick={() => setShow("all")}>
             <T id="stock-counts.count-mode.all">All</T>

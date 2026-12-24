@@ -109,7 +109,7 @@ export function LeadDetail() {
     <TrailBackLink fixed usage="lead.open-event" to={`/events/${l.event.id}`}>← {l.event.name}</TrailBackLink>
   ) : (
     <TrailBackLink to="/leads">
-      <T id="lead-detail.lead-detail.all-leads">← All leads</T>
+      <T id="lead-detail.lead-detail.all-leads">← All Leads</T>
     </TrailBackLink>
   );
   // A 403 is the no-access page; a lead the viewer can't see is not found.
@@ -137,7 +137,7 @@ export function LeadDetail() {
     <div className="record-summary"><div>
       <div className="record-heading-meta">
         {picksStatus ? (
-          <StatusSelect label="Lead status" value={l.status} options={pipelineStatuses}
+          <StatusSelect label="Lead Status" value={l.status} options={pipelineStatuses}
             onChange={(value) => void status.change(l, leadStatusSchema.parse(value), { override: true })} />
         ) : (
           <StatusPill status={l.status} />

@@ -36,23 +36,23 @@ export const listKeys = [
 export const listKeySchema = z.enum(listKeys);
 export type ListKey = z.infer<typeof listKeySchema>;
 export const listLabels: Record<ListKey, string> = {
-  staff_position: "Staff positions",
-  event_type: "Event types",
-  service_type: "Service types",
-  food_service_style: "Food service styles",
-  dress_code: "Dress code presets",
-  lead_source: "Lead sources",
+  staff_position: "Staff Positions",
+  event_type: "Event Types",
+  service_type: "Service Types",
+  food_service_style: "Food Service Styles",
+  dress_code: "Dress Code Presets",
+  lead_source: "Lead Sources",
   vehicle: "Vehicles",
-  recipe_category: "Recipe categories",
+  recipe_category: "Recipe Categories",
   allergen: "Allergens",
-  dietary_tag: "Dietary tags",
-  rental_category: "Rental categories",
-  decor_category: "Decor categories",
-  kitchen_equipment_category: "Kitchen equipment categories",
-  ingredient_category: "Ingredient categories",
-  supply_category: "Supply categories",
-  photo_tag: "Photo tags",
-  cost_category: "Cost categories",
+  dietary_tag: "Dietary Tags",
+  rental_category: "Rental Categories",
+  decor_category: "Decor Categories",
+  kitchen_equipment_category: "Kitchen Equipment Categories",
+  ingredient_category: "Ingredient Categories",
+  supply_category: "Supply Categories",
+  photo_tag: "Photo Tags",
+  cost_category: "Cost Categories",
 };
 
 // The values a fresh database starts with (the seed migration inserts the same

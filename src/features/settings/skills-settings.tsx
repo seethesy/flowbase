@@ -130,11 +130,11 @@ export function SkillsSettings() {
         if (!pickedCategory) return save.fail("Add a category first.");
         void run(() => skillsApi.add(name, pickedCategory), `${name} added.`).then((ok) => ok && setSkillName(""));
       }}>
-        <input aria-label="New skill" placeholder={skillPlaceholder} data-copy-id="settings.skills.new-skill.placeholder"
+        <input aria-label="New Skill" placeholder={skillPlaceholder} data-copy-id="settings.skills.new-skill.placeholder"
           value={skillName} maxLength={100} onChange={(event) => setSkillName(event.target.value)} />
-        <Dropdown variant="field" aria-label="New skill's category" value={pickedCategory}
+        <Dropdown variant="field" aria-label="New Skill's Category" value={pickedCategory}
           options={active.map((each) => ({ value: each.id, label: each.name }))} onValueChange={setSkillCategory} />
-        <Button type="submit" disabled={save.busy}><Plus size={14} aria-hidden="true" /><T id="settings.skills.add-skill">Add skill</T></Button>
+        <Button type="submit" disabled={save.busy}><Plus size={14} aria-hidden="true" /><T id="settings.skills.add-skill">Add Skill</T></Button>
       </form>
       <form className="settings-inline" noValidate onSubmit={(event) => {
         event.preventDefault();
@@ -142,9 +142,9 @@ export function SkillsSettings() {
         if (!name) return save.fail("Enter a category.");
         void run(() => skillsApi.addCategory(name), `${name} added.`).then((ok) => ok && setCategoryName(""));
       }}>
-        <input aria-label="New category" placeholder={categoryPlaceholder} data-copy-id="settings.skills.new-category.placeholder"
+        <input aria-label="New Category" placeholder={categoryPlaceholder} data-copy-id="settings.skills.new-category.placeholder"
           value={categoryName} maxLength={100} onChange={(event) => setCategoryName(event.target.value)} />
-        <Button type="submit" variant="outline" disabled={save.busy}><Plus size={14} aria-hidden="true" /><T id="settings.skills.add-category">Add category</T></Button>
+        <Button type="submit" variant="outline" disabled={save.busy}><Plus size={14} aria-hidden="true" /><T id="settings.skills.add-category">Add Category</T></Button>
       </form>
       {(archivedSkills.length > 0 || archivedCategories.length > 0) && (
         <details className="settings-archived">

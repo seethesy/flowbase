@@ -36,7 +36,7 @@ export function PinnedRecordSlot() {
   const wrap = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const menuId = useId();
-  const pinLabel = useCopy("home.action-bar.pin", "Pin this lead or event");
+  const pinLabel = useCopy("home.action-bar.pin", "Pin This Lead or Event");
   const pinned = pin.data ?? null;
   const pinnedLabel = useCopy("home.action-bar.pinned", "Pinned: {name}", { name: pinned?.name ?? "" });
   const failed = useCopy("home.action-bar.pin-failed", "Couldn't change the pin");
@@ -182,7 +182,7 @@ function PinMenu({ id, ref, pin, active, pinThis, unpin, close }: {
       {pinThis && (
         <button type="button" role="menuitem" tabIndex={-1} className="pin-menu__row pin-menu__action"
           onMouseDown={(event) => event.preventDefault()} onClick={pinThis}>
-          <T id="home.action-bar.pin-this">Pin this page instead</T>
+          <T id="home.action-bar.pin-this">Pin This Page Instead</T>
         </button>
       )}
       <button type="button" role="menuitem" tabIndex={-1} className="pin-menu__row pin-menu__action"
@@ -200,8 +200,8 @@ function RowName({ row }: { row: PinRow }) {
     case "event": return <T id="home.action-bar.row-event">Event</T>;
     case "beo": return <T id="home.action-bar.row-beo">BEO</T>;
     case "tasks": return <T id="home.action-bar.row-tasks">Tasks</T>;
-    case "pull_lists": return <T id="home.action-bar.row-pull-lists">Pull lists</T>;
-    case "kitchen_menu": return <T id="home.action-bar.row-kitchen-menu">Kitchen menu</T>;
+    case "pull_lists": return <T id="home.action-bar.row-pull-lists">Pull Lists</T>;
+    case "kitchen_menu": return <T id="home.action-bar.row-kitchen-menu">Kitchen Menu</T>;
   }
 }
 

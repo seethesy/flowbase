@@ -47,7 +47,7 @@ export function DeleteProposalDialog({ proposal, onClose, onDeleted }: {
     open
     onClose={onClose}
     title={<T id="proposals.delete.title">Delete proposal?</T>}
-    confirmLabel={<T id="proposals.delete.confirm">Delete proposal</T>}
+    confirmLabel={<T id="proposals.delete.confirm">Delete Proposal</T>}
     onConfirm={async () => {
       await proposalsApi.remove(proposal.id);
       onClose();

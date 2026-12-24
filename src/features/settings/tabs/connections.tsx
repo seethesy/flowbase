@@ -96,8 +96,8 @@ const services: Record<ConnectionService, Service> = {
     ],
   },
   "lead-mailbox": {
-    label: "Gmail lead mailbox",
-    name: <T id="settings.connections.lead-mailbox.name">Gmail lead mailbox</T>,
+    label: "Gmail Lead Mailbox",
+    name: <T id="settings.connections.lead-mailbox.name">Gmail Lead Mailbox</T>,
     about: <T id="settings.connections.lead-mailbox.about">The lead collector reads lead emails from the business mailbox, read-only, on a schedule.</T>,
     ticket: "FLOW-116",
     activity: "run",
@@ -119,9 +119,9 @@ const columns: CodeColumns = { columns: [["docusign", "bark", "lead-mailbox"], [
 export function ConnectionsTab() {
   return <SubTabs copyKey="settings.connections" tabs={[
     { tab: "integrations", name: "Integrations", page: <IntegrationsPage /> },
-    { tab: "status", name: "System status", page: <SystemStatusPage /> },
+    { tab: "status", name: "System Status", page: <SystemStatusPage /> },
     { tab: "collector", name: "Collector", page: <CollectorHealthPage /> },
-    { tab: "sms", name: "SMS outbox", page: <SmsOutboxPage /> },
+    { tab: "sms", name: "SMS Outbox", page: <SmsOutboxPage /> },
     { tab: "usage", name: "Usage", page: <UsagePage /> },
   ]} />;
 }
@@ -150,7 +150,7 @@ function SystemStatusPage() {
   return <PageGrid pageKey="settings.operations">
     <Block id="system-status" name="System status" h={22}><SystemStatusCard resource={status} /></Block>
     <Block id="receipts" name="Failed ingest receipts" h={10}>
-      <Section title={<T id="operations.operations-page.failed-ingest-receipts">Failed ingest receipts</T>}>
+      <Section title={<T id="operations.operations-page.failed-ingest-receipts">Failed Ingest Receipts</T>}>
         <ErrorText message={receipts.error} />
         {!receipts.data && !receipts.error && <LoadingSkeleton />}
         {receipts.data?.length === 0 && <EmptyState compact icon={Check} title={<T id="operations.operations-page.none">None.</T>} />}
@@ -176,13 +176,13 @@ function ConnectionCard({ connection }: { connection: Connection }) {
         <p className="connection-detail"><T id="settings.connections.missing" values={{ names: connection.missing.join(", ") }}>{"Missing Worker secrets: {names}"}</T></p>}
       <LastActivity connection={connection} kind={service.activity} />
       <Button variant="outline" aria-expanded={open} onClick={() => setOpen(!open)}>
-        {open ? <T id="settings.connections.hide-setup-steps">Hide setup steps</T> : <T id="settings.connections.show-setup-steps">Show setup steps</T>}
+        {open ? <T id="settings.connections.hide-setup-steps">Hide Setup Steps</T> : <T id="settings.connections.show-setup-steps">Show Setup Steps</T>}
       </Button>
       {open && <div className="connection-setup">
         <ol>{service.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
         <p className="connection-detail"><T id="settings.connections.worker-secrets" values={{ names: connectionSecrets[connection.service].join(", ") }}>{"Worker secrets: {names}"}</T></p>
         <p><a href={`${JIRA}${service.ticket}`} target="_blank" rel="noreferrer">
-          <T id="settings.connections.instructions" values={{ ticket: service.ticket }}>{"Setup instructions ({ticket})"}</T>
+          <T id="settings.connections.instructions" values={{ ticket: service.ticket }}>{"Setup Instructions ({ticket})"}</T>
         </a></p>
       </div>}
     </div>

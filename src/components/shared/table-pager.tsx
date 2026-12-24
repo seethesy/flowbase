@@ -19,14 +19,14 @@ type TablePagerProps = {
 
 export function TablePager({ pageIndex, pageSize, total, label, more = false, nextDisabled = false,
   onPageSize, onPrevious, onNext }: TablePagerProps) {
-  const rowsPerPage = useCopy("shared.data-table.rows-per-page", "Rows per page");
+  const rowsPerPage = useCopy("shared.data-table.rows-per-page", "Rows Per Page");
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const first = total ? pageIndex * pageSize + 1 : 0;
   const last = Math.min((pageIndex + 1) * pageSize, total);
   return <div className="pagination">
     <div className="table-page-size">
       <label>
-        <T id="shared.data-table.rows-per-page">Rows per page</T>
+        <T id="shared.data-table.rows-per-page">Rows Per Page</T>
         <Dropdown aria-label={rowsPerPage} value={String(pageSize)} onChange={(event) => onPageSize(Number(event.target.value))}>
           {PAGE_SIZES.map((size) => <option key={size} value={String(size)}>{size}</option>)}
         </Dropdown>
@@ -36,13 +36,13 @@ export function TablePager({ pageIndex, pageSize, total, label, more = false, ne
         : <T id="shared.data-table.of" values={{ first, last, total, label }}>{"{first}–{last} of {total} {label}"}</T>}</span>
     </div>
     <div>
-      <Button variant="outline" size="icon" aria-label="Previous page" disabled={pageIndex === 0} onClick={onPrevious}>
+      <Button variant="outline" size="icon" aria-label="Previous Page" disabled={pageIndex === 0} onClick={onPrevious}>
         <ChevronLeft size={16} />
       </Button>
       <span>{more
         ? <T id="shared.data-table.page-of-more" values={{ page: pageIndex + 1, pages: pageCount }}>{"Page {page} of {pages}+"}</T>
         : <T id="shared.data-table.page-of" values={{ page: pageIndex + 1, pages: pageCount }}>{"Page {page} of {pages}"}</T>}</span>
-      <Button variant="outline" size="icon" aria-label="Next page" disabled={nextDisabled || (!more && pageIndex + 1 >= pageCount)} onClick={onNext}>
+      <Button variant="outline" size="icon" aria-label="Next Page" disabled={nextDisabled || (!more && pageIndex + 1 >= pageCount)} onClick={onNext}>
         <ChevronRight size={16} />
       </Button>
     </div>

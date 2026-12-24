@@ -14,8 +14,8 @@ export const kitchenProgresses = ["not_started", "in_progress", "done"] as const
 export const kitchenProgressSchema = z.enum(kitchenProgresses);
 export type KitchenProgress = z.infer<typeof kitchenProgressSchema>;
 export const kitchenProgressLabels: Record<KitchenProgress, string> = {
-  not_started: "Not started",
-  in_progress: "In progress",
+  not_started: "Not Started",
+  in_progress: "In Progress",
   done: "Done",
 };
 

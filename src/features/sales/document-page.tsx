@@ -87,7 +87,7 @@ export function DocumentFailed({ message, onRetry }: { message: string; onRetry:
   return (
     <div className="document-card-failed">
       <ErrorText message={message} />
-      <Button variant="outline" onClick={onRetry}><T id="document-page.document.try-again">Try again</T></Button>
+      <Button variant="outline" onClick={onRetry}><T id="document-page.document.try-again">Try Again</T></Button>
     </div>
   );
 }
@@ -104,7 +104,7 @@ export function ChangeLog({ entries }: { entries: ChangeLogEntry[] }) {
   return (
     <>
       {sorted.length ? (
-        <ul className="document-change-log" aria-label="Change log">
+        <ul className="document-change-log" aria-label="Change Log">
           {sorted.slice(0, all ? undefined : ENTRIES_SHOWN).map((entry) => (
             <li key={entry.id}>
               <span>{entry.text}</span>
@@ -114,14 +114,14 @@ export function ChangeLog({ entries }: { entries: ChangeLogEntry[] }) {
         </ul>
       ) : <p className="muted"><T id="document-page.change-log.empty">No changes yet.</T></p>}
       <LoadMore list={{ hasMore: !all && sorted.length > ENTRIES_SHOWN, loadingMore: false, loadMore: () => setAll(true) }}
-        label={<T id="document-page.change-log.show-more">Show more</T>} />
+        label={<T id="document-page.change-log.show-more">Show More</T>} />
     </>
   );
 }
 
 export function ChangeLogCard({ entries }: { entries: ChangeLogEntry[] }) {
   return (
-    <Section title={<T id="document-page.change-log.title">Change log</T>}>
+    <Section title={<T id="document-page.change-log.title">Change Log</T>}>
       <ChangeLog entries={entries} />
     </Section>
   );

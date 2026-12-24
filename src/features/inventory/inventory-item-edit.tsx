@@ -142,14 +142,14 @@ export function itemFieldInputs(draft: ItemDraft, form: ItemFieldsProps, field: 
     // Outside Bar the old free-text category is no longer edited; it
     // follows the item's Category.
     category: isBar ? (
-      <Dropdown aria-label="Bar category" variant="field" value={fields.category}
+      <Dropdown aria-label="Bar Category" variant="field" value={fields.category}
         options={[{ value: "", label: "Pick one" }, ...barCategories.map((option) => ({ value: option, label: option }))]}
         onValueChange={set("category")} />
     ) : null,
     group: text("group", "Group"),
     description: <textarea aria-label="Description" rows={2} value={fields.description} onChange={(event) => set("description")(event.target.value)} />,
     unit: draft.kind === "service" ? null : (
-      <Dropdown aria-label="Stock unit" variant="field" value={fields.unit}
+      <Dropdown aria-label="Stock Unit" variant="field" value={fields.unit}
         options={unitSchema.options.map((unit) => ({ value: unit, label: unitLabel(unit) }))}
         onValueChange={set("unit")} />
     ),
@@ -197,7 +197,7 @@ export function ItemEditDetails({
     (row) => row.category.toLowerCase() === fields.category.trim().toLowerCase(),
   );
   return (
-    <Section title={<T id="inventory-detail.item-edit.more-details">More details</T>}>
+    <Section title={<T id="inventory-detail.item-edit.more-details">More Details</T>}>
       {needsApproval && (
         <p className="settings-hint"><T id="inventory-detail.item-edit.submitted-for-approval">Saving submits your changes for Admin approval.</T></p>
       )}
@@ -229,7 +229,7 @@ export function ItemEditDetails({
         >
           <FieldInput form={form} name="ratioQuantity" type="number" />
         </FormField>
-        <FormField label={<T id="inventory-item-form.item-form-fields.ratio-basis">Ratio basis</T>}>
+        <FormField label={<T id="inventory-item-form.item-form-fields.ratio-basis">Ratio Basis</T>}>
           <Dropdown value={fields.ratioBasis} onChange={(event) => set("ratioBasis")(event.target.value)}>
             {ratioBasisSchema.options.map((basis) => (
               <option key={basis} value={basis}>{ratioBasisLabels[basis]}</option>

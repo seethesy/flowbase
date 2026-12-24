@@ -83,7 +83,7 @@ export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
         type="button"
         className="nav-who-sees-toggle"
         aria-label={`Who sees ${name}`}
-        title="Who sees this"
+        title="Who Sees This"
         aria-expanded={open}
         onClick={(event) => {
           event.preventDefault();
@@ -110,7 +110,7 @@ export function NavWhoSees({ group, tab }: { group: NavGroup; tab?: NavTab }) {
             if (event.key === "Escape") setOpen(false);
           }}
         >
-          <strong>Who sees this</strong>
+          <strong>Who Sees This</strong>
           <p className="muted">Hides it from the sidebar, tabs and breadcrumb. The role's permissions still apply. Live edit always shows it to Admin.</p>
           <WhoSeesChecks group={group} tab={tab} />
         </div>
@@ -140,7 +140,7 @@ export function HiddenPage({ first }: { first: string | null }) {
       {first && (
         <p className="hidden-page-link">
           <Link to={first}>
-            <T id="app-shell.hidden-page.go-to-first-page">Go to your first page</T>
+            <T id="app-shell.hidden-page.go-to-first-page">Go to Your First Page</T>
           </Link>
         </p>
       )}
@@ -148,7 +148,7 @@ export function HiddenPage({ first }: { first: string | null }) {
       {live.canEditLayout && fits && (
         <p className="hidden-page-link">
           <button type="button" className="link-button" onClick={() => live.setEditing(true)}>
-            <T id="app-shell.hidden-page.show-in-live-edit">Show in live edit</T>
+            <T id="app-shell.hidden-page.show-in-live-edit">Show in Live Edit</T>
           </button>
         </p>
       )}

@@ -67,16 +67,16 @@ function CompanySettings() {
     await save.run(() => settingsApi.saveCompany(parsed.data), "Company profile saved.");
   };
   const fields = [
-    { id: "company-name", content: <FormField label={<T id="settings.company-settings.company-name">Company name *</T>}>
+    { id: "company-name", content: <FormField label={<T id="settings.company-settings.company-name">Company Name *</T>}>
       <input value={draft.name} maxLength={200} onChange={(e) => set("name", e.target.value)} />
     </FormField> },
     { id: "website", content: <FormField label={<T id="settings.company-settings.website">Website</T>}>
       <input value={draft.website} maxLength={200} onChange={(e) => set("website", e.target.value)} />
     </FormField> },
-    { id: "sales-contact", content: <FormField label={<T id="settings.company-settings.sales-contact">Sales contact</T>} hint={<T id="settings.company-settings.e-g-sales-sales-phone">e.g. Sales · sales@… · phone</T>}>
+    { id: "sales-contact", content: <FormField label={<T id="settings.company-settings.sales-contact">Sales Contact</T>} hint={<T id="settings.company-settings.e-g-sales-sales-phone">e.g. Sales · sales@… · phone</T>}>
       <textarea rows={2} value={draft.salesContact} maxLength={500} onChange={(e) => set("salesContact", e.target.value)} />
     </FormField> },
-    { id: "invoice-address", content: <FormField label={<T id="settings.company-settings.address">Company address</T>}><textarea value={draft.address} onChange={(e) => set("address", e.target.value)} /></FormField> },
+    { id: "invoice-address", content: <FormField label={<T id="settings.company-settings.address">Company Address</T>}><textarea value={draft.address} onChange={(e) => set("address", e.target.value)} /></FormField> },
     { id: "company-email", content: <FormField label={<T id="settings.company-settings.company-email">Email</T>}>
       <input type="email" value={draft.email} maxLength={254} onChange={(e) => set("email", e.target.value)} />
     </FormField> },
@@ -95,12 +95,12 @@ function CompanySettings() {
       {draft.logo && <div className="settings-logo">
         <img src={draft.logo} alt="Logo preview" />
         <LayoutRow rowKey="company.logo-actions"><Button type="button" variant="outline" onClick={() => set("logo", null)}>
-          <T id="settings.company-settings.remove-logo">Remove logo</T>
+          <T id="settings.company-settings.remove-logo">Remove Logo</T>
         </Button></LayoutRow>
       </div>}</> },
   ];
   return (
-    <Section title={<T id="settings.company-settings.company-profile">Company profile</T>} collapsible>
+    <Section title={<T id="settings.company-settings.company-profile">Company Profile</T>} collapsible>
       <LayoutRow rowKey="company.hint"><p className="settings-hint"><T id="settings.company-settings.shown-at-the-top-of">Shown at the top of printed documents.</T></p></LayoutRow>
       <form className="settings-form" noValidate onSubmit={(e) => void submit(e)}>
         {dirty && <UnsavedLeaveGuard dirty />}
@@ -111,7 +111,7 @@ function CompanySettings() {
         </SettingsFields>
         <div className="form-actions">
           <LayoutRow rowKey="company.actions"><Button type="submit" disabled={save.busy}>
-            <T id="settings.company-settings.save-company-profile">Save company profile</T>
+            <T id="settings.company-settings.save-company-profile">Save Company Profile</T>
           </Button></LayoutRow>
         </div>
       </form>

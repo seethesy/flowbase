@@ -210,7 +210,7 @@ export function FieldPicker({
                 // "Show label", not a bare "Label".
                 <label className="layout-field-label-toggle" title="Show this field's label">
                   <RoundCheck checked={labels.shown(key)} aria-label={`Show the label of ${label(key)}`} onChange={(event) => labels.set(key, event.target.checked)} />
-                  Show label
+                  Show Label
                 </label>
               )}
               <span className="layout-column-moves">
@@ -226,8 +226,8 @@ export function FieldPicker({
         </ol>
       )}
       {more && <>
-      <input type="search" aria-label="Search fields" placeholder="Search fields…" value={search} onChange={(event) => setSearch(event.target.value)} />
-      <ul className="layout-field-options" aria-label="More fields">
+      <input type="search" aria-label="Search Fields" placeholder="Search fields…" value={search} onChange={(event) => setSearch(event.target.value)} />
+      <ul className="layout-field-options" aria-label="More Fields">
         {rest.map((field) => (
           <li key={field.key}>
             <label>
@@ -258,15 +258,15 @@ function WhichRecord({ source, record, onChange }: { source: SourceKey; record: 
   }, queryClient);
   return (
     <fieldset className="layout-which-record">
-      <legend>Which record</legend>
+      <legend>Which Record</legend>
       <label className="layout-which-record__option">
         <input type="radio" name={name} checked={mode === "pick"} onChange={() => { setFixing(false); onChange(undefined); }} />
-        People pick one
+        People Pick One
       </label>
       <small className="layout-field-help">{`Each viewer picks ${recordPickerNouns[source]}; their pick is remembered.`}</small>
       <label className="layout-which-record__option">
         <input type="radio" name={name} checked={mode === "fixed"} onChange={() => setFixing(true)} />
-        Always the same one
+        Always the Same One
       </label>
       {mode === "fixed" && (
         <>
@@ -423,7 +423,7 @@ export function CardContent({
       ? `Another organizer is named “${card.title.trim()}”. Give this one its own name.`
       : "";
   return (
-    <div className="layout-card-content" role="group" aria-label="Card content">
+    <div className="layout-card-content" role="group" aria-label="Card Content">
       {lockSource ? (
         <p className="layout-scope-note">
           A built-in card: what it shows stays as it is. Choose its fields, filters, sort and rows.
@@ -447,7 +447,7 @@ export function CardContent({
               {titleError}
             </p>
           )}
-          {titleOptions && <InspectorCheck label="Show header" checked={titleOptions.shown} onChange={titleOptions.onShown} />}
+          {titleOptions && <InspectorCheck label="Show Header" checked={titleOptions.shown} onChange={titleOptions.onShown} />}
         </div>
       )}
       {contentOnly ? (
@@ -462,12 +462,12 @@ export function CardContent({
         <span>Shows</span>
         <Dropdown value={sourceValue} disabled={lockSource} onChange={(event) => changeSource(event.target.value)} aria-label="Shows">
           {recordSource && (
-            <optgroup label="This record">
-              <option value="record">This record</option>
+            <optgroup label="This Record">
+              <option value="record">This Record</option>
             </optgroup>
           )}
           {relations.length > 0 && (
-            <optgroup label="Related list">
+            <optgroup label="Related List">
               {relations.map((relation) => (
                 <option key={relation.key} value={`related:${relation.key}`}>
                   {relation.label}
@@ -475,7 +475,7 @@ export function CardContent({
               ))}
             </optgroup>
           )}
-          <optgroup label="Main list">
+          <optgroup label="Main List">
             {sourceKeys.filter((key) => !key.startsWith("settings-")).map((key) => (
               <option key={key} value={`list:${key}`}>
                 {fieldRegistry[key].label}
@@ -523,7 +523,7 @@ export function CardContent({
       {/* a Fields organizer that shows one record has no Which rows. */}
       {isList && source && !oneRecord && (
         <fieldset className="layout-card-rows">
-          <legend>Which rows</legend>
+          <legend>Which Rows</legend>
           {card.filters.length > 0 && (
             <div className="layout-card-filters" role="group" aria-label="Filters">
               {card.filters.map((filter, index) => {
@@ -532,7 +532,7 @@ export function CardContent({
                 return (
                   <div key={index} className="layout-filter-row">
                     <Dropdown
-                      aria-label="Filter field"
+                      aria-label="Filter Field"
                       value={filter.field}
                       onChange={(event) => {
                         const next = fieldDef(source, event.target.value)!;
@@ -548,7 +548,7 @@ export function CardContent({
                         ))}
                     </Dropdown>
                     <Dropdown
-                      aria-label="Filter operator"
+                      aria-label="Filter Operator"
                       value={filter.op}
                       onChange={(event) => setFilter(index, { ...filter, op: event.target.value as CardFilter["op"] })}
                     >
@@ -561,7 +561,7 @@ export function CardContent({
                     {filter.op !== "is_me" && filter.op !== "is_empty" && (
                       def?.options && (filter.op === "is" || filter.op === "is_not") ? (
                         <Dropdown
-                          aria-label="Filter value"
+                          aria-label="Filter Value"
                           value={String(filter.value ?? "")}
                           onChange={(event) => setFilter(index, { ...filter, value: event.target.value })}
                         >
@@ -574,7 +574,7 @@ export function CardContent({
                         </Dropdown>
                       ) : (
                         <input
-                          aria-label="Filter value"
+                          aria-label="Filter Value"
                           type={filter.op === "within_days" || def?.type === "number" ? "number" : def?.type === "date" || def?.type === "datetime" ? "date" : "text"}
                           value={String(filter.value ?? "")}
                           onChange={(event) =>
@@ -590,7 +590,7 @@ export function CardContent({
                       type="button"
                       // Takes the filter off the card only.
                       className="layout-delete layout-delete--neutral"
-                      aria-label="Remove filter"
+                      aria-label="Remove Filter"
                       onClick={() => set({ filters: card.filters.filter((_, i) => i !== index) })}
                     >
                       <Trash2 size={14} />
@@ -609,14 +609,14 @@ export function CardContent({
                 set({ filters: [...card.filters, { field: first.key, op: operatorsFor(first.type)[0] }] });
               }}
             >
-              Add filter
+              Add Filter
             </Button>
           )}
           <div className="layout-card-sort">
             <label className="form-field">
-              <span>Sort by</span>
+              <span>Sort By</span>
               <Dropdown
-                aria-label="Sort by"
+                aria-label="Sort By"
                 value={card.sort?.field ?? ""}
                 onChange={(event) =>
                   set({ sort: event.target.value ? { field: event.target.value, dir: card.sort?.dir ?? "asc" } : undefined })
@@ -634,7 +634,7 @@ export function CardContent({
             </label>
             {card.sort && (
               <Dropdown
-                aria-label="Sort direction"
+                aria-label="Sort Direction"
                 value={card.sort.dir}
                 onChange={(event) => set({ sort: { ...card.sort!, dir: event.target.value as "asc" | "desc" } })}
               >
@@ -644,7 +644,7 @@ export function CardContent({
             )}
             <label className="form-field">
               <span>Rows</span>
-              <Stepper label="Row limit" min={1} max={MAX_CARD_ROWS} value={card.limit} onChange={(limit) => set({ limit })} />
+              <Stepper label="Row Limit" min={1} max={MAX_CARD_ROWS} value={card.limit} onChange={(limit) => set({ limit })} />
             </label>
           </div>
         </fieldset>
@@ -665,7 +665,7 @@ export function CardContent({
       )}
       {onReset && (
         <Button variant="ghost" onClick={onReset}>
-          Reset card
+          Reset Card
         </Button>
       )}
     </div>

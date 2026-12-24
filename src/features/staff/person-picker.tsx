@@ -74,11 +74,11 @@ export function PersonPicker({ value, people, availability, date, time = "", lab
   const [active, setActive] = useState(-1);
   const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
   const listId = useId();
-  const searchLabel = useCopy("person-picker.search", "Search people");
+  const searchLabel = useCopy("person-picker.search", "Search People");
   const addSkillLabel = useCopy("person-picker.skills.add", "Skill");
   const groupLabels: Record<(typeof groupOrder)[number], string> = {
     available: useCopy("staffing-sheet.people.available", "Available"),
-    part: useCopy("staffing-sheet.people.part", "Part of the day"),
+    part: useCopy("staffing-sheet.people.part", "Part of the Day"),
     off: useCopy("staffing-sheet.people.unavailable", "Unavailable"),
     plain: useCopy("person-picker.people", "People"),
   };
@@ -156,16 +156,16 @@ export function PersonPicker({ value, people, availability, date, time = "", lab
             aria-expanded="true" aria-controls={listId} aria-autocomplete="list"
             aria-activedescendant={active >= 0 && active < count ? optionId(active) : undefined}
             onChange={(event) => setQuery(event.target.value)} onKeyDown={onKeyDown} />
-          <div className="person-picker-skills" role="group" aria-label="Skill filter">
+          <div className="person-picker-skills" role="group" aria-label="Skill Filter">
             {filter.map((each) => (
               <SkillChip key={each} skill={{ name: filterLabel(each) }} removeLabel={`Remove ${filterLabel(each)} from the filter`}
                 onRemove={() => setSkillFilter(filter.filter((other) => other !== each))} />
             ))}
-            <Dropdown variant="filter" searchable aria-label="Filter by skill" value="" placeholder={addSkillLabel} summary={addSkillLabel}
+            <Dropdown variant="filter" searchable aria-label="Filter By Skill" value="" placeholder={addSkillLabel} summary={addSkillLabel}
               options={skillFilterOptions(catalog.data, anyLabel).filter((option) => !filter.includes(option.value))}
               onValueChange={(next) => next && setSkillFilter([...filter, next])} />
             {filter.length > 0 && (
-              <button type="button" className="link-button" aria-label="Clear skill filter" onClick={() => setSkillFilter([])}>
+              <button type="button" className="link-button" aria-label="Clear Skill Filter" onClick={() => setSkillFilter([])}>
                 <T id="person-picker.skills.clear">Clear</T>
               </button>
             )}
@@ -203,7 +203,7 @@ export function PersonPicker({ value, people, availability, date, time = "", lab
                 className={`person-picker-typed${active === shown.length ? " is-active" : ""}`}
                 onMouseDown={(event) => event.preventDefault()} onMouseEnter={() => setActive(shown.length)}
                 onClick={() => pickAt(shown.length)}>
-                <T id="person-picker.use-typed" values={{ text: typed }}>{"Use “{text}” as typed"}</T>
+                <T id="person-picker.use-typed" values={{ text: typed }}>{"Use “{text}” As Typed"}</T>
               </div>
             )}
             {!count && <p className="person-picker-none">{filter.length > 0 && all.length > 0

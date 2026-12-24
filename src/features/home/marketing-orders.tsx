@@ -112,10 +112,10 @@ export function MarketingOrdersTable() {
       meta: { edit: "select", canEdit: (row) => row.canEdit || row.canMarkPickedUp,
         editValue: (row) => row.status, editOptions: statusOptionsFor, onEdit: setStatus },
     },
-    { id: "pickupBy", header: "Pickup by", accessorFn: (order) => order.pickupBy?.name ?? "", cell: ({ row }) => row.original.pickupBy?.name ?? "—" },
+    { id: "pickupBy", header: "Pickup By", accessorFn: (order) => order.pickupBy?.name ?? "", cell: ({ row }) => row.original.pickupBy?.name ?? "—" },
     {
       id: "pickupDate",
-      header: "Pickup date",
+      header: "Pickup Date",
       accessorFn: (order) => order.pickupDate ?? "",
       cell: ({ row }) => (row.original.pickupDate ? formatBusinessDate(row.original.pickupDate) : "—"),
       meta: { csv: (row) => row.pickupDate ?? "" },
@@ -136,7 +136,7 @@ export function MarketingOrdersTable() {
     <>
       <FilterBar table="marketing.orders-table" state={filters} views={false}
         actions={writer && (
-          <Button onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="marketing-orders.add">New order</T></Button>
+          <Button onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="marketing-orders.add">New Order</T></Button>
         )}>
         <FilterItem id="search" name="Search">
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-orders.search.placeholder" />
@@ -235,11 +235,11 @@ function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
   };
   return (
     <FormDrawer add onClose={onClose}
-      title={<T id="marketing-orders.form.add-title">New order</T>}
+      title={<T id="marketing-orders.form.add-title">New Order</T>}
       wide onSubmit={save} error={error} saving={saving}
       // Nothing red until the first Create order.
       footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="marketing-orders.form.add">Create order</T>}
+      saveLabel={<T id="marketing-orders.form.add">Create Order</T>}
       cancelLabel={<T id="marketing-orders.form.cancel">Cancel</T>}>
       <RequiredGroup>
         <AddField label={<T id="marketing-orders.form.what">What</T>} htmlFor="new-order-title" required
@@ -254,8 +254,8 @@ function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
       </MissingBanner>}
       <OptionalGroup>
         <div className="order-form__grid">
-          <AddField label={<T id="marketing-orders.form.ordered-from">Ordered from</T>} htmlFor="new-order-ordered-from">
-            <input id="new-order-ordered-from" aria-label="Ordered from" maxLength={200} value={fields.orderedFrom} onChange={(e) => set("orderedFrom")(e.target.value)} />
+          <AddField label={<T id="marketing-orders.form.ordered-from">Ordered From</T>} htmlFor="new-order-ordered-from">
+            <input id="new-order-ordered-from" aria-label="Ordered From" maxLength={200} value={fields.orderedFrom} onChange={(e) => set("orderedFrom")(e.target.value)} />
           </AddField>
           <AddField label={<T id="marketing-orders.form.placed-on">Placed on</T>} htmlFor="new-order-placed-on">
             <input id="new-order-placed-on" type="date" aria-label="Placed on" value={fields.placedOn} onChange={(e) => set("placedOn")(e.target.value)} />
@@ -267,20 +267,20 @@ function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
         </div>
         <EventPicker optional value={draft.chosenEvent} onChange={draft.setEvent} />
         <div className="order-form__grid">
-          <AddField label={<T id="marketing-orders.form.pickup-by">Pickup by</T>}
+          <AddField label={<T id="marketing-orders.form.pickup-by">Pickup By</T>}
             hint={<T id="marketing-orders.form.pickup-by-hint">They are told when named, and again when it is ready.</T>}>
             {person
               ? <span className="order-form__picked"><PickedBubble kind="person" id={person.id} onRemove={() => draft.setPickupById("")}>{person.name}</PickedBubble></span>
-              : <Dropdown aria-label="Pickup by" variant="field" searchable value={draft.pickupById} placeholder={noOne}
+              : <Dropdown aria-label="Pickup By" variant="field" searchable value={draft.pickupById} placeholder={noOne}
                 options={(draft.people.data ?? []).map((each) => ({ value: each.id, label: each.name, text: each.name }))}
                 onValueChange={draft.setPickupById} />}
           </AddField>
-          <AddField label={<T id="marketing-orders.form.pickup-date">Pickup date</T>} htmlFor="new-order-pickup-date">
-            <input id="new-order-pickup-date" type="date" aria-label="Pickup date" value={fields.pickupDate} onChange={(e) => set("pickupDate")(e.target.value)} />
+          <AddField label={<T id="marketing-orders.form.pickup-date">Pickup Date</T>} htmlFor="new-order-pickup-date">
+            <input id="new-order-pickup-date" type="date" aria-label="Pickup Date" value={fields.pickupDate} onChange={(e) => set("pickupDate")(e.target.value)} />
           </AddField>
-          <AddField label={<T id="marketing-orders.form.tracking">UPS tracking number</T>} htmlFor="new-order-tracking"
+          <AddField label={<T id="marketing-orders.form.tracking">UPS Tracking Number</T>} htmlFor="new-order-tracking"
             hint={<T id="marketing-orders.form.tracking-hint">Tracked by hand: paste the UPS tracking number.</T>}>
-            <input id="new-order-tracking" aria-label="UPS tracking number" maxLength={60} value={fields.trackingNumber} onChange={(e) => set("trackingNumber")(e.target.value)} />
+            <input id="new-order-tracking" aria-label="UPS Tracking Number" maxLength={60} value={fields.trackingNumber} onChange={(e) => set("trackingNumber")(e.target.value)} />
           </AddField>
           <AddField label={<T id="marketing-orders.form.cost">Cost ($)</T>} htmlFor="new-order-cost">
             <input id="new-order-cost" type="number" step="any" min={0} aria-label="Cost" value={fields.cost} onChange={(e) => set("cost")(e.target.value)} />
@@ -337,7 +337,7 @@ function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose
   };
   return (
     <FormDrawer onClose={onClose}
-      title={<T id="marketing-orders.form.edit-title">Edit order</T>}
+      title={<T id="marketing-orders.form.edit-title">Edit Order</T>}
       description={<T id="marketing-orders.form.description">Tracked by hand: paste the UPS tracking number and name who picks it up. They are told when named, and again when it is ready.</T>}
       wide onSubmit={save} error={error} saving={saving}
       before={!order.archivedAt && (
@@ -345,14 +345,14 @@ function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose
           <T id="marketing-orders.form.archive">Archive</T>
         </Button>
       )}
-      saveLabel={<T id="marketing-orders.form.save">Save order</T>}
+      saveLabel={<T id="marketing-orders.form.save">Save Order</T>}
       cancelLabel={<T id="marketing-orders.form.cancel">Cancel</T>}>
       <FormField label={<T id="marketing-orders.form.title">What *</T>}>
         <input aria-label="What" placeholder={titlePlaceholder} maxLength={200} value={fields.title} autoFocus onChange={(e) => set("title")(e.target.value)} />
       </FormField>
       <div className="order-form__grid">
-        <FormField label={<T id="marketing-orders.form.ordered-from">Ordered from</T>}>
-          <input aria-label="Ordered from" maxLength={200} value={fields.orderedFrom} onChange={(e) => set("orderedFrom")(e.target.value)} />
+        <FormField label={<T id="marketing-orders.form.ordered-from">Ordered From</T>}>
+          <input aria-label="Ordered From" maxLength={200} value={fields.orderedFrom} onChange={(e) => set("orderedFrom")(e.target.value)} />
         </FormField>
         <FormField label={<T id="marketing-orders.form.placed-on">Placed on</T>}>
           <input type="date" aria-label="Placed on" value={fields.placedOn} onChange={(e) => set("placedOn")(e.target.value)} />
@@ -361,16 +361,16 @@ function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose
           <Dropdown aria-label="Status" variant="field" value={draft.status} options={statusOptions()}
             onValueChange={(value) => draft.setStatus(value as MarketingOrderStatus)} />
         </FormField>
-        <FormField label={<T id="marketing-orders.form.tracking">UPS tracking number</T>}>
-          <input aria-label="UPS tracking number" maxLength={60} value={fields.trackingNumber} onChange={(e) => set("trackingNumber")(e.target.value)} />
+        <FormField label={<T id="marketing-orders.form.tracking">UPS Tracking Number</T>}>
+          <input aria-label="UPS Tracking Number" maxLength={60} value={fields.trackingNumber} onChange={(e) => set("trackingNumber")(e.target.value)} />
         </FormField>
-        <FormField label={<T id="marketing-orders.form.pickup-by">Pickup by</T>}>
-          <Dropdown aria-label="Pickup by" variant="field" searchable value={draft.pickupById} placeholder={noOne}
+        <FormField label={<T id="marketing-orders.form.pickup-by">Pickup By</T>}>
+          <Dropdown aria-label="Pickup By" variant="field" searchable value={draft.pickupById} placeholder={noOne}
             options={[{ value: "", label: noOne, text: noOne }, ...(draft.people.data ?? []).map((person) => ({ value: person.id, label: person.name, text: person.name }))]}
             onValueChange={draft.setPickupById} />
         </FormField>
-        <FormField label={<T id="marketing-orders.form.pickup-date">Pickup date</T>}>
-          <input type="date" aria-label="Pickup date" value={fields.pickupDate} onChange={(e) => set("pickupDate")(e.target.value)} />
+        <FormField label={<T id="marketing-orders.form.pickup-date">Pickup Date</T>}>
+          <input type="date" aria-label="Pickup Date" value={fields.pickupDate} onChange={(e) => set("pickupDate")(e.target.value)} />
         </FormField>
         <FormField label={<T id="marketing-orders.form.cost">Cost ($)</T>}>
           <input type="number" step="any" min={0} aria-label="Cost" value={fields.cost} onChange={(e) => set("cost")(e.target.value)} />
@@ -405,18 +405,18 @@ function OrderView({ order, onClose, onChanged }: { order: MarketingOrder; onClo
       actions={<>
         <Button variant="outline" onClick={onClose}><T id="marketing-orders.view.close">Close</T></Button>
         {order.canMarkPickedUp && order.status !== "picked_up" && (
-          <Button onClick={() => void pickedUp()} disabled={busy}><T id="marketing-orders.view.picked-up">Picked up</T></Button>
+          <Button onClick={() => void pickedUp()} disabled={busy}><T id="marketing-orders.view.picked-up">Picked Up</T></Button>
         )}
       </>}>
       <div className="order-view">
         <dl>
           <dt><T id="marketing-orders.form.status">Status</T></dt><dd><LabelT id="labels.marketing-order-status" value={order.status}>{marketingOrderStatusLabels[order.status]}</LabelT></dd>
-          <dt><T id="marketing-orders.form.ordered-from">Ordered from</T></dt><dd>{order.orderedFrom || "—"}</dd>
+          <dt><T id="marketing-orders.form.ordered-from">Ordered From</T></dt><dd>{order.orderedFrom || "—"}</dd>
           <dt><T id="marketing-orders.form.placed-on">Placed on</T></dt><dd>{order.placedOn ? formatBusinessDate(order.placedOn) : "—"}</dd>
-          <dt><T id="marketing-orders.form.tracking">UPS tracking number</T></dt>
+          <dt><T id="marketing-orders.form.tracking">UPS Tracking Number</T></dt>
           <dd>{order.trackingUrl ? <a href={order.trackingUrl} target="_blank" rel="noopener noreferrer">{order.trackingNumber} <ExternalLink aria-hidden size={11} /></a> : order.trackingNumber || "—"}</dd>
-          <dt><T id="marketing-orders.form.pickup-by">Pickup by</T></dt><dd>{order.pickupBy?.name ?? "—"}</dd>
-          <dt><T id="marketing-orders.form.pickup-date">Pickup date</T></dt><dd>{order.pickupDate ? formatBusinessDate(order.pickupDate) : "—"}</dd>
+          <dt><T id="marketing-orders.form.pickup-by">Pickup By</T></dt><dd>{order.pickupBy?.name ?? "—"}</dd>
+          <dt><T id="marketing-orders.form.pickup-date">Pickup Date</T></dt><dd>{order.pickupDate ? formatBusinessDate(order.pickupDate) : "—"}</dd>
           <dt><T id="marketing-orders.view.event">Event</T></dt><dd>{order.event ? <RecordBubble kind="event" id={order.event.id}>{order.event.title}</RecordBubble> : "—"}</dd>
           <dt><T id="marketing-orders.form.cost">Cost ($)</T></dt><dd>{centsLabel(order.costCents)}</dd>
           <dt><T id="marketing-orders.form.notes">Notes</T></dt><dd>{order.notes || "—"}</dd>

@@ -29,7 +29,7 @@ export function ItemServiceSection({
           checked={quoted}
           onChange={(e) => setQuoted(e.target.checked)}
         />
-        <T id="inventory-item-form.item-form-fields.priced-by-quote">Priced by quote</T>
+        <T id="inventory-item-form.item-form-fields.priced-by-quote">Priced By Quote</T>
       </label>
       {!quoted && (
         <div className="form-grid">
@@ -50,10 +50,10 @@ export function ItemServiceSection({
           </FormField>
         </div>
       )}
-      <h3 className="form-subheading"><T id="inventory-item-form.item-form-fields.per-person-add-ons">Per-person add-ons</T></h3>
+      <h3 className="form-subheading"><T id="inventory-item-form.item-form-fields.per-person-add-ons">Per-Person Add-Ons</T></h3>
       {addons.map((addon, index) => (
         <div className="form-grid" key={index}>
-          <FormField label={<T id="inventory-item-form.item-form-fields.add-on-name" values={{ value: index + 1 }}>{"Add-on {value} name"}</T>}>
+          <FormField label={<T id="inventory-item-form.item-form-fields.add-on-name" values={{ value: index + 1 }}>{"Add-On {value} Name"}</T>}>
             <input
               value={addon.name}
               onChange={(e) =>
@@ -65,7 +65,7 @@ export function ItemServiceSection({
               }
             />
           </FormField>
-          <FormField label={<T id="inventory-item-form.item-form-fields.add-on-price-per-guest" values={{ value: index + 1 }}>{"Add-on {value} price ($ per guest)"}</T>}>
+          <FormField label={<T id="inventory-item-form.item-form-fields.add-on-price-per-guest" values={{ value: index + 1 }}>{"Add-On {value} Price ($ Per Guest)"}</T>}>
             <input
               type="number"
               step="0.01"
@@ -94,7 +94,7 @@ export function ItemServiceSection({
               setAddons(addons.filter((_, i) => i !== index))
             }
           >
-            <T id="inventory-item-form.item-form-fields.remove-add-on" values={{ value: index + 1 }}>{"Remove add-on {value}"}</T>
+            <T id="inventory-item-form.item-form-fields.remove-add-on" values={{ value: index + 1 }}>{"Remove Add-On {value}"}</T>
           </Button>
         </div>
       ))}
@@ -105,7 +105,7 @@ export function ItemServiceSection({
           setAddons([...addons, { name: "", priceCents: 0 }])
         }
       >
-        <T id="inventory-item-form.item-form-fields.add-per-person-add-on">Add per-person add-on</T>
+        <T id="inventory-item-form.item-form-fields.add-per-person-add-on">Add Per-Person Add-On</T>
       </Button>
     </>
   );

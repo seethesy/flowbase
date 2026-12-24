@@ -121,13 +121,13 @@ export function NewLeadForm({
       onClose={onClose}
       className="new-lead-form"
       usage="lead.save"
-      title={<T id="lead-entry.new-lead-form.new-lead">New lead</T>}
+      title={<T id="lead-entry.new-lead-form.new-lead">New Lead</T>}
       onSubmit={() => submit()}
       error={error}
       saving={saving}
       // Nothing red until the first Create lead.
       footerNote={<RequiredStatus missing={missing.length} tried={required.tried} />}
-      saveLabel={<T id="lead-entry.new-lead-form.create-lead">Create lead</T>}
+      saveLabel={<T id="lead-entry.new-lead-form.create-lead">Create Lead</T>}
       cancelLabel={<T id="lead-entry.new-lead-form.cancel">Cancel</T>}
     >
       <RequiredGroup>
@@ -168,14 +168,14 @@ export function NewLeadForm({
           </AddField>
         </OptionalPart>
         <OptionalPart title={<T id="lead-entry.new-lead-form.event">Event</T>}>
-          <AddField label={<T id="lead-entry.new-lead-form.event-date">Event date</T>} htmlFor={`${id}-event-date`}>
+          <AddField label={<T id="lead-entry.new-lead-form.event-date">Event Date</T>} htmlFor={`${id}-event-date`}>
             <input id={`${id}-event-date`} type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} />
           </AddField>
           <AddField label={<T id="lead-entry.new-lead-form.guests">Guests</T>} htmlFor={`${id}-guests`}>
             <input id={`${id}-guests`} inputMode="numeric" value={guests} onChange={(e) => setGuests(e.target.value)} />
           </AddField>
           {/* Picked from the Event types list only; nothing is typed. */}
-          <AddField label={<T id="lead-entry.new-lead-form.event-type">Event type</T>} htmlFor={`${id}-event-type`}>
+          <AddField label={<T id="lead-entry.new-lead-form.event-type">Event Type</T>} htmlFor={`${id}-event-type`}>
             <Dropdown id={`${id}-event-type`} value={eventType} onValueChange={setEventType}
               options={[
                 { value: "", label: <T id="lead-entry.new-lead-form.event-type-none">Not set</T>, text: "Not set" },

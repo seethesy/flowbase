@@ -166,7 +166,7 @@ export function FilterRowEnd({
       if (clearers.get(table) === clear) clearers.delete(table);
     };
   });
-  const clearLabel = useCopy("shared.filter-row.clear-all", "Clear all filters");
+  const clearLabel = useCopy("shared.filter-row.clear-all", "Clear All Filters");
   const savedViews = views && table && state ? <SavedViews table={table} picks={picksTable} state={state} /> : null;
   return (
     <>
@@ -257,7 +257,7 @@ export function SavedViewsMenu({ views, current, onPick, onSave, onDelete }: {
   onSave: (name: string) => string | void | Promise<string | void>;
   onDelete: (id: string) => void;
 }) {
-  const label = useCopy("shared.filter-row.saved-views", "Saved views");
+  const label = useCopy("shared.filter-row.saved-views", "Saved Views");
   const namePlaceholder = useCopy("shared.filter-row.view-name", "Name this view");
   const options: DropdownOption[] = views.map((view) => ({ value: view.id, label: view.name }));
   const shown = views.find((view) => view.id === current);
@@ -270,7 +270,7 @@ export function SavedViewsMenu({ views, current, onPick, onSave, onDelete }: {
         value={shown?.id ?? ""}
         options={options}
         creatable={{
-          label: <T id="shared.filter-row.save-view">Save view</T>,
+          label: <T id="shared.filter-row.save-view">Save View</T>,
           placeholder: namePlaceholder,
           onCreate: onSave,
         }}

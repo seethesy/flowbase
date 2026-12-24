@@ -130,7 +130,7 @@ export function ProductionOverviewPage() {
     <FilterBar state={{ ...filters, also: done }} actionsOf="production.days">
       <FilterItem id="production.days" name="Days" keys={["days"]}><Dropdown variant="filter" aria-label="Days" value={String(days)}
         options={productionWindows.map((value) => ({ value: String(value),
-          label: <T id="production.overview.next-days" values={{ days: value }}>{"Next {days} days"}</T>, text: `Next ${value} days` }))}
+          label: <T id="production.overview.next-days" values={{ days: value }}>{"Next {days} Days"}</T>, text: `Next ${value} days` }))}
         onValueChange={(next) => setDays(Number(next) as ProductionWindow)} /></FilterItem>
       <FilterItem id="production.team" name="Team" keys={["team"]}><MultiFilter label="Team" value={team}
         options={teams.map((value) => ({ value, label: teamLabel(value), text: teamLabel(value) }))} onChange={setTeam} /></FilterItem>
@@ -140,8 +140,8 @@ export function ProductionOverviewPage() {
       <FilterItem id="production.event" name="Event" keys={["eventId"]}><MultiFilter label="Event" value={eventId}
         options={events.map(([id, title]) => ({ value: id, label: title }))} onChange={setEventId} /></FilterItem>
       {doneCount > 0 && <FilterItem id="production.show-done" name="Show done" keys={["showDone"]}><Button variant="ghost" aria-pressed={showDone} onClick={() => setShowDone(!showDone)}>
-        {showDone ? <T id="production.overview.hide-done" values={{ count: doneCount }}>{"Hide done ({count})"}</T>
-          : <T id="production.overview.show-done" values={{ count: doneCount }}>{"Show done ({count})"}</T>}
+        {showDone ? <T id="production.overview.hide-done" values={{ count: doneCount }}>{"Hide Done ({count})"}</T>
+          : <T id="production.overview.show-done" values={{ count: doneCount }}>{"Show Done ({count})"}</T>}
       </Button></FilterItem>}
     </FilterBar>
     {overview.data && !shownDays.length && <p className="muted"><T id="production.production-overview-page.no-matching-work">No matching work.</T></p>}
@@ -169,7 +169,7 @@ export function ProductionOverviewPage() {
             ? <>
               <span className="production-due production-due--late">{formatBusinessDate(item.due)}</span>
               {can("order_lists.write") && <Button variant="outline" onClick={() => void addToOrderList(item)}>
-                <T id="production.overview.add-to-order-list">Add to order list</T>
+                <T id="production.overview.add-to-order-list">Add to Order List</T>
               </Button>}
             </>
             : <span className="production-due">{clockOf(item.due)}</span>}
