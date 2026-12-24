@@ -260,8 +260,9 @@ export async function createNote(db: Db, actor: Actor, { title, space, place }: 
     await recordNoteChange(tx, actor, { before: null, after: created, kind: "create" });
     return created;
   });
-  // Whoever made a note may change it.
-  return toDoc(db, row, true);
+  // Whoever made a personal note or a record's Company note may change it; a
+  // page's Company note is its edit roles', which may leave its author out.
+  return space === "company" && place.kind === "page" ? pageDoc(db, actor, row) : toDoc(db, row, true);
 }
 
 // A save made from an older version is refused with 409 STALE unless the person

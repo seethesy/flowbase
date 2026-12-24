@@ -131,6 +131,7 @@ describe("notes docs", () => {
     // A new doc: Admin, Technical and Sales Manager edit it,
     // so its author in Marketing reads it until an Admin adds Marketing.
     expect(beta).toMatchObject({ editRoles: ["admin", "technical", "sales_manager"], canEdit: false });
+    expect((await marketer.call("PUT", `/api/notes/${beta.id}`, { content: body("Mine"), updatedAt: beta.updatedAt, force: true })).status).toBe(403);
     await admin.send("POST", `/api/notes/${beta.id}/pin`);
     expect((await staff.send<NoteDoc>("GET", "/api/notes/pinned")).id).toBe(beta.id);
     await admin.send("POST", `/api/notes/${alpha.id}/pin`);
