@@ -38,7 +38,7 @@ export const stacked = (id: string, y: number, at: number, sub: number, x = 0, w
 // top, a stack per column, then the marketing cards side by side and
 // Financials across the page. `leave` are cards the layout never placed;
 // `hide` are placed but hidden (no cell, as the editor's Hide leaves them).
-export const eventLeftColumn = ["event-notes", "kitchen-menu"];
+export const eventLeftColumn = ["event-notes", "guest-restrictions", "kitchen-menu"];
 export const eventRightColumn = ["staff", "pull-list"];
 export const eventMarketingRow = ["poster", "canva-designs", "influencers"];
 // `heights`: a card's height set by hand, in basis points of the 900 px

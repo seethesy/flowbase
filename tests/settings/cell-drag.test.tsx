@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EditorOwner, EditorProvider, useEditor, type Selection } from "../../src/app/live-edit/editor-context";
@@ -38,6 +39,17 @@ function Canvas({ gridKey, start, main = false, inner }: { gridKey: string; star
 function Panel() {
   const grid = useEditor()?.activeGrid;
   return grid ? <GridTab grid={grid} /> : null;
+}
+
+// Draws the page again while a release is being handed out, before the grid hears of it.
+function DrawnOnRelease() {
+  const [releases, setReleases] = useState(0);
+  useEffect(() => {
+    const up = () => flushSync(() => setReleases((count) => count + 1));
+    window.addEventListener("pointerup", up);
+    return () => window.removeEventListener("pointerup", up);
+  }, []);
+  return <div data-releases={releases}><Canvas gridKey="page:p" start={pageDoc} main /></div>;
 }
 
 let under: Element | null = null;
@@ -126,4 +138,15 @@ describe("dragging across cells", () => {
     fireEvent.click(cell(2, 1));
     expect(heading()).toBe("Grid: Page grid");
   });
+});
+
+it("a press on a card ends with its release, even when the page draws again meanwhile", () => {
+  document.elementsFromPoint = () => [];
+  render(<EditorProvider><DrawnOnRelease /></EditorProvider>);
+  const frame = page().querySelector('[data-item-id="notes"]')!;
+  fireEvent.pointerDown(frame, point(frame, 10, 10));
+  fireEvent.pointerUp(frame, point(frame, 10, 10));
+  expect(document.querySelector("[data-releases='1']")).not.toBeNull();
+  fireEvent.pointerMove(window, point(frame, 90, 90));
+  expect(page()).not.toHaveClass("is-moving");
 });

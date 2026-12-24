@@ -208,7 +208,7 @@ function unguarded(app: ReturnType<typeof createApp>) {
       // the signed state (tests/db/events/google-calendar.test.ts). An old
       // calendar feed address only answers 410 (tests/worker/calendar-gone.test.ts).
       ["/api/health", "/api/auth/config", "/api/google-calendar/callback", "/api/calendar/feed/*"].includes(route.path) ||
-      /^\/api\/(dev|ingest)\//.test(route.path)
+      /^\/api\/(dev|ingest|webhooks)\//.test(route.path)
     )
       continue;
     const key = `${route.method} ${route.path}`;

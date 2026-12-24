@@ -4,7 +4,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { browserDb } from "../database";
 import { answerDialog } from "../dialog";
 import { uiCopy, uiLayout } from "../../../worker/db/schema";
-import type { LayoutDoc } from "../../../shared/layout";
+import type { LayoutBlock, LayoutDoc } from "../../../shared/layout";
 import { builtin, editBlock, editGrid, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { blockTab, cancelEditing, editorBar, inspector, openPanel, resetPage, saveAndExit, startEditing, tableSettings, tool } from "../live-edit";
 
@@ -19,10 +19,10 @@ const stored = async (pageKey: string) =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout as LayoutDoc | undefined);
 
 // Filters and List side by side in row 1 (30% of the screen: 270 px), row 2 empty.
-async function seedBar(page: Page) {
+async function seedBar(page: Page, more: LayoutBlock[] = []) {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(PATH);
-  const doc = rowsDoc([row([5000, 5000], 3000), row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]);
+  const doc = rowsDoc([row([5000, 5000], 3000), row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0), ...more]);
   expect((await putLayout(page, KEY, doc)).status).toBe(200);
   await page.reload();
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
@@ -97,7 +97,8 @@ test("(Add): with the keyboard a tile is picked, then a cell; a full page says w
 // ---- the Deleted panel ----------------------------------------------------------
 
 test("a hidden card and a deleted one land in their sections; Show and Restore put them back", async ({ page }) => {
-  await seedBar(page);
+  // The page keeps its last card, so a text stays beside the two that go.
+  await seedBar(page, [{ kind: "text", id: "heading-1", variant: "heading", text: "Bar photos", x: 0, y: 1, w: 1, h: 1 }]);
   await startEditing(page);
   await (await tool(page, "Photo filters", "Hide Photo filters")).click();
   await (await tool(page, "Photo gallery", "Delete Photo gallery")).click();

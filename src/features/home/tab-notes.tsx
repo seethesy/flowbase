@@ -50,7 +50,7 @@ function NotesForm({ note, label, onSaved, onCancel }: { note: AreaNote; label: 
         onChange={(event) => setValue(event.target.value)} />
       <ErrorText message={error} />
       <div className="area-notes__footer">
-        <Button type="submit" disabled={busy || value === note.body}><T id="heading-overview.notes.save">Save notes</T></Button>
+        <Button shortcut="save" type="submit" disabled={busy || value === note.body}><T id="heading-overview.notes.save">Save notes</T></Button>
         <Button type="button" variant="ghost" onClick={onCancel}><T id="tab-notes.cancel">Cancel</T></Button>
       </div>
     </form>

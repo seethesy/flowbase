@@ -3,13 +3,14 @@ import { localDate } from "./schema-primitives";
 import { mySettingsLink } from "./settings-tabs";
 
 // Per-user Google Calendar sync. Each person may connect their own
-// Google account: their own Google events show on the Flowbase calendar for
-// them alone (never stored, never shown to anyone else), and every Flowbase
-// event they may see is copied into a "Flowbase events" calendar the app creates
-// in their account. Their own calendars are never edited.
+// Google account: their own Google events show on the app's calendar for
+// them alone (never stored, never shown to anyone else), and every event of the
+// app they may see is copied into a calendar the app creates in their account.
+// Their own calendars are never edited.
 
-// The secondary calendar Flowbase creates and keeps in step.
-export const FLOWBASE_CALENDAR_NAME = "Flowbase events";
+// The secondary calendar the app creates and keeps in step, named after the CRM.
+// It is found by its stored id, never by this name.
+export const appCalendarName = (crmName: string) => `${crmName} events`;
 
 // The narrowest scopes that allow reading the user's events and managing one
 // calendar the app created.

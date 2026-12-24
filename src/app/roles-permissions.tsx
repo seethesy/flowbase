@@ -207,7 +207,7 @@ function Loaded({ children }: { children: ReactNode }) {
           <Button variant="outline" onClick={discard} disabled={saving}>
             Discard
           </Button>
-          <Button onClick={() => void save()} disabled={saving}>
+          <Button shortcut="save" onClick={() => void save()} disabled={saving}>
             {saving ? "Saving…" : "Save permissions"}
           </Button>
         </div>

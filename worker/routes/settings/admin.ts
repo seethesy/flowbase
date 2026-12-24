@@ -1,5 +1,6 @@
 import { readSystemStatus } from "../../records/settings/system-health";
 import { APP_VERSION } from "../../../shared/version";
+import { senderAddress } from "../../../shared/crm-name";
 import { Hono } from "hono";
 import { desc } from "drizzle-orm";
 import { z } from "zod";
@@ -53,7 +54,8 @@ export function adminRoutes(options: {
         database: "unreachable", version: c.env.APP_VERSION ?? APP_VERSION,
         deployedAt: c.env.CF_VERSION_METADATA?.timestamp ?? null, jobs: null, storage: null, backup: null,
         email: { configured: Boolean(c.env.EMAIL_API_KEY?.trim() && c.env.EMAIL_FROM?.trim()),
-          sender: c.env.EMAIL_FROM ?? null, lastSentAt: null } });
+          // The name comes from the database: only the address is known without it.
+          sender: c.env.EMAIL_FROM ? senderAddress(c.env.EMAIL_FROM, "") : null, lastSentAt: null } });
     }
   });
   // Nightly backup results, newest first, for the backup alerts and the System

@@ -142,7 +142,7 @@ export function TaskList() {
             : <T id="task-lists.task-list.your-tasks-and-the-open">{"Your tasks and the open unassigned ones. Pick one up to take it on."}</T>
         }
       >
-        <Button onClick={() => setAdding(true)}><T id="task-lists.task-list.new-task">New task</T></Button>
+        <Button shortcut="new-task" onClick={() => setAdding(true)}><T id="task-lists.task-list.new-task">New task</T></Button>
       </PageHeader>
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.all">

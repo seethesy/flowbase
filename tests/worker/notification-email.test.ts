@@ -6,12 +6,14 @@ import {
   notificationEmail,
   resendProvider,
 } from "../../worker/notifications/email";
+import { senderAddress } from "../../shared/crm-name";
 import { appPathSchema, notifyPayloadSchema } from "../../shared/notifications";
 
 // The notification email provider: Resend behind the EmailProvider
 // interface, and the email built from a notification.
 
 const message = {
+  senderName: "Harbor CRM",
   to: "casey@example.com",
   subject: "Task assigned: Order ice",
   text: "Due tomorrow",
@@ -32,11 +34,31 @@ it("sends through Resend's API with the key, sender and an idempotency key", asy
     "Idempotency-Key": "notification.email:6f1c",
   });
   expect(JSON.parse(String(init?.body))).toEqual({
-    from: "Flowbase <n@example.com>",
+    from: "Harbor CRM <n@example.com>",
     to: ["casey@example.com"],
     subject: "Task assigned: Order ice",
     text: "Due tomorrow",
     html: "<p>Due tomorrow</p>",
+  });
+});
+
+it("shows the CRM's name as the sender, whatever name EMAIL_FROM carries, and keeps its address", () => {
+  expect(senderAddress("Flowbase <n@example.com>", "Harbor CRM")).toBe("Harbor CRM <n@example.com>");
+  expect(senderAddress("n@example.com", "Harbor CRM")).toBe("Harbor CRM <n@example.com>");
+  expect(senderAddress('"Old, name" <n@example.com>', "Café & Söhne")).toBe("Café & Söhne <n@example.com>");
+  // Characters that mean something in an address are quoted.
+  expect(senderAddress("n@example.com", 'Harbor, "CRM" <x@evil.example>')).toBe('"Harbor, \\"CRM\\" <x@evil.example>" <n@example.com>');
+  expect(senderAddress("Flowbase <n@example.com>", "")).toBe("n@example.com");
+});
+
+it("keeps a line break out of the sender and the subject", async () => {
+  expect(senderAddress("n@example.com", "Harbor\r\nBcc: x@evil.example")).toBe('"Harbor Bcc: x@evil.example" <n@example.com>');
+  const send = vi.fn<typeof fetch>(async () => new Response("{}", { status: 200 }));
+  await resendProvider({ apiKey: "re_test", from: "n@example.com" }, send)
+    .send({ ...message, senderName: "Harbor\nCRM", subject: "Order ice\r\nBcc: x@evil.example" });
+  expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({
+    from: "Harbor CRM <n@example.com>",
+    subject: "Order ice Bcc: x@evil.example",
   });
 });
 
@@ -63,16 +85,20 @@ it("builds the email with a hash-route link into the app and escaped HTML", () =
   const email = notificationEmail(
     { title: "Task <b>due</b>", body: "Bring \"extra\" ice & lemons", link: "/tasks/t-1" },
     "https://flowbase.example/",
+    "Harbor & Co",
   );
   expect(email.subject).toBe("Task <b>due</b>");
-  expect(email.text).toContain("Open in Flowbase: https://flowbase.example/#/tasks/t-1");
+  expect(email.text).toContain("Open in Harbor & Co: https://flowbase.example/#/tasks/t-1");
   expect(email.text).toContain("turn off emails");
   expect(email.html).toContain("Task &lt;b&gt;due&lt;/b&gt;");
+  expect(email.text).toContain("on your profile in Harbor & Co.");
+  expect(email.html).toContain(">Open in Harbor &amp; Co</a>");
+  expect(`${email.text}${email.html}`).not.toMatch(/\bFlowbase\b/);
   expect(email.html).toContain("Bring &quot;extra&quot; ice &amp; lemons");
   expect(email.html).toContain('href="https://flowbase.example/#/tasks/t-1"');
   // Without APP_URL there is no link.
-  expect(notificationEmail({ title: "T", body: "", link: null }, undefined).text).not.toContain(
-    "Open in Flowbase",
+  expect(notificationEmail({ title: "T", body: "", link: null }, undefined, "Harbor CRM").text).not.toContain(
+    "Open in",
   );
 });
 

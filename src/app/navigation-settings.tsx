@@ -730,7 +730,7 @@ export function NavigationSettings() {
           <Button variant="outline" disabled={!dirty || saving} onClick={() => { setDraft(base); setMessage(""); setError(""); setStale(false); }}>
             Discard changes
           </Button>
-          <Button disabled={!dirty || saving} onClick={() => void save()}>
+          <Button shortcut="save" disabled={!dirty || saving} onClick={() => void save()}>
             {saving ? "Saving…" : "Save navigation"}
           </Button>
         </div>

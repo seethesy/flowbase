@@ -48,6 +48,8 @@ for (const entry of [
     // A Note element, read as a Note organizer titled "Note".
     { kind: "text", id: "note-1", variant: "note", text: "Layout note", x: 0, y: 100, w: 6, h: 3 },
     { kind: "card", id: "card-1", x: 6, y: 100, w: 6, h: 8, card: { title: "Lifecycle custom", source: { type: "list", list: "events" }, limit: 5, filters: [], display: { type: "table", columns: [{ key: "title" }] } } },
+    // A page keeps its last card, so one stays while the others are deleted.
+    { kind: "text", id: "heading-1", variant: "heading", text: "Stays on the page", x: 0, y: 200, w: 12, h: 2 },
   ] };
   await browserDb((db) => db.insert(uiLayout).values({ pageKey: entry.key, layout: doc }));
   await page.goto(path); await edit(page);
@@ -69,8 +71,7 @@ for (const entry of [
   const otherContext = await browser.newContext(); const other = await otherContext.newPage();
   await mockBrowserAuth(other, { userId: seedUsers.find((u) => u.role === "sales_manager")!.id });
   await other.goto(path);
-  // Its rows emptied take no space, so a page left with nothing has no height.
-  await expect(other.locator(`[data-page-layout="${entry.key}"]`)).toBeAttached();
+  await expect(other.locator(`[data-page-layout="${entry.key}"]`).getByText("Stays on the page")).toBeVisible();
   for (const id of [entry.id, "note-1", "card-1"]) await expect(other.locator(`.page-grid[data-page-layout="${entry.key}"] [data-block-id="${id}"]`)).toHaveCount(0);
   await expect(other.getByRole("button", { name: /Delete|Deleted items|Hidden items/ })).toHaveCount(0);
   await otherContext.close();

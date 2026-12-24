@@ -42,7 +42,7 @@ export function DeveloperPage() {
           <span><T id="settings.analytics.intro">Counts and timings only. People appear as numbered codes; no names, note text, typing or audio is collected.</T></span>
         </p>
         : undefined}
-      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">How Flowbase works for the business. Changes apply without a deploy.</T>} />
+      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>} />
     <div id="record-panel">{pages[view]}</div>
   </>;
 }

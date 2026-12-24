@@ -16,7 +16,7 @@ export function ProfilePicture({ name }: { name: string }) {
 export function ProfileRole({ role }: { role: string | null }) {
   return role
     ? <span className="status-pill status-pill--info" data-staff-role={role}><RoleText role={role} /></span>
-    : <span className="status-pill status-pill--neutral" data-staff-role=""><T id="staff.staff-profile.no-account">No Flowbase account</T></span>;
+    : <span className="status-pill status-pill--neutral" data-staff-role=""><T id="staff.staff-profile.no-account">{"No {crmName} account"}</T></span>;
 }
 
 // How a person's status reads: Invited until they sign in, then Active or Inactive.

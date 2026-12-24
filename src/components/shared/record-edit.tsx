@@ -149,7 +149,7 @@ export function recordEditActions({
 }) {
   if (!editing)
     return (
-      <Button variant="outline" onClick={onEdit}>
+      <Button shortcut="edit-record" variant="outline" onClick={onEdit}>
         <Pencil size={14} />
         <T id="shared.record-edit.edit">Edit</T>
       </Button>
@@ -160,7 +160,7 @@ export function recordEditActions({
       <Button variant="outline" onClick={onCancel}>
         <T id="shared.record-edit.cancel">Cancel</T>
       </Button>
-      <Button disabled={saving} onClick={onSave}>
+      <Button shortcut="save" disabled={saving} onClick={onSave}>
         <T id="shared.record-edit.save">Save</T>
       </Button>
     </>

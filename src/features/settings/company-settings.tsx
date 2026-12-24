@@ -67,7 +67,7 @@ export function CompanySettingsPage() {
     return <NoAccess backTo={mySettingsLink} title={<T id="settings.company-settings.no-access">You don't have access to this part of Company settings.</T>} />;
   return <>
     <PageHeader pageKey={`settings.${view}`} title={titles[view]}
-      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">How Flowbase works for the business. Changes apply without a deploy.</T>} />
+      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>} />
     <div id="record-panel">{pages[view]}</div>
   </>;
 }

@@ -45,6 +45,6 @@ export function calendarRoutes(options: { withDb?: RunWithDb }) {
   // Calendar apps still ask for the addresses Flowbase once gave out
   // (/feed/<token>.ics). They are gone, whatever the token: no sign-in, no
   // look-up.
-  routes.get("/feed/*", (c) => c.text("This calendar address is gone. Connect Google Calendar in Flowbase's Settings instead.", 410));
+  routes.get("/feed/*", (c) => c.text("This calendar address is gone. Connect Google Calendar in Settings instead.", 410));
   return routes;
 }

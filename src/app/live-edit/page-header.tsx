@@ -6,6 +6,7 @@ import { RecordHeaderActions, recordHeaderActions } from "../../components/share
 import { shownText, T, useLiveEdit } from "../copy";
 import { useRegisterPageTitle } from "./page-title";
 import { usePageLayout, usePageLayoutContext, type PageLayout } from "./layout-state";
+import { useSoleCard } from "./sole-card";
 import { Selectable } from "./selectable";
 import { arrangedRow, rowItemOf } from "./layout-row";
 import { FoldAllSlot, FOLD_ALL_RANK, NoFoldAll } from "../../components/shared/card-fold";
@@ -55,6 +56,8 @@ function flatten(children: ReactNode, permissions: ReturnType<typeof usePermissi
 }
 export function PageHeader(props: PageHeaderProps) {
   const context = usePageLayoutContext();
+  // A page drawn for one of its cards only shows no heading.
+  if (useSoleCard()) return null;
   return props.pageKey ? <KeyedHeader {...props} pageKey={props.pageKey} /> : <HeaderView {...props} layout={context} />;
 }
 function KeyedHeader(props: PageHeaderProps & { pageKey: string }) {

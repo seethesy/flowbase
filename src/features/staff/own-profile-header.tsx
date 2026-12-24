@@ -17,6 +17,6 @@ export function OwnProfileHeader({ user }: { user: User }) {
         <ProfileRole role={member ? member.role : user.role} />
         <ProfileStatusPill status={member ? profileStatusOf(member) : "active"} />
       </>}
-      subtitle={<T id="settings.my-profile.subtitle">Your profile and how Flowbase reaches you</T>} />
+      subtitle={<T id="settings.my-profile.subtitle">{"Your profile and how {crmName} reaches you"}</T>} />
   );
 }

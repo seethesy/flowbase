@@ -10,6 +10,7 @@ import { blockTab, cancelEditing, saveAndExit, startEditing } from "../live-edit
 import { boxOf, builtin, editBlock, editGrid, measure, openGridPanel, viewBlock, viewGrid } from "./page-grid-helpers";
 import { expectNoCrowding } from "../no-crowding";
 import { generalCard } from "./general-card";
+import { shortcutIds } from "../../../shared/shortcuts";
 
 // Settings: each person's own page, the Admin's included, with the tabs
 // Settings, Profile and, for those who keep templates, My Templates
@@ -247,7 +248,7 @@ test("part-time staff open the same Settings from the gear, with no Company sett
     await expect(page.getByRole("heading", { name: "Settings", level: 1 })).toBeVisible();
     await expect(strip(page).getByRole("tab")).toHaveText(["Settings", "Profile"]);
     await expect(page.locator(".section-tabs")).toHaveCount(0);
-    await expect(cards(page)).toHaveText(["General", "My notifications"]);
+    await expect(cards(page)).toHaveText(["General", "My notifications", "Keyboard shortcuts"]);
     await expect(settingRow(page, "Google Calendar").getByRole("button", { name: "Connect", exact: true })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company settings" })).toHaveCount(0);
   } finally {
@@ -282,6 +283,64 @@ test("Settings fits at 1280×800 with the editor open, and General's title can b
   await page.reload();
   await expect(cards(page).first()).toHaveText("General");
   await expect(cards(page).first()).toBeVisible();
+});
+
+// Keyboard shortcuts: a person's own keys, saved on their account.
+const shortcutsCard = (page: Page) => page.locator("section.panel", { has: page.getByRole("heading", { name: "Keyboard shortcuts", exact: true }) });
+const newTask = (page: Page) => page.getByRole("dialog", { name: "New task" });
+
+test("a changed shortcut works at once, shows everywhere and follows the person to another browser", async ({ page, browser, isMobile }) => {
+  test.skip(isMobile, "Shortcuts need a keyboard.");
+  await page.goto("/#/settings");
+  const card = shortcutsCard(page);
+  await expect(card.locator("thead th").first()).toHaveText("Action");
+  await expect(card.locator('[data-shortcut-row="search"] td').nth(1)).toHaveText("Ctrl+K");
+  await expect(card.locator('[data-shortcut-row="search"] td').nth(2)).toHaveText("⌘K");
+  await expect(card.locator("[data-shortcut-row]")).toHaveCount(shortcutIds.length);
+
+  const saved = page.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.request().method() === "PUT" && response.ok());
+  await card.getByRole("button", { name: "Change New task (Windows), now N" }).click();
+  await page.keyboard.press("t");
+  await saved;
+  await expect(card.getByRole("button", { name: "Change New task (Mac), now T" })).toBeVisible();
+
+  const context = await browser.newContext();
+  const other = await context.newPage();
+  try {
+    await mockBrowserAuth(other);
+    for (const each of [page, other]) {
+      const loaded = each === other ? other.waitForResponse((response) => response.url().endsWith("/api/auth/shortcuts") && response.ok()) : null;
+      await each.goto("/#/tasks");
+      await loaded;
+      await expect(each.getByRole("button", { name: "New task" }).first()).toHaveAttribute("title", "New task (T)");
+      await each.keyboard.press("n");
+      await each.keyboard.press("?");
+      const list = each.getByRole("dialog", { name: "Keyboard shortcuts" });
+      await expect(list.locator('[data-shortcut-row="new-task"] td')).toHaveText(["New task", "T", "T"]);
+      await expect(newTask(each)).toHaveCount(0);
+      await each.keyboard.press("Escape");
+      await expect(list).toHaveCount(0);
+      await each.keyboard.press("t");
+      await expect(newTask(each)).toBeVisible();
+    }
+  } finally {
+    await context.close();
+  }
+});
+
+test("Keyboard shortcuts fits at 1280×800 with the editor open", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The editor is a desktop tool.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/settings");
+  const card = shortcutsCard(page);
+  // A question between the rows: Shift+N is New lead's.
+  await card.getByRole("button", { name: /^Change New task \(Windows\)/ }).click();
+  await page.keyboard.press("Shift+N");
+  await expect(card.getByRole("alert")).toContainText("Shift+N is already used by New lead.");
+  await expectNoCrowding(card);
+  await startEditing(page);
+  await expect(card.getByRole("button", { name: "Reset all" })).toBeVisible();
+  await expectNoCrowding(card);
 });
 
 // Animations: one switch, saved for the person, that stops every motion.

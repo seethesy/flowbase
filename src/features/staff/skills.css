@@ -54,14 +54,6 @@
 .skill-new > input { flex: 1 1 12rem; min-width: 0; }
 .skill-new > .fb-select { flex: 0 1 10rem; min-width: 8rem; }
 
-/* Company settings › Lists › Skills. */
-.skills-settings-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.skills-settings-category { margin-top: 12px; }
-.skills-settings-category > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; background: var(--soft); }
-.skills-settings-category > header h3 { margin: 0; font-size: 14px; }
-.skills-settings-count { color: var(--muted); font-size: 12px; white-space: nowrap; }
-.position-skills { display: inline-flex; min-width: 9rem; max-width: 14rem; }
-
 /* The person picker's Skill chip row. */
 .person-picker-skills { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px 0 2px; }
 .person-picker-skills .skill-chip { cursor: default; }

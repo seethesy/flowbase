@@ -36,7 +36,7 @@ export function SettingsPage() {
       tab: "settings",
       name: "Settings",
       header: <PageHeader pageKey="settings.notifications" title={<T id="settings.my-settings.title">Settings</T>}
-        subtitle={<T id="settings.settings-page.how-flowbase-works-for-you">How Flowbase works for you.</T>} />,
+        subtitle={<T id="settings.settings-page.how-flowbase-works-for-you">{"How {crmName} works for you."}</T>} />,
       page: <MySettingsPage />,
     },
     {

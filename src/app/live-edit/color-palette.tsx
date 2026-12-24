@@ -15,6 +15,7 @@ import { Button } from "../../components/ui/button";
 import { useLiveEdit } from "../copy";
 import { cleanDefaults, type PageDefaults } from "../../../shared/page-defaults";
 import { PALETTE_QUERY_KEY, paletteApi } from "./app-defaults";
+import { useCrmName } from "../crm-name";
 
 // The color palette every live-edit color control shows: the
 // Flowbase colors in named groups (Brand, Neutrals and text, ...;
@@ -106,6 +107,7 @@ export function ColorField({ control, ...props }: ColorProps & { control?: strin
 // Kept as an expanded palette for consumers which explicitly request one.
 export function ColorPalette({ label, value, onChange }: ColorProps) {
   const custom = useCustomColors();
+  const crmName = useCrmName();
   const [draft, setDraft] = useState(value ?? "");
   const [adding, setAdding] = useState(false);
   const [newColor, setNewColor] = useState("");
@@ -128,7 +130,7 @@ export function ColorPalette({ label, value, onChange }: ColorProps) {
     <fieldset className="layout-color">
       <legend>{label}</legend>
       <ColorSpectrum label={label} value={value} onChange={pick} />
-      <div className="layout-palette-groups" role="group" aria-label={`${label}: Flowbase colors`} onKeyDown={moveSwatchFocus}>
+      <div className="layout-palette-groups" role="group" aria-label={`${label}: ${crmName} colors`} onKeyDown={moveSwatchFocus}>
         {flowbaseColorGroups.map((group) => (
           <div key={group.name} className="layout-palette-group" role="group" aria-label={group.name} data-swatch-group="">
             <span className="layout-palette-heading" aria-hidden="true">{group.name}</span>

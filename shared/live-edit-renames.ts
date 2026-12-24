@@ -229,6 +229,26 @@ export const liveEditRenames: LiveEditRenames = {
       "staff.staff-summary.details",
       "staff.staff-summary.employee-profile",
       "staff.staff-summary.staff-id",
+      // Company settings › Lists' picker names each list on its chip.
+      "settings.list-settings.skills",
+      // A list's rows have icon buttons, one set for every list and the skills.
+      "settings.list-settings.rename",
+      "settings.list-settings.archive",
+      "settings.list-settings.archived",
+      "settings.list-settings.restore",
+      "settings.skills.rename",
+      "settings.skills.archive",
+      "settings.skills.archived",
+      "settings.skills.archived-category",
+      "settings.skills.restore",
+      "settings.skills.save",
+      "settings.skills.cancel",
+      // A skill is added inside its category, and a position suggests none.
+      "settings.skills.add-skill",
+      "settings.skills.new-skill.placeholder",
+      "settings.skills.people",
+      "settings.skills.suggested-count",
+      "settings.skills.suggested-none",
       // In Edit, At a glance's own fields turn into boxes: no form of their own takes its place.
       "events.event-detail.client",
       "events.event-detail.venue",
@@ -396,6 +416,11 @@ export const liveEditRenames: LiveEditRenames = {
       "lead-detail.lead-detail.source-lead-link",
       "lead-detail.lead-detail.source-links",
       "lead-detail.proposal.title",
+      // Help's Shortcuts card lists every shortcut by its action's name.
+      "help.shortcuts.close",
+      "help.shortcuts.search",
+      // Invoices can be sent, so nothing says they can't.
+      "invoices.send-unavailable",
       // New task's Add Many tab took the place of its Add several button, and
       // the review list's rows are edited in place, with a blank row at the end.
       "task-lists.new-task-drawer.add-several",
@@ -741,6 +766,14 @@ export const liveEditRenames: LiveEditRenames = {
       "beo-list.table.none-description",
       "clients.client-detail.add-contacts-from-edit",
       "content.empty.description",
+      // An album's tile says its name, an event's date and its count.
+      "content.album.folder-meta",
+      "content.album.general-meta",
+      "content.album.videos.one",
+      "content.album.videos.other",
+      "content.albums.hint",
+      // An uploading file shows its percent.
+      "content.upload.state-uploading",
       "documents.page.no-file-hint",
       "event-preparation.event-pull-list-section.nothing-to-pull-yet-hint",
       "events.event-notes.empty-hint",
@@ -844,6 +877,18 @@ export const liveEditRenames: LiveEditRenames = {
       // The kitchen menu page leaves out a Menu or Drinks section with nothing in it.
       "kitchen-event-menu.menu.no-dishes",
       "kitchen-event-menu.drinks.none",
+      // The kitchen menu page's facts are the line under the event's name, its
+      // dish tags one column, a dish's note is under its name and the name opens
+      // the recipe. An event with no notes has no Event notes section.
+      "kitchen-event-menu.glance.food-ready-by",
+      "kitchen-event-menu.glance.servings",
+      "kitchen-event-menu.glance.sales-manager",
+      "kitchen-event-menu.menu.allergens",
+      "kitchen-event-menu.menu.dietary",
+      "kitchen-event-menu.menu.notes",
+      "kitchen-event-menu.menu.recipe",
+      "kitchen-event-menu.menu.open-recipe",
+      "kitchen-event-menu.notes.none",
       "structured-beo.section.kitchen",
       // The event's empty Influencers card is one line, with no hint.
       "event-influencers.empty-hint",
@@ -1921,6 +1966,10 @@ export const liveEditRenames: LiveEditRenames = {
       "events.operations/history",
       "events.detail/event-facts",
       "events.operations/event-facts",
+      // The kitchen menu page's notes are under the dishes (event-notes), and
+      // its facts are in its header.
+      "kitchen.event-menu/allergies",
+      "kitchen.event-menu/at-a-glance",
       // The BEO page is At a glance, the Document and the Change log.
       "beo.detail/beo-facts",
       "beo.detail/client",
@@ -2163,6 +2212,8 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing.influencers/canva-designs",
       "marketing.photos/notes",
       "marketing.photos/canva-designs",
+      // The status filters sit in the card that holds the albums.
+      "marketing.photos/filters",
       "marketing.partners/notes",
       "marketing.partners/canva-designs",
       "marketing.events/notes",

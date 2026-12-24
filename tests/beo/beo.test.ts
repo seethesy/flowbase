@@ -79,6 +79,7 @@ const content: BeoContent = {
   layout: { areas: [], loadInNotes: "", parkingNotes: "" },
   setupCleanup: { transportationNotes: "", setupDetails: "", areas: [], cleanup: [] },
   notes: { additionalNotes: "" },
+  guestRestrictions: null,
   pullLists: [],
   drinks: null,
 };
