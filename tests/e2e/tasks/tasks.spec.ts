@@ -579,7 +579,7 @@ test("the task page saves assignees and managers, and deletes with a confirm and
   await saveRecord(page, pageKey);
   await expect(page.locator('[data-glance="assignees"] .field-value').filter({ hasText: kitchenLead.name })).toContainText(fullTimeStaff.name);
   await page.reload();
-  await expect(page.getByRole("list", { name: "Assignment history" }).getByRole("listitem").first()).toContainText(kitchenLead.name);
+  await expect(page.getByRole("list", { name: "Assignment History" }).getByRole("listitem").first()).toContainText(kitchenLead.name);
 
   // Delete task sits in More (no footer button); it asks first, then offers Undo.
   await expect(page.locator(".task-delete-footer")).toHaveCount(0);
@@ -637,10 +637,10 @@ test("Edit makes Details editable; one Save changes saves a new due date and tim
   await expectNoCardEdit(page, taskCards);
 
   const due = addLocalDays(today(), 4);
-  await details.getByLabel("Due date", { exact: true }).fill(due);
-  await setTime(details, "Due time", "15:30");
+  await details.getByLabel("Due Date", { exact: true }).fill(due);
+  await setTime(details, "Due Time", "15:30");
   await saveRecord(page, pageKey);
-  await expect(details.getByLabel("Due date", { exact: true })).toHaveCount(0);
+  await expect(details.getByLabel("Due Date", { exact: true })).toHaveCount(0);
   expect(writes).toHaveLength(1);
   const row = await taskRow(taskId);
   expect(row.dueAt?.toISOString()).toBe(businessTimeToUtc(due, "15:30").toISOString());
@@ -658,7 +658,7 @@ test("the status and Pick up work without Edit", async ({ page }) => {
   await expect(header.getByRole("button", { name: "Drop Stack the crates", exact: true })).toBeVisible();
   await expect(page.locator('[data-glance="assignees"] .field-value')).toContainText("Test Admin");
   // Neither started Edit.
-  await expect(header.getByRole("button", { name: "Save changes", exact: true })).toHaveCount(0);
+  await expect(header.getByRole("button", { name: "Save Changes", exact: true })).toHaveCount(0);
 });
 
 databaseTest("someone who can see a task but not edit it sees no Edit and adds no company note; an assignee writes company notes", async ({ page, isMobile }) => {
@@ -676,10 +676,10 @@ databaseTest("someone who can see a task but not edit it sees no Edit and adds n
   await expect(space(card, "Company", 1)).toBeChecked();
   await expect(card.locator(".note-doc-view")).toHaveText("Use the blue cloths.");
   await expect(card.getByRole("textbox")).toHaveCount(0);
-  await expect(card.getByRole("button", { name: "New note" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "New Note" })).toHaveCount(0);
   // Picking it up makes it theirs: the Company notes are theirs to write,
   // while Details (the managers') still has no Edit.
-  await header.getByRole("button", { name: "Pick up Wipe the bar", exact: true }).click();
+  await header.getByRole("button", { name: "Pick Up Wipe the bar", exact: true }).click();
   await expect(header.getByRole("button", { name: "Drop Wipe the bar", exact: true })).toBeVisible();
   await expect(header.getByRole("button", { name: "Edit", exact: true })).toHaveCount(0);
   await page.reload();

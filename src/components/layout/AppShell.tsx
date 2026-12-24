@@ -255,7 +255,7 @@ function Sidebar({
   const { actor } = usePermissions();
   const { match, pathname } = useNavMatch();
   const displayName = auth?.user.name ?? "Profile";
-  const collapseName = collapsed ? "Expand sidebar" : "Collapse sidebar";
+  const collapseName = collapsed ? "Expand Sidebar" : "Collapse Sidebar";
   const collapseTitle = useShortcutTitle("sidebar", collapseName);
   useNavigationVersion();
   const groups = visibleGroups(actor);
@@ -294,7 +294,7 @@ function Sidebar({
           ))}
         </nav>
         <div className="sidebar-bottom">
-          <nav className={drawer ? "secondary-nav" : "sidebar-tools"} aria-label="Settings and help">
+          <nav className={drawer ? "secondary-nav" : "sidebar-tools"} aria-label="Settings and Help">
             {!drawer && (
               <button type="button" className="sidebar-tool" aria-label={collapseName} title={collapseTitle} data-shortcut="sidebar" onClick={() => setCollapsed(!collapsed)}>
                 {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}

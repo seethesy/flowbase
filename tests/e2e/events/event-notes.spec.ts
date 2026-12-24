@@ -140,7 +140,7 @@ test("someone who only reads events reads Company without an editor and writes n
   await expect(card.locator(".note-doc-view")).toHaveText("Gate code 4411");
   await expect(card.getByRole("textbox")).toHaveCount(0);
   await expect(card.getByRole("toolbar")).toHaveCount(0);
-  await expect(card.getByRole("button", { name: "New note" })).toHaveCount(0);
+  await expect(card.getByRole("button", { name: "New Note" })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "History" })).toBeVisible();
   await space(card, "My notes", 0).click();
   await newNote(reader, card, "Photo list");

@@ -818,9 +818,9 @@ export function ClientDetail() {
           </Block>
           <Block id="client-facts" name="Client Facts" w={6} h={12}>
             <FieldCard cardKey="client-facts" source="clients" row={row}
-              title={<T id="clients.client-detail.account-info">Client facts</T>}
+              title={<T id="clients.client-detail.account-info">Client Facts</T>}
               fields={["name", "kind", "salespeople", "createdAt"]}>
-              <Section title={<T id="clients.client-detail.account-info">Client facts</T>}>
+              <Section title={<T id="clients.client-detail.account-info">Client Facts</T>}>
                 <div className="contact-profile client-facts-avatar">
                   <span className="company-avatar large">{initials(c.name)}</span>
                   <strong>{draft ? clientNameFor(draft) || c.name : c.name}</strong>

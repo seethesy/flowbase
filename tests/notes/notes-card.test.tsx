@@ -87,7 +87,7 @@ it("makes a new note in the space that shows, with its title ready to type over"
   const user = userEvent.setup();
   show();
   await user.click(await space("My Notes · 1"));
-  await user.click(screen.getByRole("button", { name: "New note" }));
+  await user.click(screen.getByRole("button", { name: "New Note" }));
   expect(await space("My Notes · 2")).toBeChecked();
   expect(await space("Company · 2")).toBeInTheDocument();
   const title = screen.getByRole<HTMLInputElement>("textbox", { name: "Note Title" });
@@ -126,10 +126,10 @@ it("keeps Company read-only for a reader, who still writes notes of their own", 
   expect(await screen.findByText("Event notes text")).toBeInTheDocument();
   expect(screen.queryByRole("textbox")).toBeNull();
   expect(screen.queryByRole("combobox", { name: "Note Menu" })).toBeNull();
-  expect(screen.queryByRole("button", { name: "New note" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "New Note" })).toBeNull();
   await user.click(await space("My Notes · 0"));
   const empty = (await screen.findByText("No personal notes yet")).closest<HTMLElement>(".empty-state")!;
-  await user.click(within(empty).getByRole("button", { name: "New note" }));
+  await user.click(within(empty).getByRole("button", { name: "New Note" }));
   expect(await screen.findByRole("textbox", { name: "Untitled note" })).toBeInTheDocument();
 });
 
@@ -213,7 +213,7 @@ it("keeps Tab in the large view, and shows Undo over it", async () => {
   const large = await screen.findByRole("dialog", { name: "Notes" });
   within(large).getByRole("button", { name: "History" }).focus();
   await user.tab();
-  expect(within(large).getByRole("button", { name: "New note" })).toHaveFocus();
+  expect(within(large).getByRole("button", { name: "New Note" })).toHaveFocus();
   await user.click(within(large).getByRole("combobox", { name: "Note Menu" }));
   await user.click(screen.getByRole("option", { name: "Delete" }));
   await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Delete" }));

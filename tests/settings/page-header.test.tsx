@@ -153,7 +153,7 @@ function mountInspector(pageKey: string, doc: LayoutDoc, cards: ReactNode, updat
 it("the header's Show collapse all box follows the page's default and saves the switch with the layout", async () => {
   const user = userEvent.setup();
   const { update, inspector } = mountInspector("test.page", emptyLayout(), card);
-  const box = await inspector.findByRole("checkbox", { name: "Show collapse all" });
+  const box = await inspector.findByRole("checkbox", { name: "Show Collapse All" });
   expect(box).toBeChecked();
   expect(inspector.queryByText(/No card on this page can collapse/)).toBeNull();
   await user.click(box);
@@ -162,10 +162,10 @@ it("the header's Show collapse all box follows the page's default and saves the 
 });
 it("the box stays, with a note, while no card on the page can collapse", async () => {
   const { inspector } = mountInspector("test.page", withHeader({ foldAll: true }), <Section title="Notes"><p>Bring ice</p></Section>);
-  expect(await inspector.findByRole("checkbox", { name: "Show collapse all" })).toBeChecked();
+  expect(await inspector.findByRole("checkbox", { name: "Show Collapse All" })).toBeChecked();
   expect(inspector.getByText("No card on this page can collapse, so the button is hidden.")).toBeVisible();
 });
 it("on a single-row page the box starts off", async () => {
   const { inspector } = mountInspector("staff.list", emptyLayout(), null);
-  expect(await inspector.findByRole("checkbox", { name: "Show collapse all" })).not.toBeChecked();
+  expect(await inspector.findByRole("checkbox", { name: "Show Collapse All" })).not.toBeChecked();
 });

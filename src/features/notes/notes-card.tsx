@@ -119,7 +119,7 @@ export function NotesCard({ place, title: named, tools }: { place: NotePlace; ti
     }
   };
 
-  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New note</T></>;
+  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New Note</T></>;
   const note = open && (
     <CardNote key={open.id} id={open.id} isNew={made === open.id} flush={flush} onChanged={listed.reload} onDelete={() => void remove(open)} />
   );
@@ -130,8 +130,8 @@ export function NotesCard({ place, title: named, tools }: { place: NotePlace; ti
   return (<>
     <Section title={title} action={<>
       {tools}
-      {addButton && <LayoutItem id="notes.card.new" name="New note">{addButton}</LayoutItem>}
-      <LayoutItem id="notes.card.expand" name="Expand notes"><ExpandButton expansion={expansion} /></LayoutItem>
+      {addButton && <LayoutItem id="notes.card.new" name="New Note">{addButton}</LayoutItem>}
+      <LayoutItem id="notes.card.expand" name="Expand Notes"><ExpandButton expansion={expansion} /></LayoutItem>
     </>}>
       <LayoutItem id="notes.card.body" name="Notes Body"><CardPlace expansion={expansion} /></LayoutItem>
     </Section>

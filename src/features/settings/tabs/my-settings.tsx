@@ -146,7 +146,7 @@ function AppearanceCard() {
   };
   return (
     <Section title={<T id="settings.appearance.title">Appearance</T>} collapsible>
-      <p className="settings-hint"><T id="settings.appearance.hint">{"How {crmName} looks for you, on every device you sign in on. Match my device follows your device's light or dark setting. Printouts, PDFs and client previews always stay light."}</T></p>
+      <p className="settings-hint"><T id="settings.appearance.hint">{"How {crmName} looks for you, on every device you sign in on. Match My Device follows your device's light or dark setting. Printouts, PDFs and client previews always stay light."}</T></p>
       <SegmentedControl label={label} value={appearance} options={options} onChange={(next) => void pick(next)} />
       <ErrorText message={error} />
     </Section>

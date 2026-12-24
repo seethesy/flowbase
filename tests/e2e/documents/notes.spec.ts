@@ -175,7 +175,7 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
   await manager.goto("/#/staffing/notes");
   await space(list(manager), "My notes", 0).click();
   await expect(list(manager).getByText("No personal notes yet")).toBeVisible();
-  await manager.getByRole("button", { name: "New note" }).click();
+  await manager.getByRole("button", { name: "New Note" }).click();
   await expect(manager).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
   await nameNote(manager, "Shift swaps");
   await typeNote(manager, notePage(manager), "Shift swaps", "Ask Sam about Sunday");

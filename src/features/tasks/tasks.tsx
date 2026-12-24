@@ -383,7 +383,7 @@ export function TaskDetail() {
       </Block>
       {/* Its notes save by themselves, apart from the page's Edit. */}
       <Block id="notes" name="Notes" h={8}><NotesCard place={{ kind: "task", key: data.id }} /></Block>
-      <Block id="assignments" name="Assignment history" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment history</T>}>
+      <Block id="assignments" name="Assignment History" h={8}><Section title={<T id="tasks.task-detail.assignment-history">Assignment History</T>}>
         <AssignmentHistory history={history} />
       </Section></Block>
       <Block id="comments" name="Comments" h={10}>

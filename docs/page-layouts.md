@@ -8,7 +8,7 @@ update the rule here in place (`docs/agents-workflow.md` §4.3).
 The Admin's live edit changes page **layout** as well as wording:
 blocks on the page grid, table columns and filters, field boxes, custom cards,
 row items and the sidebar. There is one layout per page, shared by everyone,
-saved by the same Edit page → Save changes session as wording. With no saved
+saved by the same Edit Page → Save Changes session as wording. With no saved
 layout a page renders exactly as its code does.
 
 ## Where things live
@@ -29,9 +29,9 @@ layout a page renders exactly as its code does.
 | Canvas guides, dividers and row actions (page and card grids) | `src/app/live-edit/grid-canvas.tsx` |
 | Card grid editor (boxes in cards and field cards) | `src/app/live-edit/card-grid-editor.tsx` |
 | Editor shell: top bar, the one editor panel, zoom, undo history | `src/app/live-edit/editor-shell.tsx`, `editor-context.tsx`, `edit-history.ts` |
-| The editor panel's Add and Deleted tabs (Reset wording, saved edits that match no screen) | `src/app/live-edit/editor-panels.tsx` |
+| The editor panel's Add and Deleted tabs (Reset Wording, saved edits that match no screen) | `src/app/live-edit/editor-panels.tsx` |
 | Selecting from the outside in: organizer, then element | `src/app/live-edit/selection-step.ts` |
-| The editor's Page menu and canvas navigation | `src/app/live-edit/page-menu.tsx`, `edit-navigation.ts`, `src/app/last-record.ts` |
+| The editor's Page Menu and canvas navigation | `src/app/live-edit/page-menu.tsx`, `edit-navigation.ts`, `src/app/last-record.ts` |
 | Company settings › Navigation and the icon library | `src/app/navigation-settings.tsx`, `src/app/nav-icons.ts`, `shared/nav-icon-names.ts` |
 | Element registry: names, tabs, toolbar actions, style options | `src/app/live-edit/element-kinds.ts` |
 | Shared inspector controls (`ColorField`, `SizePick`, `SpacingField`, `Stepper`, `Choice`) | `src/app/live-edit/inspector-controls.tsx`, `color-palette.tsx` |
@@ -39,7 +39,7 @@ layout a page renders exactly as its code does.
 | Inspector tabs; Layout tab | `src/app/live-edit/inspector-tabs.tsx`; `layout-panel.tsx` |
 | Card Content tab, custom cards | `src/app/live-edit/card-builder.tsx`, `src/components/custom-card.tsx` |
 | Field boxes on record pages; a card's edit form in boxes | `src/app/live-edit/field-card.tsx`; `record-editing.tsx`, `src/components/layout-boxes.tsx` |
-| Record pages (Option A layout, At a glance, page-wide Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
+| Record pages (Option A layout, At a Glance, page-wide Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`, `CardEditActions`) |
 | Which blocks and tables are editable, and how | `shared/layout-editability.ts` |
 | Parts of a built-in card (`CardParts`) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
 | Confirm dialogs (`confirmDialog`) | `src/components/shared/dialog.tsx` |
@@ -176,7 +176,7 @@ needed:
   converts unchanged (`convertV7`).
 
 Version 8 adds a row's `downs` (merged-down cells, below) and the page's own
-`defaults` (Page defaults).
+`defaults` (Page Defaults).
 
 Reserved keys in `ui_layout`: `app.palette` (Your colors) and
 `app.navigation` (the sidebar); the page layout routes refuse them.
@@ -194,7 +194,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   minimum, and what doesn't fit scrolls inside its cards. An Admin makes one by
   setting a row's height below what its content needs (dragging its lower
   edge, the arrow keys on it, or an exact px); a height at or over its
-  content's, or Fit content, lets the row grow again (`setLineHeight` and
+  content's, or Fit Content, lets the row grow again (`setLineHeight` and
   `resizeLine` with the content's measured height, `shared/page-grid-edit.ts`).
   Only a row with no stack can be fixed (`rowFixed`); a row that holds a stack,
   a stack's row and a card's own grid always grow. A row drawn at its
@@ -225,7 +225,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   an element is refused), set a height or column share, drag a divider, split
   into a stack or unstack, add into an empty cell, a new row at the bottom or
   a new row between two rows, restore to the last place or a picked cell,
-  merge down and unmerge down, and the whole page's Equal columns and Fit
+  merge down and unmerge down, and the whole page's Equal Columns and Fit
   content.
 - **Drop rules** (`dropBlock`): dropped on an empty cell, an element
   takes it; on a taken cell, a new row with the same columns opens below that
@@ -264,7 +264,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   cards were arranged anew, so it opens as the page's code default
   (`resetToDefault`): every built-in in its default place, then each card or text
   the Admin added in a full-width row of its own, in reading order and as tall as
-  it was. Its field boxes and chosen At a glance fields go with the old cards.
+  it was. Its field boxes and chosen At a Glance fields go with the old cards.
   The page takes its columns and each `Block`'s `h` from the same entry.
 - **A page with no blocks in code** (an empty state such as "Nothing here
   yet") shows that content in view mode while its saved layout shows no
@@ -278,7 +278,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `minmax(<px>, auto)`, so it grows to fit its tallest element and
   pushes the rows below down. A stack's sub-rows share the row's height.
   A fixed row (`data-fixed`) is exactly its height instead: every open card
-  in it is as tall as the row, "Fill the whole space" off included, and a
+  in it is as tall as the row, "Fill the Whole Space" off included, and a
   card that is its cell's whole content keeps its border and background and
   scrolls inside itself; any other content scrolls with its cell. With
   all its cards folded, or drawn at their content's height, it shrinks to
@@ -291,7 +291,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   passes the fill on; a table's card grows under its filter row with the pager
   at its foot; an empty table's or card's empty look (`.empty-state`) centers in the
   space. A row too tall for its content
-  is fixed with Fit content, never by shrinking organizers. "Fill the Whole Space" off (`fill: false`) keeps the element its
+  is fixed with Fit Content, never by shrinking organizers. "Fill the Whole Space" off (`fill: false`) keeps the element its
   own height, at least its row's. On `settings.*` pages cards don't fill
   unless set to (`pageFillDefault`), and on a record page neither
   does a card in a column of the page's own grid (in a stack, or in a row of
@@ -320,24 +320,24 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   (`textSummary`). Any other card shows its title alone. A card that mounts later (after its
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
-  starts. A block whose saved **Can collapse** is off has no arrow and always
+  starts. A block whose saved **Can Collapse** is off has no arrow and always
   shows open; one with no saved setting follows its page (`cardCanFold` in
   `shared/layout.ts`). Off the page grid the screen decides. A block the code marks
   `<Block fold={false}>` (a page's only table) never folds: no arrow on it or
-  on a card in it. Nor does At a glance, whatever its saved fold says.
+  on a card in it. Nor does At a Glance, whatever its saved fold says.
 - **Single-row pages**: a page whose cards sit in a single row (one table,
   or one row of cards) offers no Collapse / Expand and its cards don't fold,
   since collapsing there would only hide the whole page. These are Staffing ›
-  Schedule, Staff directory and My schedule, Sales › Time Tracking (with the
+  Schedule, Staff Directory and My Schedule, Sales › Time Tracking (with the
   report grids in its two sub-tabs), Leads and Proposals, and Events › BEOs
   (`singleRowPages` in `shared/layout.ts`; a new single-row page adds its key
   there). An Admin turns either back on in live editing: the header's **Show
-  collapse all** and a card's **Can collapse**. A card someone had left
+  collapse all** and a card's **Can Collapse**. A card someone had left
   collapsed on such a page shows open. A card of such a page pinned to a
   dashboard folds there like the dashboard's other cards. The staffing sheet's
-  own Collapse all and Expand all, which fold its rows, are not part of this.
+  own Collapse All and Expand All, which fold its rows, are not part of this.
 - **Content height**: a block the code marks `<Block fit>` (Marketing › Content's
-  albums) ends right after its content: like At a glance and a folded card, its
+  albums) ends right after its content: like At a Glance and a folded card, its
   line ignores the height set for its row, in view and while editing.
 - **Empty cards**: a built-in block whose code has nothing to put in it now
   (Payment suggestions with none to suggest) draws its name and the shared
@@ -374,7 +374,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   says the layout applies to every record of that type.
 - **Option A record pages** (the event, client, venue, vendor, inventory
   item, recipe, SOP, order list, note, staff, task, lead and invoice pages): the page's code default is
-  `PageGrid` `columns` with At a glance in a full-width row above
+  `PageGrid` `columns` with At a Glance in a full-width row above
   (`above: ["at-a-glance"]`, none on the note page), then a wide column and a
   rail (`weights: [2, 1]`; the event page has two equal columns,
   `[1, 1]`, that end level, and more full-width rows `below` them).
@@ -402,7 +402,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   tiles, so the space under it is the grid's gap. In the editor its name shows
   on its selection outline; it moves and hides like any block and has no Style
   tab and no Can collapse or Starts setting. It is a row of tiles (section
-  "At a glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
+  "At a Glance", one `.glance-tile` per fact with `data-glance="<field>"`, a
   label, a value and an optional line under it). On a page whose record has
   a field source (`recordPages`, or `glancePages` in `shared/glance.ts` for
   the lead, task, recipe and SOP pages) the tiles are `AtAGlance`: the Admin picks
@@ -459,11 +459,11 @@ Applies to page blocks and to boxes in cards.
   (a boxes display: one record's fields, plus content) and **Table** (a table
   display; the old "Rows"). A Table organizer draws through `DataTable`
   (`organizer-table.tsx`): sortable headers where the field is
-  sortable, rows per page, the Search box and Export CSV (named after its
+  sortable, rows per page, the Search Box and Export CSV (named after its
   title), its rows opening their records. Its Content tab's **Columns** is the
   built-in tables' Columns list, and its columns take the column settings
 , saved in its own `card.display.columns` (a built-in card's in
-  `data.display`); its filters, source and Row limit are unchanged. Card and Note fetch no records (their `source` is
+  `data.display`); its filters, source and Row Limit are unchanged. Card and Note fetch no records (their `source` is
   an unused events list) and don't count toward the 12 custom cards. There is
   no "Display as": a Fields organizer stays Fields and a Table stays a Table.
   A Card or Note can't hold field boxes or a table (`layoutProblems`).
@@ -479,7 +479,7 @@ Applies to page blocks and to boxes in cards.
   Note was "Notes")
   (`nextTitle`, case-insensitive, the page's built-in card names counted as
   taken); a numbered one says so and puts the cursor in its Title field. An
-  empty title shows an error and Save changes is off (`layoutTitleProblems`);
+  empty title shows an error and Save Changes is off (`layoutTitleProblems`);
   the server refuses it too. Every organizer shows its title as a header bar
   by default. **Show Header** off (`style.titleHidden`, in its
   Content tab and at the top of its Style tab) hides it
@@ -499,7 +499,7 @@ Applies to page blocks and to boxes in cards.
   Working Staff or the Settings sources, `recordPickerNouns` lists the rest;
   never a Card or Note organizer) shows one record, so its Content tab has no
   Which rows, Sort or Rows and no Preview. On its source's own record page (an
-  Events Fields organizer on an Event page) it shows that page's record and
+  Events Fields organizer on an Event Page) it shows that page's record and
   says so ("Shows this page's record."). Elsewhere its Content tab's **Which
   record** chooses:
   - **People Pick One** (the default, `card.record` absent): viewers see
@@ -610,7 +610,7 @@ Applies to page blocks and to boxes in cards.
   becomes an input when the name is a stored field. No card has its own Edit,
   Save or Cancel. Calculated values, related-record tables, history and files
   stay read-only; lists of stored rows (contacts, areas, handles) get their
-  add and remove controls; actions that aren't field edits (Add files, Archive,
+  add and remove controls; actions that aren't field edits (Add Files, Archive,
   row links) work outside Edit as before. A field the viewer's role can't
   change stays a value. Every field box on the page, in the record's field
   card or in a "This Record" card, edits the same draft (`RecordEditing`
@@ -622,7 +622,7 @@ Applies to page blocks and to boxes in cards.
   with every typed value and says what failed, and a save refused because the
   record changed reloads it and says so. Cancel asks before dropping changes,
   and so does leaving the page (`UnsavedLeaveGuard`). Edit moves the keyboard's
-  focus to the name box (else the first box of At a glance), and Save changes
+  focus to the name box (else the first box of At a Glance), and Save Changes
   and Cancel move it back to Edit (`useEditFocus`). Required fields are
   marked (`InfoItem required`, `aria-required`). The shared part is
   `src/components/shared/page-edit.tsx`: `usePageEdit({ record, canEdit,
@@ -650,14 +650,14 @@ Applies to page blocks and to boxes in cards.
   `--table-head-bg` (#f2f7f3) header row, 11 px header text, 12 px cells and a
   `--table-divider` line under each row (base `th`/`td` in `globals.css`);
   feature stylesheets set only spacing and behaviour. Print sheets and tables
-  inside documents keep their own. The Sales tracker (`sales.sales-tracker.table`)
+  inside documents keep their own. The Sales Tracker (`sales.sales-tracker.table`)
   and Invoices (`invoices.table`) are `DataTable`s with sorting and the pager;
   `DataTable` takes `empty` (its empty message) and `stickyFirstColumn`
   (`.table-sticky-first`, also on the permission grids). Page defaults' table
   text and Compact rows apply to every table on the page.
 - **Columns**: the shown columns to hide, drag or move,
   then **Not Shown**: checking one is the one way to add a column (no "+ Add
-  column"); Reset columns; locked columns are marked and a built-in table's
+  column"); Reset Columns; locked columns are marked and a built-in table's
   required column stays. Each entry reads exactly as the table's header (the
   Admin's header, else the code column's header as worded now, else the
   field's label). A code column that shows a registry field (its
@@ -673,8 +673,8 @@ Applies to page blocks and to boxes in cards.
   steps back to the table; the table is still selected from its frame and
   toolbar). Its inspector has Header (empty: the default header), Width
   (Auto, S 100, M 160, L 240 or an exact px; `COLUMN_WIDTHS`), Align (Left or
-  Right; numbers default right), Long text (Wrap, or Cut to one line with
-  "…" and the full text in the cell's tooltip) and Move left / Move right /
+  Right; numbers default right), Long Text (Wrap, or Cut to One Line with
+  "…" and the full text in the cell's tooltip) and Move Left / Move Right /
   Hide (where the table's columns can be picked). Saved per column in
   `columns[]` (`header`, `width`, `align`, `longText`) with the table's
   settings, for every viewer; a renamed header shows as written and Export
@@ -697,13 +697,13 @@ Applies to page blocks and to boxes in cards.
   `toolbar` with arrow keys, and a live region says "2 selected" when the count
   changes. One selection at a time: selecting in another table clears the first.
   A table in a dialog has its bar at the top of the dialog instead (an order
-  list's Add items).
+  list's Add Items).
 - **Delete column**: a table whose rows can be deleted names its
   record type in `layoutTables` (`deletable`); its Columns list offers
   **Delete** (`DELETE_COLUMN`), a trash button per row (`RowDeleteButton`) that
   asks, archives through the table's own delete and offers Undo. A viewer
   without delete permission gets no Delete column.
-- **Rows Per Page**: every `DataTable` shows Rows per page
+- **Rows Per Page**: every `DataTable` shows Rows Per Page
   (10, 25, 50, 100), kept per person and table in `localStorage`
   (`flowbase.page-size.<user>.<tableKey>`). The Admin's default is
   `tables[key].pageSize`; a person's own choice wins. API-paged lists fetch the
@@ -734,7 +734,7 @@ Applies to page blocks and to boxes in cards.
   visible moves. The server checks a block's key as its table's (`tableOfKey`).
 - **Header bar** (`src/app/live-edit/table-title.tsx`): every
   built-in table shows its name on the first line inside its own card
-  (`TableCardHead`: the name on the left, then its Search box and its
+  (`TableCardHead`: the name on the left, then its Search Box and its
   actions such as Export CSV on the right, one line that wraps only when
   narrow; with nothing in it, it takes no room): its saved `title`, else
   the name the code passes (`TableLayout title`), else the heading of the
@@ -745,11 +745,11 @@ Applies to page blocks and to boxes in cards.
   a second name (the Tasks dashboard's cards): the table's Content
   tab says to rename it with the card's Title, and its Style tab has no Show
   header. It also starts hidden when its name only repeats the
-  page title, word for word ("Inventory" under Master inventory;
+  page title, word for word ("Inventory" under Master Inventory;
   `repeatsTitle` and the title store in `src/app/live-edit/page-title.ts`).
   The bar holds the table's info tip (`DataTable tip`, how-to
   sentences such as "Click opens the page…" sit behind one "About this
-  table" button) before its Search box. The table's Content tab starts with
+  table" button) before its Search Box. The table's Content tab starts with
   **Title** (empty is the default name; another organizer's or table's name on
   the page is flagged) and **Show Header** (as an organizer's), also
   in its Style tab; `titleHidden` saves
@@ -758,7 +758,7 @@ Applies to page blocks and to boxes in cards.
 - **Search Box** (`useTableSearch` in
   `src/components/shared/index.tsx`, `table-search.ts`): a `DataTable` with
   more than 8 rows (`TABLE_SEARCH_MIN_ROWS`, counted before the search) shows
-  a small Search box on the right of its card's head line, which then has no
+  a small Search Box on the right of its card's head line, which then has no
   name (`.layout-table-bar--search`) when the name is hidden or the table has none.
   Typing filters the rows in the browser after a 150 ms pause over the shown
   columns' text (a column's `meta.csv` text when it has one, else its value;
@@ -768,13 +768,13 @@ Applies to page blocks and to boxes in cards.
   Clear filters, and × or Esc restores every row. A paged table (`paging`) passes `search` (value and setter, from
   `usePagedSearch` in `src/app/paging.tsx`) and sends the text to its list
   route as `search`, so the whole list is searched (the events
-  tables on Events › Overview and Sales › Past events, All tasks, Inventory
+  tables on Events › Overview and Sales › Past Events, All tasks, Inventory
   and Inventory › Order); there the box counts the whole list (more pages, or
   text typed) and keeps the table on screen with no match, so it can be
   cleared. A paged table that passes no `search` shows no box. `search={false}`
   on tables whose page has its own search (Clients, Venues, Vendors, recipes,
-  proposals, invoices, the Sales tracker, documents, the ingredient and bar
-  lists, staff, SOPs, Settings history and deleted records, Kitchen); Leads draws its own table and keeps
+  proposals, invoices, the Sales Tracker, documents, the ingredient and bar
+  lists, staff, SOPs, Settings History and deleted records, Kitchen); Leads draws its own table and keeps
   its one box. The text is never saved, in the URL or a saved view.
 - **Filter row** (`src/components/filter-row.tsx`): a table's
   filters sit in one row inside its organizer (the `<Block>` that holds the
@@ -787,7 +787,7 @@ Applies to page blocks and to boxes in cards.
   row named by `actionsOf`, default `table`). It wraps on narrow widths and
   carries `data-block` (its block's id). `twoRows` (Marketing › Events) puts
   the filters, the count and Clear (shown only while a filter is set) on the
-  first row and the actions on a second row at the right: Saved views, the
+  first row and the actions on a second row at the right: Saved Views, the
   table's Columns and Export CSV, then the page's `actions` last, its main
   button at the right end; on a phone that button takes the row's whole
   width. Filters that pick values are
@@ -796,7 +796,7 @@ Applies to page blocks and to boxes in cards.
   `worker/hono.ts`). Saved views are kept per person and table in
   `localStorage` (`flowbase.saved-views.<user>.<table>`); Tasks and the Events
   calendar keep their server-side views (`views={false}`, passed as
-  `actions`); Team tasks and the Sales tracker show theirs in the same
+  `actions`); Team Tasks and the Sales Tracker show theirs in the same
   `SavedViewsMenu`. Date windows, Mine/Everyone and free-text inputs
   stay single: a date is a `DateFilter` pill ("From" in the pill, never an
   uppercase form label) and a text filter a fixed-width `filter-search-pill`.
@@ -809,8 +809,8 @@ Applies to page blocks and to boxes in cards.
   page" never wraps. An empty table says what belongs in it in one line (`DataTable
   empty={{ title, icon, action }}`, else "Nothing here yet."); while its
   filter row has a filter set (`useTableFiltering`), the Admin's added
-  filters narrow it or its Search box has text, it says "No <label> match
-  these filters." with a magnifier and Clear filters, which clears the filter
+  filters narrow it or its Search Box has text, it says "No <label> match
+  these filters." with a magnifier and Clear Filters, which clears the filter
   row (`clearTableFilters`), the added filters and the search. A table with a `meta.grow` column (Marketing › Events' Event)
   fits its card: that column takes the spare width and cuts its text with
   "…", cells are a little tighter (`table-fit`), and only columns an Admin
@@ -836,7 +836,7 @@ or hides it. Section tabs always sit above the title, Settings' too.
 **Record page header rule** (`src/components/shared/record-header.tsx`). Every
 record page's header shows, beside the title and its status (`titleAside`, not
 counted as a button), at most these buttons, left to right: the page's one main
-action (a filled button, such as Mark paid or Pick up), **Edit** (Cancel and
+action (a filled button, such as Mark Paid or Pick Up), **Edit** (Cancel and
 Save while editing), **Email** (on the lead page), the record's other page
 (`page`: the event page's **Operations**, and **Open Event** there), **Documents**
 (the event's Documents menu, on proposals, BEOs and invoices only) and **More**. The BEO and proposal pages have
@@ -857,7 +857,7 @@ one layout item per button (Email is `record-header.email`, Documents
 `events.docs.menu`, More
 `record-header.more`; `main` and `edit` carry their own `<T id>` or
 `LayoutItem`), so the Admin can still move and style each one. The layout
-editor's own controls (Edit page in the top bar, Collapse or Expand all) are
+editor's own controls (Edit Page in the top bar, Collapse or Expand All) are
 not record actions and stay where they are. On a phone the buttons wrap under
 the title.
 
@@ -882,7 +882,7 @@ Their elements can be reordered, styled, hidden and deleted independently.
   hidden cards and leaves deleted ones deleted, but when the page has no other
   card it brings those back too, tombstones included.
 - Deleted field boxes suppress their fields in a card's edit form. Stored record
-  values, SOP content and table data never change. Layout audit snapshots
+  values, SOP Content and table data never change. Layout audit snapshots
   record delete, restore and permanent delete.
 
 ## Looks: the Style tab
@@ -958,16 +958,16 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   Neutrals and text, Accents with Red #a91e34, Status backgrounds, Pastels), each
   swatch named on hover and focus and by screen readers, the groups one Tab stop
   moved through with the arrow keys (Up/Down change group, Home/End), **Your Colors** (the Admin's saved colors, shared by all Admins, up
-  to 24, "+ Add Color (Hex)", ✕ to remove; staged and saved with Save changes
+  to 24, "+ Add Color (Hex)", ✕ to remove; staged and saved with Save Changes
   via `PUT /api/layout-palette`), a hex box and Default. A hex box appears only
   inside the picker. Escape closes it and returns focus to the swatch.
 - **Text Sizes** (`shared/text-style.ts`): every text kind has S / M /
   L (heading 16/20/26, subheading 14/16/19, body 13/15/17, label 12/13/14 px) on
   its mini toolbar and Content tab, saved as `style.font`; **Default Text**
   clears it. The exact px, bold, italic, underline, strikethrough, highlight,
-  align, line height and letter case moved to Page defaults › Advanced, per
+  align, line height and letter case moved to Page Defaults › Advanced, per
   kind of text; text saved with them before still renders them
-  from its own `style.font`, and Default text clears them.
+  from its own `style.font`, and Default Text clears them.
   A heading's older `titleSize` reads as its size until changed. Button words
   are labels; the page subtitle is a subheading.
 - **Spacing**: in the Layout tab of cards, Notes and boxes
@@ -999,7 +999,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   editing"), then the scope on record pages ("Applies to every event"). The
   center is kept for the page's quick buttons; the right
   has the zoom, **Hide Panels**, **Cancel** (discards everything) and **Save
-  changes ▾** (Save and keep editing / Save and exit). When the three groups
+  changes ▾** (Save and Keep Editing / Save and Exit). When the three groups
   don't fit on one line (about 1600 px and wider they do), the center group
   takes a second line of its own, centred under the first, and the bar, the
   docked panel and the page move down with it; nothing in the bar overlaps
@@ -1038,13 +1038,13 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   edited on the page (double-click). Scrolling something into view
   keeps it clear of the docked panel (`scroll-padding-left`).
 - **Opens fresh**: every session starts with the panel docked on
-  the left at 360 px on its Inspector tab, nothing selected, zoom Fit width,
+  the left at 360 px on its Inspector tab, nothing selected, zoom Fit Width,
   grid lines on. Editor layout is session state only (`EditorPrefs`),
   never stored.
 - **Zoom**: the page is laid out at the width it has outside the
   editor and scaled (`usePageZoom`): **Fit Width** (default, never above 100%;
-  named so it isn't confused with a row's Fit content), 100%,
-  − / + between 50% and 150%, Ctrl/Cmd+scroll, Ctrl/Cmd+0 for Fit width. Pointer
+  named so it isn't confused with a row's Fit Content), 100%,
+  − / + between 50% and 150%, Ctrl/Cmd+scroll, Ctrl/Cmd+0 for Fit Width. Pointer
   movement is divided by the zoom (`screenScale()`), so an edit saves the same
   at any zoom. The grid's toolbar, drawers, dialogs, popovers and panels are
   portalled and keep their size. Preview as uses the same zoom.
@@ -1076,18 +1076,18 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   words under it) and the **Inspector** tab, headed with its name. What each kind offers comes from the element registry
   (`element-kinds.ts`): its name, tabs, toolbar actions and style
   options. Mini toolbars: a block or box Edit, Move, Lock, Hide, Delete (texts
-  add S / M / L); a heading or text Edit words, Style, Delete; a button or row
-  item Edit, Move left/right, Hide, Delete; a filter bar Edit, Hide; a table
+  add S / M / L); a heading or text Edit Words, Style, Delete; a button or row
+  item Edit, Move Left/right, Hide, Delete; a filter bar Edit, Hide; a table
   Edit, Hide, Delete.
 - **Inspector tabs** (`inspector-tabs.tsx`, the last chosen tab stays while the
-  next element has it): **Content** (an organizer's Title and Show header; for
-  Fields and Table: Shows, Fields, filters, sort, Row limit, preview and one
+  next element has it): **Content** (an organizer's Title and Show Header; for
+  Fields and Table: Shows, Fields, filters, sort, Row Limit, preview and one
   "+ Add"; for Card and Note: its content; a text's words; a
   Note's title and edit roles; a button's link; a table's Header, Columns,
   Filters and Rows), **Layout** (width and row height, Fill the whole
-  space, Show on phones, Locked, spacing, an organizer's inner grid, and
+  space, Show on Phones, Locked, spacing, an organizer's inner grid, and
   Can collapse with Starts: Open / Collapsed), **Style** (above) and
-  **Visibility** (roles, "Not a security setting", Show only when…, Hide,
+  **Visibility** (roles, "Not a security setting", Show Only When…, Hide,
   Delete). Settings that aren't complete say "Not applied yet: …".
 - **Select several**: Shift-click adds or removes a block on the same
   grid, Ctrl/Cmd+A selects every block of the grid, Esc clears. Group actions:
@@ -1101,7 +1101,7 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   cells), on the page and in the Grid tab's map alike. A drag that starts on a
   card, or on its Move handle, moves the card. Esc clears.
 - **Card folding**: `fold: { allowed, start, stamp? }` on
-  a block says whether people can collapse it (**Can collapse**, `allowed`)
+  a block says whether people can collapse it (**Can Collapse**, `allowed`)
   and how it starts (**Starts**, shown while it can collapse). A block with
   no `fold` follows its page: it folds, except on a single-row page. Every
   change gets a new `stamp`; a person's remembered choice counts only while
@@ -1177,16 +1177,16 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   width evenly; merged and merged-down cells count as one), each one undo
   step, then **Page Defaults ⌄**.
 - **Page Defaults** (`page-defaults-panel.tsx`,
-  `shared/page-defaults.ts`): one panel for the page's Organizer look (Soft,
-  Outline, Stripe, Oreo), Colors (Accent, Organizer titles, Text, Field
-  labels), Spacing and corners (Between and Inside organizers Tight / Normal /
-  Roomy; Corners 0 / 6 / 10 / 16), Text sizes (S / M / L per kind with the
-  px: Page title 24, Organizer titles 13, Body text 13, Field labels 10.5,
-  Table text 12), Field labels (Small caps, the default, or Plain, with a
+  `shared/page-defaults.ts`): one panel for the page's Organizer Look (Soft,
+  Outline, Stripe, Oreo), Colors (Accent, Organizer Titles, Text, Field
+  labels), Spacing and Corners (Between and Inside Organizers Tight / Normal /
+  Roomy; Corners 0 / 6 / 10 / 16), Text Sizes (S / M / L per kind with the
+  px: Page Title 24, Organizer Titles 13, Body text 13, Field Labels 10.5,
+  Table text 12), Field Labels (Small Caps, the default, or Plain, with a
   sample), Tables (header fill, striped rows, Compact / Normal rows,
   for every table on the page), Buttons (shape, size,
   style) and, folded, **Advanced** per kind of text. The canvas updates live;
-  Cancel and Save changes cover it. Saved as the layout's `defaults`. Each
+  Cancel and Save Changes cover it. Saved as the layout's `defaults`. Each
   page's set starts from the **app defaults**, stored with Your colors in
   `app.palette` (`pageDefaults`). An organizer with a look of its own (any of
   `lookKeys`) keeps it whole; spacing, text color and buttons fill in one by
@@ -1251,11 +1251,11 @@ Each page grid registers its `PageTools` (nested grids too).
   name field per row (blank goes back to the default; a built-in's name is its
   wording `nav.<id>`), Hide/Show, "Visible to" role checks, an icon picker
   (about 45 lucide icons from `navIcons`, with search and Default) and a live
-  sidebar preview, with its own Save navigation / Discard changes. A built-in
+  sidebar preview, with its own Save Navigation / Discard Changes. A built-in
   tab may sit under another heading: stored there with `from: <home heading>`,
   it keeps its address, wording key and "Who sees" key (`homeKey`), and the
   breadcrumb follows. Headings fall back to their built-in icon
-  (`defaultGroupIcons`; Sales is Trending up); tabs show one
+  (`defaultGroupIcons`; Sales is Trending Up); tabs show one
   only when chosen. **Add a Page** beside a heading's + Tab gives one of its
   pages without a tab a tab, last under the heading; **Remove Tab** on that row
   takes it away and the page stays. An Admin's own tab is a blank grid page at
@@ -1283,19 +1283,19 @@ Each page grid registers its `PageTools` (nested grids too).
   tab already holds (`tabKeyClash`: built-in tabs keep their home key wherever
   they sit) or a name already under that heading; the clash shows under the
   field and Add stays disabled. The name of a page without a tab is taken too:
-  the message points to Add a page.
+  the message points to Add a Page.
 - **Delete and rename**: only an Admin's own tabs have Delete (a
   confirm; a heading of their own keeps one tab); built-ins can be hidden, not
   deleted. Renaming an Admin's own tab gives it the new name's id: its
   address, page layout, Notes docs, page header wording
   (`page-header.custom.<heading>.<tab>.*`) and "Who sees" key move to it, and
-  the old address shows Page not found (no forwarding).
+  the old address shows Page Not Found (no forwarding).
   Renaming a built-in changes its label only. Save sends deletes and renames
   first, to `POST /api/permissions/navigation-layout/tabs` (`layout.edit`,
   `changeNavTabs`, one transaction, audit-logged); a delete removes the page
   layout row and wording, archives the page's Notes and takes the key off
   every role's list. Tabs of their own removed with the old Hide are listed
-  under Hidden tabs, with Show and Delete.
+  under Hidden Tabs, with Show and Delete.
 - **Who Sees This**: per role, hidden nav keys in `role_nav_hidden`
   (`GET /api/permissions/navigation`, `PUT` Admin only). Keys are `copyId`s
   (`sales`, `sales.venues`). It only narrows a tab's own rule; hiding a heading
@@ -1305,7 +1305,7 @@ Each page grid registers its `PageTools` (nested grids too).
   buttons while editing. A hidden page by URL shows "Not available
   for your role" with a link to the role's first visible page.
 
-## Editing across pages: Page menu
+## Editing across pages: Page Menu
 
 - While editing, the canvas doesn't navigate: links, buttons, tabs and rows
   inside `.page-zoom` and `.section-tabs` are inert (`edit-guard.ts`), and a
@@ -1376,7 +1376,7 @@ Each page grid registers its `PageTools` (nested grids too).
   (the structured proposal editor) keep the document's text.
 - **Status is a colored bubble**: every status (an event's, an
   invoice's, an order list's, a planning hold's, `StatusBadge`, the active
-  proposal, an At a glance Status tile) is `.status-pill`: a dot and the label on the status's tint, one
+  proposal, an At a Glance Status tile) is `.status-pill`: a dot and the label on the status's tint, one
   color per status across the app, in the page header's Status control, fields,
   tables, lists and the calendar alike. Pick Up, Drop and Delete on
   task rows are bare icons.
@@ -1426,7 +1426,7 @@ Each page grid registers its `PageTools` (nested grids too).
   in a soft green circle (`--empty-icon-bg`, `--empty-icon`), one line, and
   the card's or table's main action as an outline button (`action`, with
   `allowed` so only someone who may do it sees it; none on a card with
-  nothing to add, such as Needs approval), centred in the space the content
+  nothing to add, such as Needs Approval), centred in the space the content
   fills, so an empty card keeps its size. `compact` is the smaller look for a
   section inside a card. A wording that explained a table moves to its ⓘ
   tip. Compact control empties (a picker's "No matches", the notifications
@@ -1440,7 +1440,7 @@ Each page grid registers its `PageTools` (nested grids too).
   returns `created({ lead, name, href, id, done })` from its submit
   (`src/components/shared/created.ts`); without `href` (a create that opens
   the record's page) the toast has no Open; `quiet` plays the check and glow
-  only (a client made inside New event). Rows that arrive by live update
+  only (a client made inside New Event). Rows that arrive by live update
   don't animate.
 - **Opening the app**: `index.html` paints a dark screen with the logo and
   "Ace CRM" before any script. On every full page load (first visit,
@@ -1468,7 +1468,7 @@ Each page grid registers its `PageTools` (nested grids too).
   `snapped-pieces.test.ts`, `merge-area.test.ts` (selecting and merging a block
   of cells), `grid-for-selection.test.ts`, `cell-drag.test.tsx`, `organizer-grid.test.tsx`, `fold-placement.test.tsx`,
   `organizers.test.ts` (version 7 conversion, titles, wrapping),
-  `grid-drop-merge-down.test.ts` (drop rules, merge down, Equal columns and
+  `grid-drop-merge-down.test.ts` (drop rules, merge down, Equal Columns and
   Fit content), `page-defaults.test.ts` (resolution order, own looks, saved
   Advanced text),
   `multi-select.test.ts`, `show-when.test.ts`, `layout.test.ts`,
@@ -1487,7 +1487,7 @@ Each page grid registers its `PageTools` (nested grids too).
   `multi-select.spec.ts`, `show-when.spec.ts`, `editor-panels.spec.ts`,
   `edit-mode-content.spec.ts`, `editor-organizer-spacing-fold.spec.ts`,
   `organizers.spec.ts`, `grid-tab-batch.spec.ts` (the Grid
-  tab, merge down, drop rules, Fit content, Page defaults), `default-styling.spec.ts` (fill, folding, the
+  tab, merge down, drop rules, Fit Content, Page Defaults), `default-styling.spec.ts` (fill, folding, the
   table look, element looks, wrapping and field labels, with a sweep of every
   routed page),
   `style-presets.spec.ts`, `color-palette.spec.ts`, `layout-every-screen.spec.ts`,

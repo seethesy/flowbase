@@ -32,7 +32,7 @@ test("Show collapse all off removes the page's Collapse for everyone, cards stil
   await expect(foldAll(page)).toBeVisible();
 
   const content = await headerSettings(page);
-  const box = content.getByRole("checkbox", { name: "Show collapse all" });
+  const box = content.getByRole("checkbox", { name: "Show Collapse All" });
   await expect(box).toBeChecked();
   await expect(content.getByText(/No card on this page can collapse/)).toHaveCount(0);
   await expectNoCrowding(content);
@@ -60,7 +60,7 @@ test("Show collapse all off removes the page's Collapse for everyone, cards stil
   await expect(foldAll(other)).toHaveCount(0);
   await context.close();
 
-  const again = (await headerSettings(page)).getByRole("checkbox", { name: "Show collapse all" });
+  const again = (await headerSettings(page)).getByRole("checkbox", { name: "Show Collapse All" });
   await expect(again).not.toBeChecked();
   await again.check();
   await saveAndExit(page);
@@ -71,7 +71,7 @@ test("Show collapse all off removes the page's Collapse for everyone, cards stil
 test("Undo puts the switch back where it was, and Redo moves it again", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await openEvent(page);
-  const box = (await headerSettings(page)).getByRole("checkbox", { name: "Show collapse all" });
+  const box = (await headerSettings(page)).getByRole("checkbox", { name: "Show Collapse All" });
   await expect(box).toBeChecked();
   await box.uncheck();
   await expect(box).not.toBeChecked();

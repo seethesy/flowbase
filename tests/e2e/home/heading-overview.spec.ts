@@ -17,7 +17,7 @@ import { businessDay } from "../business-day";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 
 // The Tab notes card of Marketing › Notes, and its tab picker.
-const tabNotes = (page: Page) => page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab notes" }) });
+const tabNotes = (page: Page) => page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab Notes" }) });
 const tabPicker = (page: Page) => tabNotes(page).getByRole("combobox", { name: "Tab", exact: true });
 
 const tabs = (page: Page, heading: string) =>
@@ -225,7 +225,7 @@ async function seedOverview() {
       ],
     })));
     // The Overview tab's Company note: it stays a tab note.
-    await insertNote(db, { title: "Tab notes", text: "Synthetic overview note", tab: "marketing.overview", source: "tab:marketing.overview" });
+    await insertNote(db, { title: "Tab Notes", text: "Synthetic overview note", tab: "marketing.overview", source: "tab:marketing.overview" });
   });
   return events;
 }
@@ -270,7 +270,7 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   await expect(page.getByRole("textbox", { name: "Notes" })).toHaveCount(0);
   // The Overview's note is still the tab's, on Marketing › Notes.
   const stored = await browserDb((db) => db.select().from(s.notesDocs).where(eq(s.notesDocs.tab, "marketing.overview")));
-  expect(stored.map((row) => row.title)).toEqual(["Tab notes"]);
+  expect(stored.map((row) => row.title)).toEqual(["Tab Notes"]);
 
   // Each footer opens its tab; "Open content" opens Content filtered to New.
   await expect(upcoming.getByRole("link", { name: "All Events" })).toHaveAttribute("href", "#/marketing/events");

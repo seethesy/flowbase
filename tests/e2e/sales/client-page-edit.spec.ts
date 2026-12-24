@@ -88,7 +88,7 @@ test("an invalid contact email saves nothing, names the field and keeps every ty
     if (/\/api\/clients\/[^/]+$/.test(request.url()) && request.method() === "PUT") writes.push(request.url());
   });
   await editRecord(page, pageKey);
-  await header(page).getByRole("textbox", { name: "Client name" }).fill("Juniper Holdings");
+  await header(page).getByRole("textbox", { name: "Client Name" }).fill("Juniper Holdings");
   const email = contact(page, 2).getByLabel("Email", { exact: true });
   await email.fill("quinn-at-juniper");
   await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
@@ -97,7 +97,7 @@ test("an invalid contact email saves nothing, names the field and keeps every ty
   await expect(email).toBeFocused();
   // Still in Edit, every value as typed, nothing sent.
   await expectEditing(page, pageKey);
-  await expect(header(page).getByRole("textbox", { name: "Client name" })).toHaveValue("Juniper Holdings");
+  await expect(header(page).getByRole("textbox", { name: "Client Name" })).toHaveValue("Juniper Holdings");
   await expect(email).toHaveValue("quinn-at-juniper");
   expect(writes).toHaveLength(0);
   expect((await clientRow()).name).toBe("Juniper & Co.");

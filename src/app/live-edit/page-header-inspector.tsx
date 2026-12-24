@@ -29,8 +29,8 @@ export default function HeaderInspector({ layout, title, pageName, nameShown, fo
       <InspectorCheck label="Show Page Name" checked={nameShown} onChange={(pageNameShown) => change({ pageNameShown })} />
       <Words label="Title" node={title} />
       <Words label="Subheading" node={subtitle ?? <T id={`page-header.${layout.pageKey}.subheading`}>{""}</T>} />
-      <InspectorCheck label="Show subheading" checked={Boolean(state?.subheadingShown)} onChange={(subheadingShown) => change({ subheadingShown })} />
-      <InspectorCheck label="Show collapse all" checked={foldAllShown} onChange={(foldAll) => change({ foldAll })}
+      <InspectorCheck label="Show Subheading" checked={Boolean(state?.subheadingShown)} onChange={(subheadingShown) => change({ subheadingShown })} />
+      <InspectorCheck label="Show Collapse All" checked={foldAllShown} onChange={(foldAll) => change({ foldAll })}
         hint={noCardFolds ? "No card on this page can collapse, so the button is hidden." : undefined} /></>,
     layout: <>{entries.map((entry, index) => {
       const settings = state?.buttons?.[entry.id];

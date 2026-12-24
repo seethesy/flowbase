@@ -90,7 +90,7 @@ const pageEdit: (RecordCase & { pageKey: string })[] = [
     title: juniper().name,
     glance: ["kind", "assignedSalespersonId", "eventCount", "lastContactAt"],
     card: "contacts",
-    input: (card) => card.getByRole("group", { name: "Contact 1", exact: true }).getByLabel("Contact name *", { exact: true }),
+    input: (card) => card.getByRole("group", { name: "Contact 1", exact: true }).getByLabel("Contact Name *", { exact: true }),
     value: "Olivia Bennett-Ray",
   },
   {
@@ -254,7 +254,7 @@ test("the task page's glance, removed fields, status bubble and Details in the p
   await editRecord(page, "tasks.detail");
   await expect(details.getByRole("combobox", { name: "Assignee", exact: true })).toBeVisible();
   await expect(block(page, "notes").getByRole("radio", { name: /^Company · \d+$/ })).toBeChecked();
-  await heading(page).getByRole("textbox", { name: "Task title", exact: true }).fill("Synthetic linen recount");
+  await heading(page).getByRole("textbox", { name: "Task Title", exact: true }).fill("Synthetic linen recount");
   await saveRecord(page, "tasks.detail");
   await expect(details.getByRole("combobox", { name: "Assignee", exact: true })).toHaveCount(0);
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.tasks).where(eq(s.tasks.id, taskId)))[0].title)).toBe("Synthetic linen recount");

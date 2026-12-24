@@ -284,7 +284,7 @@ export function InventoryDetail() {
               {i.rental.colors.length > 0 && (
                 <Fact label={<T id="inventory-detail.inventory-detail.colors">Colors</T>}>{i.rental.colors.join(", ")}</Fact>
               )}
-              <Fact wide label={<T id="inventory-detail.inventory-detail.assembly-notes">Assembly notes</T>}>{i.rental.assemblyNotes || "—"}</Fact>
+              <Fact wide label={<T id="inventory-detail.inventory-detail.assembly-notes">Assembly Notes</T>}>{i.rental.assemblyNotes || "—"}</Fact>
             </>
           )}
           {i.service && (

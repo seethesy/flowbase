@@ -184,7 +184,7 @@ const headerLinks = (page: Page) => page.locator(".page-heading .marketing-tab-l
 const tabPaths = ["/marketing/overview", "/marketing/socials", "/marketing/influencers", "/marketing", "/marketing/partners",
   "/marketing/events", "/marketing/orders", "/marketing/seo", "/marketing/website", "/marketing/analytics"];
 // The Tab notes card of Marketing › Notes, and its tab picker.
-const tabNotes = (page: Page) => page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab notes" }) });
+const tabNotes = (page: Page) => page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Tab Notes" }) });
 const tabPicker = (page: Page) => tabNotes(page).getByRole("combobox", { name: "Tab", exact: true });
 // What the tabs hold: a Company note on four of them and a design on Events
 // (synthetic).
@@ -195,7 +195,7 @@ async function seedEventsNoteAndDesign() {
       ["marketing.influencers", "Synthetic influencer reminders.\nLine two.\nLine three."],
       ["marketing.partners", "Synthetic partner list.\nLine two.\nLine three."],
       ["marketing.events", "Synthetic: popcorn bar at every movie night."],
-    ] as const) await insertNote(db, { title: "Tab notes", text, tab, source: `tab:${tab}` });
+    ] as const) await insertNote(db, { title: "Tab Notes", text, tab, source: `tab:${tab}` });
     // Newest first on Overview: the flyer, then the poster.
     await db.insert(s.canvaDesigns).values([
       { title: "Synthetic events poster", url: "https://canva.link/synthetic-events", tab: "events", createdAt: new Date("2026-12-01T15:00:00Z") },
@@ -233,22 +233,22 @@ test("the Events notes show in Tab notes as company and personal notes and are w
 
   // The text the tab held is its Company note, written in the card.
   await expect(space(card, "Company", 1)).toBeChecked();
-  await expect(noteText(card, "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night.");
-  await typeNote(page, card, "Tab notes", " Lemonade too.");
+  await expect(noteText(card, "Tab Notes")).toHaveText("Synthetic: popcorn bar at every movie night.");
+  await typeNote(page, card, "Tab Notes", " Lemonade too.");
   // A note of one's own on the tab.
   await space(card, "My notes", 0).click();
   await newNote(page, card, "Budget");
   await typeNote(page, card, "Budget", "Keep the popcorn under the limit");
   await page.reload();
   await expect(tabPicker(page)).toContainText("Events · 2");
-  await expect(noteText(tabNotes(page), "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
+  await expect(noteText(tabNotes(page), "Tab Notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
   // Another tab's notes are a pick away; a tab with none says so.
   await choose(tabPicker(page), "marketing.partners");
-  await expect(noteText(tabNotes(page), "Tab notes")).toContainText("Synthetic partner list.");
+  await expect(noteText(tabNotes(page), "Tab Notes")).toContainText("Synthetic partner list.");
   await choose(tabPicker(page), "marketing.seo");
   await expect(tabNotes(page).getByText("No company notes yet")).toBeVisible();
   // The list of note documents stays under the card.
-  const heading = (await page.getByRole("heading", { name: "Tab notes" }).boundingBox())!;
+  const heading = (await page.getByRole("heading", { name: "Tab Notes" }).boundingBox())!;
   const documents = (await page.locator("section.notes-list").boundingBox())!;
   expect(documents.y).toBeGreaterThan(heading.y);
 
@@ -257,7 +257,7 @@ test("the Events notes show in Tab notes as company and personal notes and are w
   await other.goto("/#/marketing/notes?note=events");
   const theirs = tabNotes(other);
   await expect(tabPicker(other)).toContainText("Events · 1");
-  await expect(noteText(theirs, "Tab notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
+  await expect(noteText(theirs, "Tab Notes")).toHaveText("Synthetic: popcorn bar at every movie night. Lemonade too.");
   await space(theirs, "My notes", 0).click();
   await expect(theirs.getByText("No personal notes yet")).toBeVisible();
   await expect(other.getByText("Budget")).toHaveCount(0);
@@ -332,7 +332,7 @@ test("Marketing › Notes and Overview at 1280×800 with the editor open", async
   await seedEventsNoteAndDesign();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/notes");
-  await expect(noteText(tabNotes(page), "Tab notes")).toBeVisible();
+  await expect(noteText(tabNotes(page), "Tab Notes")).toBeVisible();
   await startEditing(page);
   await expectNoCrowding(tabNotes(page));
   await cancelEditing(page);

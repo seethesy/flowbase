@@ -320,7 +320,7 @@ export function ResetWording() {
         onClick={async () => {
           const ok = await confirmDialog({
             title: "Reset wording?",
-            body: `Put the ${changed.length === 1 ? "1 changed text" : `${changed.length} changed texts`} on this page back to the original? Save changes makes it stick.`,
+            body: `Put the ${changed.length === 1 ? "1 changed text" : `${changed.length} changed texts`} on this page back to the original? Save Changes makes it stick.`,
             confirmLabel: "Reset Wording",
             cancelLabel: "Keep",
             tone: "danger",

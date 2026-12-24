@@ -56,7 +56,7 @@ export function LayoutPanel<D extends GridDoc>({
         ) : (
           <p className="muted layout-inspector-hint">{`Width in this row: ${pct(width)}% (merged across ${slot.w} columns; set each column in the Grid panel).`}</p>
         ))}
-      {line && <SizePick percent px label="Row height" value={line.height} suffix="px" onApply={(height) => run(setLineHeight(doc, slot, height, rowContent?.()))} />}
+      {line && <SizePick percent px label="Row Height" value={line.height} suffix="px" onApply={(height) => run(setLineHeight(doc, slot, height, rowContent?.()))} />}
       <InspectorCheck
         label="Fill the Whole Space"
         checked={fill}

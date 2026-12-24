@@ -31,7 +31,7 @@ export async function nameNote(page: Page, title: string, scope: Locator = page.
 }
 // A new note in the space that shows.
 export async function newNote(page: Page, scope: Locator, title: string) {
-  await scope.getByRole("button", { name: "New note" }).first().click();
+  await scope.getByRole("button", { name: "New Note" }).first().click();
   await nameNote(page, title, scope);
 }
 
@@ -39,7 +39,7 @@ export async function newNote(page: Page, scope: Locator, title: string) {
 export async function newTabNote(page: Page, heading: "staffing" | "marketing" | "documents", title: string) {
   await page.goto(`/#/${heading}/notes`);
   // The list's own button: Marketing's Tab notes card has one too.
-  await page.locator("section.notes-list").getByRole("button", { name: "New note" }).click();
+  await page.locator("section.notes-list").getByRole("button", { name: "New Note" }).click();
   await expect(page).toHaveURL(/#\/notes\/[0-9a-f-]+$/);
   await nameNote(page, title);
 }

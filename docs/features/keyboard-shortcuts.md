@@ -1,15 +1,15 @@
 # Keyboard shortcuts
 
-Every shortcut is in one list, `shared/shortcuts.ts`: its group (General, Create, Go to), name and default keys. The key handler, the **Show Shortcuts** dialog (`?`), Help & resources' **Shortcuts** card, the tooltips and Settings › **Keyboard Shortcuts** all read it, so an action added there shows everywhere. Keys are written once for both platforms: `mod+k` is Ctrl+K on Windows and ⌘K on a Mac, `shift+n` is Shift+N, `g d` is G then D.
+Every shortcut is in one list, `shared/shortcuts.ts`: its group (General, Create, Go to), name and default keys. The key handler, the **Show Shortcuts** dialog (`?`), Help & Resources' **Shortcuts** card, the tooltips and Settings › **Keyboard Shortcuts** all read it, so an action added there shows everywhere. Keys are written once for both platforms: `mod+k` is Ctrl+K on Windows and ⌘K on a Mac, `shift+n` is Shift+N, `g d` is G then D.
 
 ## Pressing one
 
 - One handler listens for the whole app (`useShortcutHandler`, `src/app/shortcuts.ts`), after everything on the page, so a key that a control, a text editor or the page editor took is theirs.
 - Letters and sequences never work while typing: in a field, a text editor or a list's search box they only type. In a text editor Ctrl+B, Ctrl+I and Ctrl+U are the editor's. A sequence's second key is waited for 1.5 seconds.
 - An action presses the button on screen that does it (`src/app/shortcut-press.ts`): `<Button shortcut="save">` carries the shortcut and shows its keys in the tooltip ("New task (N)"). A button that is missing, hidden or disabled leaves the keys without effect, so a shortcut never does what the person couldn't do by hand: E does nothing on an event they can't edit.
-- **Save** presses the Save button of what is open: the dialog or drawer on top, else the form or edit mode on the page. With more than one open form it saves the one the person is in. The field they are in is left first, so a field that saves its value on leaving is included. With nothing to save it does nothing, and the browser's Save page never opens. In the page editor it is Save and keep editing. Mark a new form's save button with `shortcut="save"`; `FormDrawer` and the record pages' Edit do it already.
-- **New Task** and **New lead** press the page's own button, else open the form over any page, for people who may create one (`src/components/layout/shortcut-actions.tsx`). **Open Quick Actions** opens the action bar if it is minimized and puts the keyboard on it. **Go to** opens a page the person can see; Go to events and Go to calendar are the same page.
-- Over an open dialog or drawer only Save, Search and Open quick actions work; in the page editor only Save, Show shortcuts and Open quick actions.
+- **Save** presses the Save button of what is open: the dialog or drawer on top, else the form or edit mode on the page. With more than one open form it saves the one the person is in. The field they are in is left first, so a field that saves its value on leaving is included. With nothing to save it does nothing, and the browser's Save page never opens. In the page editor it is Save and Keep Editing. Mark a new form's save button with `shortcut="save"`; `FormDrawer` and the record pages' Edit do it already.
+- **New Task** and **New Lead** press the page's own button, else open the form over any page, for people who may create one (`src/components/layout/shortcut-actions.tsx`). **Open Quick Actions** opens the action bar if it is minimized and puts the keyboard on it. **Go to** opens a page the person can see; Go to Events and Go to Calendar are the same page.
+- Over an open dialog or drawer only Save, Search and Open Quick Actions work; in the page editor only Save, Show Shortcuts and Open Quick Actions.
 
 ## Changing them
 

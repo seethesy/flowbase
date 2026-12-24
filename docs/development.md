@@ -94,7 +94,7 @@ npm run build
 npx wrangler dev --config tests/e2e/wrangler.jsonc --local
 ```
 
-Open `http://localhost:8787/api/test-sign-in` and pick a person: the seed has two for each role, and the app opens signed in as them for 30 days. To be someone else, open that page again and pick; Sign out needs Supabase, so it fails here. Only the test Worker serves the page and trusts its key; the deployed Worker has neither.
+Open `http://localhost:8787/api/test-sign-in` and pick a person: the seed has two for each role, and the app opens signed in as them for 30 days. To be someone else, open that page again and pick; Sign Out needs Supabase, so it fails here. Only the test Worker serves the page and trusts its key; the deployed Worker has neither.
 
 For hot reload of screens, run `npm run dev` in a second terminal and use the same path on the address it prints (`http://localhost:5173/api/test-sign-in`); without it, `npm run build` again after a change to `src/`. After pulling new migrations, run `db:migrate` and `db:seed` again: both are safe to repeat. `npm run test:db` and Playwright wipe this database and seed it again.
 
@@ -184,7 +184,7 @@ Two places run Flowbase code: CI, on every PR and merge, and **production**. A m
 | Database, storage | flowbase-prod |
 | Updated | by Workers Builds when the Release workflow moves the `production` branch |
 
-Its version shows in Company settings › System health and at the foot of Help & resources.
+Its version shows in Company Settings › System Health and at the foot of Help & Resources.
 
 **Release (production).** Production moves only when someone runs **GitHub › Actions › Release › Run workflow** on `main` and picks which number goes up: `patch` (only fixes), `minor` (new or improved things) or `major`. `.github/workflows/release.yml`:
 

@@ -143,7 +143,7 @@ function NotesTab({ heading }: { heading: NoteHeading }) {
       setBusy(false);
     }
   };
-  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New note</T></>;
+  const newNote = <><Plus size={14} aria-hidden /><T id="notes.card.new">New Note</T></>;
   const shown = notes.data?.[space].notes;
   return (
     <>
@@ -230,8 +230,8 @@ function LinkedRecords({ doc: { place, source, pinned } }: { doc: NoteDoc }) {
       {place.kind === "influencer" && <li><RecordBubble kind="influencer" id={place.key!}><T id="notes.doc.influencer">Influencer</T></RecordBubble></li>}
       {place.kind === "client" && <li><RecordBubble kind="client" id={place.key!}><T id="notes.doc.client">Client</T></RecordBubble></li>}
       {place.kind === "vendor" && <li><RecordBubble kind="vendor" id={place.key!}><T id="notes.doc.vendor">Vendor</T></RecordBubble></li>}
-      {place.kind === "item" && <li><RecordBubble kind="item" id={place.key!}><T id="notes.doc.item">Inventory item</T></RecordBubble></li>}
-      {place.kind === "tab" && <li><T id="notes.doc.tab-notes" values={{ tab: designTabNames[areaNoteTab(place.key as AreaNoteKey) as DesignTab] }}>{"Tab notes of Marketing › {tab}"}</T></li>}
+      {place.kind === "item" && <li><RecordBubble kind="item" id={place.key!}><T id="notes.doc.item">Inventory Item</T></RecordBubble></li>}
+      {place.kind === "tab" && <li><T id="notes.doc.tab-notes" values={{ tab: designTabNames[areaNoteTab(place.key as AreaNoteKey) as DesignTab] }}>{"Tab Notes of Marketing › {tab}"}</T></li>}
       {pinned && <li><T id="notes.doc.pinned-cards">Shows in the Notes cards (pinned)</T></li>}
       {!source && !pinned && !place.key && <li className="muted"><T id="notes.doc.no-links">Not placed on a page.</T></li>}
     </ul>

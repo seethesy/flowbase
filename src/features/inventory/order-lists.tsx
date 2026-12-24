@@ -289,7 +289,7 @@ export function OrderListDetail() {
     </PageGrid>
     </RecordPageLayout>
     {adding && draft && <DetailDrawer card="lg" open onClose={() => setAdding(false)} title={<T id="order-lists.add-items.title">Add Items</T>}
-      description={<T id="order-lists.add-items.description-unsaved">{"Items at or below par. Add to order list puts each on this list with what it needs; Save Changes keeps them."}</T>}>
+      description={<T id="order-lists.add-items.description-unsaved">{"Items at or below par. Add to Order List puts each on this list with what it needs; Save Changes keeps them."}</T>}>
       {can("inventory.read") && <ReorderTable list="master" onPick={pick} />}
       {can("inventory.read") && <ReorderTable list="bar" onPick={pick} />}
       {can("recipes.read") && <ReorderTable list="kitchen" onPick={pick} />}

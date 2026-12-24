@@ -1,4 +1,4 @@
-# Closeout and returns
+# Closeout and Returns
 
 **Switched off.** The Closeout and Returns card is on no page while `EVENT_STOCK_CARDS_ON` (`shared/event-hub.ts`) is false, so nobody can close out an event in the app; the rules below are how the card and its API work. Closeouts already recorded stay as they are, and an event that isn't closed out keeps its stock set aside.
 

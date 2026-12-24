@@ -202,7 +202,7 @@
       "messages?",
       "descriptions?",
       "subtitles?",
-      "notes?",
+      "(?<!new)notes?",
       "errors?",
       "problems?",
       "empty",

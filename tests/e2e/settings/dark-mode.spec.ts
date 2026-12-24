@@ -31,9 +31,9 @@ test("a new person starts on Match my device; Dark switches at once and follows 
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/#/settings");
   const card = appearanceCard(page);
-  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
   // The choices and their order.
-  await expect(card.getByRole("radio")).toHaveText(["Light", "Dark", "Match my device"]);
+  await expect(card.getByRole("radio")).toHaveText(["Light", "Dark", "Match My Device"]);
   expect(await theme(page)).toBeNull();
 
   await card.getByRole("radio", { name: "Dark" }).click();
@@ -64,7 +64,7 @@ test("on a dark device a new person sees Dark with no choice made, and the app f
   await page.goto("/#/settings");
   const card = appearanceCard(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
   await expect.poll(() => style(page.locator("body"), "backgroundColor")).toBe("#101214");
 
   // The device switches to light and back: the app follows, on the same page.
@@ -75,7 +75,7 @@ test("on a dark device a new person sees Dark with no choice made, and the app f
   await page.emulateMedia({ colorScheme: "dark" });
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   expect(await page.evaluate(() => (window as Window & { stayed?: boolean }).stayed)).toBe(true);
-  await expect(card.getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect(card.getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
 
   // A reload paints Dark before the app loads: nothing was fetched yet.
   await page.reload();
@@ -83,7 +83,7 @@ test("on a dark device a new person sees Dark with no choice made, and the app f
 
   await startEditing(page);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
-  await expect(appearanceCard(page).getByRole("radio", { name: "Match my device" })).toHaveAttribute("aria-checked", "true");
+  await expect(appearanceCard(page).getByRole("radio", { name: "Match My Device" })).toHaveAttribute("aria-checked", "true");
   await expectNoCrowding(appearanceCard(page));
 });
 

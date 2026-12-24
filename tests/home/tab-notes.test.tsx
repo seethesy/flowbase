@@ -55,10 +55,10 @@ const picker = () => screen.findByRole("combobox", { name: "Tab" });
 
 it("opens on the first tab that has notes, as that tab's Notes card with both spaces", async () => {
   show("/marketing/notes");
-  expect(await screen.findByRole("heading", { name: "Tab notes" })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: "Tab Notes" })).toBeInTheDocument();
   expect(await picker()).toHaveTextContent("Events · 2");
   expect(await screen.findByRole("radio", { name: "Company · 1" })).toBeChecked();
-  expect(screen.getByRole("radio", { name: "My notes · 1" })).toBeInTheDocument();
+  expect(screen.getByRole("radio", { name: "My Notes · 1" })).toBeInTheDocument();
   expect(await screen.findByRole("textbox", { name: "Tab notes" })).toHaveTextContent("Tab notes text");
   expect(places).toEqual(["marketing.events"]);
 });

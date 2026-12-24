@@ -10,7 +10,7 @@ App analytics shows Admins where the app costs the team time and which repeated 
 | Reports (SQL) | `worker/records/settings/app-usage-reports.ts` |
 | Routes | `worker/routes/settings/app-usage.ts` |
 | Browser recorder | `src/app/usage-recorder.ts` (`UsageRecorder`), `src/app/usage.ts`, `src/app/useUsageRecording.ts` |
-| Company settings › App analytics | `src/features/settings/tabs/app-analytics.tsx`, `src/features/settings/app-analytics.css` |
+| Company settings › App Analytics | `src/features/settings/tabs/app-analytics.tsx`, `src/features/settings/app-analytics.css` |
 | Named-control lint rule | `scripts/eslint-usage.mjs` |
 
 | Route | Who | Purpose |
@@ -33,7 +33,7 @@ The recorder runs only in the app shell, so print views and the offline copies r
 
 - **Active time**: time on a screen while the tab is visible and the person typed or clicked within the idle cutoff (the time tracking setting). Hiding the tab or a screen change ends the stretch.
 - **Clicks**: a press on an element with a `data-usage` name. The click listener reads that attribute and nothing else; elements without one produce nothing, and nothing is recorded while the page editor is open. Names are fixed codes listed in `usageControls` (for example `proposal.send`, `task.new`, `beo.open`). `FormDrawer` and `DrawerFooter` take a `usage` prop for their save button.
-- **Workflow steps** (`usageStep`): the services send a step when a save succeeds (a lead created, its status changed, its first response, a proposal created and sent, a BEO saved, staff assigned, a task created) and screens send one when it happens there (an inquiry opened, a BEO page or the staffing sheet opened). Each carries the record's kind and id; the Worker stores codes.
+- **Workflow steps** (`usageStep`): the services send a step when a save succeeds (a lead created, its status changed, its first response, a proposal created and sent, a BEO Saved, staff assigned, a task created) and screens send one when it happens there (an inquiry opened, a BEO page or the staffing sheet opened). Each carries the record's kind and id; the Worker stores codes.
 - **Errors shown**: an error line (`ErrorText`) or an error page shows. It carries the code of an API error from the last 5 seconds (else `FORM_BLOCKED`, or `PAGE_ERROR` for a page) and the named control pressed in the last 15 seconds. Never the message.
 - **Repeated actions**: the same named control pressed again on the same record within 10 seconds (one event with the count), an undo within a minute of a save, and a press on the control a refused save came from within two minutes.
 - **Sending**: events wait in memory and go in batches of up to 200 every 30 seconds and when the tab is hidden or closed (`keepalive`). A failed batch is retried once, then dropped; a 401 or 403 stops the recorder for that page. Nothing is kept on disk.
@@ -47,10 +47,10 @@ The time tracking notice (`src/components/TrackingNotice.tsx`) and the Help page
 Every figure is a count, a median or a sum over many people's work. A figure built from fewer than 3 people (`USAGE_MIN_PEOPLE`) comes back as `few_people`. Ranges that start more than 30 days back read the daily totals: figures that need one job's own events (per-job medians, workflow runs, automation candidates) are `detail_only` there. The aggregation runs in Postgres.
 
 - **Headline**: median active time and clicks per booked job (a lead that reached Closed in the range), each with the change from the range of the same length before; the median time from inquiry to first response in working hours (Monday to Friday, 9 AM to 5 PM New York); errors shown, with the control that produced the most.
-- **From Inquiry to Booked**: leads that arrived in the range and reached Inquiry, First response, Proposal sent, Closing and Closed, read from each lead's status history, with the median hours from the step before. A lead that skips a step still counts at the steps before.
+- **From Inquiry to Booked**: leads that arrived in the range and reached Inquiry, First Response, Proposal sent, Closing and Closed, read from each lead's status history, with the median hours from the step before. A lead that skips a step still counts at the steps before.
 - **Repeated By Hand**: sequences of two or three workflow steps on the same job, each within 30 minutes of the one before, done at least 10 times by at least 3 people. Times is how often the sequence followed its first step; sorted by total time.
-- **Workflows**: Qualify an inquiry (inquiry opened to first response), Build and send a proposal (created to sent), Prepare a BEO (opened to saved), Staff an event (staffing opened to staff assigned). A run starts at the first step and ends at the last on the same job; one not finished within 7 days is abandoned. Completed, abandoned, median active time and clicks, repeated steps per run and errors.
+- **Workflows**: Qualify an Inquiry (inquiry opened to first response), Build and Send a Proposal (created to sent), Prepare a BEO (opened to saved), Staff an Event (staffing opened to staff assigned). A run starts at the first step and ends at the last on the same job; one not finished within 7 days is abandoned. Completed, abandoned, median active time and clicks, repeated steps per run and errors.
 
-### Company settings › App analytics
+### Company settings › App Analytics
 
-Admins only (`/company-settings/analytics`; anyone else gets the no-access page there and no tab). Under the title, an "Admins Only" tag and what is collected. Filters for dates (Last 7, 30 or 90 days, Last 12 months; 30 by default) and role apply to every card. Four stat tiles, the journey as five steps, the automation and workflow tables (one card per row on a phone), and Collection at the bottom: whether it is on, what is kept, and a switch that asks before turning collection off. With collection off the top of the page says so and offers the switch.
+Admins only (`/company-settings/analytics`; anyone else gets the no-access page there and no tab). Under the title, an "Admins Only" tag and what is collected. Filters for dates (Last 7, 30 or 90 days, Last 12 Months; 30 by default) and role apply to every card. Four stat tiles, the journey as five steps, the automation and workflow tables (one card per row on a phone), and Collection at the bottom: whether it is on, what is kept, and a switch that asks before turning collection off. With collection off the top of the page says so and offers the switch.

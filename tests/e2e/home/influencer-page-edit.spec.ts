@@ -143,8 +143,8 @@ test("Save changes names the first field that stops it and keeps every typed val
   const writes = influencerWrites(page);
   await editRecord(page, pageKey);
   await block(page, "profile").getByRole("textbox", { name: "Bio", exact: true }).fill("Kept as typed");
-  await block(page, "profile").getByRole("button", { name: "Add channel" }).click();
-  await header(page).getByRole("button", { name: "Save changes", exact: true }).click();
+  await block(page, "profile").getByRole("button", { name: "Add Channel" }).click();
+  await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Profile › Channel 3: enter the handle." })).toBeVisible();
   const handle = channel(page, 3).getByRole("textbox", { name: "Channel 3 Handle" });
   await expect(handle).toHaveAttribute("aria-invalid", "true");

@@ -735,8 +735,8 @@ test("a row's chevron collapses it to one line and opens it again; Collapse all 
     await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
     await expect(page.locator(".section-fold")).toHaveCount(0);
     await expect(page.locator(".fold-all")).toHaveCount(0);
-    await expect(sectionOf(page, "Staffing sheet").getByRole("button", { name: "Collapse all", exact: true })).toBeVisible();
-    await expect(sectionOf(page, "Staffing sheet").getByRole("button", { name: "Expand all", exact: true })).toBeVisible();
+    await expect(sectionOf(page, "Staffing Sheet").getByRole("button", { name: "Collapse All", exact: true })).toBeVisible();
+    await expect(sectionOf(page, "Staffing Sheet").getByRole("button", { name: "Expand All", exact: true })).toBeVisible();
     await expect(rowOf(page, gala).getByRole("button", { name: "Collapse Fall gala", exact: true })).toBeVisible();
   }
 });

@@ -866,7 +866,7 @@ export default function PageGridEditor({
         canReset: Boolean(layout.saved || layout.dirty),
         reset: () => {
           layout.reset();
-          say("The page is back to its original layout. Save changes keeps it.");
+          say("The page is back to its original layout. Save Changes keeps it.");
         },
       };
 

@@ -390,8 +390,8 @@ export function LeadInbox() {
   const leads = useLeadTable({ heading: "leads", statuses: leadsHeadingStatuses, shownByDefault: leadsHeadingDefaultStatuses });
   return <>
     <PageHeader pageKey="leads.inbox" title={<T id="leads.inbox.title">Leads</T>} subtitle={<T id="leads.inbox.subtitle">Every inquiry from every source, in one place.</T>} eyebrow={<T id="leads.inbox.eyebrow">Leads</T>}>
-      <Allowed action="leads.create"><Button shortcut="new-lead" data-guide="leads.new-lead" data-usage="lead.new" onClick={() => setEntering(true)}><T id="leads.inbox.new-lead">New lead</T></Button></Allowed>
-      <Button variant="outline" asChild><Link to="/leads/dashboard"><T id="leads.inbox.lead-dashboard">Lead dashboard</T></Link></Button>
+      <Allowed action="leads.create"><Button shortcut="new-lead" data-guide="leads.new-lead" data-usage="lead.new" onClick={() => setEntering(true)}><T id="leads.inbox.new-lead">New Lead</T></Button></Allowed>
+      <Button variant="outline" asChild><Link to="/leads/dashboard"><T id="leads.inbox.lead-dashboard">Lead Dashboard</T></Link></Button>
     </PageHeader>
     <PageGrid pageKey="leads.inbox">
       <Block id="lead-table" name="Leads Table" h={24}>{leads.table}</Block>

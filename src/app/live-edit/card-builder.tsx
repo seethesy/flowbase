@@ -418,7 +418,7 @@ export function CardContent({
   // (Which record, or its record page's own); its boxes on the canvas show it.
   const oneRecord = pickerSource(card) !== null;
   const titleError = !card.title.trim()
-    ? "Enter a title. Save changes is refused until this organizer has one."
+    ? "Enter a title. Save Changes is refused until this organizer has one."
     : titleOptions?.taken(card.title)
       ? `Another organizer is named “${card.title.trim()}”. Give this one its own name.`
       : "";

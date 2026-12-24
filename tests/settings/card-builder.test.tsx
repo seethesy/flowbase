@@ -140,7 +140,7 @@ describe("the card's Content tab", () => {
     // The title can't be deleted; cleared, it says Save changes is refused.
     expect(within(content).queryByRole("button", { name: "Delete heading" })).toBeNull();
     fireEvent.change(within(content).getByLabelText("Title"), { target: { value: " " } });
-    expect(within(content).getByRole("alert").textContent).toBe("Enter a title. Save changes is refused until this organizer has one.");
+    expect(within(content).getByRole("alert").textContent).toBe("Enter a title. Save Changes is refused until this organizer has one.");
   });
 
   it("previews picked fields and holds a change back with a reason when none is picked", async () => {

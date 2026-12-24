@@ -18,13 +18,13 @@ for anyone adding or changing screen text.
   it; it shows the words only, never the internal wording key), a dot
   marks strings that differ from their default, and the editor's top
   bar replaces the header with **Undo** / **Redo**, **Cancel** and **Save
-  changes ▾** (Save and keep editing, Save and exit), saving wording, layouts and
+  changes ▾** (Save and Keep Editing, Save and Exit), saving wording, layouts and
   the sidebar together (docs/page-layouts.md, "The editor (Workspace Builder)").
   Leaving a page with unsaved edits asks Save, Discard or Stay. Saved wording
   shows for everyone at once.
 - The page editor needs a window at least 1024px wide (`EDITOR_MIN_WIDTH` in
   `src/app/live-edit/editor-width.ts`, the one place to change it). Narrower,
-  the Edit page button is hidden and `setEditing(true)` does nothing, whichever
+  the Edit Page button is hidden and `setEditing(true)` does nothing, whichever
   button or link asks. Narrowing the window while editing keeps the editor and
   its unsaved changes and shows "Editing needs a wider window. Widen the window,
   or Save or Cancel."; Save and Cancel still work. Other editing (forms, a
@@ -74,7 +74,7 @@ native `<option>` labels and server-generated text (notification messages).
 
 ## The app's name
 
-The CRM is called what Company settings › Company says (CRM Name), so no visible
+The CRM is called what Company Settings › Company says (CRM Name), so no visible
 text writes a name out. `shared/crm-name.ts` holds the default, the rules and the
 placeholder; use:
 
@@ -200,9 +200,9 @@ up their unsaved changes on this device.
   <time>." with **Pick Up Where I Left Off** and **Throw Them Away**. Pick up
   applies the draft as pending edits (one Undo step); nothing is saved until
   Save changes. If another Admin saved one of those pages, wording or the menu
-  since, the notice names them, and after Pick up the top bar says "Check
+  since, the notice names them, and after Pick Up the top bar says "Check
   before saving: …" until the changes are saved or dropped.
-- Save, Cancel and Throw them away clear the draft; undoing every change
+- Save, Cancel and Throw Them Away clear the draft; undoing every change
   clears it too. Drafts older than 7 days are dropped. Nothing is sent to the
   server until Save (no new endpoint). Storage errors (private windows) fail
   silently; editing still works.
@@ -211,7 +211,7 @@ up their unsaved changes on this device.
 - Tests: `tests/settings/edit-draft.test.tsx`; Playwright
   `tests/e2e/settings/edit-draft.spec.ts`.
 
-## Deleting words and Reset wording
+## Deleting words and Reset Wording
 
 - Static wording on a page grid can be deleted from the wording editor
   (**Delete Text**): it is saved in the page's layout (`LayoutDoc.texts`, by

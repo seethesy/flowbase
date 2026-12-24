@@ -742,7 +742,7 @@ export function VendorDetail() {
           <input aria-label="Lead Time (Days)" type="number" min={0} max={365} value={draft.leadTimeDays}
             onChange={(event) => set("leadTimeDays", event.target.value)} {...edit.field("leadTimeDays")} />
         ),
-        orderingInstructions: text("orderingInstructions", "Ordering instructions", 3),
+        orderingInstructions: text("orderingInstructions", "Ordering Instructions", 3),
         marketingStatus: (
           <Dropdown aria-label="Status for Marketing" variant="field" value={draft.marketingStatus}
             options={vendorMarketingStatusSchema.options.map((option) => ({ value: option, label: vendorMarketingStatusLabels[option] }))}
@@ -786,7 +786,7 @@ export function VendorDetail() {
         <RecordEditing source="vendors" editor={editor}>
         <PageGrid pageKey="vendors.detail" record={{ source: "vendors", id: v.id, row }}
           columns={{ above: ["at-a-glance"], columns: [["vendor-items", "notes"], ["vendor-marketing", "ordering-instructions", "vendor-facts", "vendor-contacts"]], weights: [2, 1] }}>
-        <Block id="at-a-glance" name="At a glance" h={4}>
+        <Block id="at-a-glance" name="At a Glance" h={4}>
           <AtAGlance source="vendors" row={row} values={{
             orderCutoff: v.orderCutoff || "—",
             deliveryDays: <DaysText days={v.deliveryDays} />,
@@ -825,9 +825,9 @@ export function VendorDetail() {
         </Block>}
         <Block id="vendor-facts" name={partner ? "Facts" : "Ordering Facts"} w={6} h={16}>
         <FieldCard cardKey="vendor-facts" source="vendors" row={row}
-          title={<T id="vendors.vendor-detail.ordering">Ordering facts</T>}
+          title={<T id="vendors.vendor-detail.ordering">Ordering Facts</T>}
           fields={["portalUrl", "accountNumber", "orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"]}>
-        <Section title={<T id="vendors.vendor-detail.ordering">Ordering facts</T>}>
+        <Section title={<T id="vendors.vendor-detail.ordering">Ordering Facts</T>}>
           {draft ? (
             <div className="info-grid">
               <InfoItem label={<T id="vendors.vendor-form.type">Type</T>} editing input={factInput("type")}>{vendorTypeLabels[v.type]}</InfoItem>

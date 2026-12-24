@@ -61,7 +61,7 @@ test("Collapse all folds every card that can collapse and leaves one saved as ca
   await open(page, { allowed: false, start: "open" }, { allowed: true, start: "open", stamp: "s1" });
   // Every event card has mounted and registered its fold first (as in
   // fold-all.spec.ts); each starts open.
-  for (const name of ["Guest restrictions", "Menu", "Staffing", "Pull List", "Financials"])
+  for (const name of ["Guest Restrictions", "Menu", "Staffing", "Pull List", "Financials"])
     await expect(page.getByRole("button", { name: `Fold ${name}`, exact: true })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Collapse", exact: true }).click();
@@ -93,7 +93,7 @@ test("Can collapse off in the Layout tab takes the card's arrow away for everyon
   await select(page, namedBlock(page, KEY, "Financials"), "Financials");
   const layout = await inspectorTab(page, "Layout");
   const settings = layout.locator(".layout-fold-settings");
-  const box = settings.getByRole("checkbox", { name: "Can collapse" });
+  const box = settings.getByRole("checkbox", { name: "Can Collapse" });
   // Nothing saved: the page decides, and cards on an event page collapse.
   await expect(box).toBeChecked();
   await expect(settings.getByRole("group", { name: "Starts" })).toBeVisible();
@@ -114,7 +114,7 @@ test("Can collapse off in the Layout tab takes the card's arrow away for everyon
 
   await startEditing(page);
   await select(page, namedBlock(page, KEY, "Financials"), "Financials");
-  await (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Can collapse" }).check();
+  await (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Can Collapse" }).check();
   await saveAndExit(page);
   await page.reload();
   await expect(arrow(page, "Financials")).toHaveAttribute("aria-expanded", "true");

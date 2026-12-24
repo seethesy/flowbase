@@ -305,7 +305,7 @@ test("the Proposals list fits a phone: its table scrolls inside its own box to t
   });
   await page.setViewportSize(phone);
   await page.goto("/#/proposals");
-  const table = page.getByRole("table", { name: "Proposal files" });
+  const table = page.getByRole("table", { name: "Proposal Files" });
   await expect(table.getByRole("row")).toHaveCount(4);
   await expectScreenWide(page);
   // Five columns are wider than a phone: the box scrolls, to the row's buttons.
