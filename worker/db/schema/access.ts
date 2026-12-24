@@ -84,6 +84,12 @@ export const users = pgTable(
     // Whether the app shows its animations to this person (on by default),
     // on their user so it follows them to every device.
     animations: boolean("animations").notNull().default(true),
+    // Their profile picture: a random id, new with every upload, that names the
+    // stored file (shared/profile-pictures.ts). Null: their initials show.
+    pictureId: uuid("picture_id"),
+    // Whether this person sees people's pictures (on by default) or only
+    // initials, on their user so it follows them to every device.
+    showProfilePictures: boolean("show_profile_pictures").notNull().default(true),
   },
   (table) => [
     // Staff without accounts have no email, so only real addresses are unique.

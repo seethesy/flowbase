@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import type { DbLike } from "../../db/client";
 import { ApiError } from "../../hono";
+import { pictureKey } from "../../attachments/picture-key";
 
 // Permanent delete: an archived record's row goes for good,
 // with the rows it owns (an event's proposals, BEO, pull list, payments, …) and
@@ -242,7 +243,7 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
   // Files: attachments on any of the rows (or a proposal's generated documents, or
   // the PDF a BEO keeps in Documents, which has the BEO's id, with the older files
   // of its event that were archived with it), proposal versions' stored .docx
-  // and PDF, and the PDFs sent for signature.
+  // and PDF, the PDFs sent for signature, and a person's profile picture.
   const keys = new Set<string>();
   const attachmentIds: string[] = [];
   for (const [owner, ids] of found) {
@@ -270,6 +271,12 @@ export async function purgeRows(tx: DbLike, table: string, id: string): Promise<
   if (signatures) {
     const rows = (await tx.execute(sql`select file from proposal_signatures where id = any(${uuids(signatures)})`)) as unknown as { file: { key: string } }[];
     for (const row of rows) keys.add(row.file.key);
+  }
+  const people = found.get("users");
+  if (people) {
+    const rows = (await tx.execute(sql`select id, picture_id from users where id = any(${uuids(people)}) and picture_id is not null`)) as unknown as
+      { id: string; picture_id: string }[];
+    for (const row of rows) keys.add(pictureKey(row.id, row.picture_id));
   }
   for (const link of cycles) {
     const ids = found.get(link.table);

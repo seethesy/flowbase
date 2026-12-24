@@ -19,6 +19,8 @@ import { changeUser, changeUserEmail, dismissTrackingNotice, dismissVersionNotic
 import { appearanceSchema } from "../../../shared/appearance";
 import { soundsChangeSchema } from "../../../shared/sounds";
 import { animationsSchema } from "../../../shared/animations";
+import { showPicturesSchema } from "../../../shared/profile-pictures";
+import { profilePictures, saveShowPictures } from "../../records/staff/profile-pictures";
 import { versionNoticeDismissSchema } from "../../../shared/changelog";
 import { users } from "../../db/schema";
 import { eq } from "drizzle-orm";
@@ -184,6 +186,14 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
   routes.put("/animations", requirePermission("auth.read"), async (c) => {
     const { animations } = await parseBody(c, animationsSchema);
     return c.json(await record(c, (db, actor) => saveAnimations(db, actor, animations)));
+  });
+  // Who has a profile picture, and the person's Show Profile Pictures switch.
+  routes.get("/profile-pictures", requirePermission("auth.read"), async (c) =>
+    c.json(await record(c, (db, actor) => profilePictures(db, actor))),
+  );
+  routes.put("/profile-pictures", requirePermission("auth.read"), async (c) => {
+    const { show } = await parseBody(c, showPicturesSchema);
+    return c.json(await record(c, (db, actor) => saveShowPictures(db, actor, show)));
   });
   return routes;
 }
