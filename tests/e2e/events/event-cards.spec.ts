@@ -35,7 +35,7 @@ test("hides the Menu card on this event from the Cards menu, for good", async ({
   await expect(page.getByRole("option", { name: "Menu", exact: true })).toHaveAttribute("aria-selected", "false");
   // At a glance is always shown and never listed; cards the page doesn't have aren't either.
   const listed = await optionTexts(cardsMenu(page));
-  for (const gone of ["At a Glance", "Event details", "Lead", "Client", "Venue", "Proposals", "Production", "Payments", "Drinks", "Rental Pull List"])
+  for (const gone of ["At a Glance", "Event Details", "Lead", "Client", "Venue", "Proposals", "Production", "Payments", "Drinks", "Rental Pull List"])
     expect(listed).not.toContain(gone);
   await expect.poll(() => browserDb(async (db) => (await db.select().from(s.eventCardChoices))
     .map((row) => [row.cardId, row.shown]))).toEqual([["kitchen-menu", false]]);

@@ -23,7 +23,7 @@ test("Event cards' Save moves up, its hint hides, and Save still saves", async (
   await selectElement(page, "Save Event Cards");
   await tools(page, "Save Event Cards").getByRole("button", { name: "Move Save Event Cards Up", exact: true }).click();
   await selectElement(page, /^Which cards an event page shows/);
-  await tools(page, /^Which cards an event page shows.* tools$/).getByRole("button", { name: /^Hide / }).click();
+  await tools(page, /^Which cards an event page shows.* Tools$/).getByRole("button", { name: /^Hide / }).click();
   await saveAndExit(page);
 
   const row = (await storedOf("settings.events"))?.rows?.["settings.event-cards.title.parts"];

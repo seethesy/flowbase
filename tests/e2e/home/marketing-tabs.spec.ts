@@ -93,7 +93,7 @@ test("a design added on Overview shows as a tile that opens Canva", async ({ pag
   await dialog.getByRole("textbox", { name: "Title" }).fill("Spring menu");
   await dialog.getByRole("textbox", { name: "Canva Link" }).fill("https://example.com/design");
   await dialog.getByRole("button", { name: "Save Design" }).click();
-  await expect(dialog.getByRole("alert")).toContainText("Canva Link");
+  await expect(dialog.getByRole("alert")).toContainText("Canva link");
   await dialog.getByRole("textbox", { name: "Canva Link" }).fill("https://canva.link/spring-menu");
   await dialog.getByRole("button", { name: "Save Design" }).click();
   await expect(dialog).toHaveCount(0);

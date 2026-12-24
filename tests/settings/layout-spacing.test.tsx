@@ -61,7 +61,7 @@ describe("cell spacing", () => {
     fireEvent.change(screen.getByRole("spinbutton", { name: "Margin px" }), { target: { value: "500" } });
     expect(seen.at(-1)).toMatchObject({ paddingPx: { top: 24, right: 24, bottom: 24, left: 24 }, margin: { top: 64, right: 64, bottom: 64, left: 64 } });
     fireEvent.click(screen.getByRole("checkbox", { name: "Link Sides" }));
-    fireEvent.change(screen.getByRole("spinbutton", { name: "Border Width bottom px" }), { target: { value: "2" } });
+    fireEvent.change(screen.getByRole("spinbutton", { name: "Border Width Bottom px" }), { target: { value: "2" } });
     expect(seen.at(-1)?.borderWidth).toEqual({ top: 1, right: 1, bottom: 2, left: 1 });
     fireEvent.click(screen.getByRole("button", { name: "Compact" }));
     expect(seen.at(-1)).toEqual({ paddingPx: { top: 8, right: 8, bottom: 8, left: 8 }, margin: { top: 4, right: 4, bottom: 4, left: 4 } });

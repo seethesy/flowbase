@@ -76,7 +76,7 @@ export function HeaderChrome({
     if (!editWords(selectionKey)) editor?.announce("These words are the card's heading: change them in the card's Content tab.", true);
   };
   const kind = text ? "text" : "heading";
-  const noun = text ? "text" : "heading";
+  const noun = text ? "Text" : "Heading";
   const style = state?.style;
   // The page subtitle is a subheading; S/M/L on the toolbar.
   const textKind = text ? "subheading" : "heading";

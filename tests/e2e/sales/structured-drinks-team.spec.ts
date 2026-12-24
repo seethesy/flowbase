@@ -87,7 +87,7 @@ test("adds two packages and a custom one: $450, $2,160, $300 and $2,910 in all, 
   await expect(drinks.getByRole("listitem", { name: "Synthetic Rail Bar" })).toContainText("servings/hr × 45 guests × 4 hrs");
   // Non-alcoholic packages show no servings fields.
   await expect(drinks.getByLabel("Mocktail Duo Servings Per Guest Per Hour")).toHaveCount(0);
-  await expect(drinks.getByRole("listitem", { name: "Mocktail Duo" })).toContainText("Non-alcoholic");
+  await expect(drinks.getByRole("listitem", { name: "Mocktail Duo" })).toContainText("Non-Alcoholic");
 
   const breakdown = page.getByRole("table", { name: "Estimated breakdown" });
   await expect(breakdown.getByRole("row", { name: /Drinks/ })).toContainText("$2,910.00");

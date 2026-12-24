@@ -97,8 +97,8 @@ test("Heading then Text fill the card's rows; typed words stay clear of the tool
   // Two rows, the heading in the first, no empty row; each row fits its content (40 px least).
   const rows = frame.locator(".layout-organizer-canvas [data-grid-key] > .grid-row");
   await expect(rows).toHaveCount(2);
-  const heading = frame.getByRole("textbox", { name: /Heading text$/ });
-  const text = frame.getByRole("textbox", { name: /Text text$/ });
+  const heading = frame.getByRole("textbox", { name: /Heading Text$/ });
+  const text = frame.getByRole("textbox", { name: /Text Text$/ });
   // No words yet, the kind is only a placeholder.
   await expect(heading).toHaveValue("");
   await expect(heading).toHaveAttribute("placeholder", "Heading");

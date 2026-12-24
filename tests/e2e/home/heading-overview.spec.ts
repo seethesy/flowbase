@@ -298,7 +298,7 @@ test("Marketing › Overview shows four cards of what is coming up, and no Notes
   // Add post is in the person's ⋯ menu.
   const influencers = page.getByRole("list", { name: "Influencers" });
   await choose(influencers.getByRole("combobox", { name: "More for Synthetic Sunny" }), "add-post");
-  const post = page.getByRole("dialog", { name: /Add a post by Synthetic Sunny/ });
+  const post = page.getByRole("dialog", { name: /Add a Post By Synthetic Sunny/ });
   await post.getByRole("textbox", { name: "Views" }).fill("900");
   await post.getByRole("button", { name: "Save Post" }).click();
   await expect(post).toHaveCount(0);

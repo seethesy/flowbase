@@ -298,7 +298,7 @@ test("a note on a dish of a Menu that follows the proposal shows in italics unde
   await expect(reopened).toHaveCSS("font-style", "italic");
   // Pressing the note edits it; clearing it brings Add note back. The note is
   // a button once the editor holds the BEO (plain text until then).
-  await section(page, "Menu").getByRole("button", { name: /^Edit note for Synthetic dish 2/ }).click();
+  await section(page, "Menu").getByRole("button", { name: /^Edit Note for Synthetic dish 2/ }).click();
   await section(page, "Menu").getByRole("textbox", { name: "Note for Synthetic dish 2" }).fill("");
   await section(page, "Menu").getByRole("textbox", { name: "Note for Synthetic dish 2" }).blur();
   await expect(section(page, "Menu").getByRole("button", { name: "Add Note to Synthetic dish 2", exact: true })).toBeVisible();
@@ -753,7 +753,7 @@ test("on a phone + Add note opens the line's sheet with its note box focused, la
   await staff.getByRole("button", { name: "Done" }).click();
   await expect(section(page, "Staff").getByText("Synthetic: black aprons")).toHaveCSS("font-style", "italic");
   // Pressing the note opens the sheet again, the box focused.
-  await section(page, "Staff").getByRole("button", { name: /^Edit note for Synthetic server/ }).click();
+  await section(page, "Staff").getByRole("button", { name: /^Edit Note for Synthetic server/ }).click();
   await expect(staff.getByLabel("Note for the Team (Optional)")).toBeFocused();
   await staff.getByRole("button", { name: "Done" }).click();
   await section(page, "Setup & Decor").getByRole("button", { name: "Add Note to Synthetic linen", exact: true }).click();
@@ -765,7 +765,7 @@ test("on a phone + Add note opens the line's sheet with its note box focused, la
 
 test("on a phone a note that started from the recipe's says so in its sheet", async ({ page }) => {
   await openPhone(page, { withRecipes: true });
-  await section(page, "Drinks").getByRole("button", { name: /^Edit note for Synthetic mule/ }).click();
+  await section(page, "Drinks").getByRole("button", { name: /^Edit Note for Synthetic mule/ }).click();
   const sheet = page.getByRole("dialog", { name: "Synthetic mule" });
   await expect(sheet.getByLabel(noteBox)).toHaveValue("Shake hard, double strain");
   await expect(sheet).toContainText("Started from the recipe's note. Prints under this line on the BEO and the kitchen sheet.");

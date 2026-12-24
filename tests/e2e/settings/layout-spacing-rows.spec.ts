@@ -43,7 +43,7 @@ test("24px padding and a 16px left margin on a card, seen by everyone after relo
   await style.getByRole("button", { name: "Custom", exact: true }).click();
   await style.getByRole("spinbutton", { name: "Padding px" }).fill("24");
   await style.getByRole("checkbox", { name: "Link Sides" }).uncheck();
-  await style.getByRole("spinbutton", { name: "Margin left px" }).fill("16");
+  await style.getByRole("spinbutton", { name: "Margin Left px" }).fill("16");
   await save(page);
   const other = await asUser(browser, salesperson.id);
   await other.page.goto("/#/sales/network?view=venues");

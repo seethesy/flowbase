@@ -123,7 +123,7 @@ it("opens the lead, its Active proposal and the BEO from At a glance, in the pag
   expect(await facts.findByRole("link", { name: "BEO" })).toHaveAttribute("href", `/events/${eventId}/beo/b1`);
   // With no client yet, whoever inquired.
   expect(facts.getByText("Maya Ortiz")).toBeInTheDocument();
-  for (const name of ["Lead", "Proposals", "Client", "Venue", "Event details", "Production list"])
+  for (const name of ["Lead", "Proposals", "Client", "Venue", "Event Details", "Production List"])
     expect(screen.queryByRole("heading", { name })).not.toBeInTheDocument();
 });
 

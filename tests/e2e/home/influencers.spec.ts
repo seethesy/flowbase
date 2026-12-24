@@ -228,7 +228,7 @@ test("an influencer is tagged on an event with posts, and the event lists on the
   // Posts with their numbers add up. Add post is in the person's ⋯ menu.
   for (const [views, clicks] of [["2000", "12"], ["1500", "8"]]) {
     await choose(tagged.getByRole("combobox", { name: "More for Sunny Eats" }), "add-post");
-    dialog = page.getByRole("dialog", { name: /Add a post by Sunny Eats/ });
+    dialog = page.getByRole("dialog", { name: /Add a Post By Sunny Eats/ });
     await dialog.getByRole("textbox", { name: "Views" }).fill(views);
     await dialog.getByRole("textbox", { name: "Link Clicks" }).fill(clicks);
     await dialog.getByRole("button", { name: "Save Post" }).click();

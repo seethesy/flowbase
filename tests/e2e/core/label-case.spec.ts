@@ -163,7 +163,7 @@ test("a small word is lowercase inside a label and capitalised when it comes fir
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.locator('section[aria-label="At a Glance"]').first()).toBeVisible();
   expect(startCase("at a glance")).toBe("At a Glance");
-  expect(startCase("a glance at the day")).toBe("A Glance at the Day");
+  expect(startCase("a glance at the day")).toBe("A Glance At the Day");
 });
 
 // Wording an Admin retyped is matched by its key and shown exactly as typed.

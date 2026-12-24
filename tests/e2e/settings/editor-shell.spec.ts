@@ -271,7 +271,7 @@ test("Esc from a card's heading selects the card, then clears the selection", as
   await page.goto(`/#/events/${fallGala().id}`);
   await startEditing(page);
   await selectElement(page, "Notes Title");
-  await expect(selectedName(page)).toHaveText(/Notes title$/);
+  await expect(selectedName(page)).toHaveText(/Notes Title$/);
   await page.keyboard.press("Escape");
   await expect(selectedName(page)).not.toContainText("Notes Title");
   await expect(page.getByRole("toolbar", { name: /Tools$/ })).toHaveCount(1);

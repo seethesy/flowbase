@@ -111,7 +111,7 @@ test.describe("for a Software Engineer", () => {
       await expectNoCrowding(page.locator(".fixed-page-header"));
       if (path !== "analytics") await expectNoCrowding(sections(page));
       // Nobody else can be given Developer's tabs, so they have no "Who sees this".
-      await expect(page.getByRole("button", { name: /^Who sees Developer/ })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /^Who Sees Developer/ })).toHaveCount(0);
       await cancelEditing(page);
     }
   });

@@ -110,9 +110,9 @@ test("the Calendar has no Staff, Venue or Internal events filter for the Admin o
 // The filters other pages' bars show, and what follows a filter's name in its buttons.
 const bars = [
   { title: "Production", at: "/#/production", names: ["Days", "Team", "Type", "Event"], hide: "Team", after: "" },
-  { title: "Team Tasks", at: "/#/tasks/all", names: ["Whose Tasks", "Type", "Assignee", "Manager", "Event", "Due", "Status", "Include Done"], hide: "Assignee", after: " filter" },
-  { title: "Staff", at: "/#/staff", names: ["Search", "Position", "Role", "Skills", "Drives", "Has a Car", "Show Inactive"], hide: "Position", after: " filter" },
-  { title: "Inventory", at: "/#/inventory", names: ["Inventory Category", "Inventory Type", "Vendor", "Location", "Below Par Only", "Show Archived"], hide: "Vendor", after: " filter" },
+  { title: "Team Tasks", at: "/#/tasks/all", names: ["Whose Tasks", "Type", "Assignee", "Manager", "Event", "Due", "Status", "Include Done"], hide: "Assignee", after: " Filter" },
+  { title: "Staff", at: "/#/staff", names: ["Search", "Position", "Role", "Skills", "Drives", "Has a Car", "Show Inactive"], hide: "Position", after: " Filter" },
+  { title: "Inventory", at: "/#/inventory", names: ["Inventory Category", "Inventory Type", "Vendor", "Location", "Below Par Only", "Show Archived"], hide: "Vendor", after: " Filter" },
 ];
 for (const { title, at, names, hide, after } of bars)
   test(`${title}: the bar lists every filter, and hiding one takes it off the bar`, async ({ page }) => {

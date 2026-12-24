@@ -198,7 +198,7 @@ test("selecting an organizer adds content into it; Esc goes back to the page", a
   await add.getByRole("tab", { name: "Content" }).click();
   await add.getByRole("button", { name: "Heading", exact: true }).click();
   // It goes in at once, at the end of the organizer (here its first empty cell).
-  const words = page.locator(".layout-organizer-canvas").getByRole("textbox", { name: /Heading text$/ });
+  const words = page.locator(".layout-organizer-canvas").getByRole("textbox", { name: /Heading Text$/ });
   await expect(words).toBeVisible();
   // It starts with no words, its kind only a placeholder.
   await expect(words).toHaveValue("");

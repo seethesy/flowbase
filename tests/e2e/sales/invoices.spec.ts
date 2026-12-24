@@ -155,7 +155,7 @@ test("company email and phone save, fit with the editor open and print on the in
   });
   const document = await pdfjs.getDocument({ data: new Uint8Array(pdf) }).promise;
   const text = (await (await document.getPage(1)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join(" ").replace(/\s+/g, " ");
-  for (const part of ["Example Catering", "office@example-catering.test | (555) 010-0100", "Food 1 $1,000.00 $1,000.00", "Total $1,000.00", "Balance Due $1,000.00", "Page 1 of 1"])
+  for (const part of ["Example Catering", "office@example-catering.test | (555) 010-0100", "Food 1 $1,000.00 $1,000.00", "Total $1,000.00", "Balance due $1,000.00", "Page 1 of 1"])
     expect(text).toContain(part);
   // The "#" prints in the fallback face, its own text run in the PDF.
   expect(text).toMatch(/Invoice #\s?INV-1114/);
@@ -404,7 +404,7 @@ test("a new line and fee save with one Save changes; the totals, the PDF and His
   expect(await renderJobs()).toHaveLength(1);
   // View PDF shows both: the stored PDF has the new section and the fee.
   const text = await storedPdfText();
-  for (const part of ["Food 1 $1,000.00 $1,000.00", "Desserts 1 $250.00 $250.00", "Delivery fee $75.00", "Total $1,325.00", "Balance Due $1,325.00"])
+  for (const part of ["Food 1 $1,000.00 $1,000.00", "Desserts 1 $250.00 $250.00", "Delivery fee $75.00", "Total $1,325.00", "Balance due $1,325.00"])
     expect(text).toContain(part);
 });
 

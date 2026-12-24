@@ -107,7 +107,7 @@ it("copies this lead's own, or one found by its client", async () => {
   // The first that can be copied is picked.
   expect(await screen.findByRole("radio", { name: "Stations menu" })).toBeChecked();
   const own = screen.getByRole("list", { name: "Proposals to Copy" });
-  expect(own).toHaveTextContent("Stations menuThis Lead · $18,400.00");
+  expect(own).toHaveTextContent("Stations menuThis lead · $18,400.00");
   expect(within(own).getByRole("radio", { name: "Uploaded menu" })).toBeDisabled();
   expect(own).toHaveTextContent("An uploaded file, which can't be copied");
   await userEvent.type(screen.getByRole("searchbox"), "willow");

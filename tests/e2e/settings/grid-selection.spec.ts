@@ -21,7 +21,7 @@ async function seed(page: Page) {
   await startEditing(page);
 }
 const heading = (panel: Locator) => panel.locator(".editor-grid-of");
-const mapRows = (panel: Locator) => panel.getByRole("button", { name: /^Row \d+ in the map$/ });
+const mapRows = (panel: Locator) => panel.getByRole("button", { name: /^Row \d+ in the Map$/ });
 const cell = (page: Page, y: number, x: number) => editGrid(page, KEY).getByRole("button", { name: `Empty cell, row ${y}, column ${x}`, exact: true });
 const pickedCells = (page: Page) => editGrid(page, KEY).locator('.layout-grid-cell[data-picked="true"]');
 // Two cells' points on screen, both in view.

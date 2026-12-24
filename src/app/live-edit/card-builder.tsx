@@ -180,7 +180,7 @@ export function FieldPicker({
   return (
     <div className="layout-field-picker">
       {picked.length > 0 && (
-        <ol className="layout-field-picked" aria-label={`Shown ${noun}, in Order`}>
+        <ol className="layout-field-picked" aria-label={`Shown ${noun === "columns" ? "Columns" : "Fields"}, in Order`}>
           {picked.map((key, index) => (
             <li
               key={key}
