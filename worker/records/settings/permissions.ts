@@ -23,6 +23,7 @@ import { assertMayGiveRole } from "./engineer-role";
 import type { Db, DbLike } from "../../db/client";
 import { rolePermissions, roleRecords, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
+import { errorFields } from "../../errors";
 
 // Roles and permissions. The matrix lives in role_permissions, one row
 // per role and area, seeded from the built-in rules (shared/policy.ts) so
@@ -128,10 +129,10 @@ export async function bindPolicy(load: () => Promise<Matrix>, now = Date.now()):
   } catch (error) {
     const snapshot = cached;
     if (!snapshot || now - snapshot.at >= POLICY_FALLBACK_MS) {
-      console.error("policy_unavailable", error);
+      console.error(JSON.stringify({ event: "policy_unavailable", ...errorFields(error) }));
       throw new ApiError(503, "POLICY_UNAVAILABLE", "Permissions couldn't be loaded. Try again in a moment.");
     }
-    console.error("policy_load_failed", error);
+    console.error(JSON.stringify({ event: "policy_load_failed", ...errorFields(error) }));
     setRoles(snapshot.roles);
     setPolicyMatrix(snapshot.matrix);
   }

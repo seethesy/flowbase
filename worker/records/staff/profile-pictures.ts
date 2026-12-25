@@ -9,6 +9,7 @@ import type { Db, DbLike } from "../../db/client";
 import { users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { pictureKey } from "../../attachments/picture-key";
+import { errorFields } from "../../errors";
 
 // Profile pictures. The picture is one square JPEG in the file store, under a
 // random id that is new with every upload and is kept on the person's user row.
@@ -112,7 +113,7 @@ async function removeFile(files: FileStore, key: string) {
     console.error(JSON.stringify({
       event: "picture_file_delete_failed",
       key,
-      message: error instanceof Error ? error.message : String(error),
+      ...errorFields(error),
     }));
   }
 }

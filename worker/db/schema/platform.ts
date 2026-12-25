@@ -66,6 +66,9 @@ export const jobs = pgTable(
     lastError: text("last_error"),
     idempotencyKey: text("idempotency_key").notNull().unique(),
     lockedAt: timestamptz("locked_at"),
+    // Set while its handler is at work. A job still marked so once its lock is
+    // stale was cut off with its run.
+    startedAt: timestamptz("started_at"),
     completedAt: timestamptz("completed_at"),
   },
   (table) => [
@@ -459,6 +462,8 @@ export const systemHealth = pgTable("system_health", {
   ...baseColumns(),
   key: text("key").notNull().unique(),
   active: boolean("active").notNull().default(false),
+  // A scheduled check: when the failures in a row began.
+  failingSince: timestamptz("failing_since"),
   lastNotifiedAt: timestamptz("last_notified_at"),
   lastCompletedAt: timestamptz("last_completed_at"),
 }).enableRLS();

@@ -61,6 +61,7 @@ import { ensureProposalDrafts, findProposalTemplate } from "./proposal-drafts";
 import { setLeadSalesperson } from "./salespeople";
 import { leadTitle } from "../leads/lead-columns";
 import { bookedEventStatuses } from "../../../shared/core-records";
+import { errorFields } from "../../errors";
 
 // Proposals and their versions. A proposal belongs to one lead and is visible
 // to whoever can open that lead, or its event, and read proposals.
@@ -337,7 +338,7 @@ export async function listProposalFiles(
   // file-less proposals get a generated draft first (the draft
   // generator); a failure never keeps the list from loading.
   await ensureProposalDrafts(db, env, listed.map((row) => row.proposalId)).catch((error: unknown) => {
-      console.error(JSON.stringify({ message: "proposal draft generation failed", error: String(error) }));
+      console.error(JSON.stringify({ message: "proposal draft generation failed", ...errorFields(error) }));
     });
   const versions = await db
     .select({
@@ -535,7 +536,7 @@ export async function draftLeadProposals(db: Db, env: Partial<Bindings>, leadId:
       .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)));
     await ensureProposalDrafts(db, env, live.map((row) => row.id));
   } catch (error) {
-    console.error(JSON.stringify({ message: "proposal draft after status change failed", leadId, error: String(error) }));
+    console.error(JSON.stringify({ message: "proposal draft after status change failed", leadId, ...errorFields(error) }));
   }
 }
 

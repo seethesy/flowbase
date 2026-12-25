@@ -1,3 +1,5 @@
+import { ServiceError } from "../errors";
+
 // The few Google OAuth and Calendar API calls Flowbase makes. Every
 // call goes through `googleFetch`, which tests replace with a fake Google.
 // The Calendar API is free at this volume; nothing here needs a paid service.
@@ -18,8 +20,8 @@ export type GoogleClient = { clientId: string; clientSecret: string; redirectUri
 
 // Google refused the refresh token (revoked, expired, or the app's 7-day Testing
 // limit): the user has to reconnect.
-export class GoogleAuthError extends Error {}
-export class GoogleApiError extends Error {
+export class GoogleAuthError extends ServiceError {}
+export class GoogleApiError extends ServiceError {
   constructor(readonly status: number, message: string) {
     super(message);
   }

@@ -1,3 +1,5 @@
+import { postgresError } from "../errors";
+
 export class DatabaseNotConfiguredError extends Error {
   constructor() {
     super("The HYPERDRIVE binding is not configured.");
@@ -5,24 +7,8 @@ export class DatabaseNotConfiguredError extends Error {
   }
 }
 
-// SQLSTATE of a Postgres error, also when Drizzle wraps it (DrizzleQueryError keeps
-// the postgres.js error as its cause). Recognised by shape, not class name, which
-// bundling may rename: postgres.js copies the server's fields, including severity
-// and the five-character code, onto the error.
-export function postgresErrorCode(error: unknown): string | undefined {
-  let current = error;
-  for (let depth = 0; current instanceof Error && depth < 5; depth++) {
-    const fields = current as Error & { code?: unknown; severity?: unknown };
-    if (
-      typeof fields.code === "string" &&
-      /^[0-9A-Z]{5}$/.test(fields.code) &&
-      typeof fields.severity === "string"
-    )
-      return fields.code;
-    current = current.cause;
-  }
-  return undefined;
-}
+// SQLSTATE of a Postgres error, also when Drizzle wraps it.
+export const postgresErrorCode = (error: unknown) => postgresError(error)?.code as string | undefined;
 
 // Constraint violations the API answers as client errors: a unique
 // violation (two users saving the same item code at once) is a 409, a CHECK

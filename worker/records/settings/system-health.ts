@@ -1,6 +1,6 @@
 import { connectionStatuses } from "../../../shared/connections";
 import { readConnectionActivity } from "./connections";
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Db, DbLike } from "../../db/client";
 import type { Bindings } from "../../bindings";
 import { backupRuns, jobs, notifications, systemHealth, users } from "../../db/schema";
@@ -9,12 +9,31 @@ import { storageBytes } from "./usage";
 import { developerLink } from "../../../shared/settings-tabs";
 import { senderAddress } from "../../../shared/crm-name";
 import { loadCrmName } from "./crm-name";
+import { CHECK_NAMES, nextRun, RUN_KINDS, RUN_NAMES, type CheckName, type RunKind, type ScheduledRun } from "../../jobs/scheduled-checks";
+import { formatBusinessDateTime } from "../../../shared/time";
 import { APP_VERSION } from "../../../shared/version";
 import { backupMissed, jobsHealth, type SystemStatus } from "../../../shared/system-health";
 
-export async function recordCronCompletion(db: Db, now = new Date()) {
-  await db.insert(systemHealth).values({ key: "cron", lastCompletedAt: now })
-    .onConflictDoUpdate({ target: systemHealth.key, set: { lastCompletedAt: now } });
+// The rows of system_health about the scheduled checks: one per check that has
+// failed, and one per kind of run with the time the last one finished.
+const checkKey = (name: CheckName) => `check:${name}`;
+const runKey = (kind: RunKind) => `run:${kind}`;
+const isScheduledKey = (key: string) => key.startsWith("check:") || key.startsWith("run:");
+
+// The run finished: the heartbeat `/api/health` reads, and when a run of each kind
+// this one was finished last, all in one statement. A kind with no time yet gets
+// one to start from; a kind that finished has no problem any more.
+export async function recordCronCompletion(db: Db, now = new Date(), run?: Pick<ScheduledRun, "tick" | "work">) {
+  // Its trigger can fire a moment before the tick.
+  const at = run && run.tick > now ? run.tick : now;
+  const finished = ["cron", ...(run ? RUN_KINDS.filter((kind) => run.work[kind]).map(runKey) : [])];
+  await db.insert(systemHealth)
+    .values([{ key: "cron", lastCompletedAt: now }, ...(run ? RUN_KINDS.map((kind) => ({ key: runKey(kind), lastCompletedAt: at })) : [])])
+    .onConflictDoUpdate({
+      target: systemHealth.key,
+      set: { lastCompletedAt: sql`excluded.last_completed_at`, active: false },
+      setWhere: inArray(systemHealth.key, finished),
+    });
 }
 
 export async function readHealthFacts(db: DbLike) {
@@ -27,15 +46,51 @@ export async function readHealthFacts(db: DbLike) {
   return { heartbeat: heartbeat?.lastCompletedAt ?? null, latest: latest ?? null, successful: successful ?? null };
 }
 
+type Problems = Map<string, { title: string; body: string; daily?: boolean }>;
+
+// Adds a problem for each check that failed on two of its runs in a row, and for
+// each kind of run of which two in a row never finished. A run that is cut off
+// throws nothing, so the runs after it tell by the time of the last one that finished.
+async function scanScheduledChecks(tx: DbLike, now: Date, run: ScheduledRun, states: (typeof systemHealth.$inferSelect)[], problems: Problems) {
+  const rows = new Map(states.map((state) => [state.key, state]));
+  for (const [name, error] of run.checks) {
+    const key = checkKey(name);
+    const old = rows.get(key);
+    if (error === null) {
+      if (old?.active || old?.failingSince)
+        await tx.update(systemHealth).set({ active: false, failingSince: null }).where(eq(systemHealth.key, key));
+    } else if (old?.failingSince) {
+      problems.set(key, {
+        title: `Scheduled check failing: ${CHECK_NAMES[name]}`,
+        body: `It has failed since ${formatBusinessDateTime(old.failingSince)}. ${error}`,
+      });
+    } else {
+      await tx.insert(systemHealth).values({ key, failingSince: now })
+        .onConflictDoUpdate({ target: systemHealth.key, set: { failingSince: now } });
+    }
+  }
+  for (const kind of RUN_KINDS) {
+    const last = rows.get(runKey(kind))?.lastCompletedAt;
+    // This run is of that kind and has come to its end.
+    if (!last || run.work[kind] || nextRun(kind, nextRun(kind, last)) >= run.tick) continue;
+    problems.set(runKey(kind), {
+      title: `${RUN_NAMES[kind]} checks stop before they finish`,
+      body: `No ${RUN_NAMES[kind].toLowerCase()} run has finished since ${formatBusinessDateTime(last)}. A check probably uses up the time or the memory one run may use.`,
+    });
+  }
+}
+
 // Persist transitions and notifications together. A row lock serializes concurrent
 // cron/ingest checks, including recovery followed by the same problem recurring.
-export async function scanSystemHealth(db: Db, now = new Date()) {
+// `run` is the scheduled run this scan ends; without one (after a backup report)
+// what is known about the scheduled checks stays as it is.
+export async function scanSystemHealth(db: Db, now = new Date(), run?: ScheduledRun) {
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('system-health'))`);
     const facts = await readHealthFacts(tx);
     const failed = await tx.select().from(jobs).where(and(eq(jobs.status, "failed"), isNull(jobs.archivedAt)))
       .orderBy(desc(jobs.updatedAt));
-    const problems = new Map<string, { title: string; body: string; daily?: boolean }>();
+    const problems: Problems = new Map();
     if (backupMissed(facts.successful?.finishedAt ?? null, now))
       problems.set("backup", { title: "Nightly backup missed", body: "No successful backup has been reported in 36 hours." });
     if (facts.latest?.restore === "failed")
@@ -43,7 +98,8 @@ export async function scanSystemHealth(db: Db, now = new Date()) {
     for (const job of failed) if (!problems.has(`job:${job.type}`))
       problems.set(`job:${job.type}`, { title: `Background job failed: ${job.type}`, body: job.lastError || "The job failed after all retry attempts.", daily: true });
     const states = await tx.select().from(systemHealth);
-    for (const state of states) if (state.active && !problems.has(state.key))
+    if (run) await scanScheduledChecks(tx, now, run, states, problems);
+    for (const state of states) if (state.active && !problems.has(state.key) && !isScheduledKey(state.key))
       await tx.update(systemHealth).set({ active: false }).where(eq(systemHealth.id, state.id));
     const engineers = await tx.select({ id: users.id }).from(users)
       .where(and(eq(users.role, "software_engineer"), eq(users.status, "active"), eq(users.hasAccount, true), isNull(users.archivedAt)));

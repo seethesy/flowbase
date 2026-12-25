@@ -58,6 +58,7 @@ import {
 import { createManyTasks } from "../../records/tasks/create-many";
 import { createTaskView, deleteTaskView, listTaskViews } from "../../records/tasks/task-views";
 import { productionScanJob } from "../../jobs/production-scan";
+import { errorFields } from "../../errors";
 
 // Tasks, mounted at /api/tasks. Every write answers with the whole
 // task. Tasks the user can't see answer 404. The dashboard, saved views
@@ -144,7 +145,7 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
       await afterResponseDb(c, options.withDb,
         (db) => Promise.all(outcome.scanEventIds.map((eventId) => enqueueJob(db, productionScanJob(eventId)))),
         (error) => console.error(JSON.stringify({ event: "production_scan_enqueue_failed", requestId: c.get("requestId"), from: "tasks",
-          message: error instanceof Error ? error.message : String(error) })));
+          ...errorFields(error) })));
     return c.json(answer);
   });
 
@@ -159,7 +160,7 @@ export function taskRoutes(options: { withDb?: RunWithDb }) {
         await afterResponseDb(c, options.withDb,
           (db) => Promise.all(eventIds.map((eventId) => enqueueJob(db, productionScanJob(eventId)))),
           (error) => console.error(JSON.stringify({ event: "production_scan_enqueue_failed", requestId: c.get("requestId"), from: "tasks",
-            message: error instanceof Error ? error.message : String(error) })));
+            ...errorFields(error) })));
       return c.json({ done, skipped });
     });
 

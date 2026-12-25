@@ -1,5 +1,6 @@
 import type { SignatureFields } from "../../shared/signatures";
 import type { Bindings } from "../bindings";
+import { ServiceError } from "../errors";
 
 // DocuSign's eSignature REST API over fetch: a JWT grant (server to server, as
 // the user who gave consent once) and the four calls signing a proposal needs.
@@ -23,7 +24,7 @@ export type SigningProvider = {
 };
 
 // `code` is DocuSign's own error code, which holds nothing about the client.
-export class DocusignError extends Error {
+export class DocusignError extends ServiceError {
   readonly status: number;
   readonly code: string;
   constructor(status: number, code: string) {

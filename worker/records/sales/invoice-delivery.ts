@@ -19,6 +19,7 @@ import { currentInvoicePdf } from "./invoice-documents";
 import { findInvoice, getInvoice, isSending, presentInvoice, queueInvoicePdf, receivedForInvoice, type InvoiceRow } from "./invoices";
 import { insertPayment } from "./payments";
 import { auditDelivery, openSquareInvoice } from "./square-invoices";
+import { errorFields } from "../../errors";
 
 // Sending an invoice to its client. Card invoices are billed through Square,
 // which emails them and takes the card; every other one goes out from the
@@ -138,7 +139,7 @@ function sendFailure(error: unknown, invoiceId: string, delivery: "email" | "squ
   console.error(JSON.stringify({ event: "invoice_send_failed", invoiceId, delivery,
     ...(error instanceof SquareError ? { status: error.status, code: error.code }
       : error instanceof EmailSendError ? { status: error.status }
-        : { error: error instanceof Error ? error.name : "unknown" }) }));
+        : errorFields(error)) }));
   if (error instanceof EmailSendError) return new ApiError(502, "SEND_FAILED", `The invoice wasn't sent. ${error.message}`);
   if (error instanceof SquareError)
     return new ApiError(502, "SEND_FAILED", `The invoice wasn't sent. Square answered ${error.status}: ${error.detail || error.code || "no reason given"}`);

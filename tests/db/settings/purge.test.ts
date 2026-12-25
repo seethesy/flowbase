@@ -165,7 +165,7 @@ describe("Clear history", () => {
       expect(asked.flat().sort()).toEqual(made.map((venue) => `venue/${venue.id}/plan.pdf`).sort());
       expect(asked).toHaveLength(2);
       expect(logged.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual([
-        { event: "purge_files_failed", keys: asked[0], message: "Storage is down" },
+        expect.objectContaining({ event: "purge_files_failed", keys: asked[0], error: "Storage is down" }),
       ]);
       expect(await db.select().from(venues)).toEqual([]);
       expect(await db.select().from(attachments).where(eq(attachments.recordType, "venue"))).toEqual([]);

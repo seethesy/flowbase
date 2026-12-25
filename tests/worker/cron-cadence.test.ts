@@ -50,7 +50,8 @@ vi.mock("../../worker/records/staff/schedule", partial(["sendScheduleNotices"]))
 vi.mock("../../worker/records/settings/app-usage", partial(["runUsageRollup"]));
 
 import { JobRegistry } from "../../worker/jobs/queue";
-import { runScheduledJobs, tickWork } from "../../worker/jobs/cron";
+import { runScheduledJobs } from "../../worker/jobs/cron";
+import { CHECK_NAMES, nextRun, tickWork, type ScheduledRun } from "../../worker/jobs/scheduled-checks";
 
 const env = { ASSETS: { fetch }, HYPERDRIVE: { connectionString: "postgres://unused" } };
 const withDb: RunWithDb = (_env, run) => run({} as Db);
@@ -138,6 +139,42 @@ it("still runs the jobs and the other sweeps when a sweep throws", async () => {
   expect(summary).toMatchObject({ failedSweeps: ["tasks_due", "production_alerts"] });
 });
 
+it("gives every check but the health scan a plain name, and tells the scan how each one went once", async () => {
+  sweeps.flushUsage.mockRejectedValueOnce(new Error("counts failed"));
+  sweeps.finishPastEvents.mockImplementationOnce(async (...args: unknown[]) => {
+    (args[3] as (error: unknown) => void)(new Error("one event failed"));
+    return 2;
+  });
+  const summary = await run();
+  expect(summary).toMatchObject({ eventsFinished: 2, failedSweeps: ["finish_past_events", "usage_flush"] });
+  await runScheduledJobs({ ...env, CF_ANALYTICS_TOKEN: "token", CF_ACCOUNT_ID: "account" }, new JobRegistry(), { withDb });
+  const scans = sweeps.scanSystemHealth.mock.calls.map((args) => (args as unknown as [Db, Date, ScheduledRun])[2]);
+  const ran = new Set(scans.flatMap(({ checks }) => [...checks.keys()]));
+  expect([...ran].sort()).toEqual(Object.keys(CHECK_NAMES).sort());
+  for (const name of ran) expect(CHECK_NAMES[name], name).toMatch(/^[A-Z][A-Za-z ]+$/);
+  // It ran twice, and failed the first time.
+  expect(sweeps.flushUsage).toHaveBeenCalledTimes(2);
+  expect(Object.fromEntries([...scans[0].checks].filter(([, error]) => error !== null)))
+    .toEqual({ finish_past_events: "one event failed", usage_flush: "counts failed" });
+});
+
+it("doesn't record a run whose health scan failed as finished", async () => {
+  sweeps.scanSystemHealth.mockRejectedValueOnce(new Error("scan failed"));
+  expect(await run({ scheduledTime: at("10:05") })).toMatchObject({ failedSweeps: ["system_health"] });
+  expect(sweeps.recordCronCompletion).not.toHaveBeenCalled();
+});
+
+it("knows when a run of each kind is due next", () => {
+  const next = (kind: Parameters<typeof nextRun>[0], time: string) => nextRun(kind, new Date(at(time))).toISOString().slice(0, 16);
+  expect(next("hourly", "10:00")).toBe("2026-11-24T11:00");
+  expect(next("hourly", "10:59")).toBe("2026-11-24T11:00");
+  expect(next("productionScan", "10:16")).toBe("2026-11-24T10:30");
+  // The first hour of the New York day is 05:00 to 05:55 UTC here.
+  expect(next("nightly", "05:01")).toBe("2026-11-24T05:05");
+  expect(next("nightly", "05:55")).toBe("2026-11-25T05:00");
+  expect(next("nightly", "12:00")).toBe("2026-11-25T05:00");
+});
+
 it("reads Cloudflare's figures hourly when the token is set, and counts nothing locally", async () => {
   await runScheduledJobs({ ...env, CF_ANALYTICS_TOKEN: "token", CF_ACCOUNT_ID: "account" }, new JobRegistry(),
     { withDb, scheduledTime: at("10:00") });
@@ -146,9 +183,12 @@ it("reads Cloudflare's figures hourly when the token is set, and counts nothing 
   expect(sweeps.refreshUsage).toHaveBeenCalledWith(expect.anything(), expect.any(Date), { provider: true });
 });
 
-it("records the heartbeat after the health scan on every tick", async () => {
+it("records the heartbeat after the health scan, and that after every check, on every tick", async () => {
   await run({ scheduledTime: at("10:05") });
   expect(sweeps.scanSystemHealth).toHaveBeenCalledTimes(1);
   expect(sweeps.recordCronCompletion).toHaveBeenCalledTimes(1);
-  expect(sweeps.recordCronCompletion.mock.invocationCallOrder[0]).toBeGreaterThan(sweeps.scanSystemHealth.mock.invocationCallOrder[0]);
+  const scanned = sweeps.scanSystemHealth.mock.invocationCallOrder[0];
+  expect(sweeps.recordCronCompletion.mock.invocationCallOrder[0]).toBeGreaterThan(scanned);
+  const checks = Object.entries(sweeps).filter(([name]) => name !== "recordCronCompletion" && name !== "scanSystemHealth");
+  expect(Math.max(...checks.flatMap(([, fn]) => fn.mock.invocationCallOrder))).toBeLessThan(scanned);
 });

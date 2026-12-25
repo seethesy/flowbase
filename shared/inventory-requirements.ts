@@ -38,19 +38,29 @@ export type RequirementItem = {
   } | null;
 };
 
+// What stops a kit or a service from being opened up: a bad count, an item that
+// is retired (`itemId`), or a loop.
+export class RequirementError extends Error {
+  readonly itemId?: string;
+  constructor(message: string, itemId?: string) {
+    super(message);
+    this.itemId = itemId;
+  }
+}
+
 function checkCounts(quantity: number, guests: number) {
   if (
     ![quantity, guests].every(
       (value) => Number.isFinite(value) && value >= 0 && value <= 1_000_000,
     )
   )
-    throw new Error("Enter a valid quantity and guest count.");
+    throw new RequirementError("Enter a valid quantity and guest count.");
 }
 
 function findItem(items: readonly RequirementItem[], id: string) {
   const item = items.find((row) => row.id === id);
   if (!item || item.archivedAt || !item.active)
-    throw new Error(`Item ${id} is unavailable.`);
+    throw new RequirementError(`Item ${id} is unavailable.`, id);
   return item;
 }
 
@@ -67,7 +77,7 @@ function walk(
   checkCounts(quantity, guests);
   const expand = (id: string, count: number, path: Set<string>, kitId: string | null) => {
     const item = findItem(items, id);
-    if (path.has(id)) throw new Error(`Kit cycle includes ${item.name}.`);
+    if (path.has(id)) throw new RequirementError(`Kit cycle includes ${item.name}.`);
     const next = new Set(path).add(id);
     if (item.service) {
       for (const line of item.service.includes)
@@ -137,7 +147,7 @@ export function heldRentals(
   const totals = new Map<string, number>();
   const expand = (id: string, count: number, path: Set<string>) => {
     const item = findItem(items, id) as RequirementItem & { kind: string };
-    if (path.has(id)) throw new Error(`Kit cycle includes ${item.name}.`);
+    if (path.has(id)) throw new RequirementError(`Kit cycle includes ${item.name}.`);
     if (item.service) {
       const next = new Set(path).add(id);
       for (const line of item.service.includes)

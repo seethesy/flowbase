@@ -20,6 +20,7 @@ import { insertSignedContract } from "./contracts";
 import { proposalLead } from "./proposal-lead";
 import { findVisibleProposal, getProposal, lockProposal, markProposalSent } from "./proposals";
 import { maySendForSignature, refusalOf, signerOf } from "./signature-view";
+import { errorFields } from "../../errors";
 
 // Sending a proposal's current version to the client to sign with DocuSign, and
 // what comes back. Going out marks the version sent and moves its lead to P
@@ -139,7 +140,7 @@ export async function sendForSignature(db: Db, actor: Actor, env: Partial<Bindin
     await db.update(proposalSignatures).set({ status: "failed", updatedBy: actor.userId })
       .where(and(eq(proposalSignatures.id, signatureId), eq(proposalSignatures.status, "sending")));
     console.error(JSON.stringify({ event: "docusign_send_failed", signatureId,
-      ...(error instanceof DocusignError ? { status: error.status, code: error.code } : { message: error instanceof Error ? error.message : String(error) }) }));
+      ...(error instanceof DocusignError ? { status: error.status, code: error.code } : errorFields(error)) }));
     if (error instanceof ApiError) throw error;
     // DocuSign's answer when the client signed or declined the older one just now.
     if (error instanceof DocusignError && error.code === "ENVELOPE_CANNOT_VOID_INVALID_STATE")

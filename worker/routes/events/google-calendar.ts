@@ -12,6 +12,7 @@ import {
   overlayEvents,
   startConnect,
 } from "../../records/events/google-calendar";
+import { errorFields } from "../../errors";
 
 // Per-user Google Calendar, mounted at /api/google-calendar. Every
 // route answers the signed-in person about their own Google account only. The
@@ -35,7 +36,7 @@ export function googleCalendarRoutes(options: { withDb?: RunWithDb }) {
         browser: getCookie(c, BROWSER_COOKIE),
       }),
     ).catch((error) => {
-      console.error("google_connect_failed", error instanceof Error ? error.message : String(error));
+      console.error(JSON.stringify({ event: "google_connect_failed", requestId: c.get("requestId"), ...errorFields(error) }));
       return googleConnectResultPath("failed");
     });
     deleteCookie(c, BROWSER_COOKIE, { path: CALLBACK_PATH, secure: true, httpOnly: true, sameSite: "Lax" });

@@ -1,6 +1,6 @@
 {
-  "id": "7f4f324d-c1b9-4287-84e8-b0b9edd07b66",
-  "prevId": "bc520d29-d905-47e4-b719-c606743091bf",
+  "id": "01e9a364-d6fc-4395-8be0-7065aa928229",
+  "prevId": "7f4f324d-c1b9-4287-84e8-b0b9edd07b66",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2073,6 +2073,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "completed_at": {
           "name": "completed_at",
           "type": "timestamp with time zone",
@@ -2828,6 +2834,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "failing_since": {
+          "name": "failing_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "last_notified_at": {
           "name": "last_notified_at",

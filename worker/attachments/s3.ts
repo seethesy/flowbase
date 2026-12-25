@@ -2,6 +2,7 @@ import type { Bindings, FileStore } from "../bindings";
 // Imports name the .ts file: the nightly file backup (scripts/backup-files.mjs)
 // runs this module directly under Node.
 import { encodePath, sha256Hex, signRequest } from "./presign.ts";
+import { ServiceError } from "../errors.ts";
 
 // A minimal S3 client over fetch: the object operations Flowbase
 // needs, signed with SigV4. Used for Supabase Storage's S3 endpoint by the
@@ -23,7 +24,7 @@ export type S3ListEntry = { key: string; size: number; etag?: string };
 // S3's limit for one DeleteObjects request.
 export const S3_DELETE_BATCH = 1000;
 
-export class S3Error extends Error {
+export class S3Error extends ServiceError {
   readonly operation: string;
   readonly status: number;
   // Plain fields, not constructor parameter properties, which Node can't strip.
