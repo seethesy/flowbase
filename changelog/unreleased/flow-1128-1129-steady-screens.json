@@ -1,0 +1,27 @@
+[
+  {
+    "kind": "Fixed",
+    "text": "What you just saved stays on screen: a list that was still loading no longer brings the old value back for a moment.",
+    "area": "Other",
+    "keys": [
+      "FLOW-1128"
+    ]
+  },
+  {
+    "kind": "Fixed",
+    "text": "A folded card shows its row count or its note's first line as soon as it has loaded, without opening it.",
+    "area": "Other",
+    "keys": [
+      "FLOW-1129"
+    ]
+  },
+  {
+    "kind": "Fixed",
+    "text": "A marketing order you close while it is still saving stays closed, and another order you open meanwhile stays open.",
+    "area": "Marketing",
+    "link": "/marketing/orders",
+    "keys": [
+      "FLOW-1129"
+    ]
+  }
+]

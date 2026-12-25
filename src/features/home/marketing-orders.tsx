@@ -73,6 +73,16 @@ export function MarketingOrdersTable() {
       setParams(next, { replace: true });
     }
   };
+  // A save that ends after its form was closed closes nothing: another order may
+  // be open by then.
+  const saved = (stillOpen: boolean) => {
+    if (stillOpen) close();
+    orders.reload();
+  };
+  const changed = (order: MarketingOrder) => {
+    setOpen((now) => (now && now !== "new" && now.id === order.id ? order : now));
+    orders.reload();
+  };
   const term = search.trim().toLowerCase();
   const rows = (orders.data ?? []).filter((order) => !term
     || [order.title, order.orderedFrom, order.event?.title ?? "", order.pickupBy?.name ?? "", order.trackingNumber].join(" ").toLowerCase().includes(term));
@@ -149,10 +159,10 @@ export function MarketingOrdersTable() {
             label={<T id="marketing-orders.label">orders</T>}
             empty={{ title: <T id="marketing-orders.empty">No orders yet.</T>, icon: ShoppingBag }} />
         )}
-      {open === "new" && <NewOrderForm onClose={close} onSaved={() => { close(); orders.reload(); }} />}
+      {open === "new" && <NewOrderForm onClose={close} onSaved={saved} />}
       {open && open !== "new" && (open.canEdit
-        ? <OrderForm order={open} onClose={close} onSaved={() => { close(); orders.reload(); }} />
-        : <OrderView order={open} onClose={close} onChanged={(order) => { setOpen(order); orders.reload(); }} />)}
+        ? <OrderForm key={open.id} order={open} onClose={close} onSaved={saved} />
+        : <OrderView key={open.id} order={open} onClose={close} onChanged={changed} />)}
     </>
   );
 }
@@ -197,11 +207,22 @@ function useOrderDraft(order?: MarketingOrder) {
   return { fields, set, status, setStatus, pickupById, setPickupById, eventLoading: Boolean(startEvent) && loaded.loading, chosenEvent, setEvent, people, input };
 }
 
+// Whether the form that asks is still the one open when its save ends.
+function useStillOpen() {
+  const open = useRef(true);
+  useEffect(() => {
+    open.current = true;
+    return () => { open.current = false; };
+  }, []);
+  return () => open.current;
+}
+
 const statusOptions = () => marketingOrderStatuses.map((value) => ({ value, label: marketingOrderStatusLabels[value] }));
 
 // New order: What in the Required box; the rest optional, in the order
 // they are used, the tracking and pickup notes behind ⓘ.
-function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: (stillOpen: boolean) => void }) {
+  const stillOpen = useStillOpen();
   const draft = useOrderDraft();
   const { fields, set } = draft;
   const [error, setError] = useState("");
@@ -225,7 +246,7 @@ function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
         name: order.title,
         href: `/marketing/orders?order=${order.id}`,
         id: order.id,
-        done: onSaved,
+        done: () => onSaved(stillOpen()),
       });
     } catch (cause) {
       setError(errorText(cause));
@@ -296,7 +317,8 @@ function NewOrderForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
 
 // Edit order: a centered card with every field and its hints as text; it
 // also archives.
-function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose: () => void; onSaved: () => void }) {
+function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose: () => void; onSaved: (stillOpen: boolean) => void }) {
+  const stillOpen = useStillOpen();
   const draft = useOrderDraft(order);
   const { fields, set } = draft;
   const [error, setError] = useState("");
@@ -311,7 +333,7 @@ function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose
     setError("");
     try {
       await marketingApi.updateOrder(order.id, input);
-      onSaved();
+      onSaved(stillOpen());
     } catch (cause) {
       setError(errorText(cause));
     } finally {
@@ -329,7 +351,7 @@ function OrderForm({ order, onClose, onSaved }: { order: MarketingOrder; onClose
     setSaving(true);
     try {
       await marketingApi.setOrderArchived(order.id, true);
-      onSaved();
+      onSaved(stillOpen());
     } catch (cause) {
       setError(errorText(cause));
       setSaving(false);
