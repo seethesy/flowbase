@@ -66,6 +66,10 @@ test("lists one file per event with labels, links, search and the upload-date fi
   await page.getByPlaceholder("Search proposals").fill("brunch");
   await expect(table.getByRole("row")).toHaveCount(2);
   await expect(brunchRow).toBeVisible();
+  // A file's name finds its proposal too.
+  await page.getByPlaceholder("Search proposals").fill("gala v2.pdf");
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await expect(galaRow).toBeVisible();
   await page.getByPlaceholder("Search proposals").fill("");
   await choose(page.getByLabel("Uploaded"), { label: "Last 90 Days" });
   await expect(table.getByRole("row")).toHaveCount(2);
