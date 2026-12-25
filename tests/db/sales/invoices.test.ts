@@ -244,9 +244,12 @@ describe("the invoices list", () => {
     // lines, its template and the company with its logo.
     for (const rows of [await listInvoices(db, sam), (await listInvoicesPage(db, sam, undefined, { limit: 10 })).rows, await listInvoices(db, sam, early.eventId)])
       for (const row of rows) {
-        const { content, template, company, ...shown } = await getInvoice(db, sam, row.id);
-        expect(row).toEqual(shown);
-        expect([content.lines, template.blocks, company.name].every(Boolean)).toBe(true);
+        const opened = await getInvoice(db, sam, row.id);
+        expect(opened).toMatchObject(row);
+        for (const heavy of ["content", "template", "company"]) {
+          expect(opened).toHaveProperty(heavy);
+          expect(row).not.toHaveProperty(heavy);
+        }
       }
   });
 

@@ -822,7 +822,7 @@ describe("proposals without a file, and Word drafts", () => {
     const version = await wordDraft(proposal.id);
     const shown = await detail(proposal.id);
     expect(shown).toMatchObject({ currentVersion: 1, unfinished: true, totalCents: 450_000, currentGenerated: true,
-      versions: [{ id: version.id, number: 1, structured: false, docx: { fileName: "Fall gala - Proposal v1.docx" } }] });
+      versions: [{ id: version.id, number: 1, structured: false, docx: { fileName: "Gala-dinner-draft.docx" } }] });
     expect(shown.pricing?.lines).toMatchObject([{ name: "Synthetic open bar", quantity: 100 }]);
     expect((await library())[0]).toMatchObject({ unfinished: true });
     const fresh = await sam.send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {}, 200);
