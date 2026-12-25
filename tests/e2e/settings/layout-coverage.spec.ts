@@ -4,7 +4,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { choose } from "../dropdown";
 import { fallGala, juniper, lead } from "../fixtures";
 import { seedLeads, seedRecords } from "../database";
-import { addColumn, dragPoint } from "./page-grid-helpers";
+import { addColumn, dragPoint, viewBlock } from "./page-grid-helpers";
 import { cancelRecord, editRecord } from "../record-page";
 import { editPage, editorBar, saveAndExit, tool, tableSettings, blockTab, addCard, addTile, cardContent, inspector, inspectorTab, select, setCardHeading, styleSection } from "../live-edit";
 
@@ -269,6 +269,9 @@ test("a This record 2 × 2 Boxes card and an event's Tasks related list: add, ed
 
   // An event's related Tasks list.
   await page.goto(`/#/events/${fallGala().id}`);
+  // Edit once the event is drawn: its page replaces the loading one, and the
+  // editor's message with it.
+  await expect(viewBlock(page, "events.detail", "at-a-glance")).toBeVisible();
   await edit(page);
   builder = await addCard(page);
   await setCardHeading(builder, "Event Tasks");
