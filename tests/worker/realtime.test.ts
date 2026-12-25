@@ -57,6 +57,11 @@ function testApp(publish: (env: Bindings | undefined, areas: ChangeArea[] | null
   );
   app.use("/api/*", announceChanges(publish));
   app.get("/api/things", (c) => c.json([]));
+  // A read during which someone signs in for the first time.
+  app.get("/api/first-sign-in", (c) => {
+    touches(c, "users", "staff");
+    return c.json([]);
+  });
   app.post("/api/things", (c) => c.json({ id: "1" }, 201));
   app.put("/api/things/1", () => {
     throw new ApiError(409, "CONFLICT", "Changed by someone else.");
@@ -109,6 +114,13 @@ it("pings after a committed write only", async () => {
     201,
   );
   expect(publish).toHaveBeenCalledTimes(1);
+});
+
+it("pings what a read's sign-in changed, and nothing else", async () => {
+  const publish = vi.fn(async () => {});
+  const response = await testApp(publish).request("/api/first-sign-in");
+  expect(publish).toHaveBeenCalledWith(undefined, ["users", "staff"]);
+  expect(response.status).toBe(200);
 });
 
 it("never fails or delays the response when the ping fails", async () => {

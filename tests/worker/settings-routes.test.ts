@@ -19,7 +19,6 @@ import {
   orderListValues,
   renameListValue,
   setListValueArchived,
-  settingsHistory,
   updateSetting,
 } from "../../worker/records/settings/settings";
 import {
@@ -38,7 +37,6 @@ vi.mock("../../worker/records/settings/settings", async (original) => ({
   setListValueArchived: vi.fn(),
   deleteListValue: vi.fn(),
   deleteArchivedListValues: vi.fn(),
-  settingsHistory: vi.fn(),
 }));
 vi.mock("../../worker/records/staff/staff", async (original) => ({
   ...(await original<typeof import("../../worker/records/staff/staff")>()),
@@ -85,7 +83,6 @@ beforeEach(() => {
   vi.mocked(renameListValue).mockResolvedValue(value);
   vi.mocked(orderListValues).mockResolvedValue([value]);
   vi.mocked(setListValueArchived).mockResolvedValue({ ...value, archived: true });
-  vi.mocked(settingsHistory).mockResolvedValue([]);
 });
 
 it("lets every signed-in role read the settings, but only Admin change them", async () => {

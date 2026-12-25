@@ -798,7 +798,7 @@ Applies to page blocks and to boxes in cards.
   cleared. A paged table that passes no `search` shows no box. `search={false}`
   on tables whose page has its own search (Clients, Venues, Vendors, recipes,
   proposals, invoices, the Sales Tracker, documents, the ingredient and bar
-  lists, staff, SOPs, Settings History and deleted records, Kitchen); Leads draws its own table and keeps
+  lists, staff, SOPs, Recent Changes and Deleted Records, Kitchen); Leads draws its own table and keeps
   its one box. The text is never saved, in the URL or a saved view.
 - **Filter row** (`src/components/filter-row.tsx`): a table's
   filters sit in one row inside its organizer (the `<Block>` that holds the

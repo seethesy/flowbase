@@ -122,7 +122,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   sections: ["inventory"],
   // Staffing › Schedule: event staff slots and the people on them.
   schedule: ["events", "staff"],
-  "settings-history": ["settings"],
+  // Changes to settings and lists, and to people and their accounts.
+  "settings-history": ["settings", "users", "staff"],
   "sms-outbox": ["leads", "communications", "settings"],
   sops: ["documents"],
   staff: ["staff", "users", "time", "record-notes"],
@@ -158,7 +159,7 @@ export const SOURCE_AREAS: Record<SourceKey, readonly ChangeArea[]> = {
   // Deleting or restoring any record pings that record's own areas
   // (/api/deletions in worker/realtime.ts), not "settings".
   "settings-deleted": ["settings", "leads", "clients", "events", "inventory", "kitchen", "staff", "documents", "proposals"],
-  "settings-history": ["settings"],
+  "settings-history": ["settings", "users", "staff"],
   "settings-locations": ["inventory"],
   "settings-categories": ["inventory"],
   // An import pings what its rows change, always with "vendors" among them.

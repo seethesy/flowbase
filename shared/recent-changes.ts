@@ -1,0 +1,251 @@
+import { z } from "zod";
+import { historyEntrySchema, isPermanentDelete } from "./audit";
+import { inquirySources } from "./client-emails";
+import { eventCards } from "./event-cards";
+import { ratioBasisLabels, type RatioBasis } from "./inventory";
+import { socialChannels } from "./marketing";
+import { notificationCatalog, type NotificationType } from "./notifications";
+import { paymentMethodLabels } from "./payments";
+import { id } from "./schema-primitives";
+import type { BusinessDefaults } from "./settings";
+import { formatBusinessDateTime } from "./time";
+
+// Company settings › History's Recent changes: changes to settings and lists,
+// and to people and their accounts, from the audit log, in the words the screens use.
+
+export const recentChangeKinds = ["settings", "lists", "accounts"] as const;
+export const recentChangeKindSchema = z.enum(recentChangeKinds);
+export type RecentChangeKind = z.infer<typeof recentChangeKindSchema>;
+export const recentChangeKindLabels: Record<RecentChangeKind, string> = {
+  settings: "Settings",
+  lists: "Lists",
+  accounts: "Accounts",
+};
+
+// What happened to someone's account. The audit entry holds it as
+// `accountChange`, beside the fields that changed; never a link or a token.
+export const accountChanges = [
+  "invited", "invitation_resent", "invitation_revoked", "deactivated", "reactivated", "signed_in",
+] as const;
+export type AccountChange = (typeof accountChanges)[number];
+
+export const recentChangeActionLabels = {
+  added: "Added",
+  changed: "Changed",
+  archived: "Archived",
+  restored: "Restored",
+  deleted: "Deleted",
+  deleted_permanently: "Deleted Permanently",
+  invited: "Invited",
+  invitation_resent: "Invitation Sent Again",
+  invitation_revoked: "Invitation Revoked",
+  deactivated: "Deactivated",
+  reactivated: "Reactivated",
+  signed_in: "First Sign-In",
+} satisfies Record<AccountChange | string, string>;
+export type RecentChangeAction = keyof typeof recentChangeActionLabels;
+const actions = Object.keys(recentChangeActionLabels) as [RecentChangeAction, ...RecentChangeAction[]];
+
+// GET /api/settings/history, newest first, a page at a time.
+export const recentChangeSchema = historyEntrySchema.omit({ action: true, actorName: true }).extend({
+  kind: recentChangeKindSchema,
+  entityType: z.enum(["setting", "list_value", "skill", "skill_category", "user"]),
+  entityId: id,
+  // What changed, e.g. "Company profile", "Event Types: Wedding" or "Staff: Dana Reyes".
+  subject: z.string(),
+  action: z.enum(actions),
+  // "System" for a change the app made on its own.
+  actorName: z.string(),
+});
+export type RecentChange = z.infer<typeof recentChangeSchema>;
+
+// The word for an audit entry.
+export function recentChangeAction(entry: Pick<z.infer<typeof historyEntrySchema>, "action" | "changes"> & { entityType: string }): RecentChangeAction {
+  if (isPermanentDelete(entry)) return "deleted_permanently";
+  const account = entry.changes.accountChange?.after;
+  if (entry.entityType === "user" && accountChanges.includes(account as AccountChange)) return account as AccountChange;
+  if (entry.action === "restore") return "restored";
+  // A person taken off the directory can be restored from Deleted Records; a
+  // list value is archived on its list.
+  if (entry.action === "archive") return entry.entityType === "user" ? "deleted" : "archived";
+  // A setting is made by its first save, which changes it from what it shipped as.
+  return entry.action === "create" && entry.entityType !== "setting" ? "added" : "changed";
+}
+
+export const readinessKindLabels: Record<keyof BusinessDefaults["readinessStartDays"], string> = {
+  responsibility: "Responsibility",
+  schedule: "Schedule",
+  resource: "Resource",
+  quantity: "Quantity",
+  data_gap: "Data Gap",
+};
+const GB = 1024 ** 3;
+
+// Every field an entry can hold, as the screens name it. A field inside another
+// is written "outer.inner". null: not shown, because the rest of the entry says it.
+const settingFields: Record<string, string | null> = {
+  key: null,
+  // Company profile
+  name: "Company Name",
+  crmName: "CRM Name",
+  website: "Website",
+  salesContact: "Sales Contact",
+  logo: "Logo",
+  address: "Company Address",
+  email: "Company Email",
+  phone: "Company Phone",
+  ...Object.fromEntries(Object.entries(paymentMethodLabels).map(([method, label]) => [`invoicePaymentText.${method}`, `Invoice Payment Instructions: ${label}`])),
+  "invoiceEmail.subject": "Invoice Email Subject",
+  "invoiceEmail.body": "Invoice Email Message",
+  "invoiceEmail.cc": "Copy Every Emailed Invoice to",
+  invoiceDueDays: "Days to Pay a Card Invoice",
+  // Defaults
+  pullListBufferPercent: "Default Pull List Buffer (%)",
+  defaultTaskManagers: "Default Task Managers",
+  rentalBufferDaysBefore: "Rental Buffer Days Before",
+  rentalBufferDaysAfter: "Rental Buffer Days After",
+  ratioDefaults: "Per-Guest Ratios",
+  paymentTerms: "Default Payment Terms",
+  addendumReminderDays: "Addendum Reminder Days",
+  paymentReminderDays: "Payment Reminder Days",
+  ...Object.fromEntries(Object.entries(readinessKindLabels).map(([kind, label]) => [`readinessStartDays.${kind}`, `Readiness Checks Start (Days Before Event): ${label}`])),
+  productionEscalationHours: "Production Escalation Hours",
+  balanceWarningDays: "Balance Warning Days",
+  urgentNotificationTypes: "Urgent Notification Types (SMS)",
+  monthlySmsCap: "Monthly SMS Cap",
+  hideCompletedTasksAfterDays: "Hide Completed Tasks After N Days",
+  "freeTierLimits.workerRequests": "Usage Limit: Worker Requests",
+  "freeTierLimits.dbQueries": "Usage Limit: Database Queries",
+  "freeTierLimits.storageBytes": "Usage Limit: Supabase Storage",
+  "freeTierLimits.supabaseBytes": "Usage Limit: Supabase Database",
+  "freeTierLimits.githubMinutes": "Usage Limit: GitHub Actions Minutes",
+  idleCutoffMinutes: "Time Tracking Idle Cutoff (Minutes)",
+  timeIntervalMinutes: "Time Suggestions Every (Minutes)",
+  runOfShowGuestThreshold: "Run of Show Guest Threshold",
+  cleanupTemplate: "BEO Cleanup Checklist Template",
+  hiddenEventCards: "Hidden Event Cards",
+  // Marketing social links
+  ...Object.fromEntries(socialChannels.map((channel) => [channel.key, channel.name])),
+  custom: "Added Channels",
+  // App analytics collection
+  enabled: "Collect App Analytics",
+  // Automated emails
+  inquiryReceived: "Inquiry Received",
+  proposalDelivery: "Proposal Delivery",
+  ...Object.fromEntries(inquirySources.map((source) => [`source.${source.key}`, `Inquiry Received: ${source.label}`])),
+};
+const listFields: Record<string, string | null> = {
+  label: "Name",
+  name: "Name",
+  sortOrder: "Order",
+  // Said by What and by the action.
+  listKey: null,
+  categoryId: null,
+  archived: null,
+  builtIn: null,
+  deletedPermanently: null,
+};
+const personFields: Record<string, string | null> = {
+  name: "Name",
+  email: "Email",
+  secondaryEmail: "Secondary Email",
+  mobile: "Mobile",
+  role: "Role",
+  hasAccount: "Has an Account",
+  status: "Account Status",
+  positions: "Positions",
+  notes: "Notes",
+  address: "Address",
+  drives: "Drives",
+  hasCar: "Has a Car",
+  smsConsent: "Work Texts (SMS)",
+  proposalTitle: "Proposal Title",
+  proposalBio: "Proposal Bio",
+  picture: "Profile Picture",
+  // Said by the action, or by the field beside it.
+  accountChange: null,
+  active: null,
+  smsConsentAt: null,
+  employeeId: null,
+  deletedPermanently: null,
+  files: null,
+  // Never in these entries: worked out from elsewhere, recorded on its own, and pay.
+  skills: null,
+  scheduledPositions: null,
+  proposalRequest: null,
+  payType: null,
+  payRate: null,
+};
+export const recentChangeFields: Record<RecentChange["entityType"], Record<string, string | null>> = {
+  setting: settingFields,
+  list_value: listFields,
+  skill: listFields,
+  skill_category: listFields,
+  user: personFields,
+};
+
+// A field the lists above don't have (an older entry's) still reads as words.
+const inWords = (field: string) => {
+  const words = field.replace(/[._]+/g, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").trim();
+  return words.replace(/(^|\s)[a-z]/g, (letter) => letter.toUpperCase());
+};
+export const recentChangeFieldLabel = (entityType: RecentChange["entityType"], field: string): string | null => {
+  const labels = recentChangeFields[entityType];
+  return field in labels ? labels[field] : inWords(field);
+};
+
+// Fields whose value means nothing on screen (a picture): only that they changed.
+const onlyChanged = new Set(["logo", "picture"]);
+const statusLabels: Record<string, string> = { pending: "Pending", active: "Active", deactivated: "Deactivated", revoked: "Revoked" };
+const empty = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length);
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
+
+function valueText(field: string, value: unknown): string {
+  if (field === "defaultTaskManagers" && isObject(value))
+    return value.mode === "all_admins" ? "All Admins" : valueText("", value.userIds);
+  if (empty(value)) return "—";
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (field === "status") return statusLabels[String(value)] ?? inWords(String(value));
+  if (field.endsWith("Bytes") && typeof value === "number") return `${Math.round((value / GB) * 100) / 100} GB`;
+  if (field.endsWith("At") && typeof value === "string" && !Number.isNaN(Date.parse(value))) return formatBusinessDateTime(value);
+  if (Array.isArray(value)) return value.map((each) => itemText(field, each)).join(value.some(isObject) ? "; " : ", ");
+  if (isObject(value)) return Object.values(value).filter((each) => !empty(each)).map((each) => valueText("", each)).join(", ") || "—";
+  return String(value);
+}
+function itemText(field: string, value: unknown): string {
+  if (field === "hiddenEventCards") return eventCards.find((card) => card.id === value)?.name ?? inWords(String(value));
+  if (field === "urgentNotificationTypes") return notificationCatalog[value as NotificationType]?.label ?? inWords(String(value));
+  if (field === "ratioDefaults" && isObject(value))
+    return `${String(value.category)}: ${String(value.quantity)} ${ratioBasisLabels[value.basis as RatioBasis] ?? ""}`.trim();
+  if (field === "cleanupTemplate" && isObject(value)) return `${String(value.section)}: ${valueText("", value.items)}`;
+  return valueText("", value);
+}
+
+// A field holding a group of fields, as one change per field inside it.
+function flat(changes: RecentChange["changes"], entityType: RecentChange["entityType"]) {
+  return Object.entries(changes).flatMap(([field, { before, after }]): [string, unknown, unknown][] => {
+    if (field in recentChangeFields[entityType] || !(isObject(before) || isObject(after))) return [[field, before, after]];
+    const [from, to] = [isObject(before) ? before : {}, isObject(after) ? after : {}];
+    return [...new Set([...Object.keys(from), ...Object.keys(to)])]
+      .filter((key) => JSON.stringify(from[key]) !== JSON.stringify(to[key]))
+      .map((key) => [`${field}.${key}`, from[key], to[key]]);
+  });
+}
+
+// Actions that need no list of fields: What says it all.
+const bare = new Set<RecentChangeAction>(["archived", "restored", "deleted", "deleted_permanently"]);
+// Actions that made something, which had no values before.
+const made = new Set<RecentChangeAction>(["added", "invited"]);
+
+// An entry's Changes, a line per field: "Role: Staff → Sales Manager".
+export function recentChangeLines(entry: Pick<RecentChange, "entityType" | "action" | "changes">): string[] {
+  if (bare.has(entry.action)) return [];
+  return flat(entry.changes, entry.entityType).flatMap(([field, before, after]) => {
+    const label = recentChangeFieldLabel(entry.entityType, field);
+    if (!label) return [];
+    if (made.has(entry.action))
+      return empty(after) || after === false || field === "status" ? [] : [`${label}: ${valueText(field, after)}`];
+    if (onlyChanged.has(field)) return [`${label} ${empty(after) ? "removed" : "changed"}`];
+    return [`${label}: ${valueText(field, before)} → ${valueText(field, after)}`];
+  });
+}

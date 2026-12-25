@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   defaultBusinessDefaults,
@@ -13,11 +13,10 @@ import {
   type ListKey,
   type ListValue,
   type SettingKey,
-  type SettingsHistoryEntry,
 } from "../../../shared/settings";
 import { writeAudit, writePermanentDelete } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
-import { auditLog, listValues, settings, users } from "../../db/schema";
+import { listValues, settings, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { setArchived } from "./archive";
 
@@ -395,69 +394,4 @@ export async function assertListLabels(
       `"${missing}" isn't an active value in ${listLabels[key]}.`,
       field ? { field } : {},
     );
-}
-
-const settingSubjects: Partial<Record<string, string>> = {
-  company: "Company profile",
-  socials: "Marketing social links",
-  usage: "App analytics collection",
-  targets: "Analytics targets",
-  automated_emails: "Automated emails",
-};
-const deletedForGood = sql`jsonb_exists(${auditLog.changes}, 'deletedPermanently')`;
-
-// Recent changes to settings and lists, newest first, for the Settings screen,
-// with the skills and skill categories deleted for good. A list value deleted
-// since is named from its delete's own entry.
-export async function settingsHistory(
-  db: DbLike,
-  limit = 100,
-): Promise<SettingsHistoryEntry[]> {
-  const rows = await db
-    .select({
-      entry: auditLog,
-      actorName: users.name,
-      actorEmail: users.email,
-      settingKey: settings.key,
-      listKey: listValues.listKey,
-      label: listValues.label,
-    })
-    .from(auditLog)
-    .leftJoin(users, eq(users.id, auditLog.createdBy))
-    .leftJoin(settings, eq(settings.id, auditLog.entityId))
-    .leftJoin(listValues, eq(listValues.id, auditLog.entityId))
-    .where(or(
-      inArray(auditLog.entityType, ["setting", "list_value"]),
-      and(inArray(auditLog.entityType, ["skill", "skill_category"]), deletedForGood),
-    ))
-    .orderBy(desc(auditLog.createdAt))
-    .limit(limit);
-  const gone = rows.filter(({ entry, listKey }) => entry.entityType === "list_value" && !listKey).map(({ entry }) => entry.entityId);
-  const deletes = gone.length
-    ? await db.select({ id: auditLog.entityId, changes: auditLog.changes }).from(auditLog)
-        .where(and(eq(auditLog.entityType, "list_value"), inArray(auditLog.entityId, gone), deletedForGood))
-    : [];
-  const lastValues = new Map(deletes.map(({ id, changes }) =>
-    [id, { listKey: changes.listKey?.before as ListKey | undefined, label: changes.label?.before }]));
-  return rows.map(({ entry, actorName, actorEmail, settingKey, ...joined }) => {
-    const value = joined.listKey ? joined : lastValues.get(entry.entityId);
-    const entityType = entry.entityType as SettingsHistoryEntry["entityType"];
-    const subject = {
-      setting: () => settingSubjects[settingKey ?? ""] ?? "Defaults",
-      list_value: () => value?.listKey ? `${listLabels[value.listKey]}: ${value.label}` : "List value",
-      skill: () => `Skills: ${entry.changes.name?.before}`,
-      skill_category: () => `Skill Categories: ${entry.changes.name?.before}`,
-    }[entityType]();
-    return {
-      id: entry.id,
-      entityType,
-      entityId: entry.entityId,
-      subject,
-      action: entry.action,
-      actorId: entry.createdBy,
-      actorName: actorName || actorEmail || null,
-      at: entry.createdAt.toISOString(),
-      changes: entry.changes,
-    };
-  });
 }

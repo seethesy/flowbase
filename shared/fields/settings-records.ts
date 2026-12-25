@@ -1,4 +1,5 @@
 import { deletableLabels } from "../deletions";
+import { recentChangeActionLabels } from "../recent-changes";
 import type { SourceDef } from "./types";
 
 export const deletedRecordFields: SourceDef = {
@@ -22,7 +23,8 @@ export const settingsHistoryFields: SourceDef = {
     { key: "at", label: "When", type: "datetime", sortable: true, filterable: true },
     { key: "actorName", label: "Who", type: "text", sortable: true, filterable: true },
     { key: "subject", label: "What", type: "text", required: true, sortable: true, filterable: true },
-    { key: "action", label: "Action", type: "text", sortable: true, filterable: true },
+    { key: "action", label: "Action", type: "status", sortable: true, filterable: true,
+      options: { labels: recentChangeActionLabels, copyId: "labels.recent-change-action" } },
     { key: "changes", label: "Changes", type: "text" },
   ],
 };

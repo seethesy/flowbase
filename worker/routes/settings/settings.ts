@@ -9,6 +9,7 @@ import {
   listValueInputSchema,
   listValueUpdateSchema,
 } from "../../../shared/settings";
+import { recentChangeKindSchema } from "../../../shared/recent-changes";
 import { requirePermission } from "../../auth";
 import { fieldAvailabilitySchema } from "../../../shared/field-availability";
 import { loadFieldAvailability, saveFieldAvailability } from "../../records/settings/field-availability";
@@ -17,8 +18,11 @@ import {
   forbidden,
   idParam,
   notFound,
+  pageRequest,
   parseBody,
+  queryParam,
   recordRunner,
+  sendPage,
   type AppContext,
   type AppEnv,
   type RunWithDb,
@@ -32,9 +36,9 @@ import {
   orderListValues,
   renameListValue,
   setListValueArchived,
-  settingsHistory,
   updateSetting,
 } from "../../records/settings/settings";
+import { recentChanges } from "../../records/settings/recent-changes";
 
 const orderSchema = z.object({ ids: z.array(uuid).max(1000) });
 
@@ -66,7 +70,8 @@ export function settingsRoutes(options: { withDb?: RunWithDb; isolateCaches?: bo
     return c.json(await record(c, (db, actor) => saveFieldAvailability(db, actor, input)));
   });
   routes.get("/history", requirePermission("settings.manage"), async (c) =>
-    c.json(await record(c, (db) => settingsHistory(db))),
+    sendPage(c, await record(c, (db, actor) =>
+      recentChanges(db, actor, { kind: recentChangeKindSchema.safeParse(c.req.query("kind")).data, search: queryParam(c, "search") }, pageRequest(c)))),
   );
   routes.put("/company", requirePermission("settings.manage"), async (c) => {
     const input = await parseBody(c, companyProfileInputSchema);

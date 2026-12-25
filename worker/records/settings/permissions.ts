@@ -330,10 +330,14 @@ export async function reassignAndArchiveRole(db: Db, actor: Actor, key: string, 
     if (source.archivedAt) throw new ApiError(409, "ROLE_ARCHIVED", "This role is already removed.");
     const target = await lockedRole(tx, targetRole);
     if (target.archivedAt) throw new ApiError(400, "INVALID_ROLE", "Choose an active role.");
-    const holders = await tx.select({ id: users.id }).from(users)
+    const holders = await tx.select({ id: users.id, hasAccount: users.hasAccount }).from(users)
       .where(and(eq(users.role, key), isNull(users.archivedAt))).for("update");
     if (holders.length) await tx.update(users).set({ role: targetRole, updatedBy: actor.userId })
       .where(and(eq(users.role, key), isNull(users.archivedAt)));
+    // One entry per person, so the change shows with their other ones. Staff
+    // without an account show no role.
+    for (const holder of holders) if (holder.hasAccount)
+      await writeAudit(tx, actor, { entityType: "user", entityId: holder.id, action: "update", before: { role: key }, after: { role: targetRole } });
     const [saved] = await tx.update(roleRecords)
       .set({ archivedAt: new Date(), updatedBy: actor.userId }).where(eq(roleRecords.id, source.id)).returning();
     await writeAudit(tx, actor, { entityType: "role", entityId: source.id, action: "archive",

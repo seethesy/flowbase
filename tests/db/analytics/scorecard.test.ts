@@ -14,7 +14,7 @@ import type { DateRange } from "../../../shared/report-periods";
 import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 import { STALE_CODE } from "../../../shared/schema-primitives";
 import { compareUnits, scorecardFigures, scorecardSchema, type ScorecardFigures } from "../../../shared/scorecard";
-import { settingsHistoryEntrySchema } from "../../../shared/settings";
+import { recentChangeSchema } from "../../../shared/recent-changes";
 import type { RunWithDb } from "../../../worker/hono";
 import { scorecard } from "../../../worker/records/analytics/scorecard";
 import { saveTargets } from "../../../worker/records/analytics/targets";
@@ -261,8 +261,8 @@ describe("the yearly targets", () => {
     const rows = await db.select().from(s.auditLog);
     expect(rows).toMatchObject([{ entityType: "setting", action: "update", createdBy: actor("admin").userId }]);
     expect(rows[0].changes).toEqual(changes);
-    const history = await answer(settingsHistoryEntrySchema.array(), "admin", "/api/settings/history");
-    expect(history).toMatchObject([{ entityType: "setting", subject: "Analytics targets", action: "update", actorName: "Synthetic admin" }]);
+    const history = await answer(recentChangeSchema.array(), "admin", "/api/settings/history");
+    expect(history).toMatchObject([{ entityType: "setting", subject: "Analytics targets", action: "changed", actorName: "Synthetic admin" }]);
     expect(history[0].changes).toEqual(changes);
   });
 

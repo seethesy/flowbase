@@ -13,6 +13,7 @@ import { createClient } from "@supabase/supabase-js";
 import { identitySchema, resolveUser } from "./records/settings/users";
 import { ApiError, runDb, type RunWithDb } from "./hono";
 import type { Bindings } from "./bindings";
+import { touches } from "./realtime";
 
 // Tests may inject a resolver. Deployed requests always use the verifier below.
 export type ResolveActor = (c: AppContext) => Promise<Actor | null>;
@@ -102,7 +103,8 @@ export function createActorResolver(
     });
     if (!identity.success) return null;
     const actor = await runDb(withDb, c, (db) =>
-      resolveUser(db, identity.data),
+      // Someone's first sign-in changes what the lists of accounts show.
+      resolveUser(db, identity.data, () => touches(c, "users", "staff")),
     );
     if (!actor)
       throw new ApiError(

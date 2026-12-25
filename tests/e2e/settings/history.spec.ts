@@ -1,10 +1,14 @@
 import { eq } from "drizzle-orm";
-import { test, expect } from "../auth-fixture";
+import type { Page } from "@playwright/test";
+import { mockBrowserAuth, test, expect } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { consumable } from "../fixtures";
 import { browserDb, seedInventory } from "../database";
+import { choose } from "../dropdown";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { fakeRealtime } from "../realtime";
+import { seedUsers } from "../../../worker/db/seed";
 
 // Company Settings › History, against the real Worker and database.
 
@@ -30,6 +34,43 @@ test("Clear History deletes every deleted record it can and names the one that s
   await expect(card.getByRole("row", { name: /Synthetic/ })).toHaveCount(1);
   expect(await browserDb((db) => db.select({ id: s.allInventoryItems.id }).from(s.allInventoryItems)
     .where(eq(s.allInventoryItems.id, pole.id)))).toHaveLength(1);
+});
+
+test("an account someone else deactivates shows in an open Recent Changes, and Show: Accounts lists only accounts", async ({ page, browser }) => {
+  const person = seedUsers.find((user) => user.role === "staff")!;
+  await browserDb(async (db) => {
+    const [value] = await db.select().from(s.listValues).limit(1);
+    await db.insert(s.auditLog).values({ entityType: "list_value", entityId: value.id, action: "update", changes: { label: { before: "Synthetic", after: value.label } } });
+  });
+  const realtime = await fakeRealtime(page);
+  await page.goto("/#/company-settings/history");
+  const card = page.locator("section.panel").filter({ has: page.getByRole("heading", { name: "Recent Changes" }) });
+  await expect(card.getByRole("row", { name: /Name: Synthetic → / })).toBeVisible();
+  await realtime.connected();
+
+  const act = async (staff: Page, name: "Deactivate" | "Reactivate") => {
+    await staff.getByRole("row").filter({ hasText: person.email }).getByRole("button", { name, exact: true }).click();
+    await expect(staff.getByRole("row").filter({ hasText: person.email }).getByRole("button", { name: name === "Deactivate" ? "Reactivate" : "Deactivate", exact: true })).toBeVisible();
+    // The test stack has no Realtime, so the ping the Worker sends is sent here.
+    realtime.ping(["users", "staff"]);
+  };
+  const entry = (action: string) => card.getByRole("row").filter({ hasText: `Staff: ${person.name}` }).filter({ hasText: action });
+  const other = await browser.newContext();
+  try {
+    const staff = await other.newPage();
+    await mockBrowserAuth(staff);
+    await staff.goto("/#/company-settings/staff");
+    await act(staff, "Deactivate");
+    await expect(entry("Deactivated")).toHaveCount(1);
+    await act(staff, "Reactivate");
+    await expect(entry("Reactivated")).toHaveCount(1);
+  } finally {
+    await other.close();
+  }
+
+  await choose(card.getByRole("combobox", { name: "Show", exact: true }), "Accounts");
+  await expect(card.getByRole("row", { name: /Name: Synthetic → / })).toHaveCount(0);
+  for (const action of ["Deactivated", "Reactivated"]) await expect(entry(action)).toHaveCount(1);
 });
 
 test("the History cards fit at 1280×800 with the editor open", async ({ page }) => {
