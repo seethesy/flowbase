@@ -161,11 +161,17 @@ export function useResource<T>(
     // instead of starting another. Throws when the load fails.
     refresh: async () => {
       noteRefetch(hash, "asked");
-      let result = await query.refetch({ cancelRefetch: false });
-      // A save stopped that load and started a new one: its answer is the one to wait for.
-      while (queryClient.getQueryState(key)?.fetchStatus === "fetching") result = await query.refetch({ cancelRefetch: false });
-      if (result.error) throw result.error;
-      return unwrap(result.data);
+      const cached = queryClient.getQueryCache().get(hash);
+      const result = await query.refetch({ cancelRefetch: false });
+      if (cached?.state.fetchStatus !== "fetching") {
+        if (result.error) throw result.error;
+        return unwrap(result.data);
+      }
+      // A save stopped that load and started a new one: its answer is the one to
+      // wait for. Joined on the data itself, as the screen may show another record by now.
+      while (cached.state.fetchStatus === "fetching") await cached.fetch().catch(() => undefined);
+      if (cached.state.error) throw cached.state.error;
+      return unwrap(cached.state.data as Awaited<typeof result>["data"]);
     },
     // Shows a value the API just returned (after a save). It refetches only when
     // a load was under way, whose answer may be older (saved-value.ts).
