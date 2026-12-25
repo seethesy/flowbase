@@ -196,10 +196,9 @@ export async function listProposals(
   return toProposals(db, rows, actor);
 }
 
-// A version's file with a view link (opens in the browser) and a
-// download link, both under its name: the uploaded file's own name, or for a
-// version Flowbase made (a draft or a generated version) "<Event title> -
-// Proposal v<n>.docx|pdf".
+// A version's file with the link that opens it in the browser, under its name:
+// the uploaded file's own name, or for a version Flowbase made (a draft or a
+// generated version) "<Event title> - Proposal v<n>.docx|pdf".
 type VersionNaming = { eventTitle: string; number: number | null; generated: boolean };
 const file = async (
   storage: ReturnType<typeof fileStorage>,
@@ -210,9 +209,8 @@ const file = async (
   const fileName = naming.generated
     ? generatedFileName(naming.eventTitle, `Proposal${naming.number ? ` v${naming.number}` : ""}`, stored.contentType)
     : stored.fileName;
-  const signed = (mode: "view" | "download") =>
-    storage.downloadUrl(stored.key, DOWNLOAD_URL_SECONDS, now, { fileName, contentType: stored.contentType, mode });
-  return { fileName: stored.fileName, size: stored.size, url: await signed("view"), downloadUrl: await signed("download") };
+  return { fileName: stored.fileName, size: stored.size,
+    url: await storage.downloadUrl(stored.key, DOWNLOAD_URL_SECONDS, now, { fileName, contentType: stored.contentType, mode: "view" }) };
 };
 const isGenerated = (version: { draft: unknown; pricing: unknown; document?: unknown }) => Boolean(version.draft || version.pricing || version.document);
 
@@ -307,12 +305,13 @@ export async function getProposal(
 }
 
 // The Proposals library: for each lead the actor can open, the most
-// recently uploaded ready version among its live proposals, with signed links.
+// recently uploaded ready version among its live proposals. It names each file,
+// which the page's search looks in, and carries no link: opening the proposal
+// makes them.
 export async function listProposalFiles(
   db: Db,
   actor: Actor,
   env: Partial<Bindings>,
-  now = new Date(),
 ): Promise<ProposalLibraryFile[]> {
   // Every proposal the caller can open, with its latest uploaded
   // version when it has one.
@@ -348,7 +347,6 @@ export async function listProposalFiles(
       docx: proposalVersions.docx,
       pdf: proposalVersions.pdf,
       draft: proposalVersions.draft,
-      pricing: proposalVersions.pricing,
     })
     .from(proposalVersions)
     .where(and(eq(proposalVersions.status, "ready"), inArray(proposalVersions.proposalId, listed.map((row) => row.proposalId))))
@@ -364,11 +362,10 @@ export async function listProposalFiles(
   const eventIds = can(actor, "events.write") ? listed.flatMap((row) => row.eventId ?? []) : [];
   const withBeo = new Set(eventIds.length ? (await db.select({ eventId: beos.eventId }).from(beos)
     .where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)))).map((row) => row.eventId) : []);
-  const storage = fileStorage(env);
-  const rows = await Promise.all(listed.map(async (row): Promise<ProposalLibraryFile> => {
+  const named = (stored: ProposalFile | null | undefined) => (stored ? { fileName: stored.fileName } : null);
+  const rows = listed.map((row): ProposalLibraryFile => {
     const version = latestOf.get(row.proposalId);
     const name = leadTitle(row.leadEventName, row.leadName);
-    const naming = { eventTitle: name, number: version?.number ?? null, generated: version ? isGenerated(version) : false };
     return {
       proposalId: row.proposalId,
       title: row.title,
@@ -378,15 +375,15 @@ export async function listProposalFiles(
       versionNumber: version?.number ?? null,
       uploadedAt: version?.completedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
-      docx: version?.docx ? await file(storage, version.docx, now, naming) : null,
-      pdf: version?.pdf ? await file(storage, version.pdf, now, naming) : null,
+      docx: named(version?.docx),
+      pdf: named(version?.pdf),
       final: version ? signed.has(version.versionId) : false,
       unfinished: version?.draft ? draftUnfinished(version.draft) : false,
       active: row.active,
       canDelete: mayDeleteProposal(actor, row),
       mayGenerateBeo: Boolean(version && row.eventId && eventIds.includes(row.eventId) && !withBeo.has(row.eventId)),
     };
-  }));
+  });
   // Latest upload (or, without one, creation) first.
   return rows.sort((a, b) => (b.uploadedAt ?? b.createdAt).localeCompare(a.uploadedAt ?? a.createdAt));
 }

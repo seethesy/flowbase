@@ -1,6 +1,6 @@
 import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
-import { invoiceSchema } from "../../shared/invoices";
+import { invoiceRowSchema, invoiceSchema } from "../../shared/invoices";
 import { invoiceSendPreviewSchema } from "../../shared/invoice-email";
 import { noteDocSchema, noteDocSummarySchema, placeNotesSchema, tabNoteCountsSchema } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema } from "../../shared/version-history";
@@ -693,7 +693,7 @@ export function responseSchema(
     if (action === "history") return historyEntrySchema.array();
     // The Send dialog: its preview, then the invoice as sent.
     if (action === "send" && method === "GET") return invoiceSendPreviewSchema;
-    return !id && method === "GET" ? invoiceSchema.array() : invoiceSchema;
+    return !id && method === "GET" ? invoiceRowSchema.array() : invoiceSchema;
   }
   if (resource === "document-templates") {
     if (action === "archive") return z.null();

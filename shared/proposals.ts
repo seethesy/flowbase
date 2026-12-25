@@ -164,11 +164,11 @@ export function checkProposalFiles(files: { name: string; type: string; size: nu
 const proposalFileSchema = z.object({
   fileName: z.string(),
   size: z.number(),
-  // Short-lived signed links: url opens the file in the browser,
-  // downloadUrl saves it under its name.
+  // A short-lived signed link that opens the file in the browser.
   url: z.string().url(),
-  downloadUrl: z.string().url(),
 });
+// A file in the Proposals library: its name, which the search looks in.
+const proposalLibraryFileNameSchema = proposalFileSchema.pick({ fileName: true });
 export const proposalVersionSchema = z.object({
   id,
   number: z.number().int().positive(),
@@ -271,8 +271,8 @@ export const proposalLibraryFileSchema = z.object({
   uploadedAt: timestamp.nullable(),
   // When the proposal was created, for ordering proposals with no file.
   createdAt: timestamp,
-  docx: proposalFileSchema.nullable(),
-  pdf: proposalFileSchema.nullable(),
+  docx: proposalLibraryFileNameSchema.nullable(),
+  pdf: proposalLibraryFileNameSchema.nullable(),
   // The client signed a contract for the shown version.
   final: z.boolean(),
   // The file is a draft Flowbase generated from the proposal template

@@ -464,10 +464,9 @@ describe("proposal file upload and versions", () => {
     expect(v1.docx?.fileName).toBe("Gala proposal.docx");
     expect(v1.pdf?.fileName).toBe("Gala proposal.pdf");
     expect(new URL(v1.docx!.url).searchParams.get("X-Amz-Expires")).toBe("300");
-    // The view link opens inline and the download link saves, both
-    // under the uploaded file's name.
+    // One link per file, which opens it inline under the uploaded file's name.
     expect(new URL(v1.pdf!.url).searchParams.get("response-content-disposition")).toMatch(/^inline; filename="Gala proposal\.pdf"/);
-    expect(new URL(v1.pdf!.downloadUrl).searchParams.get("response-content-disposition")).toMatch(/^attachment; filename="Gala proposal\.pdf"/);
+    expect(Object.keys(v1.pdf!).sort()).toEqual(["fileName", "size", "url"]);
     expect(second.versions[0].pdf).toBeNull();
     expect(second.versions[0].uploadedBy).toMatchObject({ id: people.sam });
     expect(await jobTypes()).toContain("event:proposal.version_uploaded");
@@ -689,7 +688,12 @@ describe("Proposals library", () => {
     expect(listed.filter((row) => row.uploadedAt).map((row) => row.proposalId)).toEqual([dinner.id, cocktails.id]);
     // No event details beyond the name.
     expect(Object.keys(listed[0].lead).sort()).toEqual(["id", "name", "status"]);
-    expect(new URL(byId.get(dinner.id)!.docx!.url).searchParams.get("X-Amz-Expires")).toBe("300");
+    // It names the files and links none, so it answers without file storage too.
+    expect(JSON.stringify(listed)).not.toContain("https://");
+    const bare = createApp({ withDb, resolveActor: async () => ({ userId: people.sam, role: "salesperson", employmentType: "full_time" }) });
+    const answer = await bare.request("/api/proposals/files", {}, { ASSETS: env.ASSETS });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual(listed);
     // An archived proposal leaves the library.
     await db.update(schema.proposals).set({ archivedAt: new Date() }).where(eq(schema.proposals.id, cocktails.id));
     expect((await files()).map((row) => row.proposalId).sort()).toEqual([dinner.id, never.id].sort());

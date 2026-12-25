@@ -14,7 +14,7 @@ const someone = { id: "a0000000-0000-4000-8000-000000000001", name: "Sam Seller"
 const first = "a0000000-0000-4000-8000-000000000011";
 const second = "a0000000-0000-4000-8000-000000000012";
 const at = (day: number) => `2026-10-${day}T14:00:00.000Z`;
-const file = (name: string) => ({ fileName: name, contentType: "application/pdf", size: 2048, url: `https://files.example/${name}`, downloadUrl: `https://files.example/${name}?download` });
+const file = (name: string) => ({ fileName: name, contentType: "application/pdf", size: 2048, url: `https://files.example/${name}` });
 const detail = {
   id, leadId: "b0000000-0000-4000-8000-000000000001", eventId: null, clientId: null, title: "Gala proposal", leadStatus: "p_sent",
   active: true, currentVersion: 2, assignedSalesperson: null, unfinished: false, canDelete: false, createdAt: at(10), updatedAt: at(14),
