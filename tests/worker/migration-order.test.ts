@@ -48,6 +48,7 @@ describe("the migration list compared with main's", () => {
 });
 
 const manifest = (...keys: string[]): LiveEditManifest => ({
+  version: 1,
   copy: Object.fromEntries(keys.map((key) => [key, []])),
   copyPrefixes: [],
   layout: {},
