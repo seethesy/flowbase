@@ -31,4 +31,4 @@ Gotchas:
 ## Output
 
 - Deliver the report as a page the developer can open (in Claude projects, a published artifact) with the screenshots in it. Screenshots and scripts never go into the repo; it is public.
-- File no issues unless asked. When asked, use the `create-issues` skill (plan and questions first), attaching the audit's screenshots as the issues' current screens.
+- File no issues unless asked. When asked, use the `create-issues` skill (resolve open decisions through `refine-decision` first), attaching the audit's screenshots as the issues' current screens.

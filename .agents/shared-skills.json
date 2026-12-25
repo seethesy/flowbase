@@ -1,0 +1,19 @@
+{
+  ".agents/skills/combine-prs/SKILL.md": "d428533de4cb3717548a5437722a6cfb10d089b314cb5216d6fa1b0a7c324464",
+  ".agents/skills/create-issues/SKILL.md": "03160b5078031f63c49b68c76a0267b56c04d4f0d29baf2b0ceb752497633304",
+  ".agents/skills/create-issues/references/audit.md": "39acbd6232b10379bb74672601c038f23a94fbe5f844f910fd3ba60d9ac05ed7",
+  ".agents/skills/create-issues/references/publishing.md": "d3877999da6ff3b427e78871fa5c3fd76a5647e334000705abbc3c73476d607d",
+  ".agents/skills/create-issues/scripts/check_batches.py": "5e5151d6c41c6332858047f71a484471476ae9a150ee5936307ef54b1fa88e37",
+  ".agents/skills/create-skill/SKILL.md": "deab5907c84864eb0f6bf2ba0227c4ed63232c47c2227eef2f50e19abc3b7e18",
+  ".agents/skills/gen-ui-ux/SKILL.md": "f874764f7bb5650618770975b6c2640c513d4fea0061dfd0fa9be68b55e81f84",
+  ".agents/skills/implement-batch/SKILL.md": "7884487deb9446e3b224f8f30037e1fcb82870e1beb5418acf1dda44418cc365",
+  ".agents/skills/implement-batch/references/delivery.md": "42260f9feed830b73ff400f62e0ce99cc35c67f12ec53ac8238c9e575a0c163a",
+  ".agents/skills/implement-epic/SKILL.md": "7750e718010bbbb36b6e4d2357f23c6f40f9ac1d387ec8039866553bf10bd90c",
+  ".agents/skills/manual-tasks/SKILL.md": "7711355c45f66fa80e6faa1d5fd9bf713ee5d7407afffb351dd5322c88aaed7c",
+  ".agents/skills/refine-decision/SKILL.md": "4be4744a5f74528a87d73346be2d186b18e2037012151271934ea5d35a5a8f01",
+  ".agents/skills/repo-audit/SKILL.md": "4ff9f4f58cffaadd7897baa628126fdbd212fd4713bd412245dbfb0fbccfdd69",
+  ".agents/skills/testing-audit/SKILL.md": "f833aaf6ce8255d38f9d6ccc1b30b1746a01c36f09881117b0f5b6a1b593c712",
+  ".agents/skills/ui-audit/SKILL.md": "586f6303d9c93635385fbc986a65a05a306ba81073bdc3123b3a324ecebf07a5",
+  "docs/agent-guides/documentation-maintenance.md": "f5ce60da40efe549873d2ce63fca7f5618ba0994844de2a6c9de726a2f9f136d",
+  "docs/agent-guides/parallel-development.md": "db654f2e4d6aa1f5649ac1212e2ee79981fdf7886919e127e54e873ff187c053"
+}

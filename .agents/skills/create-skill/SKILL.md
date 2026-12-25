@@ -1,0 +1,15 @@
+---
+name: create-skill
+description: Create, revise, rename, retire or troubleshoot a shared or project-specific skill, its documentation, or its distribution to Claude Code and Codex. Use for skill changes from any chat, without a ticket.
+---
+
+# Maintain the skill library
+
+A request to change a skill is sufficient. Skip issue intake, tracker lookups, ticket branches and product status changes. A discussion or review alone does not request publication.
+
+1. Find the source checkout of `seethesy/agent-skills`. Check the Git remote in the current or linked skill directory, then look under `~/code/agent-skills`. Fetch current main with authenticated Git when available. From a cloud chat, use the authorized GitHub connection or a temporary private checkout. If access is missing, preserve a local patch and identify the missing access. Never edit a generated project copy as a substitute. Use a clean worktree from verified current private main. Preserve unrelated edits and never include unpublished commits from another chat.
+2. Locate the skill and its consumers. General behavior lives under `skills/<name>/`. Put a new skill for one project only under `projects/<repo>/skills/<name>/` in the private source, using a registered repository slug. Keep existing independent skills in their owning project when explicitly excluded from synchronization. Team details, app commands and workflow overrides live in the project under `.agents/skill-context/<name>.md`. If the scope cannot be inferred, ask which projects need the skill.
+3. Give a new folder a lowercase hyphenated name and a SKILL.md with matching YAML name and a concise description of when to use it. Read the relevant project context only on demand. Keep operational examples public-safe. Never include secrets, customer data, literal tracker keys or private paths in distributed files. Check that names do not shadow unrelated skills.
+4. Preserve relevant behavior in both tools. Update the source README or guides and links that the change affects. For a rename or retirement, locate callers first, migrate them and remove obsolete links. For project-only docs or context outside the generated files, use a ticket-free project PR.
+5. Run `python3 scripts/sync.py check` and `python3 -m unittest discover -s tests` at the source. Exercise a realistic invocation and a case that should not trigger the skill. Preview each affected consumer with the README's dry run. Check that unrelated project files stay unchanged.
+6. For an authorized skill change, inspect the full outgoing diff, commit only the intended source files and push directly to private main when allowed. If branch protection requires a PR, use one source PR. Never force-push or merge consumer PRs. Check the sync run, report the source revision and consumer links, and distinguish pending distribution from deployed instructions. If main advances, integrate current changes in a clean checkout and revalidate before retrying. Refresh local discovery for additions, moves and deletions. Run the install command and retire only obsolete links pointing to this source. A new chat may be needed to reload the catalog.
