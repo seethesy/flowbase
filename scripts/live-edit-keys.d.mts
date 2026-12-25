@@ -31,3 +31,8 @@ export function buildManifest(root?: string): { manifest: LiveEditManifest; prob
 export function manifestText(manifest: LiveEditManifest): string;
 export function lostKeys(base: LiveEditManifest, head: LiveEditManifest, renames: Renames): string[];
 export function renameListProblems(text: string, manifest: LiveEditManifest): string[];
+export function lostSinceMain(
+  head: LiveEditManifest,
+  renames: Renames,
+  options?: { cwd?: string; env?: Record<string, string | undefined>; log?: (text: string) => void },
+): string[];

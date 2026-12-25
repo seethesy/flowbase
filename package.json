@@ -20,6 +20,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "node scripts/seed.mjs",
     "db:check": "node scripts/check-migration-drift.mjs",
+    "db:renumber": "node scripts/renumber-migrations.mjs",
     "docs:check-links": "node scripts/check-doc-links.mjs",
     "check:keys": "node scripts/check-tracking-keys.mjs",
     "check:loading": "node scripts/check-loading-lines.mjs",

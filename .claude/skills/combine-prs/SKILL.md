@@ -40,6 +40,10 @@ Never rebase, squash or cherry-pick the PRs; merge them, so GitHub can mark each
 
 ## 3. Renumber clashing migrations
 Flowbase's database migrations are Drizzle files in `drizzle/` (`NNNN_<name>.sql`), listed in `drizzle/meta/_journal.json`, with only the newest snapshot kept (`drizzle/meta/NNNN_snapshot.json`). A clash is two PRs adding the same number. Never renumber a migration that is already on `main`.
+
+**Run `npm run db:renumber`** in the middle of each merge that conflicts in `drizzle/`, once every conflict outside `drizzle/` is solved. It writes the list, the SQL files' names and the snapshot, and stages them. Then update every line it prints that still names an old number, look at the tables it says both sides change, commit the merge and run `npm run db:check`. For a merge you already committed, run it afterwards and commit its result on its own.
+
+When it stops, it says why and has changed nothing. Remove the reason if you can (solve the other conflicts, fetch `main`); otherwise, for example when both sides changed the same constraint or one side's snapshot is incomplete, renumber by hand:
 1. Keep the PR merged first at its number. Move each later clashing migration to the next free number with `git mv`; its SQL does not change.
 2. In `_journal.json`, keep one entry per migration, in number order: the moved migration gets its new `idx` and `tag`, and its `when` must be later than the entry before it (Drizzle skips a migration whose `when` is not newer than the last one applied).
 3. Keep only the newest snapshot, renamed to the newest number. Its `id` stays its own; its `prevId` is the id of the migration before it (read that PR's snapshot with `git show pr/<n>:drizzle/meta/<NNNN>_snapshot.json`). Its tables must hold the combined schema: when both migrations change the schema (not data only), add the earlier one's change to it.
