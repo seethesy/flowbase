@@ -311,6 +311,7 @@ it("npm run db:check passes on the committed merge, and still fails for a column
   repo.git("commit", "-qm", "merge");
   const passed = node("scripts/check-migration-drift.mjs");
   expect([passed.status, passed.stderr]).toEqual([0, ""]);
+  expect(passed.stdout).toMatch(/^Migration order: compared with /);
   repo.commit("a column without a migration", { "schema.ts": schema("notes", "phone", "lost") });
   expect(renumber(repo.dir).changed).toBe(false);
   expect(node("scripts/check-migration-drift.mjs")).toMatchObject({ status: 1, stderr: expect.stringContaining("Schema and committed migrations differ") });
