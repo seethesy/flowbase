@@ -353,6 +353,8 @@ jobs:
       E2E_MODE: ${{ needs.changes.outputs.mode }}
       E2E_SHARD: ${{ matrix.shard }}
       E2E_SHARD_TOTAL: ${{ strategy.job-total }}
+      # Planted for one run, then removed: stop every shard after one minute.
+      E2E_LIMIT_MINUTES: 1
     steps: &e2e-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -371,6 +373,17 @@ jobs:
         with:
           name: spa-dist
           path: dist
+      # Planted for one run, then removed: what the shard's database says.
+      - name: Planted check, is fsync off in this database
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import connect from "postgres";
+          const sql = connect(process.env.DATABASE_URL);
+          const [row] = await sql.unsafe("show fsync");
+          console.log(`show fsync: ${row.fsync}`);
+          await sql.end();
+          JS
       # The `mobile` project is not run in CI for now. each
       # shard runs its own spec files; --pass-with-no-tests covers a project
       # (webkit-offline) with no spec on this shard. scripts/e2e-ci.mjs stops
