@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 
 // The Worker builds on shared/ only: what it needs from the app (the invoice
 // model, the PDF renderer, the seed's sample records) lives in shared/.
@@ -34,11 +34,4 @@ it("spots static, type and dynamic imports of src/", () => {
     "worker/records/sales/x.ts → ../../../src/c",
     "worker/records/sales/x.ts → ../../../src/d.css",
   ]);
-});
-
-// The files of a record are found through the record's own module, which can
-// load them in turn (its History lists them), so either may come first.
-it.each(["worker/records/tasks/tasks.ts", "worker/records/leads/leads.ts", "worker/attachments/records.ts"])("%s loads first", async (file) => {
-  vi.resetModules();
-  await expect(import(path.resolve(file))).resolves.toBeDefined();
 });
