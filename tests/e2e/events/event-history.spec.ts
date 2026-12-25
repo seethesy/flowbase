@@ -116,13 +116,12 @@ test("a file renamed and deleted on Content and Files shows under Files in an op
     await name.fill("Final floor plan");
     await name.press("Enter");
     await expect(card.getByRole("listitem").filter({ hasText: "Final floor plan" })).toBeVisible();
-    // The test stack has no Realtime, so the ping the Worker sends is sent here.
-    realtime.ping(["documents"]);
-    await expect(entries(page)).toHaveText([/Test Admin renamed the document Floor plan\.pdf to Final floor plan/]);
     await choose(card.getByRole("combobox", { name: "Actions for Final floor plan" }), "Delete");
     await expect(card.getByRole("listitem").filter({ hasText: "Final floor plan" })).toHaveCount(0);
+    // The test stack has no Realtime, so the ping the Worker sends is sent here.
+    // One for both: a screen refetches at most once every ten seconds.
     realtime.ping(["documents"]);
-    await expect(entries(page)).toHaveText([/Test Admin deleted the document Final floor plan/, /renamed the document/]);
+    await expect(entries(page)).toHaveText([/Test Admin deleted the document Final floor plan/, /Test Admin renamed the document Floor plan\.pdf to Final floor plan/]);
   } finally {
     await other.close();
   }

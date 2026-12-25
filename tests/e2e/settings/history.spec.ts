@@ -1,5 +1,4 @@
 import { eq } from "drizzle-orm";
-import type { Page } from "@playwright/test";
 import { mockBrowserAuth, test, expect } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { consumable } from "../fixtures";
@@ -48,22 +47,22 @@ test("an account someone else deactivates shows in an open Recent Changes, and S
   await expect(card.getByRole("row", { name: /Name: Synthetic → / })).toBeVisible();
   await realtime.connected();
 
-  const act = async (staff: Page, name: "Deactivate" | "Reactivate") => {
-    await staff.getByRole("row").filter({ hasText: person.email }).getByRole("button", { name, exact: true }).click();
-    await expect(staff.getByRole("row").filter({ hasText: person.email }).getByRole("button", { name: name === "Deactivate" ? "Reactivate" : "Deactivate", exact: true })).toBeVisible();
-    // The test stack has no Realtime, so the ping the Worker sends is sent here.
-    realtime.ping(["users", "staff"]);
-  };
   const entry = (action: string) => card.getByRole("row").filter({ hasText: `Staff: ${person.name}` }).filter({ hasText: action });
   const other = await browser.newContext();
   try {
     const staff = await other.newPage();
     await mockBrowserAuth(staff);
     await staff.goto("/#/company-settings/staff");
-    await act(staff, "Deactivate");
-    await expect(entry("Deactivated")).toHaveCount(1);
-    await act(staff, "Reactivate");
-    await expect(entry("Reactivated")).toHaveCount(1);
+    // Ten people a page: the search brings theirs up.
+    await staff.locator("section.panel", { hasText: "Staff Access" }).getByRole("textbox", { name: "Search", exact: true }).fill(person.email);
+    const access = staff.getByRole("row").filter({ hasText: person.email });
+    await access.getByRole("button", { name: "Deactivate", exact: true }).click();
+    await access.getByRole("button", { name: "Reactivate", exact: true }).click();
+    await expect(access.getByRole("button", { name: "Deactivate", exact: true })).toBeVisible();
+    // The test stack has no Realtime, so the ping the Worker sends is sent here.
+    // One for both: a screen refetches at most once every ten seconds.
+    realtime.ping(["users", "staff"]);
+    for (const action of ["Deactivated", "Reactivated"]) await expect(entry(action)).toHaveCount(1);
   } finally {
     await other.close();
   }
