@@ -20,7 +20,7 @@
 - Locally you run only single checks while coding (`npm run typecheck`, `npx eslint <files>`, `npx vitest run --reporter=dot <files>`) and `npm run verify` before every push (§4.5). **Never run Playwright locally**, not even one spec, and never the full suite, the DB tests or `npm run build` (§3). Write and update Playwright specs, push, and let CI run them.
 - So the skill's "full test suite against the final combined state" is **CI** on the PR: it runs the tests the change affects (§2). For a risky cross-cutting change, dispatch the full suite on the PR (§2). CI is the only test authority; a check that only CI can run is `Pending` until CI reports it.
 - Frontend changes follow `docs/design-standards.md` (§4.3, "Frontend code"): read the parts the change touches before writing it.
-- UI changes need the 1280×800 editor-open Playwright check with `expectNoCrowding` (§4.3). Grep tests for old labels, routes and ids before committing a wording or behaviour change (§4.3, "Stale tests").
+- Test each AC at the cheapest level that proves it: a browser test only for what only a real browser shows, and a change to a screen extends the test it already has (§4.3). The 1280×800 editor-open layout check with `expectNoCrowding` joins the screen's existing layout test when there is one. Grep tests for old labels, routes and ids before committing a wording or behaviour change (§4.3, "Stale tests").
 
 ## Failures
 

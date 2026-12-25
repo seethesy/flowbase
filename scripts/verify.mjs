@@ -26,6 +26,9 @@ import { globToRegExp, listSpecs, readMap } from "./select-e2e.mjs";
 import { NO_TESTS, plan, readTests } from "./select-tests.mjs";
 
 const matches = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
+// The TypeScript 7 compiler, by its own path: npm links `tsc` to either of the
+// two installed versions (docs/development.md, "Two TypeScript versions").
+const TSC = "node_modules/typescript7/bin/tsc";
 const LINTED = /\.(?:[cm]?[jt]sx?|css)$/;
 
 const git = (args, cwd = ".") =>
@@ -58,8 +61,8 @@ export function verifyChecks(changed, { tests, map, specs, manifest, exists = ex
   const relevant = changed.filter((file) => !matches(file, NO_TESTS));
   const result = plan({ tier: "affected", changed, map, specs, manifest, tests, exists });
   if (relevant.length) {
-    checks.push({ name: "typecheck", phase: 1, command: "npx", args: ["tsc", "--noEmit"] });
-    checks.push({ name: "typecheck:worker", phase: 1, command: "npx", args: ["tsc", "--project", "tsconfig.worker.json", "--noEmit"] });
+    checks.push({ name: "typecheck", phase: 1, command: "node", args: [TSC, "--noEmit"] });
+    checks.push({ name: "typecheck:worker", phase: 1, command: "node", args: [TSC, "--project", "tsconfig.worker.json", "--noEmit"] });
     const linted = changed.filter((file) => LINTED.test(file) && exists(file));
     if (linted.length) checks.push({ name: `eslint (${linted.length} file${linted.length === 1 ? "" : "s"})`, phase: 1, command: "npx", args: ["eslint", "--no-warn-ignored", ...linted] });
     else skipped.push("eslint: no changed code or stylesheets");
