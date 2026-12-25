@@ -193,6 +193,8 @@ it("lets Admin edit everything, with positions from the configurable list, and a
       and(
         eq(schema.auditLog.entityType, "user"),
         eq(schema.auditLog.entityId, partTime.userId),
+        // Their invitation is an entry too.
+        eq(schema.auditLog.action, "update"),
       ),
     );
   expect(audit).toHaveLength(2);
