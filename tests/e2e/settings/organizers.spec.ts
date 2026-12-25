@@ -149,6 +149,8 @@ test("a Note is as tall in the editor as in view mode, folded and unfolded, and 
   } as unknown as LayoutBlock;
   await seed(page, [note]);
   const card = (where: ReturnType<typeof viewBlock>) => where.locator(".layout-card--note").first();
+  // The Note shows its plain text, shorter, until its text box has loaded.
+  await expect(card(viewBlock(page, KEY, "note-bar")).locator(".rich-text-toolbar")).toBeVisible();
   // In CSS px: the editor draws the page at its fit-to-screen zoom.
   const measure = async (editing: boolean, folded: boolean) => {
     const block = editing ? editBlock(page, KEY, "note-bar") : viewBlock(page, KEY, "note-bar");
