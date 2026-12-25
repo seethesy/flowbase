@@ -11,6 +11,7 @@ import { T } from "../../app/copy";
 import { useBackState } from "../../app/back-state";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
+import { showSaved } from "../../app/saved-value";
 import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader, RecordBubble, Section } from "../../components/shared";
 import { notesApi } from "../../services/notes";
 import { NoteText, NoteTitle, PinnedNotesCard } from "./note-doc";
@@ -136,7 +137,7 @@ function NotesTab({ heading }: { heading: NoteHeading }) {
     setError("");
     try {
       const doc = await notesApi.create({ title: newNoteTitle, space, place });
-      queryClient.setQueryData(["notes", "doc", doc.id], doc);
+      showSaved(["notes", "doc", doc.id], doc);
       justMade.id = doc.id;
       navigate(`/notes/${doc.id}`);
     } catch (cause) {

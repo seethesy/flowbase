@@ -393,6 +393,8 @@ test("New order with a UPS tracking link and a pickup person; the pickup person 
   const view = other.getByRole("dialog", { name: "200 movie night flyers" });
   await expect(view.getByText("Ready for Pickup")).toBeVisible();
   await view.getByRole("button", { name: "Picked Up" }).click();
+  // Saved: the button has gone, and the status is all that says Picked Up.
+  await expect(view.getByRole("button", { name: "Picked Up" })).toHaveCount(0);
   await expect(view.getByText("Picked Up", { exact: true })).toBeVisible();
   await view.getByRole("button", { name: "Close" }).click();
   await expect(theirs.getByText("Picked Up")).toBeVisible();

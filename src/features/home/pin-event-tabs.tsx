@@ -4,6 +4,7 @@ import { eventTabLabels, menuTabs, type EventTab, type EventTabState } from "../
 import { T, useCopy } from "../../app/copy";
 import { refetchOwnSave } from "../../app/own-saves";
 import { queryClient } from "../../app/queryClient";
+import { showSaved } from "../../app/saved-value";
 import { useResource } from "../../app/useResource";
 import { ErrorText } from "../../components/shared";
 import { showToast } from "../../components/shared/toast";
@@ -20,7 +21,7 @@ const cardsKey = (eventId: string) => ["event-cards", eventId] as const;
 
 async function changeTab(eventId: string, tab: EventTab, on: boolean) {
   const tabs = await eventsApi.setTab(eventId, tab, on);
-  queryClient.setQueryData(cardsKey(eventId), (current: object | undefined) => current && { ...current, tabs });
+  showSaved(cardsKey(eventId), (current: object | undefined) => current && { ...current, tabs });
   // The page catches up by itself: the next press doesn't wait for it.
   void reloadTabRows(eventId);
   refetchOwnSave(queryClient, null);

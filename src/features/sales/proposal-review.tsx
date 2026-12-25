@@ -4,7 +4,7 @@ import type { ProposalVersion } from "../../../shared/proposals";
 import { proposalLineKinds, suggestCatalog, type ProposalLine, type ProposalMapping } from "../../../shared/proposal-mapping";
 import { Button, FormField, LoadingSkeleton, ErrorText } from "../../components/shared";
 import { Dialog } from "../../components/shared/dialog";
-import { queryClient } from "../../app/queryClient";
+import { showSaved } from "../../app/saved-value";
 import { proposalsApi } from "../../services/proposals";
 import { parseProposalDocx, type ProposalBlock } from "./proposal-docx";
 import { parseProposalPdf } from "./proposal-pdf";
@@ -79,7 +79,7 @@ function ProposalReview({ id, version, canWrite, guestCount, onSaved }: { id: st
       try {
         const saved = await proposalsApi.saveMapping(id, { ...draft, unextractedBlockIds: unextracted.map((block) => block.id) });
         setDraft(saved);
-        queryClient.setQueryData(["proposal-mapping", id, version.number], saved);
+        showSaved(["proposal-mapping", id, version.number], saved);
         onSaved();
       }
       catch (cause) { setError((cause as Error).message); }

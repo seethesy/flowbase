@@ -1,3 +1,4 @@
+import { QueryObserver } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // The two sound switches: each saves on its own, plays its own sound when it
@@ -8,10 +9,15 @@ vi.mock("../../src/services/core", () => ({ request }));
 
 import { applySounds, chooseSound } from "../../src/app/sound-setting";
 import { queryClient } from "../../src/app/queryClient";
-import { SOUND_STORAGE_KEYS } from "../../shared/sounds";
+import { SOUND_STORAGE_KEYS, type SoundsChange, type SoundsSetting } from "../../shared/sounds";
 
+// What the server holds: a save answers with both switches, as the API does.
+let saved: SoundsSetting;
+const answer = (change: SoundsChange) => (saved = { ...saved, ...change });
 beforeEach(() => {
-  request.mockResolvedValue({});
+  saved = { soundEffects: false, messageSounds: false };
+  queryClient.setQueryData(["sounds"], saved);
+  request.mockImplementation(async (_schema: unknown, _path: string, _method: string, change: SoundsChange) => answer(change));
   applySounds({ soundEffects: false, messageSounds: false });
   vi.clearAllMocks();
 });
@@ -37,9 +43,9 @@ it("turning a switch off plays nothing", async () => {
 });
 
 it("a failed save switches back only its own switch and says so", async () => {
-  request.mockImplementation(async (_schema: unknown, _path: string, _method: string, change: { soundEffects?: boolean }) => {
+  request.mockImplementation(async (_schema: unknown, _path: string, _method: string, change: SoundsChange) => {
     if (change.soundEffects) throw new Error("The server could not save it.");
-    return {};
+    return answer(change);
   });
   const failing = chooseSound("soundEffects", true);
   const saving = chooseSound("messageSounds", true);
@@ -47,4 +53,25 @@ it("a failed save switches back only its own switch and says so", async () => {
   await saving;
   expect(setSoundsOn).toHaveBeenLastCalledWith({ soundEffects: false, messageSounds: true });
   expect(queryClient.getQueryData(["sounds"])).toEqual({ soundEffects: false, messageSounds: true });
+});
+
+it("changing both switches while their setting loads ends with both as chosen, here and on the server", async () => {
+  const loads: ((sounds: SoundsSetting) => void)[] = [];
+  const queryFn = () => new Promise<SoundsSetting>((resolve) => loads.push(resolve));
+  const stop = new QueryObserver(queryClient, { queryKey: ["sounds"], queryFn }).subscribe(() => {});
+  void queryClient.invalidateQueries({ queryKey: ["sounds"] });
+  await vi.waitFor(() => expect(loads).toHaveLength(1));
+  const before = saved;
+  const saves = [chooseSound("soundEffects", true), chooseSound("messageSounds", true)];
+  loads[0](before);
+  await Promise.all(saves);
+  const both = { soundEffects: true, messageSounds: true };
+  expect(queryClient.getQueryData(["sounds"])).toEqual(both);
+  expect(setSoundsOn).toHaveBeenLastCalledWith(both);
+  expect(saved).toEqual(both);
+  await vi.waitFor(() => expect(loads).toHaveLength(2));
+  loads[1](saved);
+  await vi.waitFor(() => expect(queryClient.getQueryState(["sounds"])?.fetchStatus).toBe("idle"));
+  expect(queryClient.getQueryData(["sounds"])).toEqual(both);
+  stop();
 });

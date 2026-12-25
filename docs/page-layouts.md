@@ -320,7 +320,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   sits in the top right corner over the first row, which keeps room for it;
   folded, a title bar with its title and, where one is written for it, a
   one-line summary: a table's row count, or a note's first line
-  (`textSummary`). Any other card shows its title alone. A card that mounts later (after its
+  (`textSummary`). The summary shows as soon as the content is there and
+  follows its changes; while the content loads there is none (placeholder rows,
+  and the plain words a note shows meanwhile, don't count). Any other card shows its title alone. A card that mounts later (after its
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
   starts. A block whose saved **Can Collapse** is off has no arrow and always

@@ -2,7 +2,8 @@ import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
 // The repo's ESLint config refuses the browser's confirm()
-// (use confirmDialog), a raw z-index in a stylesheet (use a
+// (use confirmDialog), a direct write to the query cache (use showSaved), a
+// raw z-index in a stylesheet (use a
 // --z-* token), a box measured inside expect.poll in a browser test, and in
 // the tests what fails now and then or checks nothing (a fixed wait, a wait
 // for a quiet network, a forced click, an assertion nobody waits for or inside
@@ -19,6 +20,15 @@ describe("lint rules", () => {
   it("fails on window.confirm( and a bare confirm( in app code", async () => {
     expect(await rulesHit('export const ask = () => window.confirm("Delete?");\n', "src/features/fixture/ask.ts")).toContain("no-restricted-properties");
     expect(await rulesHit('export const ask = () => confirm("Delete?");\n', "src/features/fixture/ask.ts")).toContain("no-restricted-globals");
+  });
+
+  it("fails on a direct write to the query cache in app code, not in the two files that do it for the rest", async () => {
+    const write = 'export const put = (client: { setQueryData: (key: string[], value: number) => void }) => client.setQueryData(["count"], 1);\n';
+    const file = "src/features/fixture/count.ts";
+    expect(await rulesHit(write, file)).toEqual(["no-restricted-properties"]);
+    expect((await eslint.lintText(write, { filePath: file }))[0].messages[0].message).toContain("showSaved from src/app/saved-value.ts");
+    for (const allowed of ["src/app/saved-value.ts", "src/app/optimistic.ts"]) expect(await rulesHit(write, allowed), allowed).toEqual([]);
+    expect(await rulesHit('export const ask = () => window.confirm("Delete?");\n', "src/app/optimistic.ts")).toEqual(["no-restricted-properties"]);
   });
 
   it("fails on z-index: 50 in a component stylesheet, not on a token or in tokens.css", async () => {

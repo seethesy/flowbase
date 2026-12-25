@@ -35,6 +35,7 @@ import { headingBlocked, keyOf, saveNavHidden, tabBlocked, withCell } from "./li
 import { defaultGroupIcon, navIconList, navIcons } from "./nav-icons";
 import { developerGroup, navigationGroups, navKey, savedNavigationLayout, secondaryPages, setNavLayout, useNavigationVersion, type NavGroup, type NavTab } from "./navigation";
 import { usePermissions } from "./permissions";
+import { showSaved } from "./saved-value";
 
 // Company settings › Navigation, where an Admin arranges the sidebar (it
 // replaces the editor's Menu panel, now the sidebar is hidden while
@@ -436,7 +437,7 @@ export function NavigationSettings() {
       if (JSON.stringify(doc) !== JSON.stringify(savedDoc)) await saveNavLayout(doc);
       const names = Object.entries(draft.names);
       const edits = names.flatMap(([key, text]) => (text.trim() ? [{ key, text: text.trim(), placeholders: [] }] : []));
-      if (edits.length) client.setQueryData(COPY_QUERY_KEY, await copyApi.save(edits));
+      if (edits.length) showSaved(COPY_QUERY_KEY, await copyApi.save(edits), { client, loadsAgain: true });
       for (const [key, text] of names) if (!text.trim() && live.overrides[key] !== undefined) await copyApi.reset(key);
       if (names.length) await client.invalidateQueries({ queryKey: COPY_QUERY_KEY });
       if (JSON.stringify(draft.hidden) !== JSON.stringify(savedHidden)) await saveNavHidden(draft.hidden);

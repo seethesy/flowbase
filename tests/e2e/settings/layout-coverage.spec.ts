@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { choose } from "../dropdown";
+import { pageLoaded } from "../loading";
 import { fallGala, juniper, lead } from "../fixtures";
 import { seedLeads, seedRecords } from "../database";
 import { addColumn, dragPoint } from "./page-grid-helpers";
@@ -267,8 +268,11 @@ test("a This record 2 × 2 Boxes card and an event's Tasks related list: add, ed
   await save(page);
   await expect(page.getByRole("heading", { name: "Our client" })).toHaveCount(0);
 
-  // An event's related Tasks list.
+  // An event's related Tasks list. The client's page stays until the event's is
+  // there, so the editor opens only once it is.
   await page.goto(`/#/events/${fallGala().id}`);
+  await expect(page.getByRole("heading", { level: 1, name: fallGala().title })).toBeVisible();
+  await pageLoaded(page);
   await edit(page);
   builder = await addCard(page);
   await setCardHeading(builder, "Event Tasks");

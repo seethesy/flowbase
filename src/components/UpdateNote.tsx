@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { Button } from "./shared";
 import { request } from "../services/core";
+import { optimisticSetting } from "../app/optimistic";
 import { queryClient } from "../app/queryClient";
 import { T, useCopy } from "../app/copy";
 import { useCrmName } from "../app/crm-name";
@@ -22,8 +23,8 @@ const noticeKey = ["version-notice"];
 // Saves the running version as seen. A failed save leaves the note gone for
 // now; it comes back on the next load.
 function recordVersion() {
-  queryClient.setQueryData(noticeKey, { seenVersion: appVersion });
-  void versionNoticeApi.dismiss(appVersion).catch(() => undefined);
+  const seen = () => ({ seenVersion: appVersion });
+  void optimisticSetting(noticeKey, seen, () => versionNoticeApi.dismiss(appVersion).then(seen, seen));
 }
 
 // The first time someone opens the app on a new version, a note in

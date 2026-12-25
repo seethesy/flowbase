@@ -16,6 +16,7 @@ import { useLiveEdit } from "../copy";
 import { cleanDefaults, type PageDefaults } from "../../../shared/page-defaults";
 import { PALETTE_QUERY_KEY, paletteApi } from "./app-defaults";
 import { useCrmName } from "../crm-name";
+import { showSaved } from "../saved-value";
 
 // The color palette every live-edit color control shows: the
 // Flowbase colors in named groups (Brand, Neutrals and text, ...;
@@ -33,7 +34,7 @@ export async function savePalette(client: QueryClient, colors: string[] | null, 
   const saved = client.getQueryData<{ palette: PaletteDoc | null }>(PALETTE_QUERY_KEY)?.palette ?? (await paletteApi.get()).palette;
   const defaults = pageDefaults === undefined || pageDefaults === null ? saved?.pageDefaults : cleanDefaults(pageDefaults);
   const doc: PaletteDoc = { version: PALETTE_VERSION, colors: colors ?? saved?.colors ?? [], ...(defaults && { pageDefaults: defaults }) };
-  client.setQueryData(PALETTE_QUERY_KEY, await paletteApi.save(doc));
+  showSaved(PALETTE_QUERY_KEY, await paletteApi.save(doc), { client });
 }
 
 // Your colors as the controls show them: staged changes, else the saved ones.

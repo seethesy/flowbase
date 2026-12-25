@@ -4,6 +4,7 @@ import { Timer } from "lucide-react";
 import { Button } from "./shared";
 import { useBusinessSettings } from "../services/settings";
 import { trackingNoticeApi } from "../services/time-tracking";
+import { optimisticSetting } from "../app/optimistic";
 import { queryClient } from "../app/queryClient";
 import { T } from "../app/copy";
 import { useCrmName } from "../app/crm-name";
@@ -43,9 +44,9 @@ export function TrackingNotice({ placement = "shell" }: { placement?: "shell" | 
   const [more, setMore] = useState(false);
   if (!here || notice.data?.seen !== false) return null;
   const dismiss = () => {
-    queryClient.setQueryData(noticeKey, { seen: true });
+    const seen = () => ({ seen: true });
     // A failed save leaves it gone for now; it comes back on the next load.
-    void trackingNoticeApi.dismiss().catch(() => undefined);
+    void optimisticSetting(noticeKey, seen, () => trackingNoticeApi.dismiss().then(seen, seen));
   };
   return (
     <aside className={`demo-callout tracking-notice tracking-notice--${placement}${more ? " is-open" : ""}`} aria-label="Time Tracking and Usage">

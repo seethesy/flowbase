@@ -8,6 +8,7 @@ import {
 import { askedFor, BACKGROUND_FLOOR_MS, loadingFor, noteRefetch } from "./refetch-causes";
 import { useLoadMeta } from "./background-data";
 import { DEFAULT_STALE_MS, queryClient, REFERENCE_STALE_MS } from "./queryClient";
+import { showSaved } from "./saved-value";
 import { ApiRequestError } from "../services/core";
 
 export type ResourceOptions<T = unknown> = {
@@ -160,18 +161,28 @@ export function useResource<T>(
     // instead of starting another. Throws when the load fails.
     refresh: async () => {
       noteRefetch(hash, "asked");
+      const cached = queryClient.getQueryCache().get(hash);
       const result = await query.refetch({ cancelRefetch: false });
-      if (result.error) throw result.error;
-      return unwrap(result.data);
+      if (cached?.state.fetchStatus !== "fetching") {
+        if (result.error) throw result.error;
+        return unwrap(result.data);
+      }
+      // A save stopped that load and started a new one: its answer is the one to
+      // wait for. Joined on the data itself, as the screen may show another record by now.
+      while (cached.state.fetchStatus === "fetching") await cached.fetch().catch(() => undefined);
+      if (cached.state.error) throw cached.state.error;
+      return unwrap(cached.state.data as Awaited<typeof result>["data"]);
     },
-    // Shows a value the API just returned (after a save) without refetching.
+    // Shows a value the API just returned (after a save). It refetches only when
+    // a load was under way, whose answer may be older (saved-value.ts).
     replace: (value: T) => {
-      queryClient.setQueryData(key, value === undefined ? nothing : value);
+      showSaved(key, value === undefined ? nothing : value);
     },
     // Changes part of the copy there is when it is called, which may be newer
-    // than the `data` a handler started from. Does nothing before the first load.
+    // than the `data` a handler started from. Changes nothing before the first
+    // load, which starts again so that it brings what was saved.
     update: (change: (current: T) => T) => {
-      queryClient.setQueryData(key, (stored: unknown) => (stored === undefined || stored === nothing ? stored : change(stored as T)));
+      showSaved(key, (stored: unknown) => (stored === undefined || stored === nothing ? stored : change(stored as T)));
     },
   };
 }

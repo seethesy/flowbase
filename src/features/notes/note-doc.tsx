@@ -149,7 +149,7 @@ function NoteCardBody({ doc, onSaved, docTitle = true }: { doc: NoteDoc; onSaved
 // layout holds shows, so nothing is lost.
 export function PageNote({ pageKey, itemId, fallback, className, docTitle = true }: { pageKey: string; itemId: string; fallback: string; className: string; docTitle?: boolean }) {
   const note = useResource(["notes", "source", pageKey, itemId], () => notesApi.forSource(pageKey, itemId));
-  if (!note.data) return <p className={className}>{fallback}</p>;
+  if (!note.data) return <p className={className} data-note-loading={note.error ? undefined : ""}>{fallback}</p>;
   return (
     <div className={className} data-note-id={note.data.id}>
       <NoteCardBody key={note.data.id} doc={note.data} onSaved={note.replace} docTitle={docTitle} />

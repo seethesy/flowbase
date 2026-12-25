@@ -413,6 +413,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `tests/db/home/`
   - `tests/e2e/home/`
   - `tests/home/`
+- `src/features/home/`: action-bar-button, action-bar-place, action-bar, action-popup, add-cards-dialog, bottom-bars, changelog-data, collector-health, content-library, content-upload, dashboard-columns, dashboard, dictate-switch, dictate, emoji-data, emoji-picker, heading-overview, help, influencer-draft, influencer-page, influencers, insert-text, library-card-pages, library-card, marketing-analytics, marketing-cards, marketing-events, marketing-orders, marketing-overview, marketing-partners, marketing-tab-links, messages-badge, messages, notification-settings, notifications, operational-reports, page-location, pin-event-tabs, pinned-record, pull-lists-popup, search, selected-text, tab-notes, taskify, tasks-popup, use-bar-place, voice-capture, voice-panel, whats-new
+- `worker/routes/home/`: help-guides, home, influencers, marketing, messages, notifications, operational-reports, search, transcribe
+- `worker/records/home/`: action-bar-pin, canva-designs, collector-health, dashboard-layout, help-guides, home-dashboard, influencers, marketing-events, marketing-orders, marketing-socials, messages, notifications, operational-reports, search, transcription
+- Also owns: `src/features/help/**`, `src/services/messages.ts`, `src/services/notifications.ts`, `src/services/operational-reports.ts`, `src/services/search.ts`, `src/services/help-guides.ts`, `shared/help-guides.ts`, `shared/changelog.ts`, `shared/changelog.json`, `shared/home-dashboard.ts`, `shared/dashboard-layout.ts`, `shared/dashboard-cards.ts`, `shared/dashboard-library.ts`, `src/services/dashboard-layout.ts`, `shared/action-bar-pin.ts`, `src/services/action-bar-pin.ts`, `shared/transcription.ts`, `src/services/transcription.ts`, `shared/messages.ts`, `shared/notifications.ts`, `shared/operational-reports.ts`, `shared/search.ts`, `shared/area-notes.ts`, `src/services/marketing.ts`, `src/services/influencers.ts`, `shared/influencers.ts`, `shared/marketing.ts`, `shared/marketing-events.ts`, `shared/marketing-orders.ts`
+- Tests: `tests/home/` (18), `tests/db/home/` (15), `tests/e2e/home/` (15)
 
 ### inventory
 
@@ -828,6 +833,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `tests/db/settings/`
   - `tests/e2e/settings/`
   - `tests/settings/`
+- `src/features/settings/`: archived, automatic-tasks-draft, automatic-tasks, company-settings, defaults-draft, developer-page, drink-packages, event-cards-settings, fields, file-imports, imports, setting-row, settings-fields, settings, usage-limits, usage, users, lists/, tabs/
+- `worker/routes/settings/`: admin, app-usage, automated-emails, copy, deletions, document-templates, email-templates, imports, layout-palette, layout, permissions, roles, settings, users
+- `worker/records/settings/`: app-usage-reports, app-usage, archive, automated-emails, connections, copy, crm-name, deleted, deletions, document-templates, email-templates, engineer-role, field-availability, import-event-owners, import-events, import-leads, imports, layout-palette, layout-read, layout, nav-visibility, navigation-layout, permissions, purge, settings, system-health, usage, users
+- Also owns: `src/services/deletions.ts`, `src/services/import-files.ts`, `src/services/imports.ts`, `src/services/layout.ts`, `src/services/settings.ts`, `src/services/users.ts`, `shared/audit.ts`, `shared/copy.ts`, `shared/deletions.ts`, `shared/import-event-owners.ts`, `shared/import-events.ts`, `shared/import-file-match.ts`, `shared/import-recipes.ts`, `shared/imports.ts`, `shared/layout-deletion.ts`, `shared/layout-editability.ts`, `shared/settings-tabs.ts`, `shared/crm-name.ts`, `shared/connections.ts`, `shared/system-health.ts`, `shared/backup-runs.ts`, `shared/navigation-layout.ts`, `shared/navigation-layout-schema.ts`, `shared/layout-palette.ts`, `shared/card-presets.ts`, `shared/table-filters.ts`, `shared/layout.ts`, `shared/live-edit-orphans.ts`, `shared/live-edit-renames.ts`, `shared/nav-visibility-schema.ts`, `shared/nav-visibility.ts`, `shared/glance.ts`, `shared/page-grid.ts`, `shared/page-grid-v4.ts`, `shared/grid-tracks.ts`, `shared/page-grid-edit.ts`, `shared/grid-tracks-edit.ts`, `shared/multi-select.ts`, `shared/organizer-grid.ts`, `shared/fold-placement.ts`, `shared/card-source.ts`, `shared/show-when.ts`, `shared/role-permissions.ts`, `shared/settings.ts`, `shared/users.ts`, `shared/field-availability.ts`, `src/services/field-availability.ts`, `src/services/document-templates.ts`, `shared/document-template.ts`, `shared/app-usage.ts`, `shared/app-usage-reports.ts`, `src/services/app-usage.ts`
+- Tests: `tests/settings/` (110), `tests/db/settings/` (36), `tests/e2e/settings/` (89)
 
 ### staff
 
@@ -1073,6 +1083,14 @@ App-wide code every area uses.
   - `worker/db/schema/messages.ts`
   - `worker/db/schema/notes.ts`
   - `worker/db/schema/platform.ts`
+- `src/features/common/`: attachments, communications, email-draft, guest-restrictions, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
+- `worker/routes/core/`: records
+- `worker/records/core/`: paging, sync, text-search
+- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, home-page, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, own-saves, page-search, page-transition, paging, permissions, profile-pictures, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, saved-value, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, use-navigate, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
+- `src/components/shared/`: add-form, auto-grow-textarea, card-edit, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, person-avatar, record-bubble, record-edit, record-header, record-placeholder, reorder-list, roving-focus, row-delete, row-link, row-open, save-on-blur, screen-scale, selection-bar, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
+- `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
+- Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
+- Tests: `tests/core/` (113), `tests/worker/` (73), `tests/e2e/core/` (45)
 
 Search `worker/db/schema/` for a table's `pgTable("name"`.
 

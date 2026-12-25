@@ -7,6 +7,7 @@ import type {
   NotificationInbox,
 } from "../../../shared/notifications";
 import { queryClient } from "../../app/queryClient";
+import { showSaved } from "../../app/saved-value";
 import { Button, DetailDrawer, LoadingSkeleton, ErrorText } from "../../components/shared";
 import { notificationsApi } from "../../services/notifications";
 import { dateTimeLabel } from "../inventory/inventory-labels";
@@ -38,7 +39,7 @@ export function NotificationBell() {
     queryClient,
   );
   const show = (value: NotificationInbox) =>
-    queryClient.setQueryData(INBOX_KEY, value);
+    showSaved(INBOX_KEY, value);
   const unread = inbox.data?.unreadCount ?? 0;
   const openNotification = async (notification: Notification) => {
     setError("");

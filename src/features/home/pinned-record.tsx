@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Pin } from "lucide-react";
 import { T, useCopy } from "../../app/copy";
-import { queryClient } from "../../app/queryClient";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { StatusPill } from "../../components/ui/status-pill";
@@ -86,8 +85,6 @@ export function PinnedRecordSlot({ onPopup }: { onPopup: (popup: EventPopup) => 
     if (busy) return;
     setBusy(true);
     try {
-      // The menu's own load, still on its way, would bring back the pin as it was.
-      await queryClient.cancelQueries({ queryKey: pinKey, exact: true });
       pin.replace(await action());
       setOpen(false);
     } catch (error) {

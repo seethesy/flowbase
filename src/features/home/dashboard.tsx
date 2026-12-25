@@ -3,11 +3,12 @@ import { LayoutHeader } from "../../app/live-edit/layout-deletion";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { dashboardApprovalsSchema, dashboardEventsSchema, dashboardLeadsSchema, dashboardStaffSchema, dashboardTasksSchema, type HomeDashboard } from "../../../shared/home-dashboard";
+import { dashboardApprovalsSchema, dashboardEventsSchema, dashboardLeadsSchema, dashboardStaffSchema, dashboardTasksSchema, type DashboardTasks, type HomeDashboard } from "../../../shared/home-dashboard";
 import type { Role } from "../../../shared/access";
 import { leadPath } from "../../../shared/leads";
 import { taskRowState, type TaskSummary } from "../../../shared/tasks";
 import { useAuth } from "../../app/auth";
+import { optimistic } from "../../app/optimistic";
 import { useResource } from "../../app/useResource";
 import { Button, CardPlaceholder, EmptyState, PageHeader, RoleText, ErrorText, RecordBubble, confirmDialog, useLoadingHold } from "../../components/shared";
 import { usePermissions } from "../../app/permissions";
@@ -87,23 +88,29 @@ export function Dashboard() {
   const selectedRole = (params.get("role") ?? "").split(",").filter(Boolean);
   // Each built-in card loads its own part, so each fills as soon as its data is in.
   const leadsPart = useResource(["home", "dashboard", role, "leads"], () => request(dashboardLeadsSchema, "/api/home/dashboard/leads"));
-  const tasksPart = useResource(["home", "dashboard", role, "tasks"], () => request(dashboardTasksSchema, "/api/home/dashboard/tasks"));
+  const tasksKey = ["home", "dashboard", role, "tasks"];
+  const tasksPart = useResource(tasksKey, () => request(dashboardTasksSchema, "/api/home/dashboard/tasks"));
   const eventsPart = useResource(["home", "dashboard", role, "events"], () => request(dashboardEventsSchema, "/api/home/dashboard/events"));
   const staffPart = useResource(["home", "dashboard", role, "staff"], () => request(dashboardStaffSchema, "/api/home/dashboard/staff"));
   const approvalsPart = useResource(["home", "dashboard", role, "approvals"], () => request(dashboardApprovalsSchema, "/api/home/dashboard/approvals"));
   const [error, setError] = useState("");
   const to = (path: string) => `${path}${path.includes("?") ? "&" : "?"}fromDashboard=1${selectedRole.length ? `&dashboardRole=${encodeURIComponent(selectedRole.join(","))}` : ""}`;
   const toggle = async (task: TaskSummary) => {
-    const current = tasksPart.data;
-    if (!current) return;
     const status = task.status === "done" ? "todo" : "done";
     const completedAt = status === "done" ? new Date().toISOString() : null;
     const updated = (row: TaskSummary): TaskSummary => row.id === task.id ? { ...row, status, completedAt } : row;
-    tasksPart.replace({ ...current, myTasks: current.myTasks.map(updated),
-      allTasks: current.allTasks?.map((row) => ({ ...row, task: updated(row.task) })) ?? null });
     setError("");
-    try { await tasksApi.updateSummary(task.id, { status }); }
-    catch (cause) { tasksPart.replace(current); setError((cause as Error).message); }
+    try {
+      await optimistic({
+        queries: { queryKey: tasksKey, exact: true },
+        apply: (data) => {
+          const now = data as DashboardTasks;
+          return { ...now, myTasks: now.myTasks.map(updated), allTasks: now.allTasks?.map((row) => ({ ...row, task: updated(row.task) })) ?? null };
+        },
+        save: () => tasksApi.updateSummary(task.id, { status }),
+        queue: `task:${task.id}`,
+      });
+    } catch (cause) { setError((cause as Error).message); }
   };
   // Anyone can pick up an unassigned task; it then shows under My Tasks.
   const pickUp = async (task: TaskSummary) => {
