@@ -39,8 +39,10 @@ const call = (who: { id: string; role: string }, method: string, path: string, b
 const entries = async (filter: Parameters<typeof recentChanges>[2] = {}) => (await recentChanges(db, admin, filter)).rows;
 const seen = (rows: RecentChange[]) => rows.map((row) => [row.action, row.subject, row.actorName]);
 
-const clear = sql`truncate table role_permissions, role_nav_hidden, audit_log, deletions, list_values, settings, users cascade`;
+const clear = sql`truncate table role_permissions, role_nav_hidden, audit_log, deletions, settings, users cascade`;
 const reset = async () => {
+  // Only its own: the other files read the lists the migrations fill.
+  await db.delete(schema.listValues).where(sql`label ~ '^Synthetic [0-9]+$'`);
   await db.delete(schema.roleRecords).where(sql`key = 'line_cook'`);
   invalidatePolicy();
   setPolicyMatrix(null);
