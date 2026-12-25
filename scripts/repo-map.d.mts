@@ -1,6 +1,9 @@
 // Types for the repository index generator (REPO_MAP.md), so tests can import it.
 export const INDEX_PATH: string;
 export const MAP_PATH: string;
+export const AREAS_PATH: string;
+export type Areas = Record<string, { paths: string[] }>;
+export function readAreas(root?: string): Areas;
 export function resolveImport(fromFile: string, specifier: string, exists: (path: string) => boolean): string | null;
 export function namedImports(source: string): Map<string, string>;
 export function apiMounts(source: string): { path: string; factory: string }[];

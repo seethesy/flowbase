@@ -12,7 +12,7 @@
 
 - The batch is the unit: issues whose title carries `batch-<slug>`, in their `Batch: n of m` order (§5.1). Order batches by their "blocks" relations, then by key. An issue with no batch prefix is a batch of one.
 - Default: **one epic PR** holding every batch, on one branch: the branch a cloud session assigns, or locally `claude/FLOW-<lowest key>-<slug>` from your base branch (§4.2). One `Closes FLOW-<n>` line and one AC checklist per delivered issue, issue-scoped commits, and the batch graph in the Summary. Open one Batch PR per batch instead (§5.1) only when the developer asks; then a batch that depends on an unmerged batch waits, because an open PR does not satisfy a blocker.
-- Open the PR **ready for review**, not as a draft (§4.5). Never merge. It runs CI's affected tests; for an epic that touches shared layout, editors or many pages, also dispatch the full suite on the branch (§2, "risky cross-cutting change").
+- Open the PR **ready for review**, not as a draft (§4.5). Never merge. Its pushes run every suite the changes can affect, each one whole (§2); dispatch the full suite on the branch only after a push that merely merged `main` into a large epic.
 
 ## Orchestrator and workers
 

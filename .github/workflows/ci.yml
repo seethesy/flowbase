@@ -1,7 +1,8 @@
 name: Platform quality
 on:
-  # A PR push runs the tests that cover its changes (or the essentials,
-  # when it only merges `main` in); the full suite runs when the PR merges.
+  # A PR push runs every suite its changes can affect, each one whole (or the
+  # essentials, when it only merges `main` in). A push to `main` runs every
+  # suite, unless a run that tested the same files in full has passed.
   pull_request:
     types: [opened, synchronize, reopened]
   push:
@@ -11,11 +12,11 @@ permissions:
   contents: read
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.ref }}
-  # Superseded PR runs are cancelled; every merge to `main` gets its full run.
+  # Superseded PR runs are cancelled; every merge to `main` gets its own run.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Independent jobs run in parallel and Playwright is sharded, so a PR
 # takes about as long as its slowest job. `ci-ok` is the single required check.
-# The full suite's Playwright runs on 15 shards of about as many tests each,
+# The whole browser suite runs on 15 shards of about as many tests each,
 # on 14 when a PR's own spec files run in the `lane` beside them: GitHub runs 20
 # jobs of this account at a time.
 jobs:
@@ -25,17 +26,17 @@ jobs:
     permissions:
       contents: read
       checks: read
+      actions: read
     outputs:
       tier: ${{ steps.select.outputs.tier }}
       mode: ${{ steps.select.outputs.mode }}
-      specs: ${{ steps.select.outputs.specs }}
       shards: ${{ steps.select.outputs.shards }}
       lane: ${{ steps.select.outputs.lane }}
       lane_passes: ${{ steps.select.outputs.lane_passes }}
       unit: ${{ steps.select.outputs.unit }}
       db: ${{ steps.select.outputs.db }}
       db_shards: ${{ steps.select.outputs.db_shards }}
-      related: ${{ steps.select.outputs.related }}
+      whole: ${{ steps.select.outputs.whole }}
       playwright_image: ${{ steps.image.outputs.playwright_image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -53,13 +54,25 @@ jobs:
           passed=$(gh api "repos/${{ github.repository }}/commits/$BEFORE_SHA/check-runs?check_name=ci-ok" \
             --jq '[.check_runs[] | select(.conclusion == "success")] | length' || echo 0)
           echo "ok=$([ "${passed:-0}" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      # scripts/select-tests.mjs: tier `full` on `main` and manual
-      # runs, `affected` on PR pushes, `merge-sync` for merge-only pushes. It
-      # picks Vitest's mode per suite (full, related, skip) and, through
-      # the area map (tests/e2e/areas.json), the Playwright specs; `shards` is the
-      # e2e matrix from the splitter (scripts/e2e-shards.mjs), which weighs a
-      # spec file by the number of tests in it. `lane` holds the spec files the
-      # PR itself adds or changes. The job summary says what runs and why.
+      # A push to `main` takes over the result of an earlier run that checked
+      # out the same tree, ran every suite whole and passed
+      # (scripts/ci-takeover.mjs). A run started by hand never asks.
+      - name: Did these files already pass every suite?
+        id: passed
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: node scripts/ci-takeover.mjs find
+      # scripts/select-tests.mjs: tier `full` on `main` and manual runs,
+      # `taken-over` on `main` when the step above found a run, `affected` on PR
+      # pushes, `merge-sync` for merge-only pushes. Each suite runs whole or not
+      # at all (full, skip); `shards` is the e2e matrix from the splitter
+      # (scripts/e2e-shards.mjs), which weighs a spec file by the number of
+      # tests in it. `lane` holds the spec files the PR itself adds or changes,
+      # and `whole` says that this run tests every suite in full itself. The
+      # job summary says what runs and why.
       - name: Choose the tests
         id: select
         env:
@@ -68,6 +81,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           BEFORE_SHA: ${{ github.event.before }}
           PREV_OK: ${{ steps.previous.outputs.ok }}
+          TAKEN_OVER: ${{ steps.passed.outputs.run }}
         run: node scripts/select-tests.mjs >> "$GITHUB_OUTPUT"
       # The browser jobs' container has the version of @playwright/test that
       # package-lock.json installs, so its browsers always match.
@@ -75,7 +89,12 @@ jobs:
         id: image
         run: node scripts/playwright-image.mjs >> "$GITHUB_OUTPUT"
 
+  # The checks that need no test run, on every commit. It waits for `spa` only
+  # to check the size of the run's one build of the app; when that build
+  # failed, every other check still runs.
   static:
+    needs: spa
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 8
     permissions:
@@ -85,36 +104,53 @@ jobs:
       audit: ${{ steps.audit.outputs.audit }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      # One package install serves every job of a run on the runner (`static`,
+      # `unit`, `db`, `spa`): node_modules comes from a cache keyed on the
+      # lockfile and Node version, and `npm ci` runs only when the cache has
+      # nothing for this lockfile. The browser jobs keep a cache of their own,
+      # made in their container.
+      - &setup-node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        id: node
         with:
           node-version-file: .node-version
-          cache: npm
-      - run: npm ci
+      - &restore-modules
+        name: Restore node_modules
+        id: modules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules
+          key: node-modules-host-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
+      - &install-modules
+        name: Install the packages when the cache has none
         id: install
+        if: steps.modules.outputs.cache-hit != 'true'
+        run: npm ci
       # Every check runs even when an earlier one failed, so one run
       # reports lint, link, drift and type errors together. The job still fails
-      # when any step fails.
+      # when any step fails. (`install` is skipped when the cache had the
+      # packages, so the checks ask only that it did not fail.)
       - run: npm run lint
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
       - run: npm run docs:check-links
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
       # REPO_MAP.md: the generated repository index is current, and the map
       # names every area and links every doc (`npm run repo-map` regenerates).
       - run: node scripts/repo-map.mjs --check
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
       # Code, docs and skills cite no FLOW issue keys (docs/agents-workflow.md
       # §4.3); keys stay in branches, commits, PRs and Linear.
       - run: npm run check:keys
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
       # A first load shows a placeholder shaped like its content; only
       # document and print views and buttons keep a "Loading…" indicator.
       - run: npm run check:loading
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
       # A PR touching src/ or worker/routes/ adds a changelog entry
       # (changelog/README.md) or carries the `no-changelog` label. Labels are
       # read now, so after adding the label re-run this job.
       - name: Changelog entry
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && github.event_name == 'pull_request' }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' && github.event_name == 'pull_request' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -126,7 +162,7 @@ jobs:
       # count in its summary and, on `main`, in the notice.
       - name: Audit production dependencies
         id: audit
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
@@ -135,51 +171,49 @@ jobs:
       # The migration drift check needs no database, so it runs here
       # instead of lengthening a DB job.
       - run: npm run db:check
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-      # `build` type-checks the app and the Worker before bundling, so CI no
-      # longer runs `typecheck` / `typecheck:worker` separately.
-      - run: npm run build
-        id: build
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
+      # Both type checks, on every commit. The app is bundled once per run, in
+      # the `spa` job.
+      - run: npm run typecheck
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
+      - run: npm run typecheck:worker
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
+      # The chunk budget reads the `spa` job's build.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        id: dist
+        if: ${{ !cancelled() && needs.spa.result == 'success' }}
+        with:
+          name: spa-dist
+          path: dist
       - name: Enforce SPA chunk budget
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.dist.outcome == 'success' }}
         run: node scripts/check-bundle-size.mjs
 
   unit:
     needs: changes
-    if: needs.changes.outputs.unit != 'skip'
+    if: needs.changes.outputs.unit == 'full'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      RELATED: ${{ needs.changes.outputs.related }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: npm
-      - run: npm ci
-        id: install
-      - name: Frontend Vitest (${{ needs.changes.outputs.unit }})
-        run: |
-          if [ "${{ needs.changes.outputs.unit }}" = full ]; then npm test
-          else npx vitest related --run --passWithNoTests $RELATED; fi
+      - *setup-node
+      - *restore-modules
+      - *install-modules
+      - name: Frontend Vitest
+        run: npm test
       # Runs even when frontend Vitest failed, so both report at once.
-      - name: Worker Vitest (${{ needs.changes.outputs.unit }})
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          if [ "${{ needs.changes.outputs.unit }}" = full ]; then npm run test:worker
-          else npx vitest related --run --passWithNoTests --config vitest.worker.config.ts $RELATED; fi
+      - name: Worker Vitest
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
+        run: npm run test:worker
 
-  # The full DB suite runs in two parallel jobs, each with its own
-  # Postgres. scripts/db-shards.mjs splits tests/db by recorded seconds
+  # The DB suite runs in two parallel jobs, each with its own Postgres.
+  # scripts/db-shards.mjs splits tests/db by recorded seconds
   # (tests/db/timings.json): every file runs in exactly one job, and a new file
-  # needs no workflow edit. On a PR push only the DB tests related to
-  # the changed files run, in one job; none for a screen-only change. Inside a
-  # job the files run four at a time, each worker on its own database copy.
+  # needs no workflow edit. Inside a job the files run four at a time, each
+  # worker on its own database copy.
   db:
     needs: changes
-    if: needs.changes.outputs.db != 'skip'
+    if: needs.changes.outputs.db == 'full'
     name: db (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -203,17 +237,12 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       DATABASE_URL: postgres://flowbase:flowbase@localhost:5432/flowbase_ci
-      RELATED: ${{ needs.changes.outputs.related }}
-      DB_MODE: ${{ needs.changes.outputs.db }}
       # Test files run four at a time, each worker on its own copy of the
       # migrated and seeded database (vitest.db.config.ts).
       DB_TEST_WORKERS: 4
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .node-version
-          cache: npm
+      - *setup-node
       # A throwaway database needs no crash safety: skipping the flushes to
       # disk (which truncating ~60 tables before every test pays for) changes
       # no query result.
@@ -223,10 +252,9 @@ jobs:
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qc "alter system set $setting"
           done
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -qAtc "select pg_reload_conf()"
-      - run: npm ci
-        id: install
+      - *restore-modules
+      - *install-modules
       - name: Choose this job's DB test files
-        if: needs.changes.outputs.db == 'full'
         run: |
           {
             echo 'FILES<<EOF'
@@ -236,45 +264,32 @@ jobs:
           node scripts/db-shards.mjs --shards ${{ matrix.total }}
       # A second run on the same database, in shuffled file order, keeps
       # the suite re-runnable and order-independent. It runs the same files.
-      - name: DB tests (${{ needs.changes.outputs.db }})
-        run: |
-          if [ "$DB_MODE" = full ]; then npm run test:db -- $FILES
-          else npx vitest related --run --passWithNoTests --config vitest.db.config.ts $RELATED; fi
+      - name: DB tests
+        run: npm run test:db -- $FILES
       # The shuffled pass and the seed check run even when the first
       # pass failed, so an order-only failure and a seed failure show in one run.
       - name: DB tests again, shuffled
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
-        run: |
-          if [ "$DB_MODE" = full ]; then npm run test:db -- --sequence.shuffle.files $FILES
-          else npx vitest related --run --passWithNoTests --config vitest.db.config.ts --sequence.shuffle.files $RELATED; fi
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
+        run: npm run test:db -- --sequence.shuffle.files $FILES
       # One job is enough for the seed check; it runs on the database the tests
       # just migrated.
       - name: Verify development seed command
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && matrix.shard == 2 }}
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' && matrix.shard == 2 }}
         run: npm run db:seed
 
-  # The SPA the test Worker serves (`dist/`) is built once per run,
-  # from this commit, and handed to every e2e shard as an artifact. It needs no
-  # `changes` output, so it builds while the tests are chosen. Type checks run
-  # in `static`.
+  # The run's one build of the app (`dist/`), from this commit, handed on as an
+  # artifact: every browser job serves it from its test Worker, and `static`
+  # checks the size of its chunks. It needs no `changes` output, so it builds
+  # while the tests are chosen. Type checks run in `static`.
   spa:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        id: node
-        with:
-          node-version-file: .node-version
-      - name: Restore node_modules
-        id: modules
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: node_modules
-          key: node-modules-host-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
-      - if: steps.modules.outputs.cache-hit != 'true'
-        run: npm ci
-      - name: Build the SPA for the test Worker
+      - *setup-node
+      - *restore-modules
+      - *install-modules
+      - name: Build the app
         run: npx vite build
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -499,6 +514,23 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
           SHA: ${{ github.sha }}
         run: node scripts/ci-result.mjs verdict e2e-timings
+      # A run that tested every suite in full itself, and passed, leaves a
+      # record named after the tree it checked out. A later push to `main` with
+      # the same tree takes this result over (scripts/ci-takeover.mjs).
+      - name: Record that these files passed every suite
+        id: record
+        if: needs.changes.outputs.whole == 'true'
+        env:
+          RUN_ID: ${{ github.run_id }}
+        run: node scripts/ci-takeover.mjs record
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.record.outcome == 'success'
+        with:
+          name: ${{ steps.record.outputs.name }}
+          path: full-pass/
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
 
   # The one notice about `main` (scripts/ci-notice.mjs): an issue that opens
   # when a run on `main` is red or a job of a green run comes near its time

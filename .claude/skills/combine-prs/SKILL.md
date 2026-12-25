@@ -6,7 +6,7 @@ argument-hint: <PR numbers, or "all open PRs">
 
 Combine these open PRs into one PR: $ARGUMENTS
 
-Read `docs/agents-workflow.md` first (§3 hard rules, §4.5 pre-push check and PR body, §4.6 CI, §4.8 clean up, §5.2). Everything there applies, with two differences: this PR runs the **full** CI suite, not the affected tests, and the 3-attempt limit in §4.6 does **not** apply. Past combined PRs to copy the shape from: #265, #271, #280, #291.
+Read `docs/agents-workflow.md` first (§3 hard rules, §4.5 pre-push check and PR body, §4.6 CI, §4.8 clean up, §5.2). Everything there applies, with two differences: this PR runs the **full** CI suite on every push, also on one that only merges branches in (which CI would give the essentials), and the 3-attempt limit in §4.6 does **not** apply. Past combined PRs to copy the shape from: #265, #271, #280, #291.
 
 Never push to, close or merge the original PRs; closing and merging is the developer's (§2). Never run Playwright locally (§3); CI is the e2e check.
 
@@ -74,7 +74,7 @@ Flowbase's database migrations are Drizzle files in `drizzle/` (`NNNN_<name>.sql
    ## Follow-ups
    - Merge with "Create a merge commit" so GitHub marks #a, #b, … as merged; close any of them that still shows open.
    ```
-3. Run the **full suite** on the branch, on every push, not only the PR's affected tests:
+3. Run the **full suite** on the branch, on every push, because a push that only merges gets the essentials from CI:
    ```sh
    gh api -X POST repos/seethesy/Flowbase/actions/workflows/ci.yml/dispatches -f ref=<branch>
    gh api "repos/seethesy/Flowbase/actions/runs?branch=<branch>&event=workflow_dispatch&per_page=1" --jq '.workflow_runs[0] | "\(.id) \(.head_sha) \(.status) \(.conclusion) \(.html_url)"'

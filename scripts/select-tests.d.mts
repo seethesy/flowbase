@@ -1,7 +1,7 @@
-import type { AreaMap, Selection } from "./select-e2e.mjs";
-export type Tier = "full" | "affected" | "merge-sync";
-export type SuiteMode = "full" | "related" | "skip";
-export type TestSource = { path: string; source: string; scans?: boolean };
+import type { TakenOverRun } from "./ci-takeover.mjs";
+import type { Selection } from "./select-e2e.mjs";
+export type Tier = "full" | "taken-over" | "affected" | "merge-sync";
+export type SuiteMode = "full" | "skip";
 export type Lane = { specs: string[]; passes: number; changed: number };
 export type DbShard = { shard: number; total: number };
 export type Plan = {
@@ -12,28 +12,22 @@ export type Plan = {
   unit: SuiteMode;
   db: SuiteMode;
   dbShards: DbShard[];
-  related: string[];
+  whole: boolean;
+  takenOver: TakenOverRun | null;
 };
 export const DB_SHARDS: number;
 export const LANE: { repeatedFiles: number; maxFiles: number; passes: number };
 export const NO_TESTS: string[];
-export const VITEST_FULL: string[];
-export const DB_FULL: string[];
-export const DB_IRRELEVANT: string[];
-export function readTests(root?: string): TestSource[];
-export function relatedTests(changed: string[], tests: TestSource[]): string[];
-export function vitestPlan(changed: string[], options?: { db?: boolean }): { unit: SuiteMode; db: SuiteMode };
+export function suitePlan(changed: string[]): { unit: SuiteMode; db: SuiteMode; e2e: SuiteMode };
 export function dbShards(mode: SuiteMode): DbShard[];
-export function chooseTier(options: { event: string | undefined; mergeSync: string[] | null; prevOk: boolean }): Tier;
+export function chooseTier(options: { event: string | undefined; mergeSync: string[] | null; prevOk: boolean; takenOver?: boolean }): Tier;
 export function mergeOnlyPush(options: { base: string; before: string | undefined; head: string; cwd?: string }): string[] | null;
 export function lanePlan(changed: string[], specs: string[]): Lane;
 export function plan(options: {
   tier: Tier;
   changed: string[];
-  map: AreaMap;
   specs: string[];
   counts?: Map<string, number>;
-  tests: TestSource[];
-  exists?: (path: string) => boolean;
+  takenOver?: TakenOverRun | null;
 }): Plan;
 export function summary(result: Plan): string;

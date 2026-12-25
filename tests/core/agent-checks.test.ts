@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { describeAnnotation, failuresFrom, format, logErrors } from "../../scripts/ci-failures.mjs";
-import { globToRegExp, listSpecs, readMap } from "../../scripts/select-e2e.mjs";
-import { readTests } from "../../scripts/select-tests.mjs";
-import { clip, verifyChecks } from "../../scripts/verify.mjs";
+import { SMOKE, listSpecs } from "../../scripts/select-e2e.mjs";
+import { clip, readTests, relatedTests, verifyChecks } from "../../scripts/verify.mjs";
 import { database, failures, localSelection } from "../../scripts/verify-e2e.mjs";
 import { isPush } from "../../scripts/verify-hook.mjs";
 
 // The pre-push checks agents run, and
 // the CI triage summary.
-const map = readMap();
 const specs = listSpecs();
 const tests = readTests();
-const smoke = specs.filter((spec) => map.smoke.some((glob) => globToRegExp(glob).test(spec)));
-const checksFor = (changed: string[]) => verifyChecks(changed, { tests, map, specs, exists: () => true });
+const checksFor = (changed: string[]) => verifyChecks(changed, { tests, exists: () => true });
 const names = (changed: string[]) => checksFor(changed).checks.map((check) => check.name);
 const vitestArgs = (changed: string[]) =>
   checksFor(changed).checks.filter((check) => check.phase === 2).flatMap((check) => check.args);
@@ -47,7 +44,7 @@ describe("npm run verify", () => {
     expect(vitestArgs(["src/features/tasks/task-form.tsx"])).toContain("tests/settings/live-edit-keys.test.ts");
   });
 
-  it("uses CI's selection: related files, full suites for shared test config", () => {
+  it("runs the related files, and both suites in full for shared test config", () => {
     expect(vitestArgs(["src/features/tasks/task-form.tsx"]).slice(0, 4)).toEqual(["vitest", "related", "--run", "--passWithNoTests"]);
     expect(names(["package.json"])).toEqual(expect.arrayContaining(["Vitest frontend (full: shared test config changed)", "Vitest Worker (full)"]));
     expect(vitestArgs(["package.json"])).toEqual(["vitest", "run", "vitest", "run", "--config", "vitest.worker.config.ts"]);
@@ -91,29 +88,36 @@ describe("pre-push hook", () => {
   });
 });
 
+describe("tests vitest related cannot find", () => {
+  const fake = [
+    { path: "tests/a.test.ts", source: 'import { x } from "../src/a";' },
+    { path: "tests/fixture.test.ts", source: 'readFileSync("tests/fixtures/menu.csv")' },
+    { path: "tests/scan.test.ts", source: 'readdirSync("src")' },
+    { path: "tests/git.test.ts", source: 'execFileSync("git", ["ls-files"])' },
+  ];
+  it("adds changed tests, tests naming a changed file, and tree scans", () => {
+    expect(relatedTests(["tests/fixtures/menu.csv"], fake)).toEqual(["tests/fixture.test.ts", "tests/git.test.ts", "tests/scan.test.ts"]);
+    expect(relatedTests(["tests/a.test.ts"], fake)).toEqual(["tests/a.test.ts", "tests/git.test.ts", "tests/scan.test.ts"]);
+  });
+  it("adds nothing for docs-only changes", () => {
+    expect(relatedTests(["docs/x.md"], fake)).toEqual([]);
+  });
+  it("finds the repo's own tree-scanning guards", () => {
+    const related = relatedTests(["src/features/kitchen/kitchen-screen.tsx"], tests);
+    expect(related).toContain("tests/core/select-e2e.test.ts");
+    expect(related).toContain("tests/settings/page-layout-coverage.test.ts");
+  });
+});
+
 describe("npm run verify:e2e", () => {
-  it("a tasks screen change runs the smoke specs plus the tasks specs, nothing else", () => {
-    const tasks = specs.filter((spec) => spec.startsWith("tests/e2e/tasks/"));
-    expect(tasks.length).toBeGreaterThan(0);
-    const result = localSelection(["src/features/tasks/task-form.tsx"], map, specs);
-    expect(result.specs).toEqual([...new Set([...smoke, ...tasks])].sort());
-    expect(result.broad).toEqual([]);
+  it("runs the smoke specs and the spec files the branch changes, nothing else", () => {
+    const spec = specs.find((path) => path.startsWith("tests/e2e/tasks/"))!;
+    expect(localSelection(["src/features/tasks/task-form.tsx", "tests/e2e/core/deleted.spec.ts", spec], specs)).toEqual([...SMOKE, spec].sort());
+    expect(localSelection(["src/app/app-shell.tsx"], specs)).toEqual([...SMOKE].sort());
   });
 
   it("runs nothing for docs and unit tests", () => {
-    expect(localSelection(["docs/development.md", "tests/core/units.test.ts"], map, specs)).toEqual({ specs: [], broad: [] });
-  });
-
-  it("a shared foundation change keeps to smoke locally and says CI runs everything", () => {
-    const result = localSelection(["src/app/app-shell.tsx", "src/features/tasks/task-form.tsx"], map, specs);
-    expect(result.broad).toEqual(["src/app/app-shell.tsx"]);
-    expect(result.specs).toEqual(expect.arrayContaining(smoke));
-    expect(result.specs.length).toBeLessThan(specs.length);
-  });
-
-  it("a changed spec runs itself", () => {
-    const spec = specs.find((path) => path.startsWith("tests/e2e/tasks/"))!;
-    expect(localSelection([spec], map, specs).specs).toContain(spec);
+    expect(localSelection(["docs/development.md", "tests/core/units.test.ts"], specs)).toEqual([]);
   });
 
   it("stops with the start-Postgres message when there is no database", async () => {
