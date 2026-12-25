@@ -43,7 +43,7 @@ const subscribeVisibility = (listener: () => void) => {
   return () => document.removeEventListener("visibilitychange", listener);
 };
 const pageVisible = () => document.visibilityState !== "hidden";
-const usePageVisible = () => useSyncExternalStore(subscribeVisibility, pageVisible, () => true);
+export const usePageVisible = () => useSyncExternalStore(subscribeVisibility, pageVisible, () => true);
 
 // Whether a refetch of data already on screen shows (the table's refresh bar,
 // a failure): only for the person's own fetches, i.e. a new search or filter
@@ -63,6 +63,11 @@ export const isRefused = (error: unknown) =>
 // fetch return undefined, stored as this marker.
 const nothing = Symbol("nothing");
 
+// Milliseconds until data that ends at `at` should be renewed; undefined when it
+// doesn't end.
+export const renewalDue = (at: string | null | undefined) =>
+  at ? Math.max(0, Date.parse(at) - RENEW_BEFORE_MS - Date.now()) : undefined;
+
 // Loads data from the API for a screen (ADR-01). `key` names the data
 // — the same key anywhere on the page shares one request and one cached copy —
 // so it must include every input `load` uses.
@@ -78,9 +83,7 @@ export function useResource<T>(
   // doesn't expire.
   const renewIn = (stored: unknown) => {
     if (!expiresAt || stored === undefined || stored === nothing) return;
-    const at = expiresAt(stored as T);
-    if (!at) return;
-    return Math.max(0, Date.parse(at) - RENEW_BEFORE_MS - Date.now());
+    return renewalDue(expiresAt(stored as T));
   };
   // Typed loosely: TanStack passes its Query, whose cached data may be `nothing`.
   type Cached = { state: { data: unknown } };
@@ -181,7 +184,7 @@ export function useResource<T>(
 // comes back still due waits BACKGROUND_FLOOR_MS, then twice that, and so on up
 // to RENEW_MAX_PAUSE_MS, so a wrong device clock never makes it refetch every
 // second. `hash` is null for data that doesn't expire.
-function useRenewal(
+export function useRenewal(
   hash: string | null,
   loadedAt: number,
   enabled: boolean,

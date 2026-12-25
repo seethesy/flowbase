@@ -1,16 +1,20 @@
-import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, max, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { DOCUMENT_TYPES, IMAGE_TYPES } from "../../../shared/attachments";
-import type { Document, documentChangeSchema, documentUploadSchema } from "../../../shared/documents";
+import { DOCUMENT_TYPES, DOWNLOAD_URL_SECONDS, IMAGE_TYPES } from "../../../shared/attachments";
+import type { Document, DocumentRow, MadeDocuments, documentChangeSchema, documentUploadSchema } from "../../../shared/documents";
 import type { z } from "zod";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
-import { attachments, invoices, proposals, users, type AttachmentVariant } from "../../db/schema";
+import { attachments, beos, events, invoices, proposals, users, type AttachmentVariant } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can, canChangeProtectedDocumentType } from "../../policy";
 import { extensions, requireFileWrite, requireParent } from "../../attachments/records";
 import { fileStorage } from "../../attachments/storage";
-import { visibleFiles } from "../../attachments/visible-files";
+import { newestVersion, versionOrder, visibleFiles } from "../../attachments/visible-files";
+import { countBeos } from "../beo/beo-list";
+import { keyset, type Page, type PageRequest } from "../core/paging";
+import { visibleEvents } from "../events/events";
+import { countProposals } from "../sales/proposals";
 import { deleteRecord, restoreRecords } from "../settings/deletions";
 
 type Row = typeof attachments.$inferSelect;
@@ -21,7 +25,7 @@ const accepted = [...DOCUMENT_TYPES, ...IMAGE_TYPES];
 async function rowsFor(db: DbLike, id: string) {
   const rows = await db.select().from(attachments)
     .where(and(eq(attachments.documentId, id), eq(attachments.status, "ready"), isNull(attachments.archivedAt)))
-    .orderBy(desc(attachments.versionNumber));
+    .orderBy(...versionOrder);
   if (!rows.length) throw notFound("Document");
   return rows;
 }
@@ -59,12 +63,28 @@ async function around(db: DbLike, rows: Row[]) {
   return { isProposal, names, invoiceStatus };
 }
 
-async function toDocument(env: Partial<Bindings>, rows: Row[], { isProposal, names, invoiceStatus }: Awaited<ReturnType<typeof around>>): Promise<Document> {
-  const latest = rows[0];
-  const id = latest.documentId ?? latest.id;
-  let storage: ReturnType<typeof fileStorage> | undefined;
-  try { storage = fileStorage(env); }
-  catch (error) { if (!(error instanceof ApiError && error.code === "STORAGE_NOT_CONFIGURED")) throw error; }
+type Around = Awaited<ReturnType<typeof around>>;
+
+// Without storage a document still shows; it only can't be opened.
+function storageOrNone(env: Partial<Bindings>) {
+  try { return fileStorage(env); }
+  catch (error) { if (error instanceof ApiError && error.code === "STORAGE_NOT_CONFIGURED") return undefined; throw error; }
+}
+
+const documentIdOf = (row: Row) => row.documentId ?? row.id;
+const mainVariant = (row: Row) => row.variants.find((item) => item.name === "original") ?? row.variants.find((item) => item.name === "display") ?? row.variants[0];
+
+// Opened inline (view), or downloaded under the stored file name.
+async function signedLink(storage: ReturnType<typeof storageOrNone>, row: Row, mode: "view" | "download", now: Date) {
+  const variant = mainVariant(row);
+  return storage && variant
+    ? storage.downloadUrl(variant.key, DOWNLOAD_URL_SECONDS, now, { fileName: row.fileName, contentType: variant.contentType, mode })
+    : null;
+}
+
+// What a list and the document's page both show, from its newest version.
+function describe(latest: Row, { isProposal, invoiceStatus }: Around) {
+  const id = documentIdOf(latest);
   return {
     id,
     name: latest.displayName ?? latest.fileName,
@@ -76,52 +96,82 @@ async function toDocument(env: Partial<Bindings>, rows: Row[], { isProposal, nam
     updatedAt: latest.updatedAt.toISOString(),
     proposalId: isProposal.has(id) ? id : null,
     invoiceStatus: latest.docType === "invoice" ? invoiceStatus.get(id) ?? null : null,
-    versions: await Promise.all(rows.map(async (row) => {
-      const variant = row.variants.find((item) => item.name === "original") ?? row.variants.find((item) => item.name === "display") ?? row.variants[0];
-      // Opened inline, downloaded under the stored file name.
-      const signed = (mode: "view" | "download") => storage && variant
-        ? storage.downloadUrl(variant.key, 300, new Date(), { fileName: row.fileName, contentType: variant.contentType, mode })
-        : null;
-      return {
-        id: row.id, number: row.versionNumber, fileName: row.fileName,
-        size: variant?.size ?? 0, contentType: variant?.contentType ?? "",
-        url: await signed("view"), downloadUrl: await signed("download"),
-        createdAt: row.createdAt.toISOString(), uploadedBy: row.createdBy,
-        uploaderName: row.createdBy ? names.get(row.createdBy) ?? null : null,
-      };
-    })),
+  };
+}
+function describeFile(row: Row, { names }: Around) {
+  const variant = mainVariant(row);
+  return {
+    id: row.id, number: row.versionNumber, fileName: row.fileName,
+    size: variant?.size ?? 0, contentType: variant?.contentType ?? "",
+    createdAt: row.createdAt.toISOString(), uploadedBy: row.createdBy,
+    uploaderName: row.createdBy ? names.get(row.createdBy) ?? null : null,
   };
 }
 
+async function toDocument(env: Partial<Bindings>, rows: Row[], beside: Around): Promise<Document> {
+  const storage = storageOrNone(env);
+  const now = new Date();
+  return {
+    ...describe(rows[0], beside),
+    versions: await Promise.all(rows.map(async (row) => ({
+      ...describeFile(row, beside),
+      url: await signedLink(storage, row, "view", now), downloadUrl: await signedLink(storage, row, "download", now),
+    }))),
+  };
+}
+
+// The events of these BEO files that have a BEO made here the person may open.
+async function eventsWithBeo(db: DbLike, actor: Actor, rows: Row[]) {
+  const ids = [...new Set(rows.filter((row) => row.docType === "beo" && row.recordType === "event").map((row) => row.recordId))];
+  if (!ids.length || !can(actor, "beos.read")) return new Set<string>();
+  return new Set((await db.select({ id: beos.eventId }).from(beos).innerJoin(events, eq(events.id, beos.eventId))
+    .where(and(inArray(beos.eventId, ids), isNull(beos.archivedAt), isNull(events.archivedAt), visibleEvents(actor)))).map((row) => row.id));
+}
+
+// The documents the person may open, one page at a time, the latest change
+// first: each with its newest version, whose place and gallery decide who may
+// see it. A list of the menus also carries the link that opens each.
 export async function listDocuments(db: Db, actor: Actor, env: Partial<Bindings>, filter: {
   search?: string; docType?: string; recordType?: string; uploadedBy?: string; since?: Date;
-} = {}) {
-  // Whether the person may see a file is its newest version's: an older one
-  // may have been a gallery's.
-  const rows = await db.select({ file: attachments, seen: sql<boolean>`(${visibleFiles(db, actor)})` }).from(attachments)
+} = {}, request: PageRequest = {}): Promise<Page<DocumentRow>> {
+  const list = keyset<Row>([
+    { column: attachments.updatedAt, type: "timestamp", desc: true, of: (row) => row.updatedAt },
+    { column: attachments.id, type: "uuid", desc: true, of: (row) => row.id },
+  ], request);
+  const words = sql`lower(concat(coalesce(${attachments.displayName}, ${attachments.fileName}), ' ', ${attachments.fileName}))`;
+  const rows = await db.select().from(attachments)
     // A help guide's screenshots live on the guide, not in the library.
-    .where(and(eq(attachments.status, "ready"), isNull(attachments.archivedAt), ne(attachments.recordType, "help_guide")))
-    .orderBy(desc(attachments.updatedAt));
-  const groups = new Map<string, typeof rows>();
-  for (const row of rows) {
-    const id = row.file.documentId ?? row.file.id;
-    const versions = groups.get(id);
-    if (versions) versions.push(row);
-    else groups.set(id, [row]);
-  }
-  const shown: Row[][] = [];
-  for (const versions of groups.values()) {
-    const { file: latest, seen } = versions.sort((a, b) => b.file.versionNumber - a.file.versionNumber)[0];
-    if (!seen) continue;
-    if (filter.docType && latest.docType !== filter.docType) continue;
-    if (filter.recordType && latest.recordType !== filter.recordType) continue;
-    if (filter.uploadedBy && latest.createdBy !== filter.uploadedBy) continue;
-    if (filter.since && latest.updatedAt < filter.since) continue;
-    if (filter.search && !`${latest.displayName ?? latest.fileName} ${latest.fileName}`.toLowerCase().includes(filter.search.toLowerCase())) continue;
-    shown.push(versions.map((version) => version.file));
-  }
-  const beside = await around(db, shown.flat());
-  return Promise.all(shown.map((versions) => toDocument(env, versions, beside)));
+    .where(and(eq(attachments.status, "ready"), isNull(attachments.archivedAt), ne(attachments.recordType, "help_guide"),
+      newestVersion, visibleFiles(db, actor),
+      filter.docType ? eq(attachments.docType, filter.docType) : undefined,
+      filter.recordType ? eq(attachments.recordType, filter.recordType) : undefined,
+      filter.uploadedBy ? eq(attachments.createdBy, filter.uploadedBy) : undefined,
+      filter.since ? gte(attachments.updatedAt, filter.since) : undefined,
+      filter.search ? sql`strpos(${words}, ${filter.search.toLowerCase()}) > 0` : undefined,
+      list.where))
+    .orderBy(...list.orderBy).limit(list.limit);
+  return list.page(rows, async (kept) => {
+    const [beside, withBeo] = await Promise.all([around(db, kept), eventsWithBeo(db, actor, kept)]);
+    const storage = filter.docType === "menu" ? storageOrNone(env) : undefined;
+    const now = new Date();
+    return Promise.all(kept.map(async (row): Promise<DocumentRow> => ({
+      ...describe(row, beside),
+      file: describeFile(row, beside),
+      madeBeo: row.docType === "beo" && row.recordType === "event" && withBeo.has(row.recordId),
+      url: await signedLink(storage, row, "view", now),
+      urlsExpireAt: storage ? new Date(now.getTime() + DOWNLOAD_URL_SECONDS * 1000).toISOString() : null,
+    })));
+  });
+}
+
+// How many proposals and BEOs made here the person may open, which the library
+// counts beside its files.
+export async function countMade(db: DbLike, actor: Actor): Promise<MadeDocuments> {
+  const [proposalCount, beoCount] = await Promise.all([
+    can(actor, "proposals.read") ? countProposals(db, actor) : null,
+    can(actor, "beos.read") ? countBeos(db, actor) : null,
+  ]);
+  return { proposals: proposalCount, beos: beoCount };
 }
 
 export async function getDocument(db: Db, actor: Actor, env: Partial<Bindings>, id: string) {
@@ -148,15 +198,28 @@ export async function startDocumentUpload(db: Db, actor: Actor, env: Partial<Bin
   const recordId = existing[0]?.recordId ?? (input.recordType === "document" ? documentId : input.recordId);
   if (!recordId) throw new ApiError(400, "LINK_REQUIRED", "Pick a linked record or an unlinked document.");
   if (!existing.length) await requireParent(db, actor, recordType as Parameters<typeof requireParent>[2], recordId, true);
-  const versionNumber = existing.length ? Math.max(...existing.map((row) => row.versionNumber)) + 1 : 1;
   const id = crypto.randomUUID();
   // The key's extension follows the checked content type, never the file name.
   const key = `documents/${documentId}/${id}/original.${extensions[input.contentType] ?? "bin"}`;
   const variants: AttachmentVariant[] = [{ name: "original", key, contentType: input.contentType, size: input.size }];
-  await db.insert(attachments).values({
-    id, documentId, recordType, recordId, group: "", fileName: input.fileName,
-    displayName: existing[0]?.displayName ?? input.name, docType: existing[0]?.docType ?? input.docType,
-    versionNumber, variants, createdBy: actor.userId, updatedBy: actor.userId,
+  await db.transaction(async (tx) => {
+    // Numbered one at a time, counting the uploads still on their way, so no two
+    // versions of a document share a number.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`document:${documentId}`}, 0))`);
+    const [numbered] = await tx.select({ last: max(attachments.versionNumber) }).from(attachments).where(eq(attachments.documentId, documentId));
+    // The version before this one, read after the lock: a new version is the same
+    // photo or library item, so it keeps its gallery, folder, label, tags, date
+    // and library status.
+    const [before] = existing.length ? await rowsFor(tx, documentId) : [];
+    await tx.insert(attachments).values({
+      id, documentId, recordType, recordId, fileName: input.fileName,
+      displayName: before?.displayName ?? input.name, docType: before?.docType ?? input.docType,
+      ...(before && {
+        group: before.group, photoFolderId: before.photoFolderId, caption: before.caption, tags: before.tags, photoDate: before.photoDate,
+        contentStatus: before.contentStatus, contentStatusAt: before.contentStatusAt, contentStatusBy: before.contentStatusBy,
+      }),
+      versionNumber: (numbered?.last ?? 0) + 1, variants, createdBy: actor.userId, updatedBy: actor.userId,
+    });
   });
   return { id, url: await storage.uploadUrl(key, input.contentType, input.size, 300, new Date()),
     headers: { "Content-Type": input.contentType } };

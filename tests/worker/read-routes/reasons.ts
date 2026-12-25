@@ -27,7 +27,6 @@ export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/content/events/:id": { files: "An event's own Content: each item has its small picture, its large one, its video and the file to save." },
   "/api/content/items": { whole: later, files: gallery },
   "/api/content/review": { whole: later, files: gallery },
-  "/api/documents": { whole: later },
   "/api/documents/:id": { files: ownFiles },
   "/api/events/payments/all": { whole: later },
   "/api/home/dashboard": { whole: later },

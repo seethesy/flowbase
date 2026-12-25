@@ -29,7 +29,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/routes/documents/`: attachments, content, documents, photos
 - `worker/records/documents/`: content, documents, event-content, photos
 - Also owns: `src/services/attachments.ts`, `src/services/documents.ts`, `src/services/photos.ts`, `src/services/content.ts`, `shared/attachments.ts`, `shared/content.ts`, `shared/documents.ts`, `shared/doc-model.ts`, `shared/doc-layout.ts`, `shared/doc-pdf.ts`, `shared/file-names.ts`, `shared/photos.ts`, `src/features/notes/**`, `worker/records/notes/**`, `worker/routes/notes.ts`, `src/services/notes.ts`, `shared/notes.ts`, `shared/version-history.ts`
-- Tests: `tests/documents/` (19), `tests/db/documents/` (5), `tests/e2e/documents/` (6)
+- Tests: `tests/documents/` (20), `tests/db/documents/` (6), `tests/e2e/documents/` (7)
 
 ### events
 
@@ -64,7 +64,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/kitchen/`: import-recipes, kitchen-menu, kitchen-overview, menu-item-stock, recipe-book-pdf, recipes
 - Tables: `worker/db/schema/kitchen.ts`
 - Also owns: `src/services/kitchen.ts`, `shared/kitchen-menu.ts`, `shared/food-packages.ts`, `shared/kitchen-overview.ts`, `shared/guest-restrictions.ts`, `shared/restriction-icons.ts`, `src/features/common/guest-restrictions.tsx`, `src/features/common/guest-restrictions.css`, `shared/recipes.ts`
-- Tests: `tests/kitchen/` (4), `tests/db/kitchen/` (5), `tests/e2e/kitchen/` (10)
+- Tests: `tests/kitchen/` (5), `tests/db/kitchen/` (5), `tests/e2e/kitchen/` (10)
 
 ### leads
 
@@ -117,11 +117,11 @@ App-wide code every area uses.
 - `src/features/common/`: attachments, communications, email-draft, guest-restrictions, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
 - `worker/routes/core/`: records
 - `worker/records/core/`: paging, sync, text-search
-- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, home-page, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, own-saves, page-search, page-transition, paging, permissions, profile-pictures, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, use-navigate, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
+- `src/app/`: App, animation-setting, appUpdate, appearance, auth, back-state, background-data, copy, crm-name, entrance, home-page, last-record, liveUpdates, motion, nav-icons, navigation-settings, navigation-trail, navigation, optimistic, own-saves, page-search, page-transition, paging, permissions, profile-pictures, queryAreas, queryClient, record-names, refetch-causes, role-manager, roles-permissions, router, shortcut-press, shortcut-setting, shortcuts, sound-cues, sound-setting, sounds, unsavedEdits, usage-recorder, usage, use-in-view, use-navigate, useActivityTracking, useOpenFor, useResource, useUsageRecording, live-edit/
 - `src/components/shared/`: add-form, auto-grow-textarea, card-edit, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, person-avatar, record-bubble, record-edit, record-header, record-placeholder, reorder-list, roving-focus, row-delete, row-link, row-open, save-on-blur, screen-scale, selection-bar, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (112), `tests/worker/` (91), `tests/e2e/core/` (45)
+- Tests: `tests/core/` (113), `tests/worker/` (97), `tests/e2e/core/` (45)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 

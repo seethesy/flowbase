@@ -566,19 +566,18 @@ describe("proposal file upload and versions", () => {
     expect(detail.versions[0]).toMatchObject({ docx: null, pdf: { fileName: "Luana_Holiday_Party_125.pdf" } });
     const [row] = await sam.send<ProposalLibraryFile[]>("GET", "/api/proposals/files");
     expect(row).toMatchObject({ proposalId: proposal.id, docx: null, pdf: { fileName: "Luana_Holiday_Party_125.pdf" }, active: true });
-    const documents = (await admin.send<{ id: string; proposalId: string | null; docType: string; versions: { fileName: string; downloadUrl: string | null }[] }[]>(
-      "GET", "/api/documents")).filter((document) => document.docType === "proposal");
+    const documents = await admin.send<{ id: string; proposalId: string | null }[]>("GET", "/api/documents?docType=proposal");
     expect(documents).toHaveLength(1);
     expect(documents[0]).toMatchObject({ id: proposal.id, proposalId: proposal.id });
-    expect(documents[0].versions.map((version) => version.fileName)).toEqual(["Luana_Holiday_Party_125.pdf"]);
-    expect(new URL(documents[0].versions[0].downloadUrl!).searchParams.get("response-content-disposition"))
+    const opened = () => admin.send<{ versions: { fileName: string; downloadUrl: string | null }[] }>("GET", `/api/documents/${proposal.id}`);
+    const { versions } = await opened();
+    expect(versions.map((version) => version.fileName)).toEqual(["Luana_Holiday_Party_125.pdf"]);
+    expect(new URL(versions[0].downloadUrl!).searchParams.get("response-content-disposition"))
       .toMatch(/^attachment; filename="Luana_Holiday_Party_125\.pdf"/);
     // A second version stays one document.
     await upload(proposal, { docx: docx(), pdf: pdf() });
-    const again = (await admin.send<{ docType: string; versions: unknown[] }[]>("GET", "/api/documents"))
-      .filter((document) => document.docType === "proposal");
-    expect(again).toHaveLength(1);
-    expect(again[0].versions).toHaveLength(2);
+    expect(await admin.send("GET", "/api/documents?docType=proposal")).toHaveLength(1);
+    expect((await opened()).versions).toHaveLength(2);
   });
 
   it("takes no versions on a Lost lead's proposal", async () => {

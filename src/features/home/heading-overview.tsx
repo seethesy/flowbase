@@ -74,8 +74,8 @@ export function MarketingOverview() {
 // shared/layout.ts): the Admin edits it in the card builder or removes it.
 const RECENT_DOCUMENTS = 10;
 function RecentDocuments() {
-  const files = useResource(["documents"], documentsApi.list);
-  const recent = [...(files.data ?? [])].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, RECENT_DOCUMENTS);
+  const files = useResource(["documents", "recent"], async () => (await documentsApi.list({ limit: RECENT_DOCUMENTS })).rows);
+  const recent = files.data ?? [];
   return (
     <Section title={<T id="heading-overview.recent-documents.title">Recent Documents</T>}
       action={<Link to="/documents"><T id="heading-overview.recent-documents.view-all">View All</T></Link>}>

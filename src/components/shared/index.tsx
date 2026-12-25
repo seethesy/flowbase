@@ -584,7 +584,10 @@ export type ColumnHeaderWrap = (columnId: string, content: ReactNode) => ReactNo
 export type TableSearch = { value: string; onChange: (value: string) => void };
 // `listKey` names the list (usePagedList's): the table starts again at page 1
 // when it changes, and not when a refresh changes the rows of the same list.
-export type TablePaging = { hasMore: boolean; loadingMore: boolean; loadMore: () => void; refreshing?: boolean; loading?: boolean; listKey?: string };
+// `automatic`: the list asks for its next rows itself until it has them all
+// (useWholeList), and the table searches and filters what is in: it asks for
+// nothing, exports once every row is in, and calls no search empty before then.
+export type TablePaging = { hasMore: boolean; loadingMore: boolean; loadMore: () => void; refreshing?: boolean; loading?: boolean; listKey?: string; automatic?: boolean };
 // A row's own Delete button: deletes through the table's selection
 // onDelete, with the same Undo toast and Ctrl/Cmd+Z as the selection bar.
 // Null outside a table, or when the table has no onDelete.
@@ -615,7 +618,7 @@ function useTableSearch<Row>({ search, data, paging }: DataTableProps<Row>) {
   // paged list counts the whole list (more pages, or any search text).
   const shown = search !== false && (value !== "" || (server
     ? data.length > TABLE_SEARCH_MIN_ROWS || Boolean(paging?.hasMore)
-    : !paging && data.length > TABLE_SEARCH_MIN_ROWS));
+    : (!paging || paging.automatic) && data.length > TABLE_SEARCH_MIN_ROWS));
   const box = shown ? (
     <SearchInput className="table-search" value={value} onChange={onChange} clearOnEscape
       placeholder={placeholder} copyId="shared.data-table.search.placeholder" />
@@ -653,7 +656,8 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
     search.clear();
   };
   const props: DataTableProps<Row> = filterValues.length && filterSource
-    ? { ...input, data: filterRows(actor, filterSource, input.data as unknown as Record<string, unknown>[], filterValues) as unknown as Row[] }
+    ? { ...input, paging: input.paging?.automatic ? { ...input.paging, listKey: `${input.paging.listKey}|${JSON.stringify(filterValues)}` } : input.paging,
+      data: filterRows(actor, filterSource, input.data as unknown as Record<string, unknown>[], filterValues) as unknown as Row[] }
     : input;
   // This block's own settings when several blocks hold the table.
   const saved = layout?.doc ? tableConfigOf(layout.doc, layout.pageKey, tableKey, blockId) : undefined;
@@ -866,20 +870,24 @@ function DataTableView<Row>({
   const [nextWanted, setNextWanted] = useState(false);
   const pageEnd = (pageIndex + 1) * pageSize;
   useEffect(() => {
-    if (!paging?.hasMore || paging.loadingMore) return;
+    if (!paging?.hasMore || paging.loadingMore || paging.automatic) return;
     // The page shown needs rows not loaded yet, or Next asked for them.
     if (pageEnd > data.length || (nextWanted && pageIndex + 1 >= pageCount)) paging.loadMore();
   }, [paging, pageEnd, data.length, nextWanted, pageIndex, pageCount]);
+  // No more rows come by themselves (an automatic list's failed portion waits
+  // for Load More).
+  const settled = paging?.automatic ? !paging.loadingMore : !paging?.hasMore && !paging?.loadingMore;
   useEffect(() => {
     if (!nextWanted) return;
     if (pageIndex + 1 < pageCount) {
       setPageIndex(pageIndex + 1);
       setNextWanted(false);
-    } else if (!paging?.hasMore && !paging?.loadingMore) setNextWanted(false);
-  }, [nextWanted, pageIndex, pageCount, paging?.hasMore, paging?.loadingMore]);
+    } else if (settled) setNextWanted(false);
+  }, [nextWanted, pageIndex, pageCount, settled]);
   // Fewer rows than before (a delete, a narrower filter): stay on a real page.
   if (pageIndex > pageCount - 1 && !paging?.hasMore) setPageIndex(pageCount - 1);
   const more = Boolean(paging?.hasMore);
+  const arriving = more && Boolean(paging?.automatic);
   const pageRows = table.getRowModel().rows;
   // The first load's grey rows, held at least PLACEHOLDER_MIN_MS once shown;
   // the rows a load showed are how many the next first load draws.
@@ -943,7 +951,7 @@ function DataTableView<Row>({
             <ErrorText message={exportError} />
             {exportName && <Button
               variant="outline"
-              disabled={!data.length || exporting !== null}
+              disabled={!data.length || exporting !== null || arriving}
               onClick={() => void exportCsv(exportName)}
             >
               <Download size={16} />
@@ -1086,14 +1094,14 @@ function DataTableView<Row>({
       </TableScroll>}
       </TableRowIdContext.Provider>
       </TableRemoveContext.Provider>
-      {!placeholder && !total && (searching || filtered
+      {!placeholder && !total && !arriving && (searching || filtered
         ? <EmptyState icon={Search}
           title={<T id="shared.data-table.no-match" values={{ label }}>{"No {label} match these filters."}</T>}
           action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear Filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
       {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
-        more={more} nextDisabled={nextWanted} onPageSize={(size) => { setPageSize(size); setPageIndex(0); }}
+        more={more} nextDisabled={nextWanted || (arriving && settled && pageIndex + 1 >= pageCount)} onPageSize={(size) => { setPageSize(size); setPageIndex(0); }}
         onPrevious={() => table.previousPage()}
         onNext={() => (table.getCanNextPage() ? table.nextPage() : setNextWanted(true))} /></PagerPlace>}
     </div>

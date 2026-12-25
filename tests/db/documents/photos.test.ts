@@ -173,7 +173,7 @@ it("opens the photos the viewer may see, with tags that persist", async () => {
   // Another change leaves the tags as they are.
   expect(await (await sam("PATCH", `/api/photos/${photoA}`, { label: "First course" })).json()).toMatchObject({ label: "First course", tags: ["Food", "Team"] });
   // A photo is one Document of type Photo, not a copy.
-  const documents = (await (await admin("GET", "/api/documents?docType=photo")).json()) as { id: string }[];
+  const documents = (await (await admin("GET", "/api/documents?docType=photo&limit=500")).json()) as { id: string }[];
   expect(documents.map((document) => document.id)).toEqual(expect.arrayContaining([photoA, photoB, loosePhoto]));
 });
 
@@ -212,6 +212,19 @@ it("keeps Kitchen and Inventory photos in their own gallery, with label and date
   expect((await pat("POST", `/api/photos/${id}/archive`)).status).toBe(403);
   expect((await kim("POST", `/api/photos/${id}/archive`)).status).toBe(200);
   expect(await gallery(kim, "kitchen")).toEqual([]);
+});
+
+it("a new version of a Kitchen photo shows in the gallery with its label and date", async () => {
+  const id = await upload(kim, { ...loose(), group: "kitchen", caption: "Walk-in", photoDate: "2026-11-01" });
+  const started = await admin("POST", "/api/documents", { name: "Walk-in", docType: "photo", recordType: "document", documentId: id,
+    fileName: "walk-in-v2.jpg", contentType: "image/jpeg", size: 300_000 });
+  expect(started.status).toBe(201);
+  const ticket = (await started.json()) as { id: string; url: string };
+  stored.set(decodeURIComponent(new URL(ticket.url).pathname.replace("/storage/v1/s3/files/", "")), 300_000);
+  expect((await admin("POST", `/api/documents/${ticket.id}/complete`)).status).toBe(200);
+  const kitchen = await gallery(pat, "kitchen");
+  expect(kitchen).toHaveLength(1);
+  expect(kitchen[0]).toMatchObject({ id, area: "kitchen", label: "Walk-in", date: "2026-11-01", fileName: "walk-in-v2.jpg" });
 });
 
 it("rejects an unknown gallery", async () => {

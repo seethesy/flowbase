@@ -1430,7 +1430,7 @@ Each page grid registers its `PageTools` (nested grids too).
   until pages are drawn, and buttons keep their own in-button state;
   `npm run check:loading` (in `npm run verify` and CI's static job) fails on a
   "Loading…" line, a `LoadingIndicator` or a spinner anywhere else. Only a first load is
-  `loading` (`usePagedList`, `useResource`):
+  `loading` (`usePagedList`, `useWholeList`, `useResource`):
   loading again with rows on screen because the person asked (another filter
   or search, a reload) is `refreshing`, and a `DataTable` keeps its rows, dimmed
   (`aria-busy`), under a thin `TableRefreshBar` instead of a placeholder, from its

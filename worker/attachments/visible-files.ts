@@ -1,4 +1,4 @@
-import { and, eq, inArray, isNull, not, or, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, not, or, sql, type SQL } from "drizzle-orm";
 import { alias, type AnyPgColumn, type PgTable, type PgView } from "drizzle-orm/pg-core";
 import type { Actor } from "../../shared/access";
 import type { AttachmentRecordType } from "../../shared/attachments";
@@ -106,7 +106,10 @@ export async function maySeeFile(db: DbLike, actor: Actor, file: Pick<typeof att
 
 // In a query on `attachments`: the newest uploaded version of its document. An
 // older one may name a gallery the document has left, so a list asks who may see
-// the newest.
+// the newest. Of two versions with the same number, the later upload is it.
 const newer = alias(attachments, "newer");
 export const newestVersion = sql`not exists (select 1 from ${attachments} newer where ${newer.documentId} = ${attachments.documentId}
-  and ${newer.status} = 'ready' and ${newer.archivedAt} is null and ${newer.versionNumber} > ${attachments.versionNumber})`;
+  and ${newer.status} = 'ready' and ${newer.archivedAt} is null
+  and (${newer.versionNumber}, ${newer.createdAt}, ${newer.id}) > (${attachments.versionNumber}, ${attachments.createdAt}, ${attachments.id}))`;
+// The same order for a document's versions, newest first.
+export const versionOrder = [desc(attachments.versionNumber), desc(attachments.createdAt), desc(attachments.id)];

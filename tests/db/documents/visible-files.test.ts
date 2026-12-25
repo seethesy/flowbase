@@ -126,7 +126,7 @@ describe("the files each role sees", () => {
     for (const file of files) if (await opens(actor, file)) open.add(file.id);
     const ids = (rows: { id: string }[]) => rows.map((row) => row.id).sort();
     // Documents lists all of them but the guides' screenshots.
-    expect(ids(await listDocuments(db, actor, env))).toEqual(ids(files.filter((file) => open.has(file.id) && file.recordType !== "help_guide")));
+    expect(ids((await listDocuments(db, actor, env, {}, { limit: 500 })).rows)).toEqual(ids(files.filter((file) => open.has(file.id) && file.recordType !== "help_guide")));
     // Pictures by id.
     expect(Object.keys(await pictureUrls(db, actor, env, files.map((file) => file.id))).sort()).toEqual([...open].sort());
     // Each record's own files.

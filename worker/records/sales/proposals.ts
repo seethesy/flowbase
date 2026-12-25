@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { hasDefaultTemplate, publishedTemplateVersion, templateVersionOwner } from "../settings/document-templates";
 import { rentalItems, writeLinkedFromProposal } from "../events/linked-inventory";
 import { removedTabsOf } from "../events/event-tabs";
@@ -303,6 +303,14 @@ export async function getProposal(
   };
 }
 
+// The proposals the actor can open.
+const openProposals = (actor: Actor) => and(isNull(proposals.archivedAt), isNull(leads.archivedAt), visibleProposals(actor));
+
+export async function countProposals(db: DbLike, actor: Actor): Promise<number> {
+  const [row] = await db.select({ count: count() }).from(proposals).innerJoin(leads, eq(leads.id, proposals.leadId)).where(openProposals(actor));
+  return row.count;
+}
+
 // The Proposals library: for each lead the actor can open, the most
 // recently uploaded ready version among its live proposals. It names each file,
 // which the page's search looks in, and carries no link: opening the proposal
@@ -328,7 +336,7 @@ export async function listProposalFiles(
     })
     .from(proposals)
     .innerJoin(leads, eq(leads.id, proposals.leadId))
-    .where(and(isNull(proposals.archivedAt), isNull(leads.archivedAt), visibleProposals(actor)))
+    .where(openProposals(actor))
     .orderBy(desc(proposals.createdAt), desc(proposals.id));
   if (!listed.length) return [];
   const versions = await db

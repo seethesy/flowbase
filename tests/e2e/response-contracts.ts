@@ -113,7 +113,7 @@ import {
   activityRecordedSchema,
 } from "../../shared/time-tracking";
 import { attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
-import { documentSchema, documentUploadCancelSchema, documentUploadTicketSchema } from "../../shared/documents";
+import { documentRowSchema, documentSchema, documentUploadCancelSchema, documentUploadTicketSchema, madeDocumentsSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
 import { contentAlbumSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
@@ -328,7 +328,8 @@ export function responseSchema(
         ? uploadTicketSchema
         : attachmentSchema;
   if (resource === "documents")
-    return !id && method === "GET" ? documentSchema.array()
+    return !id && method === "GET" ? documentRowSchema.array()
+      : id === "made" ? madeDocumentsSchema
       : !id && method === "POST" ? documentUploadTicketSchema
         : action === "cancel" ? documentUploadCancelSchema
         : action === "archive" || action === "restore"

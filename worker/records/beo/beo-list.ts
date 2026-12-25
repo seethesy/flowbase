@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { BeoListQuery, BeoListRow } from "../../../shared/beo-list";
 import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
@@ -13,6 +13,14 @@ import { visibleEvents } from "../events/events";
 // A guard against an unbounded response; far more than a season of events. All
 // keeps the newest events, which New BEO and the BEO file import look for.
 const MAX_ROWS = 500;
+
+// The BEOs the person may open.
+const openBeos = (actor: Actor) => and(isNull(beos.archivedAt), isNull(events.archivedAt), visibleEvents(actor));
+
+export async function countBeos(db: DbLike, actor: Actor): Promise<number> {
+  const [row] = await db.select({ count: count() }).from(beos).innerJoin(events, eq(events.id, beos.eventId)).where(openBeos(actor));
+  return row.count;
+}
 
 export async function listBeos(
   db: DbLike,
@@ -38,9 +46,7 @@ export async function listBeos(
     .innerJoin(events, eq(events.id, beos.eventId))
     .where(
       and(
-        isNull(beos.archivedAt),
-        isNull(events.archivedAt),
-        visibleEvents(actor),
+        openBeos(actor),
         query.when === "upcoming" ? gte(events.startsAt, today) : undefined,
         query.when === "past" ? lt(events.startsAt, today) : undefined,
         query.owner ? eq(events.assignedSalespersonId, query.owner) : undefined,

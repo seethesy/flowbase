@@ -1,6 +1,7 @@
 import type { QueryClient, QueryKey } from "@tanstack/react-query";
 import type { ChangeArea } from "../../shared/realtime";
 import type { SourceKey } from "../../shared/fields";
+import { noteChange } from "./refetch-causes";
 
 // Which areas each cached query shows, so a "changed" ping or a save
 // in this browser refetches only the queries its areas cover. A query key's
@@ -189,6 +190,7 @@ export function affectedBy(key: QueryKey, areas: readonly ChangeArea[] | null): 
 // fresh for the whole staleTime: mark those stale again once they settle.
 export function markStale(client: QueryClient, areas: readonly ChangeArea[] | null) {
   const predicate = (query: { queryKey: QueryKey }) => affectedBy(query.queryKey, areas);
+  noteChange(client, predicate);
   void client.invalidateQueries({ predicate, refetchType: "none" });
   for (const query of client.getQueryCache().findAll({ predicate, fetchStatus: "fetching" }))
     void query.promise?.then(
