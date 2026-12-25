@@ -349,9 +349,9 @@ export const movementTypes = [
   "consume",
 ] as const;
 // The stock ledger: one row per change to one item in one section, with
-// a signed quantity. Append-only (a trigger rejects updates and deletes); a
-// correction is a new row pointing at the one it corrects. A transfer is two rows
-// sharing a transfer_id.
+// a signed quantity. Append-only (a trigger rejects updates and deletes, but for
+// Delete permanently of the item: purge.ts); a correction is a new row pointing
+// at the one it corrects. A transfer is two rows sharing a transfer_id.
 export const stockMovements = pgTable(
   "stock_movements",
   {

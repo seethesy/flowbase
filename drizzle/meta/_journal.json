@@ -1856,6 +1856,13 @@
       "when": 1798152678159,
       "tag": "0272_flow_956_client_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1798169336060,
+      "tag": "0273_flow_1138_purge_stock_history",
+      "breakpoints": true
     }
   ]
 }
