@@ -1,0 +1,25 @@
+import type { FailedTest, RunResult } from "./ci-result.mjs";
+export type Issue = { number: number; title: string; body?: string | null };
+export type GitHubIssues = {
+  openIssues(): Issue[];
+  create(issue: { title: string; body: string }): unknown;
+  update(number: number, fields: { title?: string; body?: string; state?: string }): unknown;
+  comment(number: number, body: string): unknown;
+};
+export type Updates = Record<string, string | null | undefined>;
+export type Next = { action: "none" | "create" | "update" | "close"; title?: string; body?: string };
+export const MARKER: string;
+export const TITLE: { red: string; green: string };
+export const PARTS: string[];
+export const UNSTEADY: string;
+export function readParts(body: string): Map<string, string>;
+export function writeBody(parts: Map<string, string>): string;
+export function unsteadyLine(test: FailedTest): string;
+export function redPart(result: RunResult): string;
+export function slowPart(result: RunResult): string;
+export function noticeUpdates(result: RunResult): Updates;
+export function nextNotice(existing: { title: string; body: string } | null, updates: Updates): Next;
+export function applyNotice(github: GitHubIssues, updates: Updates, run: { url: string }): Next["action"];
+export function unsteadyTitle(test: FailedTest): string;
+export function reportUnsteady(github: GitHubIssues, tests: FailedTest[], run: { url: string; sha: string }): { title: string; action: "create" | "comment" }[];
+export function githubIssues(repo: string, owner: string): GitHubIssues;

@@ -1,0 +1,33 @@
+import type { Annotation, FailedJob } from "./ci-failures.mjs";
+import type { TimingRecord } from "./e2e-timings.mjs";
+export type FailedTest = { spec: string; line: number | null; title: string; error: string };
+export type Job = { id?: number; run_id?: number; name: string; conclusion: string | null; step?: string; minutes?: number | null; steps?: { name: string; conclusion: string | null }[] };
+export type Group = { shard: number; status: string; failed: FailedTest[]; cutOff?: number; notRun?: number };
+export type Decision = { again: boolean; reason: string; tests: FailedTest[]; specs: string[] };
+export type Again = { status: string; tests: { spec: string; title: string; outcome: string; retries: number }[] };
+export type Needs = Record<string, { result: string; outputs?: Record<string, string> }>;
+export type Verdict = { ok: boolean; reason: string; steadied: FailedTest[]; failing: FailedTest[] };
+export type SlowJob = { name: string; minutes: number; limit: number };
+export type Slow = { action: "set" | "keep" | "remove"; jobs: SlowJob[] };
+export type RunResult = Verdict & { url: string; sha: string; decision: Decision | null; failures: FailedJob[]; slow: Slow };
+export const MAX_SECOND_LOOK_TESTS: number;
+export const SLOW_ABOVE: number;
+export const SLOW_CLEAR_BELOW: number;
+export function readJob(job: Record<string, unknown>): Job;
+export function groupsFrom(records: TimingRecord[]): Group[];
+export function againFrom(records: TimingRecord[]): Again | null;
+export function secondLook(options: { event: string; tier: string; jobs: Job[]; groups: Group[] }): Decision;
+export function verdict(options: { needs: Needs; decision: Decision | null; again: Again | null }): Verdict;
+export function jobLimits(workflow: string): Map<string, number>;
+export function slowJobs(jobs: Job[], limits: Map<string, number>): Slow;
+export function describeRun(options: {
+  needs: Needs;
+  decision: Decision | null;
+  again: Again | null;
+  jobs: Record<string, unknown>[] | null;
+  annotationsOf: (job: Job) => Annotation[];
+  limits: Map<string, number>;
+  run: { url: string; sha: string };
+}): RunResult;
+export function summary(result: RunResult): string;
+

@@ -84,7 +84,7 @@ Flowbase's database migrations are Drizzle files in `drizzle/` (`NNNN_<name>.sql
 ## 5. Fix until green
 1. On a failure, get the list from the `ci-triage` subagent with the run id (Codex: `node scripts/ci-failures.mjs --run <run id>`).
 2. Fix every failure on the list in one commit where you can, run `npm run verify`, push once, and dispatch the full suite again.
-3. Repeat until `ci-ok` passes on a full run at the PR's latest commit. **There is no attempt limit for a combined PR**: keep fixing. A test that failed and passed on its retry is flaky, not failing; name it in the PR body.
+3. Repeat until `ci-ok` passes on a full run at the PR's latest commit. Read the job `ci-ok` (`gh api "repos/seethesy/Flowbase/actions/runs/<run id>/jobs?per_page=100" --jq '[.jobs[] | select(.name == "ci-ok")][0].conclusion'`), not the run's own result: a run whose failed browser tests passed their second look stays failed in GitHub's list with a green `ci-ok`, and `ci-failures.mjs` marks it "ci-ok passed". **There is no attempt limit for a combined PR**: keep fixing. A test that failed and passed on its retry is flaky, not failing; name it in the PR body.
 4. A test that also fails on `main`'s latest full run is not caused by the PRs: fix it here too when the fix is clear, and say so in the PR body.
 5. Stop and ask the developer only when a fix needs a product decision, or would change what one of the original PRs meant to deliver.
 

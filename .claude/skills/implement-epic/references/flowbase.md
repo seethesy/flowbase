@@ -26,7 +26,7 @@
 
 ## Baseline and checks
 
-- The baseline is `main`'s CI state, not a local full run: never run Playwright, the full suite, the DB tests or `npm run build` locally (§3). If `main` is red (the "CI: the full suite is failing on main" issue is open), fix that first (§2).
+- The baseline is `main`'s CI state, not a local full run: never run Playwright, the full suite, the DB tests or `npm run build` locally (§3). If `main` is red (the issue "CI notice: main is red" is open; the same issue titled "main is green" is only a warning), fix that first (§2).
 - Each batch passes `npm run verify` before its push; CI on its PR is the check. After 3 failed CI fix attempts on one PR, stop that batch and report it (§4.6); go on with batches that don't depend on it.
 
 ## Ledger and resume
