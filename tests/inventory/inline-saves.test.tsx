@@ -52,7 +52,7 @@ it.each([
   const user = userEvent.setup();
   render(<TestAuth role="admin"><MemoryRouter><List /></MemoryRouter></TestAuth>);
   const rename = async (from: string, to: string) => {
-    await user.click((await screen.findAllByRole("button", { name: from }))[0]);
+    await user.click((await screen.findAllByText(from, { selector: "button" }))[0]);
     const box = await waitFor(() => {
       const input = document.querySelector<HTMLInputElement>("input.table-edit-input");
       expect(input).not.toBeNull();
@@ -69,6 +69,6 @@ it.each([
   expect(state.sent[1].updatedAt).not.toBe(state.sent[0].updatedAt);
   expect(state.refused).toBe(0);
   state.release();
-  expect((await screen.findAllByRole("button", { name: "Second change" })).length).toBeGreaterThan(0);
+  expect((await screen.findAllByText("Second change", { selector: "button" })).length).toBeGreaterThan(0);
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 });

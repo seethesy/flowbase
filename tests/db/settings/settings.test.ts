@@ -46,9 +46,10 @@ const scratch = "dress_code" as const;
 const cleanUp = async () => {
   await db.delete(schema.listValues).where(eq(schema.listValues.listKey, scratch));
   await db.delete(schema.settings);
+  // Every kind of entry Recent Changes lists, whichever file wrote it.
   await db
     .delete(schema.auditLog)
-    .where(inArray(schema.auditLog.entityType, ["setting", "list_value", "skill", "skill_category"]));
+    .where(inArray(schema.auditLog.entityType, ["setting", "list_value", "skill", "skill_category", "user", "attachment"]));
 };
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
