@@ -7,6 +7,12 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      e2e_workers:
+        description: "Browser tests at a time on each machine (a measurement; every test still runs)"
+        type: choice
+        options: ["1", "2"]
+        default: "1"
 permissions:
   contents: read
 concurrency:
@@ -319,6 +325,8 @@ jobs:
       E2E_MODE: ${{ needs.changes.outputs.mode }}
       E2E_SHARD: ${{ matrix.shard }}
       E2E_SHARD_TOTAL: ${{ strategy.job-total }}
+      # A measurement: how many browser tests run at a time on this machine.
+      E2E_WORKERS: ${{ inputs.e2e_workers || '1' }}
     steps: &e2e-steps
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

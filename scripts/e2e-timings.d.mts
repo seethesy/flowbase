@@ -41,6 +41,6 @@ export function fileStats(run: Run): Map<string, FileStat>;
 export function summarize(records: TimingRecord[], options?: { full?: boolean }): Summary;
 export function formatSummary(summary: Summary): string;
 export function newestRecords(records: TimingRecord[]): TimingRecord[];
-export type ShardReport = { markdown: string; slowestSeconds: number };
+export type ShardReport = { markdown: string; slowestSeconds: number; playwrightSeconds: number; secondAttempts: string[]; totals: string };
 export function shardReport(records: TimingRecord[]): ShardReport;
 export function report(paths: string[], options?: { summaryFile?: string }): ShardReport;

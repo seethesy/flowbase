@@ -7,7 +7,7 @@ import type { Db } from "../../worker/db/client";
 import * as s from "../../worker/db/schema";
 import { seedUsers } from "../../worker/db/seed";
 import { builtinRoleInfos } from "../../shared/access";
-import { assertTestDatabaseUrl } from "../db/test-database";
+import { browserDatabaseUrl } from "./worker-stack";
 import { eventStatuses, type Client, type EventStatus, type FlowEvent } from "../../shared/core-records";
 import type { InventoryItem, Section } from "../../shared/inventory";
 import type { AreaNoteKey } from "../../shared/area-notes";
@@ -19,7 +19,7 @@ import { defaultSkills } from "../../shared/skills";
 import { insertItems } from "../fixtures/inventory-tables";
 
 export async function browserDb<T>(run: (db: Db) => Promise<T>) {
-  const client = postgres(assertTestDatabaseUrl(process.env.DATABASE_URL), {
+  const client = postgres(browserDatabaseUrl(), {
     max: 1,
   });
   try {
@@ -30,7 +30,7 @@ export async function browserDb<T>(run: (db: Db) => Promise<T>) {
 }
 
 export async function resetBrowserDatabase(sections: Section[]) {
-  const client = postgres(assertTestDatabaseUrl(process.env.DATABASE_URL), {
+  const client = postgres(browserDatabaseUrl(), {
     max: 1,
   });
   try {

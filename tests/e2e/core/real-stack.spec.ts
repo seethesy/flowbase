@@ -2,6 +2,7 @@ import { choose } from "../dropdown";
 import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedDatabase, seedId, seedUsers } from "../../../worker/db/seed";
 import { browserDb } from "../database";
+import { browserDatabaseUrl } from "../worker-stack";
 import { block, editRecord, saveRecord } from "../record-page";
 import { clients, events, leads } from "../../../worker/db/schema";
 import {
@@ -18,7 +19,7 @@ for (const role of ["admin", "salesperson"] as const) {
     const user = seedUsers.find(
       (u) => u.role === role,
     )!;
-    await seedDatabase(process.env.DATABASE_URL);
+    await seedDatabase(browserDatabaseUrl());
     await mockBrowserAuth(page, { userId: user.id });
     const otherEventDate = addLocalDays(utcToBusinessTime(new Date()).date, 10);
     await browserDb(async (db) => {

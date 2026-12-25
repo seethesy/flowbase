@@ -157,6 +157,14 @@ export function shardReport(records) {
   const byShard = new Map(shards.filter((record) => record.run === run).map((record) => [record.shard, record]));
   const count = Math.max(0, ...[...byShard.values()].map((record) => record.shards));
   const rows = Array.from({ length: count }, (_, i) => byShard.get(i + 1));
+  const kept = rows.filter(Boolean);
+  const slowestSeconds = Math.max(0, ...kept.map((record) => record.seconds));
+  const playwrightSeconds = Math.round(kept.reduce((sum, record) => sum + record.seconds, 0));
+  // A test that passed only on its second attempt, or failed both.
+  const secondAttempts = kept.flatMap((record) => record.files.flatMap((file) =>
+    file.tests.filter((test) => test.retries > 0).map((test) => `${file.spec.replace(/^tests\/e2e\//, "")} › ${test.title} (${test.outcome})`)));
+  const totals = `Playwright time added up: ${minutes(playwrightSeconds)} minutes (${playwrightSeconds} s). Slowest shard: ${minutes(slowestSeconds)} minutes. `
+    + `Tests that needed a second attempt: ${secondAttempts.length}${secondAttempts.length ? `: ${secondAttempts.join("; ")}` : ""}.`;
   const lines = [
     "### Playwright shards",
     "",
@@ -165,14 +173,19 @@ export function shardReport(records) {
     ...rows.map((record, i) => record
       ? `| ${i + 1} | ${record.files.reduce((sum, file) => sum + file.tests.length, 0)} | ${minutes(record.seconds)} | ${RESULT[record.status] ?? record.status} |`
       : `| ${i + 1} | – | – | no record |`),
+    "",
+    totals,
   ];
-  return { markdown: `${lines.join("\n")}\n`, slowestSeconds: Math.max(0, ...rows.filter(Boolean).map((record) => record.seconds)) };
+  return { markdown: `${lines.join("\n")}\n`, slowestSeconds, playwrightSeconds, secondAttempts, totals };
 }
 
+// Writes the table to the job summary and the totals to the log, where the
+// API can read them.
 export function report(paths, { summaryFile = process.env.GITHUB_STEP_SUMMARY } = {}) {
   const result = shardReport(readRecords(paths));
   if (summaryFile) appendFileSync(summaryFile, result.markdown);
   else console.log(result.markdown);
+  if (summaryFile) console.log(result.totals);
   return result;
 }
 
