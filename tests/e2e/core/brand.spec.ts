@@ -24,11 +24,3 @@ test("the sidebar shows the logo expanded and collapsed, and the favicon is link
   await expect(sidebar).not.toHaveClass(/collapsed/);
   await expect(sidebar.locator(".logo-text")).toBeVisible();
 });
-
-// Planted for one CI run, then removed.
-test("planted: pressing a button that is not there", async ({ page }) => {
-  test.setTimeout(150_000);
-  await page.goto("/#/");
-  await page.getByRole("button", { name: "A button that is not there" }).click();
-  await expect(page.getByRole("button", { name: "A button that is not there" })).toBeVisible();
-});
