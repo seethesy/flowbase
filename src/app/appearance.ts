@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../services/core";
+import { optimisticSetting } from "./optimistic";
 import { queryClient } from "./queryClient";
 import {
   APPEARANCE_STORAGE_KEY,
@@ -83,9 +84,9 @@ export function useAppearance(): [Appearance, (appearance: Appearance) => Promis
     const before = current;
     applyAppearance(next);
     try {
-      queryClient.setQueryData(appearanceKey, await appearanceApi.save(next));
+      await optimisticSetting(appearanceKey, () => ({ appearance: next }), () => appearanceApi.save(next));
     } catch (error) {
-      applyAppearance(before);
+      if (current === next) applyAppearance(before);
       throw error;
     }
   };

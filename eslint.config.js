@@ -16,6 +16,11 @@ import vitest from "@vitest/eslint-plugin";
 // (`as("lee")(path, 403)`, `sam.send("POST", path, body, 403)`).
 const E2E_ASSERTIONS = { assertFunctionPatterns: ["^expect[A-Z]"] };
 const VITEST_ASSERTIONS = { assertFunctionNames: ["expect*", "as", "*.send"] };
+const noBrowserConfirm = ["window", "globalThis"].map((object) => ({ object, property: "confirm", message: "Use confirmDialog instead of the browser's confirm()." }));
+const noDirectCacheWrite = ["setQueryData", "setQueriesData"].map((property) => ({
+  property,
+  message: "A load that began earlier could undo this. Use useResource's replace or update, showSaved from src/app/saved-value.ts, or optimistic from src/app/optimistic.ts for a value shown before its save.",
+}));
 
 export default ts.config(
   {
@@ -49,15 +54,18 @@ export default ts.config(
   {
     // Confirmations use the shared Dialog (confirmDialog),
     // never the browser's confirm(), which can't be styled, layered or tested.
+    // A saved value goes into the query cache through one function, so a load
+    // that began before the save can't undo it (src/app/saved-value.ts).
     files: ["src/**/*.{ts,tsx}"],
     rules: {
       "no-restricted-globals": ["error", { name: "confirm", message: "Use confirmDialog instead of the browser's confirm()." }],
-      "no-restricted-properties": [
-        "error",
-        { object: "window", property: "confirm", message: "Use confirmDialog instead of the browser's confirm()." },
-        { object: "globalThis", property: "confirm", message: "Use confirmDialog instead of the browser's confirm()." },
-      ],
+      "no-restricted-properties": ["error", ...noBrowserConfirm, ...noDirectCacheWrite],
     },
+  },
+  {
+    // The two that write to the query cache.
+    files: ["src/app/saved-value.ts", "src/app/optimistic.ts"],
+    rules: { "no-restricted-properties": ["error", ...noBrowserConfirm] },
   },
   {
     // Pages are opened with the app's own navigate, which drops the router's

@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../services/core";
 import { shortcutsSchema, type ShortcutChanges, type ShortcutsSetting } from "../../shared/shortcuts";
+import { optimisticSetting } from "./optimistic";
 import { queryClient } from "./queryClient";
 import { applyShortcuts, currentShortcuts } from "./shortcuts";
 
@@ -22,17 +23,12 @@ export function useSavedShortcuts() {
 }
 // Changes them at once and saves them, one save after the other. A failed save
 // throws and puts back what is saved, unless a newer change is on its way.
-let last: Promise<unknown> = Promise.resolve();
 export async function saveShortcuts(changes: ShortcutChanges): Promise<void> {
   applyShortcuts(changes);
-  const sent = last.then(() => shortcutsApi.save(changes));
-  last = sent.catch(() => undefined);
-  const newest = () => currentShortcuts().changes === changes;
   try {
-    const saved = await sent;
-    if (newest()) queryClient.setQueryData(shortcutsKey, saved);
+    await optimisticSetting<ShortcutsSetting>(shortcutsKey, () => ({ shortcuts: changes }), () => shortcutsApi.save(changes));
   } catch (error) {
-    if (newest()) applyShortcuts(queryClient.getQueryData<ShortcutsSetting>(shortcutsKey)?.shortcuts ?? {});
+    if (currentShortcuts().changes === changes) applyShortcuts(queryClient.getQueryData<ShortcutsSetting>(shortcutsKey)?.shortcuts ?? {});
     throw error;
   }
 }

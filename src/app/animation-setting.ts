@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../services/core";
+import { optimisticSetting } from "./optimistic";
 import { queryClient } from "./queryClient";
 import { deviceReducesMotion, markAnimations, onDeviceMotionChange } from "./motion";
 import { ANIMATIONS_STORAGE_KEY, animationsSchema, DEFAULT_ANIMATIONS, storedAnimations, toAnimations } from "../../shared/animations";
@@ -62,9 +63,9 @@ export function useAnimations(): [boolean, (on: boolean) => Promise<void>] {
     const before = current;
     applyAnimations(next);
     try {
-      queryClient.setQueryData(animationsKey, await animationsApi.save(next));
+      await optimisticSetting(animationsKey, () => ({ animations: next }), () => animationsApi.save(next));
     } catch (error) {
-      applyAnimations(before);
+      if (current === next) applyAnimations(before);
       throw error;
     }
   };

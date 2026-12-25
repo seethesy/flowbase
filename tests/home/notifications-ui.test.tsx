@@ -1,7 +1,8 @@
 import { TestAuth } from "../auth-provider";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { expect, it, vi } from "vitest";
+import { queryClient } from "../../src/app/queryClient";
 import { NotificationBell } from "../../src/features/home/notifications";
 import type { Notification, NotificationInbox } from "../../shared/notifications";
 
@@ -109,4 +110,25 @@ it("shows no count when the notifications can't load", async () => {
   );
   fireEvent.click(await screen.findByRole("button", { name: "Notifications" }));
   expect(await screen.findByText(/Notifications couldn't load/)).toBeInTheDocument();
+});
+
+it("keeps Mark All as Read when a load from before it answers late", async () => {
+  mountBell();
+  await screen.findByRole("button", { name: "Notifications, 1 Unread" });
+  const loads: ((inbox: NotificationInbox) => void)[] = [];
+  vi.mocked(fetch).mockImplementation(async (_input, init) =>
+    Response.json(init?.method === "POST"
+      ? { unreadCount: 0, notifications: [{ ...assigned, readAt: at }, older] }
+      : await new Promise<NotificationInbox>((resolve) => loads.push(resolve))));
+  act(() => void queryClient.invalidateQueries({ queryKey: ["notifications"] }));
+  await waitFor(() => expect(loads).toHaveLength(1));
+  fireEvent.click(screen.getByRole("button", { name: "Notifications, 1 Unread" }));
+  const markAll = await screen.findByRole("button", { name: "Mark All As Read" });
+  // Opening the list may have started another load.
+  const early = [...loads];
+  fireEvent.click(markAll);
+  // The bell is behind the open list.
+  await screen.findByRole("button", { name: "Notifications", hidden: true });
+  await act(async () => { for (const answer of early) answer({ unreadCount: 1, notifications: [assigned, older] }); await new Promise((resolve) => setTimeout(resolve, 20)); });
+  expect(screen.getByRole("button", { name: "Notifications", hidden: true })).toBeInTheDocument();
 });

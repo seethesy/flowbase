@@ -91,7 +91,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Capability | Canonical implementation | Documentation |
 | --- | --- | --- |
 | Server data and caching | `src/app/useResource.ts`, `src/app/paging.tsx` (`usePagedList`), `src/app/queryClient.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
-| Saves shown at once | `src/app/optimistic.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
+| Saves shown at once, and a saved value put on screen | `src/app/optimistic.ts` (`optimistic`, `optimisticSetting`), `src/app/saved-value.ts` (`showSaved`) | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
 | API client | `src/services/core.ts` | [Architecture › System layout](docs/architecture.md#system-layout-and-request-path) |
 | Authorization (actions, row scope, field visibility) | `shared/policy.ts`, `shared/visibility.ts`, `src/app/permissions.tsx` | [Architecture › ADR-07](docs/architecture.md#adr-07-enforcement), [Roles and permissions](docs/features/roles-and-permissions.md) |
 | Route helpers (`idParam`, `archiveRoutes`, `historyRoute`, `recordRunner`) | `worker/hono.ts` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement) |
