@@ -8,6 +8,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { RunWithDb } from "../../../worker/hono";
 import { seedUsers } from "../../../worker/db/seed";
 import { salesClientSchema, salesDataSchema, salesReportSchema } from "../../../shared/sales";
+import { countingDb } from "../counting-db";
 import { leadOfEvent } from "../lead-of-event";
 
 const client = postgres(process.env.DATABASE_URL!, { max: 1 });
@@ -68,6 +69,40 @@ describe("sales dataset", () => {
     expect(result.events.map((event) => event.balanceCents).sort((a, b) => (a ?? 0) - (b ?? 0))).toEqual([80_000, 180_000, 280_000]);
     expect(result.lifetimeBookedCents).toBe(600_000);
     expect(result.events.every((event) => event.proposals[0].versions[0].number === 1)).toBe(true);
+  });
+  it("reads one client's page from that client's records alone, for each role", async () => {
+    const other = "a0000000-0000-4000-8000-000000000002";
+    const everyone = salesDataSchema.parse(await (await call(admin.id, "admin", "/api/sales")).json()).rows;
+    // Another client, with the third event and its proposal, and a lead of its own.
+    await db.insert(s.clients).values({ id: other, name: "Birch", kind: "organization", assignedSalespersonId: salespeople[1].id });
+    await db.update(s.events).set({ clientId: other }).where(eq(s.events.id, ids.events[2]));
+    await db.insert(s.leads).values({ name: "Birch again", clientId: other, assignedSalespersonId: salespeople[1].id });
+    const counted = countingDb(client);
+    const read = async (id: string, role: Role, clientId: string) => {
+      const app = createApp({ withDb: (_env, run) => run(counted.db), resolveActor: async () => actor(id, role) });
+      let response!: Response;
+      const statements = await counted.during(async () => { response = await app.request(`/api/sales/clients/${clientId}`, undefined, { ASSETS: { fetch } }); });
+      return { status: response.status, statements, sales: response.status === 200 ? salesClientSchema.parse(await response.json()) : null };
+    };
+    const totals = (sales: Awaited<ReturnType<typeof read>>["sales"]) => sales && {
+      lifetime: sales.lifetimeBookedCents,
+      events: sales.events.map((event) => [event.eventId, event.totalCents, event.proposals.map((proposal) => [proposal.id, proposal.versions.map((version) => version.totalCents)])]),
+    };
+    const event = (index: number) => [ids.events[index], everyone.find((row) => row.id === ids.events[index])!.totalCents, [[ids.proposals[index], [(index + 1) * 100_000]]]];
+    const aster = { lifetime: 300_000, events: [event(1), event(0)] }, birch = { lifetime: 300_000, events: [event(2)] };
+    for (const [id, role] of [[admin.id, "admin"], [seedUsers.find((row) => row.role === "sales_manager")?.id ?? admin.id, "sales_manager"]] as const) {
+      expect(totals((await read(id, role, ids.client)).sales)).toEqual(aster);
+      expect(totals((await read(id, role, other)).sales)).toEqual(birch);
+    }
+    // A salesperson opens their own client only.
+    expect(totals((await read(salespeople[0].id, "salesperson", ids.client)).sales)).toEqual(aster);
+    expect((await read(salespeople[0].id, "salesperson", other)).status).toBe(404);
+    expect(totals((await read(salespeople[1].id, "salesperson", other)).sales)).toEqual(birch);
+    expect((await read(seedUsers.find((row) => row.role === "kitchen_staff")!.id, "kitchen_staff", ids.client)).status).toBe(403);
+    // Leads, events and clients are read by the client's id.
+    const { statements } = await read(admin.id, "admin", ids.client);
+    for (const [table, condition] of [["clients", '"clients"."id" = $'], ["leads", '"leads"."client_id" = $'], ["events", '"events"."client_id" = $']])
+      expect(statements.filter((statement) => statement.includes(` from "${table}" where `)).every((statement) => statement.includes(condition) || statement.includes(" in ($")), table).toBe(true);
   });
   it("aggregates lead status, booked month and win rate within the owner's scope", async () => {
     const all = salesReportSchema.parse(await (await call(admin.id, "admin", "/api/sales/reports?from=2026-11-01&to=2026-12-31")).json());

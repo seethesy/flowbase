@@ -4,7 +4,7 @@ import { fieldDef, type SourceKey } from "../shared/fields";
 import type { CardFilter } from "../shared/layout";
 import { filterValueActive, type TableFilterValue } from "../shared/table-filters";
 import { BUSINESS_TIME_ZONE } from "../shared/time";
-import { clients, clientSalespeople, events, eventSalespeople, leads, leadSalespeople, tasks, vendors, venues } from "./db/schema";
+import { attachments, clients, clientSalespeople, events, eventSalespeople, leads, leadSalespeople, tasks, vendors, venues } from "./db/schema";
 import type { CardSql } from "./records/core/paging";
 import { recordNotesSql } from "./records/notes/record-notes";
 
@@ -107,6 +107,14 @@ const cardColumns: Partial<Record<SourceKey, Record<string, Column>>> = {
     dueAt: tasks.dueAt,
     completedAt: tasks.completedAt,
     createdAt: tasks.createdAt,
+  },
+  // A document is its newest file.
+  documents: {
+    name: sql`coalesce(${attachments.displayName}, ${attachments.fileName})`,
+    docType: attachments.docType,
+    recordType: attachments.recordType,
+    updatedAt: attachments.updatedAt,
+    protected: attachments.protected,
   },
 };
 

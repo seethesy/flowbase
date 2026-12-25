@@ -10,11 +10,11 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Button, DataTable, DetailDrawer, FilterBar, PageHeader, RecordBubble, SearchInput, UploadDropZone, type DeleteResult, ErrorText } from "../../components/shared";
 import { useResource } from "../../app/useResource";
+import { LoadMore, useWholeList } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
 import { T, useCopy } from "../../app/copy";
 import { documentsApi, uploadDocument } from "../../services/documents";
 import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
-import { beoApi } from "../../services/beo";
 import { EventPicker } from "../events/event-picker";
 import type { FlowEvent } from "../../../shared/core-records";
 import { isAdminRole } from "../../../shared/access";
@@ -24,7 +24,7 @@ import { useBackState } from "../../app/back-state";
 import { STORAGE_UNREACHABLE, StorageUnreachableError } from "../../services/attachments";
 import { searchApi } from "../../services/search";
 import { sopsApi } from "../../services/sops";
-import { documentTypeCounts, documentTypeLabels, documentTypes, type Document, type DocumentType, type MadeDocuments } from "../../../shared/documents";
+import { documentTypeCounts, documentTypeLabels, documentTypes, type DocumentRow, type DocumentType } from "../../../shared/documents";
 import { sizeText, type AttachmentRecordType } from "../../../shared/attachments";
 import "./documents.css";
 import { companySettingsLink } from "../../../shared/settings-tabs";
@@ -38,8 +38,8 @@ const linkTypes: { value: AttachmentRecordType; label: string }[] = [
   { value: "sop", label: "SOPs" },
 ];
 const extension = (name: string) => name.split(".").at(-1)?.toUpperCase() ?? "FILE";
-const latest = (document: Document) => document.versions[0];
-
+// How many documents one answer holds; the list asks until it has them all.
+const PORTION = 500;
 
 function RecordPicker({ value, onChange }: {
   value: { type: AttachmentRecordType; id: string; name: string };
@@ -71,7 +71,7 @@ function RecordPicker({ value, onChange }: {
   </div>;
 }
 
-function LinkedCell({ row, writable, save }: { row: Document; writable: boolean;
+function LinkedCell({ row, writable, save }: { row: DocumentRow; writable: boolean;
   save: (change: { recordType: AttachmentRecordType; recordId: string }) => Promise<void> }) {
   const [editing, setEditing] = useState(false);
   const [link, setLink] = useState<{ type: AttachmentRecordType; id: string; name: string }>(
@@ -110,7 +110,7 @@ export function TemplatesPage() {
 export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
   const searchPlaceholder = useCopy("documents.library.search.placeholder", "Search files…");
   const { actor, can } = usePermissions();
-  const files = useResource(["documents"], documentsApi.list);
+  const files = useWholeList(["documents", "library"], (cursor) => documentsApi.list({ limit: PORTION }, cursor));
   // Back from a document returns to the list as it was.
   const back = onlyType ? "templates" : "documents";
   const [pickedType, setType] = useBackState<DocumentType | "">(`${back}.type`, "");
@@ -134,22 +134,19 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
   const all = files.data ?? [];
   const canProposals = can("proposals.read");
   const canBeos = can("beos.read");
-  const made = useResource(["documents", "made", canProposals, canBeos, Boolean(onlyType)], async (): Promise<MadeDocuments> => onlyType
-    ? { proposals: null, beoEvents: null }
-    : {
-      proposals: canProposals ? (await proposalsApi.files()).map((row) => row.proposalId) : null,
-      beoEvents: canBeos ? (await beoApi.list({ when: "all" })).rows.map((row) => row.eventId) : null,
-    });
-  const counts = documentTypeCounts(all, made.data ?? { proposals: null, beoEvents: null });
-  const madeProposals = made.data?.proposals?.length ?? 0;
-  const madeBeos = made.data?.beoEvents?.length ?? 0;
+  const made = useResource(["documents", "made", canProposals, canBeos], documentsApi.made, { enabled: !onlyType });
+  const counts = documentTypeCounts(all, made.data ?? { proposals: null, beos: null });
+  // The numbers count every file, so they wait for the last ones.
+  const counted = (count: number) => (files.hasMore ? "…" : count);
+  const madeProposals = made.data?.proposals ?? 0;
+  const madeBeos = made.data?.beos ?? 0;
   const data = all.filter((row) =>
     (!type || row.docType === type) &&
-    (!search || `${row.name} ${latest(row)?.fileName ?? ""}`.toLowerCase().includes(search.toLowerCase())) &&
+    (!search || `${row.name} ${row.file.fileName}`.toLowerCase().includes(search.toLowerCase())) &&
     (!linked.length || linked.includes(row.recordType)) &&
-    (!uploader.length || uploader.includes(latest(row)?.uploadedBy ?? "")) &&
+    (!uploader.length || uploader.includes(row.file.uploadedBy ?? "")) &&
     (!updated || Date.parse(row.updatedAt) >= Date.now() - Number(updated) * 86_400_000));
-  const linkedDocument = linkedId ? all.find((row) => row.id === linkedId) : undefined;
+  const linkedDocument = useResource(["documents", "linked", linkedId], () => documentsApi.get(linkedId), { enabled: Boolean(linkedId) }).data;
   useEffect(() => {
     if (linkedDocument) navigate(documentPath(linkedDocument), { replace: true });
   }, [linkedDocument, navigate]);
@@ -171,25 +168,25 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
     reload();
     return { deleted, skipped };
   };
-  const columns: ColumnDef<Document, unknown>[] = [
+  const columns: ColumnDef<DocumentRow, unknown>[] = [
     { accessorKey: "name", header: "Name", cell: ({ row }) => <RecordBubble kind="document" id={row.original.id} to={documentPath(row.original)}>{row.original.name}</RecordBubble>, meta: { edit: "text", canEdit: (row) => can("attachments.write") && row.group !== "invoice", onEdit: (row, value) => edit(row.id, { name: value }) } },
     { accessorKey: "docType", header: "Type", meta: { edit: "select", canEdit: (row) => can("attachments.write") && row.group !== "invoice" && (!row.protected || isAdminRole(actor?.role)),
       editOptions: documentTypes.map((entry) => ({ value: entry, label: documentTypeLabels[entry] })),
       onEdit: (row, value) => edit(row.id, { docType: value as DocumentType }) },
       cell: ({ row }) => <span className={`badge document-type-${row.original.docType}`}>{documentTypeLabels[row.original.docType]}{row.original.invoiceStatus && <> <InvoiceStatus status={row.original.invoiceStatus} /></>}</span> },
-    { id: "file", header: "File", accessorFn: (row) => extension(latest(row)?.fileName ?? ""),
-      cell: ({ row }) => <span className="badge">{extension(latest(row.original)?.fileName ?? "")}</span> },
+    { id: "file", header: "File", accessorFn: (row) => extension(row.file.fileName),
+      cell: ({ row }) => <span className="badge">{extension(row.original.file.fileName)}</span> },
     { id: "linked", header: "Linked to", accessorFn: (row) => `${row.recordType}:${row.recordId}`,
       meta: { edit: "select" },
       cell: ({ row }) => <LinkedCell row={row.original} writable={can("attachments.write") && row.original.group !== "invoice"}
         save={(change) => edit(row.original.id, change)} /> },
-    { id: "uploaded", header: "Uploaded By", accessorFn: (row) => latest(row)?.uploaderName ?? "—" },
+    { id: "uploaded", header: "Uploaded By", accessorFn: (row) => row.file.uploaderName ?? "—" },
     { accessorKey: "updatedAt", header: "Updated", cell: ({ row }) => formatBusinessDate(row.original.updatedAt) },
-    { id: "size", header: "Size", accessorFn: (row) => latest(row)?.size ?? 0, cell: ({ row }) => sizeText(latest(row.original)?.size ?? 0) },
+    { id: "size", header: "Size", accessorFn: (row) => row.file.size, cell: ({ row }) => sizeText(row.original.file.size) },
   ];
   const upload = can("attachments.write") && <Button onClick={() => setUploadOpen(true)}><Upload size={16} /><T id="documents.library.upload">Upload</T></Button>;
-  const uploaders = [...new Map(all.filter((row) => latest(row)?.uploadedBy)
-    .map((row) => [latest(row).uploadedBy!, { value: latest(row).uploadedBy!, label: latest(row).uploaderName ?? "Unknown" }])).values()];
+  const uploaders = [...new Map(all.filter((row) => row.file.uploadedBy)
+    .map((row) => [row.file.uploadedBy!, { value: row.file.uploadedBy!, label: row.file.uploaderName ?? "Unknown" }])).values()];
   const filterRow = <FilterBar table="documents.library" state={filters}>
       <FilterItem id="search" name="Search">
         <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="documents.library.search.placeholder" />
@@ -208,9 +205,10 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
     </FilterBar>;
   const table = <>
     <ErrorText message={files.error} />
-    <DataTable loading={!files.data} search={false} tableKey="documents.library" exportName={onlyType ? "templates" : "documents"} data={data} columns={columns} rowHref={documentPath} tip={rowLinkTip}
+    <DataTable loading={!files.data} paging={{ ...files, listKey: JSON.stringify([files.listKey, type, search, linked, uploader, updated]) }} search={false} tableKey="documents.library" exportName={onlyType ? "templates" : "documents"} data={data} columns={columns} rowHref={documentPath} tip={rowLinkTip}
       selection={{ rowId: (row) => row.id, onDelete: can("attachments.write") ? remove : undefined,
         onRestore: can("attachments.write") ? async (ids) => { await Promise.all(ids.map((id) => documentsApi.restore(id))); reload(); } : undefined }} />
+    {files.failed && <LoadMore list={files} />}
   </>;
   return <>
     {onlyType ? <>
@@ -232,9 +230,9 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
         {/* the type tabs and filters sit inside the Documents table. */}
         <Block id="documents-table" name="Documents" h={20}>
           <div className="document-type-tabs">
-            <Button variant={type === "" ? "default" : "outline"} onClick={() => setType("")}><T id="documents.library.all">All</T> {documentTypes.reduce((sum, entry) => sum + counts[entry], 0)}</Button>
+            <Button variant={type === "" ? "default" : "outline"} onClick={() => setType("")}><T id="documents.library.all">All</T> {counted(documentTypes.reduce((sum, entry) => sum + counts[entry], 0))}</Button>
             {documentTypes.map((entry) => <Button key={entry} variant={type === entry ? "default" : "outline"} onClick={() => setType(entry)}>
-              {documentTypeLabels[entry]} {counts[entry]}
+              {documentTypeLabels[entry]} {counted(counts[entry])}
             </Button>)}
           </div>
           {/* proposals and BEOs made in Flowbase have their own lists. */}

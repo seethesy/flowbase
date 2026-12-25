@@ -33,7 +33,7 @@ const short = (value: string) => formatBusinessDate(value).replace(/, \d{4}$/, "
 
 const version = (sent: Partial<ProposalDetail["versions"][number]> = {}) => ({
   id: versionId, number: 3, docx: null,
-  pdf: { fileName: "third.pdf", contentType: "application/pdf", size: 2048, url: "https://files.example/third.pdf", downloadUrl: "https://files.example/third.pdf?download" },
+  pdf: { fileName: "third.pdf", contentType: "application/pdf", size: 2048, url: "https://files.example/third.pdf" },
   uploadedBy: null, uploadedAt: now, sentAt: null, sentMethod: null, current: true, ...sent,
 });
 const detail = (over: Record<string, unknown> = {}): ProposalDetail => proposalDetailSchema.parse({

@@ -10,6 +10,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { changeFileRows, ofDocument } from "../../attachments/file-history";
 import { areaPhotosChanged, mayChangeFile } from "../../attachments/records";
+import { visibleFiles } from "../../attachments/visible-files";
 import { findVisibleEvent } from "../events/events";
 import { documentIdOf, isVideo, latestVersions, storageFor, variantOf } from "./content";
 
@@ -34,6 +35,7 @@ async function rowsOf(db: DbLike, actor: Actor, eventId: string, archived = fals
       and(eq(attachments.recordType, "event"), eq(attachments.recordId, eventId), or(eq(attachments.docType, "photo"), eq(attachments.group, ""))),
       areas.length ? and(eq(attachments.recordType, "beo_area"), inArray(attachments.recordId, areas.map((area) => area.id)), eq(attachments.docType, "photo")) : undefined,
     ),
+    visibleFiles(db, actor),
   )).orderBy(desc(attachments.createdAt));
   return latestVersions(rows).filter((row) => isMedia(row) || can(actor, "attachments.read"));
 }

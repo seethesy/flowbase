@@ -1,0 +1,7 @@
+[
+  { "kind": "Improved", "text": "The Proposals and Invoices lists open faster, however many files they hold.", "area": "Leads", "link": "/proposals", "keys": ["FLOW-1141"] },
+  { "kind": "Improved", "text": "Documents shows the latest files right away and brings in the rest while you work. Its numbers and export cover every file.", "area": "Documents", "link": "/documents", "keys": ["FLOW-1145"] },
+  { "kind": "Improved", "text": "Kitchen menus open faster: each cover is drawn when you scroll to it.", "area": "Kitchen", "link": "/kitchen/menus", "keys": ["FLOW-1145"] },
+  { "kind": "Fixed", "text": "When two people upload a new version of a document at the same moment, both versions are kept with their own number.", "area": "Documents", "keys": ["FLOW-1145"] },
+  { "kind": "Fixed", "text": "A new version of a Kitchen photo or a content library file stays in its gallery or album and keeps its caption, tags and status.", "area": "Documents", "keys": ["FLOW-1145"] }
+]

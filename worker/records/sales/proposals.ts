@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import { hasDefaultTemplate, publishedTemplateVersion, templateVersionOwner } from "../settings/document-templates";
 import { rentalItems, writeLinkedFromProposal } from "../events/linked-inventory";
 import { removedTabsOf } from "../events/event-tabs";
@@ -57,11 +57,9 @@ import { indexBy } from "../core/paging";
 import { markPlanningStale } from "../events/planning-stale";
 import { draftUnfinished } from "../../../shared/proposal-drafts";
 import { signaturesOf } from "./signature-view";
-import { ensureProposalDrafts, findProposalTemplate } from "./proposal-drafts";
 import { setLeadSalesperson } from "./salespeople";
 import { leadTitle } from "../leads/lead-columns";
 import { bookedEventStatuses } from "../../../shared/core-records";
-import { errorFields } from "../../errors";
 
 // Proposals and their versions. A proposal belongs to one lead and is visible
 // to whoever can open that lead, or its event, and read proposals.
@@ -132,7 +130,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
       (row.currentVersionId && numberOf.get(row.currentVersionId)?.number) ||
       null,
     totalCents: pricedTotal(numberOf.get(row.currentVersionId ?? "")?.pricing),
-    // The current version is a generated draft that isn't complete.
+    // The current version is a Word draft with details still missing.
     unfinished: (() => {
       const draft = row.currentVersionId ? numberOf.get(row.currentVersionId)?.draft : null;
       return draft ? draftUnfinished(draft) : false;
@@ -197,10 +195,9 @@ export async function listProposals(
   return toProposals(db, rows, actor);
 }
 
-// A version's file with a view link (opens in the browser) and a
-// download link, both under its name: the uploaded file's own name, or for a
-// version Flowbase made (a draft or a generated version) "<Event title> -
-// Proposal v<n>.docx|pdf".
+// A version's file with the link that opens it in the browser, under its name:
+// the uploaded file's own name, or for a version Flowbase made (a draft or a
+// generated version) "<Event title> - Proposal v<n>.docx|pdf".
 type VersionNaming = { eventTitle: string; number: number | null; generated: boolean };
 const file = async (
   storage: ReturnType<typeof fileStorage>,
@@ -211,9 +208,8 @@ const file = async (
   const fileName = naming.generated
     ? generatedFileName(naming.eventTitle, `Proposal${naming.number ? ` v${naming.number}` : ""}`, stored.contentType)
     : stored.fileName;
-  const signed = (mode: "view" | "download") =>
-    storage.downloadUrl(stored.key, DOWNLOAD_URL_SECONDS, now, { fileName, contentType: stored.contentType, mode });
-  return { fileName: stored.fileName, size: stored.size, url: await signed("view"), downloadUrl: await signed("download") };
+  return { fileName: stored.fileName, size: stored.size,
+    url: await storage.downloadUrl(stored.key, DOWNLOAD_URL_SECONDS, now, { fileName, contentType: stored.contentType, mode: "view" }) };
 };
 const isGenerated = (version: { draft: unknown; pricing: unknown; document?: unknown }) => Boolean(version.draft || version.pricing || version.document);
 
@@ -307,13 +303,21 @@ export async function getProposal(
   };
 }
 
+// The proposals the actor can open.
+const openProposals = (actor: Actor) => and(isNull(proposals.archivedAt), isNull(leads.archivedAt), visibleProposals(actor));
+
+export async function countProposals(db: DbLike, actor: Actor): Promise<number> {
+  const [row] = await db.select({ count: count() }).from(proposals).innerJoin(leads, eq(leads.id, proposals.leadId)).where(openProposals(actor));
+  return row.count;
+}
+
 // The Proposals library: for each lead the actor can open, the most
-// recently uploaded ready version among its live proposals, with signed links.
+// recently uploaded ready version among its live proposals. It names each file,
+// which the page's search looks in, and carries no link: opening the proposal
+// makes them.
 export async function listProposalFiles(
   db: Db,
   actor: Actor,
-  env: Partial<Bindings>,
-  now = new Date(),
 ): Promise<ProposalLibraryFile[]> {
   // Every proposal the caller can open, with its latest uploaded
   // version when it has one.
@@ -332,14 +336,9 @@ export async function listProposalFiles(
     })
     .from(proposals)
     .innerJoin(leads, eq(leads.id, proposals.leadId))
-    .where(and(isNull(proposals.archivedAt), isNull(leads.archivedAt), visibleProposals(actor)))
+    .where(openProposals(actor))
     .orderBy(desc(proposals.createdAt), desc(proposals.id));
   if (!listed.length) return [];
-  // file-less proposals get a generated draft first (the draft
-  // generator); a failure never keeps the list from loading.
-  await ensureProposalDrafts(db, env, listed.map((row) => row.proposalId)).catch((error: unknown) => {
-      console.error(JSON.stringify({ message: "proposal draft generation failed", ...errorFields(error) }));
-    });
   const versions = await db
     .select({
       proposalId: proposalVersions.proposalId,
@@ -349,7 +348,6 @@ export async function listProposalFiles(
       docx: proposalVersions.docx,
       pdf: proposalVersions.pdf,
       draft: proposalVersions.draft,
-      pricing: proposalVersions.pricing,
     })
     .from(proposalVersions)
     .where(and(eq(proposalVersions.status, "ready"), inArray(proposalVersions.proposalId, listed.map((row) => row.proposalId))))
@@ -365,11 +363,10 @@ export async function listProposalFiles(
   const eventIds = can(actor, "events.write") ? listed.flatMap((row) => row.eventId ?? []) : [];
   const withBeo = new Set(eventIds.length ? (await db.select({ eventId: beos.eventId }).from(beos)
     .where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)))).map((row) => row.eventId) : []);
-  const storage = fileStorage(env);
-  const rows = await Promise.all(listed.map(async (row): Promise<ProposalLibraryFile> => {
+  const named = (stored: ProposalFile | null | undefined) => (stored ? { fileName: stored.fileName } : null);
+  const rows = listed.map((row): ProposalLibraryFile => {
     const version = latestOf.get(row.proposalId);
     const name = leadTitle(row.leadEventName, row.leadName);
-    const naming = { eventTitle: name, number: version?.number ?? null, generated: version ? isGenerated(version) : false };
     return {
       proposalId: row.proposalId,
       title: row.title,
@@ -379,15 +376,15 @@ export async function listProposalFiles(
       versionNumber: version?.number ?? null,
       uploadedAt: version?.completedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
-      docx: version?.docx ? await file(storage, version.docx, now, naming) : null,
-      pdf: version?.pdf ? await file(storage, version.pdf, now, naming) : null,
+      docx: named(version?.docx),
+      pdf: named(version?.pdf),
       final: version ? signed.has(version.versionId) : false,
       unfinished: version?.draft ? draftUnfinished(version.draft) : false,
       active: row.active,
       canDelete: mayDeleteProposal(actor, row),
       mayGenerateBeo: Boolean(version && row.eventId && eventIds.includes(row.eventId) && !withBeo.has(row.eventId)),
     };
-  }));
+  });
   // Latest upload (or, without one, creation) first.
   return rows.sort((a, b) => (b.uploadedAt ?? b.createdAt).localeCompare(a.uploadedAt ?? a.createdAt));
 }
@@ -509,10 +506,8 @@ export async function ensureLeadProposal(tx: DbLike, actor: Actor, leadId: strin
 
 // A lead reaching P Creation (by any path: its status control, a table or an
 // import) starts its proposal: one with the lead's name, client and
-// salesperson, unless it already has one, so moving back and forth never makes
-// a second. Runs inside
-// the status change's transaction; the draft from the template follows
-// (draftLeadProposals here, or on the next visit to Sales › Proposals).
+// salesperson and no version yet, unless it already has one, so moving back and
+// forth never makes a second. Runs inside the status change's transaction.
 export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, leadId: string) {
   const [existing] = await tx.select({ id: proposals.id }).from(proposals)
     .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)))
@@ -525,33 +520,10 @@ export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, 
   });
 }
 
-// Drafts the lead's file-less proposals from the Admin's template right
-// after a status change, so the draft is there when the lead is opened. With no
-// template or no file storage nothing is drafted; the status change
-// has already been saved and never fails because of this.
-export async function draftLeadProposals(db: Db, env: Partial<Bindings>, leadId: string) {
-  try {
-    if (!env.FILES?.get || !env.FILES.put) return;
-    const live = await db.select({ id: proposals.id }).from(proposals)
-      .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)));
-    await ensureProposalDrafts(db, env, live.map((row) => row.id));
-  } catch (error) {
-    console.error(JSON.stringify({ message: "proposal draft after status change failed", leadId, ...errorFields(error) }));
-  }
-}
-
-// The same for the proposals of an event's lead, after a change on the event
-// that its proposals show (guest count, the Drinks tab).
-export async function draftEventLeadProposals(db: Db, env: Partial<Bindings>, eventId: string) {
-  const [event] = await db.select({ leadId: events.leadId }).from(events).where(eq(events.id, eventId));
-  if (event?.leadId) await draftLeadProposals(db, env, event.leadId);
-}
-
-// Whether the Admin has uploaded a proposal template (Word
-// drafts). Whether a default structured proposal template exists
-// (Company settings › Templates), which the proposal editor starts from.
+// Whether a default structured proposal template exists (Company settings ›
+// Templates), which the proposal editor starts from.
 export async function proposalTemplateStatus(db: Db) {
-  return { exists: (await findProposalTemplate(db)) !== null, structured: await hasDefaultTemplate(db, "proposal") };
+  return { structured: await hasDefaultTemplate(db, "proposal") };
 }
 
 export async function updateProposal(

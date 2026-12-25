@@ -5,6 +5,7 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
+import { countingDb } from "../counting-db";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Bindings } from "../../../worker/bindings";
 import { actorFor, type Role } from "../../../shared/access";
@@ -250,6 +251,17 @@ describe("groups", () => {
 });
 
 describe("announcements", () => {
+  it("makes the channel the first time Messages is read, and only then", async () => {
+    const counted = countingDb(client);
+    const app = createApp({ withDb: (_env, run) => run(counted.db), resolveActor: async () => actorOf("casey") });
+    const inserts = async () => (await counted.during(async () => {
+      expect((await app.request("/api/messages", {}, env)).status).toBe(200);
+    })).filter((query) => query.startsWith("insert"));
+    expect(await inserts()).toHaveLength(1);
+    expect(await inserts()).toEqual([]);
+    expect(await db.select().from(schema.conversations).where(eq(schema.conversations.kind, "announcement"))).toHaveLength(1);
+  });
+
   it("an Admin's post reaches every active user's bell and raises the channel's unread count", async () => {
     const channel = await announcements();
     expect(channel).toMatchObject({ name: "Announcements", canPost: true, memberCount: 6 });

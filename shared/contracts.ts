@@ -51,4 +51,3 @@ export const addendumSchema = z.object({
   id, eventId: id, proposalId: id, proposalVersionId: id, changeIds: z.array(id), sentAt: timestamp,
   signedAt: timestamp.nullable(), reminderSentAt: timestamp.nullable(),
 });
-export const openAddendumSchema = addendumSchema.extend({ eventTitle: z.string() });

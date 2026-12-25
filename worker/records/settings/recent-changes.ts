@@ -97,9 +97,9 @@ export async function recentChanges(
   // than its limit while more remain.
   return paging.page(rows, async (kept) => {
     const named = await namesIn(db, kept.map((row) => row.entry));
-    const files = fileVisibility(db, actor);
-    const hidden = new Set((await Promise.all(kept.map(async ({ entry }) =>
-      entry.entityType === "attachment" && !(await files.file(fileFacts(entry))) ? [entry.id] : []))).flat());
+    const ofFiles = kept.filter(({ entry }) => entry.entityType === "attachment").map(({ entry }) => ({ id: entry.id, facts: fileFacts(entry) }));
+    const files = await fileVisibility(db, actor, ofFiles.map(({ facts }) => facts));
+    const hidden = new Set(ofFiles.filter(({ facts }) => !files.file(facts)).map(({ id }) => id));
     return kept.flatMap(({ entry, ...row }): RecentChange[] => {
       if (hidden.has(entry.id)) return [];
       const entityType = entry.entityType as RecentChange["entityType"];

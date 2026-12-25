@@ -213,8 +213,8 @@ it("lists only visible documents, keeps upload versions and blocks BEO deletion"
   const ticket = await started.json() as { id: string; url: string };
   stored.set(decodeURIComponent(new URL(ticket.url).pathname.replace("/storage/v1/s3/files/", "")), 500);
   expect((await sue("POST", `/api/documents/${ticket.id}/complete`)).status).toBe(200);
-  const documents = await (await sue("GET", "/api/documents")).json() as { id: string; versions: { number: number }[] }[];
-  const document = documents.find((row) => row.versions.some((version) => version.number === 1))!;
+  const documents = await (await sue("GET", "/api/documents")).json() as { id: string; file: { number: number } }[];
+  const document = documents.find((row) => row.file.number === 1)!;
   expect(document).toBeDefined();
   expect((await (await sam("GET", "/api/documents")).json()) as unknown[]).toHaveLength(0);
   expect((await sam("GET", `/api/documents/${document.id}`)).status).toBe(404);

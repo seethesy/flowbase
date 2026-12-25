@@ -1,45 +1,12 @@
 import { describe, expect, it } from "vitest";
-import {
-  formatCents,
-  lineTotalCents,
-  parseDollars,
-  parsePercent,
-  parseQuantity,
-  pricingOf,
-  pricingTotals,
-  proposalGenerateSchema,
-} from "../../shared/proposal-pricing";
+import { formatCents, parseDollars, parsePercent, parseQuantity } from "../../shared/proposal-pricing";
 import { legacyProposalRedirect, proposalPath } from "../../shared/proposals";
 
-// Priced line items with automatic totals; percentage rows.
+// Money, quantities and percentages as people type and read them.
 describe("proposal pricing", () => {
-  const line = (id: string, quantity: number | null, unitPriceCents: number | null) => ({ id, quantity, unitPriceCents });
-
-  it("3 × $25.00 and 1 × $100.00 total $175.00", () => {
-    const totals = pricingTotals([line("a", 3, 2500), line("b", 1, 10000)]);
-    expect(totals.lineTotals.get("a")).toBe(7500);
-    expect(totals.lineTotals.get("b")).toBe(10000);
-    expect(totals.subtotalCents).toBe(17500);
-    expect(totals.totalCents).toBe(17500);
-    expect(formatCents(totals.totalCents)).toBe("$175.00");
-  });
-
-  it("counts a missing price as $0 and flags it; decimals round to the cent", () => {
-    const totals = pricingTotals([line("a", 2, null), line("b", 1.5, 333), line("c", null, 1250)]);
-    expect(totals.unpriced).toEqual(["a"]);
-    expect(totals.lineTotals.get("a")).toBe(0);
-    expect(lineTotalCents(line("b", 1.5, 333))).toBe(500);
-    // No quantity counts as one.
-    expect(totals.lineTotals.get("c")).toBe(1250);
-    expect(totals.subtotalCents).toBe(1750);
-  });
-
-  it("percentage rows are worked out on the subtotal and added to the total", () => {
-    const totals = pricingTotals([line("a", 1, 17500)], [{ id: "tax", percent: 8.875 }, { id: "fee", percent: 20 }]);
-    expect(totals.percentTotals.get("tax")).toBe(1553);
-    expect(totals.percentTotals.get("fee")).toBe(3500);
-    expect(totals.totalCents).toBe(17500 + 1553 + 3500);
-    expect(pricingOf([], [])).toEqual({ lines: [], percentRows: [], subtotalCents: 0, totalCents: 0 });
+  it("writes cents as dollars", () => {
+    expect(formatCents(17500)).toBe("$175.00");
+    expect(formatCents(-123456)).toBe("-$1,234.56");
   });
 
   it("reads typed prices, quantities and percentages", () => {
@@ -52,12 +19,6 @@ describe("proposal pricing", () => {
     expect(parseQuantity("-1")).toBeUndefined();
     expect(parsePercent("8.875%")).toBe(8.875);
     expect(parsePercent("101")).toBeUndefined();
-  });
-
-  it("validates the priced lines of a new version", () => {
-    expect(proposalGenerateSchema.safeParse({ lines: [{ id: "a", kind: "menu", name: "", quantity: 1, unitPriceCents: 1 }] }).success).toBe(false);
-    expect(proposalGenerateSchema.safeParse({ lines: [], percentRows: [{ id: "t", label: "Tax", percent: 150 }] }).success).toBe(false);
-    expect(proposalGenerateSchema.parse({ lines: [] })).toEqual({ lines: [], percentRows: [], confirmReplace: false });
   });
 });
 

@@ -107,11 +107,10 @@ const pagePermissions: [string, Action][] = [
   ["/company-settings/analytics", "developer.read"],
   ["/settings/imports", "settings.manage"],
 ];
+// Longest address first: the first that matches a guide's page decides.
+export const guidePages = [...pagePermissions].sort((a, b) => b[0].length - a[0].length);
 export function guidePagePermission(path: string): Action | undefined {
-  const match = pagePermissions
-    .filter(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))
-    .sort((a, b) => b[0].length - a[0].length)[0];
-  return match?.[1];
+  return guidePages.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))?.[1];
 }
 
 // Who reads a guide: Admins read every guide, drafts too; anyone

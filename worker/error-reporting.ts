@@ -1,5 +1,6 @@
 import * as Sentry from "@sentry/cloudflare";
 import type { Bindings } from "./bindings";
+import { BusyRequestError } from "./db/statement-count";
 import { errorFields, reportableError } from "./errors";
 import { APP_VERSION } from "../shared/version";
 
@@ -34,5 +35,7 @@ export const sentryOptions = (env: Bindings) => ({
 });
 
 export function captureError(error: unknown, requestId: string) {
-  Sentry.captureException(reportableError(error), { tags: { requestId } });
+  // Each route that asks the database too often is a problem of its own.
+  const fingerprint = error instanceof BusyRequestError ? ["busy-request", error.route] : undefined;
+  Sentry.captureException(reportableError(error), { tags: { requestId }, fingerprint });
 }

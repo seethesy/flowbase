@@ -1,9 +1,9 @@
 import { formatLongDate } from "./time";
-// Generated proposal drafts (generator): Flowbase
-// fills the Admin's proposal template's [placeholders] from the record's details
-// (a lead is the same record, so its contact fills in until a client
-// and point of contact are attached). A draft is "Unfinished" while any
-// listed detail is missing or any [placeholder] is left in the document.
+
+// The details a document's [placeholders] are filled with: a template's own
+// wording for each is matched here. Older proposals have a Word draft as their
+// version; one is "Unfinished" while a listed detail is missing or a
+// [placeholder] is left in it.
 
 // The details a draft fills, by key.
 export const draftValueKeys = [
@@ -37,15 +37,6 @@ export const draftRequiredKeys = [
   "duration",
   "guestCount",
 ] as const satisfies readonly DraftValueKey[];
-export const draftRequiredLabels: Record<(typeof draftRequiredKeys)[number], string> = {
-  clientName: "client name",
-  phone: "phone",
-  email: "email",
-  location: "location",
-  date: "date",
-  duration: "duration",
-  guestCount: "guest count",
-};
 
 // "# of Guests", "Client Name:" → "number of guests", "client name".
 export const placeholderLabel = (label: string) =>
@@ -73,30 +64,11 @@ const keyOf = new Map<string, DraftValueKey>(
 );
 export const placeholderKey = (label: string): DraftValueKey | undefined => keyOf.get(placeholderLabel(label));
 
-const PLACEHOLDER = /\[([^[\]]{1,80})\]/g;
-
-// Fills the known [placeholders] in a text that has values; the rest stay as
-// they are and are reported (their labels, as written).
-export function fillPlaceholders(text: string, values: DraftValues) {
-  const unfilled: string[] = [];
-  const filled = text.replace(PLACEHOLDER, (whole, label: string) => {
-    const key = placeholderKey(label);
-    const value = key ? values[key]?.trim() : "";
-    if (value) return value;
-    unfilled.push(label.trim());
-    return whole;
-  });
-  return { text: filled, unfilled };
-}
-
 export const draftMissing = (values: DraftValues) => draftRequiredKeys.filter((key) => !values[key]?.trim());
 
 // The grey "Unfinished" tag.
 export const draftUnfinished = (draft: { values: DraftValues; unfilled: readonly string[] }) =>
   draftMissing(draft.values).length > 0 || draft.unfilled.length > 0;
-
-export const sameDraftValues = (a: DraftValues, b: DraftValues) =>
-  draftValueKeys.every((key) => (a[key] ?? "") === (b[key] ?? ""));
 
 // "18:30" → "6:30 PM".
 export const twelveHour = (time: string) => {

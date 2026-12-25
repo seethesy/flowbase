@@ -1,4 +1,4 @@
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { developerLink } from "../../../shared/settings-tabs";
 import type { Db, DbLike } from "../../db/client";
 import { collectorRuns, collectorSites, users } from "../../db/schema";
@@ -28,11 +28,18 @@ export type CollectorHealth = {
 };
 
 export async function listCollectorHealth(db: DbLike): Promise<CollectorHealth[]> {
-  const sites = await db.select().from(collectorSites).where(isNull(collectorSites.archivedAt));
-  return Promise.all(sites.map(async (site) => {
-    const runs = await db.select().from(collectorRuns)
-      .where(and(eq(collectorRuns.site, site.site), isNull(collectorRuns.archivedAt)))
-      .orderBy(desc(collectorRuns.finishedAt)).limit(20);
+  // Each site with its newest 20 runs, all in one read.
+  const newest = db.select().from(collectorRuns)
+    .where(and(eq(collectorRuns.site, collectorSites.site), isNull(collectorRuns.archivedAt)))
+    .orderBy(desc(collectorRuns.finishedAt)).limit(20).as("newest");
+  const [sites, runRows] = await Promise.all([
+    db.select().from(collectorSites).where(isNull(collectorSites.archivedAt)),
+    db.select({ site: newest.site, finishedAt: newest.finishedAt, leadsFound: newest.leadsFound, status: newest.status, message: newest.message })
+      .from(collectorSites).innerJoinLateral(newest, sql`true`)
+      .where(isNull(collectorSites.archivedAt)).orderBy(desc(newest.finishedAt)),
+  ]);
+  return sites.map((site) => {
+    const runs = runRows.filter((run) => run.site === site.site);
     const lastOk = runs.find((run) => run.status === "ok");
     const lastError = runs.find((run) => run.status !== "ok");
     return { site: site.site, lastSuccessfulAt: lastOk?.finishedAt.toISOString() ?? null,
@@ -43,7 +50,7 @@ export async function listCollectorHealth(db: DbLike): Promise<CollectorHealth[]
       failureThreshold: site.failureThreshold,
       recentRuns: runs.map((r) => ({ at: r.finishedAt.toISOString(), leadsFound: r.leadsFound,
         status: r.status })) };
-  }));
+  });
 }
 
 export function alertReason(

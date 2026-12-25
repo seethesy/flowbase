@@ -207,10 +207,10 @@ An open screen shows another user's committed change without navigating.
   permissions matrix. A changed role or employment type refetches every cached
   query; a different user or sign-out clears the cache. What a screen keeps
   besides the cache (the last two proposals' PDFs) goes with it on both: it
-  registers with `alsoClear` in `src/app/queryClient.ts`. `useResource`
-  and `usePagedList` stop returning cached data once a refetch answers 403 or 404,
+  registers with `alsoClear` in `src/app/queryClient.ts`. `useResource`,
+  `usePagedList` and `useWholeList` stop returning cached data once a refetch answers 403 or 404,
   so a record the reader lost stays hidden.
-- **Consumers.** Every `useResource` / `usePagedList` screen takes part with no
+- **Consumers.** Every `useResource` / `usePagedList` / `useWholeList` screen takes part with no
   extra code. A new screen loads its data with
   `useResource` under a key that names it; it must not open its own Realtime
   channel or timer. Something outside the query cache that must react (e.g. a

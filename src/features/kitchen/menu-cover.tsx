@@ -42,18 +42,17 @@ export function menuCover(versionId: string, url: string): Promise<MenuCover> {
   return cover;
 }
 
-// The cover of the version, or null while it renders or if it can't be read; the
-// card keeps its drawn cover then.
-export function useMenuCover(version: { id: string; url: string | null } | undefined): MenuCover | null {
-  const [cover, setCover] = useState<MenuCover | null>(null);
-  const id = version?.id;
-  const url = version?.url ?? null;
+// The cover of the version, or null until it is `wanted`, while it renders or if
+// it can't be read; the card keeps its drawn cover then. A renewed link to the
+// same version keeps the cover there is.
+export function useMenuCover({ id, url }: { id: string; url: string | null }, wanted: boolean): MenuCover | null {
+  const [cover, setCover] = useState<{ id: string; cover: MenuCover } | null>(null);
+  const drawn = cover?.id === id;
   useEffect(() => {
-    setCover(null);
-    if (!id || !url) return;
+    if (!wanted || drawn || !url) return;
     let current = true;
-    menuCover(id, url).then((next) => { if (current) setCover(next); }, () => {});
+    menuCover(id, url).then((next) => { if (current) setCover({ id, cover: next }); }, () => {});
     return () => { current = false; };
-  }, [id, url]);
-  return cover;
+  }, [id, url, wanted, drawn]);
+  return drawn ? cover.cover : null;
 }

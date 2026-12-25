@@ -9,16 +9,9 @@ const hex = (bytes: ArrayBuffer) =>
     .join("");
 const sha256 = async (value: string) =>
   hex(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
-async function hmac(key: ArrayBuffer | Uint8Array<ArrayBuffer>, value: string) {
-  const cryptoKey = await crypto.subtle.importKey(
-    "raw",
-    key,
-    { name: "HMAC", hash: "SHA-256" },
-    false,
-    ["sign"],
-  );
-  return crypto.subtle.sign("HMAC", cryptoKey, encoder.encode(value));
-}
+const hmacKey = (key: ArrayBuffer | Uint8Array<ArrayBuffer>) =>
+  crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+const hmac = (key: CryptoKey, value: string) => crypto.subtle.sign("HMAC", key, encoder.encode(value));
 
 // RFC 3986 encoding, as SigV4 requires.
 const encode = (value: string) =>
@@ -88,15 +81,30 @@ export async function presignUrl(input: PresignInput) {
   return `https://${input.host}${input.path}?${query}&X-Amz-Signature=${signature}`;
 }
 
+async function makeSigningKey(secretAccessKey: string, date: string, region: string, service: string) {
+  // Copied into a plain ArrayBuffer-backed array for both DOM and Workers types.
+  let key = await hmacKey(new Uint8Array(encoder.encode(`AWS4${secretAccessKey}`)));
+  for (const part of [date, region, service, "aws4_request"])
+    key = await hmacKey(await hmac(key, part));
+  return key;
+}
+
+// The day's key, made once and kept with what it was made from. The promise is
+// kept, not the finished key, so links signed at the same time share it.
+let keyCache: { madeFrom: string; key: Promise<CryptoKey> } | null = null;
+function signingKey(...from: Parameters<typeof makeSigningKey>) {
+  const madeFrom = JSON.stringify(from);
+  if (keyCache?.madeFrom !== madeFrom) {
+    const made = { madeFrom, key: makeSigningKey(...from) };
+    keyCache = made;
+    // A key that couldn't be made is made again by the next link.
+    made.key.catch(() => { if (keyCache === made) keyCache = null; });
+  }
+  return keyCache.key;
+}
+
 async function sign(secretAccessKey: string, date: string, region: string, service: string, stringToSign: string) {
-  let key: ArrayBuffer = await hmac(
-    // Copied into a plain ArrayBuffer-backed array for both DOM and Workers types.
-    new Uint8Array(encoder.encode(`AWS4${secretAccessKey}`)),
-    date,
-  );
-  for (const part of [region, service, "aws4_request"])
-    key = await hmac(key, part);
-  return hex(await hmac(key, stringToSign));
+  return hex(await hmac(await signingKey(secretAccessKey, date, region, service), stringToSign));
 }
 
 export const sha256Hex = async (body: ArrayBuffer | Uint8Array<ArrayBuffer>) =>

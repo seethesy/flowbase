@@ -26,7 +26,7 @@ export default defineConfig({
     maxWorkers: workers,
     // Drops and re-creates the schemas, then migrates once.
     globalSetup: ["./tests/db/global-setup.ts"],
-    setupFiles: ["./tests/db/worker-database.ts"],
+    setupFiles: ["./tests/db/worker-database.ts", "./tests/db/read-only-gets.setup.ts"],
     // Postgres notices and request logs from passing tests filled ~60,000 log
     // lines per CI job; a failing test still prints its output.
     silent: "passed-only",

@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNull, lt } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { BeoListQuery, BeoListRow } from "../../../shared/beo-list";
 import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
@@ -8,11 +8,20 @@ import { stopAt, type Limited } from "../core/paging";
 import { visibleEvents } from "../events/events";
 
 // The BEOs tab: the BEO of every event the viewer may open
-// (visibleEvents), newest event last for Upcoming and first for Past. Upcoming
-// starts today in New York time.
+// (visibleEvents), newest event last for Upcoming and All and first for Past.
+// Upcoming starts today in New York time.
 
-// A guard against an unbounded response; far more than a season of events.
+// A guard against an unbounded response; far more than a season of events. All
+// keeps the newest events, which New BEO and the BEO file import look for.
 const MAX_ROWS = 500;
+
+// The BEOs the person may open.
+const openBeos = (actor: Actor) => and(isNull(beos.archivedAt), isNull(events.archivedAt), visibleEvents(actor));
+
+export async function countBeos(db: DbLike, actor: Actor): Promise<number> {
+  const [row] = await db.select({ count: count() }).from(beos).innerJoin(events, eq(events.id, beos.eventId)).where(openBeos(actor));
+  return row.count;
+}
 
 export async function listBeos(
   db: DbLike,
@@ -21,6 +30,7 @@ export async function listBeos(
   now = new Date(),
 ): Promise<Limited<BeoListRow>> {
   const today = businessTimeToUtc(utcToBusinessTime(now).date, "00:00");
+  const latestFirst = query.when !== "upcoming";
   const { rows, more } = stopAt(await db
     .select({
       id: beos.id,
@@ -37,15 +47,13 @@ export async function listBeos(
     .innerJoin(events, eq(events.id, beos.eventId))
     .where(
       and(
-        isNull(beos.archivedAt),
-        isNull(events.archivedAt),
-        visibleEvents(actor),
+        openBeos(actor),
         query.when === "upcoming" ? gte(events.startsAt, today) : undefined,
         query.when === "past" ? lt(events.startsAt, today) : undefined,
         query.owner ? eq(events.assignedSalespersonId, query.owner) : undefined,
       ),
     )
-    .orderBy(query.when === "upcoming" ? asc(events.startsAt) : desc(events.startsAt), query.when === "all" ? desc(beos.id) : asc(beos.id))
+    .orderBy(latestFirst ? desc(events.startsAt) : asc(events.startsAt), query.when === "all" ? desc(beos.id) : asc(beos.id))
     .limit(MAX_ROWS + 1), MAX_ROWS);
   if (!rows.length) return { rows: [], more };
   // All is listed earliest first, though the BEOs it leaves out are the oldest.

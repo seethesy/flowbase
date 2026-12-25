@@ -1,6 +1,7 @@
 import { test, expect } from "../auth-fixture";
 import { randomUUID } from "node:crypto";
 import { answerDialog } from "../dialog";
+import { listRow, nothingMade } from "./list-row";
 
 // A valid one-page PDF (the document page draws every page).
 const onePagePdf = (() => {
@@ -47,7 +48,8 @@ test("uploads a document, opens its page from the list, deletes and restores it"
     const request = route.request();
     const url = new URL(request.url());
     const [, , , id, action] = url.pathname.split("/");
-    if (request.method() === "GET" && !id) return route.fulfill({ json: documents });
+    if (request.method() === "GET" && !id) return route.fulfill({ json: documents.map((document) => listRow(document)) });
+    if (request.method() === "GET" && id === "made") return route.fulfill({ json: nothingMade });
     if (request.method() === "GET" && id && !action) {
       const document = documents.find((entry) => entry.id === id);
       return document ? route.fulfill({ json: document }) : route.fulfill({ status: 404, json: { error: { code: "NOT_FOUND", message: "Document not found." } } });
@@ -139,7 +141,10 @@ test("opens a proposal document on its proposal page", async ({ page }) => {
   const document = { id: proposalId, name: "Gala proposal", docType: "proposal", recordType: "event", recordId: randomUUID(),
     protected: false, updatedAt: now, proposalId, versions: [{ id: randomUUID(), number: 1, fileName: "Gala.pdf", size: 10,
       contentType: "application/pdf", url: null, downloadUrl: null, createdAt: now, uploadedBy: null, uploaderName: null }] };
-  await page.route("**/api/documents**", (route) => route.fulfill({ json: new URL(route.request().url()).pathname.endsWith("/documents") ? [document] : document }));
+  await page.route("**/api/documents**", (route) => {
+    const { pathname } = new URL(route.request().url());
+    return route.fulfill({ json: pathname.endsWith("/documents") ? [listRow(document)] : pathname.endsWith("/made") ? nothingMade : document });
+  });
   await page.goto("/#/documents");
   // The row opens it straight away, and its link points there.
   const row = page.getByRole("row", { name: /Gala proposal/ });
@@ -160,6 +165,7 @@ test("an upload that can't reach storage shows why and leaves no document", asyn
     const url = new URL(request.url());
     const [, , , id, action] = url.pathname.split("/");
     if (request.method() === "GET" && !id) return route.fulfill({ json: [] });
+    if (request.method() === "GET" && id === "made") return route.fulfill({ json: nothingMade });
     if (request.method() === "POST" && !id)
       return route.fulfill({ status: 201, json: { id: uploadId, url: `${url.origin}/storage-mock/file.pdf`, headers: { "Content-Type": "application/pdf" } } });
     if (action === "cancel") {

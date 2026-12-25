@@ -650,10 +650,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/sales/payments.ts`
   - `worker/records/sales/pricing.ts`
   - `worker/records/sales/proposal-copy.ts`
-  - `worker/records/sales/proposal-draft-docx.ts`
   - `worker/records/sales/proposal-drafts.ts`
   - `worker/records/sales/proposal-edit-locks.ts`
-  - `worker/records/sales/proposal-generate.ts`
   - `worker/records/sales/proposal-lead.ts`
   - `worker/records/sales/proposal-mapping.ts`
   - `worker/records/sales/proposal-send.ts`
@@ -1001,6 +999,7 @@ App-wide code every area uses.
   - `src/app/unsavedEdits.ts`
   - `src/app/usage-recorder.ts`
   - `src/app/usage.ts`
+  - `src/app/use-in-view.ts`
   - `src/app/use-navigate.ts`
   - `src/app/useActivityTracking.ts`
   - `src/app/useOpenFor.ts`

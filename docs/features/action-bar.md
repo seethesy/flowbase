@@ -67,7 +67,7 @@ Each person can pin one lead or event (`src/features/home/pinned-record.tsx`). T
 - The row for the page being viewed is highlighted (`activeRow`). Below the rows: On This Event, then **Pin This Page Instead** (only on a page of a different lead or event) and **Unpin**.
 - The menu opens upward from the bar and closes on Esc, an outside press or leaving the page. Up and Down move between its rows and buttons. On a phone it is a bottom sheet with 44px rows that scrolls when it is taller than three quarters of the screen, and a toast shows at the top of the screen, clear of it.
 - Statuses and counts are read again when the menu opens and follow live updates while the bar is on screen (query key `action-bar-pin`).
-- A pin whose record was archived or deleted, or that the person can no longer open, is cleared without an error the next time it is read.
+- A pin whose record was archived, or that the person can no longer open, reads as no pin and shows no error. The saved pin is left as it is, so it shows again when the record can be opened again; pinning another record replaces it.
 - `usePinnedRecord()` gives other quick actions the pinned record (Taskify uses it as the default record for new tasks).
 
 ### On This Event

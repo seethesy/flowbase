@@ -1,6 +1,6 @@
 import { foodPackageSchema } from "../../shared/food-packages";
 import { systemStatusSchema } from "../../shared/system-health";
-import { invoiceSchema } from "../../shared/invoices";
+import { invoiceRowSchema, invoiceSchema } from "../../shared/invoices";
 import { invoiceSendPreviewSchema } from "../../shared/invoice-email";
 import { noteDocSchema, noteDocSummarySchema, placeNotesSchema, tabNoteCountsSchema } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema } from "../../shared/version-history";
@@ -84,7 +84,7 @@ import {
 import { signatureTicketSchema } from "../../shared/signatures";
 import { proposalCatalogSchema, proposalMappingSchema } from "../../shared/proposal-mapping";
 import { importLeadResultSchema } from "../../shared/import-file-match";
-import { addendumSchema, contractListSchema, contractSchema, openAddendumSchema } from "../../shared/contracts";
+import { addendumSchema, contractListSchema, contractSchema } from "../../shared/contracts";
 import {
   itemSchema,
   sectionSchema,
@@ -113,7 +113,7 @@ import {
   activityRecordedSchema,
 } from "../../shared/time-tracking";
 import { attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
-import { documentSchema, documentUploadCancelSchema, documentUploadTicketSchema } from "../../shared/documents";
+import { documentRowSchema, documentSchema, documentUploadCancelSchema, documentUploadTicketSchema, madeDocumentsSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
 import { contentAlbumSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
@@ -328,7 +328,8 @@ export function responseSchema(
         ? uploadTicketSchema
         : attachmentSchema;
   if (resource === "documents")
-    return !id && method === "GET" ? documentSchema.array()
+    return !id && method === "GET" ? documentRowSchema.array()
+      : id === "made" ? madeDocumentsSchema
       : !id && method === "POST" ? documentUploadTicketSchema
         : action === "cancel" ? documentUploadCancelSchema
         : action === "archive" || action === "restore"
@@ -492,7 +493,6 @@ export function responseSchema(
   // the proposal with its versions and stage history.
   if (resource === "proposals") {
     if (id === "contracts" && action === "all") return contractListSchema.array();
-    if (id === "addendums" && action === "open") return openAddendumSchema.array();
     // The Proposals library.
     if (id === "files" && !action) return proposalLibraryFileSchema.array();
     // Whether a proposal template exists.
@@ -693,7 +693,7 @@ export function responseSchema(
     if (action === "history") return historyEntrySchema.array();
     // The Send dialog: its preview, then the invoice as sent.
     if (action === "send" && method === "GET") return invoiceSendPreviewSchema;
-    return !id && method === "GET" ? invoiceSchema.array() : invoiceSchema;
+    return !id && method === "GET" ? invoiceRowSchema.array() : invoiceSchema;
   }
   if (resource === "document-templates") {
     if (action === "archive") return z.null();

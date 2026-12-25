@@ -1,9 +1,9 @@
-import { invoiceSchema, type InvoiceContent } from "../../shared/invoices";
+import { invoiceRowSchema, invoiceSchema, type InvoiceContent } from "../../shared/invoices";
 import { invoiceSendPreviewSchema, type InvoiceSendInput } from "../../shared/invoice-email";
 import { historyEntrySchema } from "../../shared/audit";
 import { at, request, requestPage } from "./core";
 export const invoicesApi = {
-  list: (eventId?: string) => request(invoiceSchema.array(), `/api/invoices${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ""}`),
+  list: (eventId?: string) => request(invoiceRowSchema.array(), `/api/invoices${eventId ? `?eventId=${encodeURIComponent(eventId)}` : ""}`),
   get: (id: string) => request(invoiceSchema, at("invoices", id)),
   // The invoice's own history (made, each edit).
   history: (id: string) => requestPage(historyEntrySchema, `${at("invoices", id)}/history`),

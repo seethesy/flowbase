@@ -3,7 +3,7 @@ import { Dropdown } from "../../../components/ui/Dropdown";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Check, Mail, Phone, Plus, Receipt, Trash2, Wallet } from "lucide-react";
-import { invoiceStatuses, type Invoice } from "../../../../shared/invoices";
+import { invoiceStatuses, type Invoice, type InvoiceListRow } from "../../../../shared/invoices";
 import { paymentMethodLabels, paymentMethods, type PaymentMethod, formatCents } from "../../../../shared/payments";
 import { personPoc } from "../../../../shared/core-records";
 import { clientFields } from "../../../../shared/fields/clients";
@@ -41,14 +41,14 @@ export function InvoicesPage() {
   const resource = useResource(["invoices"], () => invoicesApi.list(), { enabled: allowed });
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
-  const [pay, setPay] = useState<Invoice | null>(null);
-  const [send, setSend] = useState<Invoice | null>(null);
+  const [pay, setPay] = useState<InvoiceListRow | null>(null);
+  const [send, setSend] = useState<InvoiceListRow | null>(null);
   const [error, setError] = useState("");
   const searchPlaceholder = useCopy("invoices.search", "Search client or number");
   const statusLabel = useCopy("invoices.filter", "Status");
   const filters = useFilterSet({ status: [status, setStatus, "all"], search: [search, setSearch, ""] });
   const rows = (resource.data ?? []).filter((row) => (status === "all" || row.status === status) && `${row.clientName} ${row.number}`.toLowerCase().includes(search.toLowerCase()));
-  const viewPdf = async (invoice: Invoice) => {
+  const viewPdf = async (invoice: InvoiceListRow) => {
     setError("");
     try { await openInvoicePdf(invoice); } catch (cause) { setError((cause as Error).message); }
   };
@@ -77,7 +77,7 @@ export function InvoicesPage() {
     </>}
   </Block></PageGrid></>;
 }
-function PayInvoice({ invoice, onClose, onPaid }: { invoice: Invoice; onClose: () => void; onPaid: () => void }) {
+function PayInvoice({ invoice, onClose, onPaid }: { invoice: InvoiceListRow; onClose: () => void; onPaid: () => void }) {
   const [amount, setAmount] = useState((invoice.balanceDue / 100).toFixed(2));
   const [date, setDate] = useState(utcToBusinessTime(new Date()).date);
   const [method, setMethod] = useState<PaymentMethod>(invoice.method ?? "cash");
@@ -109,7 +109,7 @@ export function InvoicePage() {
 }
 
 // Opens the stored PDF in a new tab.
-async function openInvoicePdf(invoice: Invoice) {
+async function openInvoicePdf(invoice: Pick<Invoice, "documentId">) {
   const document = await documentsApi.get(invoice.documentId);
   const url = document.versions[0]?.url;
   if (!url) throw new Error("The PDF is still being generated. Try again shortly.");
@@ -378,7 +378,7 @@ function deliveryText(entry: HistoryEntry): ReactNode {
 }
 
 // The invoice list's columns for DataTable, each sorting on its value.
-function invoiceColumns(viewPdf: (invoice: Invoice) => Promise<void>, pay: (invoice: Invoice) => void, send: (invoice: Invoice) => void): ColumnDef<Invoice, unknown>[] {
+function invoiceColumns(viewPdf: (invoice: InvoiceListRow) => Promise<void>, pay: (invoice: InvoiceListRow) => void, send: (invoice: InvoiceListRow) => void): ColumnDef<InvoiceListRow, unknown>[] {
   return [
     {
       id: "number", header: "Number", accessorFn: (invoice) => invoice.number,

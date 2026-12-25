@@ -5,8 +5,8 @@ import type { FileChange, FileEntry } from "../../../shared/file-history";
 import type { DbLike } from "../../db/client";
 import { auditLog } from "../../db/schema";
 import { can, type Action } from "../../policy";
-import { fileField, recordNameOf, type FileFacts, type FilePlace } from "../../attachments/file-history";
-import { parentVisibility } from "../../attachments/records";
+import { fileField, type FileFacts, type FilePlace } from "../../attachments/file-history";
+import { fileParents } from "../../attachments/visible-files";
 
 // The files in a History (worker/attachments/file-history.ts writes them): which
 // entries someone may see, and each entry in the words the screens use.
@@ -33,16 +33,15 @@ const seesFiles = (actor: Actor) => can(actor, "attachments.read");
 
 // Whether the actor may see a file's entry: they may open the record it was on,
 // or read records of its kind once that one is deleted for good; and for
-// anything but photos and videos, they read Documents.
-export function fileVisibility(db: DbLike, actor: Actor) {
-  const open = parentVisibility(db, actor);
-  const place = async (at: FilePlace) => {
-    if (at.recordType !== "document" && !can(actor, recordRead[at.recordType as keyof typeof recordRead])) return false;
-    return (await open(at)) || (await recordNameOf(db, at.recordType, at.recordId)) === null;
-  };
+// anything but photos and videos, they read Documents. `places`: every place that
+// will be asked about, looked up together.
+export async function fileVisibility(db: DbLike, actor: Actor, places: FilePlace[]) {
+  const parentOf = await fileParents(db, actor, places);
+  const place = (at: FilePlace) =>
+    (at.recordType === "document" || can(actor, recordRead[at.recordType as keyof typeof recordRead])) && parentOf(at) !== "closed";
   return {
     place,
-    file: async (facts: FileFacts) => (facts.kind !== "document" || seesFiles(actor)) && place(facts),
+    file: (facts: FileFacts) => (facts.kind !== "document" || seesFiles(actor)) && place(facts),
   };
 }
 
@@ -72,7 +71,8 @@ function changeOf({ action, changes }: AuditRow): FileChange {
 
 // Each file entry as the History of `recordId` says it, by the audit row's id.
 export async function fileEntries(db: DbLike, actor: Actor, recordId: string, rows: AuditRow[]): Promise<Map<string, FileEntry>> {
-  const visible = fileVisibility(db, actor);
+  const moves = rows.flatMap(({ changes: { place } }) => (place ? [place.before as FilePlace, place.after as FilePlace] : []));
+  const visible = await fileVisibility(db, actor, moves);
   const batches = [...new Set(rows.flatMap((row) => (row.action === "create" ? [String(row.changes.batch.after)] : [])))];
   const added = batches.length
     ? await db.select().from(auditLog).where(and(
@@ -82,8 +82,8 @@ export async function fileEntries(db: DbLike, actor: Actor, recordId: string, ro
       shownOn(actor, recordId, sql`${auditLog.changes}`),
     )).orderBy(asc(auditLog.createdAt), asc(auditLog.id))
     : [];
-  const placed = async (place: unknown) => ((await visible.place(place as FilePlace)) ? (place as FilePlace).recordName : null);
-  return new Map(await Promise.all(rows.map(async (row): Promise<[string, FileEntry]> => {
+  const placed = (place: unknown) => (visible.place(place as FilePlace) ? (place as FilePlace).recordName : null);
+  return new Map(rows.map((row): [string, FileEntry] => {
     const { name, caption, place, batch } = row.changes;
     const files = batch ? added.filter((each) => each.changes.batch.after === batch.after).map(fileFacts) : [fileFacts(row)];
     const [{ kind }] = files;
@@ -93,7 +93,7 @@ export async function fileEntries(db: DbLike, actor: Actor, recordId: string, ro
       kind: files.every((file) => file.kind === kind) ? kind : "document",
       names: files.map((file) => file.name),
       renamed: renamed ? { before: String(renamed.before ?? ""), after: String(renamed.after ?? "") } : null,
-      moved: place ? { from: await placed(place.before), to: await placed(place.after) } : null,
+      moved: place ? { from: placed(place.before), to: placed(place.after) } : null,
     }];
-  })));
+  }));
 }

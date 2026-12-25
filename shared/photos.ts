@@ -6,12 +6,15 @@ import { formatBusinessDate } from "./time";
 
 // Photo galleries. Every photo is a Document of type Photo:
 // the same attachment rows the Documents library lists, never a copy.
-// Marketing › Photos shows every photo; the Kitchen and Inventory Photos tabs
-// show only the photos uploaded to that area.
+// The Kitchen and Inventory Photos tabs show the photos uploaded to that area;
+// Marketing's are the content library's.
 
 export const photoAreas = ["marketing", "kitchen", "inventory"] as const;
 export const photoAreaSchema = z.enum(photoAreas);
 export type PhotoArea = z.infer<typeof photoAreaSchema>;
+// The two with a gallery of their own.
+export const galleryAreaSchema = photoAreaSchema.exclude(["marketing"]);
+export type GalleryArea = z.infer<typeof galleryAreaSchema>;
 
 // Who reads and writes each gallery. Marketing photos are the content library:
 // every signed-in user sees and uploads them, marketing.write

@@ -1,6 +1,8 @@
-import { and, asc, eq, inArray, isNull, max, sql } from "drizzle-orm";
-import type { Actor } from "../../../shared/access";
+import { and, asc, eq, inArray, isNull, max, or, sql, type SQL } from "drizzle-orm";
+import { roleKeyOf, type Actor } from "../../../shared/access";
+import { can } from "../../policy";
 import {
+  guidePages,
   mayReadGuide,
   type Guide,
   type GuideSummary,
@@ -73,11 +75,19 @@ export async function getGuide(db: DbLike, actor: Actor, env: Partial<Bindings>,
   };
 }
 
-// Who reads it, for attachments: the guide's screenshots follow the guide.
-export async function findVisibleGuide(db: DbLike, actor: Actor, id: string) {
-  const { guide } = await findGuide(db, id);
-  if (!mayReadGuide(actor, guide)) throw notFound("Guide");
-  return guide;
+// In a query on `help_guides`: the guides this person may read, mayReadGuide as
+// a condition. A guide's screenshots follow it.
+export function readableGuides(actor: Actor): SQL | undefined {
+  if (can(actor, "help.manage")) return undefined;
+  const roles = [...new Set([roleKeyOf(actor), actor.role])];
+  // The longest page address that matches decides, as guidePagePermission does.
+  const pages = guidePages.map(([path, action]) =>
+    sql`when ${helpGuides.path} = ${path} or starts_with(${helpGuides.path}, ${`${path}/`}) then ${can(actor, action) ? sql`true` : sql`false`}`);
+  return and(
+    eq(helpGuides.published, true),
+    or(sql`${helpGuides.roles} = '[]'::jsonb`, ...roles.map((role) => sql`${helpGuides.roles} @> ${JSON.stringify([role])}::jsonb`)),
+    sql`case ${sql.join(pages, sql` `)} else true end`,
+  );
 }
 
 const fields = (input: Input) => ({

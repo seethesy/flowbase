@@ -16,7 +16,8 @@ import { tabKept } from "../events/event-tabs";
 // The lead or event each person pinned to the action bar. Only the
 // signed-in person's row is ever read or written. Not audit-logged and pings
 // nobody: it changes nothing anyone else sees. A pin whose record was
-// archived, or that the person can no longer open, is cleared when it is read.
+// archived, or that the person can no longer open, reads as no pin and is left
+// as it is: reading changes nothing.
 
 type LeadRow = { id: string; name: string; eventName: string; status: string; eventId: string | null };
 type EventRow = { id: string; title: string; status: string; internal: boolean; leadId: string | null };
@@ -115,8 +116,6 @@ async function pinRows(db: DbLike, actor: Actor, lead: LeadRow | null, leadId: s
   return { rows, proposalIds };
 }
 
-const clearPin = (db: DbLike, actor: Actor) => db.delete(actionBarPins).where(eq(actionBarPins.userId, actor.userId));
-
 // The person's pinned record with the rows they may open, or null with none.
 export async function getPin(db: DbLike, actor: Actor): Promise<PinnedRecord | null> {
   const [saved] = await db.select({ leadId: actionBarPins.leadId, eventId: actionBarPins.eventId })
@@ -128,18 +127,12 @@ export async function getPin(db: DbLike, actor: Actor): Promise<PinnedRecord | n
   let eventHidden = false;
   if (saved.eventId) {
     event = await openEvent(db, actor, saved.eventId);
-    if (!event) {
-      await clearPin(db, actor);
-      return null;
-    }
+    if (!event) return null;
     leadId = event.leadId;
     lead = await openLead(db, actor, leadId);
   } else {
     lead = await openLead(db, actor, saved.leadId);
-    if (!lead) {
-      await clearPin(db, actor);
-      return null;
-    }
+    if (!lead) return null;
     leadId = lead.id;
     event = await openEvent(db, actor, lead.eventId);
     eventHidden = !event && (await liveEventExists(db, lead.eventId));
@@ -196,6 +189,6 @@ export async function savePin(db: DbLike, actor: Actor, target: PinTarget): Prom
 
 // Unpin. False when nothing was pinned.
 export async function removePin(db: DbLike, actor: Actor): Promise<boolean> {
-  const removed = await clearPin(db, actor).returning({ id: actionBarPins.id });
+  const removed = await db.delete(actionBarPins).where(eq(actionBarPins.userId, actor.userId)).returning({ id: actionBarPins.id });
   return removed.length > 0;
 }
