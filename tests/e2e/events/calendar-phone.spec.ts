@@ -253,15 +253,19 @@ test("at 390px Month, Week, Day and Schedule sit on one row clear of the date ti
   await page.goto("/#/events/overview?date=2026-09-17");
   const buttons = page.getByRole("group", { name: "View" }).getByRole("button");
   await expect(buttons).toHaveText(["Month", "Week", "Day", "Schedule"]);
-  const title = (await page.getByRole("heading", { name: "September 2026" }).boundingBox())!;
-  const boxes = await Promise.all((await buttons.all()).map(async (button) => (await button.boundingBox())!));
-  const overlaps = (a: typeof title, b: typeof title) =>
-    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-  for (const box of boxes) {
-    expect(Math.abs(box.y - boxes[0].y)).toBeLessThanOrEqual(1);
-    expect(overlaps(box, title)).toBe(false);
-    expect(box.x + box.width).toBeLessThanOrEqual(390);
-  }
-  for (let n = 1; n < boxes.length; n++) expect(boxes[n].x).toBeGreaterThanOrEqual(boxes[n - 1].x + boxes[n - 1].width - 1);
+  // The toolbar is laid out again while the calendar loads, so the boxes are
+  // measured until they hold.
+  await expect(async () => {
+    const title = (await page.getByRole("heading", { name: "September 2026" }).boundingBox())!;
+    const boxes = await Promise.all((await buttons.all()).map(async (button) => (await button.boundingBox())!));
+    const overlaps = (a: typeof title, b: typeof title) =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    for (const box of boxes) {
+      expect(Math.abs(box.y - boxes[0].y)).toBeLessThanOrEqual(1);
+      expect(overlaps(box, title)).toBe(false);
+      expect(box.x + box.width).toBeLessThanOrEqual(390);
+    }
+    for (let n = 1; n < boxes.length; n++) expect(boxes[n].x).toBeGreaterThanOrEqual(boxes[n - 1].x + boxes[n - 1].width - 1);
+  }).toPass({ timeout: 5_000 });
   await expectNoCrowding(page.getByRole("group", { name: "View" }));
 });

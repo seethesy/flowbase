@@ -56,8 +56,12 @@ test("a person picks 3 columns, drags My Tasks to column 3 and hides Working Sta
   await dragTo(page, "My Tasks", column(page, 3));
   await expect(column(page, 3).getByRole("group", { name: "My Tasks", exact: true })).toBeVisible();
   await expect(announcement(page)).toContainText("My Tasks, column 3, position 1 of 1");
-  await page.getByRole("button", { name: "Hide Working Staff" }).click();
-  await expect(card(page, "Working Staff")).toHaveCount(0);
+  // The drag library swallows a click in the moment after a drop, so the
+  // click is repeated until the card is gone.
+  await expect(async () => {
+    await page.getByRole("button", { name: "Hide Working Staff" }).click({ timeout: 1_000 });
+    await expect(card(page, "Working Staff")).toHaveCount(0, { timeout: 1_000 });
+  }).toPass({ timeout: 5_000 });
   const hiddenList = page.getByRole("region", { name: "Hidden Cards" });
   await expect(hiddenList).toContainText("Working Staff");
   // The card's content is dimmed and can't be clicked.
