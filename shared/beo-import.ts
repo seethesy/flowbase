@@ -231,6 +231,8 @@ export function extractBeo(blocks: BeoImportBlock[]): BeoImportDraft {
       case "other":
         draft.other.at(-1)!.lines.push(value);
         break;
+      case "none":
+      case "summary":
       default:
         draft.unrecognized.push(value);
     }

@@ -72,6 +72,7 @@ function LabelStock({ state }: { state: StockState }) {
     case "service": return <T id="inventory-screen.stock.service">Service</T>;
     case "out": return <T id="inventory-screen.stock.out">Out</T>;
     case "low": return <T id="inventory-screen.stock.low">Low</T>;
+    case "in_stock":
     default: return <T id="inventory-screen.stock.in-stock">In Stock</T>;
   }
 }

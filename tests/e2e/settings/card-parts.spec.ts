@@ -56,7 +56,7 @@ test("the Lists card's deleted Restore leaves the archived rows and comes back f
   const tray = await openPanel(page, "Deleted");
   await tray.getByRole("button", { name: /^Restore / }).first().click();
   await saveAndExit(page);
-  await expect((await storedOf("settings.lists"))?.rows?.["lists.archived-row"]?.items?.["settings.list-settings.restore"]?.deleted).toBeUndefined();
+  expect((await storedOf("settings.lists"))?.rows?.["lists.archived-row"]?.items?.["settings.list-settings.restore"]?.deleted).toBeUndefined();
   await lists.getByRole("button", { name: /^Archived/ }).click();
   await expect(lists.getByRole("button", { name: "Restore Retired position", exact: true })).toBeVisible();
 });

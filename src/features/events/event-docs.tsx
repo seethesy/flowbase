@@ -10,7 +10,7 @@ import { eventsApi } from "../../services/core";
 import "./event-docs.css";
 import { Dropdown, type DropdownOption } from "../../components/ui/Dropdown";
 import { formatBusinessDate } from "../../../shared/time";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 
 const menuTypes = ["contract", "proposal", "payment", "beo", "invoice"] as const;
 const isCreatable = (type: EventDocType): type is CreatableEventDocType =>

@@ -3,7 +3,8 @@ import { RecordLoadError } from "../../components/shared";
 import { useState } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { Dropdown } from "../../components/ui/Dropdown";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { CheckCircle2, Ellipsis, Minus, Plus } from "lucide-react";
 import {
   barCountStep,

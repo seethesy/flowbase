@@ -51,16 +51,15 @@ export function fakeSiteModule(baseUrl: string): SiteModule {
 // list for the CAPTCHA page); every page requested is recorded (not the favicon).
 export async function serveFakeSite(replace: Record<string, string> = {}) {
   const requested: string[] = [];
-  const server: Server = createServer(async (request, response) => {
+  const server: Server = createServer((request, response) => {
     const path = new URL(request.url ?? "/", "http://localhost").pathname;
     if (path.endsWith(".html")) requested.push(path);
     const file = replace[path] ?? path;
-    try {
-      const html = await readFile(join("collector/fixtures/fake", file.replace(/^\//, "")));
-      response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html);
-    } catch {
-      response.writeHead(404).end("Not found");
-    }
+    // A page that can't be read is answered as missing, so nothing is left to catch.
+    void readFile(join("collector/fixtures/fake", file.replace(/^\//, ""))).then(
+      (html) => response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(html),
+      () => response.writeHead(404).end("Not found"),
+    );
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address() as AddressInfo;

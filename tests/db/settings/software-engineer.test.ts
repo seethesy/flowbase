@@ -207,7 +207,7 @@ describe("giving and taking the role", () => {
     expect(await accountOf(people.engineer)).toMatchObject({ role: "software_engineer", status: "active", archivedAt: null });
     // With a second active one, either goes; and of two leaving at once, one stays.
     await db.update(schema.users).set({ status: "active" }).where(eq(schema.users.id, people.second));
-    const both = await Promise.all([people.engineer, people.second].map((id) => other.call("PATCH", `/api/staff/${id}`, { role: "staff" })));
+    const both = await Promise.all([people.engineer, people.second].map(async (id) => other.call("PATCH", `/api/staff/${id}`, { role: "staff" })));
     expect(both.map((response) => response.status).sort()).toEqual([200, 409]);
   });
 });

@@ -219,6 +219,7 @@ function blocksOf(nodes: JSONContent[] = []): DocBlock[] {
         return blocksOf(node.content);
       case "codeBlock":
         return [{ kind: "paragraph", content: [{ kind: "text", text: (node.content ?? []).map((part) => part.text ?? "").join("") }] }];
+      case undefined:
       default:
         return [];
     }

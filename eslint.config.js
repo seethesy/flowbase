@@ -42,6 +42,15 @@ export default ts.config(
     },
   },
   {
+    // Pages are opened with the app's own navigate, which drops the router's
+    // promise in one place (src/app/use-navigate.ts).
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/app/use-navigate.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [{ name: "react-router-dom", importNames: ["useNavigate"], message: "Use useNavigate from src/app/use-navigate.ts." }] }],
+    },
+  },
+  {
     // Every z-index in a stylesheet is a layer token.
     files: ["src/**/*.css"],
     ignores: ["src/styles/tokens.css"],

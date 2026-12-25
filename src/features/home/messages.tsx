@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Megaphone, MessageSquare, Pin, Users } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";

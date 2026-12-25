@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { clsx } from "clsx";
 import { CheckCircle2, Download, FolderInput, FolderPlus, Image, Image as ImageIcon, Play, Send, Trash2, Undo2, Upload, X } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";

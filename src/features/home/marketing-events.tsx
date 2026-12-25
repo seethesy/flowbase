@@ -1,6 +1,7 @@
 import { FilterItem } from "../../app/live-edit/layout-row";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { CalendarDays, FileText, ImageOff, Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Plural, T, useCopy } from "../../app/copy";

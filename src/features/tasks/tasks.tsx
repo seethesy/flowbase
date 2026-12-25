@@ -4,7 +4,8 @@ import { TrailBackLink } from "../../app/navigation-trail";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { PeoplePicker } from "../../components/ui/people-picker";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import {
   dueOf,
   taskStatuses,

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CalendarDays, Mail, StickyNote } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";

@@ -675,6 +675,7 @@ function EventLines({ row, titles }: { row: EventRow; titles: Map<string, string
         return <RecordBubble kind="client" id={only} to={many ? "/clients" : `/clients/${only}`}>
           <T id="time-tracking.time-reports.line.clients" values={{ count }}>{"Clients · {count}"}</T>
         </RecordBubble>;
+      case "none":
       default:
         return <span className="time-row-none"><T id="time-tracking.time-reports.line.none">Not tied to a record</T></span>;
     }

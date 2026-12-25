@@ -1,5 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Printer } from "lucide-react";
 import { kitchenDisplayLabels } from "../../../shared/kitchen-menu";
 import type { KitchenEventDish, KitchenEventDrink, KitchenEventMenu } from "../../../shared/kitchen-overview";
@@ -46,7 +47,7 @@ function EventLine({ data }: { data: KitchenEventMenu }) {
   ];
   return (
     <span className="kitchen-event-line">
-      {parts.filter(([, part]) => part).map(([key, part], index) => (
+      {parts.filter(([, part]) => Boolean(part)).map(([key, part], index) => (
         <Fragment key={key}>{index > 0 && " · "}<span data-event-line={key}>{part}</span></Fragment>
       ))}
     </span>

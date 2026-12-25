@@ -84,6 +84,10 @@ export function conditionKind(def: FieldDef): ConditionKind {
     case "date":
     case "datetime":
       return "date";
+    case "link":
+    case "person":
+    case "phone":
+    case "text":
     default:
       return "text";
   }
@@ -213,6 +217,14 @@ export function conditionMet(
       case "gte": return number >= target;
       case "lt": return number < target;
       case "lte": return number <= target;
+      case "after":
+      case "any_of":
+      case "at_or_after":
+      case "before":
+      case "contains":
+      case "is":
+      case "is_not":
+      case "within_days":
       default: return false;
     }
   }

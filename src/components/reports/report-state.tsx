@@ -71,6 +71,8 @@ export function ReportState({ status, words, compact = false }: { status: Report
       return <EmptyState compact={compact} icon={CircleSlash} title={<><T id="shared.report-state.not-collected">Not collected.</T> {words.missing}</>} />;
     case "not_allowed":
       return <EmptyState compact={compact} icon={Lock} title={<T id="shared.report-state.not-allowed">You don't have access to this report.</T>} />;
+    case "value":
+    case "zero":
     default:
       return null;
   }

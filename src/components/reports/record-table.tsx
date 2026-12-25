@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { useInRouterContext, type NavigateFunction } from "react-router-dom";
+import { useInRouterContext } from "react-router-dom";
+import type { Navigate } from "../../app/use-navigate";
 import { formatBusinessDate } from "../../../shared/time";
 import { LoadMore } from "../../app/paging";
 import { T } from "../../app/copy";
@@ -73,7 +74,7 @@ export function RecordTable<Row extends { key: string }>({ label, category, rows
 }) {
   const [sort, setSort] = useState<Sort>(first);
   const [pages, setPages] = useState(1);
-  const navigator = useRef<NavigateFunction | null>(null);
+  const navigator = useRef<Navigate | null>(null);
   const routed = useInRouterContext();
   const amounts = columns.filter((column) => column.unit === "money" && !column.whole).flatMap((column) => [...rows.map(column.read), column.total ?? null]);
   const cents = hasCents([target?.unit === "money" ? target.value : null, ...amounts.filter((value) => typeof value !== "string")]);

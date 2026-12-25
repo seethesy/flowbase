@@ -1000,7 +1000,7 @@ describe("importing a BEO from a file", () => {
       const parallel = drizzle(pool, { schema });
       const together = signedInAs("sam", (_env, run) => run(parallel));
       const importing = (event: FlowEvent, body: Record<string, unknown> = {}) => together.call("POST", "/api/beos/import", { eventId: event.id, ...values, ...body });
-      const statuses = async (calls: (Response | Promise<Response>)[]) => (await Promise.all(calls)).map((response) => response.status).sort();
+      const statuses = async (calls: (Response | Promise<Response>)[]) => (await Promise.all(calls.map(async (call) => call))).map((response) => response.status).sort();
 
       // Two imports for an event without a BEO: one makes it, the other is refused.
       const event = await seed();

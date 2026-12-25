@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Link2 } from "lucide-react";
 import { recipeNotCosted, type Recipe } from "../../../shared/recipes";
 import { T } from "../../app/copy";

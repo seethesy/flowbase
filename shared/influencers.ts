@@ -45,6 +45,7 @@ export function profileUrl(platform: InfluencerPlatform, handle: string, link = 
     case "youtube": return `https://www.youtube.com/@${encoded}`;
     case "linkedin": return `https://www.linkedin.com/in/${encoded}/`;
     case "x": return `https://x.com/${encoded}`;
+    case "other":
     default: return null;
   }
 }

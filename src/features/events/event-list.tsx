@@ -1,6 +1,6 @@
 import { usePermissions } from "../../app/permissions";
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { type ColumnDef } from "@tanstack/react-table";
 import { eventStatuses, eventStatusLabels, eventStatusSchema, listedEventStatuses, type EventInput, type EventStatus, type FlowEvent } from "../../../shared/core-records";
 import { allPages, clientsApi, eventsApi, venuesApi } from "../../services/core";

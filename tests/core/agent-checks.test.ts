@@ -18,11 +18,12 @@ const vitestArgs = (changed: string[]) =>
   checksFor(changed).checks.filter((check) => check.phase === 2).flatMap((check) => check.args);
 
 describe("npm run verify", () => {
-  it("runs both typechecks, ESLint on the changed files, docs links, the repo index, the FLOW key check, the loading-line check and the manifest check", () => {
+  it("runs both typechecks, the typed lint, ESLint on the changed files, docs links, the repo index, the FLOW key check, the loading-line check and the manifest check", () => {
     const { checks } = checksFor(["src/features/tasks/task-form.tsx", "README.md"]);
     expect(checks.map((check) => check.name)).toEqual([
       "typecheck",
       "typecheck:worker",
+      "typed lint",
       "eslint (1 file)",
       "docs links",
       "repo index",
@@ -53,10 +54,10 @@ describe("npm run verify", () => {
     expect(vitestArgs(["package.json"])).toEqual(["vitest", "run", "vitest", "run", "--config", "vitest.worker.config.ts"]);
   });
 
-  it("a docs-only branch skips Vitest, the typechecks and ESLint, as CI skips its tests", () => {
+  it("a docs-only branch skips Vitest, the typechecks and both linters, as CI skips its tests", () => {
     const { checks, skipped } = checksFor(["docs/development.md", "README.md"]);
     expect(checks.map((check) => check.name)).toEqual(["docs links", "repo index", "FLOW keys"]);
-    expect(skipped).toEqual(["typechecks and eslint: docs only", "Vitest: docs only, as in CI"]);
+    expect(skipped).toEqual(["typechecks and lint: docs only", "Vitest: docs only, as in CI"]);
   });
 
   it("no changes run nothing", () => {

@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Copy, FilePlus2, LayoutTemplate, Plus, Upload } from "lucide-react";
 import { formatCents } from "../../../shared/proposal-pricing";
 import { checkProposalFiles, proposalPath, proposalStarts, type ProposalCopyChoice, type ProposalStart } from "../../../shared/proposals";

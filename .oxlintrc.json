@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // The second linter: only the four rules that need types. ESLint keeps every
+  // other rule (eslint.config.js). Run: npm run lint:types.
+  "plugins": ["typescript"],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    // An async onClick is normal here: what it throws reaches error reporting.
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": { "attributes": false } }],
+    "typescript/await-thenable": "error",
+    "typescript/switch-exhaustiveness-check": "error"
+  }
+}
