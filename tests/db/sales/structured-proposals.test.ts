@@ -297,7 +297,7 @@ describe("picture links", () => {
     expect(Object.keys(fresh.pictures)).toEqual([logo]);
   });
 
-  it("checks each parent record once, not each picture", async () => {
+  it("reads the pictures and who may see them in one statement, however many there are", async () => {
     const event = await newEvent();
     let queries = 0;
     const counting = postgres(url, { max: 1, debug: () => { queries += 1; } });
@@ -316,8 +316,7 @@ describe("picture links", () => {
       queries = 0;
       expect(Object.keys(await pictureUrls(countingDb, actor, storageEnv, many))).toHaveLength(6);
       expect(queries).toBe(forOne);
-      // One load of the pictures and one check of their event.
-      expect(forOne).toBe(2);
+      expect(forOne).toBe(1);
     } finally {
       await counting.end();
     }

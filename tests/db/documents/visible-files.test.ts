@@ -186,10 +186,11 @@ describe("the files each role sees", () => {
     const actor: Actor = { userId: me, role: "marketing" };
     setPolicyMatrix({ ...defaultMatrix, marketing: { ...defaultMatrix.marketing, recipes_menus: "none" } });
     try {
-      expect(await listDocuments(db, actor, env)).toEqual([]);
+      expect((await listDocuments(db, actor, env)).rows).toEqual([]);
       await expect(getDocument(db, actor, env, id)).rejects.toMatchObject({ status: 404 });
     } finally { setPolicyMatrix(null); }
     await db.update(schema.attachments).set({ group: "" }).where(eq(schema.attachments.documentId, id));
-    expect(await listDocuments(db, actor, env)).toMatchObject([{ id, versions: [{ number: 2 }, { number: 1 }] }]);
+    expect((await listDocuments(db, actor, env)).rows).toMatchObject([{ id, file: { number: 2 } }]);
+    expect(await getDocument(db, actor, env, id)).toMatchObject({ id, versions: [{ number: 2 }, { number: 1 }] });
   });
 });
