@@ -175,8 +175,7 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
     if (!page.data) return;
     if (summary && summary.unread === 0 && !summary.lastMessage) return;
     void messagesApi.markRead(id).then(() => invalidateList()).catch(() => undefined);
-    // Re-marks on each newest message, not on every list change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Re-marks on each newest message, not on every list change.
   }, [id, lastId, Boolean(page.data)]);
   useLayoutEffect(() => {
     const box = scroller.current;

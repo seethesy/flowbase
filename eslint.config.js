@@ -7,6 +7,7 @@ import liveCopy from "./scripts/eslint-live-copy.mjs";
 import zIndex from "./scripts/eslint-z-index.mjs";
 import colors from "./scripts/eslint-colors.mjs";
 import usage from "./scripts/eslint-usage.mjs";
+import disableReason from "./scripts/eslint-disable-reason.mjs";
 import playwright from "eslint-plugin-playwright";
 import vitest from "@vitest/eslint-plugin";
 // What asserts for a test besides `expect`: a helper whose name starts with
@@ -24,6 +25,14 @@ export default ts.config(
       "playwright-report/**",
       "test-results/**",
     ],
+  },
+  // A disable comment that no longer silences anything fails the lint, and
+  // one that does says why (scripts/eslint-disable-reason.mjs).
+  { linterOptions: { reportUnusedDisableDirectives: "error" } },
+  {
+    files: ["**/*.{js,mjs,cjs,ts,tsx,mts,cts}"],
+    plugins: { "flowbase-comments": disableReason },
+    rules: { "flowbase-comments/disable-reason": "error" },
   },
   // The JS and TS rules apply to code only; stylesheets get the CSS block below.
   ...[js.configs.recommended, ...ts.configs.recommended].map((config) => ({ files: ["**/*.{js,mjs,cjs,ts,tsx,mts,cts}"], ...config })),

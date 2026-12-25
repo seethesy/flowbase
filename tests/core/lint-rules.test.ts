@@ -6,8 +6,10 @@ import { describe, expect, it } from "vitest";
 // --z-* token), a box measured inside expect.poll in a browser test, and in
 // the tests what fails now and then or checks nothing (a fixed wait, a wait
 // for a quiet network, a forced click, an assertion nobody waits for or inside
-// a condition, a test without one).
-// Rules: eslint.config.js, scripts/eslint-z-index.mjs.
+// a condition, a test without one), and a disable comment without a reason
+// or with nothing left to silence.
+// Rules: eslint.config.js, scripts/eslint-z-index.mjs,
+// scripts/eslint-disable-reason.mjs.
 
 const eslint = new ESLint({ cwd: process.cwd() });
 const rulesHit = async (code: string, filePath: string) =>
@@ -70,6 +72,16 @@ describe("lint rules", () => {
     const unit = 'import { expect, it } from "vitest";\nit("adds", () => {\n  expect(1 + 1, "the sum").toBe(2);\n});\nit("asks", async () => {\n  await as("lee")("/api/schedule/week", 403);\n});\ndeclare const as: (who: string) => (path: string, status: number) => Promise<void>;\n';
     expect(await rulesHit(unit, "tests/db/fixture/sum.test.ts")).toEqual([]);
     expect(await rulesHit('import { it } from "vitest";\nit("does nothing", () => {});\n', "tests/core/fixture.test.ts")).toEqual(["vitest/expect-expect"]);
+  });
+
+  it("fails on a disable comment without a reason and on one that silences nothing", async () => {
+    const file = "src/features/fixture/log.ts";
+    const messages = async (code: string) => (await eslint.lintText(code, { filePath: file }))[0].messages.map((message) => message.ruleId ?? message.message);
+    expect(await messages("// eslint-disable-next-line no-debugger\ndebugger;\n")).toEqual(["flowbase-comments/disable-reason"]);
+    expect(await messages("// eslint-disable-next-line no-debugger -- stops here while a test is written\nexport const one = 1;\n")).toEqual([
+      expect.stringContaining("Unused eslint-disable directive"),
+    ]);
+    expect(await messages("// eslint-disable-next-line no-debugger -- stops here while a test is written\ndebugger;\n")).toEqual([]);
   });
 
   it("fails on a colour literal in a component's inline style", async () => {

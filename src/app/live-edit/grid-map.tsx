@@ -378,8 +378,7 @@ function GridMap({ grid, activeRow, onRow }: { grid: GridHandle; activeRow: numb
   });
   useEffect(() => {
     if (preview && drag?.target) editor?.announce(preview.ok ? preview.outcome.message : preview.reason, !preview.ok);
-    // The message follows the target.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- The message follows the target.
   }, [drag?.target && JSON.stringify(drag.target)]);
 
   const isTarget = (slot: Slot) => Boolean(drag?.moving && drag.target && "x" in drag.target && sameSlot(drag.target as Slot, slot));

@@ -30,7 +30,7 @@ const chart = () => document.querySelector("svg.recharts-surface");
 const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((cell) => cell.lastChild?.textContent ?? "");
 
 describe("a report card", () => {
-  it("expectShown what it covers, its sentence, its chart and its record count", async () => {
+  it("shows what it covers, its sentence, its chart and its record count", async () => {
     render(card(value));
     expect(screen.getByText("January to February 2026 · Weddings · By Event Date")).toBeVisible();
     expect(screen.getByText("Revenue is $20,001.")).toBeVisible();
@@ -76,7 +76,7 @@ describe("a report card", () => {
     expect(screen.queryByText("$0")).toBeNull();
   });
 
-  it("expectShown a target's cents beside the rows'", async () => {
+  it("shows a target's cents beside the rows'", async () => {
     const whole = { ...data, series: [series[0]], target: { name: "Target", value: 100_050 } };
     render(card(value, { data: whole }));
     await userEvent.click(screen.getByRole("radio", { name: "Table" }));
@@ -93,7 +93,7 @@ describe("a report card", () => {
     expect(chart()).toBeNull();
   });
 
-  it("expectShown a true zero as $0, not as no records", () => {
+  it("shows a true zero as $0, not as no records", () => {
     const flat = { ...data, rows: data.rows.map((row) => ({ ...row, values: { weddings: 0, corporate: 0, social: 0 } })) };
     render(card({ state: "zero", value: 0, records: 2, leftOut: [] }, { data: flat, summary: "Revenue is nothing." }));
     expect(screen.getByText("$0")).toBeVisible();
@@ -257,7 +257,7 @@ describe("a chart", () => {
     expect(width - at[at.length - 1]).toBeGreaterThan(36);
   });
 
-  it("expectShown a crosshair and the values on hover", async () => {
+  it("shows a crosshair and the values on hover", async () => {
     render(<ReportChart form="line" label="Revenue" data={data} />);
     const wrapper = document.querySelector(".recharts-wrapper")!;
     act(() => { fireEvent.mouseMove(wrapper, { clientX: 520, clientY: 100 }); });
@@ -304,7 +304,7 @@ describe("a chart", () => {
 });
 
 describe("a stat tile", () => {
-  it("expectShown its number, its move and its record count", () => {
+  it("shows its number, its move and its record count", () => {
     render(<StatTile label="Margin" unit="percent" words={words} status={{ ...value, value: 25 } as Answer}
       change={{ by: { amount: { ...value, value: 5 } as Answer, percent: { state: "not_enough_data", reason: "no_base", records: 0, leftOut: [] } }, since: "March 2026" }} />);
     expect(screen.getByText("25%")).toBeVisible();
@@ -353,7 +353,7 @@ describe("a stat tile", () => {
     tile(props);
     expectShown(text);
   });
-  it("expectShown its figure in the report beside it when pressed, and says so in words", async () => {
+  it("shows its figure in the report beside it when pressed, and says so in words", async () => {
     const onPick = vi.fn();
     const { rerender } = tile({ pick: { chosen: false, onPick }, basis: "event_date" });
     const button = screen.getByRole("button", { name: "Revenue" });

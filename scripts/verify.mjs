@@ -128,7 +128,7 @@ export function recordPass(kind, cwd = ".") {
 }
 
 // Output without terminal colors.
-// eslint-disable-next-line no-control-regex
+// eslint-disable-next-line no-control-regex -- terminal colors start with the escape character
 export const plain = (text) => text.replace(/\x1b\[[0-9;]*m/g, "");
 
 // Long output keeps its start and end.

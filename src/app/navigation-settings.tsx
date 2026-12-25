@@ -151,8 +151,7 @@ export function NavigationSettings() {
     setDraft(fresh);
     setBase(fresh);
     setLoaded(savedStamp());
-    // Only when what is saved changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only when what is saved changes.
   }, [latest]);
   if (!live.canEditLayout) return <p className="muted">Only an Admin who can edit pages arranges the navigation.</p>;
   const groups = draft.groups;

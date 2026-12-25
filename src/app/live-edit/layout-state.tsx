@@ -74,8 +74,7 @@ export function usePageLayout(
       const unchanged = saved ? same(next, saved) : same(next, codeDefault(builtins, columns));
       stageLayout(pageKey, unchanged ? undefined : next);
     },
-    // builtins is rebuilt each render; builtinKey stands for it.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- builtins is rebuilt each render; builtinKey stands for it.
     [doc, saved, pageKey, stageLayout, builtinKey, columns],
   );
   const reset = useCallback(() => stageLayout(pageKey, saved ? null : undefined), [pageKey, saved, stageLayout]);

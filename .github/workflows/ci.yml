@@ -70,6 +70,16 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
           PREV_OK: ${{ steps.previous.outputs.ok }}
         run: node scripts/select-tests.mjs >> "$GITHUB_OUTPUT"
+      # What the pull request takes away from the checks, for the reviewer:
+      # tests removed, tests newly skipped, disable comments added. Read from
+      # the changed lines (scripts/test-changes.mjs); it never fails the run.
+      - name: List removed tests and new disable comments
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/test-changes.mjs >> "$GITHUB_STEP_SUMMARY"
 
   static:
     runs-on: ubuntu-latest

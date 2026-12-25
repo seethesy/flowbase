@@ -342,8 +342,7 @@ export function GridCanvas<I extends GridItem>({
         if (to) sayCells(from, to);
       },
     }),
-    // selectionFor and crumbs are rebuilt each render; doc stands for them.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- selectionFor and crumbs are rebuilt each render; doc stands for them.
     [gridKey, label, main, maxColumns, doc, names, run, commit, fixedRows, page, organizer, multiSelect, editor?.selectGroup, editor?.selection?.key, parentSelection?.key, parentSelection?.label],
   );
   useRegisterGrid(editor ? handle : null);
@@ -520,8 +519,7 @@ export function GridCanvas<I extends GridItem>({
     const from = doc.blocks.find((block) => block.id === carry.id);
     if (from && carry.to && sameSlot(slotOf(from), carry.to)) return;
     say(preview.ok ? preview.outcome.message : preview.reason, !preview.ok);
-    // preview follows carry.to and carry.between.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- preview follows carry.to and carry.between.
   }, [carry?.to && slotKey(carry.to), carry?.between]);
 
   // The cell next to `from` in an arrow key's direction, on screen.
@@ -610,8 +608,7 @@ export function GridCanvas<I extends GridItem>({
     if (!item) return;
     const fresh = selectionFor(item, slotOf(item), [...crumbs, ...slotCrumbs(doc, slotOf(item))]);
     if (fresh.crumbs.join("|") !== editor.selection.crumbs.join("|")) editor.select(fresh);
-    // Only when the grid changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Only when the grid changes.
   }, [doc]);
 
   const itemFrame = (item: I, slot: Slot, style: CSSProperties): ItemFrame => {

@@ -175,6 +175,7 @@ Closes FLOW-123
 
 ## Tests
 - <test file>: <what it covers>
+- <test removed or skipped, or disable comment added>: <the reason>
 
 ## Changelog
 - <the entry's sentence, or "None: nothing visible (no-changelog)">
@@ -185,6 +186,8 @@ Closes FLOW-123
 ## Follow-ups
 - FLOW-130
 ```
+
+**Tests taken away and findings switched off are named.** A test the PR removes, a test it skips or marks `fixme` or `todo`, and every comment it adds that switches a lint or type finding off (`eslint-disable…`, `oxlint-disable…`, `@ts-expect-error`, `@ts-ignore`, `@ts-nocheck`) is listed under **Tests** in the description, with the reason: what replaced the test, why it cannot run, why the finding is wrong there. A test that was split or renamed is named too, with what it became. The comment itself carries its reason after ` -- ` (`// eslint-disable-next-line no-control-regex -- terminal colors start with the escape character`); `npm run lint` fails on a disable comment without one and on one that no longer silences anything. CI lists the same three things in the run summary of the `changes` job (`scripts/test-changes.mjs`), read from the changed lines, so a reviewer sees them whether or not the description names them. Never remove, skip or silence a test to get a run green.
 
 One `Closes FLOW-<n>` line per delivered ticket, right under the `Linear:` line, so the merge closes it. Name follow-ups and partly delivered tickets without a closing word (`closes`, `fixes`, `resolves`, `completes`, `implements`) anywhere in the PR, so the merge leaves them open.
 
