@@ -7,6 +7,16 @@ import liveCopy from "./scripts/eslint-live-copy.mjs";
 import zIndex from "./scripts/eslint-z-index.mjs";
 import colors from "./scripts/eslint-colors.mjs";
 import usage from "./scripts/eslint-usage.mjs";
+import disableReason from "./scripts/eslint-disable-reason.mjs";
+import playwright from "eslint-plugin-playwright";
+import vitest from "@vitest/eslint-plugin";
+// What asserts for a test besides `expect`: a helper whose name starts with
+// "expect" (expectNoCrowding, expectCentered), and in the database tests a
+// signed-in request, which checks the status it is told to expect
+// (`as("lee")(path, 403)`, `sam.send("POST", path, body, 403)`).
+const E2E_ASSERTIONS = { assertFunctionPatterns: ["^expect[A-Z]"] };
+const VITEST_ASSERTIONS = { assertFunctionNames: ["expect*", "as", "*.send"] };
+
 export default ts.config(
   {
     ignores: [
@@ -15,6 +25,14 @@ export default ts.config(
       "playwright-report/**",
       "test-results/**",
     ],
+  },
+  // A disable comment that no longer silences anything fails the lint, and
+  // one that does says why (scripts/eslint-disable-reason.mjs).
+  { linterOptions: { reportUnusedDisableDirectives: "error" } },
+  {
+    files: ["**/*.{js,mjs,cjs,ts,tsx,mts,cts}"],
+    plugins: { "flowbase-comments": disableReason },
+    rules: { "flowbase-comments/disable-reason": "error" },
   },
   // The JS and TS rules apply to code only; stylesheets get the CSS block below.
   ...[js.configs.recommended, ...ts.configs.recommended].map((config) => ({ files: ["**/*.{js,mjs,cjs,ts,tsx,mts,cts}"], ...config })),
@@ -39,6 +57,15 @@ export default ts.config(
         { object: "window", property: "confirm", message: "Use confirmDialog instead of the browser's confirm()." },
         { object: "globalThis", property: "confirm", message: "Use confirmDialog instead of the browser's confirm()." },
       ],
+    },
+  },
+  {
+    // Pages are opened with the app's own navigate, which drops the router's
+    // promise in one place (src/app/use-navigate.ts).
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/app/use-navigate.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { paths: [{ name: "react-router-dom", importNames: ["useNavigate"], message: "Use useNavigate from src/app/use-navigate.ts." }] }],
     },
   },
   {
@@ -92,6 +119,38 @@ export default ts.config(
           message: "Use Dropdown from src/components/ui/Dropdown.tsx instead of a native select.",
         },
       ],
+    },
+  },
+  {
+    // Browser tests: what makes a test fail now and then, or pass without
+    // checking anything. Skipped tests, conditions without an assertion in
+    // them and `expect` in helper files are intended here and stay allowed.
+    files: ["tests/e2e/**/*.ts"],
+    plugins: { playwright },
+    rules: {
+      // An assertion nobody waits for. (A press or a fill nobody waits for is a
+      // floating promise, which the typed lint reports: .oxlintrc.json.)
+      "playwright/missing-playwright-await": "error",
+      "playwright/no-wait-for-timeout": "error",
+      "playwright/no-networkidle": "error",
+      "playwright/no-force-option": "error",
+      "playwright/prefer-web-first-assertions": "error",
+      "playwright/no-conditional-expect": "error",
+      "playwright/no-focused-test": "error",
+      "playwright/expect-expect": ["error", E2E_ASSERTIONS],
+    },
+  },
+  {
+    // The three Vitest suites: an assertion nobody waits for, one that may
+    // never run, a focused test, a test that asserts nothing.
+    files: ["tests/**/*.test.{ts,tsx}"],
+    plugins: { vitest },
+    rules: {
+      // The second argument is the message a failure shows.
+      "vitest/valid-expect": ["error", { maxArgs: 2 }],
+      "vitest/no-conditional-expect": "error",
+      "vitest/no-focused-tests": "error",
+      "vitest/expect-expect": ["error", VITEST_ASSERTIONS],
     },
   },
   {

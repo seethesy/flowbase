@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../auth-fixture";
+import type { Request } from "@playwright/test";
 import type { ActivitySessionInput } from "../../../shared/time-tracking";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
@@ -45,15 +46,14 @@ test("time accrues only while the tab is visible and the user is active", async 
   });
   const requests: ActivitySessionInput[][] = [];
   const pending: Promise<unknown>[] = [];
+  const saved = async (request: Request) => {
+    expect((await request.response())?.status()).toBe(200);
+  };
   page.on("request", (request) => {
     const path = new URL(request.url()).pathname;
     if (path === "/api/time/sessions") {
       requests.push(request.postDataJSON().sessions);
-      pending.push(
-        request.response().then((response) => {
-          expect(response?.status()).toBe(200);
-        }),
-      );
+      pending.push(saved(request));
     } else if (path.startsWith("/api/")) pending.push(request.response());
   });
   // Let every API request finish before advancing another timer tick. Otherwise an

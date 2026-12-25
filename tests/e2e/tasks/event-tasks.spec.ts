@@ -182,23 +182,28 @@ databaseTest("someone who doesn't manage a task sees its chips and can't change 
   await expect(card(page)).toContainText("1 of 1 Done");
 });
 
-test("the trash can shows on hover and keyboard focus, deletes the task, and Undo brings it back", async ({ page, isMobile }) => {
+test("the trash can shows on hover and keyboard focus", async ({ page, isMobile }) => {
+  test.skip(isMobile, "A phone has no pointer to hover with: the trash can always shows there.");
   await open(page, [{ title: "Pack linens" }, { title: "Order ice" }]);
   const trash = row(page, "Pack linens").getByRole("button", { name: "Delete Pack linens" });
-  if (!isMobile) {
-    await page.mouse.move(0, 0);
-    await expect(trash).toHaveCSS("opacity", "0");
-    await row(page, "Pack linens").hover();
-  }
+  await page.mouse.move(0, 0);
+  await expect(trash).toHaveCSS("opacity", "0");
+  await row(page, "Pack linens").hover();
   await expect(trash).toHaveCSS("opacity", "1");
-  if (!isMobile) {
-    await page.mouse.move(0, 0);
-    await expect(trash).toHaveCSS("opacity", "0");
-    await row(page, "Pack linens").getByRole("combobox").focus();
-    await page.keyboard.press("Tab");
-    await expect(trash).toBeFocused();
-    await expect(trash).toHaveCSS("opacity", "1");
-  }
+  await page.mouse.move(0, 0);
+  await expect(trash).toHaveCSS("opacity", "0");
+  await row(page, "Pack linens").getByRole("combobox").focus();
+  await page.keyboard.press("Tab");
+  await expect(trash).toBeFocused();
+  await expect(trash).toHaveCSS("opacity", "1");
+});
+
+test("the trash can deletes the task, and Undo brings it back", async ({ page }) => {
+  await open(page, [{ title: "Pack linens" }, { title: "Order ice" }]);
+  const trash = row(page, "Pack linens").getByRole("button", { name: "Delete Pack linens" });
+  // Under the pointer on a desktop; always there on a phone.
+  await row(page, "Pack linens").hover();
+  await expect(trash).toHaveCSS("opacity", "1");
   await trash.click();
   await expect(named(page, "Pack linens")).toHaveCount(0);
   await expect(card(page)).toContainText("0 of 1 Done");

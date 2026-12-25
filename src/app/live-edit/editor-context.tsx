@@ -414,8 +414,7 @@ export function EditorProvider({ children }: { children: ReactNode }) {
       selection, select, group, toggleSelect, selectGroup, pick, setPick, grids, registerGrid, gridChanged, activeGrid, prefs, setPrefs, message, announce,
       inspectorHost, setInspectorHost, inspectorTab, setInspectorTab, showInspector, inspected, setInspected, panelsHidden, setPanelsHidden,
     };
-    // version stands for the registered grids.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- version stands for the registered grids.
   }, [selection, select, group, toggleSelect, selectGroup, pick, registerGrid, gridChanged, prefs, setPrefs, message, announce, version, inspectorHost, inspectorTab, showInspector, inspected, panelsHidden]);
   return <EditorContext.Provider value={value}>{children}</EditorContext.Provider>;
 }

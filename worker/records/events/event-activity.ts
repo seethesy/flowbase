@@ -219,6 +219,7 @@ async function namesOf(db: DbLike, entries: AuditRow[]) {
           const found = item.get(entry.entityId);
           return { subject: found?.label || found?.kind || "", amountCents: found?.amountCents ?? null };
         }
+        case "event":
         default:
           return { subject: "", amountCents: null };
       }

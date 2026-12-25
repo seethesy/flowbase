@@ -7,7 +7,8 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import {
   ArrowLeftRight,
   ClipboardCheck,

@@ -839,8 +839,7 @@ function useEditDraft(pageName: string) {
     return () => {
       gone = true;
     };
-    // Once per session.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Once per session.
   }, []);
 
   // Keep the session's changes, 1 s after the last one.
@@ -873,8 +872,7 @@ function useEditDraft(pageName: string) {
       });
     }, 1000);
     return () => window.clearTimeout(timer);
-    // live.staged stands for every staged change.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- live.staged stands for every staged change.
   }, [live.staged, checked, offer, userId]);
   // "Check before saving" lasts until the changes are saved or dropped.
   useEffect(() => {

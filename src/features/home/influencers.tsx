@@ -1,5 +1,5 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Facebook, Globe, Instagram, Linkedin, type LucideIcon, Music2, Plus, Star, UserPlus, Users, Youtube } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";

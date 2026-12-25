@@ -6,7 +6,7 @@ import type { LayoutDoc } from "../../../shared/layout";
 import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
-import { boxOf, builtin, editBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { boxOf, builtin, editBlock, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { addCard, blockTab, inspectorTab, saveAndExit, selectElement, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
@@ -35,7 +35,7 @@ async function seed(page: Page, path: string, pageKey: string, ids: string[]) {
   const doc = rowsDoc(ids.map(() => row([10000], 3000)), ids.map((id, y) => builtin(id, 0, y)));
   const result = await putLayout(page, pageKey, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, pageKey);
   await expect(viewBlock(page, pageKey, ids[0])).toBeVisible();
 }
 const seedDashboard = (page: Page) => seed(page, "/#/", DASH, ["working-staff"]);
@@ -114,7 +114,7 @@ test("a built-in card's Content tab starts with Title, which renames its heading
   const again = await blockTab(page, "My Tasks", "Content");
   await again.getByRole("textbox", { name: "Title", exact: true }).fill("Mine to do");
   await saveAndExit(page);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, TASKS);
   await expect(viewBlock(page, TASKS, "my-tasks").getByRole("heading", { name: "Mine to do", exact: true })).toBeVisible();
   await expect(viewBlock(page, TASKS, "all-tasks").getByRole("heading", { name: "All Tasks", exact: true })).toBeVisible();
 });

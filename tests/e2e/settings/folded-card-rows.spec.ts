@@ -8,7 +8,7 @@ import {
   GAP,
   gridDoc,
   measure,
-  putLayout,
+  putLayout, reloadWithLayout,
   viewBlock,
   viewGrid,
 } from "./page-grid-helpers";
@@ -35,7 +35,7 @@ async function seed(page: Page) {
   expect((await putLayout(page, KEY, doc)).status).toBe(200);
   // The cards first render built-in values, then the saved settings arrive.
   // Measure only after that request settles so folding is the only change.
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "categories")).toBeVisible();
 }
 const block = (page: Page, id: string) => viewBlock(page, KEY, id);

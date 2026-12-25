@@ -93,8 +93,7 @@ export default function LayoutColumns<Row>({
       if (!def) return [];
       return [withColumnSettings(registryColumn<Row>(source, def), config)];
     });
-    // configKey stands for layout.columns.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- configKey stands for layout.columns.
   }, [columns, configKey, target, canDelete]);
   const sized = shown.map((column) => {
     const width = layout.personalWidths[columnKey(column)];

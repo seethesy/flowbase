@@ -2,7 +2,7 @@ import { expect, test, type Page } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import { addTile, cancelEditing, inspector, inspectorTab, saveAndExit, startEditing } from "../live-edit";
-import { boxOf, builtin, editBlock, GAP, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { boxOf, builtin, editBlock, GAP, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import type { LayoutBlock } from "../../../shared/layout";
 
 // An organizer's own grid (in its Grid tab; one "+ Add"), spacing you can
@@ -76,7 +76,7 @@ test("on Company settings › Inventory a short card is only as tall as its cont
   const KEY = "settings.inventory";
   const doc = rowsDoc([row([5000, 5000], 2000)], [builtin("pull-list-buffer", 0, 0), builtin("locations", 1, 0)]);
   expect((await putLayout(page, KEY, doc)).status).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   const short = viewBlock(page, KEY, "pull-list-buffer");
   const tall = viewBlock(page, KEY, "locations");
   await expect(short).toBeVisible();
@@ -86,7 +86,7 @@ test("on Company settings › Inventory a short card is only as tall as its cont
   // Fill turned on for the short card: in edit mode its extra space is labelled.
   const filled = rowsDoc([row([5000, 5000], 2000)], [builtin("pull-list-buffer", 0, 0, 1, 1, { fill: true }), builtin("locations", 1, 0)]);
   expect((await putLayout(page, KEY, filled)).status).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await startEditing(page);
   await expect(editBlock(page, KEY, "pull-list-buffer").getByText("Stretched to match row")).toBeVisible();
   await expect(editBlock(page, KEY, "locations").getByText("Stretched to match row")).toBeHidden();
@@ -107,7 +107,7 @@ async function seedInventory(page: Page, extra: LayoutBlock[] = [], rows = [merg
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/#/company-settings/inventory");
   expect((await putLayout(page, KEY, rowsDoc(rows, [...blocks, ...extra]))).status).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "categories")).toBeVisible();
 }
 const fold = (page: Page, title: string) => page.getByRole("button", { name: `Fold ${title}`, exact: true }).click();
@@ -135,7 +135,7 @@ test("folding the card above both columns moves the card below up; folding only 
   expect(editBelow.y).toBeGreaterThan(editAbove.y + 100);
   await expect(page.locator("[data-lifted]")).toHaveCount(0);
   await cancelEditing(page);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   // Unfolding puts it back.
   await unfold(page, "Per-Guest Ratio Defaults");
   await expect(below).not.toHaveAttribute("data-lifted", "true");
@@ -149,6 +149,6 @@ test("a Notes organizer set collapsible shows a chevron, folds to its header and
   await expect(block.getByRole("button", { name: "Fold Kitchen notes" })).toBeVisible();
   await block.getByRole("button", { name: "Fold Kitchen notes" }).click();
   await expect(block).toHaveAttribute("data-folded", "true");
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(block.getByRole("button", { name: "Unfold Kitchen notes" })).toHaveAttribute("aria-expanded", "false");
 });

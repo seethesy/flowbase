@@ -178,8 +178,10 @@ export function describeRun({ needs, decision, again, jobs, annotationsOf, limit
     : read
       ? triageJobs(read.filter((job) => !["ci-ok", "notice", "second-look"].includes(job.name)), { annotationsOf })
       : Object.entries(needs).filter(([, job]) => !PASSED.has(job.result)).map(([name]) => ({ name, step: "", failures: [], log: [] }));
-  // Only a green run with an answer from the API says anything about slow jobs.
-  const slow = result.ok && read ? slowJobs(read, limits) : { action: "keep", jobs: [] };
+  // Only a green run that ran the suites itself, with an answer from the API,
+  // says anything about slow jobs: one that took a result over ran none.
+  const ranSuites = needs.changes?.outputs?.tier !== "taken-over";
+  const slow = result.ok && read && ranSuites ? slowJobs(read, limits) : { action: "keep", jobs: [] };
   return { ...run, ok: result.ok, reason: result.reason, decision: decision ?? null, steadied: result.steadied, failing: result.failing, failures, slow };
 }
 

@@ -117,12 +117,12 @@ test("a status changed on one page shows on the other straight after switching",
   await expect(status(page)).toHaveText("Pending");
   await operations(page).click();
   await expect(openEvent(page)).toBeVisible();
-  expect(await status(page).innerText()).toBe("Pending");
+  await expect(status(page)).toHaveText("Pending");
   await choose(status(page), "preparation");
   await expect(status(page)).toHaveText("Confirmed");
   await openEvent(page).click();
   await expect(operations(page)).toBeVisible();
-  expect(await status(page).innerText()).toBe("Confirmed");
+  await expect(status(page)).toHaveText("Confirmed");
 });
 
 test("someone else's note and task show after switching, without a reload", async ({ page }) => {

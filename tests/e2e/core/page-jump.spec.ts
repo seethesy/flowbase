@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
+import { boxOf } from "../box";
 import { startEditing } from "../live-edit";
 
 // Back to top and Jump to bottom: round buttons at the bottom right on a page
@@ -123,7 +124,7 @@ test.describe("on a phone", () => {
     expect(top.width).toBe(44);
     expect(bottom.height).toBe(44);
     expect(Math.round(390 - (bottom.x + bottom.width))).toBe(16);
-    const bar = await page.locator(".action-bar, .action-bar-icon").first().boundingBox();
-    if (bar) expect(bottom.y + bottom.height).toBeLessThanOrEqual(bar.y);
+    const bar = await boxOf(page.locator(".action-bar, .action-bar-icon").first());
+    expect(bottom.y + bottom.height).toBeLessThanOrEqual(bar.y);
   });
 });

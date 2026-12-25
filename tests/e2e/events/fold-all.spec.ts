@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import { boxOf } from "../settings/page-grid-helpers";
@@ -17,7 +18,7 @@ async function openEvent(page: Page) {
   await page.goto(`/#/events/${fallGala().id}`);
   // Every card starts open, so each shows Fold.
   for (const title of titles) await expect(page.getByRole("button", { name: `Fold ${title}`, exact: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await pageLoaded(page);
 }
 
 test("on an Event page it sits at the right end of the back arrow's row and switches its label", async ({ page }) => {

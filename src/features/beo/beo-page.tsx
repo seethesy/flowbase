@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { FilePenLine } from "lucide-react";
 import type { BeoView } from "../../../shared/beo";
 import type { FlowEvent } from "../../../shared/core-records";

@@ -1,13 +1,14 @@
-// `npm run verify` runs what CI's `static` and `unit` jobs would run
-// for this branch, so a push does not wait seven minutes to learn about a test
-// CI adds on its own (a source-scanning test, the live-edit key manifest, the
-// repository index).
+// `npm run verify` is the author's quick check before a push: the checks of
+// CI's `static` job that a branch can fail (both type checks, ESLint on the
+// changed files, docs links, the repository index, the FLOW key check, the
+// loading lines, the live-edit key manifest), and the Vitest files related to
+// the change, so a push does not wait for CI to learn about a test the change
+// breaks. CI runs every suite whole afterwards (scripts/select-tests.mjs).
 //
 // The changed files are the branch's diff from `origin/main` (its merge base),
-// including uncommitted and untracked files. The Vitest selection is CI's
-// affected tier, from scripts/select-tests.mjs: `vitest related` on the changed
-// files plus the tests `relatedTests` adds, every suite in full when shared
-// test config changed, nothing for a docs-only branch.
+// including uncommitted and untracked files. Vitest runs `vitest related` on
+// them plus the tests `relatedTests` adds, both Vitest suites in full when
+// shared test config changed, and nothing for a docs-only branch.
 //
 // Output is one line per check; a failing check also prints its output (long
 // output is cut, and the whole log is kept under .git/flowbase-verify/).
@@ -18,11 +19,11 @@
 //   --base   compare with another ref (default origin/main)
 //   --force  run even when HEAD already passed
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { globToRegExp, listSpecs, readMap } from "./select-e2e.mjs";
-import { NO_TESTS, plan, readTests } from "./select-tests.mjs";
+import { globToRegExp } from "./select-e2e.mjs";
+import { NO_TESTS } from "./select-tests.mjs";
 
 const matches = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
 // The TypeScript 7 compiler, by its own path: npm links `tsc` to either of the
@@ -51,38 +52,108 @@ export function changedFiles({ base = "origin/main", cwd = "." } = {}) {
   return { mergeBase, files: [...files].map((file) => file.replace(/\\/g, "/")).sort() };
 }
 
+// Config every Vitest suite depends on: a change runs all of them in full.
+export const VITEST_FULL = [
+  "package.json",
+  "package-lock.json",
+  ".node-version",
+  "vite.config.ts",
+  "vitest*.ts",
+  "tsconfig*.json",
+  "tests/setup.ts",
+  ".github/workflows/**",
+];
+
+const CODE = /\.(?:[cm]?[jt]sx?)$/;
+// A test that scans folders or the git index finds its inputs at run time,
+// not through imports, so `vitest related` cannot tell when it is affected.
+const SCANS_TREE = /\b(?:readdirSync|globSync)\b|ls-files/;
+const READS_FILES = /\b(?:readFileSync|readdirSync|globSync)\b/;
+
+// Every Vitest file (unit, Worker and DB) with its source.
+export function readTests(root = ".") {
+  const out = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) {
+        if (path !== "tests/e2e") walk(path);
+      } else if (/\.test\.tsx?$/.test(entry.name)) {
+        const source = readFileSync(join(root, path), "utf8");
+        // A test that hands the work to a build script (scripts/*.mjs) that
+        // reads source files, such as the page-layout coverage, scans too.
+        const scripts = [...source.matchAll(/from "(?:\.\.\/)+(scripts\/[\w.-]+\.mjs)"/g)]
+          .map((match) => join(root, match[1]))
+          .filter((script) => existsSync(script))
+          .map((script) => readFileSync(script, "utf8"));
+        out.push({ path, source, scans: SCANS_TREE.test(source) || scripts.some((script) => READS_FILES.test(script)) });
+      }
+    }
+  };
+  walk("tests");
+  return out.sort((a, b) => (a.path < b.path ? -1 : 1));
+}
+
+// Test files `vitest related` cannot find from the changed files' imports:
+// changed tests, tests that name a changed file (a fixture, JSON manifest, CSS,
+// SQL migration, or a source file they read as text), and tests that scan the
+// source tree. Runs only when something testable changed.
+export function relatedTests(changed, tests) {
+  const relevant = changed.filter((file) => !matches(file, NO_TESTS));
+  if (!relevant.length) return [];
+  const names = [...new Set(relevant.map((file) => basename(file)))];
+  const chosen = new Set();
+  for (const test of tests) {
+    if (relevant.includes(test.path) || (test.scans ?? SCANS_TREE.test(test.source)) || names.some((name) => test.source.includes(name)))
+      chosen.add(test.path);
+  }
+  return [...chosen].sort();
+}
+
+// What Vitest runs for these changed files: { mode: "skip" | "full" |
+// "related", related }, where `related` are the files handed to
+// `vitest related`: the changed code files and the tests `relatedTests` adds.
+export function vitestChoice(changed, tests, exists = existsSync) {
+  const relevant = changed.filter((file) => !matches(file, NO_TESTS));
+  if (!relevant.length) return { mode: "skip", related: [] };
+  if (relevant.some((file) => matches(file, VITEST_FULL))) return { mode: "full", related: [] };
+  return { mode: "related", related: [...new Set([...changed.filter((file) => CODE.test(file) && exists(file)), ...relatedTests(changed, tests)])].sort() };
+}
+
 // The checks for these changed files, in run order. `phase` 1 checks run in
 // parallel; phase 2 (Vitest) runs after them, one suite at a time.
-export function verifyChecks(changed, { tests, map, specs, exists = existsSync }) {
+export function verifyChecks(changed, { tests, exists = existsSync }) {
   const checks = [];
   const skipped = [];
-  if (!changed.length) return { checks, skipped: ["everything: no changes from the base"], plan: null };
+  if (!changed.length) return { checks, skipped: ["everything: no changes from the base"] };
   const relevant = changed.filter((file) => !matches(file, NO_TESTS));
-  const result = plan({ tier: "affected", changed, map, specs, tests, exists });
+  const vitest = vitestChoice(changed, tests, exists);
   if (relevant.length) {
     checks.push({ name: "typecheck", phase: 1, command: "node", args: [TSC, "--noEmit"] });
     checks.push({ name: "typecheck:worker", phase: 1, command: "node", args: [TSC, "--project", "tsconfig.worker.json", "--noEmit"] });
+    // The rules that need types read the whole project, so they run on all of it.
+    checks.push({ name: "typed lint", phase: 1, command: "npx", args: ["oxlint", "--type-aware", "src", "worker", "shared", "tests"] });
     const linted = changed.filter((file) => LINTED.test(file) && exists(file));
     if (linted.length) checks.push({ name: `eslint (${linted.length} file${linted.length === 1 ? "" : "s"})`, phase: 1, command: "npx", args: ["eslint", "--no-warn-ignored", ...linted] });
     else skipped.push("eslint: no changed code or stylesheets");
   } else {
-    skipped.push("typechecks and eslint: docs only");
+    skipped.push("typechecks and lint: docs only");
   }
   checks.push({ name: "docs links", phase: 1, command: "node", args: ["scripts/check-doc-links.mjs"] });
   checks.push({ name: "repo index", phase: 1, command: "node", args: ["scripts/repo-map.mjs", "--check"] });
   checks.push({ name: "FLOW keys", phase: 1, command: "node", args: ["scripts/check-tracking-keys.mjs"] });
   if (relevant.length) checks.push({ name: "loading lines", phase: 1, command: "node", args: ["scripts/check-loading-lines.mjs"] });
   if (relevant.length) checks.push({ name: "live-edit keys manifest", phase: 1, command: "node", args: ["scripts/live-edit-keys.mjs", "--check"] });
-  if (result.unit === "skip") skipped.push("Vitest: docs only, as in CI");
-  else if (result.unit === "full") {
+  if (vitest.mode === "skip") skipped.push("Vitest: docs only, as in CI");
+  else if (vitest.mode === "full") {
     checks.push({ name: "Vitest frontend (full: shared test config changed)", phase: 2, command: "npx", args: ["vitest", "run"] });
     checks.push({ name: "Vitest Worker (full)", phase: 2, command: "npx", args: ["vitest", "run", "--config", "vitest.worker.config.ts"] });
   } else {
-    const related = ["related", "--run", "--passWithNoTests", ...result.related];
-    checks.push({ name: `Vitest frontend (related to ${result.related.length} files)`, phase: 2, command: "npx", args: ["vitest", ...related] });
+    const related = ["related", "--run", "--passWithNoTests", ...vitest.related];
+    checks.push({ name: `Vitest frontend (related to ${vitest.related.length} files)`, phase: 2, command: "npx", args: ["vitest", ...related] });
     checks.push({ name: "Vitest Worker (related)", phase: 2, command: "npx", args: ["vitest", ...related, "--config", "vitest.worker.config.ts"] });
   }
-  return { checks, skipped, plan: result };
+  return { checks, skipped };
 }
 
 // Where verify keeps logs and the record of passing commits: inside .git, so
@@ -126,7 +197,7 @@ export function recordPass(kind, cwd = ".") {
 }
 
 // Output without terminal colors.
-// eslint-disable-next-line no-control-regex
+// eslint-disable-next-line no-control-regex -- terminal colors start with the escape character
 export const plain = (text) => text.replace(/\x1b\[[0-9;]*m/g, "");
 
 // Long output keeps its start and end.
@@ -159,7 +230,7 @@ export const line = (result) => `${result.ok ? "✓" : "✗"} ${result.name} (${
 export async function verify({ base = "origin/main", cwd = ".", out = console.log } = {}) {
   const { files } = changedFiles({ base, cwd });
   const { checks, skipped } = verifyChecks(files, {
-    tests: readTests(cwd), map: readMap(cwd), specs: listSpecs(cwd),
+    tests: readTests(cwd),
   });
   out(`verify: ${files.length} changed file${files.length === 1 ? "" : "s"} from ${base}`);
   for (const reason of skipped) out(`- skipped ${reason}`);

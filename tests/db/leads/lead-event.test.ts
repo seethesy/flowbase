@@ -722,7 +722,9 @@ describe("canceling a lead's event on the event", () => {
       const lead = await newLead({ email: `${from}@example.test` });
       await move(lead, "closing");
       const [event] = await eventsOf(lead.id);
-      if (from !== "pending") expect((await changeEvent(event.id, from)).status).toBe(200);
+      // A new event is Pending already.
+      const moved = from === "pending" ? null : await changeEvent(event.id, from);
+      expect(moved?.status ?? 200).toBe(200);
       const canceled = await changeEvent(event.id, "canceled", "Client moved away", sam);
       expect(canceled.status, await canceled.clone().text()).toBe(200);
       expect(await canceled.json()).toMatchObject({ status: "canceled", lead: { id: lead.id, status: "lost" } });

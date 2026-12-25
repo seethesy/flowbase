@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { boxOf, eventColumnsDoc, putLayout, viewBlock } from "../settings/page-grid-helpers";
@@ -29,7 +30,7 @@ test("an empty card stays in its place through folding, Collapse, Expand and a r
   expect((await putLayout(page, KEY, menuFirst())).status).toBe(200);
   await page.reload();
   await expect(cardOf(page, "kitchen-menu").getByRole("button", { name: "Fold Menu", exact: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await pageLoaded(page);
   const empty = cardOf(page, "kitchen-menu");
   const other = cardOf(page, "event-notes");
   await expect(empty.getByRole("heading", { name: "Menu", exact: true })).toBeVisible();

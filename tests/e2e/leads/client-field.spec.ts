@@ -1,4 +1,5 @@
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import { fallGala, juniper, lead } from "../fixtures";
 import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
 import { openLeadPage } from "../event-page";
@@ -71,7 +72,7 @@ databaseTest("someone without contact details sees the client's name only, on th
   await openLeadPage(page, fallGala().id);
   const client = field(page, "name");
   await expect(client.getByRole("link")).toHaveText([juniper().name]);
-  await page.waitForLoadState("networkidle");
+  await pageLoaded(page);
   for (const answer of await Promise.all(answers)) {
     expect(answer).not.toContain(contact.email!);
     expect(answer).not.toContain(contact.phone!);
@@ -88,9 +89,9 @@ test("at 390px the name, phone and email stack and none is cut off", async ({ pa
     const { top, bottom, right } = node.getBoundingClientRect();
     return { top, bottom, right, cut: node.scrollWidth - node.clientWidth };
   }));
-  for (const [index, line] of lines.entries()) {
-    if (index) expect(line.top).toBeGreaterThanOrEqual(lines[index - 1].bottom - 1);
+  for (const [index, line] of lines.slice(1).entries()) expect(line.top).toBeGreaterThanOrEqual(lines[index].bottom - 1);
+  for (const line of lines) {
     expect(line.right).toBeLessThanOrEqual(390);
-    if (line.cut > 0) expect(line.cut).toBeLessThanOrEqual(1);
+    expect(line.cut).toBeLessThanOrEqual(1);
   }
 });

@@ -92,8 +92,8 @@ test("a Sales page without a tab opens from its address under Sales, with no tab
   ]) {
     await page.goto(`/#${path}`);
     const crumbs = page.getByRole("navigation", { name: "Breadcrumb" });
-    // Phones show a back arrow and the page's name.
-    if (!isMobile) await expect(crumbs.getByRole("link"), path).toHaveText(["Workspace", "Sales"]);
+    // Phones show a back arrow and the page's name, and no trail.
+    await expect(crumbs.locator("a:not(.phone-back)"), path).toHaveText(isMobile ? [] : ["Workspace", "Sales"]);
     await expect(crumbs.locator('[aria-current="page"]'), path).toHaveText(name);
     await expect(tabs(page, "Sales"), path).toHaveText(salesTabs);
     await expect(markedTabs(page), path).toHaveCount(0);

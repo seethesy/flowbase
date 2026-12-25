@@ -120,7 +120,7 @@ it("never returns a person, a person code or a session code", async () => {
   const users = await db.select({ id: schema.users.id, email: schema.users.email }).from(schema.users);
   const codes = await db.selectDistinct({ person: schema.usageEvents.personCode, session: schema.usageEvents.sessionCode }).from(schema.usageEvents);
   for (const text of [JSON.stringify(body), JSON.stringify(seeded)]) {
-    for (const user of users) for (const value of [user.id, user.email]) if (value) expect(text).not.toContain(value);
+    for (const user of users) for (const value of [user.id, user.email].flatMap((value) => (value ? [value] : []))) expect(text).not.toContain(value);
     for (const person of Object.values(reportPeople)) expect(text).not.toContain(person.name);
     for (const code of codes) {
       expect(text).not.toContain(code.person);

@@ -392,7 +392,7 @@ test("a new BEO's recipe drink has the recipe's note; the preview prints it in i
   // Directly under the drink, lined up with its text.
   const drink = previewText(page, "Synthetic mule");
   expect(await yOf(note)).toBeGreaterThan(await yOf(drink));
-  expect(await note.first().getAttribute("x")).toBe(await drink.first().getAttribute("x"));
+  await expect(note.first()).toHaveAttribute("x", (await drink.first().getAttribute("x")) ?? "no x");
   // Dishes with no note: no empty line between them.
   const [first, second, third] = await Promise.all(["Synthetic dish 2", "Synthetic dish 3", "Synthetic dish 4"].map((name) => yOf(previewText(page, name))));
   expect(Math.abs((second - first) - (third - second))).toBeLessThan(0.5);

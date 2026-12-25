@@ -12,7 +12,7 @@ Where things are in Flowbase, and which doc owns each subject. Read the row you 
 
 ## System layout
 
-Each **area** (the keys of `tests/e2e/areas.json`) uses the same folder name in every layer. An area's files outside those folders (`shared/`, `src/services/`) are listed in its `paths` there and in the [repo index](docs/repo-index.md#areas).
+Each **area** (the keys of `tests/e2e/areas.json`, the area list this map's index is built from) uses the same folder name in every layer. An area's files outside those folders (`shared/`, `src/services/`) are listed in its `paths` there and in the [repo index](docs/repo-index.md#areas).
 
 | Path | Responsibility |
 | --- | --- |
@@ -132,7 +132,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 
 ## Tooling and validation
 
-- `npm run verify`: what CI's `static` and `unit` jobs run for your diff (typechecks, ESLint, doc links and paths, the FLOW key check, the loading-line check, the live-edit keys manifest, this map's index, affected Vitest). Playwright runs only in CI ([agents-workflow §3](docs/agents-workflow.md#3-hard-rules)). Details: [Development › CI and testing](docs/development.md#ci-and-testing).
+- `npm run verify`: what CI's `static` and `unit` jobs run for your diff (typechecks, ESLint, doc links and paths, the FLOW key check, the loading-line check, the live-edit keys manifest, this map's index, the Vitest tests related to the diff). CI runs both Vitest suites whole. Playwright runs only in CI ([agents-workflow §3](docs/agents-workflow.md#3-hard-rules)). Details: [Development › CI and testing](docs/development.md#ci-and-testing).
 - `npm run repo-map`: regenerates [docs/repo-index.md](docs/repo-index.md). Run it after adding, moving or removing a route file, a mounted router, a page path, an area folder or a flat `shared/` or `src/services/` file. `node scripts/repo-map.mjs --check` (part of `npm run verify` and CI) fails when the index is stale, when this map has no row for an area, or when a doc in `docs/` or `docs/features/` is not linked here.
 - `npm run docs:check-links`: every relative link and every code path written in backticks in the README, this map, the agent files and `docs/` must exist.
 - `npm run check:keys`: no FLOW issue key in code, comments, tests, docs or skills, except placeholder keys and the allowed paths in `scripts/check-tracking-keys.mjs` ([agents-workflow §4.3](docs/agents-workflow.md#43-implement)).

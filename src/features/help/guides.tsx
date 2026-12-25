@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import type { JSONContent } from "@tiptap/core";
 import { ArrowDown, ArrowUp, Crosshair, GripVertical, Pencil, Play, Plus, Trash2, X } from "lucide-react";
 import { T, Plural, useCopy } from "../../app/copy";

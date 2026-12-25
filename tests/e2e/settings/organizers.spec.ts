@@ -3,7 +3,7 @@ import { test, expect, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { uiLayout } from "../../../worker/db/schema";
 import type { LayoutBlock, LayoutDoc } from "../../../shared/layout";
-import { boxOf, builtin, editBlock, editGrid, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { boxOf, builtin, editBlock, editGrid, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { addCard, cancelEditing, editorBar, inspector, openPanel, saveAndExit, saveChanges, select, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
@@ -29,7 +29,7 @@ async function seed(page: Page, extra: LayoutBlock[] = [], second = row([5000, 5
   const doc = rowsDoc([row([5000, 5000], 3000), second], [builtin("filters", 0, 0), builtin("gallery", 1, 0), ...extra]);
   const result = await putLayout(page, KEY, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
 }
 const emptyCell = (page: Page, where: string) => editGrid(page, KEY).locator("[data-empty-cell]").and(page.getByLabel(new RegExp(`Empty cell, ${where}$`)));

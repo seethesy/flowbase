@@ -3,7 +3,8 @@ import { Allowed } from "../../app/permissions";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Carrot, Layers, Package, Plus, Wine } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {

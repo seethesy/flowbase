@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Plus } from "lucide-react";
 import { proposalsApi } from "../../services/proposals";
 import { ApiRequestError } from "../../services/core";

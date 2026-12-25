@@ -3,7 +3,7 @@ import { boxOf } from "../box";
 import { test, expect, type Page } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { addCard, editorBar, inspector, select, startEditing } from "../live-edit";
-import { builtin, editBlock, editGrid, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { builtin, editBlock, editGrid, namedBlock, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 
 // On the real Worker and database: the Quick Actions button floating over the
 // page in edit mode, at 1280 × 800 and in a window narrowed to 390 px.
@@ -16,7 +16,7 @@ async function seed(page: Page) {
   const doc = rowsDoc([row([5000, 5000], 1500), row([5000, 5000], 1500), row([5000, 5000], 1500)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]);
   const result = await putLayout(page, KEY, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
   await startEditing(page);
 }

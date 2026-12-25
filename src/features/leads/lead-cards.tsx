@@ -3,7 +3,7 @@ import { canReadField } from "../../../shared/fields";
 import { formatCents } from "../../../shared/payments";
 import { Allowed, usePermissions } from "../../app/permissions";
 import { useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import {
   BUDGET_MAX,
   leadDuplicateReasonLabels,

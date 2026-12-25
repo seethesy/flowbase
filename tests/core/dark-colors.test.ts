@@ -48,11 +48,10 @@ describe("Admin colours in Dark", () => {
   });
 
   it("lightens text the Admin coloured until it reads, keeping its hue", () => {
-    for (const text of ["#202c27", "#1d4ed8", "#a91e34", "#327459", "#92400e"]) {
-      const dark = darkText(text);
-      expect(contrastRatio(dark, DARK_SURFACE), text).toBeGreaterThanOrEqual(MIN_CONTRAST);
-      if (hsl(text).s > 0.2) expect(hueGap(dark, text), text).toBeLessThan(6);
-    }
+    const texts = ["#202c27", "#1d4ed8", "#a91e34", "#327459", "#92400e"];
+    for (const text of texts) expect(contrastRatio(darkText(text), DARK_SURFACE), text).toBeGreaterThanOrEqual(MIN_CONTRAST);
+    // A near-grey has no hue to keep.
+    for (const text of texts.filter((text) => hsl(text).s > 0.2)) expect(hueGap(darkText(text), text), text).toBeLessThan(6);
     expect(darkText("#e2eae5")).toBe("#e2eae5");
   });
 

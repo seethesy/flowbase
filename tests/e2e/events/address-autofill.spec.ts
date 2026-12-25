@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
+import { caughtUp } from "../settled";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { setTime } from "../time-input";
@@ -45,9 +46,12 @@ test("the New event Address box lists suggestions; picking one saves its full ad
   await form.getByLabel("Date", { exact: true }).fill("2027-05-01");
   await setTime(form, "Start Time", "12:00");
   const address = form.getByRole("combobox", { name: "Address" });
-  // Two characters ask nothing.
+  // Two characters ask nothing, however long the pause after them: the
+  // page's clock is moved on past it.
+  await page.clock.install();
   await address.fill("12");
-  await page.waitForTimeout(400);
+  await page.clock.fastForward(400);
+  await caughtUp(page);
   expect(asked).toEqual([]);
   await address.fill("120 Oak");
   await expect(suggestions(page)).toHaveCount(2);

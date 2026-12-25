@@ -261,6 +261,7 @@ function MissingReason({ row }: { row: PinRow }) {
     case "no_beo": return <T id="home.action-bar.no-beo">No BEO yet</T>;
     case "no_pull_list": return <T id="home.action-bar.no-pull-list">No pull list yet</T>;
     case "no_kitchen_menu": return <T id="home.action-bar.no-kitchen-menu">No food yet</T>;
+    case null:
     default: return null;
   }
 }

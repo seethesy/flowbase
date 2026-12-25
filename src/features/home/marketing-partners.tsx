@@ -1,6 +1,6 @@
 import { FilterItem } from "../../app/live-edit/layout-row";
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Handshake, Plus } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { T, LabelT, useCopy } from "../../app/copy";

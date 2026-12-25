@@ -280,6 +280,9 @@ class Builder {
       case "custom": return this.custom();
       case "photos": return this.photos(block);
       case "page_break": return this.pageBreak();
+      case undefined:
+      case "breakdown":
+      case "team":
       default: return this.beoSection(key, beo);
     }
   }

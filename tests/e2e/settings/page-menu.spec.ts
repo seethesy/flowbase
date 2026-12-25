@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../auth-fixture";
+import { caughtUp } from "../settled";
 import { fallGala, juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import { builtin, editBlock, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
@@ -37,7 +38,7 @@ test("the sidebar is gone while editing and the canvas's tabs don't navigate", a
   await startEditing(page);
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
   await page.getByRole("navigation", { name: "Sales Pages" }).getByRole("link", { name: "Proposals" }).click();
-  await page.waitForTimeout(300);
+  await caughtUp(page);
   await expect(page).toHaveURL(/#\/sales\/overview$/);
   await expect(editorBar(page)).toBeVisible();
   await cancelEditing(page);

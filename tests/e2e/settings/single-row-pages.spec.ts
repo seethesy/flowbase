@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import { inspectorTab, saveAndExit, select, selectElement, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { builtin, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
@@ -22,7 +23,7 @@ test("no single-row page shows Collapse or a fold arrow on a card", async ({ pag
     await page.goto(`/#${path}`);
     await expect(title(page), path).toHaveText(new RegExp(`^${name}$`, "i"));
     await expect(page.locator("#main-content").locator("section.panel, table, .empty-state").first(), path).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await pageLoaded(page);
     await expect(foldAll(page), path).toHaveCount(0);
     await expect(arrows(page), path).toHaveCount(0);
   }
@@ -34,7 +35,7 @@ test("a saved layout that carries no collapse choice follows the page: Directory
   expect((await putLayout(page, "staff.list", rowsDoc([row([10000], 6000)], [builtin("list", 0, 0)]))).status).toBe(200);
   await page.reload();
   await expect(viewBlock(page, "staff.list", "list").locator("table").first()).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await pageLoaded(page);
   await expect(arrows(page)).toHaveCount(0);
   await expect(foldAll(page)).toHaveCount(0);
 });

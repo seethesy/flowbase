@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { X } from "lucide-react";
 import { T } from "../../app/copy";
 import { Button, usePhone } from "../../components/shared";

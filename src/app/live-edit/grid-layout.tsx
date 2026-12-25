@@ -114,8 +114,7 @@ export function GridLayout<I extends GridItem>({
       if (typeof rootRef === "function") rootRef(element);
       else if (rootRef) (rootRef as { current: HTMLDivElement | null }).current = element;
     },
-    // The ref objects are stable.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- The ref objects are stable.
     [rootRef],
   );
   // A line's cells left to right; a row's stacks where they sit, so the

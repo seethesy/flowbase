@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, Search } from "lucide-react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
+import { useNavigate } from "../use-navigate";
 import type { Action } from "../../../shared/policy";
 import { lastRecord, recordOf, type RecordPageKind } from "../last-record";
 import { arrangedGroups, matchNavigation, secondaryPages, useNavigationVersion, visiblePlaces } from "../navigation";

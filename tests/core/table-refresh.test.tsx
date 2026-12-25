@@ -104,7 +104,7 @@ it("DataTable dims its rows under a thin bar while refreshing, after the delay, 
     expect(screen.queryByRole("status", { name: "Loading Records" })).toBeNull();
     // No bar for a fast refresh.
     expect(card.querySelector("[data-refreshing]")).toBeNull();
-    act(() => vi.advanceTimersByTime(LOADING_DELAY_MS));
+    act(() => { vi.advanceTimersByTime(LOADING_DELAY_MS); });
     expect(card.querySelector("[data-refreshing]")).not.toBeNull();
 
     view.rerender(<TestAuth><DataTable data={rows("Amy")} columns={columns} copyKey="test.refresh" paging={paging(false)} /></TestAuth>);

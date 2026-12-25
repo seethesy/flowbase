@@ -11,7 +11,8 @@ import { TablePager } from "../../components/shared/table-pager";
 import { rememberRowCount } from "../../components/shared/loading";
 import { useResource } from "../../app/useResource";
 import { StatusPill, StatusSelect } from "../../components/ui/status-pill";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import {
   leadsHeadingDefaultStatuses,
   leadsHeadingStatuses,

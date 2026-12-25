@@ -323,22 +323,22 @@ describe("a stat tile", () => {
     expect(screen.getByText("Target $10,000").parentElement?.parentElement).toHaveTextContent("Target $10,000 · $2,000 to go");
   });
   const none: Answer = { state: "no_records", records: 0, leftOut: [] };
-  const shows = (text: string) => expect(document.querySelector(".report-stat")).toHaveTextContent(text);
+  const expectShown = (text: string) => expect(document.querySelector(".report-stat")).toHaveTextContent(text);
   const tile = (props: Partial<Parameters<typeof StatTile>[0]>) => render(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 1_200_000 } as Answer} {...props} />);
   it("says what it was, with an arrow, a sign and a colour where a rise is good", () => {
     const by = (amount: number, percent: number) => ({ amount: { ...value, value: amount } as Answer, percent: { ...value, value: percent } as Answer });
     const { rerender } = tile({ change: { by: by(200_000, 20), since: "April 2025", was: { ...value, value: 1_000_000 } as Answer, upIsGood: true } });
-    shows("$12,000+$2,000 (+20%)April 2025: $10,000");
+    expectShown("$12,000+$2,000 (+20%)April 2025: $10,000");
     expect(document.querySelector(".report-stat__change")).toHaveAttribute("data-move", "up");
     expect(document.querySelector(".lucide-arrow-up")).not.toBeNull();
     rerender(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 900_000 } as Answer} change={{ by: by(-100_000, -10), since: "April 2025", was: { ...value, value: 1_000_000 } as Answer }} />);
-    shows("$9,000-$1,000 (-10%)April 2025: $10,000");
+    expectShown("$9,000-$1,000 (-10%)April 2025: $10,000");
     expect(document.querySelector(".report-stat__change")).not.toHaveAttribute("data-move");
     expect(document.querySelector(".lucide-arrow-down")).not.toBeNull();
   });
   it("keeps the amount where the percentage can't be worked out", () => {
     tile({ change: { by: { amount: { ...value, value: 1_200_000 } as Answer, percent: { ...none, state: "not_enough_data", reason: "zero_base" } }, since: "April 2025", was: none } });
-    shows("+$12,000 (percentage: not enough data)April 2025: none");
+    expectShown("+$12,000 (percentage: not enough data)April 2025: none");
   });
   it.each<[Partial<Parameters<typeof StatTile>[0]>, string]>([
     [{ target: null }, "No target set."],
@@ -351,7 +351,7 @@ describe("a stat tile", () => {
     [{ target: 500_000, status: none }, "Target $5,000"],
   ])("says its target and how far it is: %j", (props, text) => {
     tile(props);
-    shows(text);
+    expectShown(text);
   });
   it("shows its figure in the report beside it when pressed, and says so in words", async () => {
     const onPick = vi.fn();
@@ -364,7 +364,7 @@ describe("a stat tile", () => {
     rerender(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 1 } as Answer} pick={{ chosen: true, onPick }} basis="event_date" />);
     expect(screen.getByRole("button", { name: "Revenue" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Shown")).toBeVisible();
-    shows("By Event Date · Based on 5 finished events.");
+    expectShown("By Event Date · Based on 5 finished events.");
   });
   it("words its missing number like a card does", () => {
     render(<StatTile label="Revenue" unit="money" words={words} status={{ state: "no_records", records: 0, leftOut: [] }} />);

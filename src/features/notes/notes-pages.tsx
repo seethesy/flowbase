@@ -1,5 +1,6 @@
 import { lazy, useEffect, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Pin, PinOff, Plus, StickyNote } from "lucide-react";
 import { newNoteTitle, type NoteDoc, type NoteDocSummary, type NoteHeading, type NotePlace, type NoteSpace } from "../../../shared/notes";
 import { areaNoteTab, type AreaNoteKey } from "../../../shared/area-notes";

@@ -189,7 +189,7 @@ test("at 390px the four choices stack and the dialog scrolls inside the screen",
   await expect(dialog(page).getByRole("list", { name: "Proposals to Copy" })).toBeVisible();
   const cards = await Promise.all((await dialog(page).locator(".start-choice").all()).map(async (card) => (await card.boundingBox())!));
   expect(new Set(cards.map((card) => Math.round(card.x))).size).toBe(1);
-  for (const [index, card] of cards.entries()) if (index) expect(card.y).toBeGreaterThanOrEqual(cards[index - 1].y + cards[index - 1].height);
+  for (const [index, card] of cards.slice(1).entries()) expect(card.y).toBeGreaterThanOrEqual(cards[index].y + cards[index].height);
   const box = (await dialog(page).boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);

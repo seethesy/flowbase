@@ -807,46 +807,46 @@ it("projects contacts consistently in records, event hubs and historical values"
     newEvent(owner.id, { venueId: venue.id }),
   );
   await setLeads(event.id, people.sam, []);
-  for (const role of roles)
-    for (const employmentType of employmentTypes) {
-      const who = signedInAs(people.sam, role, employmentType);
+  const cases = roles.flatMap((role) =>
+    employmentTypes.map((employmentType) => {
       // signedInAs makes any part-time user Part-time Staff.
       const actual = employmentType === "part_time" ? "part_time_staff" : role;
-      const manages = ["admin", "software_engineer", "technical", "sales_manager"].includes(actual);
-      const ft = actual !== "part_time_staff";
-      const hub = await who.get<EventHub>(`/api/events/${event.id}/hub`);
-      const eventJson = JSON.stringify(hub);
-      const venueView = await who.get<Venue>(`/api/venues/${venue.id}`);
-      const venueHistory = await who.get<HistoryEntry[]>(
-        `/api/venues/${venue.id}/history`,
-      );
-      if (!ft) {
-        expect(eventJson).not.toContain("olivia@juniper.example");
-        expect(eventJson).not.toContain("(202) 555-0101");
-        expect(venueView.contacts).toBeNull();
-        expect(
-          venueHistory.every((entry) => !("contacts" in entry.changes)),
-        ).toBe(true);
-      } else {
-        expect(venueView.contacts).toHaveLength(1);
-        expect(venueHistory.some((entry) => "contacts" in entry.changes)).toBe(
-          true,
-        );
-      }
-      if (manages || actual === "salesperson") {
-        const clientView = await who.get<Client>(`/api/clients/${owner.id}`);
-        expect(clientView.contacts[0].email).toBe(
-          ft ? "olivia@juniper.example" : null,
-        );
-        expect(hub.client?.contacts).toEqual(clientView.contacts);
-        const history = await who.get<HistoryEntry[]>(
-          `/api/clients/${owner.id}/history`,
-        );
-        expect(JSON.stringify(history).includes("olivia@juniper.example")).toBe(
-          ft,
-        );
-      } else {
-        expect(hub.client).toBeNull();
-      }
-    }
+      return {
+        who: signedInAs(people.sam, role, employmentType),
+        ft: actual !== "part_time_staff",
+        opensClients: ["admin", "software_engineer", "technical", "sales_manager", "salesperson"].includes(actual),
+      };
+    }));
+  const hubs = new Map<(typeof cases)[number], EventHub>();
+  for (const one of cases) {
+    const { who, ft } = one;
+    const hub = await who.get<EventHub>(`/api/events/${event.id}/hub`);
+    hubs.set(one, hub);
+    const venueView = await who.get<Venue>(`/api/venues/${venue.id}`);
+    const venueHistory = await who.get<HistoryEntry[]>(
+      `/api/venues/${venue.id}/history`,
+    );
+    // Part-time staff get no contact details: not in the hub, not on the
+    // venue and not in its history.
+    const partTimeHub = ft ? "" : JSON.stringify(hub);
+    expect(partTimeHub).not.toContain("olivia@juniper.example");
+    expect(partTimeHub).not.toContain("(202) 555-0101");
+    expect(venueView.contacts?.length ?? null).toBe(ft ? 1 : null);
+    expect(venueHistory.some((entry) => "contacts" in entry.changes)).toBe(ft);
+  }
+  for (const one of cases.filter((one) => one.opensClients)) {
+    const { who, ft } = one;
+    const clientView = await who.get<Client>(`/api/clients/${owner.id}`);
+    expect(clientView.contacts[0].email).toBe(
+      ft ? "olivia@juniper.example" : null,
+    );
+    expect(hubs.get(one)!.client?.contacts).toEqual(clientView.contacts);
+    const history = await who.get<HistoryEntry[]>(
+      `/api/clients/${owner.id}/history`,
+    );
+    expect(JSON.stringify(history).includes("olivia@juniper.example")).toBe(
+      ft,
+    );
+  }
+  for (const one of cases.filter((one) => !one.opensClients)) expect(hubs.get(one)!.client).toBeNull();
 });

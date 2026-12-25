@@ -14,10 +14,8 @@ describe("record pages", () => {
   it("has a field card for every record page but the event's two and the proposal's", () => {
     const without = ["events.detail", "events.operations", "proposals.detail"];
     for (const pageKey of without) expect(recordPages[pageKey].fieldCards, pageKey).toEqual([]);
-    for (const [pageKey, page] of Object.entries(recordPages)) {
-      if (!without.includes(pageKey)) expect(page.fieldCards.length, pageKey).toBeGreaterThan(0);
-      expect(fieldRegistry[page.source], pageKey).toBeDefined();
-    }
+    for (const [pageKey, page] of Object.entries(recordPages).filter(([pageKey]) => !without.includes(pageKey))) expect(page.fieldCards.length, pageKey).toBeGreaterThan(0);
+    for (const [pageKey, page] of Object.entries(recordPages)) expect(fieldRegistry[page.source], pageKey).toBeDefined();
   });
 
   it("accepts boxes with or without the required field and rejects other cards and unknown fields", () => {

@@ -33,8 +33,7 @@ it("formats plain North American phones and preserves others", () => {
 
 it("marks all registry phone fields as phone", () => {
   for (const source of Object.values(fieldRegistry))
-    for (const field of source.fields)
-      if (/phone|mobile/i.test(field.key)) expect(field.type).toBe("phone");
+    for (const field of source.fields.filter((field) => /phone|mobile/i.test(field.key))) expect(field.type).toBe("phone");
 });
 
 // One date format, "Dec 11, 2026", everywhere.

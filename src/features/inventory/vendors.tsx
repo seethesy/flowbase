@@ -10,7 +10,8 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FieldCard, useShownFields } from "../../app/live-edit/field-card";
 import { recordFieldEditor, RecordEditing } from "../../app/live-edit/record-editing";
 import { useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Plus, ExternalLink } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {

@@ -39,7 +39,7 @@ const TEXT_SCALE = 0.998;
 
 const NAMED: Record<string, string> = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
 // Characters XML can't hold would leave the whole page undrawn.
-// eslint-disable-next-line no-control-regex
+// eslint-disable-next-line no-control-regex -- the characters to drop are control characters
 const FORBIDDEN = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g;
 const escaped = (text: string) => text.replace(/\p{Cs}/gu, "\ufffd").replace(FORBIDDEN, "").replace(/[&<>"]/g, (character) => NAMED[character]);
 

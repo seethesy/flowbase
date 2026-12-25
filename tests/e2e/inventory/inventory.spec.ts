@@ -228,10 +228,10 @@ test("creates and edits fixed, per-person and quoted services with includes and 
     await expect(
       page.getByText("Updated offering", { exact: true }),
     ).toBeVisible();
-    if (basis === "quote")
-      await expect(
-        page.getByText("Priced By Quote", { exact: true }),
-      ).toBeVisible();
+    // An offering priced by quote says so.
+    await expect(
+      page.getByText(basis === "quote" ? "Priced By Quote" : "Updated offering", { exact: true }),
+    ).toBeVisible();
   }
 });
 

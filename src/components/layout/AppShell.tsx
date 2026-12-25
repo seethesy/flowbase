@@ -1,13 +1,8 @@
 import { usePermissions } from "../../app/permissions";
 import { Fragment, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useResource } from "../../app/useResource";
-import {
-  Navigate,
-  Outlet,
-  Link,
-  useLocation,
-  useNavigate,
-} from "react-router-dom";
+import { Navigate, Outlet, Link, useLocation } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import {
   ArrowLeft,
   Settings,

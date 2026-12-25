@@ -1,5 +1,6 @@
 import type { Page, Request, Route } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
+import { caughtUp, requestEnded } from "../settled";
 import { juniper } from "../fixtures";
 import { seedRecords } from "../database";
 import type { Client } from "../../../shared/core-records";
@@ -100,6 +101,7 @@ test("a save that finishes after navigating away doesn't replace the record on s
   await editFacts(page);
   await nameInput(page).fill("Juniper Events");
   const releaseSave = await hold(page, exactly(alpha.id), "PUT");
+  const saveEnded = requestEnded(page, (request) => request.method() === "PUT" && exactly(alpha.id).test(request.url()));
   await saveChanges(page);
 
   // The save is still in flight while the address changes.
@@ -108,8 +110,9 @@ test("a save that finishes after navigating away doesn't replace the record on s
   releaseSave();
   await expect.poll(() => puts.length).toBe(1);
   expect(puts[0].url).toMatch(exactly(alpha.id));
-  // Give the finished save a moment to (wrongly) land, then check Beta is intact.
-  await page.waitForTimeout(300);
+  // Once the finished save has reached the page, Beta is intact.
+  await saveEnded;
+  await caughtUp(page);
   await expect(heading(page, beta.name)).toBeVisible();
   await expect(heading(page, "Juniper Events")).toHaveCount(0);
 
@@ -123,11 +126,17 @@ test("an older response arriving last doesn't win, and back/forward keep the rig
   await seedRecords({ clients: [alpha, beta] });
   await page.goto("/#/sales/network");
   const releaseAlpha = await hold(page, exactly(alpha.id));
+  const forAlpha = (request: Request) => request.method() === "GET" && exactly(alpha.id).test(request.url());
+  const alphaEnded = requestEnded(page, forAlpha);
+  // Alpha is on its way before the address moves on to Beta.
+  const alphaAsked = page.waitForRequest(forAlpha);
   await goTo(page, `#/clients/${alpha.id}`);
+  await alphaAsked;
   await goTo(page, `#/clients/${beta.id}`);
   await expect(heading(page, beta.name)).toBeVisible();
   releaseAlpha();
-  await page.waitForTimeout(300);
+  await alphaEnded;
+  await caughtUp(page);
   await expect(heading(page, beta.name)).toBeVisible();
   await expect(heading(page, alpha.name)).toHaveCount(0);
 

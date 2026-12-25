@@ -140,7 +140,7 @@ describe("one editor at a time", () => {
 
   it("refuses editing without proposal rights, and a Lost lead's proposal (409)", async () => {
     const proposal = await setup();
-    await kit("POST", lockPath(proposal.id), {}, 403);
+    expect(await kit("POST", lockPath(proposal.id), {}, 403)).toMatchObject({ error: { code: "FORBIDDEN" } });
     await db.update(leads).set({ status: "lost" }).where(eq(leads.id, proposal.leadId));
     await sam("POST", lockPath(proposal.id), {}, 409);
   });

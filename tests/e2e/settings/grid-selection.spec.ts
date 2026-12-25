@@ -2,7 +2,7 @@ import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { addCard, editorBar, select, startEditing } from "../live-edit";
-import { builtin, dragPoint, editBlock, editGrid, namedBlock, openGridPanel, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { builtin, dragPoint, editBlock, editGrid, namedBlock, openGridPanel, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 
 // On the real Worker and database, at 1280 × 800: the Grid panel shows the
 // grid of whatever is selected, and dragging from an empty cell to another
@@ -16,7 +16,7 @@ async function seed(page: Page) {
   const doc = rowsDoc([row([5000, 5000], 1500), row([5000, 5000], 1500), row([5000, 5000], 1500)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]);
   const result = await putLayout(page, KEY, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
   await startEditing(page);
 }

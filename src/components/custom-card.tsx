@@ -1,6 +1,6 @@
 import { Database } from "lucide-react";
 import { LayoutHeader } from "../app/live-edit/layout-deletion";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../app/use-navigate";
 import { useQuery } from "@tanstack/react-query";
 // The app's client, named so pages render without a QueryClientProvider too (tests mount pages bare).
 import { useLoadMeta } from "../app/background-data";

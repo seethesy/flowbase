@@ -39,8 +39,7 @@ test("Marketing and Documents open on their Overview, and the old tabs keep thei
     await expect(tabs(page, heading).filter({ hasText: "Overview" })).toHaveAttribute("aria-current", "page");
     // Marketing's Overview shows what is coming up; Documents'
     // starts with the pinned Notes card, empty until a doc is pinned.
-    if (heading === "Marketing") await expect(page.getByRole("heading", { name: "Upcoming Marketing Events" })).toBeVisible();
-    else await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
+    await expect(heading === "Marketing" ? page.getByRole("heading", { name: "Upcoming Marketing Events" }) : page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
   }
   await page.goto("/#/documents");
   await expect(page.getByRole("heading", { name: "Documents", level: 1 })).toBeVisible();
@@ -333,7 +332,7 @@ test("at 390×844 the cards stack in one column with no sideways scroll", async 
   }
   // One per line: no two cards share a line.
   const tops = boxes.map((box) => box.y).sort((a, b) => a - b);
-  for (const [n, top] of tops.entries()) if (n) expect(top).toBeGreaterThan(tops[n - 1] + 20);
+  for (const [n, top] of tops.slice(1).entries()) expect(top).toBeGreaterThan(tops[n] + 20);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 

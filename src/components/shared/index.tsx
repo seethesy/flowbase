@@ -48,7 +48,8 @@ import { DateTimeCell } from "./date-time-cell";
 import { fromRowControl, rowOpenProps } from "./row-open";
 import { RowNavigator, rowLinkProps } from "./row-link";
 import { useBackState } from "../../app/back-state";
-import { Link, type NavigateFunction } from "react-router-dom";
+import { Link } from "react-router-dom";
+import type { Navigate } from "../../app/use-navigate";
 export { DateTimeCell, DueCell, dateTimeSortKey, instantLabels, instantParts, isOverdue } from "./date-time-cell";
 export { AutoGrowTextarea, autoGrowHeight } from "./auto-grow-textarea";
 export { SaveOnBlur } from "./save-on-blur";
@@ -793,7 +794,7 @@ function DataTableView<Row>({
   // A table whose rows open pages keeps its sort and page for Back.
   const backName = rowHref ? `table.${tableKey}` : null;
   const [sorting, setSorting] = useBackState<SortingState>(backName && `${backName}.sort`, []);
-  const navigator = useRef<NavigateFunction | null>(null);
+  const navigator = useRef<Navigate | null>(null);
   const onRow = rowHref ? (row: Row) => navigator.current?.(rowHref(row)) : onRowCallback;
   // Rows fetched so far while an export runs; null when none is running.
   const [exporting, setExporting] = useState<number | null>(null);

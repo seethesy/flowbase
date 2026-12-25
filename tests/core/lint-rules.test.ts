@@ -3,8 +3,13 @@ import { describe, expect, it } from "vitest";
 
 // The repo's ESLint config refuses the browser's confirm()
 // (use confirmDialog), a raw z-index in a stylesheet (use a
-// --z-* token) and a box measured inside expect.poll in a browser test.
-// Rules: eslint.config.js, scripts/eslint-z-index.mjs.
+// --z-* token), a box measured inside expect.poll in a browser test, and in
+// the tests what fails now and then or checks nothing (a fixed wait, a wait
+// for a quiet network, a forced click, an assertion nobody waits for or inside
+// a condition, a test without one), and a disable comment without a reason
+// or with nothing left to silence.
+// Rules: eslint.config.js, scripts/eslint-z-index.mjs,
+// scripts/eslint-disable-reason.mjs.
 
 const eslint = new ESLint({ cwd: process.cwd() });
 const rulesHit = async (code: string, filePath: string) =>
@@ -45,6 +50,38 @@ describe("lint rules", () => {
       .toEqual(["no-restricted-syntax", "no-restricted-syntax"]);
     expect(await rulesHit(spec("  await expect(async () => {\n    const [top, bottom] = [(await mine.boundingBox())!, (await other.boundingBox())!];\n    expect(bottom.y).toBeGreaterThan(top.y + 20);\n  }).toPass({ timeout: 5_000 });"), file)).toEqual([]);
     expect(await rulesHit(spec("  await expect.poll(async () => (await boxOf(other)).y - (await boxOf(mine)).y).toBeGreaterThan(20);"), file)).toEqual([]);
+  });
+
+  // What makes a browser test fail now and then, or pass without checking.
+  it("fails on a fixed wait, a wait for a quiet network, a forced click, an assertion nobody waits for and an assertion inside a condition in a browser test", async () => {
+    const file = "tests/e2e/fixture/waits.spec.ts";
+    const spec = (body: string) => `import { test, expect } from "@playwright/test";\ntest("saves", async ({ page }) => {\n${body}\n  await expect(page.getByRole("status")).toHaveText("Saved");\n});\n`;
+    for (const [body, rule] of [
+      ["  await page.waitForTimeout(300);", "playwright/no-wait-for-timeout"],
+      ['  await page.waitForLoadState("networkidle");', "playwright/no-networkidle"],
+      ['  await page.getByRole("button", { name: "Save" }).click({ force: true });', "playwright/no-force-option"],
+      ['  expect(page.getByRole("dialog")).toHaveCount(0);', "playwright/missing-playwright-await"],
+      ['  if (await page.getByRole("alert").count()) await expect(page.getByRole("alert")).toHaveText("Check the date");', "playwright/no-conditional-expect"],
+    ]) expect(await rulesHit(spec(body), file), body).toEqual([rule]);
+    expect(await rulesHit(spec('  await page.getByRole("button", { name: "Save" }).click();'), file)).toEqual([]);
+  });
+
+  it("takes a house helper as a test's assertion and a message as expect's second argument", async () => {
+    const browser = 'import { test } from "@playwright/test";\nimport { expectNoCrowding } from "../no-crowding";\ntest("fits", async ({ page }) => {\n  await expectNoCrowding(page.locator(".bar"));\n});\n';
+    expect(await rulesHit(browser, "tests/e2e/fixture/fits.spec.ts")).toEqual([]);
+    const unit = 'import { expect, it } from "vitest";\nit("adds", () => {\n  expect(1 + 1, "the sum").toBe(2);\n});\nit("asks", async () => {\n  await as("lee")("/api/schedule/week", 403);\n});\ndeclare const as: (who: string) => (path: string, status: number) => Promise<void>;\n';
+    expect(await rulesHit(unit, "tests/db/fixture/sum.test.ts")).toEqual([]);
+    expect(await rulesHit('import { it } from "vitest";\nit("does nothing", () => {});\n', "tests/core/fixture.test.ts")).toEqual(["vitest/expect-expect"]);
+  });
+
+  it("fails on a disable comment without a reason and on one that silences nothing", async () => {
+    const file = "src/features/fixture/log.ts";
+    const messages = async (code: string) => (await eslint.lintText(code, { filePath: file }))[0].messages.map((message) => message.ruleId ?? message.message);
+    expect(await messages("// eslint-disable-next-line no-debugger\ndebugger;\n")).toEqual(["flowbase-comments/disable-reason"]);
+    expect(await messages("// eslint-disable-next-line no-debugger -- stops here while a test is written\nexport const one = 1;\n")).toEqual([
+      expect.stringContaining("Unused eslint-disable directive"),
+    ]);
+    expect(await messages("// eslint-disable-next-line no-debugger -- stops here while a test is written\ndebugger;\n")).toEqual([]);
   });
 
   it("fails on a colour literal in a component's inline style", async () => {

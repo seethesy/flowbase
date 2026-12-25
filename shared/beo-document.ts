@@ -118,6 +118,8 @@ function keyOfBlock(block: TemplateBlock): BeoSectionKey | null {
     case "locked": case "custom": case "photos": case "page_break": return block.kind;
     case "fields": return block.fields.length ? "summary" : "timeline";
     case "priced": return pricedKeys[block.section];
+    case "breakdown":
+    case "team":
     default: return null;
   }
 }

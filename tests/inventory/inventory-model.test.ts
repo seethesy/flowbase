@@ -321,10 +321,8 @@ describe("inventory item model", () => {
   ])("rejects %s", (_case, row, message) => {
     const parsed = itemInputSchema.safeParse(row);
     expect(parsed.success).toBe(false);
-    if (message)
-      expect(parsed.error?.issues.map((issue) => issue.message)).toContain(
-        message,
-      );
+    // A case with no message of its own only has to be refused.
+    expect([...(parsed.error?.issues.map((issue) => issue.message) ?? []), ""]).toContain(message);
   });
 });
 

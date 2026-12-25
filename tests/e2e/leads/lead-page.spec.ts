@@ -171,10 +171,8 @@ test("at 390px the six fields stack and nothing scrolls sideways", async ({ page
   const tiles = page.locator(".glance-tile");
   await expect(tiles).toHaveCount(6);
   const boxes = await tiles.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect()).map(({ x, y, bottom }) => ({ x, y, bottom })));
-  for (const [index, each] of boxes.entries()) {
-    expect(Math.abs(each.x - boxes[0].x)).toBeLessThanOrEqual(1);
-    if (index) expect(each.y).toBeGreaterThanOrEqual(boxes[index - 1].bottom);
-  }
+  for (const each of boxes) expect(Math.abs(each.x - boxes[0].x)).toBeLessThanOrEqual(1);
+  for (const [index, each] of boxes.slice(1).entries()) expect(each.y).toBeGreaterThanOrEqual(boxes[index].bottom);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 

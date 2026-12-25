@@ -4,27 +4,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { testCounts } from "../../scripts/e2e-shards.mjs";
-import { globToRegExp, listSpecs, readMap } from "../../scripts/select-e2e.mjs";
-import {
-  chooseTier, dbShards, mergeOnlyPush, plan, readTests, relatedTests, summary, vitestPlan,
-} from "../../scripts/select-tests.mjs";
+import { SMOKE, listSpecs } from "../../scripts/select-e2e.mjs";
+import { chooseTier, mergeOnlyPush, plan, suitePlan, summary } from "../../scripts/select-tests.mjs";
 
-// Full suite on main, affected tests on PR pushes, essentials on
-// pushes that only merge `main` in.
-const map = readMap();
+// Every suite runs whole or not at all: all of them on main and on a PR push
+// that changes code, the essentials on a push that only merges `main` in.
 const specs = listSpecs();
 const counts = testCounts(specs);
-const tests = readTests();
-const smoke = specs.filter((spec) => map.smoke.some((glob) => globToRegExp(glob).test(spec)));
-const run = (tier: "full" | "affected" | "merge-sync", changed: string[]) =>
-  plan({ tier, changed, map, specs, counts, tests, exists: () => true });
+const run = (tier: "full" | "affected" | "merge-sync", changed: string[]) => plan({ tier, changed, specs, counts });
+const shardSpecs = (result: ReturnType<typeof run>) => result.e2e.shards.flatMap((shard) => shard.specs.split(" ")).sort();
+const everySuite = { unit: "full", db: "full", dbShards: [{ shard: 1, total: 2 }, { shard: 2, total: 2 }] };
 
 describe("tier", () => {
-  it("runs the full suite on a push to main and on a manual run", () => {
+  it("runs every suite on a push to main and on a manual run", () => {
     expect(chooseTier({ event: "push", mergeSync: null, prevOk: false })).toBe("full");
     expect(chooseTier({ event: "workflow_dispatch", mergeSync: null, prevOk: false })).toBe("full");
     const result = run("full", []);
-    expect(result).toMatchObject({ unit: "full", db: "full", dbShards: [{ shard: 1, total: 2 }, { shard: 2, total: 2 }] });
+    expect(result).toMatchObject({ ...everySuite, whole: true });
     expect(result.e2e.mode).toBe("full");
     expect(result.e2e.shards).toHaveLength(15);
   });
@@ -33,72 +29,67 @@ describe("tier", () => {
     expect(chooseTier({ event: "pull_request", mergeSync: [], prevOk: false })).toBe("affected");
     expect(chooseTier({ event: "pull_request", mergeSync: null, prevOk: true })).toBe("affected");
   });
+  it("takes a result over only on a push to main, never in a run started by hand", () => {
+    const passed = { mergeSync: null, prevOk: false, takenOver: true };
+    expect(chooseTier({ event: "push", ...passed })).toBe("taken-over");
+    expect(chooseTier({ event: "workflow_dispatch", ...passed })).toBe("full");
+    expect(chooseTier({ event: "pull_request", ...passed })).toBe("affected");
+  });
+});
+
+describe("taken-over tier", () => {
+  const earlier = {
+    id: 77, url: "https://github.com/acme/app/actions/runs/77", event: "pull_request", branch: "claude/x", tree: "a1b2",
+    fork: false, workflow: ".github/workflows/ci.yml", whole: true, ciOk: "success", finishedAt: "2026-12-20T10:00:00Z",
+  };
+  it("runs no suite, is not a whole run itself, and its summary links the run it answers with", () => {
+    const result = plan({ tier: "taken-over", changed: [], specs, counts, takenOver: earlier });
+    expect(result).toMatchObject({ unit: "skip", db: "skip", dbShards: [], whole: false, lane: { specs: [], passes: 0 } });
+    expect(result.e2e).toEqual({ mode: "skip", specs: [], shards: [] });
+    expect(summary(result)).toContain("[run 77](https://github.com/acme/app/actions/runs/77)");
+  });
 });
 
 describe("affected tier", () => {
-  it("runs related Vitest and the area's specs for one feature file", () => {
-    const file = "src/features/kitchen/kitchen-screen.tsx";
-    const result = run("affected", [file]);
-    expect(result.unit).toBe("related");
-    expect(result.db).toBe("skip");
-    expect(result.related).toContain(file);
-    expect(result.e2e.mode).toBe("selected");
-    expect(result.e2e.specs.some((spec) => spec.includes("kitchen"))).toBe(true);
-    expect(result.e2e.specs.some((spec) => /leads\.spec\.ts$/.test(spec))).toBe(false);
+  it("runs every suite whole for one Worker file", () => {
+    const result = run("affected", ["worker/routes/kitchen/recipes.ts"]);
+    expect(result).toMatchObject({ ...everySuite, whole: true });
+    expect(result.e2e.mode).toBe("full");
+    expect(result.e2e.shards).toHaveLength(15);
+    expect(shardSpecs(result)).toEqual(specs);
   });
-  it("runs related DB tests for a Worker record change", () => {
-    expect(vitestPlan(["worker/records/kitchen/recipes.ts"])).toEqual({ unit: "related", db: "related" });
-    expect(dbShards("related")).toEqual([{ shard: 1, total: 1 }]);
+  it("leaves the DB suite out when only screens or browser tests change, and such a run is not whole", () => {
+    const result = run("affected", ["src/features/kitchen/kitchen-screen.tsx", "tests/e2e/kitchen/recipes.spec.ts", "index.html"]);
+    expect(result).toMatchObject({ unit: "full", db: "skip", dbShards: [], whole: false });
+    expect(result.e2e.mode).toBe("full");
+    expect(shardSpecs(result)).toEqual(specs);
+    expect(run("affected", ["src/features/kitchen/kitchen-screen.tsx", "shared/api.ts"])).toMatchObject({ ...everySuite, whole: true });
   });
-  it("runs a suite in full when its shared config changes", () => {
-    expect(vitestPlan(["package-lock.json"])).toEqual({ unit: "full", db: "full" });
-    expect(vitestPlan(["vitest.db.config.ts"])).toEqual({ unit: "full", db: "full" });
-    expect(vitestPlan(["drizzle/0200_x.sql"])).toEqual({ unit: "related", db: "full" });
-    // shared/ reaches almost every DB file: two jobs, not one.
-    expect(vitestPlan(["shared/layout.ts"])).toEqual({ unit: "related", db: "full" });
-    expect(vitestPlan(["worker/db/schema.ts"]).db).toBe("full");
+  it("leaves the browser suite out when only the other suites' tests change, and such a run is not whole", () => {
+    const result = run("affected", ["tests/core/units.test.ts", "tests/db/kitchen/recipes.test.ts"]);
+    expect(result).toMatchObject({ ...everySuite, whole: false });
+    expect(result.e2e.mode).toBe("skip");
   });
-  it("skips every test for docs-only changes", () => {
+  it("skips every suite for docs-only changes", () => {
+    expect(suitePlan(["README.md", "docs/development.md", "changelog/unreleased/x.json"])).toEqual({ unit: "skip", db: "skip", e2e: "skip" });
     const result = run("affected", ["README.md", "docs/development.md"]);
-    expect(result).toMatchObject({ unit: "skip", db: "skip", dbShards: [], related: [] });
+    expect(result).toMatchObject({ unit: "skip", db: "skip", dbShards: [], whole: false });
     expect(result.e2e.mode).toBe("skip");
   });
 });
 
-describe("tests vitest related cannot find", () => {
-  const fake = [
-    { path: "tests/a.test.ts", source: 'import { x } from "../src/a";' },
-    { path: "tests/fixture.test.ts", source: 'readFileSync("tests/fixtures/menu.csv")' },
-    { path: "tests/scan.test.ts", source: 'readdirSync("src")' },
-    { path: "tests/git.test.ts", source: 'execFileSync("git", ["ls-files"])' },
-  ];
-  it("adds changed tests, tests naming a changed file, and tree scans", () => {
-    expect(relatedTests(["tests/fixtures/menu.csv"], fake)).toEqual(["tests/fixture.test.ts", "tests/git.test.ts", "tests/scan.test.ts"]);
-    expect(relatedTests(["tests/a.test.ts"], fake)).toEqual(["tests/a.test.ts", "tests/git.test.ts", "tests/scan.test.ts"]);
-  });
-  it("adds nothing for docs-only changes", () => {
-    expect(relatedTests(["docs/x.md"], fake)).toEqual([]);
-  });
-  it("finds the repo's own tree-scanning guards", () => {
-    const related = relatedTests(["src/features/kitchen/kitchen-screen.tsx"], tests);
-    expect(related).toContain("tests/core/select-e2e.test.ts");
-    expect(related).toContain("tests/settings/page-layout-coverage.test.ts");
-  });
-});
-
 describe("merge-sync tier", () => {
-  it("runs smoke specs on one shard, related Vitest for hand-resolved files, and no DB tests", () => {
+  it("runs the smoke specs on one shard, both Vitest suites for a file changed by hand, and no DB tests", () => {
     const result = run("merge-sync", ["worker/records/kitchen/recipes.ts"]);
-    expect(result.e2e.specs).toEqual(smoke);
+    expect(result.e2e.mode).toBe("smoke");
+    expect(result.e2e.specs).toEqual([...SMOKE].sort());
     expect(result.e2e.shards).toHaveLength(1);
-    expect(result.unit).toBe("related");
-    expect(result.db).toBe("skip");
-    expect(result.related).toContain("worker/records/kitchen/recipes.ts");
+    expect(result).toMatchObject({ unit: "full", db: "skip", dbShards: [], whole: false });
   });
   it("runs only static checks and smoke specs for a clean merge", () => {
     const result = run("merge-sync", []);
-    expect(result).toMatchObject({ unit: "skip", db: "skip", related: [] });
-    expect(result.e2e.specs).toEqual(smoke);
+    expect(result).toMatchObject({ unit: "skip", db: "skip" });
+    expect(result.e2e.specs).toEqual([...SMOKE].sort());
     expect(summary(result)).toContain("Merge sync");
   });
 });

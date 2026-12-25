@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import type { FlowEvent } from "../../../shared/core-records";
 import { beoApi } from "../../services/beo";
 import { useResource } from "../../app/useResource";

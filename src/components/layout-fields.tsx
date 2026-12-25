@@ -114,6 +114,7 @@ export function FieldValue({ source, field, row }: { source: SourceKey; field: s
       const text = named(value);
       return href ? <RecordBubble kind={recordKindOf(href)} to={href}>{text}</RecordBubble> : <>{text}</>;
     }
+    case "text":
     default:
       // An email stays on one line, cut with a tooltip and a copy button.
       if (/email$/i.test(field) && typeof value === "string") return <EmailText email={value} />;

@@ -2,7 +2,7 @@ import type { Locator } from "@playwright/test";
 import { test, expect, type Page } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { addCard, editorBar, startEditing } from "../live-edit";
-import { builtin, editGrid, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { builtin, editGrid, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 
 // The row bar on the real Worker and database, at 1280 × 800 with the editor
 // open: its buttons in order, Add Row and Add Column opening under the pointer
@@ -16,7 +16,7 @@ async function seed(page: Page) {
   await page.goto("/#/inventory/photos");
   const result = await putLayout(page, KEY, rowsDoc([row([5000, 5000], 3000), row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 0, 1)]));
   expect(result.status, JSON.stringify(result.body)).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
   await startEditing(page);
 }
