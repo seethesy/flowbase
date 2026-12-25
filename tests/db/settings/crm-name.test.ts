@@ -8,7 +8,8 @@ import { createApp } from "../../../worker/app";
 import type { Bindings } from "../../../worker/bindings";
 import type { RunWithDb } from "../../../worker/hono";
 import { loadCrmName } from "../../../worker/records/settings/crm-name";
-import { defaultCompanyProfile, type CompanyProfile, type SettingsHistoryEntry } from "../../../shared/settings";
+import type { RecentChange } from "../../../shared/recent-changes";
+import { defaultCompanyProfile, type CompanyProfile } from "../../../shared/settings";
 import type { Actor } from "../../../shared/access";
 
 // The CRM name through the real routes and database: saved with the company
@@ -61,8 +62,8 @@ it("records the change in History with who made it and when", async () => {
   await save({ ...defaultCompanyProfile, crmName: "Ace CRM" });
   const from = Date.now();
   await save({ ...defaultCompanyProfile, crmName: "Harbor CRM" });
-  const [latest] = (await (await app.request("/api/settings/history", {}, env)).json()) as SettingsHistoryEntry[];
-  expect(latest).toMatchObject({ subject: "Company profile", action: "update", actorId: admin.userId, actorName: "Name Admin" });
+  const [latest] = (await (await app.request("/api/settings/history", {}, env)).json()) as RecentChange[];
+  expect(latest).toMatchObject({ subject: "Company profile", action: "changed", actorId: admin.userId, actorName: "Name Admin" });
   expect(latest.changes).toEqual({ crmName: { before: "Ace CRM", after: "Harbor CRM" } });
   // The database's own clock, so a little either side.
   expect(Math.abs(new Date(latest.at).getTime() - from)).toBeLessThan(60_000);

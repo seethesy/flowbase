@@ -8,6 +8,7 @@ import type { Db, DbLike } from "../../db/client";
 import { attachments, beoAreas, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
+import { changeFileRows, ofDocument } from "../../attachments/file-history";
 import { areaPhotosChanged, mayChangeFile } from "../../attachments/records";
 import { findVisibleEvent } from "../events/events";
 import { documentIdOf, isVideo, latestVersions, storageFor, variantOf } from "./content";
@@ -20,7 +21,6 @@ import { documentIdOf, isVideo, latestVersions, storageFor, variantOf } from "./
 // and are not listed.
 type Row = typeof attachments.$inferSelect;
 
-const ofDocument = (id: string) => or(eq(attachments.documentId, id), and(isNull(attachments.documentId), eq(attachments.id, id)));
 const isMedia = (row: Pick<Row, "docType">) => row.docType === "photo";
 
 // The event's own files and the photos of its BEO's setup areas. Whoever opens
@@ -104,9 +104,7 @@ async function findForChange(db: DbLike, actor: Actor, eventId: string, id: stri
 // name there too.
 export async function renameEventContent(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string, id: string, name: string) {
   const row = await findForChange(db, actor, eventId, id);
-  await db.update(attachments)
-    .set({ displayName: name, ...(row.caption && { caption: name }), updatedBy: actor.userId })
-    .where(ofDocument(id));
+  await changeFileRows(db, actor, ofDocument(id), { displayName: name, ...(row.caption && { caption: name }) });
   await areaPhotosChanged(db, row);
   const [item] = await toItems(db, actor, env, [{ ...row, displayName: name, caption: row.caption && name }]);
   return item;
@@ -123,9 +121,7 @@ export async function archiveEventContent(db: Db, actor: Actor, eventId: string,
       .where(and(ofDocument(id), isNotNull(attachments.archivedAt))).orderBy(desc(attachments.archivedAt)).limit(1);
     versions = gte(attachments.archivedAt, last.at!);
   }
-  await db.update(attachments)
-    .set({ archivedAt: restore ? null : new Date(), updatedBy: actor.userId })
-    .where(and(ofDocument(id), versions));
+  await changeFileRows(db, actor, and(ofDocument(id), versions)!, { archivedAt: restore ? null : new Date() });
   await areaPhotosChanged(db, row);
   return { id, restored: restore };
 }

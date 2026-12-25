@@ -3,15 +3,15 @@ import { useState } from "react";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { DataTable, EmptyState, ErrorText, FilterBar, LoadingSkeleton, SearchInput, Section } from "../../../components/shared";
-import { useResource } from "../../../app/useResource";
+import { useDebounced, usePagedList } from "../../../app/paging";
 import { usePermissions } from "../../../app/permissions";
 import { useBusinessSettings, settingsApi } from "../../../services/settings";
-import { isPermanentDelete } from "../../../../shared/audit";
-import type { SettingsHistoryEntry } from "../../../../shared/settings";
-import { T, useCopy } from "../../../app/copy";
+import { recentChangeActionLabels, recentChangeKindLabels, recentChangeKinds, recentChangeLines, type RecentChange, type RecentChangeKind } from "../../../../shared/recent-changes";
+import { LabelT, T, useCopy } from "../../../app/copy";
 import { ArchivedRolesCard, DeletedRecordsCard, dateTimeOf } from "../archived";
 import { useFilterSet } from "../../../components/filter-row";
-import { FilterItem } from "../../../components/table-filters";
+import { FilterItem, useTableWhere } from "../../../components/table-filters";
+import { Dropdown } from "../../../components/ui/Dropdown";
 import { usePageLayoutContext } from "../../../app/live-edit/layout-state";
 
 export function HistoryTab() {
@@ -23,68 +23,54 @@ export function HistoryTab() {
   </PageGrid>;
 }
 
-const describe = (value: unknown): string =>
-  value === null || value === undefined || value === ""
-    ? "—"
-    : Array.isArray(value)
-      ? value.length
-        ? value.map(describe).join(", ")
-        : "—"
-      : typeof value === "object"
-        ? JSON.stringify(value)
-        : String(value);
-
-const changesOf = (entry: SettingsHistoryEntry) =>
-  entry.action === "archive" || entry.action === "restore" || isPermanentDelete(entry)
-    ? []
-    : Object.entries(entry.changes)
-        .filter(([field]) => field !== "key")
-        .map(([field, change]) => `${field}: ${describe(change.before)} → ${describe(change.after)}`);
-
-const actionOf = (entry: SettingsHistoryEntry) => (isPermanentDelete(entry) ? "delete" : entry.action);
-
-const columns: ColumnDef<SettingsHistoryEntry, unknown>[] = [
+const columns: ColumnDef<RecentChange, unknown>[] = [
   { accessorKey: "at", header: "When", cell: ({ row }) => dateTimeOf(row.original.at) },
-  { id: "who", accessorFn: (row) => row.actorName ?? "System", header: "Who" },
+  { id: "who", accessorKey: "actorName", header: "Who" },
   { accessorKey: "subject", header: "What" },
-  { id: "action", accessorFn: actionOf, header: "Action" },
-  { id: "changes", header: "Changes", enableSorting: false, accessorFn: (row) => changesOf(row).join("\n"),
+  { id: "action", accessorFn: (row) => recentChangeActionLabels[row.action], header: "Action",
+    cell: ({ row }) => <LabelT id="labels.recent-change-action" value={row.original.action}>{recentChangeActionLabels[row.original.action]}</LabelT> },
+  { id: "changes", header: "Changes", enableSorting: false, accessorFn: (row) => recentChangeLines(row).join("\n"),
     cell: ({ row }) => {
-      const lines = changesOf(row.original);
+      const lines = recentChangeLines(row.original);
       return lines.length ? <ul className="settings-changes">{lines.map((line) => <li key={line}>{line}</li>)}</ul> : "—";
     } },
 ];
 
+// Changes to settings and lists, to people and their accounts, and to files on
+// other records, a page at a time; the search covers the whole list.
 function SettingsHistory() {
   const editing = usePageLayoutContext()?.editing;
   const searchPlaceholder = useCopy("settings.settings-history.search.placeholder", "Search changes…");
   const settings = useBusinessSettings();
   const [search, setSearch] = useState("");
-  const filters = useFilterSet({ search: [search, setSearch, ""] });
-  // Reloads after each change, which republishes the settings.
-  const history = useResource(
-    ["settings-history", settings],
-    () => settingsApi.history(),
-    // Refetched after each save; the previous entries stay until it arrives.
-    { keepPrevious: true },
+  const [kind, setKind] = useState<RecentChangeKind | "">("");
+  const filters = useFilterSet({ search: [search, setSearch, ""], kind: [kind, setKind, ""] });
+  const term = useDebounced(search.trim());
+  const tableWhere = useTableWhere("settings.settings-history");
+  // Loads again after each save here, which republishes the settings; the
+  // entries before it stay until it arrives.
+  const history = usePagedList(
+    ["settings-history", settings, kind, term, tableWhere],
+    (cursor) => settingsApi.history({ kind: kind || undefined, search: term || undefined, tableWhere }, cursor),
   );
-  const all = history.data ?? [];
-  const rows = search
-    ? all.filter((entry) => `${entry.subject} ${actionOf(entry)} ${entry.actorName ?? "System"} ${changesOf(entry).join(" ")}`
-        .toLowerCase().includes(search.toLowerCase()))
-    : all;
+  const rows = history.data ?? [];
+  const filtered = Boolean(kind || term || tableWhere);
   return (
     <Section title={<T id="settings.settings-history.recent-changes">Recent Changes</T>} collapsible>
       {history.error && <ErrorText message="Unable to load the change history." />}
-      {!history.data ? !history.error && <LoadingSkeleton /> : !all.length && !editing ? (
+      {!history.data ? !history.error && <LoadingSkeleton /> : !rows.length && !filtered && !history.hasMore && !editing ? (
         <EmptyState icon={History}
           title={<T id="settings.settings-history.no-changes-yet">No changes yet</T>}
         />
       ) : <>
         <FilterBar table="settings.settings-history" state={filters} clear={false}>
           <FilterItem id="settings-history-search" name="Search" keys={["search"]}><SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="settings.settings-history.search.placeholder" /></FilterItem>
+          <FilterItem id="settings-history-kind" name="Show" keys={["kind"]}><Dropdown aria-label="Show" value={kind} onValueChange={(value) => setKind(value as RecentChangeKind | "")}>
+            <option value="">All Changes</option>
+            {recentChangeKinds.map((each) => <option key={each} value={each}>{recentChangeKindLabels[each]}</option>)}
+          </Dropdown></FilterItem>
         </FilterBar>
-        <DataTable search={false} copyKey="settings.settings-history" data={rows} columns={columns} label={<T id="settings.settings-history.label">changes</T>} />
+        <DataTable search={false} copyKey="settings.settings-history" data={rows} columns={columns} label={<T id="settings.settings-history.label">changes</T>} paging={history} />
       </>}
     </Section>
   );

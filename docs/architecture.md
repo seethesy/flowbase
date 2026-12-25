@@ -150,7 +150,8 @@ An open screen shows another user's committed change without navigating.
   changed (`changeAreas`: leads, events, inventory, kitchen, tasks, users,
   settings, layout, copy, …). `ROUTE_AREAS` in `worker/realtime.ts` gives each
   router's mount path its areas (sub-paths that also change other areas come
-  first); a handler adds more with `touches(c, …)`. A write no rule covers pings
+  first); a handler adds more with `touches(c, …)`, which is also the only way a
+  read pings (someone's first sign-in, during whichever request came first). A write no rule covers pings
   without areas, and `tests/worker/realtime.test.ts` fails for a write route or a
   mount in `worker/app.ts` that has no rule and isn't on its short list of routers
   that ping nobody or only read. The write's response also carries `X-Changed-Areas`, so the

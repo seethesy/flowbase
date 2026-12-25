@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { fileEntrySchema } from "./file-history";
 
 export const historyEntrySchema = z.object({
   id: z.uuid(),
@@ -10,11 +11,15 @@ export const historyEntrySchema = z.object({
     z.string(),
     z.object({ before: z.unknown(), after: z.unknown() }),
   ),
+  // A file linked to the record, on a history that lists its files.
+  file: fileEntrySchema.optional(),
 });
 // Record history, returned by GET /api/{clients,venues,events}/<id>/history,
 // GET /api/inventory/items/<id>/history, GET /api/leads/<id>/history,
 // GET /api/recipes/<id>/history and GET /api/vendors/<id>/history
 export type AuditEntity =
+  // A file on any record (shared/file-history.ts).
+  | "attachment"
   | "client"
   | "venue"
   | "event"
@@ -125,4 +130,5 @@ export type HistoryEntry = {
   at: string;
   // Changed fields by their API name, with only what the caller may see.
   changes: Record<string, { before: unknown; after: unknown }>;
+  file?: z.infer<typeof fileEntrySchema>;
 };

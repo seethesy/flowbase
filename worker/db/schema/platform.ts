@@ -97,6 +97,14 @@ export const auditLog = pgTable(
       table.entityId,
       table.createdAt,
     ),
+    // Files (worker/attachments/file-history.ts): the ones a History shows, and
+    // the ones added to a record, which are listed together.
+    index("audit_log_file_on_idx")
+      .using("gin", sql`(${table.changes}->'file'->'after'->'on') jsonb_path_ops`)
+      .where(sql`${table.entityType} = 'attachment'`),
+    index("audit_log_file_added_idx")
+      .on(sql`(${table.changes}->'file'->'after'->>'recordId')`, table.createdAt)
+      .where(sql`${table.entityType} = 'attachment' and ${table.action} = 'create'`),
     oneOf("audit_log_action_check", table.action, auditActions),
   ],
 ).enableRLS();

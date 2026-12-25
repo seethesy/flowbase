@@ -132,8 +132,8 @@ import {
   companyProfileSchema,
   listDeleteResultSchema,
   listValueSchema,
-  settingsHistoryEntrySchema,
 } from "../../shared/settings";
+import { recentChangeSchema } from "../../shared/recent-changes";
 import { completedTasksSchema } from "../../shared/completed-tasks";
 import { staffMemberSchema } from "../../shared/staff";
 import { payExceptionSchema, payrollSchema, staffPaySchema } from "../../shared/staff-pay";
@@ -540,7 +540,7 @@ export function responseSchema(
   }
   if (resource === "settings") {
     if (!id) return businessSettingsSchema;
-    if (id === "history") return settingsHistoryEntrySchema.array();
+    if (id === "history") return recentChangeSchema.array();
     if (id === "company") return companyProfileSchema;
     if (id === "defaults") return businessDefaultsSchema;
     // Company settings › Fields.

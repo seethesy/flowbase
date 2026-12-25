@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
-import { test, expect, type Page } from "../auth-fixture";
+import { test, expect, signedInUser, type Page } from "../auth-fixture";
 import { fallGala, juniper, lead } from "../fixtures";
 import { browserDb, seedLeads, seedRecords } from "../database";
 import { glanceTile, openEventHistory, openLeadPage } from "../event-page";
@@ -136,12 +137,19 @@ test("in Edit the lead page doesn't crowd at 1280×800 with the page editor open
   await page.setViewportSize({ width: 1280, height: 800 });
   const seeded = lead({ name: "Maya Ortiz", source: "Bark", eventName: "Ortiz wedding" });
   await seedLeads([seeded]);
+  // A renamed document in its History, as a rename records it.
+  await browserDb((db) => db.insert(s.auditLog).values({ entityType: "attachment", entityId: randomUUID(), action: "update", createdBy: signedInUser.id, changes: {
+    file: { before: null, after: { name: "Final floor plan", kind: "document", docType: "other", group: "", recordType: "lead", recordId: seeded.id, recordName: "Ortiz wedding", on: [seeded.id] } },
+    name: { before: "Floor plan", after: "Final floor plan" },
+  } }));
   await page.goto(`/#/leads/${seeded.id}`);
+  await card(page, "History").getByRole("button", { name: "Unfold History" }).click();
+  await expect(card(page, "History")).toContainText("renamed the document Floor plan to Final floor plan");
   await editRecord(page, pageKey);
   await startEditing(page);
   await expect(glanceInputs(page).getByLabel("Date", { exact: true })).toBeVisible();
   await expectNoCrowding(page.locator(".record-page-heading"));
-  for (const id of ["at-a-glance", "details"]) await expectNoCrowding(block(page, id));
+  for (const id of ["at-a-glance", "details", "history"]) await expectNoCrowding(block(page, id));
   await cancelEditing(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload();

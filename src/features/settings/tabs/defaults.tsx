@@ -8,6 +8,7 @@ import { useResource } from "../../../app/useResource";
 import { LabelT, T, useCopy } from "../../../app/copy";
 import { businessDefaultsSchema, timeIntervalChoices, type BusinessDefaults } from "../../../../shared/settings";
 import { ratioBasisLabels, ratioBasisSchema } from "../../../../shared/inventory";
+import { readinessKindLabels } from "../../../../shared/recent-changes";
 import { notificationCatalog, offeredNotificationTypes } from "../../../../shared/notifications";
 import { settingsApi, useBusinessSettings } from "../../../services/settings";
 import { staffApi } from "../../../services/staff";
@@ -21,14 +22,6 @@ import { LayoutRow } from "../../../app/live-edit/layout-row";
 // on the Inventory tab. Each keeps its
 // own draft and saves only its own fields onto the latest saved defaults
 // (defaults-draft.ts), so saving one never saves, wipes or overwrites another's.
-
-const readinessLabels: Record<keyof BusinessDefaults["readinessStartDays"], string> = {
-  responsibility: "Responsibility",
-  schedule: "Schedule",
-  resource: "Resource",
-  quantity: "Quantity",
-  data_gap: "Data Gap",
-};
 
 const messageOf = (issue: { code: string; path: PropertyKey[]; message: string }) =>
   issue.code === "invalid_type" || issue.code === "too_small" || issue.code === "too_big"
@@ -145,7 +138,7 @@ export function DefaultsCard() {
         </div>
         <SettingsFieldBox id="readiness"><fieldset className="settings-urgent"><legend><T id="settings.default-settings.readiness-checks-start-days-before">Readiness Checks Start (Days Before Event)</T></legend>
           {(Object.keys(draft.readinessStartDays) as (keyof BusinessDefaults["readinessStartDays"])[]).map((kind) =>
-            <FormField key={kind} label={<LabelT id="settings.default-settings.readiness-kind" value={kind}>{readinessLabels[kind]}</LabelT>}
+            <FormField key={kind} label={<LabelT id="settings.default-settings.readiness-kind" value={kind}>{readinessKindLabels[kind]}</LabelT>}
               hint={<T id="settings.default-settings.readiness-hint">Days before the event that this kind of readiness check starts showing.</T>}>
               <input type="number" min="0" max="30" value={draft.readinessStartDays[kind]}
                 onChange={(event) => set("readinessStartDays", { ...draft.readinessStartDays, [kind]: Number(event.target.value) })} />

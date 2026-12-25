@@ -7,14 +7,14 @@ import {
   fallbackSettings,
   listDeleteResultSchema,
   listValueSchema,
-  settingsHistoryEntrySchema,
   type BusinessDefaults,
   type BusinessSettings,
   type CompanyProfile,
   type ListKey,
 } from "../../shared/settings";
 import { setCrmName } from "../app/crm-name";
-import { request } from "./core";
+import { recentChangeSchema, type RecentChangeKind } from "../../shared/recent-changes";
+import { query, request, requestPage } from "./core";
 
 // Business settings and lists. Loaded once per page and shared by every
 // form; Admin's changes refresh the shared copy. Until they load, or when they
@@ -63,8 +63,8 @@ const refresh = async <T>(result: Promise<T>) => {
 const value = (id: string) => `/api/settings/values/${encodeURIComponent(id)}`;
 export const settingsApi = {
   load: () => loadSettings(true),
-  history: () =>
-    request(settingsHistoryEntrySchema.array(), "/api/settings/history"),
+  history: (filter: { kind?: RecentChangeKind; search?: string; tableWhere?: string }, cursor?: string) =>
+    requestPage(recentChangeSchema, `/api/settings/history${query({ ...filter, cursor })}`),
   // A new CRM name shows at once for the Admin who saved it, and for everyone
   // else from their next page load.
   saveCompany: (input: CompanyProfile) =>
