@@ -12,6 +12,8 @@ import { useLoadMeta } from "./background-data";
 import { DEFAULT_STALE_MS, queryClient } from "./queryClient";
 import { isRefused, renewalDue, shownRefresh, usePageVisible, useRenewal } from "./useResource";
 import { backgroundDueAt, changedSince, loadingFor, loadMark, noteRefetch } from "./refetch-causes";
+import { mapRecords } from "./optimistic";
+import { showSaved } from "./saved-value";
 import { T } from "./copy";
 
 // Every row a list's `load` returns, walking its pages from the first (
@@ -71,6 +73,10 @@ export function usePagedList<T>(
   const shownChange = shownRefresh(hash, query.isPlaceholderData);
   // A failed next page shows its error; a failed background refetch doesn't.
   const failed = query.error && (!shown || shownChange || query.isFetchNextPageError || isRefused(query.error));
+  const reload = () => {
+    noteRefetch(hash, "asked");
+    void query.refetch();
+  };
   return {
     data: isRefused(query.error)
       ? undefined
@@ -85,9 +91,13 @@ export function usePagedList<T>(
       if (query.hasNextPage && !query.isFetchingNextPage)
         void query.fetchNextPage();
     },
-    reload: () => {
-      noteRefetch(hash, "asked");
-      void query.refetch();
+    reload,
+    // Shows a row the API just returned (after a save) in place of the loaded
+    // one, then loads the list again. A second save on the row, made before the
+    // list is in, starts from the saved version, so the API doesn't refuse it.
+    saved: (row: T & { id: string }) => {
+      showSaved(key, (data: unknown) => mapRecords(data, new Set([row.id]), () => row), { loadsAgain: true });
+      reload();
     },
     // Every row matching the current filters, fetched page by page.
     loadAll: (onProgress?: (rows: number) => void) =>
