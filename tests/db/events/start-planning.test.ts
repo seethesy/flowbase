@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
 import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
@@ -20,6 +20,7 @@ import type { BeoView } from "../../../shared/beo";
 import type { TaskSuggestions } from "../../../shared/tasks";
 import { insertItems, deleteItems } from "../../fixtures/inventory-tables";
 import { leadOfEvent } from "../lead-of-event";
+import { whileRefusing } from "../refused-write";
 import { neverAnswers } from "../stopped-run";
 
 // An event's preparation steps (they run when it reaches
@@ -394,6 +395,22 @@ describe("preparation steps", () => {
     await admin.send("POST", `/api/events/${event.id}/planning/steps/pull_list/retry`);
     await runJobs();
     expect((await step())?.status).toBe("done");
+  });
+
+  it("says in plain words that something unexpected stopped a step, and keeps what the database said for its job", async () => {
+    const { event } = await seed("pending");
+    await close(event.id);
+    const logged = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await whileRefusing(db, "beos", "fixture_no_beo", "false", runJobs);
+      expect(logged.mock.calls.flat().join("\n")).toContain('"table":"beos"');
+    } finally {
+      logged.mockRestore();
+    }
+    const progress = await admin.send<PlanningProgress>("GET", `/api/events/${event.id}/planning`);
+    expect(progress.steps.find((step) => step.step === "beo_draft")).toMatchObject({ status: "failed", detail: "Something unexpected stopped this step." });
+    const [job] = await db.select().from(schema.jobs).where(sql`${schema.jobs.payload}->>'step' = 'beo_draft'`);
+    expect(job).toMatchObject({ status: "failed", lastError: "Database error 23514 (table beos, constraint fixture_no_beo)" });
   });
 
   it("generates the pull list and the kitchen menu from the mapped proposal and finishes every step", async () => {

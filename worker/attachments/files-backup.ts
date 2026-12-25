@@ -1,3 +1,4 @@
+import { describeError } from "../errors.ts";
 import type { S3Client, S3ListEntry } from "./s3.ts";
 
 // Nightly backup of uploaded files, run by the ops backup job through
@@ -26,8 +27,6 @@ export function unchanged(source: S3ListEntry, backup: S3ListEntry | undefined) 
     return source.etag.toLowerCase() === backup.etag.toLowerCase();
   return true;
 }
-
-const reason = (error: unknown) => (error instanceof Error ? error.message : "unknown error");
 
 export async function backupFiles(options: {
   source: S3Client;
@@ -63,8 +62,8 @@ export async function backupFiles(options: {
         await target.put(prefix + entry.key, object.bytes, object.contentType);
         report.copied += 1;
       } catch (error) {
-        report.failed.push({ key: entry.key, reason: reason(error) });
-        options.progress?.(`Failed: ${entry.key} (${reason(error)})`);
+        report.failed.push({ key: entry.key, reason: describeError(error) });
+        options.progress?.(`Failed: ${entry.key} (${describeError(error)})`);
       }
     }
   } while (token);

@@ -11,7 +11,7 @@ import {
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { eventPlanning, eventPlanningSteps } from "../../db/schema";
-import { ApiError } from "../../hono";
+import { ApiError, notFound, staffReason } from "../../hono";
 import { enqueueJob, type JobRegistry, type JobRow } from "../../jobs/queue";
 import { findVisibleEvent } from "./events";
 import { syncEventHolds } from "./holds";
@@ -63,7 +63,7 @@ const runners: Partial<
     // The calendar is a live view of events, tasks, holds and shifts. Reading the
     // event confirms the source is present; there is no cached row to refresh.
     const [event] = await tx.select({ id: events.id }).from(events).where(eq(events.id, eventId));
-    if (!event) throw new Error("Event is missing.");
+    if (!event) throw notFound("Event");
     return "Calendar is current.";
   },
 };
@@ -192,7 +192,7 @@ export function registerPlanning(registry: JobRegistry) {
     } catch (error) {
       await db
         .update(eventPlanningSteps)
-        .set({ status: "failed", detail: error instanceof Error ? error.message : "Failed." })
+        .set({ status: "failed", detail: staffReason(error, "Something unexpected stopped this step.") })
         .where(where);
       throw error;
     }

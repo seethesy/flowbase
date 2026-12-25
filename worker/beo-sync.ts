@@ -2,6 +2,7 @@ import type { MiddlewareHandler } from "hono";
 import { afterResponseDb, type AppEnv, type RunWithDb } from "./hono";
 import type { Publish } from "./realtime";
 import { syncBeo } from "./records/beo/beo";
+import { errorFields } from "./errors";
 
 // After any successful write under /api/events/<id> (the event itself,
 // its kitchen menu, roster, timeline or pull list), compares the event's BEO with
@@ -37,7 +38,7 @@ export const beoSync =
           JSON.stringify({
             event: "beo_sync_failed",
             eventId,
-            message: error instanceof Error ? error.message : String(error),
+            ...errorFields(error),
           }),
         ),
     );

@@ -4,6 +4,7 @@ import type { Bindings } from "../bindings";
 import type { Db, DbLike } from "../db/client";
 import { jobs, type jobStatuses } from "../db/schema";
 import { withPolicyScope } from "../policy-scope";
+import { describeError, errorFields } from "../errors";
 
 // Jobs, cron and domain events (ADR-09, ADR-10). Every cron run claims a
 // small batch so it stays inside the Workers Free 10 ms CPU budget; handlers spend
@@ -240,7 +241,7 @@ export async function runDueJobs(
     try {
       await registry.stopped(job.type)?.(job, RUN_STOPPED, { db, env: options.env });
     } catch (error) {
-      console.error(JSON.stringify({ event: "job_stop_failed", jobId: job.id, type: job.type, error: error instanceof Error ? error.message : String(error) }));
+      console.error(JSON.stringify({ event: "job_stop_failed", jobId: job.id, type: job.type, ...errorFields(error) }));
     }
     await failTry(job, RUN_STOPPED);
   }
@@ -266,7 +267,8 @@ export async function runDueJobs(
         .returning({ id: jobs.id });
       if (saved) summary.succeeded += 1;
     } catch (error) {
-      await failTry(job, (error instanceof Error ? error.message : String(error)).slice(0, 1000));
+      console.error(JSON.stringify({ event: "job_failed", jobId: job.id, type: job.type, attempt: job.attempts, ...errorFields(error) }));
+      await failTry(job, describeError(error));
     }
   }
   return summary;

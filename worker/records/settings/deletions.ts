@@ -24,7 +24,7 @@ import {
   vendorOrders,
 } from "../../db/schema";
 import type { Bindings, FileStore } from "../../bindings";
-import { ApiError, forbidden } from "../../hono";
+import { ApiError, forbidden, staffReason } from "../../hono";
 import { proposalDeleteBlocked, proposalDeleteName, setProposalArchived } from "../sales/proposals";
 import { beoDeleteName, restoreBeoInstead, setBeoArchived } from "../beo/beo";
 import { getClient, setClientArchived } from "../sales/clients";
@@ -37,6 +37,7 @@ import { findSop, setSopArchived } from "../tasks/sops";
 import { setStaffArchived, staffDeleteBlocked, staffDeleteName, staffPurgeBlocked } from "../staff/staff";
 import { getVendor, setVendorArchived } from "../inventory/vendors";
 import { getVenue, setVenueArchived } from "../sales/venues";
+import { errorFields } from "../../errors";
 
 // Bulk delete with Undo. Deleting runs each record's own archive
 // (its visibility, locking, audit and domain events) and opens a deletions row
@@ -188,8 +189,8 @@ const entities: Record<DeletableEntity, Entity> = {
 };
 
 const reasonOf = (error: unknown) => {
-  if (error instanceof ApiError) return error.status === 404 ? "was not found" : error.message;
-  return error instanceof Error ? error.message : String(error);
+  if (error instanceof ApiError && error.status === 404) return "was not found";
+  return staffReason(error, "wasn't deleted because something unexpected stopped it");
 };
 
 // The record's own archive or restore and its deletions row commit together, so
@@ -237,6 +238,8 @@ export async function deleteRecords(db: Db, actor: Actor, input: BulkDelete): Pr
       await archiveAndRecord(db, actor, input.entityType, id, name);
       result.deleted.push(id);
     } catch (error) {
+      if (!(error instanceof ApiError))
+        console.error(JSON.stringify({ event: "bulk_delete_skipped", entityType: input.entityType, entityId: id, ...errorFields(error) }));
       result.skipped.push({ id, name, reason: reasonOf(error) });
     }
   }
@@ -296,7 +299,7 @@ async function deleteFiles(files: FileStore, keys: string[]) {
       console.error(JSON.stringify({
         event: "purge_files_failed",
         keys: batch,
-        message: error instanceof Error ? error.message : String(error),
+        ...errorFields(error),
       }));
     }
   }

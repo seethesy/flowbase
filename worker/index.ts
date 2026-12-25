@@ -4,39 +4,19 @@ import { checkDatabase, checkJobs } from "./health";
 import { withDb } from "./db/client";
 import type { Bindings } from "./bindings";
 import { createJobRegistry, runScheduledJobs } from "./jobs/cron";
-import { APP_VERSION } from "../shared/version";
+import { captureError, sentryOptions } from "./error-reporting";
+import { reportableError } from "./errors";
 import { withFileStorage } from "./attachments/s3";
 
 const app = createApp({
   checkDatabase,
   checkJobs,
-  captureError: (error, requestId) => {
-    Sentry.captureException(error, { tags: { requestId } });
-  },
+  captureError,
   withDb,
 });
 const jobRegistry = createJobRegistry();
 export default Sentry.withSentry(
-  (env: Bindings) => ({
-    dsn: env.SENTRY_DSN,
-    enabled: Boolean(env.SENTRY_DSN),
-    release: env.APP_VERSION ?? APP_VERSION,
-    dataCollection: {
-      userInfo: false,
-      cookies: false,
-      httpHeaders: false,
-      httpBodies: [],
-      urlQueryParams: false,
-      databaseQueryData: false,
-      stackFrameVariables: false,
-    },
-    tracesSampleRate: 0,
-    beforeSend(event) {
-      delete event.request;
-      delete event.user;
-      return event;
-    },
-  }),
+  sentryOptions,
   {
     fetch: (
       request: Request,
@@ -45,7 +25,12 @@ export default Sentry.withSentry(
     ) => app.fetch(request, withFileStorage(env), ctx),
     // Each tick's work follows its scheduled time.
     scheduled: async (controller: { scheduledTime: number }, env: Bindings) => {
-      await runScheduledJobs(withFileStorage(env), jobRegistry, { scheduledTime: controller.scheduledTime });
+      try {
+        await runScheduledJobs(withFileStorage(env), jobRegistry, { scheduledTime: controller.scheduledTime });
+      } catch (error) {
+        // The runtime logs what is thrown here and Sentry reports it.
+        throw reportableError(error);
+      }
     },
   },
 );

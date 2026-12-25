@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { ProposalMapping } from "../../../shared/proposal-mapping";
 import { eventStatusDetailLabels } from "../../../shared/core-records";
-import { heldRentals, kitRequirements } from "../../../shared/inventory-requirements";
+import { heldRentals, kitRequirements, RequirementError } from "../../../shared/inventory-requirements";
 import {
   holdStatusForEvent,
   windowsOverlap,
@@ -383,14 +383,14 @@ function partsOf(catalog: Map<string, CatalogItem>, kit: CatalogItem, quantity: 
   try {
     return kitRequirements(kit.id, quantity, [...catalog.values()], 0);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const missing = /^Item (.+) is unavailable\.$/.exec(message)?.[1];
+    if (!(error instanceof RequirementError)) throw error;
+    const missing = error.itemId;
     throw new ApiError(
       400,
       "INVALID_REQUEST",
       missing
         ? `${kit.name} includes an archived or inactive item (${catalog.get(missing)?.name ?? "unknown"}).`
-        : `${kit.name}: ${message}`,
+        : `${kit.name}: ${error.message}`,
     );
   }
 }

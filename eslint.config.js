@@ -8,6 +8,7 @@ import zIndex from "./scripts/eslint-z-index.mjs";
 import colors from "./scripts/eslint-colors.mjs";
 import usage from "./scripts/eslint-usage.mjs";
 import disableReason from "./scripts/eslint-disable-reason.mjs";
+import caughtErrors from "./scripts/eslint-caught-errors.mjs";
 import playwright from "eslint-plugin-playwright";
 import vitest from "@vitest/eslint-plugin";
 // What asserts for a test besides `expect`: a helper whose name starts with
@@ -67,6 +68,14 @@ export default ts.config(
     rules: {
       "no-restricted-imports": ["error", { paths: [{ name: "react-router-dom", importNames: ["useNavigate"], message: "Use useNavigate from src/app/use-navigate.ts." }] }],
     },
+  },
+  {
+    // A caught error is described by worker/errors.ts wherever it is logged,
+    // stored or sent (scripts/eslint-caught-errors.mjs).
+    files: ["worker/**/*.ts"],
+    ignores: ["worker/errors.ts"],
+    plugins: { "flowbase-errors": caughtErrors },
+    rules: { "flowbase-errors/no-caught-error-text": "error" },
   },
   {
     // Every z-index in a stylesheet is a layer token.

@@ -190,6 +190,10 @@ export class ApiError extends Error {
     this.extra = extra;
   }
 }
+// Why something failed, for the staff who read it. The app's own errors are
+// written for them; any other is for the log, and they read `otherwise`.
+export const staffReason = (error: unknown, otherwise: string) =>
+  error instanceof ApiError ? error.message : otherwise;
 export const notFound = (what: string) =>
   new ApiError(404, "NOT_FOUND", `${what} not found.`);
 export const forbidden = () =>

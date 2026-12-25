@@ -5,6 +5,7 @@ import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { afterResponseDb, ApiError, fail, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { forgetUsageLookups, recordUsageEvents, setUsageCollection, usageRateLimited, usageStatus, validUsageEvents } from "../../records/settings/app-usage";
 import { usageReport } from "../../records/settings/app-usage-reports";
+import { errorFields } from "../../errors";
 
 // App usage analytics, mounted at /api/app-usage:
 //   POST /events      any signed-in person: a batch of their own usage events
@@ -36,7 +37,7 @@ export function appUsageRoutes(options: { withDb?: RunWithDb; resolveActor?: Res
         console.error(JSON.stringify({
           event: "usage_store_failed",
           requestId: c.get("requestId"),
-          message: error instanceof Error ? error.message : String(error),
+          ...errorFields(error),
         })));
     return c.json({ accepted: events.length }, 202);
   });

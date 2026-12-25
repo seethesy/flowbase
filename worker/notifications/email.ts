@@ -1,5 +1,6 @@
 import { senderAddress } from "../../shared/crm-name";
 import type { Bindings } from "../bindings";
+import { ServiceError } from "../errors";
 
 // Outbound email behind a provider interface (ADR-12), so the provider can
 // change without touching the code that sends. Notifications, invitations and
@@ -35,7 +36,7 @@ export type EmailProvider = {
   send: (message: EmailMessage) => Promise<{ id: string } | void>;
 };
 
-export class EmailSendError extends Error {
+export class EmailSendError extends ServiceError {
   readonly status: number;
   constructor(status: number, message: string) {
     super(message);

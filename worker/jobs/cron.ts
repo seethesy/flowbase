@@ -30,6 +30,7 @@ import { registerClientEmailSending } from "../records/sales/client-emails";
 import { JobRegistry, runDueJobs, type RunOptions } from "./queue";
 import { withPolicyScope } from "../policy-scope";
 import { utcToBusinessTime } from "../../shared/time";
+import { errorFields } from "../errors";
 
 // Every job handler the Worker knows. New handlers register here.
 export function createJobRegistry(options: NotificationOptions = {}) {
@@ -113,7 +114,7 @@ export async function runScheduledJobs(
           JSON.stringify({
             event: "sweep_failed",
             sweep: name,
-            error: error instanceof Error ? error.message : String(error),
+            ...errorFields(error),
           }),
         );
         return undefined;

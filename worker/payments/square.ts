@@ -1,4 +1,5 @@
 import type { Bindings } from "../bindings";
+import { ServiceError } from "../errors";
 
 // Square's REST API over fetch: the calls a card invoice needs. Square emails
 // the invoice to the client and takes the card; Flowbase never sees one.
@@ -41,7 +42,7 @@ export type SquareProvider = {
 };
 
 // `detail` is Square's own sentence on what is wrong with the request.
-export class SquareError extends Error {
+export class SquareError extends ServiceError {
   readonly status: number;
   readonly code: string;
   readonly detail: string;

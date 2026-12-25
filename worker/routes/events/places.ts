@@ -11,6 +11,7 @@ import {
   type PlaceDetails,
   type PlaceSuggestion,
 } from "../../../shared/places";
+import { describeError, ServiceError } from "../../errors";
 
 // Address autofill, mounted at /api/places:
 //   GET /api/places/autocomplete?q=<text>&session=<token>  → { suggestions }
@@ -81,7 +82,7 @@ async function google(key: string, path: string, init: RequestInit & { fieldMask
     ...rest,
     headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": fieldMask },
   });
-  if (!response.ok) throw new Error(`Google Places ${response.status}`);
+  if (!response.ok) throw new ServiceError(`Google Places answered ${response.status}.`);
   return response.json() as Promise<Record<string, unknown>>;
 }
 
@@ -106,7 +107,7 @@ async function businessArea(c: AppContext, key: string, withDb?: RunWithDb): Pro
     const place = (json.places as { location?: LatLng }[] | undefined)?.[0];
     found = place?.location ?? null;
   } catch (error) {
-    logOnce("bias_failed", error instanceof Error ? error.message : String(error));
+    logOnce("bias_failed", describeError(error));
   }
   biasFor.set(address, found);
   return found;
@@ -171,7 +172,7 @@ export function placesRoutes(options: { withDb?: RunWithDb; resolveActor?: Resol
       remember(cacheKey, answer, now);
       return c.json(answer);
     } catch (error) {
-      logOnce("google_failed", error instanceof Error ? error.message : String(error));
+      logOnce("google_failed", describeError(error));
       return c.json(empty);
     }
   });
@@ -207,7 +208,7 @@ export function placesRoutes(options: { withDb?: RunWithDb; resolveActor?: Resol
       remember(cacheKey, answer, now);
       return c.json(answer);
     } catch (error) {
-      logOnce("google_failed", error instanceof Error ? error.message : String(error));
+      logOnce("google_failed", describeError(error));
       return c.json(empty);
     }
   });

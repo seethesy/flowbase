@@ -5,6 +5,7 @@ import { developerLink } from "../../../shared/settings-tabs";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, notifications, proposalVersions, settings, smsOutbox, usageCounters, users } from "../../db/schema";
 import { enqueueJob } from "../../jobs/queue";
+import { ServiceError } from "../../errors";
 
 // storage_bytes (Supabase Storage) replaced the old file store's
 // metric; migration 0123 renamed its saved figure and alerts.
@@ -111,14 +112,14 @@ export async function readProviderMetrics(env: ProviderMetricsEnv, now = new Dat
       // Without a Hyperdrive id the filter matches nothing; queries stay unknown.
       config: env.CF_HYPERDRIVE_ID ?? "" } }),
   });
-  if (!response.ok) throw new Error(`cloudflare_analytics_${response.status}`);
+  if (!response.ok) throw new ServiceError(`cloudflare_analytics_${response.status}`);
   const body = await response.json() as {
     data?: { viewer?: { accounts?: { workers?: { sum?: { requests?: number } }[]; hyperdrive?: { count?: number }[] }[] } };
     errors?: { message?: string }[] | null;
   };
-  if (body.errors?.length) throw new Error(`cloudflare_analytics: ${body.errors[0]?.message ?? "error"}`);
+  if (body.errors?.length) throw new ServiceError(`cloudflare_analytics: ${body.errors[0]?.message ?? "error"}`);
   const account = body.data?.viewer?.accounts?.[0];
-  if (!account) throw new Error("cloudflare_analytics: account not found");
+  if (!account) throw new ServiceError("cloudflare_analytics: account not found");
   const requests = (account.workers ?? []).reduce((sum, row) => sum + (row.sum?.requests ?? 0), 0);
   const queries = env.CF_HYPERDRIVE_ID
     ? (account.hyperdrive ?? []).reduce((sum, row) => sum + (row.count ?? 0), 0) : null;

@@ -3,6 +3,7 @@ import { businessToday, businessTimeToUtc } from "../../../shared/time";
 import type { Db } from "../../db/client";
 import { events } from "../../db/schema";
 import { advanceEventStatus, lockEvent } from "./events";
+import { errorFields } from "../../errors";
 
 // The nightly step that finishes booked events: every Confirmed event
 // (an internal one too) dated before today in New York moves to
@@ -35,7 +36,7 @@ export async function finishPastEvents(db: Db, now = new Date(), limit = FINISH_
       });
       if (moved) finished += 1;
     } catch (error) {
-      console.log(JSON.stringify({ event: "event_finish_failed", eventId: id, error: error instanceof Error ? error.message : String(error) }));
+      console.log(JSON.stringify({ event: "event_finish_failed", eventId: id, ...errorFields(error) }));
     }
   }
   return finished;

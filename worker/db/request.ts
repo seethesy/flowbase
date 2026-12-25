@@ -1,6 +1,7 @@
 import type { Bindings } from "../bindings";
 import type { RunWithDb } from "../hono";
 import type { Db } from "./client";
+import { errorFields } from "../errors";
 
 // Settles a session whose withDb answered without running the work.
 const unshared = Symbol("unshared");
@@ -34,7 +35,7 @@ export function requestDb(withDb: RunWithDb, env: Bindings) {
         (error: unknown) => {
           // Before the client opened, this is the request's error (e.g. no
           // database: 503). After, a failed close is only logged.
-          if (started) console.error("request_db_close_failed", error);
+          if (started) console.error(JSON.stringify({ event: "request_db_close_failed", ...errorFields(error) }));
           else reject(error);
         },
       );

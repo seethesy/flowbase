@@ -37,6 +37,7 @@ import { toldInAppAnyway, withAudience } from "./audience";
 import { loadCrmName } from "../records/settings/crm-name";
 import { paymentReceived, proposalAnswered } from "./sales";
 import { routeSms } from "./sms";
+import { errorFields } from "../errors";
 
 // Notification fan-out. Each notification type subscribes to its domain
 // event (shared/notifications.ts). The subscriber works out who is told and what
@@ -460,7 +461,7 @@ export async function sendNotificationEmail(
         jobId: job.id,
         attempt: job.attempts,
         provider: provider.name,
-        message: error instanceof Error ? error.message : String(error),
+        ...errorFields(error),
       }),
     );
     throw error;
