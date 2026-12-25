@@ -48,6 +48,11 @@ jobs:
           OPS_ACTIONS_READ_TOKEN: ${{ secrets.OPS_ACTIONS_READ_TOKEN }}
         run: node scripts/check-backup-age.mjs
       - run: npm ci
+      # Reported in the summary and never a reason to stop: a Release must be
+      # able to ship the fix (scripts/check-audit.mjs).
+      - name: Report open advisories in production dependencies
+        continue-on-error: true
+        run: node scripts/check-audit.mjs --report
       # Before the CI check, so "nothing to release" is said without waiting on main.
       - name: Stamp the version and the changelog
         id: stamp

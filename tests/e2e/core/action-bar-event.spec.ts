@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { boxOf } from "../box";
 import type { Locator } from "@playwright/test";
 import { databaseTest, test, expect, mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
 import { browserDb, seedInventory, seedLeads, seedRecords } from "../database";
@@ -56,7 +57,7 @@ async function openPopup(page: Page, name: "Tasks" | "Pull Lists") {
 }
 async function expectFillsPhone(page: Page, open: Locator) {
   await expect.poll(async () => {
-    const box = (await open.boundingBox())!;
+    const box = await boxOf(open);
     return [box.x, box.y, box.width, box.height].map(Math.round);
   }).toEqual([0, 0, 390, 844]);
   const body = open.locator(".app-dialog-body");
@@ -492,7 +493,7 @@ test("at 1280×800 the pin menu and both popups aren't crowded, and the popups e
     await expect(open.locator(".task-check__name, .pull-item")).toHaveCount(20);
     for (const part of [".app-dialog-head", ".app-dialog-body", ".app-dialog-actions"]) await expectNoCrowding(open.locator(part));
     const bar = (await host(page).locator(".action-bar").boundingBox())!;
-    await expect.poll(async () => { const box = (await open.boundingBox())!; return box.y + box.height; }).toBeLessThanOrEqual(bar.y);
+    await expect.poll(async () => { const box = await boxOf(open); return box.y + box.height; }).toBeLessThanOrEqual(bar.y);
     await page.keyboard.press("Escape");
     await expect(open).toHaveCount(0);
   }

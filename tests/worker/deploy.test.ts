@@ -97,7 +97,7 @@ describe("production deploy", () => {
 });
 
 // A merge to main runs the full suite and deploys nowhere: CI holds no secret, no
-// environment, and nothing after the suite but the report of a red main.
+// environment, and nothing after the suite but the notice about main.
 describe("a merge to main", () => {
   const ci = read(".github/workflows/ci.yml");
 
@@ -108,10 +108,16 @@ describe("a merge to main", () => {
     expect(ci).not.toMatch(/deploy:migrate|check-health/);
   });
 
-  it("still opens an issue when the full suite fails", () => {
-    const job = ci.slice(ci.indexOf("  main-red:"));
-    expect(job).toContain("needs: ci-ok");
-    expect(job).toContain("github.ref == 'refs/heads/main' && needs.ci-ok.result == 'failure'");
+  it("still reports every run on main, red or green, in the notice", () => {
+    const job = ci.slice(ci.indexOf("  notice:"));
+    expect(job).toContain("needs: [ci-ok, static]");
+    expect(job).toContain("if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/v'))");
+    expect(job).toContain("run: node scripts/ci-notice.mjs");
+  });
+
+  it("gives a run started by hand no input that could leave tests out", () => {
+    const inputs = ci.slice(ci.indexOf("  workflow_dispatch:"), ci.indexOf("\nconcurrency:")).match(/^ {6}\w+:$/gm) ?? [];
+    expect(inputs.map((line) => line.trim())).toEqual(["e2e_workers:"]);
   });
 });
 

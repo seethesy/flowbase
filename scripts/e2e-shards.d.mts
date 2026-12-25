@@ -1,14 +1,8 @@
-export type TimingManifest = { runs: string[]; seconds: Record<string, number> };
-export type Shard = { shard: number; specs: string[]; seconds: number };
-export type Split = { shards: Shard[]; median: number; missing: string[]; stale: string[]; oversized: string[] };
-export const MANIFEST: string;
-export const DEFAULT_SECONDS: number;
-export function readManifest(root?: string): TimingManifest;
-export function weigh(specs: string[], manifest: TimingManifest): {
-  weights: Map<string, number>;
-  median: number;
-  missing: string[];
-  stale: string[];
-};
-export function splitSpecs(specs: string[], count: number, manifest: TimingManifest): Split;
+export type WeightSplit = { shards: { shard: number; specs: string[]; weight: number }[]; oversized: string[] };
+export type Shard = { shard: number; specs: string[]; tests: number };
+export type Split = { shards: Shard[]; oversized: string[] };
+export function countTests(source: string): number;
+export function testCounts(specs: string[], root?: string): Map<string, number>;
+export function splitByWeight(files: string[], count: number, weights: Map<string, number>): WeightSplit;
+export function splitSpecs(specs: string[], count: number, counts?: Map<string, number>): Split;
 export function formatSplit(split: Split): string;

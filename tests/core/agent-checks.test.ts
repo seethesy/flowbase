@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { describeAnnotation, failuresFrom, format, logErrors } from "../../scripts/ci-failures.mjs";
-import { readManifest } from "../../scripts/e2e-shards.mjs";
 import { globToRegExp, listSpecs, readMap } from "../../scripts/select-e2e.mjs";
 import { readTests } from "../../scripts/select-tests.mjs";
 import { clip, verifyChecks } from "../../scripts/verify.mjs";
@@ -11,10 +10,9 @@ import { isPush } from "../../scripts/verify-hook.mjs";
 // the CI triage summary.
 const map = readMap();
 const specs = listSpecs();
-const manifest = readManifest();
 const tests = readTests();
 const smoke = specs.filter((spec) => map.smoke.some((glob) => globToRegExp(glob).test(spec)));
-const checksFor = (changed: string[]) => verifyChecks(changed, { tests, map, specs, manifest, exists: () => true });
+const checksFor = (changed: string[]) => verifyChecks(changed, { tests, map, specs, exists: () => true });
 const names = (changed: string[]) => checksFor(changed).checks.map((check) => check.name);
 const vitestArgs = (changed: string[]) =>
   checksFor(changed).checks.filter((check) => check.phase === 2).flatMap((check) => check.args);

@@ -69,6 +69,7 @@ test("venue table saves an inline address", async ({ page }) => {
   await drawer.getByLabel("Name", { exact: true }).fill("Synthetic venue");
   await drawer.getByRole("button", { name: "Create Venue" }).click();
   await expect(page).toHaveURL(/#\/venues\/[^/]+$/);
+  await expect(page.getByRole("heading", { name: "Synthetic venue", level: 1 })).toBeVisible();
   await page.goto("/#/sales/network?view=venues");
   const row = page.getByRole("row", { name: /Synthetic venue/ });
   // No Open column, so Address is the second cell.
@@ -157,6 +158,7 @@ test("vendor table opens a vendor from its name", async ({ page }) => {
   await drawer.getByLabel("Name", { exact: true }).fill("Synthetic distributor");
   await drawer.getByRole("button", { name: "Create Vendor" }).click();
   await expect(page).toHaveURL(/#\/vendors\/[^/]+$/);
+  await expect(page.getByRole("heading", { name: "Synthetic distributor", level: 1 })).toBeVisible();
   await page.goto("/#/vendors");
   const row = page.getByRole("row", { name: /Synthetic distributor/ });
   await expect(page.getByRole("columnheader", { name: "Open" })).toHaveCount(0);
@@ -171,6 +173,7 @@ test("recipe table saves an inline dish name", async ({ page }) => {
   await drawer.getByLabel("Name", { exact: true }).fill("Synthetic dish");
   await drawer.getByRole("button", { name: "Create Recipe" }).click();
   await expect(page).toHaveURL(/#\/recipes\/[^/]+$/);
+  await expect(page.getByRole("heading", { name: "Synthetic dish", level: 1 })).toBeVisible();
   await page.goto("/#/recipes");
   const row = page.getByRole("row", { name: /Synthetic dish/ });
   await row.getByRole("button", { name: "Synthetic dish" }).click();

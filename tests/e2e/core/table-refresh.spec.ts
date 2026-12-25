@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../auth-fixture";
+import { watchOnceLoaded } from "../loading";
 import { choose } from "../dropdown";
 import { chairs, fallGala, juniper, lead } from "../fixtures";
 import { seedInventory, seedLeads, seedRecords } from "../database";
@@ -42,7 +43,7 @@ test("Events: a sort keeps the rows and asks nothing; a filter dims them under t
   const table = page.locator(".calendar-events-table");
   const rows = table.locator("tbody tr");
   await expect(rows).toHaveCount(2);
-  const spinners = await watchSpinners(page);
+  const spinners = await watchOnceLoaded(page, watchSpinners);
 
   // The sort runs in the browser.
   const requests: string[] = [];
@@ -92,7 +93,7 @@ test("Inventory: the first visit shows the table placeholder; a filter keeps the
   await expect(page.locator(".table-card tbody.placeholder-body")).toHaveCount(0);
   await expect(page.getByRole("status", { name: "Loading Records" })).toHaveCount(0);
   await page.unrouteAll();
-  const spinners = await watchSpinners(page);
+  const spinners = await watchOnceLoaded(page, watchSpinners);
 
   // No chair is below par; the rows stay until the answer says so,
   // also with the editor open (1280×800, agents workflow §4.3).
@@ -127,7 +128,7 @@ test("Leads: every lead is loaded, so a sort asks nothing and keeps the rows", a
   await page.goto("/#/leads");
   const rows = page.locator(".lead-pipeline-table tbody tr");
   await expect(rows.first()).toContainText("Amy");
-  const spinners = await watchSpinners(page);
+  const spinners = await watchOnceLoaded(page, watchSpinners);
   const requests: string[] = [];
   page.on("request", (request) => { if (request.url().includes("/api/leads")) requests.push(request.url()); });
   const client = page.locator(".lead-pipeline-table").getByRole("button", { name: "Client" });

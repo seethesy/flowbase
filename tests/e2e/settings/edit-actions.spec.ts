@@ -1,4 +1,5 @@
 import type { Locator } from "@playwright/test";
+import { boxOf } from "../box";
 import { test, expect, type Page } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { addCard, editorBar, inspector, select, startEditing } from "../live-edit";
@@ -70,7 +71,7 @@ test("the button sits at the bottom centre of the page and opens to named icons 
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const top = (await grid.boundingBox())!.y;
   await expect.poll(async () => {
-    const last = (await editGrid(page, KEY).locator("> .grid-row").last().boundingBox())!;
+    const last = await boxOf(editGrid(page, KEY).locator("> .grid-row").last());
     return last.y + last.height;
   }).toBeLessThanOrEqual(top);
 

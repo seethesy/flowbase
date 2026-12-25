@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { watchOnceLoaded } from "../loading";
 import { test, expect } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
@@ -218,8 +219,7 @@ test.describe("page changes", () => {
     await expect(page).toHaveURL(/#\/events/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     // Overview's own first load is over before the page change is watched.
-    await expect(page.locator("#main-content [aria-busy='true'], #main-content [data-loading]")).toHaveCount(0);
-    const watch = await watchPageChanges(page);
+    const watch = await watchOnceLoaded(page, watchPageChanges);
     await delay(page, "**/api/leads**", 600);
 
     await mainLink(page, "Sales").click();

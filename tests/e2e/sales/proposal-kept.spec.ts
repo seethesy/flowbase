@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { watchOnceLoaded } from "../loading";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { proposals, proposalVersions } from "../../../worker/db/schema";
 import { ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
@@ -109,7 +110,7 @@ test("a proposal opened again shows at once, its Word file not drawn a second ti
   // One worker wrote the PDF, one read it.
   expect([loads(), workers()]).toEqual(["1 0 0", 2]);
   await leave(page);
-  const loading = await watchLoading(page);
+  const loading = await watchOnceLoaded(page, watchLoading);
   await open(page, "A", 2);
   await expect(card(page).getByTestId("document-pages")).toHaveText("Page 1 of 2");
   await expect(card(page).getByRole("link", { name: "Open PDF", exact: true })).toHaveAttribute("href", /^blob:/);
@@ -125,7 +126,7 @@ test("the last two stay loaded, and opening a third lets the one opened first go
   await open(page, "B");
   await open(page, "C");
   expect([loads(), workers()]).toEqual(["1 1 1", 3]);
-  const loading = await watchLoading(page);
+  const loading = await watchOnceLoaded(page, watchLoading);
   await open(page, "B");
   expect(await loading()).toEqual([]);
   expect([loads(), workers()]).toEqual(["1 1 1", 3]);

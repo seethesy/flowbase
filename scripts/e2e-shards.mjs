@@ -1,73 +1,53 @@
-// Splits Playwright spec files across N shards by recorded duration.
+// Splits Playwright spec files across N shards by the number of tests in each.
 //
-// Weights come from the timing manifest (tests/e2e/timings.json, seconds per
-// spec file, built by `node scripts/e2e-timings.mjs manifest|refresh`). Whole
-// spec files are assigned, never split: `fullyParallel` is false and the tests
-// in a file share state. The split is deterministic: the same specs, shard
-// count and manifest give the same shards.
+// A spec file weighs as much as the `test(` and `databaseTest(` calls its
+// source holds (a test written once inside a loop counts once). The count
+// comes from the file itself, so it never goes stale and a new spec file needs
+// no other change. Whole spec files are assigned, never split:
+// `fullyParallel` is false and the tests in a file share state. The split is
+// deterministic: the same files and shard count give the same shards.
+//
+// `splitByWeight` is the splitter itself; scripts/db-shards.mjs uses it with
+// the DB files' recorded seconds.
 //
 // CLI:
-//   node scripts/e2e-shards.mjs [--shards 8] [spec ...]
-// prints each shard's predicted minutes, untimed specs and stale entries.
-//   node scripts/e2e-shards.mjs --shards 8 --shard 3
+//   node scripts/e2e-shards.mjs [--shards 15] [spec ...]
+// prints each shard's tests and spec files.
+//   node scripts/e2e-shards.mjs --shards 15 --shard 3
 // prints only shard 3's spec files, one per line, to run it locally.
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { listSpecs } from "./select-e2e.mjs";
-
-export const MANIFEST = "tests/e2e/timings.json";
-// The weight of every spec while the manifest is still empty.
-export const DEFAULT_SECONDS = 10;
+import { FULL_SHARDS, listSpecs } from "./select-e2e.mjs";
 
 const round = (value) => Math.round(value * 10) / 10;
 const byPath = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-export function readManifest(root = ".") {
-  const path = join(root, MANIFEST);
-  if (!existsSync(path)) return { runs: [], seconds: {} };
-  const manifest = JSON.parse(readFileSync(path, "utf8"));
-  return { runs: manifest.runs ?? [], seconds: manifest.seconds ?? {} };
+// The tests a spec's source declares: `test(` and `databaseTest(`, not
+// `test.describe(`, `test.skip(` or another member call.
+export const countTests = (source) => source.match(/(?<![\w.])(?:test|databaseTest)\(/g)?.length ?? 0;
+
+// Tests per spec file, read from the files; a file with none still weighs 1.
+export function testCounts(specs, root = ".") {
+  return new Map(specs.map((spec) => [spec, Math.max(1, countTests(readFileSync(join(root, spec), "utf8")))]));
 }
 
-function middle(values) {
-  if (!values.length) return DEFAULT_SECONDS;
-  const sorted = [...values].sort((a, b) => a - b);
-  const half = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[half] : (sorted[half - 1] + sorted[half]) / 2;
-}
-
-// Seconds per spec. A spec with no manifest entry gets the median of the
-// entries for specs that exist; entries for deleted specs are ignored.
-export function weigh(specs, manifest) {
-  const known = new Set(specs);
-  const timed = Object.entries(manifest.seconds).filter(([spec]) => known.has(spec));
-  const median = round(middle(timed.map(([, seconds]) => seconds)));
-  const weights = new Map(specs.map((spec) => [spec, manifest.seconds[spec] ?? median]));
-  return {
-    weights,
-    median,
-    missing: specs.filter((spec) => !(spec in manifest.seconds)).sort(byPath),
-    stale: Object.keys(manifest.seconds).filter((spec) => !known.has(spec)).sort(byPath),
-  };
-}
-
-const total = (shard, weights) => shard.reduce((sum, spec) => sum + weights.get(spec), 0);
+const total = (shard, weights) => shard.reduce((sum, file) => sum + weights.get(file), 0);
 const lightest = (loads) => loads.reduce((best, load, i) => (load < loads[best] ? i : best), 0);
 const heaviest = (loads) => loads.reduce((best, load, i) => (load > loads[best] ? i : best), 0);
 
-// Longest spec first onto the lightest shard, then moves and swaps between the
-// slowest and fastest shard while they lower the slowest.
-export function splitSpecs(specs, count, manifest) {
-  const unique = [...new Set(specs)].sort(byPath);
-  const { weights, median, missing, stale } = weigh(unique, manifest);
+// Heaviest file first onto the lightest shard, then moves and swaps between
+// the heaviest and lightest shard while they lower the heaviest. `weights`
+// maps every file to a number.
+export function splitByWeight(files, count, weights) {
+  const unique = [...new Set(files)].sort(byPath);
   const n = Math.max(1, Math.floor(count));
   const shards = Array.from({ length: n }, () => []);
   const loads = Array(n).fill(0);
-  for (const spec of [...unique].sort((a, b) => weights.get(b) - weights.get(a) || byPath(a, b))) {
+  for (const file of [...unique].sort((a, b) => weights.get(b) - weights.get(a) || byPath(a, b))) {
     const i = lightest(loads);
-    shards[i].push(spec);
-    loads[i] += weights.get(spec);
+    shards[i].push(file);
+    loads[i] += weights.get(file);
   }
   for (let step = 0; step < 10_000; step++) {
     const hi = heaviest(loads);
@@ -85,10 +65,10 @@ export function splitSpecs(specs, count, manifest) {
       }
     }
     if (!best || Math.max(loads[hi] - best.delta, loads[lo] + best.delta) >= loads[hi] - 1e-9) break;
-    shards[hi] = shards[hi].filter((spec) => spec !== best.a);
+    shards[hi] = shards[hi].filter((file) => file !== best.a);
     shards[lo].push(best.a);
     if (best.b) {
-      shards[lo] = shards[lo].filter((spec) => spec !== best.b);
+      shards[lo] = shards[lo].filter((file) => file !== best.b);
       shards[hi].push(best.b);
     }
     loads[hi] = total(shards[hi], weights);
@@ -96,26 +76,29 @@ export function splitSpecs(specs, count, manifest) {
   }
   const average = loads.reduce((sum, load) => sum + load, 0) / n;
   return {
-    shards: shards.map((list, i) => ({ shard: i + 1, specs: list.sort(byPath), seconds: round(loads[i]) })),
-    median,
-    missing,
-    stale,
-    // A spec longer than an average shard caps how evenly the split can balance.
-    oversized: n > 1 ? unique.filter((spec) => weights.get(spec) > average).sort(byPath) : [],
+    shards: shards.map((list, i) => ({ shard: i + 1, specs: list.sort(byPath), weight: round(loads[i]) })),
+    // A file heavier than an average shard caps how evenly the split can balance.
+    oversized: n > 1 ? unique.filter((file) => weights.get(file) > average).sort(byPath) : [],
+  };
+}
+
+// The spec files on `count` shards, each shard with its number of tests.
+// `counts` (tests per spec) is read from the files unless given.
+export function splitSpecs(specs, count, counts = testCounts(specs)) {
+  const split = splitByWeight(specs, count, counts);
+  return {
+    shards: split.shards.map(({ shard, specs: list, weight }) => ({ shard, specs: list, tests: weight })),
+    oversized: split.oversized,
   };
 }
 
 export function formatSplit(split) {
-  const minutes = (seconds) => (seconds / 60).toFixed(1);
-  const lines = split.shards.map((shard) => `shard ${shard.shard}: ${minutes(shard.seconds)} min, ${shard.specs.length} spec files`);
-  const times = split.shards.map((shard) => shard.seconds);
-  const fastest = Math.min(...times);
-  if (fastest > 0) lines.push(`slowest/fastest: ${(Math.max(...times) / fastest).toFixed(2)}`);
-  if (split.missing.length)
-    lines.push(`not in the manifest, weighted at the median ${split.median}s:`, ...split.missing.map((spec) => `  ${spec}`));
-  if (split.stale.length) lines.push("manifest entries for missing specs, ignored:", ...split.stale.map((spec) => `  ${spec}`));
+  const lines = split.shards.map((shard) => `shard ${shard.shard}: ${shard.tests} tests, ${shard.specs.length} spec files`);
+  const tests = split.shards.map((shard) => shard.tests);
+  const fewest = Math.min(...tests);
+  if (fewest > 0) lines.push(`most/fewest tests: ${(Math.max(...tests) / fewest).toFixed(2)}`);
   for (const spec of split.oversized)
-    lines.push(`warning: ${spec} alone is longer than an average shard and limits the balance`);
+    lines.push(`warning: ${spec} alone holds more tests than an average shard and limits the balance`);
   return lines.join("\n");
 }
 
@@ -125,9 +108,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     const i = args.indexOf(name);
     return i >= 0 ? Number(args.splice(i, 2)[1]) : undefined;
   };
-  const count = option("--shards") ?? 8;
+  const count = option("--shards") ?? FULL_SHARDS;
   const only = option("--shard");
-  const split = splitSpecs(args.length ? args : listSpecs(), count, readManifest());
+  const split = splitSpecs(args.length ? args : listSpecs(), count);
   if (only) console.log(split.shards[only - 1]?.specs.join("\n") ?? "");
   else console.log(formatSplit(split));
 }

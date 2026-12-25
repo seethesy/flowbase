@@ -6,34 +6,38 @@
 // docs, unit and DB tests) run none. A changed file that maps to no area, or to
 // a shared foundation, runs the full suite: when in doubt, test everything.
 //
-// The full suite runs on eight shards, and a selection on as many as
-// it needs for about three minutes of Playwright each (one to eight). Each
-// shard gets its own list of spec files from the time-balanced splitter
-// (scripts/e2e-shards.mjs) instead of Playwright's count-based --shard=k/N.
+// The full suite runs on 15 shards, and a selection on one shard for every 60
+// tests, from one to eight. Each shard gets its own list of spec files from
+// the splitter (scripts/e2e-shards.mjs), which weighs a file by the number of
+// tests in it, instead of Playwright's --shard=k/N.
 //
 // CLI (CI's `changes` job): BASE_SHA, HEAD_SHA and DRAFT come from the
 // pull_request event; prints `mode=`, `specs=` and `shards=` lines for
-// $GITHUB_OUTPUT. `shards` is the e2e job's matrix: one { shard, specs,
-// predicted } entry per shard, specs space-separated, predicted in seconds.
+// $GITHUB_OUTPUT. `shards` is the e2e job's matrix: one { shard, specs, tests }
+// entry per shard, specs space-separated, tests the number of tests in them.
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { readManifest, splitSpecs, weigh } from "./e2e-shards.mjs";
+import { splitSpecs, testCounts } from "./e2e-shards.mjs";
 
-export const FULL_SHARDS = 8;
-// Seconds of Playwright a shard is expected to run when the selection decides.
-export const TARGET_SHARD_SECONDS = 180;
+// The full suite's shards. Not more: GitHub runs 20 jobs of this account at a
+// time, and a Release holds one of them while it waits for its own run.
+export const FULL_SHARDS = 15;
+// A selection gets one shard for every 60 tests, and eight at most.
+export const TESTS_PER_SHARD = 60;
+export const MAX_SELECTED_SHARDS = 8;
 
-export const shardCount = (seconds) =>
-  Math.min(FULL_SHARDS, Math.max(1, Math.ceil(seconds / TARGET_SHARD_SECONDS)));
+export const shardCount = (tests) =>
+  Math.min(MAX_SELECTED_SHARDS, Math.max(1, Math.ceil(tests / TESTS_PER_SHARD)));
 
-// The e2e job's matrix entries for these specs on `count` shards.
-export function shardMatrix(specs, count, manifest) {
-  return splitSpecs(specs, count, manifest).shards.map((shard) => ({
+// The e2e job's matrix entries for these specs on `count` shards. `counts`
+// (tests per spec) is read from the files unless given.
+export function shardMatrix(specs, count, counts) {
+  return splitSpecs(specs, count, counts).shards.map((shard) => ({
     shard: shard.shard,
     specs: shard.specs.join(" "),
-    predicted: Math.round(shard.seconds),
+    tests: shard.tests,
   }));
 }
 
@@ -66,17 +70,17 @@ export function listSpecs(root = ".") {
   return out.sort();
 }
 
-// Every spec on eight time-balanced shards.
-export function fullSuite(specs, manifest) {
-  return { mode: "full", specs: [], shards: shardMatrix(specs, FULL_SHARDS, manifest) };
+// Every spec on the full suite's shards.
+export function fullSuite(specs, counts) {
+  return { mode: "full", specs: [], shards: shardMatrix(specs, FULL_SHARDS, counts) };
 }
 
 // Returns { mode: "skip" | "selected" | "full", specs, shards }. specs is empty
 // in "full" mode, which means every spec; shards always name their specs.
-export function selectSpecs(changed, map, { draft, specs, manifest }) {
+export function selectSpecs(changed, map, { draft, specs, counts = testCounts(specs) }) {
   const relevant = changed.filter((file) => !matches(file, map.skip));
   if (!relevant.length) return { mode: "skip", specs: [], shards: [] };
-  const full = fullSuite(specs, manifest);
+  const full = fullSuite(specs, counts);
   if (!draft) return full;
   const chosen = new Set(specs.filter((spec) => matches(spec, map.smoke)));
   for (const file of relevant) {
@@ -91,8 +95,8 @@ export function selectSpecs(changed, map, { draft, specs, manifest }) {
       for (const spec of specs) if (matches(spec, area.specs)) chosen.add(spec);
   }
   const list = [...chosen].sort();
-  const seconds = [...weigh(list, manifest).weights.values()].reduce((sum, value) => sum + value, 0);
-  return { mode: "selected", specs: list, shards: shardMatrix(list, shardCount(seconds), manifest) };
+  const tests = list.reduce((sum, spec) => sum + counts.get(spec), 0);
+  return { mode: "selected", specs: list, shards: shardMatrix(list, shardCount(tests), counts) };
 }
 
 export function readMap(root = ".") {
@@ -105,15 +109,14 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     ? execFileSync("git", ["diff", "--name-only", `${BASE_SHA}...${HEAD_SHA}`], { encoding: "utf8" })
         .split("\n").filter(Boolean).map((file) => relative(".", file).replace(/\\/g, "/"))
     : null;
-  const manifest = readManifest();
   // No pull request (a manual run): the full suite.
   const result = changed
-    ? selectSpecs(changed, readMap(), { draft: DRAFT === "true", specs: listSpecs(), manifest })
-    : fullSuite(listSpecs(), manifest);
+    ? selectSpecs(changed, readMap(), { draft: DRAFT === "true", specs: listSpecs() })
+    : fullSuite(listSpecs());
   console.log(`mode=${result.mode}`);
   console.log(`specs=${result.specs.join(" ")}`);
   console.log(`shards=${JSON.stringify(result.shards)}`);
   console.error(`Playwright: ${result.mode}${result.specs.length ? ` (${result.specs.length} spec files)` : ""}`);
   for (const shard of result.shards)
-    console.error(`  shard ${shard.shard}: ${shard.specs.split(" ").length} spec files, about ${(shard.predicted / 60).toFixed(1)} min`);
+    console.error(`  shard ${shard.shard}: ${shard.specs.split(" ").length} spec files, ${shard.tests} tests`);
 }

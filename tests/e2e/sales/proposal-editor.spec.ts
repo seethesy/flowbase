@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { boxOf } from "../box";
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
@@ -313,7 +314,7 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   const bar = (await bottomBar(page).boundingBox())!;
   expect(bar.y + bar.height).toBeLessThanOrEqual(844 + 1);
   await expect.poll(async () => {
-    const last = (await page.locator(".structured-editor-blocks > :last-child").boundingBox())!;
+    const last = await boxOf(page.locator(".structured-editor-blocks > :last-child"));
     return last.y + last.height - bar.y;
   }).toBeLessThanOrEqual(0);
   expect(await sideways()).toBe(0);
@@ -331,13 +332,13 @@ test("on a phone the action bar's buttons are a finger tall, it sits just above 
     expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const save = (await bottomBar(page).boundingBox())!;
   await expect.poll(async () => {
-    const box = (await actionBar.boundingBox())!;
+    const box = await boxOf(actionBar);
     return box.y + box.height - save.y;
   }).toBeLessThanOrEqual(0);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect.poll(async () => {
-    const last = (await page.locator(".structured-editor-blocks > :last-child").boundingBox())!;
-    const box = (await actionBar.boundingBox())!;
+    const last = await boxOf(page.locator(".structured-editor-blocks > :last-child"));
+    const box = await boxOf(actionBar);
     return last.y + last.height - box.y;
   }).toBeLessThanOrEqual(0);
 });
@@ -360,11 +361,11 @@ test("on a phone the Drinks chip brings the Drinks tab under the chip row and fi
   await chips.getByRole("button", { name: "Drinks" }).click();
   const drinks = page.getByRole("region", { name: "DRINKS" });
   await expect.poll(async () => {
-    const [row, card] = [(await chips.boundingBox())!, (await drinks.boundingBox())!];
+    const [row, card] = [await boxOf(chips), await boxOf(drinks)];
     return card.y - (row.y + row.height);
   }).toBeGreaterThanOrEqual(0);
   await expect.poll(async () => {
-    const [row, card] = [(await chips.boundingBox())!, (await drinks.boundingBox())!];
+    const [row, card] = [await boxOf(chips), await boxOf(drinks)];
     return card.y - (row.y + row.height);
   }).toBeLessThanOrEqual(16);
   expect((await chips.boundingBox())!.y).toBeLessThanOrEqual(1);

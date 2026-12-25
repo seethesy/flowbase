@@ -1,19 +1,20 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { limitAnnotation, limitMinutes, readOutcome } from "../../scripts/e2e-ci.mjs";
 import type { TestTiming, TimingRecord } from "../../scripts/e2e-timings.mjs";
 import {
-  formatSummary, groupRuns, median, readRecords, refresh, report, shardReport, summarize,
+  formatSummary, groupRuns, median, newestRecords, readRecords, report, shardReport, summarize,
 } from "../../scripts/e2e-timings.mjs";
 import TimingReporter from "../e2e/timing-reporter";
 
-// per-spec durations from synthetic shard records (invented specs and numbers).
+// The shards' records, synthetic (invented specs and numbers).
 const test = (seconds: number, outcome: TestTiming["outcome"] = "passed", retries = 0): TestTiming => ({
   title: "a test", seconds, attemptSeconds: seconds * (retries + 1), retries, outcome,
 });
 const record = (run: string, shard: number, files: Record<string, TestTiming[]>, extra: Partial<TimingRecord> = {}): TimingRecord => ({
-  version: 1, run, attempt: 1, mode: "full", shard, shards: 2, predictedSeconds: null, status: "passed",
+  version: 1, run, attempt: 1, mode: "full", shard, shards: 2, status: "passed",
   seconds: Object.values(files).flat().reduce((sum, t) => sum + t.attemptSeconds, 0) + 4,
   files: Object.entries(files).map(([spec, tests]) => ({ spec, tests })),
   ...extra,
@@ -79,6 +80,14 @@ describe("summary", () => {
     expect(groupRuns([...fullRun("100", 1), fullRun("100", 1)[0]])[0].records).toHaveLength(2);
   });
 
+  it("does not count a run with a shard that was cut off as complete, or another run of the job as a shard", () => {
+    const [one, two] = fullRun("100", 1);
+    const stopped = { ...two, status: "interrupted", files: [{ spec: "tests/e2e/c.spec.ts", tests: [test(9, "cutoff")] }] };
+    expect(groupRuns([one, stopped])[0].full).toBe(false);
+    const again = record("100", 1, { "tests/e2e/a.spec.ts": [test(10)] }, { shard: "again", shards: 1 });
+    expect(groupRuns([one, two, again]).map((run) => [run.records.length, run.full])).toEqual([[2, true]]);
+  });
+
   it("reads records from nested artifact folders and skips other JSON", () => {
     const dir = tempDir();
     mkdirSync(join(dir, "e2e-timings-100-1-1"));
@@ -95,10 +104,14 @@ describe("summary", () => {
 });
 
 describe("timing reporter", () => {
-  const fakeTest = (file: string, title: string, durations: number[], outcome: string) => ({
-    location: { file: join(process.cwd(), file) },
+  const fakeTest = (file: string, title: string, durations: number[], outcome: string, last: { status?: string; message?: string } = {}) => ({
+    location: { file: join(process.cwd(), file), line: 12 },
     titlePath: () => ["", "desktop", file.split("/").at(-1), title],
-    results: durations.map((duration) => ({ duration })),
+    results: durations.map((duration, i) => ({
+      duration,
+      ...(i === durations.length - 1 && last.status ? { status: last.status } : {}),
+      errors: i === 0 && last.message ? [{ message: last.message }] : [],
+    })),
     outcome: () => outcome,
   });
 
@@ -106,7 +119,9 @@ describe("timing reporter", () => {
     const outputFile = join(tempDir(), "shard.json");
     const reporter = new TimingReporter({ outputFile });
     const tests = [
-      fakeTest("tests/e2e/b.spec.ts", "retried", [4000, 2500], "flaky"),
+      fakeTest("tests/e2e/b.spec.ts", "retried", [4000, 2500], "flaky", {
+        message: "\u001b[31mError: expect(locator).toBeVisible() failed\u001b[39m\n\nLocator: getByRole('button', { name: 'Save' })\n\n  10 | const a = 1;\n    at file.ts:1",
+      }),
       fakeTest("tests/e2e/a.spec.ts", "plain", [1234], "expected"),
       fakeTest("tests/e2e/a.spec.ts", "never ran", [], "skipped"),
     ];
@@ -120,9 +135,42 @@ describe("timing reporter", () => {
         { title: "never ran", seconds: 0, attemptSeconds: 0, retries: 0, outcome: "notrun" },
       ] },
       { spec: "tests/e2e/b.spec.ts", tests: [
-        { title: "retried", seconds: 2.5, attemptSeconds: 6.5, retries: 1, outcome: "flaky" },
+        {
+          title: "retried", seconds: 2.5, attemptSeconds: 6.5, retries: 1, outcome: "flaky", line: 12,
+          error: "Error: expect(locator).toBeVisible() failed — Locator: getByRole('button', { name: 'Save' })",
+        },
       ] },
     ]);
+  });
+
+  // A run stopped at its time limit: Playwright calls the running test skipped.
+  it("marks the test a stopped run cut off, and says so in the record and the summary", () => {
+    const dir = tempDir();
+    const outputFile = join(dir, "shard.json");
+    const summaryFile = join(dir, "summary.md");
+    const reporter = new TimingReporter({ outputFile, summaryFile });
+    reporter.onBegin({}, { allTests: () => [
+      fakeTest("tests/e2e/a.spec.ts", "done", [1000], "expected"),
+      fakeTest("tests/e2e/a.spec.ts", "running", [42000], "skipped", { status: "interrupted" }),
+      fakeTest("tests/e2e/a.spec.ts", "waiting", [], "skipped"),
+    ] } as never);
+    reporter.onEnd({ status: "interrupted", startTime: new Date(), duration: 60000 });
+    const written = JSON.parse(readFileSync(outputFile, "utf8"));
+    expect(written.status).toBe("interrupted");
+    expect(written.files[0].tests.map((entry: TestTiming) => entry.outcome)).toEqual(["passed", "cutoff", "notrun"]);
+    expect(readFileSync(summaryFile, "utf8")).toContain("- `tests/e2e/a.spec.ts:12` › running");
+    const outcome = readOutcome(written);
+    expect(outcome).toMatchObject({ notRun: 1, keep: true });
+    expect(limitAnnotation({ minutes: 15, ...outcome })).toBe(
+      "::error title=Browser tests stopped at their 15 minute limit::Cut off: tests/e2e/a.spec.ts:12 › running. 1 test never started.",
+    );
+  });
+
+  it("stops a shard after 15 minutes unless told another limit, and keeps traces only when a test did not simply pass", () => {
+    expect([undefined, "", "1", "abc"].map(limitMinutes)).toEqual([15, 15, 1, 15]);
+    expect(readOutcome(fullRun("100", 1)[0]).keep).toBe(false);
+    expect(readOutcome(record("100", 1, { "tests/e2e/a.spec.ts": [test(10, "flaky", 1)] })).keep).toBe(true);
+    expect(readOutcome(null)).toEqual({ cutOff: [], notRun: 0, keep: false });
   });
 
   // A test that passed only on retry shows in the job summary.
@@ -150,96 +198,39 @@ describe("timing reporter", () => {
   });
 });
 
-// The CI shard report and the refresh command (synthetic data).
+// The CI shard report (synthetic data).
 describe("shard report", () => {
-  const shardRecord = (shard: number, secs: number, status = "passed"): TimingRecord => ({
-    ...record("500", shard, { [`tests/e2e/s${shard}.spec.ts`]: [test(secs - 5)] }),
-    shards: 8, predictedSeconds: 180, seconds: secs, status,
+  const shardRecord = (shard: number, secs: number, status = "passed", attempt = 1): TimingRecord => ({
+    ...record("500", shard, { [`tests/e2e/s${shard}.spec.ts`]: [test(secs - 5), test(1)] }),
+    shards: 15, seconds: secs, status, attempt,
   });
-  const eight = (slowest: number, status = "passed") =>
-    Array.from({ length: 8 }, (_, i) => shardRecord(i + 1, i === 7 ? slowest : 200, i === 7 ? status : "passed"));
-  const options = { specs: ["tests/e2e/s1.spec.ts", "tests/e2e/new.spec.ts"], manifest: { runs: [], seconds: { "tests/e2e/s1.spec.ts": 30 } } };
+  const fifteen = (last: number, status = "passed") =>
+    Array.from({ length: 15 }, (_, i) => shardRecord(i + 1, i === 14 ? last : 180, i === 14 ? status : "passed"));
 
-  it("lists all eight shards with predicted and actual minutes", () => {
-    const { markdown, ratio, warn } = shardReport(eight(240), options);
-    for (let shard = 1; shard <= 8; shard++) expect(markdown).toContain(`| ${shard} | 3.0 |`);
-    expect(markdown).toContain("| 8 | 3.0 | 4.0 | passed |");
-    expect(ratio).toBeCloseTo(1.2);
-    expect(warn).toBe(false);
-  });
-
-  it("warns above 1.25 on a passing run, never on a failing one", () => {
-    expect(shardReport(eight(251), options).warn).toBe(true);
-    expect(shardReport(eight(251, "failed"), options).warn).toBe(false);
-    expect(shardReport(eight(251).slice(1), options).markdown).toContain("| 1 | – | – | no timing record |");
+  it("lists all 15 shards with their tests, minutes and result", () => {
+    const { markdown, slowestSeconds, playwrightSeconds, secondAttempts } = shardReport(fifteen(240, "interrupted"));
+    expect(markdown).toContain("| Shard | Tests | Minutes | Result |");
+    for (let shard = 1; shard <= 14; shard++) expect(markdown).toContain(`| ${shard} | 2 | 3.0 | passed |`);
+    expect(markdown).toContain("| 15 | 2 | 4.0 | stopped before it ended |");
+    expect(markdown).not.toMatch(/predicted/i);
+    expect(slowestSeconds).toBe(240);
+    // The shards' Playwright time added up, and the tests that needed a second attempt.
+    expect(playwrightSeconds).toBe(14 * 180 + 240);
+    expect(markdown).toContain(`Playwright time added up: 46.0 minutes (2760 s). Slowest shard: 4.0 minutes. Tests that needed a second attempt: ${secondAttempts.length}`);
+    expect(shardReport(fifteen(240).slice(1)).markdown).toContain("| 1 | – | – | no record |");
   });
 
-  it("names spec files with no manifest entry", () => {
-    const { markdown, untimed } = shardReport(eight(200), options);
-    expect(untimed).toEqual(["tests/e2e/new.spec.ts"]);
-    expect(markdown).toContain("- `tests/e2e/new.spec.ts`");
+  it("takes a shard's newest record when failed jobs were run again", () => {
+    const records = [...fifteen(240, "failed"), shardRecord(15, 200, "passed", 2)];
+    expect(newestRecords(records)).toHaveLength(15);
+    expect(shardReport(records).markdown).toContain("| 15 | 2 | 3.3 | passed |");
   });
 
-  it("writes the summary file and the warning annotation", () => {
+  it("writes the summary file", () => {
     const dir = tempDir();
-    eight(300).forEach((r) => writeFileSync(join(dir, `shard-${r.shard}.json`), JSON.stringify(r)));
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    fifteen(300).forEach((r) => writeFileSync(join(dir, `shard-${r.shard}.json`), JSON.stringify(r)));
     const summaryFile = join(dir, "summary.md");
     report([dir], { summaryFile });
-    expect(readFileSync(summaryFile, "utf8")).toContain("### Playwright shard times");
-    expect(log.mock.calls.flat().join("\n")).toContain("::warning title=Playwright shards out of balance::");
-    log.mockRestore();
-  });
-});
-
-describe("refresh", () => {
-  // A fake `gh` serving three runs: two complete full-suite runs and a selected one.
-  const fakeGh = (scale: number) => (args: string[]) => {
-    const [command, path] = args;
-    if (command === "api" && path.includes("/workflows/ci.yml/runs"))
-      return JSON.stringify({ workflow_runs: path.endsWith("page=1") ? [{ id: 3 }, { id: 2 }, { id: 1 }] : [] });
-    if (command === "api") {
-      const id = path.split("/runs/")[1].split("/")[0];
-      return JSON.stringify({ artifacts: [{ name: `e2e-timings-${id}-1-1`, expired: false }] });
-    }
-    const id = args[2];
-    const target = args[args.indexOf("-D") + 1];
-    const records = id === "3"
-      ? [record("3", 1, { "tests/e2e/a.spec.ts": [test(1)] }, { mode: "selected", shards: 1 })]
-      : fullRun(id, Number(id) * scale);
-    mkdirSync(target, { recursive: true });
-    records.forEach((r) => writeFileSync(join(target, `shard-${r.shard}.json`), JSON.stringify(r)));
-    return "";
-  };
-  const root = () => {
-    const dir = tempDir();
-    mkdirSync(join(dir, "tests/e2e"), { recursive: true });
-    return dir;
-  };
-
-  it("rebuilds the manifest from the newest complete full-suite runs", () => {
-    const dir = root();
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(refresh({ runs: 5, repo: "owner/repo", root: dir, gh: fakeGh(1) })).toBe(true);
-    const manifest = JSON.parse(readFileSync(join(dir, "tests/e2e/timings.json"), "utf8"));
-    expect(manifest.runs).toEqual(["1-1", "2-1"]);
-    expect(manifest.seconds["tests/e2e/c.spec.ts"]).toBe(45);
-    expect(warn.mock.calls.flat().join(" ")).toContain("Found 2 complete full-suite run(s)");
-    log.mockRestore();
-    warn.mockRestore();
-  });
-
-  it("makes no change and says so when the runs give the same manifest", () => {
-    const dir = root();
-    const log = vi.spyOn(console, "log").mockImplementation(() => {});
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    refresh({ runs: 2, repo: "owner/repo", root: dir, gh: fakeGh(1) });
-    const before = readFileSync(join(dir, "tests/e2e/timings.json"), "utf8");
-    log.mockClear();
-    expect(refresh({ runs: 2, repo: "owner/repo", root: dir, gh: fakeGh(1) })).toBe(false);
-    expect(readFileSync(join(dir, "tests/e2e/timings.json"), "utf8")).toBe(before);
-    expect(log.mock.calls.flat().join("\n")).toContain("is unchanged");
-    vi.restoreAllMocks();
+    expect(readFileSync(summaryFile, "utf8")).toContain("### Playwright shards");
   });
 });

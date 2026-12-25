@@ -2,7 +2,7 @@
 //
 // Three tiers:
 // - full: a push to `main` (the PR just merged) and a manual run run every
-//   suite: full Vitest, both DB shards, eight Playwright shards.
+//   suite: full Vitest, both DB shards, every Playwright shard.
 // - affected: a normal PR push runs the tests that cover what the PR changes.
 //   Vitest runs `vitest related` on the changed files plus the test files
 //   `relatedTests` adds; Playwright runs the selection (smoke plus the
@@ -21,7 +21,7 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { readManifest } from "./e2e-shards.mjs";
+import { testCounts } from "./e2e-shards.mjs";
 import { fullSuite, globToRegExp, listSpecs, readMap, selectSpecs, shardMatrix } from "./select-e2e.mjs";
 
 export const DB_SHARDS = 2;
@@ -150,18 +150,19 @@ export function mergeOnlyPush({ base, before, head, cwd = "." }) {
 }
 
 // The whole plan: { tier, changed, e2e: Selection, unit, db, dbShards, related }.
-export function plan({ tier, changed, map, specs, manifest, tests, exists = existsSync }) {
+// `counts` (tests per spec file) is read from the files unless given.
+export function plan({ tier, changed, map, specs, counts = testCounts(specs), tests, exists = existsSync }) {
   if (tier === "full") {
-    return { tier, changed: [], e2e: fullSuite(specs, manifest), unit: "full", db: "full", dbShards: dbShards("full"), related: [] };
+    return { tier, changed: [], e2e: fullSuite(specs, counts), unit: "full", db: "full", dbShards: dbShards("full"), related: [] };
   }
   const suites = vitestPlan(changed, { db: tier !== "merge-sync" });
   const related = [...new Set([...changed.filter((file) => CODE.test(file) && exists(file)), ...relatedTests(changed, tests)])].sort();
   let e2e;
   if (tier === "merge-sync") {
     const smoke = specs.filter((spec) => matches(spec, map.smoke));
-    e2e = { mode: "selected", specs: smoke, shards: shardMatrix(smoke, 1, manifest) };
+    e2e = { mode: "selected", specs: smoke, shards: shardMatrix(smoke, 1, counts) };
   } else {
-    e2e = selectSpecs(changed, map, { draft: true, specs, manifest });
+    e2e = selectSpecs(changed, map, { draft: true, specs, counts });
   }
   return { tier, changed, e2e, unit: suites.unit, db: suites.db, dbShards: dbShards(suites.db), related };
 }
@@ -200,7 +201,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     : tier === "affected"
       ? lines(git(["diff", "--name-only", `${BASE_SHA}...${HEAD_SHA}`])).map((file) => file.replace(/\\/g, "/"))
       : [];
-  const result = plan({ tier, changed, map: readMap(), specs: listSpecs(), manifest: readManifest(), tests: readTests() });
+  const result = plan({ tier, changed, map: readMap(), specs: listSpecs(), tests: readTests() });
   console.log(`tier=${result.tier}`);
   console.log(`mode=${result.e2e.mode}`);
   console.log(`specs=${result.e2e.specs.join(" ")}`);

@@ -10,7 +10,7 @@
     "typecheck": "node node_modules/typescript7/bin/tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:e2e:ci": "playwright test --project=desktop --project=webkit-offline",
+    "test:e2e:ci": "node scripts/e2e-ci.mjs --project=desktop --project=webkit-offline",
     "dev:worker": "wrangler dev",
     "typecheck:worker": "node node_modules/typescript7/bin/tsc --project tsconfig.worker.json --noEmit",
     "test:worker": "vitest run --config vitest.worker.config.ts",

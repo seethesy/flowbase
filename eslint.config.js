@@ -95,6 +95,21 @@ export default ts.config(
     },
   },
   {
+    // A browser test measures a box inside a retry. `expect.poll` ends at the
+    // first error, and `boundingBox()` answers nothing while an element is
+    // redrawn, so `(await x.boundingBox())!` inside it fails now and then.
+    files: ["tests/e2e/**/*.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "CallExpression[callee.object.name='expect'][callee.property.name='poll'] TSNonNullExpression > AwaitExpression > CallExpression[callee.property.name='boundingBox']",
+          message: "expect.poll stops at the first missing box. Measure inside a retry instead, `await expect(async () => { const box = (await x.boundingBox())!; expect(box.y)...; }).toPass({ timeout: 5_000 })`, or measure with boxOf from tests/e2e/box.ts.",
+        },
+      ],
+    },
+  },
+  {
     // Screen wording is editable live: wrap it in <T>, or useCopy for a
     // placeholder (docs/live-text-editing.md). Print documents are out
     // of scope.

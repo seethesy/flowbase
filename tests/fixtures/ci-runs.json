@@ -1,0 +1,295 @@
+[
+ {
+  "run": "48902954457",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "success"},
+   {"name": "e2e (2)", "conclusion": "success"},
+   {"name": "e2e (3)", "conclusion": "success"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "success"},
+   {"name": "e2e (8)", "conclusion": "failure", "step": "Playwright desktop and webkit-offline, shard 8/8"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "success"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "passed", "failed": []},
+   {"shard": 2, "status": "passed", "failed": []},
+   {"shard": 3, "status": "passed", "failed": []},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "passed", "failed": []},
+   {"shard": 8, "status": "failed", "failed": [{"spec": "tests/e2e/core/table-refresh.spec.ts", "line": 82, "title": "Inventory: the first visit shows the spinner; a filter keeps the rows until its empty answer arrives", "error": "Error: expect(received).toBe(expected) // Object.is equality — Expected: 0 — Received: 2"}]}
+  ]
+ },
+ {
+  "run": "49740638544",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "success"},
+   {"name": "e2e (2)", "conclusion": "success"},
+   {"name": "e2e (3)", "conclusion": "success"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "failure", "step": "Playwright desktop and webkit-offline, shard 7/8"},
+   {"name": "e2e (8)", "conclusion": "success"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "success"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "passed", "failed": []},
+   {"shard": 2, "status": "passed", "failed": []},
+   {"shard": 3, "status": "passed", "failed": []},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "failed", "failed": [{"spec": "tests/e2e/core/table-refresh.spec.ts", "line": 82, "title": "Inventory: the first visit shows the spinner; a filter keeps the rows until its empty answer arrives", "error": "Error: expect(received).toBe(expected) // Object.is equality — Expected: 0 — Received: 2"}]},
+   {"shard": 8, "status": "passed", "failed": []}
+  ]
+ },
+ {
+  "run": "50291174411",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "failure", "step": "Playwright desktop and webkit-offline, shard 1/8"},
+   {"name": "e2e (2)", "conclusion": "success"},
+   {"name": "e2e (3)", "conclusion": "success"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "success"},
+   {"name": "e2e (8)", "conclusion": "success"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "success"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "failed", "failed": [{"spec": "tests/e2e/core/table-refresh.spec.ts", "line": 82, "title": "Inventory: the first visit shows the spinner; a filter keeps the rows until its empty answer arrives", "error": "Error: expect(received).toBe(expected) // Object.is equality — Expected: 0 — Received: 2"}]},
+   {"shard": 2, "status": "passed", "failed": []},
+   {"shard": 3, "status": "passed", "failed": []},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "passed", "failed": []},
+   {"shard": 8, "status": "passed", "failed": []}
+  ]
+ },
+ {
+  "run": "49604150972",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "success"},
+   {"name": "e2e (2)", "conclusion": "success"},
+   {"name": "e2e (3)", "conclusion": "failure", "step": "Playwright desktop and webkit-offline, shard 3/8"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "success"},
+   {"name": "e2e (8)", "conclusion": "success"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "success"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "passed", "failed": []},
+   {"shard": 2, "status": "passed", "failed": []},
+   {"shard": 3, "status": "failed", "failed": [{"spec": "tests/e2e/beo/structured-beo.spec.ts", "line": 607, "title": "the seed BEO editor is compact at 1280: Menu and Drinks from the proposal are plain-text lines with Override at the top right", "error": "Error: expect(received).toBeLessThan(expected) — Expected: < 6 — Received:   159.5"}]},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "passed", "failed": []},
+   {"shard": 8, "status": "passed", "failed": []}
+  ]
+ },
+ {
+  "run": "49789686663",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "success"},
+   {"name": "e2e (2)", "conclusion": "success"},
+   {"name": "e2e (3)", "conclusion": "success"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "success"},
+   {"name": "e2e (8)", "conclusion": "failure", "step": "Playwright desktop and webkit-offline, shard 8/8"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "success"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "passed", "failed": []},
+   {"shard": 2, "status": "passed", "failed": []},
+   {"shard": 3, "status": "passed", "failed": []},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "passed", "failed": []},
+   {"shard": 8, "status": "failed", "failed": [{"spec": "tests/e2e/events/calendar-phone.spec.ts", "line": 251, "title": "at 390px Month, Week, Day and Schedule sit on one row clear of the date title", "error": "Error: expect(received).toBeLessThanOrEqual(expected) — Expected: <= 1 — Received:    21"}]}
+  ]
+ },
+ {
+  "run": "50459481042",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "success"},
+   {"name": "e2e (2)", "conclusion": "success"},
+   {"name": "e2e (3)", "conclusion": "failure", "step": "Playwright desktop and webkit-offline, shard 3/8"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "success"},
+   {"name": "e2e (8)", "conclusion": "success"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "success"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "passed", "failed": []},
+   {"shard": 2, "status": "passed", "failed": []},
+   {"shard": 3, "status": "failed", "failed": [{"spec": "tests/e2e/core/page-chrome.spec.ts", "line": 65, "title": "the six tables show their last column or a fade, and the pager is one line", "error": "Error: /events/overview?date=2027-01-02 — expect(received).toBeLessThan(expected) — Expected: < 1.5"}]},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "passed", "failed": []},
+   {"shard": 8, "status": "passed", "failed": []}
+  ]
+ },
+ {
+  "run": "50687869772",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "success"},
+   {"name": "e2e (2)", "conclusion": "success"},
+   {"name": "e2e (3)", "conclusion": "success"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "success"},
+   {"name": "e2e (8)", "conclusion": "failure", "step": "Playwright desktop and webkit-offline, shard 8/8"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "success"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "passed", "failed": []},
+   {"shard": 2, "status": "passed", "failed": []},
+   {"shard": 3, "status": "passed", "failed": []},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "passed", "failed": []},
+   {"shard": 8, "status": "failed", "failed": [{"spec": "tests/e2e/core/action-bar.spec.ts", "line": 173, "title": "pinning a lead, then opening the menu from its event's page, shows the same rows with Event highlighted", "error": "Error: expect(locator).toHaveAccessibleName(expected) failed — Locator:  getByRole('toolbar', { name: 'Quick actions' }).locator('[data-bar-slot=\\'pin\\']') — Expected: \"Pin this lead or event\""}]}
+  ]
+ },
+ {
+  "run": "51288279694",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "success"},
+   {"name": "e2e (2)", "conclusion": "failure", "step": "Playwright desktop and webkit-offline, shard 2/8"},
+   {"name": "e2e (3)", "conclusion": "success"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "success"},
+   {"name": "e2e (8)", "conclusion": "success"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "success"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "passed", "failed": []},
+   {"shard": 2, "status": "failed", "failed": [{"spec": "tests/e2e/sales/proposal-kept.spec.ts", "line": 98, "title": "a proposal opened again shows at once, its Word file not drawn a second time", "error": "Error: expect(received).toEqual(expected) // deep equality — - Expected  - 1 — + Received  + 3"}]},
+   {"shard": 3, "status": "passed", "failed": []},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "passed", "failed": []},
+   {"shard": 8, "status": "passed", "failed": []}
+  ]
+ },
+ {
+  "run": "49897133066",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "db (2)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "e2e (1)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "e2e (2)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "e2e (3)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "e2e (4)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "e2e (5)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "e2e (6)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "e2e (7)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "e2e (8)", "conclusion": "failure", "step": "Initialize containers"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "failure", "step": "Audit production dependencies"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+
+  ]
+ },
+ {
+  "run": "50903065834",
+  "event": "push",
+  "jobs": [
+   {"name": "changes", "conclusion": "success"},
+   {"name": "db (1)", "conclusion": "success"},
+   {"name": "db (2)", "conclusion": "success"},
+   {"name": "e2e (1)", "conclusion": "success"},
+   {"name": "e2e (2)", "conclusion": "success"},
+   {"name": "e2e (3)", "conclusion": "success"},
+   {"name": "e2e (4)", "conclusion": "success"},
+   {"name": "e2e (5)", "conclusion": "success"},
+   {"name": "e2e (6)", "conclusion": "success"},
+   {"name": "e2e (7)", "conclusion": "success"},
+   {"name": "e2e (8)", "conclusion": "success"},
+   {"name": "spa", "conclusion": "success"},
+   {"name": "static", "conclusion": "failure", "step": "Audit production dependencies"},
+   {"name": "unit", "conclusion": "success"}
+  ],
+  "groups": [
+   {"shard": 1, "status": "passed", "failed": []},
+   {"shard": 2, "status": "passed", "failed": []},
+   {"shard": 3, "status": "passed", "failed": []},
+   {"shard": 4, "status": "passed", "failed": []},
+   {"shard": 5, "status": "passed", "failed": []},
+   {"shard": 6, "status": "passed", "failed": []},
+   {"shard": 7, "status": "passed", "failed": []},
+   {"shard": 8, "status": "passed", "failed": []}
+  ]
+ }
+]

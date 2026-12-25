@@ -33,7 +33,7 @@ test.describe("every routed page (sweep)", () => {
   test.use({ signInAs: "software_engineer" });
 
   test("organizers fill their cells, every organizer folds except on a single-row page, every table has one look, every element kind one look and no card's content is wider than the card", async ({ page }) => {
-    test.setTimeout(15 * 60_000);
+    test.setTimeout(5 * 60_000);
     // One page that never settles fails its own step within a minute, naming
     // the page, instead of using up the whole sweep's (and the shard's) time.
     page.setDefaultTimeout(60_000);
