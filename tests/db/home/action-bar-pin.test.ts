@@ -10,8 +10,8 @@ import type { Actor, Role } from "../../../shared/access";
 import type { PinnedRecord, PinRow } from "../../../shared/action-bar-pin";
 
 // Each person's action bar pin: pinning a lead, event or proposal, the
-// menu's rows as each person may see them, kept to its owner and cleared
-// when the record is archived. Invented people and records.
+// menu's rows as each person may see them, kept to its owner, and no
+// pin once the record is archived. Invented people and records.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
@@ -210,14 +210,15 @@ it("refuses to pin a record the person can't open, as opening it would", async (
   expect(await db.select().from(schema.actionBarPins)).toHaveLength(0);
 });
 
-it("archiving the pinned event clears the pin for the person who pinned it", async () => {
+it("a pin whose event was archived reads as no pin and is left as it is", async () => {
   await ada.pin("event", ids.gala);
   await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, ids.gala));
   expect(await ada.get()).toBeNull();
-  expect(await db.select().from(schema.actionBarPins)).toHaveLength(0);
+  expect(await ada.get()).toBeNull();
+  expect(await db.select().from(schema.actionBarPins)).toMatchObject([{ eventId: ids.gala }]);
 });
 
-it("archiving a pinned lead, or losing access to it, clears the pin", async () => {
+it("archiving a pinned lead, or losing access to it, shows no pin", async () => {
   await sue.pin("lead", ids.negotiationLead);
   // Reassigned to someone else: Sue can't open it any more.
   await db.update(schema.leads).set({ assignedSalespersonId: people.ada.id }).where(eq(schema.leads.id, ids.negotiationLead));

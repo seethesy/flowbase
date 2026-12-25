@@ -46,7 +46,7 @@ function Labels({ row }: { row: ProposalLibraryFile }) {
   return <span className="proposal-file-labels">
     {row.active && <ActiveProposalBadge />}
     {row.final && <span className="badge proposal-file-final"><T id="proposals.library.final">Final</T></span>}
-    {/* a generated draft that isn't ready to send. */}
+    {/* An older Word draft that isn't ready to send. */}
     {row.unfinished && <span className="badge proposal-file-unfinished"><T id="proposals.library.unfinished">Unfinished</T></span>}
   </span>;
 }

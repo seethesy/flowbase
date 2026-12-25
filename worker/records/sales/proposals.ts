@@ -57,7 +57,6 @@ import { indexBy } from "../core/paging";
 import { markPlanningStale } from "../events/planning-stale";
 import { draftUnfinished } from "../../../shared/proposal-drafts";
 import { signaturesOf } from "./signature-view";
-import { ensureProposalDrafts, findProposalTemplate } from "./proposal-drafts";
 import { setLeadSalesperson } from "./salespeople";
 import { leadTitle } from "../leads/lead-columns";
 import { bookedEventStatuses } from "../../../shared/core-records";
@@ -131,7 +130,7 @@ async function toProposals(db: DbLike, rows: ProposalRow[], actor?: Actor): Prom
       (row.currentVersionId && numberOf.get(row.currentVersionId)?.number) ||
       null,
     totalCents: pricedTotal(numberOf.get(row.currentVersionId ?? "")?.pricing),
-    // The current version is a generated draft that isn't complete.
+    // The current version is a Word draft with details still missing.
     unfinished: (() => {
       const draft = row.currentVersionId ? numberOf.get(row.currentVersionId)?.draft : null;
       return draft ? draftUnfinished(draft) : false;
@@ -311,7 +310,6 @@ export async function getProposal(
 export async function listProposalFiles(
   db: Db,
   actor: Actor,
-  env: Partial<Bindings>,
 ): Promise<ProposalLibraryFile[]> {
   // Every proposal the caller can open, with its latest uploaded
   // version when it has one.
@@ -333,11 +331,6 @@ export async function listProposalFiles(
     .where(and(isNull(proposals.archivedAt), isNull(leads.archivedAt), visibleProposals(actor)))
     .orderBy(desc(proposals.createdAt), desc(proposals.id));
   if (!listed.length) return [];
-  // file-less proposals get a generated draft first (the draft
-  // generator); a failure never keeps the list from loading.
-  await ensureProposalDrafts(db, env, listed.map((row) => row.proposalId)).catch((error: unknown) => {
-      console.error(JSON.stringify({ message: "proposal draft generation failed", error: String(error) }));
-    });
   const versions = await db
     .select({
       proposalId: proposalVersions.proposalId,
@@ -505,10 +498,8 @@ export async function ensureLeadProposal(tx: DbLike, actor: Actor, leadId: strin
 
 // A lead reaching P Creation (by any path: its status control, a table or an
 // import) starts its proposal: one with the lead's name, client and
-// salesperson, unless it already has one, so moving back and forth never makes
-// a second. Runs inside
-// the status change's transaction; the draft from the template follows
-// (draftLeadProposals here, or on the next visit to Sales › Proposals).
+// salesperson and no version yet, unless it already has one, so moving back and
+// forth never makes a second. Runs inside the status change's transaction.
 export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, leadId: string) {
   const [existing] = await tx.select({ id: proposals.id }).from(proposals)
     .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)))
@@ -521,33 +512,10 @@ export async function startProposalAtPCreation(tx: DbLike, actor: Actor | null, 
   });
 }
 
-// Drafts the lead's file-less proposals from the Admin's template right
-// after a status change, so the draft is there when the lead is opened. With no
-// template or no file storage nothing is drafted; the status change
-// has already been saved and never fails because of this.
-export async function draftLeadProposals(db: Db, env: Partial<Bindings>, leadId: string) {
-  try {
-    if (!env.FILES?.get || !env.FILES.put) return;
-    const live = await db.select({ id: proposals.id }).from(proposals)
-      .where(and(eq(proposals.leadId, leadId), isNull(proposals.archivedAt)));
-    await ensureProposalDrafts(db, env, live.map((row) => row.id));
-  } catch (error) {
-    console.error(JSON.stringify({ message: "proposal draft after status change failed", leadId, error: String(error) }));
-  }
-}
-
-// The same for the proposals of an event's lead, after a change on the event
-// that its proposals show (guest count, the Drinks tab).
-export async function draftEventLeadProposals(db: Db, env: Partial<Bindings>, eventId: string) {
-  const [event] = await db.select({ leadId: events.leadId }).from(events).where(eq(events.id, eventId));
-  if (event?.leadId) await draftLeadProposals(db, env, event.leadId);
-}
-
-// Whether the Admin has uploaded a proposal template (Word
-// drafts). Whether a default structured proposal template exists
-// (Company settings › Templates), which the proposal editor starts from.
+// Whether a default structured proposal template exists (Company settings ›
+// Templates), which the proposal editor starts from.
 export async function proposalTemplateStatus(db: Db) {
-  return { exists: (await findProposalTemplate(db)) !== null, structured: await hasDefaultTemplate(db, "proposal") };
+  return { structured: await hasDefaultTemplate(db, "proposal") };
 }
 
 export async function updateProposal(

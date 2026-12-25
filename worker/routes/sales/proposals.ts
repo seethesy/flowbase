@@ -9,8 +9,6 @@ import {
 import { releaseProposalEditLock, takeProposalEditLock } from "../../records/sales/proposal-edit-locks";
 import { id as uuid } from "../../../shared/schema-primitives";
 import { proposalMappingSchema } from "../../../shared/proposal-mapping";
-import { proposalGenerateSchema } from "../../../shared/proposal-pricing";
-import { generateProposalVersion } from "../../records/sales/proposal-generate";
 import { getStructuredProposal, newStructuredProposal, structuredCatalog, structuredDrinks, structuredRentals, structuredTemplateChoices } from "../../records/sales/proposal-structured";
 import { structuredDrinksInputSchema, structuredNewSchema, structuredRentalsInputSchema } from "../../../shared/structured-document";
 import { recordAddendumSchema, signAddendumSchema } from "../../../shared/contracts";
@@ -67,13 +65,13 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   );
   // The Proposals library: one file per event the user can open.
   routes.get("/files", requirePermission("proposals.read"), async (c) =>
-    c.json(await record(c, (db, actor) => listProposalFiles(db, actor, env(c)))),
+    c.json(await record(c, (db, actor) => listProposalFiles(db, actor))),
   );
   // What a proposal's lines can match, before the proposal exists.
   routes.get("/catalog", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db) => proposalCatalog(db))),
   );
-  // Whether the Admin has uploaded a proposal template.
+  // Whether the proposal editor has a default template to start from.
   routes.get("/template", requirePermission("proposals.read"), async (c) =>
     c.json(await record(c, (db) => proposalTemplateStatus(db))),
   );
@@ -214,12 +212,6 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/:id/activate", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);
     return c.json(await record(c, (db, actor) => activateProposal(db, actor, c.env ?? {}, id)));
-  });
-  // A new version from the template with the priced lines.
-  routes.post("/:id/generate", requirePermission("proposals.write"), async (c) => {
-    const id = proposalId(c);
-    const input = await parseBody(c, proposalGenerateSchema);
-    return c.json(await record(c, (db, actor) => generateProposalVersion(db, actor, env(c), id, input)));
   });
   routes.post("/:id/versions", requirePermission("proposals.write"), async (c) => {
     const id = proposalId(c);

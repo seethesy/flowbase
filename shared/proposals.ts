@@ -217,7 +217,7 @@ export const proposalSchema = z.object({
   // The current version's total; null while it has no prices (an uploaded file,
   // or nothing priced yet) and while there is no version.
   totalCents: z.number().int().nullable().default(null),
-  // The current version is a generated draft with details or
+  // The current version is an older Word draft with details or
   // [placeholders] still missing (grey "Unfinished").
   unfinished: z.boolean().default(false),
   // The viewer may delete it (the Admin or the record's salesperson).
@@ -275,7 +275,7 @@ export const proposalLibraryFileSchema = z.object({
   pdf: proposalLibraryFileNameSchema.nullable(),
   // The client signed a contract for the shown version.
   final: z.boolean(),
-  // The file is a draft Flowbase generated from the proposal template
+  // The file is an older draft Flowbase filled from a Word template
   // and it still lacks details or has [placeholders] left (grey "Unfinished").
   unfinished: z.boolean(),
   // The event's Active proposal.
@@ -317,6 +317,5 @@ export const proposalEditLockSchema = z.object({
 });
 export type ProposalEditLock = z.infer<typeof proposalEditLockSchema>;
 
-// GET /api/proposals/template, whether a Word proposal template
-// exists; structured, whether a default structured proposal template does.
-export const proposalTemplateStatusSchema = z.object({ exists: z.boolean(), structured: z.boolean() });
+// GET /api/proposals/template: whether a default structured proposal template exists.
+export const proposalTemplateStatusSchema = z.object({ structured: z.boolean() });
