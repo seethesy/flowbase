@@ -685,7 +685,8 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
 // table, when the filter asks.
 test("shows events as Pending, Confirmed and Finished, in the status pills' colours", async ({ page }) => {
   const at = (n: number, title: string, status: "inquiry" | "p_sent" | "negotiation" | "pending" | "closing" | "finished" | "canceled") =>
-    ({ ...gala(), id: `e0000000-0000-4000-8000-0000000004f${n}`, title, status });
+    // A day each: a full day draws only the chips that fit.
+    ({ ...gala(), id: `e0000000-0000-4000-8000-0000000004f${n}`, title, status, date: `2026-09-${18 + n}` });
   await seedRecords({
     clients: [juniper()],
     events: [
