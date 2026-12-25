@@ -63,7 +63,7 @@ it("records the change in History with who made it and when", async () => {
   const from = Date.now();
   await save({ ...defaultCompanyProfile, crmName: "Harbor CRM" });
   const [latest] = (await (await app.request("/api/settings/history", {}, env)).json()) as RecentChange[];
-  expect(latest).toMatchObject({ subject: "Company profile", action: "update", actorId: admin.userId, actorName: "Name Admin" });
+  expect(latest).toMatchObject({ subject: "Company profile", action: "changed", actorId: admin.userId, actorName: "Name Admin" });
   expect(latest.changes).toEqual({ crmName: { before: "Ace CRM", after: "Harbor CRM" } });
   // The database's own clock, so a little either side.
   expect(Math.abs(new Date(latest.at).getTime() - from)).toBeLessThan(60_000);

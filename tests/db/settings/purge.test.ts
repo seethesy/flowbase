@@ -129,7 +129,7 @@ describe("delete permanently", () => {
     ((await db.execute(sql`select id from ${sql.identifier(table)} where ${sql.identifier(column)} = ${id}`)) as unknown as unknown[]).length;
 
   it("deletes an item with its stock history, counts, costs and files, and nothing else may touch a movement", async () => {
-    await db.insert(schema.masterInventoryItems).values({ id: item, kind: "consumable", name: "Synthetic napkins" });
+    await db.insert(schema.masterInventoryItems).values({ id: item, kind: "consumable", subtype: "supply", name: "Synthetic napkins" });
     const sectionId = await section();
     const [moved] = await db.insert(schema.stockMovements).values({ itemId: item, sectionId, type: "receive", quantity: 40 }).returning();
     const [fixed] = await db.insert(schema.stockMovements).values({ itemId: item, sectionId, type: "receive", quantity: -4, correctsId: moved.id }).returning();
@@ -158,7 +158,7 @@ describe("delete permanently", () => {
   });
 
   it("deletes a bar item with its bar details", async () => {
-    await db.insert(schema.barInventoryItems).values({ id: item, kind: "consumable", name: "Synthetic gin" });
+    await db.insert(schema.barInventoryItems).values({ id: item, kind: "consumable", subtype: "bar", name: "Synthetic gin" });
     await db.insert(schema.inventoryBarDetails).values({ itemId: item });
     await admin("POST", "/api/deletions/inventory_item", { ids: [item] });
     expect(await purgeItem(item)).toEqual({ purged: [item], skipped: [] });

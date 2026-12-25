@@ -8,6 +8,7 @@ import { createApp } from "../../../worker/app";
 import type { Bindings } from "../../../worker/bindings";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
+import type { FlowEvent } from "../../../shared/core-records";
 import type { HistoryEntry } from "../../../shared/audit";
 import type { UploadTicket } from "../../../shared/attachments";
 import { ANNOTATED_GROUP } from "../../../shared/beo";
@@ -154,7 +155,8 @@ it("shows a file moved between events on both, naming the other only to someone 
 
 it("lists only files under Files, and no file under another filter", async () => {
   await addDocument(avery, { recordType: "event", recordId: gala }, "Permit");
-  await call(avery, "PATCH", `/api/events/${gala}`, { guestCount: 120 });
+  const { title, date, startTime, updatedAt } = await call<FlowEvent>(avery, "GET", `/api/events/${gala}`);
+  await call(avery, "PUT", `/api/events/${gala}`, { title, date, startTime, clientId: null, guestCount: 120, updatedAt });
   expect((await eventFiles(avery, gala)).map((entry) => entry.kind)).toEqual(["files"]);
   expect((await eventFiles(avery, gala, "all")).map((entry) => entry.kind)).toEqual(["details", "files"]);
   expect((await eventFiles(avery, gala, "details")).map((entry) => entry.kind)).toEqual(["details"]);
@@ -235,7 +237,7 @@ it("writes nothing for the files the app makes", async () => {
 it("records nothing for a change that fails, and one entry for a photo deleted from the content library", async () => {
   const id = await addDocument(avery, { recordType: "client", recordId: juniper }, "Tax form");
   await expect(db.transaction(async (tx) => {
-    const [row] = await tx.select().from(schema.attachments).where(eq(schema.attachments.id, id));
+    const [row] = await tx.select().from(schema.attachments).where(eq(schema.attachments.documentId, id));
     await writeFileHistory(tx, actorOf(avery), row, { ...row, archivedAt: new Date() });
     throw new Error("the change failed");
   })).rejects.toThrow("the change failed");
