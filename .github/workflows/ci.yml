@@ -15,7 +15,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Independent jobs run in parallel and Playwright is sharded, so a PR
 # takes about as long as its slowest job. `ci-ok` is the single required check.
-# The full suite's Playwright runs on 15 shards of about as many tests each.
+# The full suite's Playwright runs on 15 shards of about as many tests each,
+# on 14 when a PR's own spec files run in the `lane` beside them: GitHub runs 20
+# jobs of this account at a time.
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -28,10 +30,13 @@ jobs:
       mode: ${{ steps.select.outputs.mode }}
       specs: ${{ steps.select.outputs.specs }}
       shards: ${{ steps.select.outputs.shards }}
+      lane: ${{ steps.select.outputs.lane }}
+      lane_passes: ${{ steps.select.outputs.lane_passes }}
       unit: ${{ steps.select.outputs.unit }}
       db: ${{ steps.select.outputs.db }}
       db_shards: ${{ steps.select.outputs.db_shards }}
       related: ${{ steps.select.outputs.related }}
+      playwright_image: ${{ steps.image.outputs.playwright_image }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,8 +58,8 @@ jobs:
       # picks Vitest's mode per suite (full, related, skip) and, through
       # the area map (tests/e2e/areas.json), the Playwright specs; `shards` is the
       # e2e matrix from the splitter (scripts/e2e-shards.mjs), which weighs a
-      # spec file by the number of tests in it. The job summary says what runs
-      # and why.
+      # spec file by the number of tests in it. `lane` holds the spec files the
+      # PR itself adds or changes. The job summary says what runs and why.
       - name: Choose the tests
         id: select
         env:
@@ -64,6 +69,11 @@ jobs:
           BEFORE_SHA: ${{ github.event.before }}
           PREV_OK: ${{ steps.previous.outputs.ok }}
         run: node scripts/select-tests.mjs >> "$GITHUB_OUTPUT"
+      # The browser jobs' container has the version of @playwright/test that
+      # package-lock.json installs, so its browsers always match.
+      - name: Choose the browser jobs' container image
+        id: image
+        run: node scripts/playwright-image.mjs >> "$GITHUB_OUTPUT"
       # What the pull request takes away from the checks, for the reviewer:
       # tests removed, tests newly skipped, disable comments added. Read from
       # the changed lines (scripts/test-changes.mjs); it never fails the run.
@@ -284,11 +294,10 @@ jobs:
           retention-days: 1
           overwrite: true
 
-  # The shards run in the Playwright image that matches the locked
-  # @playwright/test (tests/core/playwright-image.test.ts fails when they
-  # drift), so Chromium, WebKit and their system packages need no install;
-  # node_modules comes from a cache keyed on the lockfile and Node version, and
-  # the SPA from the `spa` job.
+  # The shards run in the Playwright image of the locked @playwright/test (the
+  # `changes` job names it), so Chromium, WebKit and their system packages need
+  # no install; node_modules comes from a cache keyed on the lockfile and Node
+  # version, and the SPA from the `spa` job.
   e2e:
     needs: [changes, spa]
     if: needs.changes.outputs.mode != 'skip'
@@ -296,7 +305,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 18
     container: &e2e-container
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: ${{ needs.changes.outputs.playwright_image }}
       options: --ipc=host
     strategy:
       fail-fast: false
@@ -320,8 +329,8 @@ jobs:
           --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U flowbase -d flowbase_ci"
           --health-interval 5s --health-timeout 5s --health-retries 10
-    # The steps below serve the second look (`e2e-again`) too, so they read
-    # what differs between the two jobs from the job's environment.
+    # The steps below serve the `lane` and the second look (`e2e-again`) too, so
+    # they read what differs between the jobs from the job's environment.
     env:
       DATABASE_URL: postgres://flowbase:flowbase@postgres:5432/flowbase_ci
       SPECS: ${{ matrix.specs }}
@@ -343,8 +352,6 @@ jobs:
           key: node-modules-playwright-image-${{ runner.os }}-node${{ steps.node.outputs.node-version }}-${{ hashFiles('package-lock.json') }}
       - if: steps.modules.outputs.cache-hit != 'true'
         run: npm ci
-      - name: Check the container's browsers match @playwright/test
-        run: node scripts/check-playwright-image.mjs
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: spa-dist
@@ -378,6 +385,31 @@ jobs:
             playwright-report/
           retention-days: 7
           overwrite: true
+
+  # The spec files a PR itself adds or changes, on a machine of their own that
+  # answers before the shards do. They run once and, when every test passed, two
+  # more times (11 to 30 files: once), and nothing is retried, so a test that
+  # fails in any pass fails the lane (scripts/e2e-ci.mjs). It takes nothing
+  # away: the shards run every file. No lane, and nothing to pass, for a PR that
+  # changes no spec file or more than 30, a push that only merges other branches
+  # in, `main` and a manual run (`lanePlan` in scripts/select-tests.mjs).
+  lane:
+    needs: [changes, spa]
+    if: needs.changes.outputs.lane != ''
+    runs-on: ubuntu-latest
+    # Three passes over large files can take longer than a shard.
+    timeout-minutes: 25
+    container: *e2e-container
+    services: *e2e-services
+    env:
+      DATABASE_URL: postgres://flowbase:flowbase@postgres:5432/flowbase_ci
+      SPECS: ${{ needs.changes.outputs.lane }}
+      E2E_LANE_PASSES: ${{ needs.changes.outputs.lane_passes }}
+      E2E_LIMIT_MINUTES: 22
+      E2E_MODE: lane
+      E2E_SHARD: lane
+      E2E_SHARD_TOTAL: 1
+    steps: *e2e-steps
 
   # After a full run in which browser tests failed: do they get a second look
   # (scripts/ci-result.mjs)? One to three failed tests do, when nothing else
@@ -441,7 +473,7 @@ jobs:
   # shows the run as failed, because the first shard stays failed: read
   # `ci-ok`, never the run's own result.
   ci-ok:
-    needs: [changes, static, unit, db, spa, e2e, second-look, e2e-again]
+    needs: [changes, static, unit, db, spa, e2e, lane, second-look, e2e-again]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 4

@@ -18,4 +18,4 @@ Return only the list, at most about 40 lines, in this shape and nothing else:
     <assertion or error message>; <first relevant stack frame in the repo, if the error names one>
 ```
 
-Name every failing test of the run. Merge retries of the same test into one entry. Do not suggest fixes, do not quote whole logs, and do not change any file.
+Name every failing test of the run, in the order the script prints them: a failed `lane` (the spec files the PR itself changes) comes first. Merge retries of the same test into one entry. Do not suggest fixes, do not quote whole logs, and do not change any file.
