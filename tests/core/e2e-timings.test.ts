@@ -208,12 +208,15 @@ describe("shard report", () => {
     Array.from({ length: 15 }, (_, i) => shardRecord(i + 1, i === 14 ? last : 180, i === 14 ? status : "passed"));
 
   it("lists all 15 shards with their tests, minutes and result", () => {
-    const { markdown, slowestSeconds } = shardReport(fifteen(240, "interrupted"));
+    const { markdown, slowestSeconds, playwrightSeconds, secondAttempts } = shardReport(fifteen(240, "interrupted"));
     expect(markdown).toContain("| Shard | Tests | Minutes | Result |");
     for (let shard = 1; shard <= 14; shard++) expect(markdown).toContain(`| ${shard} | 2 | 3.0 | passed |`);
     expect(markdown).toContain("| 15 | 2 | 4.0 | stopped before it ended |");
     expect(markdown).not.toMatch(/predicted/i);
     expect(slowestSeconds).toBe(240);
+    // The shards' Playwright time added up, and the tests that needed a second attempt.
+    expect(playwrightSeconds).toBe(14 * 180 + 240);
+    expect(markdown).toContain(`Playwright time added up: 46.0 minutes (2760 s). Slowest shard: 4.0 minutes. Tests that needed a second attempt: ${secondAttempts.length}`);
     expect(shardReport(fifteen(240).slice(1)).markdown).toContain("| 1 | – | – | no record |");
   });
 

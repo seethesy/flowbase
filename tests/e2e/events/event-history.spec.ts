@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { boxOf } from "../box";
 import { expect, signedInUser, test } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { answerDialog } from "../dialog";
@@ -135,7 +136,7 @@ test("on a phone History fills the screen and only its list scrolls", async ({ p
   const dialog = await openEventHistory(page);
   await expect(entries(page)).toHaveCount(30);
   await expect.poll(async () => {
-    const box = (await dialog.boundingBox())!;
+    const box = await boxOf(dialog);
     return box.x <= 1 && box.width >= 389 && box.y <= 1 && box.height >= 843;
   }).toBe(true);
   const list = dialog.getByRole("region", { name: "Changes" });

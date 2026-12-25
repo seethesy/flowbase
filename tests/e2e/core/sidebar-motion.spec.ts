@@ -1,4 +1,5 @@
 import type { Page } from "@playwright/test";
+import { boxOf } from "../box";
 import { test, expect } from "../auth-fixture";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -429,12 +430,12 @@ test.describe("in a short window", () => {
     const tall = (await label.boundingBox())!.height;
     expect(tall).toBeGreaterThan(8);
     await page.setViewportSize({ width: 1280, height: 620 });
-    await expect.poll(async () => (await label.boundingBox())!.height).toBe(tall);
+    await expect.poll(async () => (await boxOf(label)).height).toBe(tall);
     // Nothing of its words is cut off.
     expect(await label.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
 
     await page.setViewportSize({ width: 1280, height: 500 });
-    await expect.poll(async () => (await label.boundingBox())!.height).toBe(tall);
+    await expect.poll(async () => (await boxOf(label)).height).toBe(tall);
     const links = sidebar.locator(".primary-nav a");
     expect(await links.count()).toBeGreaterThan(5);
     for (const link of await links.all()) {

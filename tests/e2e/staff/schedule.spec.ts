@@ -85,10 +85,12 @@ test("a staff member opening Schedule lands on My schedule: its tab first, no Sc
   const mine = sectionOf(page, "My Shifts");
   const availability = sectionOf(page, "My Availability");
   await expect(availability.getByRole("table", { name: "Usual week" })).toBeVisible();
-  const [left, right] = [(await mine.boundingBox())!, (await availability.boundingBox())!];
-  expect(Math.abs(left.y - right.y)).toBeLessThan(2);
-  expect(right.x).toBeGreaterThanOrEqual(left.x + left.width - 1);
-  expect(Math.abs(left.width - right.width)).toBeLessThan(4);
+  await expect(async () => {
+    const [left, right] = [(await mine.boundingBox())!, (await availability.boundingBox())!];
+    expect(Math.abs(left.y - right.y)).toBeLessThan(2);
+    expect(right.x).toBeGreaterThanOrEqual(left.x + left.width - 1);
+    expect(Math.abs(left.width - right.width)).toBeLessThan(4);
+  }).toPass({ timeout: 5_000 });
   const galaRow = mine.getByRole("row", { name: /Fall gala/ });
   await expect(galaRow).toContainText("4:00 PM");
   await expect(galaRow).toContainText("11:00 PM");
@@ -103,8 +105,11 @@ test("a staff member opening Schedule lands on My schedule: its tab first, no Sc
   expect(write.status()).toBe(403);
   // Under 760px the two cards stack, My shifts first.
   await page.setViewportSize({ width: 700, height: 900 });
-  await expect.poll(async () => (await availability.boundingBox())!.y > (await mine.boundingBox())!.y + 20).toBe(true);
-  expect(Math.abs((await availability.boundingBox())!.x - (await mine.boundingBox())!.x)).toBeLessThan(2);
+  await expect(async () => {
+    const [top, bottom] = [(await mine.boundingBox())!, (await availability.boundingBox())!];
+    expect(bottom.y).toBeGreaterThan(top.y + 20);
+    expect(Math.abs(bottom.x - top.x)).toBeLessThan(2);
+  }).toPass({ timeout: 5_000 });
   await context.close();
 });
 

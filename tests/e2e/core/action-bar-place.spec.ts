@@ -1,4 +1,5 @@
 import { test, expect, signInHere, type Page } from "../auth-fixture";
+import { boxOf } from "../box";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
 import { seedUsers } from "../../../worker/db/seed";
@@ -12,7 +13,7 @@ const handle = (page: Page) => page.getByRole("button", { name: "Move the Action
 const icon = (page: Page) => page.getByRole("button", { name: /^Open the Actions bar/ });
 const minimize = (page: Page) => bar(page).getByRole("button", { name: "Minimize", exact: true });
 type Part = (page: Page) => ReturnType<typeof host>;
-const box = async (page: Page, part: Part = bar) => (await part(page).boundingBox())!;
+const box = (page: Page, part: Part = bar) => boxOf(part(page));
 
 // The page area: beside the sidebar and under the top bar.
 const pageArea = (page: Page) => page.evaluate(() => ({

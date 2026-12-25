@@ -1,5 +1,6 @@
 import { databaseTest as test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedDatabase, seedId } from "../../../worker/db/seed";
+import { browserDatabaseUrl } from "../worker-stack";
 import { block, editRecord, saveRecord } from "../record-page";
 
 // A venue page left open in one browser shows a change saved
@@ -10,7 +11,7 @@ test("an open venue page shows another session's saved change", async ({
   browser,
 }) => {
   test.setTimeout(60_000);
-  await seedDatabase(process.env.DATABASE_URL);
+  await seedDatabase(browserDatabaseUrl());
   const note = "Loading dock on the north side";
   await mockBrowserAuth(page);
   await page.clock.install();

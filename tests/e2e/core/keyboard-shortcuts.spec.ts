@@ -57,13 +57,17 @@ for (const [device, mod] of [["Windows", "Control"], ["Mac", "Meta"]] as const)
     await expect(list).toHaveCount(0);
 
     // New task and New lead open over any page.
-    for (const [keys, to] of [["l", /#\/leads/], ["e", /#\/events\/overview/], ["t", /#\/tasks$/], ["c", /#\/events\/overview/], ["d", /#\/$/]] as const) {
+    // Each page is on screen before the next keys: the address changes first,
+    // and until the page is there the one before still takes the keys.
+    for (const [keys, to, heading] of [
+      ["l", /#\/leads/, "Leads"], ["e", /#\/events\/overview/, "Events Calendar"], ["t", /#\/tasks$/, "Tasks"],
+      ["c", /#\/events\/overview/, "Events Calendar"], ["d", /#\/$/, "Dashboard"],
+    ] as const) {
       await page.keyboard.press("g");
       await page.keyboard.press(keys);
       await expect(page, `g then ${keys}`).toHaveURL(to);
+      await expect(page.getByRole("heading", { name: heading, level: 1, exact: true }), `g then ${keys}`).toBeVisible();
     }
-    // The dashboard is on screen: until then the page before keeps its own New task.
-    await expect(page.getByRole("heading", { name: "Dashboard", level: 1, exact: true })).toBeVisible();
     await page.keyboard.press("n");
     await expect(newTask(page)).toBeVisible();
     await page.keyboard.press("Escape");

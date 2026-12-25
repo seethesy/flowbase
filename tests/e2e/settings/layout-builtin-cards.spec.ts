@@ -141,6 +141,8 @@ test("SOP columns save order and width and export only visible fields", async ({
   await page.getByRole("textbox", { name: "SOP Content" }).fill("Count the sample boxes.");
   await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sample loading procedure", exact: true })).toBeVisible();
+  // Only a saved SOP has an Edit button; the heading shows while it still saves.
+  await expect(page.locator('[data-page-header="sops.detail"]').getByRole("button", { name: "Edit", exact: true })).toBeVisible();
   await page.getByRole("link", { name: /SOP Library/ }).click();
   await expect(page.getByRole("heading", { name: "SOP Library", exact: true })).toBeVisible();
   await edit(page);

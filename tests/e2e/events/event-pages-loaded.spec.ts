@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../auth-fixture";
+import { watchOnceLoaded } from "../loading";
 import { browserDb, insertNote, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import { fallGala, juniper } from "../fixtures";
@@ -69,7 +70,7 @@ test("Operations and Open Event switch between the loaded pages with no request 
   await live.connected();
   await watched.quiet(timelineRead);
 
-  await watchLoading(page);
+  await watchOnceLoaded(page, watchLoading);
   watched.asked.length = 0;
   await operations(page).click();
   for (const id of ["event_notes", "tasks", "timeline", "files"]) await expect(section(page, id)).toBeVisible();
@@ -97,7 +98,7 @@ test("opening the Operations page first loads the event page too", async ({ page
   await page.goto(`${eventPath(gala().id)}/operations`);
   await expect(section(page, "files")).toBeVisible();
   await watched.quiet(cardsRead);
-  await watchLoading(page);
+  await watchOnceLoaded(page, watchLoading);
   watched.asked.length = 0;
   await openEvent(page).click();
   for (const id of ["event_notes", "kitchen_menu", "staff", "financials"]) await expect(section(page, id)).toBeVisible();

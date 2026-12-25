@@ -1,6 +1,7 @@
 import { setTime } from "../time-input";
+import { boxOf, type Box } from "../box";
 import { eq } from "drizzle-orm";
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
@@ -422,12 +423,10 @@ test("a dish with no note whose recipe has one offers Use recipe note, which cop
 
 // An overridden section's rows are compact: the name, the note
 // control and the row's controls on one row, the note under it.
-type Box = { x: number; y: number; width: number; height: number };
-const boxOf = async (locator: { boundingBox: () => Promise<Box | null> }) => (await locator.boundingBox())!;
 const middle = (box: Box) => box.y + box.height / 2;
 // The page grid lifts cards a frame at a time as their contents load, so
 // both boxes are measured again until the page has settled.
-const sameRow = async (a: { boundingBox: () => Promise<Box | null> }, b: { boundingBox: () => Promise<Box | null> }) => {
+const sameRow = async (a: Locator, b: Locator) => {
   let boxes: Box[] = [];
   await expect.poll(async () => {
     boxes = [await boxOf(a), await boxOf(b)];
@@ -707,7 +706,7 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const bar = (await phoneBar(page).boundingBox())!;
   await expect.poll(async () => {
-    const last = (await page.locator(".structured-beo-page > :last-child").boundingBox())!;
+    const last = await boxOf(page.locator(".structured-beo-page > :last-child"));
     return last.y + last.height - bar.y;
   }).toBeLessThanOrEqual(0);
   expect(await sideways(page)).toBe(0);
