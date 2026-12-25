@@ -32,7 +32,7 @@ test("draws events as chips at their New York times, month by month, and never a
   await page.goto("/#/events/overview?date=2026-09-17");
   await expect(page.getByRole("heading", { name: "Events Calendar", level: 1 })).toBeVisible();
   await expect(page.getByRole("heading", { name: "September 2026" })).toBeVisible();
-  const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
+  const day = page.locator('.calendar-day[data-date="2026-09-17"]');
   await expect(day.locator(".calendar-event.calendar-status-preparation")).toContainText("Fall gala");
   await expect(day).toContainText(/5:00/);
   // A lead with no event never shows. A Canceled event never shows on the
@@ -65,7 +65,7 @@ test("the sidebar opens the calendar", async ({ page, isMobile }) => {
   // Events opens its first tab, Overview.
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Events", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Events Calendar", level: 1 })).toBeVisible();
-  await expect(page.locator(".fc-dayGridMonth-view")).toBeVisible();
+  await expect(page.locator(".calendar-view-dayGridMonth")).toBeVisible();
   await expect(page).toHaveURL(/#\/events\/overview$/);
   const tabs = page.getByRole("navigation", { name: "Events Pages" });
   await expect(tabs.getByRole("link")).toHaveText(["Overview", "Production", "BEOs"]);
@@ -81,12 +81,12 @@ test("offers Month, Week, Day and Schedule, and no Day-of tab", async ({ page })
 
   await views.getByRole("button", { name: "Week" }).click();
   await expect(page).toHaveURL(/view=week/);
-  await expect(page.locator(".fc-timeGridWeek-view")).toBeVisible();
+  await expect(page.locator(".calendar-view-timeGridWeek")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sep 13, 2026 – Sep 19, 2026" })).toBeVisible();
-  await expect(page.locator(".fc-timeGridWeek-view .calendar-event")).toContainText("Fall gala");
+  await expect(page.locator(".calendar-view-timeGridWeek .calendar-event")).toContainText("Fall gala");
   await page.getByRole("button", { name: "Next Week", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Sep 20, 2026 – Sep 26, 2026" })).toBeVisible();
-  await expect(page.locator(".fc-timeGridWeek-view .calendar-event")).toHaveCount(0);
+  await expect(page.locator(".calendar-view-timeGridWeek .calendar-event")).toHaveCount(0);
 
   await views.getByRole("button", { name: "Day" }).click();
   await page.getByRole("button", { name: "Previous day" }).click();
@@ -153,7 +153,7 @@ test("clicking a calendar event opens its page, and Ctrl-click a new tab", async
   test.skip(isMobile, "On a phone a tap selects the day instead (calendar-phone.spec.ts).");
   await seedSchedules();
   await page.goto("/#/events/overview?date=2026-09-17");
-  const chip = page.locator('.fc-daygrid-day[data-date="2026-09-17"] .calendar-event');
+  const chip = page.locator('.calendar-day[data-date="2026-09-17"] .calendar-event');
   // A real link, so a middle-click opens it in a new tab.
   await expect(chip).toHaveAttribute("href", `#/events/${fallGala().id}`);
   const opened = page.context().waitForEvent("page");
@@ -224,8 +224,8 @@ test("toggles calendar layers through the layers dropdown without reloading the 
   await seedSchedules();
   // Layers named in the address: none on.
   await page.goto("/#/events/overview?date=2026-09-17&layers=none");
-  const setupDay = page.locator('.fc-daygrid-day[data-date="2026-09-16"]');
-  const eventDay = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
+  const setupDay = page.locator('.calendar-day[data-date="2026-09-16"]');
+  const eventDay = page.locator('.calendar-day[data-date="2026-09-17"]');
   await expect(eventDay).toContainText("Fall gala");
   // The layers are one dropdown, not a row of check toggles.
   const layers = page.getByRole("combobox", { name: "Layers" });
@@ -313,19 +313,19 @@ test("shows truck busy windows and expected deliveries on their own layers, with
   });
   await page.goto("/#/events/overview?date=2026-09-17&layers=none");
   const layers = page.getByRole("combobox", { name: "Layers" });
-  await expect(page.locator('.fc-daygrid-day[data-date="2026-09-17"]')).toContainText("Fall gala");
+  await expect(page.locator('.calendar-day[data-date="2026-09-17"]')).toContainText("Fall gala");
   await page.evaluate(() => {
     (window as unknown as { calendarLoad: string }).calendarLoad = "first";
   });
   // The truck from departure (1 PM, New York) on its event's day.
   await choose(layers, ["Truck Assignments"]);
-  const truck = page.locator('.fc-daygrid-day[data-date="2026-09-17"] .calendar-truck');
+  const truck = page.locator('.calendar-day[data-date="2026-09-17"] .calendar-truck');
   await expect(truck).toContainText("Truck A: Fall gala");
   await expect(truck).toContainText(/1:00/);
   await expect(page.locator(".calendar-delivery")).toHaveCount(0);
   // The order all day on its expected delivery date.
   await choose(layers, ["Truck Assignments", "Expected Deliveries"]);
-  const delivery = page.locator('.fc-daygrid-day[data-date="2026-09-15"] .calendar-delivery');
+  const delivery = page.locator('.calendar-day[data-date="2026-09-15"] .calendar-delivery');
   await expect(delivery).toContainText("Delivery: Harbor Produce · HP-1042");
   await expect(layers).toHaveText("Show: 2 Layers");
   await expect(page).toHaveURL(/layers=trucks%2Cdeliveries/);
@@ -499,34 +499,34 @@ test("draws the month grid with 4:3 day cells and \"+N more\" on a busy day; Wee
   for (const [width, height] of [[1280, 800], [1920, 1000]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/#/events/overview?date=2026-09-17");
-    const cells = page.locator(".fc-daygrid-body .fc-daygrid-day");
+    const cells = page.locator(".calendar-day");
     // September 2026 spans five weeks.
     await expect(cells).toHaveCount(35);
     for (const index of [0, 18, 34]) {
-      const box = (await cells.nth(index).locator(".fc-daygrid-day-frame").boundingBox())!;
+      const box = (await cells.nth(index).boundingBox())!;
       expect(ratio(box), `${width}px, cell ${index}`).toBeLessThanOrEqual(1);
     }
     // What fits, then "+N more".
-    const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
-    await expect(day.locator(".fc-daygrid-more-link")).toHaveText(/^\+\d+ more$/);
+    const day = page.locator('.calendar-day[data-date="2026-09-17"]');
+    await expect(day.locator(".calendar-more-link")).toHaveText(/^\+\d+ more$/);
   }
   // Week view keeps its time grid's tall day columns, every event shown.
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.getByRole("group", { name: "View" }).getByRole("button", { name: "Week" }).click();
-  const column = (await page.locator('.fc-timegrid-col[data-date="2026-09-17"]').boundingBox())!;
+  const column = (await page.locator('.calendar-day-lane[data-date="2026-09-17"]').boundingBox())!;
   expect(column.height).toBeGreaterThan(column.width * 2);
-  await expect(page.locator(".fc-timegrid-more-link")).toHaveCount(0);
+  await expect(page.locator(".calendar-more-link")).toHaveCount(0);
   // A narrow phone keeps seven 4:3 columns of dots; a 390px one shows two
   // names, then "+N" (calendar-phone.spec.ts).
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/#/events/overview?date=2026-09-17");
-  const firstWeek = page.locator(".fc-daygrid-body tr").first().locator(".fc-daygrid-day");
+  const firstWeek = page.getByRole("row").filter({ has: page.locator(".calendar-day") }).first().locator(".calendar-day");
   await expect(firstWeek).toHaveCount(7);
-  expect(ratio((await firstWeek.nth(3).locator(".fc-daygrid-day-frame").boundingBox())!)).toBeLessThanOrEqual(1);
-  await expect(page.locator('.fc-daygrid-day[data-date="2026-09-17"] .fc-daygrid-more-link')).toHaveText(/^\+\d+$/);
+  expect(ratio((await firstWeek.nth(3).boundingBox())!)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.calendar-day[data-date="2026-09-17"] .calendar-more-link')).toHaveText(/^\+\d+$/);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator(".fc-daygrid-body tr").first().locator(".fc-daygrid-day")).toHaveCount(7);
-  await expect(page.locator('.fc-daygrid-day[data-date="2026-09-17"] .fc-daygrid-more-link')).toHaveText("+10");
+  await expect(firstWeek).toHaveCount(7);
+  await expect(page.locator('.calendar-day[data-date="2026-09-17"] .calendar-more-link')).toHaveText("+10");
 });
 
 // An event in the month grid's trailing days is in the table too.
@@ -536,7 +536,7 @@ test("lists an event in the month grid's trailing days in the events table", asy
   await seedRecords({ clients: [juniper()], events: [december] });
   await page.goto("/#/events/overview?date=2026-11-15");
   await expect(page.getByRole("heading", { name: "November 2026" })).toBeVisible();
-  await expect(page.locator('.fc-daygrid-day[data-date="2026-12-05"]')).toContainText("Birthday pickup");
+  await expect(page.locator('.calendar-day[data-date="2026-12-05"]')).toContainText("Birthday pickup");
   await expect(page.locator(".calendar-events-table").getByRole("row", { name: /Birthday pickup/ })).toBeVisible();
 });
 
@@ -548,13 +548,13 @@ test("ends December 2026 with the week of Jan 2, its event in the grid and the t
   await page.goto("/#/events/overview?date=2026-12-02");
   await expect(page.getByRole("heading", { name: "December 2026" })).toBeVisible();
   // Five rows, Nov 29 to Jan 2.
-  const days = page.locator(".fc-daygrid-body .fc-daygrid-day");
+  const days = page.locator(".calendar-day");
   await expect(days).toHaveCount(35);
   await expect(days.first()).toHaveAttribute("data-date", "2026-11-29");
   await expect(days.last()).toHaveAttribute("data-date", "2027-01-02");
   // Jan 2 is in the grid and the table; Jan 5 in neither.
   const table = page.locator(".calendar-events-table");
-  await expect(page.locator('.fc-daygrid-day[data-date="2027-01-02"]')).toContainText("New Year brunch");
+  await expect(page.locator('.calendar-day[data-date="2027-01-02"]')).toContainText("New Year brunch");
   await expect(table.getByRole("row", { name: /New Year brunch/ })).toBeVisible();
   await expect(table.getByRole("row", { name: /Winter social/ })).toHaveCount(0);
   // February 2026 (starts on a Sunday, 28 days) shows four rows.
@@ -570,7 +570,7 @@ test("hovering or tabbing to a calendar entry shows its full name and time", asy
   const long = { ...gala(), id: "e0000000-0000-4000-8000-0000000005f1", title };
   await seedRecords({ clients: [juniper()], events: [long] });
   await page.goto("/#/events/overview?date=2026-09-17");
-  const chip = page.locator('.fc-daygrid-day[data-date="2026-09-17"] .calendar-event');
+  const chip = page.locator('.calendar-day[data-date="2026-09-17"] .calendar-event');
   const tooltip = page.getByRole("tooltip");
   // Hover shows the full name within about 300 ms.
   await chip.hover();
@@ -644,7 +644,8 @@ test("This week and Next week are cards side by side with their own counts", asy
 });
 
 // The 1280×800 editor check: the filters sit inside the Calendar
-// organizer above the month toolbar, and neither they nor the week cards crowd.
+// organizer above the month toolbar, the toolbar and month grid stay on screen,
+// and neither they nor the week cards crowd.
 test("the filters sit inside the calendar organizer above the toolbar, uncrowded with the editor open", async ({ page, isMobile }) => {
   test.skip(isMobile, "The editor is a desktop tool.");
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -657,7 +658,7 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
   const toolbar = (await page.locator(".calendar-toolbar").boundingBox())!;
   expect(filters.y + filters.height).toBeLessThanOrEqual(toolbar.y + 1);
   // Filtering updates the grid.
-  const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
+  const day = page.locator('.calendar-day[data-date="2026-09-17"]');
   await expect(day).toContainText("Fall gala");
   await choose(page.getByRole("combobox", { name: "Status", exact: true }), ["Pending"]);
   await expect(day).not.toContainText("Fall gala");
@@ -670,6 +671,11 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
   await page.keyboard.press("Escape");
   await startEditing(page);
   await expectNoCrowding(page.locator(".filter-row").filter({ has: page.getByTestId("calendar-status") }).first());
+  await expect(organizer.locator(".calendar-toolbar")).toBeInViewport();
+  await expect(organizer.locator(".calendar-view-dayGridMonth")).toBeInViewport();
+  await expect(day).toContainText("Fall gala");
+  await expectNoCrowding(organizer.locator(".calendar-toolbar"));
+  await expectNoCrowding(organizer.locator(".calendar-panel"));
   await expectNoCrowding(page.getByTestId("calendar-this-week"));
   await expectNoCrowding(page.getByTestId("calendar-next-week"));
 });
@@ -679,7 +685,8 @@ test("the filters sit inside the calendar organizer above the toolbar, uncrowded
 // table, when the filter asks.
 test("shows events as Pending, Confirmed and Finished, in the status pills' colours", async ({ page }) => {
   const at = (n: number, title: string, status: "inquiry" | "p_sent" | "negotiation" | "pending" | "closing" | "finished" | "canceled") =>
-    ({ ...gala(), id: `e0000000-0000-4000-8000-0000000004f${n}`, title, status });
+    // A day each: a full day draws only the chips that fit.
+    ({ ...gala(), id: `e0000000-0000-4000-8000-0000000004f${n}`, title, status, date: `2026-09-${18 + n}` });
   await seedRecords({
     clients: [juniper()],
     events: [
@@ -765,7 +772,7 @@ test("Week opens at the 6 PM event and Day at 8 AM when empty", async ({ page })
   const title = "Holiday party for the whole downtown office team and their guests";
   await seedRecords({ clients: [juniper()], events: [{ ...gala(), title, startTime: "18:00", endTime: "22:00" }] });
   await page.goto("/#/events/overview?date=2026-09-17&view=week");
-  const chip = page.locator(".fc-timegrid .calendar-event").first();
+  const chip = page.locator(".calendar-view-timeGridWeek .calendar-event").first();
   await expect(chip).toBeVisible();
   // Shown without scrolling the page or the grid.
   await expect(chip).toBeInViewport();
@@ -774,8 +781,8 @@ test("Week opens at the 6 PM event and Day at 8 AM when empty", async ({ page })
   await expect(page.getByRole("tooltip")).toContainText(title);
   // An empty day opens at 8 AM.
   await page.goto("/#/events/overview?date=2026-09-20&view=day");
-  await expect(page.locator('.fc-timegrid-slot-label[data-time="08:00:00"]')).toBeInViewport();
-  await expect(page.locator('.fc-timegrid-slot-label[data-time="02:00:00"]')).not.toBeInViewport();
+  await expect(page.locator('.calendar-slot-label[data-time="08:00:00"]')).toBeInViewport();
+  await expect(page.locator('.calendar-slot-label[data-time="02:00:00"]')).not.toBeInViewport();
   await startEditing(page);
   await expectNoCrowding(page.locator(".filter-row").filter({ has: page.getByTestId("calendar-status") }).first());
 });

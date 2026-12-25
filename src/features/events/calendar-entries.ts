@@ -1,4 +1,4 @@
-import type { EventInput } from "@fullcalendar/core";
+import type { EventInput } from "@fullcalendar/react";
 import { calendarStatusGroup, type Calendar, type CalendarLayer } from "../../../shared/calendar";
 import { shiftKindLabels } from "../../../shared/event-staff";
 import { addLocalDays, formatBusinessDate, formatBusinessMonth, formatBusinessTime, formatBusinessWeekdayDate } from "../../../shared/time";
@@ -93,6 +93,23 @@ export function entryTooltip(entry: { title: string; allDay: boolean; startStr: 
   return `${entry.title}\n${end && end !== start ? `${start} – ${end}` : start}${people}`;
 }
 
+// A chip's time on the grid: "5:00pm", or "5:00pm - 10:00pm" in the views that
+// show an entry's end.
+type ClockTime = { hour: number; minute: number };
+export function entryTimeText({ start, end }: { start: ClockTime; end?: ClockTime | null }): string {
+  const text = ({ hour, minute }: ClockTime) => `${hour % 12 || 12}:${String(minute).padStart(2, "0")}${hour < 12 ? "am" : "pm"}`;
+  return end ? `${text(start)} - ${text(end)}` : text(start);
+}
+
+// A day column's heading in a FullCalendar view: "Sun" in Month, "Sun 9/13" in
+// Week, "Sunday" in Day. The date is a UTC midnight, as the calendar runs in UTC.
+const dayNames = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export function dayColumnHeading(viewType: string, date: Date): string {
+  const name = dayNames[date.getUTCDay()]!;
+  if (viewType === "timeGridDay") return name;
+  return viewType === "timeGridWeek" ? `${name.slice(0, 3)} ${date.getUTCMonth() + 1}/${date.getUTCDate()}` : name.slice(0, 3);
+}
+
 // "Jamie Sales, Jenna Sales +1": the tooltip's salespeople line.
 export function salespeopleLine(people: readonly { name: string }[] | null | undefined, shown = 2): string {
   const list = people ?? [];
@@ -136,12 +153,12 @@ export function toCalendarEntries(
       // color is the calendar status's (Pending, Confirmed,
       // Done).
       display: "block",
-      classNames: [
+      className: [
         "calendar-event",
         `calendar-status-${event.status}`,
         `calendar-group-${calendarStatusGroup(event.status) ?? "pending"}`,
         isPendingStatus(event.status) ? "calendar-pending" : "calendar-confirmed",
-      ],
+      ].join(" "),
       extendedProps: {
         path: `/events/${event.id}`,
         eventId: event.id,
@@ -162,7 +179,7 @@ export function toCalendarEntries(
           // A due with no time is an all-day entry on its date.
           start: task.dueHasTime === false ? task.due.slice(0, 10) : task.due,
           allDay: task.dueHasTime === false,
-          classNames: ["calendar-layer", "calendar-task"],
+          className: "calendar-layer calendar-task",
           extendedProps: { path: `/tasks/${task.id}`, layer: "tasks" },
         }))
       : []),
@@ -174,7 +191,7 @@ export function toCalendarEntries(
             title: `Production: ${task.title}`,
             start: task.dueHasTime === false ? task.due.slice(0, 10) : task.due,
             allDay: task.dueHasTime === false,
-            classNames: ["calendar-layer", "calendar-production"],
+            className: "calendar-layer calendar-production",
             extendedProps: { path: `/tasks/${task.id}`, layer: "production" },
           }))
       : []),
@@ -184,7 +201,7 @@ export function toCalendarEntries(
           title: `${shiftKindLabels[shift.kind]}: ${shift.eventTitle} · ${shift.staffed}/${shift.slots} staffed`,
           start: shift.start,
           end: shift.end,
-          classNames: ["calendar-layer", "calendar-shift"],
+          className: "calendar-layer calendar-shift",
           extendedProps: { path: `/events/${shift.eventId}`, layer: "shifts" },
         }))
       : []),
@@ -195,7 +212,7 @@ export function toCalendarEntries(
           id: `kitchen:${menu.id}`,
           title: `Kitchen: ${menu.eventTitle} · ${plural(menu.items, "item")}`,
           start: menu.ready,
-          classNames: ["calendar-layer", "calendar-kitchen"],
+          className: "calendar-layer calendar-kitchen",
           extendedProps: { path: `/events/${menu.eventId}?tab=kitchen-menu`, layer: "kitchen" },
         }))
       : []),
@@ -207,7 +224,7 @@ export function toCalendarEntries(
           title: `${truck.truckName}: ${truck.eventTitle}`,
           start: truck.start,
           end: truck.end,
-          classNames: ["calendar-layer", "calendar-truck"],
+          className: "calendar-layer calendar-truck",
           extendedProps: { path: `/events/${truck.eventId}/operations`, layer: "trucks" },
         }))
       : []),
@@ -219,7 +236,7 @@ export function toCalendarEntries(
           title: `Delivery: ${delivery.vendorName} · ${delivery.portalOrderNumber}${delivery.status === "partially_received" ? " · partly received" : ""}`,
           start: delivery.date,
           allDay: true,
-          classNames: ["calendar-layer", "calendar-delivery"],
+          className: "calendar-layer calendar-delivery",
           extendedProps: { path: `/inventory/orders/${delivery.orderListId}`, layer: "deliveries" },
         }))
       : []),

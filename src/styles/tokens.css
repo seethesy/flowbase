@@ -280,6 +280,8 @@
   --calendar-kitchen-border: #d4553b;
   --calendar-kitchen-fg: #7a2615;
   --calendar-pending-dot: #d9a514;
+  /* Today's day cell and column. */
+  --calendar-today: #ffdc2826;
   --calendar-production-bg: #e0ecff;
   --calendar-production-border: #3b6fd8;
   --calendar-production-fg: #1d3f86;

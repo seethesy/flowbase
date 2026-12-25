@@ -44,7 +44,7 @@ test("the event hub opens from the client page and the event list", async ({
 test("All events opens Events › Overview; the Operations page has no Archive", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto("/#/events/overview");
-  await expect(page.locator(".fc-dayGridMonth-view")).toBeVisible();
+  await expect(page.locator(".calendar-view-dayGridMonth")).toBeVisible();
   // The event page's back link.
   await page.goto(`/#/events/${fallGala().id}`);
   await page.getByRole("link", { name: "← All Events" }).click();

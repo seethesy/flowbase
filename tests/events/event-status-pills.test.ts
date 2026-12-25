@@ -43,7 +43,7 @@ describe("event status pills", () => {
     for (const [group, status] of [["pending", "pending"], ["confirmed", "preparation"], ["done", "finished"]]) {
       const colours = pill(globals, `.status-pill--${status}`);
       expect(pill(calendar, `.status-pill--calendar-${group}`), group).toEqual(colours);
-      expect(pill(calendar, `.calendar-panel .calendar-group-${group}`), group).toEqual(colours);
+      expect(pill(calendar, `.calendar-grid-part .calendar-group-${group}`), group).toEqual(colours);
     }
   });
 

@@ -1,4 +1,4 @@
-import type { EventInput } from "@fullcalendar/core";
+import type { EventInput } from "@fullcalendar/react";
 import type { CalendarLayer, CalendarStatusGroup } from "../../../shared/calendar";
 import { addLocalDays } from "../../../shared/time";
 import type { CalendarView } from "./calendar-entries";
@@ -120,7 +120,7 @@ export function monthDays(date: string): { from: string; to: string } {
 // The day cell a tap landed in on the month grid (its `data-date`), if any.
 export function dayOfTap(target: EventTarget | null): string | null {
   const element = target as { closest?: (selector: string) => { getAttribute(name: string): string | null } | null } | null;
-  const cell = typeof element?.closest === "function" ? element.closest(".fc-daygrid-day[data-date]") : null;
+  const cell = typeof element?.closest === "function" ? element.closest(".calendar-day[data-date]") : null;
   const day = cell?.getAttribute("data-date") ?? null;
   return isDate(day) ? day : null;
 }
