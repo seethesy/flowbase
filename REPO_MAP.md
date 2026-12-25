@@ -98,7 +98,8 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Request database client, isolate caches | `worker/db/request.ts`, `worker/app.ts` | [Architecture › Request pipeline](docs/architecture.md#request-pipeline-and-isolate-caches) |
 | Change pings (Realtime) | `worker/realtime.ts`, `src/app/liveUpdates.ts`, `src/app/queryAreas.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
 | Audit history, version history | `worker/audit/log.ts`, `worker/audit/versions.ts`, `shared/version-history.ts` | [Core records](docs/features/core-records.md) (History), [Notes](docs/features/notes.md) (History) |
-| Jobs outbox and cron | `worker/jobs/queue.ts`, `worker/jobs/cron.ts` | [Background jobs](docs/features/background-jobs.md) |
+| Describing an error (logs, stored texts, Sentry) | `worker/errors.ts` | [Development](docs/development.md) (What an error says) |
+| Jobs outbox and cron | `worker/jobs/queue.ts`, `worker/jobs/cron.ts`, `worker/jobs/scheduled-checks.ts` | [Background jobs](docs/features/background-jobs.md) |
 | Notifications fan-out | `worker/notifications/fanout.ts`, `shared/notifications.ts` | [Notifications](docs/features/notifications.md) |
 | File storage (presigned uploads) | `worker/attachments/`, `src/services/attachments.ts` | [Attachments](docs/features/attachments.md) |
 | Text search | `shared/text-search.ts`, `worker/records/core/text-search.ts` | [Global search](docs/features/global-search.md) |

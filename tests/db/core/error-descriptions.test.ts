@@ -96,8 +96,8 @@ it("stores and logs only the description when a scheduled check and a job fail o
   expect(logged("job_failed")).toEqual([expect.objectContaining({ type: "fixture.save", attempt: 1, error: said, dbCode: "23514", table: "clients" })]);
   const [job] = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "fixture.save"));
   expect(job).toMatchObject({ status: "failed", lastError: said });
-  const [notice] = await db.select().from(schema.notifications).where(eq(schema.notifications.type, "system_health"));
-  expect(notice).toMatchObject({ title: "Background job failed: fixture.save", body: said });
+  const [notice] = await db.select().from(schema.notifications).where(eq(schema.notifications.title, "Background job failed: fixture.save"));
+  expect(notice).toMatchObject({ type: "system_health", body: said });
   expectNoValues([lines.join("\n"), JSON.stringify(job), JSON.stringify(notice)].join("\n"));
   expect(lines.join("\n")).not.toContain(task.id);
 });

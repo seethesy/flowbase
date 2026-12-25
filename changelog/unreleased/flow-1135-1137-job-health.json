@@ -1,0 +1,6 @@
+[
+  { "kind": "Fixed", "text": "A preparation step on an event that stops partway now shows as failed in History, with Retry, instead of running forever.", "area": "Events", "keys": ["FLOW-1135"] },
+  { "kind": "Fixed", "text": "Background work that keeps running out of time now stops after five tries and sends a System Health notice, and no longer holds up the work waiting next to it.", "area": "Settings", "keys": ["FLOW-1135"] },
+  { "kind": "Improved", "text": "When a bulk delete or a preparation step meets an unexpected problem, it now says so in plain words.", "area": "Other", "keys": ["FLOW-1136"] },
+  { "kind": "New", "text": "System Health now also sends a notice when a scheduled check, such as payment reminders, keeps failing or stops before it finishes.", "area": "Settings", "keys": ["FLOW-1137"] }
+]

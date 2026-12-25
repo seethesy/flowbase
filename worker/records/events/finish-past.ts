@@ -16,7 +16,10 @@ export const PAST_EVENT_REASON = "Event date passed";
 // every 5 minutes for an hour a night, so a backlog clears over a few runs.
 export const FINISH_BATCH = 10;
 
-export async function finishPastEvents(db: Db, now = new Date(), limit = FINISH_BATCH): Promise<number> {
+// `failed` hears of each event that couldn't be finished.
+export async function finishPastEvents(
+  db: Db, now = new Date(), limit = FINISH_BATCH, failed: (error: unknown) => void = () => {},
+): Promise<number> {
   const today = businessTimeToUtc(businessToday(now), "00:00");
   const past = and(eq(events.status, "preparation"), eq(events.dateTbd, false), isNull(events.archivedAt), lt(events.startsAt, today));
   // Newest first, so an event that can't be finished never holds up last night's.
@@ -37,6 +40,7 @@ export async function finishPastEvents(db: Db, now = new Date(), limit = FINISH_
       if (moved) finished += 1;
     } catch (error) {
       console.log(JSON.stringify({ event: "event_finish_failed", eventId: id, ...errorFields(error) }));
+      failed(error);
     }
   }
   return finished;

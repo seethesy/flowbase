@@ -29,8 +29,8 @@ import { registerGoogleCalendar, sweepGoogleCalendars } from "../records/events/
 import { registerClientEmailSending } from "../records/sales/client-emails";
 import { JobRegistry, runDueJobs, type RunOptions } from "./queue";
 import { withPolicyScope } from "../policy-scope";
-import { utcToBusinessTime } from "../../shared/time";
-import { errorFields } from "../errors";
+import { tickTime, tickWork, type CheckName } from "./scheduled-checks";
+import { describeError, errorFields } from "../errors";
 
 // Every job handler the Worker knows. New handlers register here.
 export function createJobRegistry(options: NotificationOptions = {}) {
@@ -58,23 +58,6 @@ export function createJobRegistry(options: NotificationOptions = {}) {
   return registry;
 }
 
-// Which sweeps a tick runs, from the tick's scheduled time, never the
-// clock: every 5 minutes the due-task sweeps, the schedule notices, the job batch, the inquiry
-// notices and the Google Calendar sweep; at :00, :15, :30 and :45 also the full production-alert scan;
-// at :00 also reminders, collector health, usage, cleanup and the App analytics
-// roll-up; during the first hour of the New York day also the events whose date
-// has passed. Every sweep is
-// state-based and idempotent, so a slower cadence only delays it. `everything`
-// (tests, manual runs, and any run without a scheduled time) runs them all.
-export type TickWork = { productionScan: boolean; hourly: boolean; nightly: boolean };
-export function tickWork(scheduledTime?: number, everything = false): TickWork {
-  if (everything || scheduledTime === undefined || !Number.isFinite(scheduledTime))
-    return { productionScan: true, hourly: true, nightly: true };
-  const tick = new Date(Math.round(scheduledTime / 60_000) * 60_000);
-  const minute = tick.getUTCMinutes();
-  return { productionScan: minute % 15 === 0, hourly: minute === 0, nightly: utcToBusinessTime(tick).time.startsWith("00:") };
-}
-
 export type ScheduledOptions = RunOptions & {
   withDb?: RunWithDb;
   // The Cron Trigger's controller.scheduledTime (ms).
@@ -87,7 +70,9 @@ export type ScheduledOptions = RunOptions & {
 // The single Cron Trigger (wrangler.jsonc). Queued jobs run right after the
 // due-task sweeps, before any scan, and each sweep has its own try/catch so one
 // failure never blocks the job batch or the other sweeps. A failed
-// sweep is logged and runs again on its next tick.
+// sweep is logged and runs again on its next tick; the health scan, which comes
+// last, reports one that fails twice in a row. Only a run whose health scan
+// succeeded is recorded as finished.
 export async function runScheduledJobs(
   env: Bindings,
   registry: JobRegistry,
@@ -104,21 +89,27 @@ export async function runScheduledJobs(
   const summary = await run(env, async (db) => {
     const now = options.now?.() ?? new Date();
     const failedSweeps: string[] = [];
-    // Each sweep binds its own permissions matrix and roles.
-    const sweep = async <T>(name: string, task: () => Promise<T>): Promise<T | undefined> => {
+    const attempt = async <T>(name: string, task: () => Promise<T>, failed: (error: unknown) => void): Promise<T | undefined> => {
       try {
+        // Each sweep binds its own permissions matrix and roles.
         return await withPolicyScope(task);
       } catch (error) {
-        failedSweeps.push(name);
-        console.log(
-          JSON.stringify({
-            event: "sweep_failed",
-            sweep: name,
-            ...errorFields(error),
-          }),
-        );
+        console.log(JSON.stringify({ event: "sweep_failed", sweep: name, ...errorFields(error) }));
+        failed(error);
         return undefined;
       }
+    };
+    // How each check went. One that runs twice, or goes on after an error with one
+    // of its records (it calls `failed`), counts once: as failed if any of it did.
+    const checks = new Map<CheckName, string | null>();
+    const sweep = <T>(name: CheckName, task: (failed: (error: unknown) => void) => Promise<T>) => {
+      const failed = (error: unknown) => {
+        if (typeof checks.get(name) === "string") return;
+        failedSweeps.push(name);
+        checks.set(name, describeError(error));
+      };
+      if (!checks.has(name)) checks.set(name, null);
+      return attempt(name, () => task(failed), failed);
     };
     const tasksDue = await sweep("tasks_due", () => emitDueTaskEvents(db, now));
     const tasksDueSoon = await sweep("tasks_due_soon", () => emitDueSoonTaskEvents(db, now));
@@ -130,7 +121,7 @@ export async function runScheduledJobs(
     const inquiryNotices = await sweep("inquiry_notices", () => sendInquiryNotices(db, now));
     const googleSyncs = await sweep("google_calendar", () => sweepGoogleCalendars(db, now));
     // Booked events dated before today become Finished.
-    const eventsFinished = work.nightly ? await sweep("finish_past_events", () => finishPastEvents(db, now)) : undefined;
+    const eventsFinished = work.nightly ? await sweep("finish_past_events", (failed) => finishPastEvents(db, now, undefined, failed)) : undefined;
     const productionAlerts = work.productionScan
       ? await sweep("production_alerts", () => scanProductionAlerts(db, now)) : undefined;
     let hourly = {};
@@ -152,10 +143,15 @@ export async function runScheduledJobs(
       const usage = await sweep("app_usage_rollup", () => runUsageRollup(db, now));
       hourly = { addendumsDue, paymentReminders, ...cleaned, ...usage };
     }
-    await sweep("system_health", () => scanSystemHealth(db, now));
-    // Every run ends by writing the isolate's pending counts.
+    // Writes the isolate's pending counts on every run.
     if (!provider) await sweep("usage_flush", () => flushUsage(db));
-    await recordCronCompletion(db, options.now?.() ?? new Date());
+    const tick = tickTime(options.scheduledTime ?? now.getTime());
+    let scanned = true;
+    await attempt("system_health", () => scanSystemHealth(db, now, { tick, work, checks }), () => {
+      scanned = false;
+      failedSweeps.push("system_health");
+    });
+    if (scanned) await recordCronCompletion(db, options.now?.() ?? new Date(), { tick, work });
     return { tasksDue, tasksDueSoon, scheduleNotices, inquiryNotices, googleSyncs, eventsFinished, productionAlerts, ...hourly, ...ran,
       ...(failedSweeps.length ? { failedSweeps } : {}) };
   });
