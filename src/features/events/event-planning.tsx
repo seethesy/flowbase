@@ -21,6 +21,7 @@ import { preparationApi } from "../../services/preparation";
 import { rentalRequestStatuses, rentalRequestText, type RentalRequest } from "../../../shared/rental-requests";
 import { date } from "./event-format";
 import { T, useCopy, LabelT } from "../../app/copy";
+import { ConflictsLimit } from "./conflicts-limit";
 import "./event-planning.css";
 
 // What the event needs from the warehouse and the pantry: the
@@ -107,7 +108,7 @@ function PlanningCard({
       setError((e as Error).message);
     }
   };
-  const open = (conflicts.data ?? []).filter((conflict) => conflict.state !== "resolved");
+  const open = (conflicts.data?.rows ?? []).filter((conflict) => conflict.state !== "resolved");
   if (card === "holds") return (
       <Section title={<T id="event-planning.planning-sections.equipment-holds">Equipment Holds</T>}>
         <ErrorText message={error} />
@@ -122,6 +123,7 @@ function PlanningCard({
             }
           />
         ))}
+        <ConflictsLimit more={conflicts.data?.more} />
         <ul className="planning-list">
           {(holds.data ?? []).map((hold) => (
             <HoldRow

@@ -14,7 +14,7 @@ import { queryClient } from "../../app/queryClient";
 import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader, RecordBubble, Section } from "../../components/shared";
 import { notesApi } from "../../services/notes";
 import { NoteText, NoteTitle, PinnedNotesCard } from "./note-doc";
-import { NoteSpaceSwitch, PersonalBadge, useDeletedNote } from "./note-spaces";
+import { NoteSpaceSwitch, NotesLimit, PersonalBadge, useDeletedNote } from "./note-spaces";
 import { useOpenNote } from "./use-open-note";
 import { VersionHistoryButton } from "./version-history";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -177,6 +177,7 @@ function NotesTab({ heading }: { heading: NoteHeading }) {
                 {shown.map((note) => <NoteRow key={note.id} note={note} onDelete={() => deleted.remove(note)} />)}
               </ul>
             )}
+            <NotesLimit notes={notes.data} space={space} onPage />
           </section>
         </Block>
       </PageGrid>

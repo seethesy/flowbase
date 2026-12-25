@@ -83,6 +83,9 @@ export const deletedRecordSchema = z.object({
   deletedBy: z.object({ id, name: z.string() }).nullable(),
 });
 export type DeletedRecord = z.infer<typeof deletedRecordSchema>;
+// All deleted records, also those the list leaves out.
+export const deletedCountSchema = z.object({ count: z.number().int().min(0) });
+export type DeletedCount = z.infer<typeof deletedCountSchema>;
 
 // Delete permanently: what went, and what stayed because something
 // else still uses it.

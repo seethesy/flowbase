@@ -590,7 +590,7 @@ export function BeoFileImport() {
 
 function BeoFileImportPage() {
   const events = useAllEvents();
-  const withBeo = useResource(["beos", "file-import"], async () => new Set((await beoApi.list({ when: "all" })).map((row) => row.eventId)), { reference: true });
+  const withBeo = useResource(["beos", "file-import"], async () => new Set((await beoApi.list({ when: "all" })).rows.map((row) => row.eventId)), { reference: true });
   const [rows, setRows] = useState<BeoRow[]>([]);
   const [open, setOpen] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);

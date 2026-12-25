@@ -51,7 +51,7 @@ function RecordPicker({ value, onChange }: {
   const sops = useResource(["document-sop-search", term], () => sopsApi.list(term), { enabled: term.trim().length >= 2 });
   const options = [
     ...(search.data ?? []).map((row) => ({ type: row.type === "item" ? "inventory_item" as const : row.type as AttachmentRecordType, id: row.id, name: row.title })),
-    ...(sops.data ?? []).map((row) => ({ type: "sop" as const, id: row.id, name: row.title })),
+    ...(sops.data?.rows ?? []).map((row) => ({ type: "sop" as const, id: row.id, name: row.title })),
   ];
   return <div className="document-picker">
     <label><T id="documents.picker.link-to">Link to</T>
@@ -138,7 +138,7 @@ export function DocumentsPage({ onlyType }: { onlyType?: DocumentType } = {}) {
     ? { proposals: null, beoEvents: null }
     : {
       proposals: canProposals ? (await proposalsApi.files()).map((row) => row.proposalId) : null,
-      beoEvents: canBeos ? (await beoApi.list({ when: "all" })).map((row) => row.eventId) : null,
+      beoEvents: canBeos ? (await beoApi.list({ when: "all" })).rows.map((row) => row.eventId) : null,
     });
   const counts = documentTypeCounts(all, made.data ?? { proposals: null, beoEvents: null });
   const madeProposals = made.data?.proposals?.length ?? 0;

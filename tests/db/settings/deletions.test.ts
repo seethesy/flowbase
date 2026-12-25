@@ -140,6 +140,22 @@ describe("bulk delete", () => {
     expect(await admin<DeletedRecord[]>("GET", "/api/deletions")).toEqual([]);
   });
 
+  it("lists the 500 records deleted last and says when it left some out", async () => {
+    const app = createApp({ withDb, resolveActor: async () => people.admin });
+    const listed = async () => {
+      const response = await app.request("/api/deletions", {}, env);
+      return { names: ((await response.json()) as DeletedRecord[]).map((row) => row.name), more: response.headers.get("X-Has-More") };
+    };
+    // "Client 1" was deleted first.
+    await db.execute(sql`insert into deletions (entity_type, entity_id, name, deleted_at)
+      select 'client', gen_random_uuid(), 'Client ' || n, timestamptz '2026-12-01 12:00Z' + n * interval '1 minute' from generate_series(1, 500) n`);
+    const full = await listed();
+    expect([full.names.length, full.more]).toEqual([500, "false"]);
+    await db.execute(sql`insert into deletions (entity_type, entity_id, name, deleted_at) values ('client', gen_random_uuid(), 'Client 501', '2026-12-02 12:00Z')`);
+    const { names, more } = await listed();
+    expect([names.length, names[0], names.at(-1), more]).toEqual([500, "Client 501", "Client 2", "true"]);
+  });
+
   it("skips leads that have a client record, whatever their status", async () => {
     const lead = await admin<{ id: string }>("POST", "/api/leads", { source: "Referral", name: "Closing lead", email: "c@lead.example", phone: "", eventDate: null }, 201);
     // This lead has a client.

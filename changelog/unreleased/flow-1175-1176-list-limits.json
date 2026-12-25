@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "A list that shows only part of its records now says so under it, for example \"Only the next 500 BEOs are listed.\", so an older record isn't taken for missing.", "area": "Other", "keys": ["FLOW-1175"] },
+  { "kind": "Fixed", "text": "Clear History asks about the number of records it will really delete, also when there are more than the Deleted Records list shows.", "area": "Settings", "link": "/company-settings/history", "keys": ["FLOW-1176"] }
+]

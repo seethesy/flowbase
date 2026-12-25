@@ -3,8 +3,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Trash2 } from "lucide-react";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
-import { LabelT, T, useCopy } from "../../app/copy";
-import { Button, ConfirmationDialog, DataTable, DateTimeCell, EmptyState, ErrorText, FilterBar, LoadingSkeleton, SearchInput, Section } from "../../components/shared";
+import { LabelT, Plural, T, useCopy } from "../../app/copy";
+import { Button, ConfirmationDialog, DataTable, DateTimeCell, EmptyState, ErrorText, FilterBar, ListLimit, LoadingSkeleton, SearchInput, Section } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { LayoutRow } from "../../app/live-edit/layout-row";
 import { useFilterSet } from "../../components/filter-row";
@@ -37,6 +37,10 @@ export function DeletedRecordsCard() {
   const editing = usePageLayoutContext()?.editing;
   const searchPlaceholder = useCopy("settings.deleted-records.search.placeholder", "Search deleted records…");
   const deleted = useResource(["deletions"], deletionsApi.list);
+  // All of them, for Clear History's question: the list may leave some out.
+  const count = useResource(["deletions", "count"], deletionsApi.count);
+  const total = count.error || count.refreshing ? undefined : count.data?.count;
+  const reload = () => { deleted.reload(); count.reload(); };
   const [search, setSearch] = useState("");
   const [type, setType] = useState("");
   const filters = useFilterSet({ search: [search, setSearch, ""], type: [type, setType, ""] });
@@ -50,7 +54,7 @@ export function DeletedRecordsCard() {
     return <Section title={title} collapsible>
       <p role="alert"><T id="settings.deleted-records.no-access">Only an Admin can restore deleted records.</T></p>
     </Section>;
-  const all = deleted.data ?? [];
+  const all = deleted.data?.rows ?? [];
   const rows = all.filter((row) =>
     (!type || row.entityType === type) &&
     (!search || `${row.name} ${deletableLabels[row.entityType]} ${row.deletedBy?.name ?? ""}`.toLowerCase().includes(search.toLowerCase())));
@@ -59,7 +63,7 @@ export function DeletedRecordsCard() {
     try {
       if (!(await restoreRecords(row.entityType, [row.entityId]))) return;
       setNotice(`${row.name || "Record"} restored.`);
-      deleted.reload();
+      reload();
     } catch (cause) { setError((cause as Error).message); }
     finally { setBusy(""); }
   };
@@ -71,7 +75,7 @@ export function DeletedRecordsCard() {
       else setNotice(`${row.name || "Record"} deleted permanently.`);
     } catch (cause) { setError((cause as Error).message); }
     setPurging(null);
-    deleted.reload();
+    reload();
   };
   const clear = async () => {
     setError(""); setNotice("");
@@ -79,7 +83,7 @@ export function DeletedRecordsCard() {
     try { result = await deletionsApi.clear(); }
     catch (cause) { setError((cause as Error).message); setClearing(false); return; }
     setClearing(false);
-    deleted.reload();
+    reload();
     const purged = result.purged.length;
     setNotice(`${purged} ${purged === 1 ? "record" : "records"} deleted permanently.`);
     if (result.skipped.length) setError(`${result.skipped.length} kept. ${skippedText(result.skipped)}`);
@@ -100,7 +104,7 @@ export function DeletedRecordsCard() {
   return (
     <Section title={title} collapsible>
       <LayoutRow rowKey="deleted-records.hint"><p className="settings-hint"><T id="settings.deleted-records.hint">Records deleted from a table. Restore puts one back where it was; Delete Permanently removes it and its files for good.</T></p></LayoutRow>
-      <SaveMessages error={error || deleted.error || ""} notice={notice} />
+      <SaveMessages error={error || deleted.error || count.error || ""} notice={notice} />
       {!deleted.data ? <LoadingSkeleton /> : !all.length && !editing ? (
         <EmptyState icon={Trash2} title={<T id="settings.deleted-records.empty">Nothing has been deleted.</T>} />
       ) : <>
@@ -112,10 +116,11 @@ export function DeletedRecordsCard() {
           </Dropdown></FilterItem>
         </FilterBar>
         <DataTable search={false} copyKey="settings.deleted-records" data={rows} columns={columns} label={<T id="settings.deleted-records.label">deleted records</T>} />
+        <ListLimit more={deleted.data.more}><T id="settings.deleted-records.limit">Only the 500 records deleted last are listed.</T></ListLimit>
       </>}
       {/* Clear history at the bottom of the card, after the records it deletes. */}
       <LayoutRow rowKey="deleted-records.clear"><div className="deleted-records__clear">
-        <Button variant="destructive" disabled={!all.length} onClick={() => setClearing(true)}>
+        <Button variant="destructive" disabled={!total} onClick={() => setClearing(true)}>
           <Trash2 size={16} /><T id="settings.deleted-records.clear">Clear History</T>
         </Button>
       </div></LayoutRow>
@@ -131,9 +136,9 @@ export function DeletedRecordsCard() {
         </T>
       </ConfirmationDialog>
       <ConfirmationDialog
-        open={clearing}
+        open={clearing && total !== undefined}
         onClose={() => setClearing(false)}
-        title={<T id="settings.deleted-records.clear-title" values={{ count: all.length }}>{"Permanently delete {count} records?"}</T>}
+        title={<Plural id="settings.deleted-records.clear-title" count={total ?? 0} one="Permanently delete {count} record?" other="Permanently delete {count} records?" />}
         confirmLabel={<T id="settings.deleted-records.clear-confirm">Clear History</T>}
         onConfirm={clear}
       >

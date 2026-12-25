@@ -47,6 +47,8 @@ export const liveEditRenames: LiveEditRenames = {
     // The event's, the lead's and the Notes tabs' notes share the Notes card.
     "lead-detail.notes.title": "notes.card.title",
     "notes.list.new": "notes.card.new",
+    // Clear History's question has a form for a single record.
+    "settings.deleted-records.clear-title": "settings.deleted-records.clear-title.other",
     // New event's Required box, tags, banner and footer status are the
     // shared add-form pieces.
     "events.new-event.required": "shared.add-form.required",

@@ -14,6 +14,11 @@ export type PageRequest = { cursor?: string; limit?: number; card?: CardSql; fil
 export type CardSql = { where?: SQL; orderBy: SQL[]; limit: number };
 export type Page<T> = { rows: T[]; next: string | null };
 
+// A list that stops at a fixed number of rows, and whether that left rows out.
+// Its query reads one row more than the list keeps (`limit + 1`).
+export type Limited<T> = { rows: T[]; more: boolean };
+export const stopAt = <T>(rows: T[], limit: number): Limited<T> => ({ rows: rows.slice(0, limit), more: rows.length > limit });
+
 export const DEFAULT_PAGE_SIZE = 100;
 export const MAX_PAGE_SIZE = 500;
 

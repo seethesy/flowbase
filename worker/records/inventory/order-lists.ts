@@ -12,6 +12,7 @@ import { writeAudit } from "../../audit/log";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { registerApprovalSubject, requestApproval } from "./approvals";
+import { stopAt, type Limited } from "../core/paging";
 import { cancelOrderList as cancelList, cancelVendorOrder, ordersByList, receiveVendorOrder,
   recordVendorOrder } from "./vendor-orders";
 
@@ -152,13 +153,14 @@ export async function suggestedOrderLines(db: DbLike, actor: Actor, itemIds: str
   return lines;
 }
 
-export async function listOrderLists(db: DbLike, actor: Actor) {
+const MAX_LISTED = 100;
+export async function listOrderLists(db: DbLike, actor: Actor): Promise<Limited<OrderList>> {
   requireEditor(actor);
-  const rows = await db.select().from(orderLists).where(isNull(orderLists.archivedAt))
-    .orderBy(sql`${orderLists.createdAt} desc`).limit(100);
+  const { rows, more } = stopAt(await db.select().from(orderLists).where(isNull(orderLists.archivedAt))
+    .orderBy(sql`${orderLists.createdAt} desc`).limit(MAX_LISTED + 1), MAX_LISTED);
   const [orders, extras] = await Promise.all([
     ordersByList(db, actor, rows.map((row) => row.id)), listExtras(db, actor, rows)]);
-  return rows.map((row) => toList(row, orders.get(row.id), extras.get(row.id)));
+  return { rows: rows.map((row) => toList(row, orders.get(row.id), extras.get(row.id))), more };
 }
 export async function getOrderList(db: DbLike, actor: Actor, id: string) {
   requireEditor(actor);

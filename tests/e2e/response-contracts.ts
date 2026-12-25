@@ -104,7 +104,7 @@ import {
   leadBeoSchema,
   leadStatusChangeEntrySchema,
 } from "../../shared/leads";
-import { clearResultSchema, deletedRecordSchema, deleteResultSchema, purgeResultSchema } from "../../shared/deletions";
+import { clearResultSchema, deletedCountSchema, deletedRecordSchema, deleteResultSchema, purgeResultSchema } from "../../shared/deletions";
 import { searchResultSchema } from "../../shared/search";
 import { vendorDetailSchema, vendorSchema } from "../../shared/vendors";
 import { priceItemSchema } from "../../shared/pricing";
@@ -218,7 +218,7 @@ export function responseSchema(
   if (resource === "health") return healthSchema;
   // Bulk delete and restore.
   if (resource === "deletions")
-    return !id ? deletedRecordSchema.array() : id === "clear" ? clearResultSchema
+    return !id ? deletedRecordSchema.array() : id === "clear" ? clearResultSchema : id === "count" ? deletedCountSchema
       : action === "restore" ? z.object({ restored: z.array(z.string()) })
       // Delete permanently and Clear history (Admin).
       : action === "purge" ? purgeResultSchema : deleteResultSchema;

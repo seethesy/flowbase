@@ -28,7 +28,7 @@ import type { Db, DbLike } from "../../db/client";
 import { notesDocs, uiLayout, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can, type Action } from "../../policy";
-import type { Page } from "../core/paging";
+import { stopAt, type Limited, type Page } from "../core/paging";
 import { findVisibleEvent } from "../events/events";
 import { mayWriteInfluencerNotes } from "../home/influencers";
 import { mayWriteItemNotes } from "../inventory/inventory-items";
@@ -188,14 +188,17 @@ const pageDoc = (db: DbLike, actor: Actor, row: NoteRow) => toDoc(db, row, mayEd
 // them there, and the reader's own. A record's newest change comes first;
 // the pages' Company notes, which every Notes tab lists alike, are by title,
 // the pinned one first.
+const MAX_LISTED = 500;
 export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace): Promise<PlaceNotes> {
   const mayWrite = place.kind === "page" || await openRecord(db, actor, place.kind, place.key);
   const at = place.kind === "page" ? null : eq(notesDocs[records[place.kind].column], place.key);
   const newest = [desc(notesDocs.updatedAt), desc(notesDocs.id)];
-  const list = (where: ReturnType<typeof and>, order: typeof newest) =>
-    db.select(listedColumns).from(notesDocs).where(and(isNull(notesDocs.archivedAt), where)).orderBy(...order).limit(500);
+  const list = async (where: ReturnType<typeof and>, order: typeof newest) => stopAt(
+    await db.select(listedColumns).from(notesDocs).where(and(isNull(notesDocs.archivedAt), where)).orderBy(...order).limit(MAX_LISTED + 1),
+    MAX_LISTED,
+  );
   const mayRead = place.kind === "page" || readsCompany(actor, place.kind);
-  const company = !mayRead ? [] : await list(
+  const company = !mayRead ? { rows: [], more: false } : await list(
     and(eq(notesDocs.space, "company"), at ?? onNoRecord),
     at ? newest : [desc(notesDocs.pinned), asc(sql`lower(${notesDocs.title})`), asc(notesDocs.id)],
   );
@@ -203,9 +206,9 @@ export async function listPlaceNotes(db: DbLike, actor: Actor, place: NotePlace)
     and(eq(notesDocs.space, "personal"), eq(notesDocs.ownerId, actor.userId), at ?? (place.kind === "page" ? eq(notesDocs.page, place.key) : undefined)),
     newest,
   );
-  const names = await namesOf(db, [...company, ...personal]);
-  const listed = (rows: ListedNote[], canEdit: (row: ListedNote) => boolean) =>
-    ({ count: rows.length, notes: rows.map((row) => summary(row, names, canEdit(row))) });
+  const names = await namesOf(db, [...company.rows, ...personal.rows]);
+  const listed = ({ rows, more }: Limited<ListedNote>, canEdit: (row: ListedNote) => boolean) =>
+    ({ count: rows.length, more, notes: rows.map((row) => summary(row, names, canEdit(row))) });
   return {
     canAdd: mayWrite,
     readsCompany: mayRead,

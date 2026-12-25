@@ -1029,6 +1029,9 @@
     "beo-layout-editor.layout-editor.saving": [],
     "beo-library.subtitle": [],
     "beo-library.title": [],
+    "beo-list.limit.all": [],
+    "beo-list.limit.past": [],
+    "beo-list.limit.upcoming": [],
     "beo-list.new-beo.banner": [],
     "beo-list.new-beo.beo-created": [],
     "beo-list.new-beo.button": [],
@@ -2129,6 +2132,7 @@
     "event-planning.conflict-card.note.placeholder": [],
     "event-planning.conflict-card.resolve": [],
     "event-planning.conflict-card.warning": [],
+    "event-planning.conflicts-limit": [],
     "event-planning.hold-row.conflict-short": [
       "number"
     ],
@@ -3173,6 +3177,7 @@
     "influencer-form.save": [],
     "influencer-form.worked-with-us": [],
     "influencer-page.activity": [],
+    "influencer-page.activity-limit": [],
     "influencer-page.added": [],
     "influencer-page.all": [],
     "influencer-page.archive": [],
@@ -4520,6 +4525,8 @@
     "notes.history.view.title": [
       "at"
     ],
+    "notes.limit.by-title": [],
+    "notes.limit.last-changed": [],
     "notes.list.cancel": [],
     "notes.list.delete": [],
     "notes.list.deleted": [
@@ -5075,6 +5082,7 @@
     "purchasing.new-order-list.to": [],
     "purchasing.page.delete-rule": [],
     "purchasing.page.how-an-order-list-moves": [],
+    "purchasing.page.limit": [],
     "purchasing.page.new-order-list": [],
     "purchasing.page.order-lists": [],
     "purchasing.table.order-lists": [],
@@ -5857,12 +5865,16 @@
     "settings.deleted-records.clear": [],
     "settings.deleted-records.clear-body": [],
     "settings.deleted-records.clear-confirm": [],
-    "settings.deleted-records.clear-title": [
+    "settings.deleted-records.clear-title.one": [
+      "count"
+    ],
+    "settings.deleted-records.clear-title.other": [
       "count"
     ],
     "settings.deleted-records.empty": [],
     "settings.deleted-records.hint": [],
     "settings.deleted-records.label": [],
+    "settings.deleted-records.limit": [],
     "settings.deleted-records.no-access": [],
     "settings.deleted-records.purge": [],
     "settings.deleted-records.purge-body": [
@@ -6486,6 +6498,7 @@
       "version"
     ],
     "sops.sop-library.all-categories.placeholder": [],
+    "sops.sop-library.limit": [],
     "sops.sop-library.new-sop": [],
     "sops.sop-library.no-sops-found": [],
     "sops.sop-library.procedures": [],

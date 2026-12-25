@@ -182,7 +182,7 @@ function TemplateEditor({
       <FormField label={<T id="task-templates.template-editor.library-sop">Library SOP</T>} hint={<T id="task-templates.template-editor.opens-directly-from-each-task">Opens directly from each task created by this template.</T>}>
         <Dropdown value={sopId} onChange={(e) => setSopId(e.target.value)}>
           <option value="">No library SOP</option>
-          {(sops.data ?? []).map((sop) => <option key={sop.id} value={sop.id}>{sop.title} ({sop.category})</option>)}
+          {(sops.data?.rows ?? []).map((sop) => <option key={sop.id} value={sop.id}>{sop.title} ({sop.category})</option>)}
         </Dropdown>
       </FormField>
       <SuggestedFor template={template} />

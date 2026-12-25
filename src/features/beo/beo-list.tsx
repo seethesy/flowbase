@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FileText } from "lucide-react";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
@@ -11,7 +12,7 @@ import { useResource } from "../../app/useResource";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LabelT, T } from "../../app/copy";
 import { beoApi } from "../../services/beo";
-import { DataTable, DateTimeCell, FilterBar, ErrorText, RecordBubble } from "../../components/shared";
+import { DataTable, DateTimeCell, FilterBar, ErrorText, ListLimit, RecordBubble } from "../../components/shared";
 import { rowLinkTip } from "../../components/shared/row-link";
 import { useBackState } from "../../app/back-state";
 import { Dropdown } from "../../components/ui/Dropdown";
@@ -54,6 +55,13 @@ export function BeoListPage() {
   );
 }
 
+// Which BEOs each choice lists when there are more than it can hold.
+const limitLines: Record<BeoListWhen, ReactNode> = {
+  upcoming: <T id="beo-list.limit.upcoming">Only the next 500 BEOs are listed.</T>,
+  past: <T id="beo-list.limit.past">Only the 500 most recent BEOs are listed.</T>,
+  all: <T id="beo-list.limit.all">Only the 500 BEOs with the latest event dates are listed.</T>,
+};
+
 // The filters and the table, the same on every BEOs tab.
 export function BeoList() {
   const [when, setWhen] = useBackState<BeoListWhen>("beo-list.when", "upcoming");
@@ -63,11 +71,11 @@ export function BeoList() {
   const ownerList = useResource(["beos", when, "owners"], () => beoApi.list({ when }));
   const beos = {
     ...ownerList,
-    data: ownerList.data?.filter((row) => !owner.length || (row.owner !== null && owner.includes(row.owner.id))),
+    data: ownerList.data?.rows.filter((row) => !owner.length || (row.owner !== null && owner.includes(row.owner.id))),
   };
   const owners = [
     ...new Map(
-      (ownerList.data ?? []).flatMap((row) => (row.owner ? [[row.owner.id, row.owner.name] as const] : [])),
+      (ownerList.data?.rows ?? []).flatMap((row) => (row.owner ? [[row.owner.id, row.owner.name] as const] : [])),
     ),
   ].sort((a, b) => a[1].localeCompare(b[1]));
   const deletable = useDeletable("beo", () => ownerList.reload());
@@ -132,6 +140,7 @@ export function BeoList() {
           empty={{ title: <T id="beo-list.table.none">No BEOs yet.</T>, icon: FileText }}
         />
       )}
+      <ListLimit more={ownerList.data?.more}>{limitLines[when]}</ListLimit>
     </>
   );
 }

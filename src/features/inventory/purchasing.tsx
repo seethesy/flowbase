@@ -10,7 +10,7 @@ import { usePermissions } from "../../app/permissions";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { centsLabel } from "./inventory-labels";
 import { useResource } from "../../app/useResource";
-import { Button, DataTable, FilterBar, FormDrawer, FormField, ErrorText } from "../../components/shared";
+import { Button, DataTable, FilterBar, FormDrawer, FormField, ErrorText, ListLimit } from "../../components/shared";
 import { orderListsApi } from "../../services/order-lists";
 import { weekday } from "../events/calendar-entries";
 import { FilterItem } from "../../app/live-edit/layout-row";
@@ -56,6 +56,10 @@ export const listDates = (list: Pick<OrderList, "from" | "to">) =>
   list.from === list.to ? shortDate(list.from) : `${shortDate(list.from)} – ${shortDate(list.to)}`;
 const unique = (values: string[]) => [...new Set(values.filter(Boolean))];
 
+export const OrderListsLimit = ({ more }: { more: boolean | undefined }) => (
+  <ListLimit more={more}><T id="purchasing.page.limit">Only the 100 newest order lists are listed.</T></ListLimit>
+);
+
 export function OrderListsTable() {
   const navigate = useNavigate();
   const lists = useResource(["order-lists"], orderListsApi.list);
@@ -64,7 +68,7 @@ export function OrderListsTable() {
   const { can } = usePermissions();
   const canEdit = can("order_lists.write");
   const deletable = useDeletable("order_list", lists.reload);
-  const rows = (lists.data ?? []).filter((list) => !status.length || status.includes(list.status));
+  const rows = (lists.data?.rows ?? []).filter((list) => !status.length || status.includes(list.status));
   const columns: ColumnDef<OrderList, unknown>[] = [
     {
       id: "status",
@@ -138,7 +142,8 @@ export function OrderListsTable() {
               exportName="order-lists"
             />
           )}
-          {lists.data?.some((list) => !isDeletableList(list.status)) && deletable.onDelete && (
+          <OrderListsLimit more={lists.data?.more} />
+          {lists.data?.rows.some((list) => !isDeletableList(list.status)) && deletable.onDelete && (
             <p className="table-hint">
               <T id="purchasing.page.delete-rule">Only Draft, Rejected and Cancelled lists can be deleted.</T>
             </p>

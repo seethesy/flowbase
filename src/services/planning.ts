@@ -18,7 +18,7 @@ import {
   type DrinkPackageInput,
   type EventDrinksInput,
 } from "../../shared/drinks";
-import { at, query, request } from "./core";
+import { at, query, request, requestLimited } from "./core";
 
 // Equipment holds, conflicts and consumable requirements and
 // allocations.
@@ -38,10 +38,10 @@ export const planningApi = {
   removeHold: (holdId: string) =>
     request(z.unknown(), at("reservations", holdId), "DELETE"),
   eventConflicts: (eventId: string, state?: ConflictState) =>
-    request(conflictSchema.array(), `${at("events", eventId, "conflicts")}${query({ state })}`),
+    requestLimited(conflictSchema, `${at("events", eventId, "conflicts")}${query({ state })}`),
   itemConflicts: (itemId: string, state?: ConflictState) =>
-    request(
-      conflictSchema.array(),
+    requestLimited(
+      conflictSchema,
       `${at("inventory/items", itemId, "conflicts")}${query({ state })}`,
     ),
   resolve: (conflictId: string, input: ResolveInput) =>

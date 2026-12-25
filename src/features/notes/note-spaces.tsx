@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Lock, Undo2, Users, X } from "lucide-react";
 import type { NoteDocSummary, NoteSpace, PlaceNotes } from "../../../shared/notes";
 import { T, useCopy } from "../../app/copy";
+import { ListLimit } from "../../components/shared";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { notesApi } from "../../services/notes";
 import "./notes.css";
@@ -27,6 +28,18 @@ export function NoteSpaceSwitch({ notes, space, onChange }: { notes: PlaceNotes;
         ]} />}
       {space === "personal" && <PersonalBadge />}
     </div>
+  );
+}
+
+// Under a space's notes. The pages' Company notes are by title, all others by
+// their last change.
+export function NotesLimit({ notes, space, onPage }: { notes: PlaceNotes | undefined; space: NoteSpace; onPage: boolean }) {
+  return (
+    <ListLimit more={notes?.[space].more}>
+      {onPage && space === "company"
+        ? <T id="notes.limit.by-title">Only the first 500 notes are listed, by title.</T>
+        : <T id="notes.limit.last-changed">Only the 500 notes changed last are listed.</T>}
+    </ListLimit>
   );
 }
 

@@ -101,9 +101,9 @@ export type NoteDocSummary = z.infer<typeof noteDocSummarySchema>;
 export const noteDocSchema = noteDocSummarySchema.extend({ content: noteContentSchema });
 export type NoteDoc = z.infer<typeof noteDocSchema>;
 
-// A place's notes: each space's own list and count. The personal ones are the
-// reader's own.
-const noteSpaceListSchema = z.object({ count: z.number().int().min(0), notes: z.array(noteDocSummarySchema) });
+// A place's notes: each space's own list and count, and whether the list left
+// notes out. The personal ones are the reader's own.
+const noteSpaceListSchema = z.object({ count: z.number().int().min(0), more: z.boolean(), notes: z.array(noteDocSummarySchema) });
 export const placeNotesSchema = z.object({
   // Whether the reader may add a Company note here. Everyone who sees the place
   // may add a personal one.

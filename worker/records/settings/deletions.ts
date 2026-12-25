@@ -6,11 +6,13 @@ import {
   type ClearResult,
   type DeletableEntity,
   type DeleteResult,
+  type DeletedCount,
   type DeletedRecord,
   type PurgeResult,
 } from "../../../shared/deletions";
 import type { AuditEntity } from "../../../shared/audit";
 import { writeAudit } from "../../audit/log";
+import { stopAt, type Limited } from "../core/paging";
 import { itemTableOf } from "../inventory/inventory-common";
 import { PurgeBlocked, purgeRows, storageUnavailable } from "./purge";
 import { can } from "../../policy";
@@ -279,8 +281,8 @@ export async function restoreRecords(db: Db, actor: Actor, input: BulkDelete & {
   return { restored };
 }
 
-const openDeletions = (db: DbLike, where?: SQL) =>
-  db.select().from(deletions).where(and(isNull(deletions.restoredAt), isNull(deletions.purgedAt), where));
+const stillDeleted = and(isNull(deletions.restoredAt), isNull(deletions.purgedAt));
+const openDeletions = (db: DbLike, where?: SQL) => db.select().from(deletions).where(and(stillDeleted, where));
 type OpenDeletion = typeof deletions.$inferSelect;
 const STORAGE_BATCH = 1000;
 
@@ -385,10 +387,19 @@ export async function clearDeleted(db: Db, actor: Actor, env: Partial<Bindings>)
   }
 }
 
-// Company settings › History: every deleted record not yet restored, newest first.
-export async function listDeleted(db: DbLike, actor: Actor): Promise<DeletedRecord[]> {
+// How many records Clear history would delete: all of them, also those the list
+// below leaves out.
+export async function countDeleted(db: DbLike, actor: Actor): Promise<DeletedCount> {
   if (!isAdmin(actor)) throw forbidden();
-  const rows = await db
+  const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(deletions).where(stillDeleted);
+  return { count: row.count };
+}
+
+// Company settings › History: the deleted records not yet restored, newest first.
+const MAX_LISTED = 500;
+export async function listDeleted(db: DbLike, actor: Actor): Promise<Limited<DeletedRecord>> {
+  if (!isAdmin(actor)) throw forbidden();
+  const { rows, more } = stopAt(await db
     .select({
       id: deletions.id,
       entityType: deletions.entityType,
@@ -400,15 +411,15 @@ export async function listDeleted(db: DbLike, actor: Actor): Promise<DeletedReco
     })
     .from(deletions)
     .leftJoin(users, eq(users.id, deletions.deletedBy))
-    .where(and(isNull(deletions.restoredAt), isNull(deletions.purgedAt)))
+    .where(stillDeleted)
     .orderBy(desc(deletions.deletedAt), desc(deletions.id))
-    .limit(500);
-  return rows.map((row) => ({
+    .limit(MAX_LISTED + 1), MAX_LISTED);
+  return { more, rows: rows.map((row) => ({
     id: row.id,
     entityType: row.entityType,
     entityId: row.entityId,
     name: row.name,
     deletedAt: row.deletedAt.toISOString(),
     deletedBy: row.deletedBy ? { id: row.deletedBy, name: row.deleterName ?? "" } : null,
-  }));
+  })) };
 }

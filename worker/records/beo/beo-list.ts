@@ -4,6 +4,7 @@ import type { BeoListQuery, BeoListRow } from "../../../shared/beo-list";
 import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import type { DbLike } from "../../db/client";
 import { attachments, beos, events, users } from "../../db/schema";
+import { stopAt, type Limited } from "../core/paging";
 import { visibleEvents } from "../events/events";
 
 // The BEOs tab: the BEO of every event the viewer may open
@@ -18,9 +19,9 @@ export async function listBeos(
   actor: Actor,
   query: BeoListQuery,
   now = new Date(),
-): Promise<BeoListRow[]> {
+): Promise<Limited<BeoListRow>> {
   const today = businessTimeToUtc(utcToBusinessTime(now).date, "00:00");
-  const rows = await db
+  const { rows, more } = stopAt(await db
     .select({
       id: beos.id,
       updatedAt: beos.updatedAt,
@@ -44,9 +45,11 @@ export async function listBeos(
         query.owner ? eq(events.assignedSalespersonId, query.owner) : undefined,
       ),
     )
-    .orderBy(query.when === "past" ? desc(events.startsAt) : asc(events.startsAt), asc(beos.id))
-    .limit(MAX_ROWS);
-  if (!rows.length) return [];
+    .orderBy(query.when === "upcoming" ? asc(events.startsAt) : desc(events.startsAt), query.when === "all" ? desc(beos.id) : asc(beos.id))
+    .limit(MAX_ROWS + 1), MAX_ROWS);
+  if (!rows.length) return { rows: [], more };
+  // All is listed earliest first, though the BEOs it leaves out are the oldest.
+  if (query.when === "all") rows.reverse();
 
   const userIds = [
     ...new Set(rows.flatMap((row) => [row.ownerId, row.updatedBy]).filter((id): id is string => Boolean(id))),
@@ -81,7 +84,7 @@ export async function listBeos(
     if (pdf.documentId && !pdfByEvent.has(pdf.documentId))
       pdfByEvent.set(pdf.documentId, { documentId: pdf.documentId, name: pdf.displayName ?? pdf.fileName });
 
-  return rows.map((row) => ({
+  return { more, rows: rows.map((row) => ({
     id: row.id,
     eventId: row.eventId,
     eventTitle: row.eventTitle,
@@ -92,5 +95,5 @@ export async function listBeos(
     lastEditedBy: person(row.updatedBy),
     updatedAt: row.updatedAt.toISOString(),
     pdf: pdfByEvent.get(row.eventId) ?? null,
-  }));
+  })) };
 }
