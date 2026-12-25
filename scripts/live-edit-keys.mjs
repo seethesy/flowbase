@@ -13,6 +13,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import ts from "typescript";
+import { fileAt, mainBase } from "./main-base.mjs";
 
 export const MANIFEST_PATH = "shared/generated/live-edit-keys.json";
 
@@ -296,6 +297,14 @@ export function lostKeys(base, head, renames) {
     }
   }
   return lost;
+}
+
+// lostKeys against the manifest of main at the commit scripts/main-base.mjs
+// finds; `options` are that function's. Empty when there is no main to compare
+// with (in GitHub Actions that throws).
+export function lostSinceMain(head, renames, options = {}) {
+  const commit = mainBase("Saved wording", options);
+  return commit ? lostKeys(JSON.parse(fileAt(commit, MANIFEST_PATH, options.cwd)), head, renames) : [];
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {

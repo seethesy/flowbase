@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { eventPage, operationsPage } from "../../shared/page-layout-defaults";
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   buildManifest,
   lostKeys,
+  lostSinceMain,
   manifestText,
   MANIFEST_PATH,
   scanSource,
@@ -19,22 +19,6 @@ import { liveEditRenames, type LiveEditRenames } from "../../shared/live-edit-re
 
 const { manifest, problems } = buildManifest(".");
 const committed = JSON.parse(readFileSync(MANIFEST_PATH, "utf8")) as LiveEditManifest;
-
-// The base branch's manifest: the PR's base in CI (fetch-depth 0), else main.
-function baseManifest(): LiveEditManifest | null {
-  const branch = process.env.GITHUB_BASE_REF || "main";
-  for (const ref of [`origin/${branch}`, branch]) {
-    try {
-      const mergeBase = execFileSync("git", ["merge-base", "HEAD", ref], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-      return JSON.parse(
-        execFileSync("git", ["show", `${mergeBase}:${MANIFEST_PATH}`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }),
-      ) as LiveEditManifest;
-    } catch {
-      // No such ref, or the base has no manifest yet (the branch that adds it).
-    }
-  }
-  return null;
-}
 
 describe("live-edit key manifest", () => {
   it("can place every block on its page", () => {
@@ -64,10 +48,8 @@ describe("live-edit key manifest", () => {
     ]);
   });
 
-  it("keeps every key and block id the base branch had, or lists it in shared/live-edit-renames.ts", () => {
-    const base = baseManifest();
-    if (!base) return;
-    expect(lostKeys(base, manifest, liveEditRenames)).toEqual([]);
+  it("keeps every key and block id main had, or lists it in shared/live-edit-renames.ts", () => {
+    expect(lostSinceMain(manifest, liveEditRenames)).toEqual([]);
   });
 
   it("names only renames and removals of keys that exist", () => {

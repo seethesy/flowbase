@@ -113,7 +113,11 @@ jobs:
     outputs:
       audit: ${{ steps.audit.outputs.audit }}
     steps:
+      # The migration order check (`db:check`) compares with where the branch
+      # left `main` (scripts/main-base.mjs), so it needs the history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       # One package install serves every job of a run on the runner (`static`,
       # `unit`, `db`, `spa`): node_modules comes from a cache keyed on the
       # lockfile and Node version, and `npm ci` runs only when the cache has
@@ -205,7 +209,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # The history, for the test that compares the saved wording's keys with
+      # `main` (scripts/main-base.mjs).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - *setup-node
       - *restore-modules
       - *install-modules
