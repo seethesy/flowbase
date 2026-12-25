@@ -1,4 +1,5 @@
 import type { Locator, Page } from "@playwright/test";
+import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
@@ -21,7 +22,7 @@ import { createTask } from "../../../worker/records/tasks/tasks";
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 800 };
 const glance = (page: Page) => page.locator('section[aria-label="At a Glance"]').first();
-const box = async (locator: Locator) => (await locator.boundingBox())!;
+const box = boxOf;
 
 // No value breaks inside a word. A word split over two lines
 // has two boxes.

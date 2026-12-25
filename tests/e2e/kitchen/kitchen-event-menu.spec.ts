@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { boxOf } from "../box";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { test, expect } from "../auth-fixture";
 import { browserDb, insertNote, seedRecords } from "../database";
@@ -162,7 +163,9 @@ test("the restrictions show in two columns of large tags, not reviewed, or none 
 
   // On a phone Allergies come first, then Dietary, and nothing scrolls sideways.
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect.poll(async () => (await dietary.boundingBox())!.y).toBeGreaterThan((await allergies.boundingBox())!.y + 20);
+  await expect(async () => {
+    expect((await dietary.boundingBox())!.y).toBeGreaterThan((await allergies.boundingBox())!.y + 20);
+  }).toPass({ timeout: 5_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   await page.setViewportSize({ width: 1280, height: 800 });
 
@@ -181,7 +184,7 @@ test("long notes show their first lines until Show all", async ({ page, isMobile
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
   const box = page.getByRole("region", { name: "Event notes" });
   await expect(box).toContainText("2 notes · updated");
-  const height = async () => (await box.boundingBox())!.height;
+  const height = async () => (await boxOf(box)).height;
   const folded = await height();
   await box.getByRole("button", { name: "Show All" }).click();
   await expect.poll(height).toBeGreaterThan(folded + 100);

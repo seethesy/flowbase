@@ -11,7 +11,12 @@ export async function choose(trigger: Locator, choice: Choice) {
   if ((await control.getAttribute("aria-expanded")) !== "true") await control.click();
   const listbox = page.getByRole("listbox").last();
   await listbox.waitFor();
+  const byValueOrLabel = (pick: string) =>
+    listbox.locator(`[role="option"][data-value="${pick.replace(/"/g, '\\"')}"]`).or(listbox.getByRole("option", { name: pick, exact: true })).first();
   if (Array.isArray(choice)) {
+    // A list that is still loading offers only part of its options: every
+    // wanted one is there before any is counted.
+    for (const pick of choice) await byValueOrLabel(pick).waitFor();
     // Like selectOption([...]) on a multiple select: exactly these end up picked.
     const options = listbox.getByRole("option");
     const count = await options.count();
@@ -28,7 +33,7 @@ export async function choose(trigger: Locator, choice: Choice) {
   }
   const option =
     typeof choice === "string"
-      ? listbox.locator(`[role="option"][data-value="${choice.replace(/"/g, '\\"')}"]`).or(listbox.getByRole("option", { name: choice, exact: true })).first()
+      ? byValueOrLabel(choice)
       : listbox.getByRole("option", { name: choice.label, exact: true });
   await option.click();
 }

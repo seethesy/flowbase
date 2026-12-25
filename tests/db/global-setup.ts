@@ -8,6 +8,12 @@ import { seedDatabase } from "../../worker/db/seed";
 // public schema with the committed migrations applied once, so the suite passes
 // again on the same database.
 export default async function setup() {
+  await prepareDatabase(Number(process.env.DB_TEST_WORKERS ?? 1));
+}
+
+// Migrates and seeds DATABASE_URL's database, and copies it once per worker
+// when more than one test file, or browser test, runs at a time.
+export async function prepareDatabase(workers: number) {
   const url = assertTestDatabaseUrl(process.env.DATABASE_URL);
   const client = postgres(url, { max: 1, onnotice: () => undefined });
   try {
@@ -20,7 +26,7 @@ export default async function setup() {
     await client.end();
   }
   await seedDatabase(url);
-  await copyPerWorker(url, Number(process.env.DB_TEST_WORKERS ?? 1));
+  await copyPerWorker(url, workers);
 }
 
 // Parallel files (vitest.db.config.ts) each get a fresh copy of the migrated and

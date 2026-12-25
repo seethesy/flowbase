@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { boxOf } from "../box";
 import type { Locator } from "@playwright/test";
 import { test, expect, signedInUser, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
@@ -121,7 +122,7 @@ test("in the page editor the cards' row is dragged shorter than its content; sav
   await expect(availability.getByRole("table", { name: "Usual week" })).toBeVisible();
   // Both cards are exactly the saved height; neither pushes itself taller.
   for (const block of [shifts, availability])
-    await expect.poll(async () => Math.abs((await block.boundingBox())!.height - height)).toBeLessThanOrEqual(1);
+    await expect.poll(async () => Math.abs((await boxOf(block)).height - height)).toBeLessThanOrEqual(1);
   await expectLevel(page);
   // The list is taller than the card and scrolls inside it to its last row.
   const scrolls = () => shifts.evaluate((block) =>
