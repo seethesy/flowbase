@@ -144,7 +144,9 @@ test("a folded note says its first line; a folded card with no summary of its ow
   await page.reload();
   const note = viewBlock(page, "tasks.dashboard", "synthetic-note");
   const card = viewBlock(page, "tasks.dashboard", "synthetic-card");
-  await expect(note).toContainText("Bring the synthetic keys.");
+  // The note itself, not the plain words shown while it loads: folding takes
+  // its first line from what is there.
+  await expect(note.locator(".note-doc-text, .note-doc-view")).toContainText("Bring the synthetic keys.");
   await note.getByRole("button", { name: /^Fold / }).click();
   await expect(note.locator(".organizer-fold__title")).toHaveText("Door notes");
   await expect(note.locator(".organizer-fold__summary")).toHaveText("Bring the synthetic keys.");

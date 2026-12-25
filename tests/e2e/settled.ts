@@ -32,3 +32,13 @@ export function requestEnded(page: Page, matches: (request: Request) => boolean)
   ended.catch(() => {});
   return ended;
 }
+
+// How many matching requests are still on their way. For a request that a quick
+// next step may keep from being made at all. Start it before the first of them.
+export function openRequests(page: Page, matches: (request: Request) => boolean) {
+  const open = new Set<Request>();
+  page.on("request", (request) => { if (matches(request)) open.add(request); });
+  page.on("requestfinished", (request) => open.delete(request));
+  page.on("requestfailed", (request) => open.delete(request));
+  return () => open.size;
+}

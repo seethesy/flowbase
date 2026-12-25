@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { watchOnceLoaded } from "../loading";
 import { test, expect } from "../auth-fixture";
-import { caughtUp, requestEnded } from "../settled";
+import { caughtUp, openRequests } from "../settled";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
 
@@ -274,13 +274,16 @@ test.describe("page changes", () => {
     await page.goto("/#/leads");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await delay(page, "**/api/events**", 1000);
-    const eventsEnded = requestEnded(page, (request) => new URL(request.url()).pathname.startsWith("/api/events"));
+    const forEvents = openRequests(page, (request) => new URL(request.url()).pathname.startsWith("/api/events"));
+    const watch = await watchPageChanges(page);
     await mainLink(page, "Events").click();
     await mainLink(page, "Sales").click();
     await expect(page).toHaveURL(/#\/sales\/pipeline/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-    // The first page's late answer changes nothing.
-    await eventsEnded;
+    // The second page has come in, and the first page's late answer, if it
+    // got as far as asking, changes nothing.
+    await expect.poll(async () => (await watch.read()).shown.length).toBeGreaterThan(0);
+    await expect.poll(forEvents).toBe(0);
     await caughtUp(page);
     await expect(page).toHaveURL(/#\/sales\/pipeline/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
