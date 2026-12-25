@@ -324,7 +324,7 @@ describe("Clear history", () => {
         reason: "couldn't be deleted because something went wrong. Try again later" }]);
       expect(await db.select({ id: venues.id }).from(venues)).toEqual([{ id: stuck.id }]);
       expect(logged.mock.calls.map(([line]) => JSON.parse(String(line)))).toEqual([
-        { event: "purge_failed", entityType: "venue", id: stuck.id, message: "synthetic failure" }]);
+        { event: "purge_failed", entityType: "venue", id: stuck.id, source: "database", error: "Database error P0001", dbCode: "P0001" }]);
     } finally {
       logged.mockRestore();
       await db.execute(sql`drop trigger purge_test_fails on venues`);

@@ -333,8 +333,7 @@ async function purgeOne(db: Db, actor: Actor, env: Partial<Bindings>, row: OpenD
     if (error instanceof PurgeBlocked) return error.message;
     if (error instanceof ApiError && error.status === 404) return "was not found";
     console.error(JSON.stringify({
-      event: "purge_failed", entityType: row.entityType, id: row.entityId,
-      message: error instanceof Error ? (error.cause instanceof Error ? error.cause : error).message : String(error),
+      event: "purge_failed", entityType: row.entityType, id: row.entityId, ...errorFields(error),
     }));
     return FAILED;
   }
