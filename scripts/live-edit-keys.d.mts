@@ -30,3 +30,4 @@ export function scanNavigation(text: string): string[];
 export function buildManifest(root?: string): { manifest: LiveEditManifest; problems: string[] };
 export function manifestText(manifest: LiveEditManifest): string;
 export function lostKeys(base: LiveEditManifest, head: LiveEditManifest, renames: Renames): string[];
+export function renameListProblems(text: string, manifest: LiveEditManifest): string[];

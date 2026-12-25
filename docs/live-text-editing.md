@@ -155,6 +155,8 @@ Admin's edit silently: the row stays in the database and nothing reads it.
   block and field-card ids and the layout-aware tables. `npm run live-edit:keys`
   (`scripts/live-edit-keys.mjs`, the same scan as `tests/settings/copy-keys.test.ts`)
   regenerates it; commit it with the change. CI fails when it is out of date.
+  Git joins both branches' lines in it when they merge (`merge=union` in
+  `.gitattributes`); run the command again after a merge.
 - **Renames.** When you rename a key, a block id or a field-card id, add the old
   and new one to `shared/live-edit-renames.ts`: `copy: { "old.key": "new.key" }`,
   `blocks: { "page.key/old-id": "new-id" }`. `GET /api/copy` and
@@ -163,6 +165,12 @@ Admin's edit silently: the row stays in the database and nothing reads it.
   the old row; resetting it removes both. Drop the entry a release later.
 - **Removed.** A key or id that is gone on purpose goes in `removed.copy` or
   `removed.blocks` (`"page.key/id"`).
+- **Order.** Each part of the list is sorted (plain string order) and names a key
+  once, with no comments between the entries: put a new entry in its place, not at
+  the end. `tests/settings/live-edit-keys.test.ts` fails, naming the entry, when a
+  part is out of order or names a key twice, when a key listed as renamed or
+  removed is still in the manifest by its exact name, and when a rename leads to a
+  removed key. A key two screens share is renamed only when neither uses it any more.
 - **CI guard.** `tests/settings/live-edit-keys.test.ts` compares the manifest with the PR
   base branch's (from git) and fails, naming the file to update, when a key or
   block id disappears without a rename or removed entry. It needs no access to
