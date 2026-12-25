@@ -686,6 +686,21 @@ describe("the BEOs tab", () => {
     expect((await admin.call("GET", "/api/beos?when=soon")).status).toBe(400);
   });
 
+  it("lists 500 at most and says when it left some out: of all of them the oldest", async () => {
+    // "Party 1" is the oldest.
+    await db.execute(sql`with made as (
+        insert into events (title, starts_at) select 'Party ' || n, now() + (n - 251) * interval '1 day' from generate_series(1, 501) n returning id)
+      insert into beos (event_id) select id from made`);
+    const listed = async (when: string) => {
+      const response = await admin.call("GET", `/api/beos?when=${when}`);
+      const rows = (await response.json()) as BeoListRow[];
+      return [rows.length, rows[0].eventTitle, rows.at(-1)!.eventTitle, response.headers.get("X-Has-More")];
+    };
+    expect(await listed("all")).toEqual([500, "Party 2", "Party 501", "true"]);
+    await db.execute(sql`update beos set archived_at = now() where event_id = (select id from events where title = 'Party 1')`);
+    expect(await listed("all")).toEqual([500, "Party 2", "Party 501", "false"]);
+  });
+
   it("shows only the BEOs of events the person may open", async () => {
     const event = await seed();
     await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});

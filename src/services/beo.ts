@@ -16,7 +16,7 @@ import type { StructuredDocument } from "../../shared/structured-document";
 import { proposalEditLockSchema } from "../../shared/proposals";
 import { z } from "zod";
 import { structuredDocumentSchema } from "../../shared/structured-document";
-import { at, query, request } from "./core";
+import { at, query, request, requestLimited } from "./core";
 import { usageStep } from "../app/usage";
 
 // The banquet event order (144, 148). Every call answers with the whole
@@ -33,9 +33,9 @@ const saved = <T>(beoId: (result: T) => string | null) => (result: T) => {
 const savedView = saved<BeoView>((result) => result.id);
 
 export const beoApi = {
-  // The BEOs tab: every BEO the viewer may open.
+  // The BEOs tab: the BEOs the viewer may open, 500 at most.
   list: (filter: Partial<BeoListQuery> = {}) =>
-    request(beoListRowSchema.array(), `/api/beos${query({ when: filter.when, owner: filter.owner })}`),
+    requestLimited(beoListRowSchema, `/api/beos${query({ when: filter.when, owner: filter.owner })}`),
   // With no signal, the copy kept for offline use: read-only, whatever
   // the person could do online.
   get: async (eventId: string) => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import {
   eventInfluencerListSchema,
-  influencerActivityListSchema,
+  influencerActivitySchema,
   influencerEventListSchema,
   influencerListSchema,
   influencerSchema,
@@ -13,7 +13,7 @@ import {
   type InfluencerPatch,
   type InfluencerPostInput,
 } from "../../shared/influencers";
-import { at, request } from "./core";
+import { at, request, requestLimited } from "./core";
 
 // Influencers, their event tags, the Social leads view
 // and the page's activity.
@@ -27,7 +27,7 @@ export const influencersApi = {
   setFavorite: (id: string, favorite: boolean) => request(influencerSchema, at("influencers", id, "favorite"), "POST", { favorite }),
   setArchived: (id: string, isArchived: boolean) => request(archived, at("influencers", id, isArchived ? "archive" : "restore"), "POST", {}),
   events: (id: string) => request(influencerEventListSchema, at("influencers", id, "events")),
-  activity: (id: string) => request(influencerActivityListSchema, at("influencers", id, "activity")),
+  activity: (id: string) => requestLimited(influencerActivitySchema, at("influencers", id, "activity")),
   socialLeads: () => request(socialLeadListSchema, "/api/marketing/social-leads"),
   // Marketing › Overview's "Tagged, not posted yet".
   unposted: () => request(unpostedTagsSchema, "/api/influencers/unposted"),

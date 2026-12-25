@@ -168,6 +168,13 @@ export async function requestPage<S extends z.ZodType>(
     next: more ? response.headers.get("X-Next-Cursor") : null,
   };
 }
+// A list that stops at a fixed number of rows: the rows, and whether the API
+// left any out. `ListLimit` tells the reader.
+export type Limited<T> = { rows: T[]; more: boolean };
+export async function requestLimited<S extends z.ZodType>(schema: S, path: string): Promise<Limited<z.output<S>>> {
+  const { json, response } = await send(path);
+  return { rows: schema.array().parse(json), more: response.headers.get("X-Has-More") === "true" };
+}
 // Every page, for pickers and sub-lists that must be complete (a venue picker, a
 // client's events). Stops after `maxPages` as a guard against a runaway loop.
 export async function allPages<T>(

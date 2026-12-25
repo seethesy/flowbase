@@ -1,5 +1,6 @@
 import { choose } from "../dropdown";
 import { test, expect, signedInUser } from "../auth-fixture";
+import { boxOf } from "../box";
 import { caughtUp } from "../settled";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
@@ -52,12 +53,27 @@ test("the three BEOs tabs show the same list, columns and actions", async ({ pag
     await expect(page.getByRole("button", { name: "Import BEO" })).toBeVisible();
     await expect(page.getByRole("radiogroup", { name: "View" })).toHaveCount(0);
   }
-  // The editor open at 1280×800 (Documents › BEOs): the heading's actions and
-  // the filters, uncrowded.
+  // The editor open at 1280×800 (Documents › BEOs), with the line under the
+  // table that a list which left BEOs out has: the heading's actions, the
+  // filters and the pager, uncrowded, and the line under the pager.
+  const listed = { id: beo.id, eventId: event.id, eventTitle: "Fall gala", eventStatus: "preparation", eventStartsAt: new Date(`${event.date}T23:00:00Z`).toISOString(),
+    guestCount: 80, owner: null, lastEditedBy: null, updatedAt: new Date().toISOString(), pdf: null };
+  const isList = (url: URL) => url.pathname === "/api/beos";
+  await page.route(isList, (route) => route.fulfill({ json: [listed], headers: { "X-Has-More": "true" } }));
+  await page.reload();
+  const limit = page.getByText("Only the next 500 BEOs are listed.");
+  await expect(limit).toBeVisible();
   await startEditing(page);
+  const pager = page.locator("#main-content .pagination");
+  await expectNoCrowding(pager);
+  await expect(async () => {
+    const [above, line] = [await boxOf(pager), await boxOf(limit)];
+    expect(line.y).toBeGreaterThanOrEqual(above.y + above.height);
+  }).toPass({ timeout: 5_000 });
   await expectNoCrowding(page.locator('[data-page-header="beos.library"] .page-header-right'));
   await expectNoCrowding(page.locator(".filter-row").first());
   await cancelEditing(page);
+  await page.unroute(isList);
   // A row opens the BEO page, as on Sales › BEOs.
   await page.goto("/#/events/beos");
   await page.locator("#main-content").getByRole("table").getByRole("row", { name: /Fall gala/ }).getByRole("cell").nth(2).click();

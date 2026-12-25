@@ -34,7 +34,7 @@ beforeEach(() => {
       places.push(tab);
       const listed = (space: NoteSpace) => {
         const found = at(tab, space).map((each) => noteDocSummarySchema.parse(each));
-        return { count: found.length, notes: found };
+        return { count: found.length, more: false, notes: found };
       };
       return Response.json({ canAdd: true, readsCompany: true, company: listed("company"), personal: listed("personal") });
     }

@@ -7,7 +7,7 @@ import type { ChangeArea } from "../shared/realtime";
 import type { Bindings } from "./bindings";
 import type { Db } from "./db/client";
 import { DatabaseNotConfiguredError } from "./db/errors";
-import type { CardSql, Page, PageRequest } from "./records/core/paging";
+import type { CardSql, Limited, Page, PageRequest } from "./records/core/paging";
 import type { SQL } from "drizzle-orm";
 
 export type AppEnv = {
@@ -162,6 +162,13 @@ export function sendPage<T>(c: AppContext, page: Page<T>) {
   c.header("X-Has-More", page.next ? "true" : "false");
   if (page.next) c.header("X-Next-Cursor", page.next);
   return c.json(page.rows);
+}
+
+// A list that stops at a fixed number of rows: the rows as the JSON body, and
+// X-Has-More says whether any were left out. There is no next page to ask for.
+export function sendLimited<T>(c: AppContext, list: Limited<T>) {
+  c.header("X-Has-More", list.more ? "true" : "false");
+  return c.json(list.rows);
 }
 
 export const fail = (

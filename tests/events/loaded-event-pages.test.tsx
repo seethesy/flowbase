@@ -22,7 +22,7 @@ const eventOf = (id: string): FlowEvent => ({
   bookedAt: null, planningStaleAt: null, archivedAt: null, createdAt: "2026-10-22T09:00:00.000Z", updatedAt: "2026-10-22T09:00:00.000Z",
 }) as unknown as FlowEvent;
 const none = { allowed: false, url: null, external: false };
-const empty = { count: 0, notes: [] };
+const empty = { count: 0, more: false, notes: [] };
 
 let asked: string[];
 // A path to answer with an error, and the ones to answer only once released.

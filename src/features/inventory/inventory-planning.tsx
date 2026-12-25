@@ -6,6 +6,7 @@ import { addLocalDays, businessToday } from "../../../shared/time";
 import { useResource } from "../../app/useResource";
 import { LoadingSkeleton, Section, ErrorText, RecordBubble } from "../../components/shared";
 import { planningApi } from "../../services/planning";
+import { ConflictsLimit } from "../events/conflicts-limit";
 import { date } from "../events/event-format";
 import { quantityLabel } from "./inventory-labels";
 import { T, LabelT } from "../../app/copy";
@@ -106,7 +107,7 @@ function RentalPlanning({ item }: { item: InventoryItem }) {
         {!conflicts.error && !conflicts.data && <LoadingSkeleton />}
         {conflicts.data && (
           <ul className="planning-list">
-            {conflicts.data.map((conflict) => (
+            {conflicts.data.rows.map((conflict) => (
               <li className="planning-row" key={conflict.id}>
                 <span className={`planning-badge ${conflict.kind}`}>
                   {conflict.kind === "conflict" ? <T id="inventory-planning.rental-planning.conflict">Conflict</T> : <T id="inventory-planning.rental-planning.warning">Warning</T>}
@@ -125,9 +126,10 @@ function RentalPlanning({ item }: { item: InventoryItem }) {
                 {conflict.state !== "open" && <span className="muted"><LabelT id="labels.conflict-state" value={conflict.state}>{conflictStateLabels[conflict.state]}</LabelT></span>}
               </li>
             ))}
-            {!conflicts.data.length && <li className="muted"><T id="inventory-planning.rental-planning.no-open-conflicts">No open conflicts.</T></li>}
+            {!conflicts.data.rows.length && <li className="muted"><T id="inventory-planning.rental-planning.no-open-conflicts">No open conflicts.</T></li>}
           </ul>
         )}
+        <ConflictsLimit more={conflicts.data?.more} />
       </Section>
     </>
   );

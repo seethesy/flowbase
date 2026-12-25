@@ -25,7 +25,7 @@ export function NewBeoButton() {
 export function NewBeoDrawer({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
   const existing = useResource(["beos", "all", "events"], () => beoApi.list({ when: "all" }));
-  const withBeo = new Set((existing.data ?? []).map((row) => row.eventId));
+  const withBeo = new Set((existing.data?.rows ?? []).map((row) => row.eventId));
   const [event, setEvent] = useState<FlowEvent | null>(null);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);

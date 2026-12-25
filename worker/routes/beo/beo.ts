@@ -12,7 +12,7 @@ import { beoListQuerySchema } from "../../../shared/beo-list";
 import { beoImportInputSchema } from "../../../shared/beo-import";
 import { importBeo } from "../../records/beo/beo-import";
 import { requirePermission } from "../../auth";
-import { ApiError, idParam, parseBody, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
+import { ApiError, idParam, parseBody, recordRunner, sendLimited, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
 import { listBeos } from "../../records/beo/beo-list";
 import { offlineBeos } from "../../records/beo/beo-offline";
 import { offlineBeosInputSchema } from "../../../shared/offline-beos";
@@ -158,7 +158,7 @@ export function beoListRoutes(options: { withDb?: RunWithDb }) {
     const query = beoListQuerySchema.safeParse(c.req.query());
     if (!query.success)
       throw new ApiError(400, "INVALID_REQUEST", query.error.issues[0]?.message ?? "Invalid BEO filter.");
-    return c.json(await record(c, (db, actor) => listBeos(db, actor, query.data)));
+    return sendLimited(c, await record(c, (db, actor) => listBeos(db, actor, query.data)));
   });
   // Import BEO: the values reviewed in the browser, saved to the
   // event's BEO, in place of the one it has when asked (and the event created

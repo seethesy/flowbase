@@ -24,7 +24,7 @@ import {
   Section,
 } from "../../components/shared";
 import { DateFilter, MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
-import { FilterBar } from "../../components/shared";
+import { FilterBar, ListLimit } from "../../components/shared";
 import { initials } from "../../components/record-display";
 import { formatPhone } from "../../../shared/phone";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
@@ -304,8 +304,9 @@ export function InfluencerPage() {
           <Section title={<T id="influencer-page.activity">Activity</T>}>
             {activity.error ? <ErrorText message={activity.error} />
               : !activity.data ? <LoadingSkeleton compact />
-              : !activity.data.length ? <p className="muted"><T id="influencer-page.no-activity">Nothing yet. Emails drafted from here and event tags show up here.</T></p>
-              : <ActivityList entries={activity.data} />}
+              : !activity.data.rows.length ? <p className="muted"><T id="influencer-page.no-activity">Nothing yet. Emails drafted from here and event tags show up here.</T></p>
+              : <ActivityList entries={activity.data.rows} />}
+            <ListLimit more={activity.data?.more}><T id="influencer-page.activity-limit">Only the 200 newest entries are listed.</T></ListLimit>
           </Section>
         </Block>
       </PageGrid>

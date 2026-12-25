@@ -9,7 +9,7 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent, Venue } from "../../../shared/core-records";
-import type { ClearResult, DeletedRecord, PurgeResult } from "../../../shared/deletions";
+import type { ClearResult, DeletedCount, DeletedRecord, PurgeResult } from "../../../shared/deletions";
 import type { Lead } from "../../../shared/leads";
 
 // Delete permanently works for every deleted record type and
@@ -294,6 +294,17 @@ describe("delete permanently", () => {
 });
 
 describe("Clear history", () => {
+  it("counts every record it would delete, also those the list leaves out", async () => {
+    const count = () => admin<DeletedCount>("GET", "/api/deletions/count");
+    expect(await count()).toEqual({ count: 0 });
+    // Beside the 501 deleted ones, one was restored and one is gone for good.
+    await db.execute(sql`insert into deletions (entity_type, entity_id, name, restored_at, purged_at)
+      select 'client', gen_random_uuid(), 'Client ' || n, case when n = 502 then now() end, case when n = 503 then now() end from generate_series(1, 503) n`);
+    expect(await count()).toEqual({ count: 501 });
+    expect(await admin<DeletedRecord[]>("GET", "/api/deletions")).toHaveLength(500);
+    await sam("GET", "/api/deletions/count", undefined, 403);
+  });
+
   it("deletes every deleted record it can and lists the rest with the reason", async () => {
     const juniper = await newClient("Juniper & Co.");
     const acme = await newClient("Acme");

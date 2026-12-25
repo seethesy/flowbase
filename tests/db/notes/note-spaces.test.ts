@@ -117,6 +117,25 @@ describe("an event's notes", () => {
     expect(notes.company.notes[0]).toMatchObject({ createdBy: "Morgan Manager", updatedBy: "Morgan Manager", canEdit: true, place });
   });
 
+  it("says of each space by itself whether the list left notes out", async () => {
+    const event = await newEvent();
+    const fill = (at: { eventId?: string }, count: number) => db.execute(sql`insert into notes_docs (title, content, space, event_id)
+      select 'Note ' || lpad(n::text, 3, '0'), '{"type":"doc"}'::jsonb, 'company', ${at.eventId ?? null}::uuid from generate_series(1, ${count}::int) n`);
+    await fill({ eventId: event.id }, 501);
+    await fill({}, 501);
+    for (const place of [{ kind: "event", key: event.id }, { kind: "page", key: "staffing" }] as const) {
+      for (const title of ["Follow up", "Ideas"]) await add(manager, place, "personal", title);
+      const { company, personal } = await list(manager, place);
+      expect([company.count, company.notes.length, company.more]).toEqual([500, 500, true]);
+      expect([personal.count, personal.more]).toEqual([2, false]);
+    }
+    // The pages' notes are listed by title, so the last one is left out.
+    expect(titles((await list(manager, { kind: "page", key: "staffing" })).company)).not.toContain("Note 501");
+    await db.execute(sql`delete from notes_docs where title = 'Note 501'`);
+    const { company } = await list(manager, { kind: "event", key: event.id });
+    expect([company.count, company.more]).toEqual([500, false]);
+  });
+
   it("answers a personal note to its author alone: not found, by every route, for anyone else and Admin", async () => {
     const event = await newEvent();
     const place = { kind: "event", key: event.id } as const;

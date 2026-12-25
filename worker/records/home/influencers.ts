@@ -33,6 +33,7 @@ import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { eventInfluencers, events, influencerActivity, influencerChannels, influencerPosts, influencers, invoices, leads, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
+import { stopAt, type Limited } from "../core/paging";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
 import { recordNotesText, writeFirstNoteText } from "../notes/record-notes";
@@ -283,16 +284,17 @@ const activityEntry = (entry: typeof influencerActivity.$inferSelect, actorName:
   at: entry.createdAt.toISOString(),
 });
 
-export async function listInfluencerActivity(db: DbLike, actor: Actor, id: string): Promise<InfluencerActivity[]> {
+const MAX_ACTIVITY = 200;
+export async function listInfluencerActivity(db: DbLike, actor: Actor, id: string): Promise<Limited<InfluencerActivity>> {
   await getInfluencer(db, actor, id);
-  const rows = await db
+  const { rows, more } = stopAt(await db
     .select({ entry: influencerActivity, actorName: users.name })
     .from(influencerActivity)
     .leftJoin(users, eq(users.id, influencerActivity.createdBy))
     .where(and(eq(influencerActivity.influencerId, id), live(influencerActivity)))
     .orderBy(desc(influencerActivity.createdAt), desc(influencerActivity.id))
-    .limit(200);
-  return rows.map(({ entry, actorName }) => activityEntry(entry, actorName));
+    .limit(MAX_ACTIVITY + 1), MAX_ACTIVITY);
+  return { rows: rows.map(({ entry, actorName }) => activityEntry(entry, actorName)), more };
 }
 
 // ---- Event links ------------------------------------------------------

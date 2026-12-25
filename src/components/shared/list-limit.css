@@ -1,0 +1,4 @@
+/* Which rows a list that stops at a fixed number shows. */
+.list-limit { margin: 12px 0 0; font-size: 12px; color: var(--muted); }
+/* These lay their parts out with a gap of their own. */
+:is(.notes-list, .notes-card) > .list-limit { margin-top: 0; }

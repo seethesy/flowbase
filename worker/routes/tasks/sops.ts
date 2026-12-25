@@ -1,14 +1,14 @@
 import { Hono } from "hono";
 import { sopInputSchema, sopUpdateSchema } from "../../../shared/sops";
 import { requirePermission } from "../../auth";
-import { idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
+import { idParam, parseBody, recordRunner, sendLimited, type AppEnv, type RunWithDb } from "../../hono";
 import { createSop, getSop, listSops, updateSop } from "../../records/tasks/sops";
 
 export function sopRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
   routes.get("/", requirePermission("sops.read"), async (c) =>
-    c.json(await record(c, (db) => listSops(db, {
+    sendLimited(c, await record(c, (db) => listSops(db, {
       q: c.req.query("q"), category: c.req.query("category"),
     }))));
   routes.get("/:id", requirePermission("sops.read"), async (c) =>

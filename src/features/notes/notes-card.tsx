@@ -13,7 +13,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { notesApi } from "../../services/notes";
 import { CardPlace, ExpandButton, ExpandingBody, useCardExpansion } from "./expanded-card";
 import { mayLeaveNote, NoteText, NoteTitle, renameIn } from "./note-doc";
-import { NoteSpaceSwitch, PersonalBadge, useDeletedNote } from "./note-spaces";
+import { NoteSpaceSwitch, NotesLimit, PersonalBadge, useDeletedNote } from "./note-spaces";
 import { useKeyboardInset } from "./keyboard-inset";
 import { useOpenNote } from "./use-open-note";
 import "./notes.css";
@@ -67,7 +67,7 @@ export function NotesCard({ place, title: named, tools }: { place: NotePlace; ti
     queryClient.setQueryData<PlaceNotes>(listKey, (now) => {
       if (!now) return now;
       const changed = change(now[space].notes);
-      return { ...now, [space]: { count: changed.length, notes: changed } };
+      return { ...now, [space]: { ...now[space], count: changed.length, notes: changed } };
     });
     listed.reload();
   };
@@ -155,6 +155,7 @@ export function NotesCard({ place, title: named, tools }: { place: NotePlace; ti
             <div className="notes-card__note" role="tabpanel" aria-label={open.title}>{note}</div>
           </div>
         ))}
+        <NotesLimit notes={listed.data} space={space} onPage={place.kind === "page"} />
       </div>
     </ExpandingBody>
     {phone && sheet && open && (
