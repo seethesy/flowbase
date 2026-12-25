@@ -17,6 +17,7 @@ import {
   idParam,
   parseBody,
   recordRunner,
+  sendLimited,
   type AppContext,
   type AppEnv,
   type RunWithDb,
@@ -27,7 +28,6 @@ import {
   setManualRequirements,
 } from "../../records/inventory/allocations";
 import { getEventDrinks, setEventDrinks } from "../../records/events/drinks";
-import { draftEventLeadProposals } from "../../records/sales/proposals";
 import {
   eventConflicts,
   eventReservations,
@@ -89,7 +89,7 @@ export function planningRoutes(options: { withDb?: RunWithDb }) {
   routes.get("/events/:id/conflicts", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     const state = stateFilter(c);
-    return c.json(await record(c, (db, actor) => eventConflicts(db, actor, id, state)));
+    return sendLimited(c, await record(c, (db, actor) => eventConflicts(db, actor, id, state)));
   });
   routes.get(
     "/inventory/items/:id/conflicts",
@@ -97,7 +97,7 @@ export function planningRoutes(options: { withDb?: RunWithDb }) {
     async (c) => {
       const id = idParam(c, "Item");
       const state = stateFilter(c);
-      return c.json(await record(c, (db, actor) => itemConflicts(db, actor, id, state)));
+      return sendLimited(c, await record(c, (db, actor) => itemConflicts(db, actor, id, state)));
     },
   );
   routes.post(
@@ -149,12 +149,7 @@ export function planningRoutes(options: { withDb?: RunWithDb }) {
   routes.put("/events/:id/drinks", requirePermission("events.write"), async (c) => {
     const id = idParam(c, "Event");
     const input = await parseBody(c, eventDrinksInputSchema);
-    return c.json(await record(c, async (db, actor) => {
-      const drinks = await setEventDrinks(db, actor, id, input);
-      // The Active proposal's Drinks lines follow the card.
-      await draftEventLeadProposals(db, c.env ?? {}, id);
-      return drinks;
-    }));
+    return c.json(await record(c, (db, actor) => setEventDrinks(db, actor, id, input)));
   });
   // The event's linked inventory items (a hidden event field).
   routes.get("/events/:id/linked-inventory", requirePermission("events.read"), async (c) => {

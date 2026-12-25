@@ -3,7 +3,6 @@ import postgres from "postgres";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { noteFromText } from "../../../shared/notes";
 import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
@@ -23,9 +22,7 @@ import {
 } from "../../../shared/proposals";
 import { emitAddendumReminders } from "../../../worker/records/sales/contracts";
 import { insertItems } from "../../fixtures/inventory-tables";
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
-import { supabaseFiles } from "../../../worker/attachments/s3";
-import { fakeS3 } from "../../worker/fake-s3";
+import type { StructuredContext } from "../../../shared/structured-document";
 import { leadOfEvent, proposalsOfRecord } from "../lead-of-event";
 import type { Lead } from "../../../shared/leads";
 
@@ -464,10 +461,9 @@ describe("proposal file upload and versions", () => {
     expect(v1.docx?.fileName).toBe("Gala proposal.docx");
     expect(v1.pdf?.fileName).toBe("Gala proposal.pdf");
     expect(new URL(v1.docx!.url).searchParams.get("X-Amz-Expires")).toBe("300");
-    // The view link opens inline and the download link saves, both
-    // under the uploaded file's name.
+    // One link per file, which opens it inline under the uploaded file's name.
     expect(new URL(v1.pdf!.url).searchParams.get("response-content-disposition")).toMatch(/^inline; filename="Gala proposal\.pdf"/);
-    expect(new URL(v1.pdf!.downloadUrl).searchParams.get("response-content-disposition")).toMatch(/^attachment; filename="Gala proposal\.pdf"/);
+    expect(Object.keys(v1.pdf!).sort()).toEqual(["fileName", "size", "url"]);
     expect(second.versions[0].pdf).toBeNull();
     expect(second.versions[0].uploadedBy).toMatchObject({ id: people.sam });
     expect(await jobTypes()).toContain("event:proposal.version_uploaded");
@@ -570,19 +566,18 @@ describe("proposal file upload and versions", () => {
     expect(detail.versions[0]).toMatchObject({ docx: null, pdf: { fileName: "Luana_Holiday_Party_125.pdf" } });
     const [row] = await sam.send<ProposalLibraryFile[]>("GET", "/api/proposals/files");
     expect(row).toMatchObject({ proposalId: proposal.id, docx: null, pdf: { fileName: "Luana_Holiday_Party_125.pdf" }, active: true });
-    const documents = (await admin.send<{ id: string; proposalId: string | null; docType: string; versions: { fileName: string; downloadUrl: string | null }[] }[]>(
-      "GET", "/api/documents")).filter((document) => document.docType === "proposal");
+    const documents = await admin.send<{ id: string; proposalId: string | null }[]>("GET", "/api/documents?docType=proposal");
     expect(documents).toHaveLength(1);
     expect(documents[0]).toMatchObject({ id: proposal.id, proposalId: proposal.id });
-    expect(documents[0].versions.map((version) => version.fileName)).toEqual(["Luana_Holiday_Party_125.pdf"]);
-    expect(new URL(documents[0].versions[0].downloadUrl!).searchParams.get("response-content-disposition"))
+    const opened = () => admin.send<{ versions: { fileName: string; downloadUrl: string | null }[] }>("GET", `/api/documents/${proposal.id}`);
+    const { versions } = await opened();
+    expect(versions.map((version) => version.fileName)).toEqual(["Luana_Holiday_Party_125.pdf"]);
+    expect(new URL(versions[0].downloadUrl!).searchParams.get("response-content-disposition"))
       .toMatch(/^attachment; filename="Luana_Holiday_Party_125\.pdf"/);
     // A second version stays one document.
     await upload(proposal, { docx: docx(), pdf: pdf() });
-    const again = (await admin.send<{ docType: string; versions: unknown[] }[]>("GET", "/api/documents"))
-      .filter((document) => document.docType === "proposal");
-    expect(again).toHaveLength(1);
-    expect(again[0].versions).toHaveLength(2);
+    expect(await admin.send("GET", "/api/documents?docType=proposal")).toHaveLength(1);
+    expect((await opened()).versions).toHaveLength(2);
   });
 
   it("takes no versions on a Lost lead's proposal", async () => {
@@ -689,7 +684,12 @@ describe("Proposals library", () => {
     expect(listed.filter((row) => row.uploadedAt).map((row) => row.proposalId)).toEqual([dinner.id, cocktails.id]);
     // No event details beyond the name.
     expect(Object.keys(listed[0].lead).sort()).toEqual(["id", "name", "status"]);
-    expect(new URL(byId.get(dinner.id)!.docx!.url).searchParams.get("X-Amz-Expires")).toBe("300");
+    // It names the files and links none, so it answers without file storage too.
+    expect(JSON.stringify(listed)).not.toContain("https://");
+    const bare = createApp({ withDb, resolveActor: async () => ({ userId: people.sam, role: "salesperson", employmentType: "full_time" }) });
+    const answer = await bare.request("/api/proposals/files", {}, { ASSETS: env.ASSETS });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toEqual(listed);
     // An archived proposal leaves the library.
     await db.update(schema.proposals).set({ archivedAt: new Date() }).where(eq(schema.proposals.id, cocktails.id));
     expect((await files()).map((row) => row.proposalId).sort()).toEqual([dinner.id, never.id].sort());
@@ -731,143 +731,111 @@ describe("Proposals library", () => {
   });
 });
 
-// With the draft generator: a proposal with no uploaded file gets a
-// draft filled in from the Admin's proposal template, tagged "Unfinished" until
-// the details are complete; an event with two proposals is counted on each row.
-describe("Generated proposal drafts and duplicate proposals", () => {
-  const objects = new Map<string, Uint8Array>();
-  const files = env.FILES as typeof env.FILES & Record<string, unknown>;
-  const run = (text: string) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`;
-  // A synthetic look-alike of a proposal template: a placeholder split across
-  // runs, one in a table, and a quote placeholder no event detail fills.
-  const templateXml = `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>`
-    + `<w:p>${run("Proposal for [Event")}${run(" Title]")}</w:p>`
-    + `<w:p>${run("Client: [Client Name] · [Phone] · [Email]")}</w:p>`
-    + `<w:tbl><w:tr><w:tc><w:p>${run("[Date], [Time] at [Location] for [# of Guests] guests ([Duration])")}</w:p></w:tc></w:tr></w:tbl>`
-    + `<w:p>${run("Option A: [Menu option]")}</w:p>`
-    + `</w:body></w:document>`;
-  const templateKey = "documents/template/original.docx";
-  const unzipText = (bytes: Uint8Array) => strFromU8(unzipSync(bytes)["word/document.xml"]);
+// Opening a page never makes or changes a proposal. A version is saved only by
+// a person: an upload, or a save in the editor. Word drafts an earlier
+// generator made stay as they are.
+describe("proposals without a file, and Word drafts", () => {
+  beforeEach(async () => { await db.delete(schema.attachments); });
   const library = () => sam.send<ProposalLibraryFile[]>("GET", "/api/proposals/files");
-
-  beforeEach(async () => {
-    objects.clear();
-    files.get = async (key: string) => objects.has(key) ? { arrayBuffer: async () => objects.get(key)!.slice().buffer } : null;
-    files.put = async (key: string, value: ArrayBuffer) => { objects.set(key, new Uint8Array(value)); };
-    await db.delete(schema.attachments);
+  const detail = (id: string) => sam.send<ProposalDetail>("GET", `/api/proposals/${id}`);
+  const rows = async () => ({
+    proposals: await db.select().from(schema.proposals).orderBy(schema.proposals.id),
+    versions: await db.select().from(schema.proposalVersions).orderBy(schema.proposalVersions.id),
+    files: await db.select().from(schema.attachments).orderBy(schema.attachments.id),
   });
-  afterAll(() => { delete files.get; delete files.put; });
-
-  const uploadTemplate = async () => {
-    const bytes = zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "word/document.xml": strToU8(templateXml) });
-    objects.set(templateKey, bytes);
-    const documentId = crypto.randomUUID();
-    await db.insert(schema.attachments).values({ recordType: "document", recordId: documentId, documentId,
-      fileName: "Proposal template.docx", displayName: "Proposal template", docType: "template", status: "ready",
-      variants: [{ name: "original", key: templateKey, contentType: DOCX_TYPE, size: bytes.length }] });
+  // A Word file in Documents › Templates.
+  const wordTemplate = () => db.insert(schema.attachments).values({ recordType: "document", recordId: crypto.randomUUID(),
+    documentId: crypto.randomUUID(), fileName: "Proposal template.docx", displayName: "Proposal template", docType: "template", status: "ready",
+    variants: [{ name: "original", key: "documents/template/original.docx", contentType: DOCX_TYPE, size: 100 }] });
+  // A version an earlier generator filled in, with its priced lines.
+  const wordDraft = async (proposalId: string) => {
+    const [version] = await db.insert(schema.proposalVersions).values({
+      proposalId, number: 1, status: "ready", completedAt: new Date("2026-10-01T12:00:00Z"),
+      docx: { key: `proposal/${proposalId}/draft.docx`, fileName: "Gala-dinner-draft.docx", contentType: DOCX_TYPE, size: 900 },
+      draft: { values: { eventTitle: "Fall gala", clientName: "Juniper & Co.", guestCount: "100" }, unfilled: ["Phone", "Menu option"] },
+      pricing: {
+        lines: [{ id: "drink:x", kind: "drink", section: "Drinks", name: "Synthetic open bar", notes: "", quantity: 100, unitPriceCents: 4_500 }],
+        percentRows: [], subtotalCents: 450_000, totalCents: 450_000,
+      },
+    }).returning();
+    await db.update(schema.proposals).set({ currentVersionId: version.id }).where(eq(schema.proposals.id, proposalId));
+    return version;
   };
 
-  it("drafts a file-less proposal from the template and tags it Unfinished until it is complete", async () => {
-    // Made before the template existed (existing proposals too).
-    const event = await newEvent();
-    const proposal = await newProposal(event);
-    await db.insert(schema.notesDocs).values({ title: "Proposal notes", content: noteFromText("Ask about the kosher kitchen"), proposalId: proposal.id });
-    await uploadTemplate();
-    const [first] = await library();
-    expect(first).toMatchObject({ proposalId: proposal.id, versionNumber: 1, unfinished: true, active: true });
-    expect(first.docx?.fileName).toBe("Gala-dinner-draft.docx");
-    const [version] = await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.proposalId, proposal.id));
-    const text = unzipText(objects.get(version.docx!.key)!);
-    expect(text).toContain("Proposal for Fall gala");
-    // The document (its PDF is made from it) never holds the proposal's notes.
-    expect(text).not.toContain("kosher kitchen");
-    expect(text).not.toContain("Proposal notes");
-    expect(text).toContain("Client: Juniper &amp; Co. · [Phone] · [Email]");
-    expect(text).toContain("November 14, 2026, 6:00 PM at [Location] for [# of Guests] guests ([Duration])");
-    expect(version.draft?.unfilled).toEqual(expect.arrayContaining(["Phone", "Email", "Location", "# of Guests", "Duration", "Menu option"]));
-    // Listing again makes nothing new while the details are unchanged.
-    await library();
-    expect(await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.proposalId, proposal.id))).toHaveLength(1);
-    // The details come in: a fresh draft fills them; the menu option still needs a person.
-    const juniper = event.client!.id;
-    const [contact] = await db.insert(schema.clientContacts).values({ clientId: juniper, name: "Olivia Park", role: "primary_poc",
-      phone: "555-0100", email: "olivia@juniper.example" }).returning();
-    await db.update(schema.leads).set({ pocContactId: contact.id, location: "1 Synthetic Way", guestCount: 120,
-      endTime: "22:00" }).where(eq(schema.leads.eventId, event.id));
-    const [second] = await library();
-    expect(second).toMatchObject({ versionNumber: 2, unfinished: true });
-    const [, latest] = await db.select().from(schema.proposalVersions)
-      .where(eq(schema.proposalVersions.proposalId, proposal.id)).orderBy(schema.proposalVersions.number);
-    expect(unzipText(objects.get(latest.docx!.key)!)).toContain("Olivia Park · 555-0100 · olivia@juniper.example");
-    expect(latest.draft?.unfilled).toEqual(["Menu option"]);
-    // A salesperson's own upload replaces the draft and the tag clears.
-    await upload(proposal, { docx: docx() });
-    const [uploaded] = await library();
-    expect(uploaded).toMatchObject({ versionNumber: 3, unfinished: false });
+  it("Proposals and Documents leave a proposal without a version, and a Word draft whose lead changed, as they are", async () => {
+    await wordTemplate();
+    const empty = await newProposal(await newEvent());
+    const brunch = await newEvent("Spring brunch");
+    const drafted = await newProposal(brunch, "Brunch");
+    await wordDraft(drafted.id);
+    await db.update(schema.leads).set({ guestCount: 140, location: "1 Synthetic Way" }).where(eq(schema.leads.eventId, brunch.id));
+    const before = await rows();
+    for (let visit = 0; visit < 2; visit++) {
+      const listed = await library();
+      expect(listed.find((row) => row.proposalId === empty.id)).toMatchObject({ docx: null, pdf: null, unfinished: false });
+      expect(listed.find((row) => row.proposalId === drafted.id)).toMatchObject({ versionNumber: 1, unfinished: true });
+      await sam.send("GET", "/api/documents");
+      await detail(empty.id);
+      await detail(drafted.id);
+    }
+    expect(await rows()).toEqual(before);
   });
 
-  // The same regeneration with the Supabase backend in FILES.
-  it("drafts and regenerates through Supabase Storage", async () => {
-    const s3 = fakeS3({
-      get: (key) => objects.has(key) ? { body: objects.get(key)!.slice().buffer, contentType: "" } : undefined,
-      set: (key, value) => void objects.set(key, new Uint8Array(value.body)),
-      delete: (key) => void objects.delete(key),
-      keys: () => objects.keys(),
-    }, { bucket: "files", basePath: "/storage/v1/s3" });
-    const supabase = supabaseFiles({ endpoint: "https://project.storage.supabase.co/storage/v1/s3", region: "us-east-1",
-      bucket: "files", accessKeyId: "id", secretAccessKey: "secret" }, s3.fetch);
-    files.get = supabase.get;
-    files.put = supabase.put;
-    const event = await newEvent();
-    const proposal = await newProposal(event);
-    await uploadTemplate();
-    expect((await library())[0]).toMatchObject({ proposalId: proposal.id, versionNumber: 1, unfinished: true });
-    await db.update(schema.leads).set({ guestCount: 150 }).where(eq(schema.leads.eventId, event.id));
-    expect((await library())[0]).toMatchObject({ versionNumber: 2 });
-    const versions = await db.select().from(schema.proposalVersions)
-      .where(eq(schema.proposalVersions.proposalId, proposal.id)).orderBy(schema.proposalVersions.number);
-    expect(unzipText(objects.get(versions[1].docx!.key)!)).toContain("Proposal for Fall gala");
-    expect(s3.requests.some((request) => request.method === "PUT")).toBe(true);
-  });
-
-  it("clears Unfinished when every detail and placeholder is filled", async () => {
-    const event = await newEvent();
-    const [contact] = await db.insert(schema.clientContacts).values({ clientId: event.client!.id, name: "Olivia Park", role: "primary_poc",
-      phone: "555-0100", email: "olivia@juniper.example" }).returning();
-    await db.update(schema.leads).set({ pocContactId: contact.id, location: "1 Synthetic Way", guestCount: 120,
-      endTime: "22:00" }).where(eq(schema.leads.eventId, event.id));
-    const proposal = await newProposal(event);
-    await uploadTemplate();
-    objects.set(templateKey, zipSync({ "word/document.xml": strToU8(templateXml.replace("Option A: [Menu option]", "Option A: Buffet")) }));
-    expect((await library())[0]).toMatchObject({ unfinished: false, versionNumber: 1 });
-    expect(await sam.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).toMatchObject({ unfinished: false, currentVersion: 1 });
-  });
-
-  // A lead reaching P Creation starts with one proposal drafted from the template.
-  it("moving a lead to P Creation drafts its one proposal from the template, shown Unfinished", async () => {
-    await uploadTemplate();
+  it("P Creation makes one proposal without a version, and saving its editor makes version 1", async () => {
+    await wordTemplate();
     const lead = await sam.send<Lead>("POST", "/api/leads", { source: "Phone", name: "Juniper Example", eventName: "Fall gala", eventDate: "2026-11-14" }, 201);
-    // At Inquiry: no proposal yet.
     const ofLead = () => db.select().from(schema.proposals).where(eq(schema.proposals.leadId, lead.id));
     expect(await ofLead()).toHaveLength(0);
-    await sam.send("POST", `/api/leads/${lead.id}/status`, { status: "p_creation" }, 200);
+    await moved(moveLead(lead.id, "p_creation"));
     const made = await ofLead();
-    expect(made).toHaveLength(1);
-    expect(made[0]).toMatchObject({ title: "Fall gala" });
-    const detail = await sam.send<ProposalDetail>("GET", `/api/proposals/${made[0].id}`);
-    expect(detail).toMatchObject({ currentVersion: 1, unfinished: true });
-    const [version] = await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.proposalId, made[0].id));
-    expect(unzipText(objects.get(version.docx!.key)!)).toContain("Proposal for Fall gala");
-    expect((await library())).toHaveLength(1);
+    expect(made).toMatchObject([{ title: "Fall gala", currentVersionId: null }]);
+    expect(await detail(made[0].id)).toMatchObject({ currentVersion: null, versions: [], unfinished: false });
+    // Edit opens the editor filled from the default template and the lead.
+    const fresh = await sam.send<StructuredContext>("POST", `/api/proposals/${made[0].id}/structured/new`, {}, 200);
+    expect(fresh.versionId).toBeNull();
+    expect(fresh.values).toMatchObject({ eventTitle: "Fall gala" });
+    const ticket = await sam.send<ProposalUploadTicket>("POST", `/api/proposals/${made[0].id}/versions`,
+      { docx: docx(), pdf: pdf(), document: { ...fresh.document, values: fresh.values } });
+    arrive(ticket, { docx: docx().size, pdf: pdf().size });
+    expect(await sam.send<ProposalDetail>("POST", `/api/proposals/${made[0].id}/versions/${ticket.versionId}/complete`))
+      .toMatchObject({ currentVersion: 1, versions: [{ number: 1, structured: true }] });
+    expect(await ofLead()).toHaveLength(1);
   });
 
-  // No template, no proposal; the Admin's page asks for one.
-  it("makes no proposal without a template and reports the template missing", async () => {
+  it("saving a lead or its guest count makes no version, and a sent proposal keeps its sent date", async () => {
+    await wordTemplate();
     const event = await newEvent();
-    expect(await db.select().from(schema.proposals).where(proposalsOfRecord(event.id))).toEqual([]);
-    expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: false });
-    await uploadTemplate();
-    expect(await admin.send("GET", "/api/proposals/template")).toMatchObject({ exists: true });
+    const lead = await leadOf(event);
+    const proposal = await newProposal(event);
+    const version = await wordDraft(proposal.id);
+    const sentAt = new Date("2026-10-02T12:00:00Z");
+    await db.update(schema.proposals).set({ sentAt, sentMethod: "email" }).where(eq(schema.proposals.id, proposal.id));
+    await db.update(schema.proposalVersions).set({ sentAt, sentMethod: "email" }).where(eq(schema.proposalVersions.id, version.id));
+    const before = await rows();
+    await sam.send<Lead>("PUT", `/api/leads/${lead.id}`, { guestCount: 150, eventName: "Fall gala dinner" });
+    expect((await rows()).versions).toEqual(before.versions);
+    expect(await detail(proposal.id)).toMatchObject({ currentVersion: 1, sentAt: sentAt.toISOString() });
+  });
+
+  it("a Word draft still shows its file, its total and Unfinished, and New from template starts the editor beside it", async () => {
+    const proposal = await newProposal(await newEvent());
+    const version = await wordDraft(proposal.id);
+    const shown = await detail(proposal.id);
+    expect(shown).toMatchObject({ currentVersion: 1, unfinished: true, totalCents: 450_000, currentGenerated: true,
+      versions: [{ id: version.id, number: 1, structured: false, docx: { fileName: "Gala-dinner-draft.docx" } }] });
+    expect(shown.pricing?.lines).toMatchObject([{ name: "Synthetic open bar", quantity: 100 }]);
+    expect((await library())[0]).toMatchObject({ unfinished: true });
+    const fresh = await sam.send<StructuredContext>("POST", `/api/proposals/${proposal.id}/structured/new`, {}, 200);
+    expect(fresh.versionId).toBeNull();
+    // Nothing is saved until the person saves; an upload then takes its place.
+    expect((await detail(proposal.id)).currentVersion).toBe(1);
+    await upload(proposal, { docx: docx() });
+    expect((await library())[0]).toMatchObject({ versionNumber: 2, unfinished: false });
+  });
+
+  it("no address fills a Word template any more", async () => {
+    const proposal = await newProposal(await newEvent());
+    expect((await sam.call("POST", `/api/proposals/${proposal.id}/generate`, { lines: [] })).status).toBe(404);
   });
 
   // The Proposals list's notice follows the structured default
@@ -885,12 +853,6 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     }
   });
 
-  it("makes no draft without a template", async () => {
-    const event = await newEvent();
-    await newProposal(event);
-    expect((await library())[0]).toMatchObject({ docx: null, unfinished: false });
-  });
-
   // No duplicate warning; exactly one Active proposal per event.
   it("marks one Active proposal per event", async () => {
     const gala = await newEvent();
@@ -902,63 +864,6 @@ describe("Generated proposal drafts and duplicate proposals", () => {
     expect(Object.fromEntries(rows.map((row) => [row.title, row.active])))
       .toEqual({ "Gala dinner": false, "Gala cocktails": true, Brunch: true });
     expect(rows[0]).not.toHaveProperty("eventProposalCount");
-  });
-  // A version made from priced lines (POST /generate).
-  const line = (id: string, name: string, quantity: number | null, unitPriceCents: number | null) =>
-    ({ id, kind: "menu", section: "Mains", name, notes: "", quantity, unitPriceCents });
-  it("saves priced lines as a new version from the template, with the totals and a pricing table", async () => {
-    await uploadTemplate();
-    const event = await newEvent();
-    const proposal = await newProposal(event);
-    await library();
-    const saved = await sam.send<ProposalDetail>("POST", `/api/proposals/${proposal.id}/generate`, {
-      lines: [line("a", "Short rib", 3, 2500), line("b", "Chef station", 1, 10000), line("c", "Bread", 2, null)],
-      percentRows: [{ id: "tax", label: "Sales tax", percent: 10 }],
-    }, 200);
-    expect(saved.currentVersion).toBe(2);
-    expect(saved.versions.map((version) => version.number)).toEqual([2, 1]);
-    expect(saved.currentGenerated).toBe(true);
-    expect(saved.pricing).toMatchObject({ subtotalCents: 17500, totalCents: 19250, percentRows: [{ label: "Sales tax", percent: 10 }] });
-    const [version] = await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.id, saved.versions[0].id));
-    const text = unzipText(objects.get(version.docx!.key)!);
-    expect(text).toContain("Proposal for Fall gala");
-    expect(text).toContain("Short rib");
-    expect(text).toContain("$75.00");
-    expect(text).toContain("$175.00");
-    expect(text).toContain("Sales tax (10%)");
-    expect(text).toContain("$192.50");
-    // A later change to the record's details redrafts it with the same lines.
-    await db.update(schema.leads).set({ guestCount: 140 }).where(eq(schema.leads.eventId, event.id));
-    await library();
-    const after = await sam.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`);
-    expect(after.currentVersion).toBe(3);
-    expect(after.pricing?.totalCents).toBe(19250);
-  });
-
-  it("asks before replacing an uploaded version, and refuses once the lead is Lost", async () => {
-    await uploadTemplate();
-    const event = await newEvent();
-    const proposal = await newProposal(event);
-    await upload(proposal, { docx: docx() });
-    const body = { lines: [line("a", "Short rib", 1, 2500)] };
-    const ask = await sam.call("POST", `/api/proposals/${proposal.id}/generate`, body);
-    expect(ask.status).toBe(409);
-    expect(await ask.json()).toMatchObject({ error: { code: "CONFIRM_REPLACE" } });
-    const saved = await sam.send<ProposalDetail>("POST", `/api/proposals/${proposal.id}/generate`, { ...body, confirmReplace: true }, 200);
-    expect(saved.currentVersion).toBe(2);
-    await moved(moveLead((await leadOf(event)).id, "lost", { reason: "Went elsewhere" }));
-    const refused = await sam.call("POST", `/api/proposals/${proposal.id}/generate`, { ...body, confirmReplace: true });
-    expect(refused.status).toBe(409);
-    expect(await refused.text()).toContain("takes no new versions");
-    expect((await sam.send<ProposalDetail>("GET", `/api/proposals/${proposal.id}`)).currentVersion).toBe(2);
-  });
-
-  it("refuses without a proposal template", async () => {
-    const event = await newEvent();
-    const proposal = await newProposal(event);
-    const response = await sam.call("POST", `/api/proposals/${proposal.id}/generate`, { lines: [] });
-    expect(response.status).toBe(409);
-    expect(await response.text()).toContain("proposal template");
   });
 });
 

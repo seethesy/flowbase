@@ -91,14 +91,15 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Capability | Canonical implementation | Documentation |
 | --- | --- | --- |
 | Server data and caching | `src/app/useResource.ts`, `src/app/paging.tsx` (`usePagedList`), `src/app/queryClient.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
-| Saves shown at once | `src/app/optimistic.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
+| Saves shown at once, and a saved value put on screen | `src/app/optimistic.ts` (`optimistic`, `optimisticSetting`), `src/app/saved-value.ts` (`showSaved`) | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
 | API client | `src/services/core.ts` | [Architecture › System layout](docs/architecture.md#system-layout-and-request-path) |
 | Authorization (actions, row scope, field visibility) | `shared/policy.ts`, `shared/visibility.ts`, `src/app/permissions.tsx` | [Architecture › ADR-07](docs/architecture.md#adr-07-enforcement), [Roles and permissions](docs/features/roles-and-permissions.md) |
 | Route helpers (`idParam`, `archiveRoutes`, `historyRoute`, `recordRunner`) | `worker/hono.ts` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement) |
 | Request database client, isolate caches | `worker/db/request.ts`, `worker/app.ts` | [Architecture › Request pipeline](docs/architecture.md#request-pipeline-and-isolate-caches) |
 | Change pings (Realtime) | `worker/realtime.ts`, `src/app/liveUpdates.ts`, `src/app/queryAreas.ts` | [Architecture › ADR-11 freshness](docs/architecture.md#adr-11-freshness) |
 | Audit history, version history | `worker/audit/log.ts`, `worker/audit/versions.ts`, `shared/version-history.ts` | [Core records](docs/features/core-records.md) (History), [Notes](docs/features/notes.md) (History) |
-| Jobs outbox and cron | `worker/jobs/queue.ts`, `worker/jobs/cron.ts` | [Background jobs](docs/features/background-jobs.md) |
+| Describing an error (logs, stored texts, Sentry) | `worker/errors.ts` | [Development](docs/development.md) (What an error says) |
+| Jobs outbox and cron | `worker/jobs/queue.ts`, `worker/jobs/cron.ts`, `worker/jobs/scheduled-checks.ts` | [Background jobs](docs/features/background-jobs.md) |
 | Notifications fan-out | `worker/notifications/fanout.ts`, `shared/notifications.ts` | [Notifications](docs/features/notifications.md) |
 | File storage (presigned uploads) | `worker/attachments/`, `src/services/attachments.ts` | [Attachments](docs/features/attachments.md) |
 | Text search | `shared/text-search.ts`, `worker/records/core/text-search.ts` | [Global search](docs/features/global-search.md) |
@@ -132,11 +133,12 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 
 ## Tooling and validation
 
-- `npm run verify`: what CI's `static` and `unit` jobs run for your diff (typechecks, ESLint, doc links and paths, the FLOW key check, the loading-line check, the live-edit keys manifest, this map's index, the Vitest tests related to the diff). CI runs both Vitest suites whole. Playwright runs only in CI ([agents-workflow §3](docs/agents-workflow.md#3-hard-rules)). Details: [Development › CI and testing](docs/development.md#ci-and-testing).
-- `npm run repo-map`: regenerates [docs/repo-index.md](docs/repo-index.md). Run it after adding, moving or removing a route file, a mounted router, a page path, an area folder or a flat `shared/` or `src/services/` file. `node scripts/repo-map.mjs --check` (part of `npm run verify` and CI) fails when the index is stale, when this map has no row for an area, or when a doc in `docs/` or `docs/features/` is not linked here.
+- `npm run verify`: what CI's `static` and `unit` jobs run for your diff (typechecks, ESLint, doc links and paths, the FLOW key check, the loading-line check, the migration order, the live-edit keys manifest, this map's index, the Vitest tests related to the diff). CI runs both Vitest suites whole. Playwright runs only in CI ([agents-workflow §3](docs/agents-workflow.md#3-hard-rules)). Details: [Development › CI and testing](docs/development.md#ci-and-testing).
+- `npm run repo-map`: regenerates [docs/repo-index.md](docs/repo-index.md). Run it after adding, moving or removing a route file, a mounted router, a page path, an area folder or a flat `shared/` or `src/services/` file. `node scripts/repo-map.mjs --check` (part of `npm run verify` and CI) fails when the index is stale, when this map has no row for an area, or when a doc in `docs/` or `docs/features/` is not linked here. The index has one full path per line; git joins both branches' lines when they merge (`merge=union` in `.gitattributes`), so run the command again after a merge.
 - `npm run docs:check-links`: every relative link and every code path written in backticks in the README, this map, the agent files and `docs/` must exist.
 - `npm run check:keys`: no FLOW issue key in code, comments, tests, docs or skills, except placeholder keys and the allowed paths in `scripts/check-tracking-keys.mjs` ([agents-workflow §4.3](docs/agents-workflow.md#43-implement)).
 - `npm run check:loading`: no screen shows a bare "Loading…" line, a `LoadingIndicator` or a spinner in place of content, except the document and print views and buttons listed in `scripts/check-loading-lines.mjs` ([Page layouts › Loading](docs/page-layouts.md)).
+- `node scripts/check-migration-order.mjs`: the migration list keeps `main`'s entries, puts new ones after them and matches the SQL files. `npm run db:renumber` repairs it after two branches used the same number ([Development › Database](docs/development.md#database)).
 - `node scripts/label-case.mjs`: every built-in label under `src/` and `shared/` is in Start Case ([Design standards › Content and microcopy](docs/design-standards.md)); `--fix` rewrites the ones that are not. `tests/core/label-case.test.ts` runs the same check; `scripts/label-case.json` holds its rules and the texts that keep their own wording.
 - Finding an endpoint: the [repo index › API](docs/repo-index.md#api) gives the router file for a path; the handlers are the `routes.get(…)`, `routes.post(…)` calls in it.
 

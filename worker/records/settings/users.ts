@@ -6,8 +6,9 @@ import {
   type InviteInput,
   type UserAction,
 } from "../../../shared/users";
+import type { AccountChange } from "../../../shared/recent-changes";
 import { activeRoleKeys, isBuiltinRole, roles as builtinRoles, type Actor, type Role } from "../../../shared/access";
-import type { Db } from "../../db/client";
+import type { Db, DbLike } from "../../db/client";
 import { toAppearance, type Appearance, type AppearanceSetting } from "../../../shared/appearance";
 import { DEFAULT_SOUNDS, type SoundsChange, type SoundsSetting } from "../../../shared/sounds";
 import { DEFAULT_ANIMATIONS, type AnimationsSetting } from "../../../shared/animations";
@@ -60,6 +61,7 @@ export async function inviteUser(db: Db, actor: Actor, input: InviteInput) {
         })
         .where(eq(users.id, existing.id))
         .returning();
+      await recordAccountChange(tx, actor, updated, "invited", { before: { name: existing.name, role: null }, after: { name: updated.name, role: updated.role } });
       return toUser(updated);
     }
     const [row] = await tx
@@ -68,6 +70,7 @@ export async function inviteUser(db: Db, actor: Actor, input: InviteInput) {
       .onConflictDoNothing()
       .returning();
     if (!row) throw existsError();
+    await recordAccountChange(tx, actor, row, "invited", { before: {}, after: { name: row.name, email: row.email, role: row.role } });
     return toUser(row);
   });
 }
@@ -110,9 +113,25 @@ export async function changeUser(
       })
       .where(eq(users.id, id))
       .returning();
+    await recordAccountChange(tx, actor, updated, accountChangeOf[action]);
     return toUser(updated);
   });
 }
+
+// What the audit log says of each action.
+const accountChangeOf: Record<UserAction, AccountChange> = {
+  resend: "invitation_resent",
+  revoke: "invitation_revoked",
+  deactivate: "deactivated",
+  reactivate: "reactivated",
+};
+// One audit entry for a change to someone's account, in the change's own
+// transaction, with the fields that changed with it. Never the invitation's link.
+const recordAccountChange = (
+  tx: DbLike, actor: Pick<Actor, "userId">, row: { id: string }, change: AccountChange,
+  { before, after }: { before: Record<string, unknown>; after: Record<string, unknown> } = { before: {}, after: {} },
+) => writeAudit(tx, actor, { entityType: "user", entityId: row.id, action: "update",
+  before, after: { accountChange: change, ...after } });
 
 export async function changeUserEmail(db: Db, actor: Actor, id: string, email: string) {
   return db.transaction(async (tx) => {
@@ -125,7 +144,7 @@ export async function changeUserEmail(db: Db, actor: Actor, id: string, email: s
     if (taken && taken.id !== id) throw new ApiError(409, "USER_EXISTS", "This email already belongs to another user.");
     if (row.email.toLowerCase() === email.toLowerCase()) return toUser(row);
     const [updated] = await tx.update(users).set({ email, updatedBy: actor.userId }).where(eq(users.id, id)).returning();
-  await writeAudit(tx, actor, { entityType: "user", entityId: id, action: "update",
+    await writeAudit(tx, actor, { entityType: "user", entityId: id, action: "update",
     before: { email: row.email }, after: { email: updated.email } });
     await emitDomainEvent(tx, { name: "user.email_changed", entityId: id,
       data: { recipientIds: [id], title: "Account email changed",
@@ -145,6 +164,7 @@ export type GoogleIdentity = z.infer<typeof identitySchema>;
 export async function resolveUser(
   db: Db,
   identity: GoogleIdentity,
+  onFirstSignIn?: () => void,
 ): Promise<Actor | null> {
   // Every request of an active, linked account: one plain select, no lock.
   // Anything else (first sign-in, an invitation to activate, an
@@ -177,7 +197,7 @@ export async function resolveUser(
     if (!row || !["active", "pending"].includes(row.status)) return null;
     if (row.authId && row.authId !== identity.sub) return null;
     if (row.status === "pending") {
-      await tx
+      const [joined] = await tx
         .update(users)
         .set({
           authId: identity.sub,
@@ -187,7 +207,11 @@ export async function resolveUser(
           name: row.name || identity.name || row.email,
           updatedBy: row.id,
         })
-        .where(eq(users.id, row.id));
+        .where(eq(users.id, row.id))
+        .returning();
+      await recordAccountChange(tx, { userId: row.id }, row, "signed_in",
+        { before: { name: row.name || row.email }, after: { name: joined.name } });
+      onFirstSignIn?.();
     } else if (row.authId !== identity.sub) return null;
     const [stored] = isBuiltinRole(row.role)
       ? []

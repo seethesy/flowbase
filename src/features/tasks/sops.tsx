@@ -10,7 +10,7 @@ import { useNavigate } from "../../app/use-navigate";
 import type { JSONContent } from "@tiptap/core";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { Button, DataTable, FilterBar, FormField, LoadingSkeleton, PageHeader, SearchInput, Section, ErrorText } from "../../components/shared";
+import { Button, DataTable, FilterBar, FormField, ListLimit, LoadingSkeleton, PageHeader, SearchInput, Section, ErrorText } from "../../components/shared";
 import { useFilterSet } from "../../components/filter-row";
 import { RichTextEditor } from "../../components/rich-text/RichTextEditor";
 import { RichTextView } from "../../components/rich-text/RichTextView";
@@ -75,7 +75,7 @@ export function SopLibrary() {
           <SearchInput className="filter-search-pill" value={category} onChange={setCategory} placeholder={allCategoriesPlaceholder} copyId="sops.sop-library.all-categories.placeholder" />
         </FilterItem>
       </FilterBar>
-      <DataTable loading={!sops.data} search={false} copyKey="sops.library" exportName="sops" data={sops.data ?? []} columns={columns} refreshing={sops.refreshing}
+      <DataTable loading={!sops.data} search={false} copyKey="sops.library" exportName="sops" data={sops.data?.rows ?? []} columns={columns} refreshing={sops.refreshing}
           onRow={(row) => navigate(`/sops/${row.id}`)}
           empty={{
             title: <T id="sops.sop-library.no-sops-found">No SOPs yet.</T>,
@@ -83,6 +83,7 @@ export function SopLibrary() {
             action: { label: <T id="sops.sop-library.new-sop">New SOP</T>, to: "/sops/new", allowed: "sops.write" },
           }}
           selection={{ rowId: (row) => row.id, ...deletable }} />
+      <ListLimit more={sops.data?.more}><T id="sops.sop-library.limit">Only the first 200 SOPs are listed, by area and title. Search finds the others.</T></ListLimit>
     </Section>
     </Block>
     </PageGrid>

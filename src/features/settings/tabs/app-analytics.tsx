@@ -4,7 +4,7 @@ import { AlertTriangle, BarChart3, Clock, MousePointerClick, Repeat } from "luci
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { T } from "../../../app/copy";
 import { useResource } from "../../../app/useResource";
-import { queryClient } from "../../../app/queryClient";
+import { showSaved } from "../../../app/saved-value";
 import { usageStatusKey } from "../../../app/useUsageRecording";
 import { CardPlaceholder, DataTable, EmptyState, ErrorText, KpiCard, Section } from "../../../components/shared";
 import { confirmDialog } from "../../../components/shared/dialog";
@@ -279,7 +279,7 @@ function Workflows({ report }: { report: UsageReport | undefined }) {
 
 async function setCollection(enabled: boolean, onChanged: () => void) {
   const status = await usageApi.setCollection(enabled);
-  queryClient.setQueryData(usageStatusKey, status);
+  showSaved(usageStatusKey, status);
   onChanged();
 }
 

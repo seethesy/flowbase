@@ -2,7 +2,9 @@ import { useCallback, useEffect, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { DEFAULT_SHOW_PICTURES, type ProfilePictures } from "../../shared/profile-pictures";
 import { profilePicturesApi } from "../services/profile-pictures";
+import { optimisticSetting } from "./optimistic";
 import { alsoClear, queryClient } from "./queryClient";
+import { showSaved } from "./saved-value";
 
 // People's profile pictures, for every circle that shows a person
 // (src/components/shared/person-avatar.tsx). Who has a picture is one list the
@@ -115,9 +117,9 @@ export function useShowPictures(): [boolean, (show: boolean) => Promise<void>] {
     const before = current.show;
     put({ ...current, show: next });
     try {
-      queryClient.setQueryData(KEY, await profilePicturesApi.show(next));
+      await optimisticSetting<ProfilePictures>(KEY, (now) => ({ ...now, show: next }), () => profilePicturesApi.show(next));
     } catch (error) {
-      put({ ...current, show: before });
+      if (current.show === next) put({ ...current, show: before });
       throw error;
     }
   };
@@ -130,7 +132,7 @@ function changed(userId: string, pictureId: string | null) {
   const { [userId]: old, ...rest } = current.pictures;
   void old;
   const next = { ...current, pictures: pictureId ? { ...rest, [userId]: pictureId } : rest };
-  queryClient.setQueryData(KEY, next);
+  showSaved(KEY, next);
   put(next);
 }
 export async function uploadPicture(userId: string, picture: Blob) {

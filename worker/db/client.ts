@@ -9,6 +9,7 @@ import type { PgDatabase } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
 import type { Bindings } from "../bindings";
 import { DatabaseNotConfiguredError } from "./errors";
+import { countStatements } from "./statement-count";
 import { countUsage, providerMetricsConfigured } from "../records/settings/usage";
 
 export type Db = PostgresJsDatabase<typeof schema>;
@@ -36,8 +37,10 @@ export async function withDb<T>(
     connect_timeout: 5,
     debug: () => { queries++; },
   });
+  const db = drizzle(client, { schema });
+  countStatements(db, () => queries);
   try {
-    return await run(drizzle(client, { schema }));
+    return await run(db);
   } finally {
     // Queries are counted in isolate memory and written at most once a minute;
     // nothing is written here.

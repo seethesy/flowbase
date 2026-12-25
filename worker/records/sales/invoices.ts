@@ -1,9 +1,9 @@
 import { canSeePayments } from "../../../shared/visibility";
-import { and, asc, desc, eq, getTableColumns, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
-import { invoiceBalance, invoiceNumber, invoiceTotal, type Invoice, type InvoiceContent, type InvoiceStatement, type invoiceEditSchema } from "../../../shared/invoices";
+import { invoiceBalance, invoiceNumber, invoiceTotal, type Invoice, type InvoiceContent, type InvoiceListRow, type InvoiceStatement, type invoiceEditSchema } from "../../../shared/invoices";
 import { can } from "../../policy";
 import { pricedSectionLabels } from "../../../shared/document-template";
 import { estimatedBreakdown, structuredDocumentSchema, structuredInvoiceContent } from "../../../shared/structured-document";
@@ -33,11 +33,13 @@ export async function receivedForInvoice(db: DbLike, eventId: string) {
 // The one balance every screen shows (the Invoices list, the invoice
 // page and Mark paid): the total minus the payments recorded now, never a
 // stored figure that may be out of date.
+const presentFigures = (row: Pick<Row, "amountTotal" | "createdAt" | "updatedAt" | "sentAt" | "paidAt">, received: number) =>
+  ({ paidToDate: received, balanceDue: invoiceBalance(row.amountTotal, received), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), sentAt: row.sentAt?.toISOString() ?? null, paidAt: row.paidAt?.toISOString() ?? null });
 export function presentInvoice(row: Row, received: number): Invoice {
   // What only sending needs stays here.
   const { sendingAt: _sending, squareSends: _sends, gmailMessageId: _message, ...shown } = row;
   void [_sending, _sends, _message];
-  return { ...shown, paidToDate: received, balanceDue: invoiceBalance(row.amountTotal, received), createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(), sentAt: row.sentAt?.toISOString() ?? null, paidAt: row.paidAt?.toISOString() ?? null };
+  return { ...shown, ...presentFigures(row, received) };
 }
 // The statement PDF's customer, event details, accepted payment
 // methods and payments, read fresh at each render.
@@ -152,24 +154,33 @@ function visibleInvoices(actor: Actor): SQL | undefined {
       : sql`false`;
   return and(isNull(invoices.archivedAt), visibleEvents(actor), payable);
 }
+// A list's columns: never the lines, the template or the company with its logo.
+const listColumns = {
+  id: invoices.id, eventId: invoices.eventId, number: invoices.number, status: invoices.status,
+  eventTitle: invoices.eventTitle, eventDate: invoices.eventDate, clientName: invoices.clientName, recipient: invoices.recipient,
+  amountTotal: invoices.amountTotal, method: invoices.method, sentAt: invoices.sentAt, paidAt: invoices.paidAt,
+  createdAt: invoices.createdAt, updatedAt: invoices.updatedAt, squareInvoiceUrl: invoices.squareInvoiceUrl,
+  needsLines: invoices.needsLines, documentId: invoices.documentId, received: receivedSql,
+};
+type ListRow = Pick<Row, Exclude<keyof typeof listColumns, "received">> & { received: number };
 const invoiceRows = (db: DbLike) =>
-  db.select({ ...getTableColumns(invoices), received: receivedSql }).from(invoices).innerJoin(events, eq(events.id, invoices.eventId));
-const presentRow = ({ received, ...row }: Row & { received: number }) => presentInvoice(row, Number(received));
+  db.select(listColumns).from(invoices).innerJoin(events, eq(events.id, invoices.eventId));
+const presentRow = ({ received, ...row }: ListRow): InvoiceListRow => ({ ...row, ...presentFigures(row, Number(received)) });
 
 // The invoices of one event, archived or not; without one, only those of live events.
 const oneEventOrLive = (eventId?: string) => (eventId ? eq(invoices.eventId, eventId) : isNull(events.archivedAt));
 
 // Every invoice the actor may open, latest event first, in one query. The full
 // list leaves out archived events; an event's own invoices always show.
-export async function listInvoices(db: DbLike, actor: Actor, eventId?: string): Promise<Invoice[]> {
+export async function listInvoices(db: DbLike, actor: Actor, eventId?: string): Promise<InvoiceListRow[]> {
   const rows = await invoiceRows(db)
     .where(and(visibleInvoices(actor), oneEventOrLive(eventId)))
     .orderBy(desc(invoices.eventDate), desc(invoices.createdAt), desc(invoices.id));
   return rows.map(presentRow);
 }
 // The same list a page at a time.
-export async function listInvoicesPage(db: DbLike, actor: Actor, eventId?: string, page: Pick<PageRequest, "cursor" | "limit"> = {}): Promise<Page<Invoice>> {
-  const paging = keyset<Row & { received: number }>([
+export async function listInvoicesPage(db: DbLike, actor: Actor, eventId?: string, page: Pick<PageRequest, "cursor" | "limit"> = {}): Promise<Page<InvoiceListRow>> {
+  const paging = keyset<ListRow>([
     { column: sql`${invoices.eventDate}::text`, type: "text", desc: true, of: (row) => row.eventDate },
     { column: invoices.createdAt, type: "timestamp", desc: true, of: (row) => row.createdAt },
     { column: invoices.id, type: "uuid", desc: true, of: (row) => row.id },

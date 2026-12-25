@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { FlaskConical, MailCheck, MailWarning, Send } from "lucide-react";
 import type { AutomatedEmails, AutomatedEmailsPatch, ClientEmailKind, ClientEmailSetup } from "../../../../shared/client-emails";
@@ -6,6 +6,7 @@ import { T } from "../../../app/copy";
 import { LayoutItem } from "../../../app/live-edit/layout-row";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import type { CodeColumns } from "../../../app/live-edit/layout-state";
+import { optimisticSetting } from "../../../app/optimistic";
 import { OWN_SOUND } from "../../../app/sounds";
 import { useResource } from "../../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, Section, showToast } from "../../../components/shared";
@@ -32,23 +33,18 @@ const ownSound = { [OWN_SOUND]: "" };
 
 const columns: CodeColumns = { above: ["status"], columns: [["inquiry-received"], ["proposal-delivery"]] };
 
+const emailsKey = ["automated-emails"];
+
 export function AutomatedEmailsPage() {
-  const emails = useResource(["automated-emails"], clientEmailsApi.automated);
+  const emails = useResource(emailsKey, clientEmailsApi.automated);
   const [error, setError] = useState("");
   const sourcesHeading = useId();
-  // Saves under way: the answer of the last one to finish is what shows.
-  const saving = useRef(0);
   const save = async (patch: AutomatedEmailsPatch, shown: (now: AutomatedEmails) => AutomatedEmails) => {
     setError("");
-    saving.current += 1;
-    emails.update(shown);
     try {
-      const saved = await clientEmailsApi.saveAutomated(patch);
-      saving.current -= 1;
-      if (saving.current === 0) emails.replace(saved);
+      await optimisticSetting(emailsKey, shown, () => clientEmailsApi.saveAutomated(patch));
       showToast({ check: true, lead: <T id="settings.automated-emails.saved">Saved</T> });
     } catch (cause) {
-      saving.current -= 1;
       setError(messageOf(cause));
       // Back to what the server has.
       emails.reload();

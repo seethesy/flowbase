@@ -15,7 +15,7 @@ const vitestArgs = (changed: string[]) =>
   checksFor(changed).checks.filter((check) => check.phase === 2).flatMap((check) => check.args);
 
 describe("npm run verify", () => {
-  it("runs both typechecks, the typed lint, ESLint on the changed files, docs links, the repo index, the FLOW key check, the loading-line check and the manifest check", () => {
+  it("runs both typechecks, the typed lint, ESLint on the changed files, docs links, the repo index, the FLOW key check, the loading-line check, the migration order check and the manifest check", () => {
     const { checks } = checksFor(["src/features/tasks/task-form.tsx", "README.md"]);
     expect(checks.map((check) => check.name)).toEqual([
       "typecheck",
@@ -26,6 +26,7 @@ describe("npm run verify", () => {
       "repo index",
       "FLOW keys",
       "loading lines",
+      "migration order",
       "live-edit keys manifest",
       expect.stringMatching(/^Vitest frontend \(related to \d+ files\)$/),
       "Vitest Worker (related)",

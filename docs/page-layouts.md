@@ -320,7 +320,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   sits in the top right corner over the first row, which keeps room for it;
   folded, a title bar with its title and, where one is written for it, a
   one-line summary: a table's row count, or a note's first line
-  (`textSummary`). Any other card shows its title alone. A card that mounts later (after its
+  (`textSummary`). The summary shows as soon as the content is there and
+  follows its changes; while the content loads there is none (placeholder rows,
+  and the plain words a note shows meanwhile, don't count). Any other card shows its title alone. A card that mounts later (after its
   data loads) takes the fold over. Remembered per person and organizer
   (`flowbase.card-fold.<user>.<page>.<card>`); the Admin's Starts says how it
   starts. A block whose saved **Can Collapse** is off has no arrow and always
@@ -798,7 +800,7 @@ Applies to page blocks and to boxes in cards.
   cleared. A paged table that passes no `search` shows no box. `search={false}`
   on tables whose page has its own search (Clients, Venues, Vendors, recipes,
   proposals, invoices, the Sales Tracker, documents, the ingredient and bar
-  lists, staff, SOPs, Settings History and deleted records, Kitchen); Leads draws its own table and keeps
+  lists, staff, SOPs, Recent Changes and Deleted Records, Kitchen); Leads draws its own table and keeps
   its one box. The text is never saved, in the URL or a saved view.
 - **Filter row** (`src/components/filter-row.tsx`): a table's
   filters sit in one row inside its organizer (the `<Block>` that holds the
@@ -1430,7 +1432,7 @@ Each page grid registers its `PageTools` (nested grids too).
   until pages are drawn, and buttons keep their own in-button state;
   `npm run check:loading` (in `npm run verify` and CI's static job) fails on a
   "Loading…" line, a `LoadingIndicator` or a spinner anywhere else. Only a first load is
-  `loading` (`usePagedList`, `useResource`):
+  `loading` (`usePagedList`, `useWholeList`, `useResource`):
   loading again with rows on screen because the person asked (another filter
   or search, a reload) is `refreshing`, and a `DataTable` keeps its rows, dimmed
   (`aria-busy`), under a thin `TableRefreshBar` instead of a placeholder, from its

@@ -58,6 +58,7 @@ import { auditLead, leadSnapshot } from "./lead-audit";
 import { dismissWarning, leadWarnings, needsReviewFilter } from "./lead-warnings";
 import { setArchived } from "../settings/archive";
 import { assertListLabels } from "../settings/settings";
+import { fileEntries, filesOn } from "../documents/file-entries";
 import {
   leadMatchesFor,
   recordLeadDuplicates,
@@ -697,7 +698,7 @@ export async function getLead(
   };
 }
 
-// Lead history, for anyone who can see the lead. Contact details are
+// Lead history, with the lead's files, for anyone who can see the lead. Contact details are
 // hidden from those who can't see them; raw payloads are never in the history.
 export async function leadHistory(
   db: DbLike,
@@ -713,6 +714,7 @@ export async function leadHistory(
     row.id,
     (changes) => redactFieldHistory(actor, "lead", changes, financials),
     page,
+    { where: filesOn(actor, row.id), read: (rows) => fileEntries(db, actor, row.id, rows) },
   );
 }
 

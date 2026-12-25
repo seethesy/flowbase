@@ -10,7 +10,7 @@ import type { DbLike } from "../../db/client";
 import { consumableAllocations, eventShifts, eventStaffSlots, events, allInventoryItems, kitchenMenus, kitchenMenuLines, orderLists, pullListLines, pullListPullers, pullLists, recipes, reservationConflicts, taskAssignees, tasks, truckAssignments, trucks, vendorOrders } from "../../db/schema";
 import { forbidden, notFound } from "../../hono";
 import { visibleEvents } from "./events";
-import { getReadiness, getReadinessForEvents } from "./readiness";
+import { getReadinessForEvents } from "./readiness";
 import { pullLineKept, tabKept } from "./event-tabs";
 
 async function primaryLead(db: DbLike, actor: Actor) {
@@ -196,7 +196,10 @@ export async function getProductionOverview(db: DbLike, actor: Actor, days: Prod
     .map((row) => row.id).filter((id): id is string => Boolean(id)).concat(orderEventIds))];
   const activeEvents = candidateIds.length ? await db.select({ id: events.id }).from(events)
     .where(and(inArray(events.id, candidateIds), isNull(events.archivedAt))) : [];
-  const lists = await Promise.all(activeEvents.map(({ id }) => getProductionList(db, actor, id, now)));
+  const eventIds = activeEvents.map(({ id }) => id);
+  const listsByEvent = await getProductionLists(db, actor, eventIds, now);
+  const readinessByEvent = await getReadinessForEvents(db, actor, [...listsByEvent.keys()], now);
+  const lists = eventIds.flatMap((id) => listsByEvent.get(id) ?? []);
   const truckRows = await db.select({ id: trucks.id }).from(trucks).where(isNull(trucks.archivedAt));
   const capacity = truckRows.length;
   const buckets = Array.from({ length: days }, (_, i) => ({ date: addLocalDays(first, i), items: [] as ProductionItem[], trucksAssigned: 0,
@@ -204,7 +207,7 @@ export async function getProductionOverview(db: DbLike, actor: Actor, days: Prod
   // Readiness questions show in the overview's panel, not among the day's work.
   const readiness: ProductionOverview["readiness"] = [];
   for (const list of lists) {
-    for (const check of await getReadiness(db, actor, list.eventId, now))
+    for (const check of readinessByEvent.get(list.eventId) ?? [])
       readiness.push({ ...check, eventId: list.eventId, eventTitle: list.eventTitle });
   }
   for (const list of lists) for (const item of list.items) {

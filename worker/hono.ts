@@ -7,7 +7,7 @@ import type { ChangeArea } from "../shared/realtime";
 import type { Bindings } from "./bindings";
 import type { Db } from "./db/client";
 import { DatabaseNotConfiguredError } from "./db/errors";
-import type { CardSql, Page, PageRequest } from "./records/core/paging";
+import type { CardSql, Limited, Page, PageRequest } from "./records/core/paging";
 import type { SQL } from "drizzle-orm";
 
 export type AppEnv = {
@@ -164,6 +164,13 @@ export function sendPage<T>(c: AppContext, page: Page<T>) {
   return c.json(page.rows);
 }
 
+// A list that stops at a fixed number of rows: the rows as the JSON body, and
+// X-Has-More says whether any were left out. There is no next page to ask for.
+export function sendLimited<T>(c: AppContext, list: Limited<T>) {
+  c.header("X-Has-More", list.more ? "true" : "false");
+  return c.json(list.rows);
+}
+
 export const fail = (
   c: AppContext,
   status: ContentfulStatusCode,
@@ -190,6 +197,10 @@ export class ApiError extends Error {
     this.extra = extra;
   }
 }
+// Why something failed, for the staff who read it. The app's own errors are
+// written for them; any other is for the log, and they read `otherwise`.
+export const staffReason = (error: unknown, otherwise: string) =>
+  error instanceof ApiError ? error.message : otherwise;
 export const notFound = (what: string) =>
   new ApiError(404, "NOT_FOUND", `${what} not found.`);
 export const forbidden = () =>

@@ -1,16 +1,19 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   hashKey,
   keepPreviousData,
   useInfiniteQuery,
+  type InfiniteData,
   type QueryKey,
 } from "@tanstack/react-query";
 import type { Page } from "../services/core";
 import { Button } from "../components/shared";
 import { useLoadMeta } from "./background-data";
-import { queryClient } from "./queryClient";
-import { isRefused, shownRefresh } from "./useResource";
-import { loadingFor, noteRefetch } from "./refetch-causes";
+import { DEFAULT_STALE_MS, queryClient } from "./queryClient";
+import { isRefused, renewalDue, shownRefresh, usePageVisible, useRenewal } from "./useResource";
+import { backgroundDueAt, changedSince, loadingFor, loadMark, noteRefetch } from "./refetch-causes";
+import { mapRecords } from "./optimistic";
+import { showSaved } from "./saved-value";
 import { T } from "./copy";
 
 // Every row a list's `load` returns, walking its pages from the first (
@@ -70,6 +73,10 @@ export function usePagedList<T>(
   const shownChange = shownRefresh(hash, query.isPlaceholderData);
   // A failed next page shows its error; a failed background refetch doesn't.
   const failed = query.error && (!shown || shownChange || query.isFetchNextPageError || isRefused(query.error));
+  const reload = () => {
+    noteRefetch(hash, "asked");
+    void query.refetch();
+  };
   return {
     data: isRefused(query.error)
       ? undefined
@@ -84,13 +91,119 @@ export function usePagedList<T>(
       if (query.hasNextPage && !query.isFetchingNextPage)
         void query.fetchNextPage();
     },
-    reload: () => {
-      noteRefetch(hash, "asked");
-      void query.refetch();
+    reload,
+    // Shows a row the API just returned (after a save) in place of the loaded
+    // one, then loads the list again. A second save on the row, made before the
+    // list is in, starts from the saved version, so the API doesn't refuse it.
+    saved: (row: T & { id: string }) => {
+      showSaved(key, (data: unknown) => mapRecords(data, new Set([row.id]), () => row), { loadsAgain: true });
+      reload();
     },
     // Every row matching the current filters, fetched page by page.
     loadAll: (onProgress?: (rows: number) => void) =>
       loadEveryPage(load, onProgress),
+  };
+}
+
+// A list a screen needs whole (it counts, filters, sorts or exports every row)
+// that is too long for one answer: the first portion shows at once, and each
+// next one is asked for as soon as the one before is in, without a click.
+//
+// `hasMore` says rows are still to come. The next portion waits for any other
+// fetch of the list, so a reload is never cut off. One that fails leaves the rows
+// with its error (`failed`) and isn't asked for again by itself: Load More under
+// the rows asks, and so does the next successful load of the list; the rest then
+// follows. A refusal clears the rows. A change that came while the rows were
+// arriving loads the list once more when the last are in.
+//
+// Give a table the list as its `paging`, and name in `listKey` what the page
+// filters by. `expiresAt`: see useResource.
+export function useWholeList<T>(
+  key: QueryKey,
+  load: (cursor?: string) => Promise<Page<T>>,
+  options: { expiresAt?: (rows: T[]) => string | null | undefined } = {},
+) {
+  type Portion = Page<T> & { mark: number };
+  const { expiresAt } = options;
+  const hash = hashKey(key);
+  const meta = useLoadMeta();
+  const visible = usePageVisible();
+  const rowsOf = (data: InfiniteData<Portion, unknown> | undefined) => data?.pages.flatMap((page) => page.rows) ?? [];
+  const query = useInfiniteQuery(
+    {
+      queryKey: key,
+      queryFn: async ({ pageParam }): Promise<Portion> => {
+        const mark = loadMark();
+        return { ...(await loadingFor(hash, () => load(pageParam))), mark };
+      },
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (last: Portion) => last.next ?? undefined,
+      placeholderData: keepPreviousData,
+      staleTime: (cached) => (expiresAt && renewalDue(expiresAt(rowsOf(cached.state.data)))) ?? DEFAULT_STALE_MS,
+      meta,
+    },
+    queryClient,
+  );
+  const { data, isError, fetchNextPage, refetch } = query;
+  const refused = isRefused(query.error);
+  const shown = data !== undefined;
+  const idle = query.fetchStatus === "idle";
+  const hasMore = query.hasNextPage && !refused;
+  const failed = hasMore && isError;
+  // Every row is in, and they are this list's own.
+  const complete = shown && !query.isPlaceholderData && !hasMore && !refused;
+
+  // Whether portions came in since the list last caught up on changes.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (!hasMore || !idle || isError) return;
+    arrived.current = true;
+    void fetchNextPage({ cancelRefetch: false });
+  }, [hasMore, idle, isError, data, fetchNextPage]);
+  const mark = data?.pages[0]?.mark;
+  useEffect(() => {
+    if (!complete || !idle || isError || !visible || mark === undefined || !changedSince(hash, mark)) return;
+    const wait = arrived.current ? 0 : Math.max(0, backgroundDueAt(hash) - Date.now());
+    const timer = setTimeout(() => {
+      arrived.current = false;
+      noteRefetch(hash, "ping");
+      void refetch({ cancelRefetch: false });
+    }, wait);
+    return () => clearTimeout(timer);
+  }, [complete, idle, isError, visible, mark, hash, refetch]);
+  useRenewal(expiresAt ? hash : null, query.dataUpdatedAt, true, () => renewalDue(expiresAt?.(rowsOf(data))), () => {
+    noteRefetch(hash, "renewal");
+    void refetch({ cancelRefetch: false });
+  });
+
+  const rows = useMemo(() => (refused ? undefined : data?.pages.flatMap((page) => page.rows)), [data, refused]);
+  const shownChange = shownRefresh(hash, query.isPlaceholderData);
+  return {
+    data: rows,
+    loading: query.isFetching && !shown,
+    refreshing: query.isFetching && !query.isFetchingNextPage && shown && shownChange,
+    error: isError && (!shown || refused || failed || shownChange) ? query.error?.message : undefined,
+    complete,
+    hasMore,
+    failed,
+    loadingMore: hasMore && (!isError || query.isFetching),
+    automatic: true as const,
+    listKey: hash,
+    loadMore: () => {
+      if (!failed || query.isFetching) return;
+      if (query.isFetchNextPageError) {
+        arrived.current = true;
+        void fetchNextPage({ cancelRefetch: false });
+        return;
+      }
+      // The list itself failed to load again: its rows first, then the rest.
+      noteRefetch(hash, "asked");
+      void refetch({ cancelRefetch: false });
+    },
+    reload: () => {
+      noteRefetch(hash, "asked");
+      void refetch();
+    },
   };
 }
 

@@ -31,6 +31,7 @@ import { eq } from "drizzle-orm";
 import type { Bindings } from "../../bindings";
 import { emailProviderFromEnv, EmailSendError, escapeHtml } from "../../notifications/email";
 import { loadCrmName } from "../../records/settings/crm-name";
+import { describeError } from "../../errors";
 
 const linkEmail = (subject: string, body: string, action: string, url: string) => ({
   subject,
@@ -110,7 +111,7 @@ function mailer(env: Bindings, requestId: string) {
       } catch (cause) {
         // The provider refusing a send is a settings problem (key, sender).
         const status = cause instanceof EmailSendError ? cause.status : undefined;
-        fail(step, { status, message: (cause as Error).message }, true);
+        fail(step, { status, message: describeError(cause) }, true);
       }
     };
     if (provider) {

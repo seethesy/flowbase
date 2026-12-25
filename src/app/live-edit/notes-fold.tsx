@@ -13,6 +13,8 @@ import { Plural } from "../copy";
 // has and, for notes (`textSummary`), their first line. Any other shows its
 // title alone. Remembered per person;
 // the Admin's "Starts" setting says how it starts.
+// The summary shows as soon as the content is there and follows its changes; while
+// it loads there is none.
 // A card that mounts later (after its data loads) still claims the block: the
 // head goes away and the wrapper stays, so nothing in the block remounts.
 export function OrganizerFold({ label, foldKey, textSummary = false, children }: { label: string; foldKey: string; textSummary?: boolean; children: ReactNode }) {
@@ -58,14 +60,19 @@ export const NotesFold = (props: { label: string; foldKey: string; children: Rea
 
 // What a folded organizer says beside its title: how many rows its
 // table has, else, for notes, the first line of text (80 characters at most).
+// Null while that loads: placeholder rows aren't rows, and the plain words a
+// note shows while it loads aren't its text yet.
 export function foldSummaryOf(element: HTMLElement | null, text: boolean): { rows: number } | { text: string } | null {
   if (!element) return null;
   const table = element.querySelector("table");
-  if (table) return { rows: table.querySelectorAll("tbody tr").length };
+  if (table) return table.closest("[data-loading]") || table.querySelector("tr.placeholder-row") ? null : { rows: table.querySelectorAll("tbody tr").length };
   if (!text) return null;
   // The note's own words, not the buttons and save line around them.
   const note = element.querySelector(".note-doc-text, .note-doc-view");
-  const lines = note ? [...note.querySelectorAll("h1, h2, h3, h4, p, li")].map((part) => part.textContent ?? "").join("\n") : element.textContent ?? "";
+  if (!note && element.querySelector("[data-note-loading], [data-loading]")) return null;
+  // One that couldn't load shows the words the layout holds.
+  const plain = element.querySelector(".layout-box-note, .layout-text-note") ?? element;
+  const lines = note ? [...note.querySelectorAll("h1, h2, h3, h4, p, li")].map((part) => part.textContent ?? "").join("\n") : plain.textContent ?? "";
   const line = lines.split("\n").map((part) => part.replace(/\s+/g, " ").trim()).find(Boolean);
   return line ? { text: line.length > 80 ? `${line.slice(0, 79)}…` : line } : null;
 }
@@ -73,7 +80,17 @@ export function foldSummaryOf(element: HTMLElement | null, text: boolean): { row
 function useFoldSummary(body: RefObject<HTMLDivElement | null>, folded: boolean, text: boolean): ReactNode {
   const [found, setFound] = useState<ReturnType<typeof foldSummaryOf>>(null);
   useLayoutEffect(() => {
-    if (folded) setFound(foldSummaryOf(body.current, text));
+    const element = body.current;
+    if (!folded || !element) return;
+    const read = () => setFound((now) => {
+      const next = foldSummaryOf(element, text);
+      return JSON.stringify(next) === JSON.stringify(now) ? now : next;
+    });
+    read();
+    // The content may load, or change, while it is folded.
+    const changes = new MutationObserver(read);
+    changes.observe(element, { childList: true, characterData: true, subtree: true, attributeFilter: ["data-note-loading", "data-loading"] });
+    return () => changes.disconnect();
   }, [folded, body, text]);
   if (!found) return null;
   if ("text" in found) return found.text;

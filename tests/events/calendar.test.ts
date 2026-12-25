@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { calendarRange, calendarScrollTime, calendarWhen, entryTooltip, toCalendarEntries } from "../../src/features/events/calendar-entries";
+import { calendarRange, calendarScrollTime, calendarWhen, dayColumnHeading, entryTimeText, entryTooltip, toCalendarEntries } from "../../src/features/events/calendar-entries";
 import { eventStatuses } from "../../shared/core-records";
 import { entriesThatFit, maxEntries, monthCellHeight } from "../../src/features/events/calendar-month";
 import {
@@ -50,16 +50,10 @@ const gala = {
   eventType: "Gala",
 };
 
-// FullCalendar's free standard packages only (ADR-19). Premium plugins
-// (resource views, timeline, scheduler, …) need a paid licence.
-const free = new Set([
-  "@fullcalendar/core",
-  "@fullcalendar/react",
-  "@fullcalendar/daygrid",
-  "@fullcalendar/timegrid",
-  "@fullcalendar/list",
-  "@fullcalendar/interaction",
-]);
+// FullCalendar's free standard package only (ADR-19). Its premium views
+// (resources, timeline, scheduler, …) come in packages of their own that need a
+// paid licence.
+const free = new Set(["@fullcalendar/react"]);
 it("uses no FullCalendar premium plugins", () => {
   const manifest = JSON.parse(readFileSync("package.json", "utf8")) as Record<
     string,
@@ -70,6 +64,20 @@ it("uses no FullCalendar premium plugins", () => {
     .filter((name) => name.startsWith("@fullcalendar/"));
   expect(fullCalendar.length).toBeGreaterThan(0);
   expect(fullCalendar.filter((name) => !free.has(name))).toEqual([]);
+});
+
+it("writes an entry's time with am or pm, and both ends when it is given an end", () => {
+  const at = (hour: number, minute = 0) => ({ hour, minute });
+  expect(entryTimeText({ start: at(17) })).toBe("5:00pm");
+  expect(entryTimeText({ start: at(11, 30), end: at(13, 5) })).toBe("11:30am - 1:05pm");
+  expect(entryTimeText({ start: at(0), end: at(12) })).toBe("12:00am - 12:00pm");
+});
+
+it("heads a day column by its view: Sun, Sun 9/13 or Sunday", () => {
+  const sunday = new Date("2026-09-13T00:00:00Z");
+  expect(dayColumnHeading("dayGridMonth", sunday)).toBe("Sun");
+  expect(dayColumnHeading("timeGridWeek", sunday)).toBe("Sun 9/13");
+  expect(dayColumnHeading("timeGridDay", sunday)).toBe("Sunday");
 });
 
 it("draws events by their New York wall-clock times and opens their pages", () => {
@@ -114,7 +122,7 @@ describe("event chips and the side panel", () => {
       title: "Fall gala",
       display: "block",
       // A Confirmed event is a filled chip.
-      classNames: ["calendar-event", "calendar-status-preparation", "calendar-group-confirmed", "calendar-confirmed"],
+      className: "calendar-event calendar-status-preparation calendar-group-confirmed calendar-confirmed",
       extendedProps: { eventId: galaId, status: "preparation", group: "confirmed", pending: false },
     });
     expect(calendarWhen(gala)).toBe("Sep 17, 2026, 5:00 PM");
@@ -247,7 +255,7 @@ describe("calendar layers", () => {
       title: "Truck A: Fall gala",
       start: "2026-09-17T13:00",
       end: "2026-09-17T23:30",
-      classNames: ["calendar-layer", "calendar-truck"],
+      className: "calendar-layer calendar-truck",
       extendedProps: { path: `/events/${galaId}/operations`, layer: "trucks" },
     });
   });
@@ -258,7 +266,7 @@ describe("calendar layers", () => {
       title: "Delivery: Harbor Produce · HP-1042",
       start: "2026-09-15",
       allDay: true,
-      classNames: ["calendar-layer", "calendar-delivery"],
+      className: "calendar-layer calendar-delivery",
       extendedProps: { path: `/inventory/orders/${orderListId}`, layer: "deliveries" },
     });
     expect(partly).toMatchObject({ title: "Delivery: Linen Supply · LS-77 · partly received", start: "2026-09-16", allDay: true });
@@ -415,8 +423,8 @@ describe("calendar statuses", () => {
   it("draws a Pending chip as pending, and Finished as done", () => {
     const at = (status: Calendar["events"][number]["status"]) =>
       toCalendarEntries({ events: [{ ...gala, status }], layers: noLayers })[0];
-    expect(at("pending").classNames).toEqual(expect.arrayContaining(["calendar-group-pending", "calendar-pending"]));
-    expect(at("finished").classNames).toEqual(expect.arrayContaining(["calendar-group-done", "calendar-confirmed"]));
+    expect(String(at("pending").className).split(" ")).toEqual(expect.arrayContaining(["calendar-group-pending", "calendar-pending"]));
+    expect(String(at("finished").className).split(" ")).toEqual(expect.arrayContaining(["calendar-group-done", "calendar-confirmed"]));
   });
 });
 

@@ -35,6 +35,7 @@ import { endStep, record, redo as redoStep, resetHistory, startHistory, undo as 
 import { editorFitsWindow } from "./live-edit/editor-width";
 import { wordingLoaded } from "./entrance";
 import { currentCrmName, useCrmName } from "./crm-name";
+import { showSaved } from "./saved-value";
 import { CRM_NAME_PLACEHOLDER, withCrmName } from "../../shared/crm-name";
 
 // Admin live text editing. Every built-in string on a screen is a
@@ -346,17 +347,17 @@ export function CopyProvider({
       edit.text === null ? [] : [{ key, text: trimLineBreaks(edit.text), placeholders: edit.placeholders }],
     );
     // The PUT answers with every override: show them at once, then refetch.
-    if (edits.length) client.setQueryData(COPY_QUERY_KEY, await copyApi.save(edits));
+    if (edits.length) showSaved(COPY_QUERY_KEY, await copyApi.save(edits), { client, loadsAgain: true });
     for (const [key, edit] of entries) if (edit.text === null) await copyApi.reset(key);
     if (entries.length) await client.invalidateQueries({ queryKey: COPY_QUERY_KEY });
     // The layout API loads with the layout schemas, only when there is a layout to save.
     if (layouts.length) {
       const { layoutApi } = await import("../services/layout");
       for (const [pageKey, layout] of layouts) {
-        if (layout) client.setQueryData(layoutQueryKey(pageKey), await layoutApi.save(pageKey, layout));
+        if (layout) showSaved(layoutQueryKey(pageKey), await layoutApi.save(pageKey, layout), { client });
         else {
           await layoutApi.reset(pageKey);
-          client.setQueryData(layoutQueryKey(pageKey), null);
+          showSaved(layoutQueryKey(pageKey), null, { client });
         }
       }
     }

@@ -8,6 +8,7 @@ import {
 import { askedFor, BACKGROUND_FLOOR_MS, loadingFor, noteRefetch } from "./refetch-causes";
 import { useLoadMeta } from "./background-data";
 import { DEFAULT_STALE_MS, queryClient, REFERENCE_STALE_MS } from "./queryClient";
+import { showSaved } from "./saved-value";
 import { ApiRequestError } from "../services/core";
 
 export type ResourceOptions<T = unknown> = {
@@ -43,7 +44,7 @@ const subscribeVisibility = (listener: () => void) => {
   return () => document.removeEventListener("visibilitychange", listener);
 };
 const pageVisible = () => document.visibilityState !== "hidden";
-const usePageVisible = () => useSyncExternalStore(subscribeVisibility, pageVisible, () => true);
+export const usePageVisible = () => useSyncExternalStore(subscribeVisibility, pageVisible, () => true);
 
 // Whether a refetch of data already on screen shows (the table's refresh bar,
 // a failure): only for the person's own fetches, i.e. a new search or filter
@@ -63,6 +64,11 @@ export const isRefused = (error: unknown) =>
 // fetch return undefined, stored as this marker.
 const nothing = Symbol("nothing");
 
+// Milliseconds until data that ends at `at` should be renewed; undefined when it
+// doesn't end.
+export const renewalDue = (at: string | null | undefined) =>
+  at ? Math.max(0, Date.parse(at) - RENEW_BEFORE_MS - Date.now()) : undefined;
+
 // Loads data from the API for a screen (ADR-01). `key` names the data
 // — the same key anywhere on the page shares one request and one cached copy —
 // so it must include every input `load` uses.
@@ -78,9 +84,7 @@ export function useResource<T>(
   // doesn't expire.
   const renewIn = (stored: unknown) => {
     if (!expiresAt || stored === undefined || stored === nothing) return;
-    const at = expiresAt(stored as T);
-    if (!at) return;
-    return Math.max(0, Date.parse(at) - RENEW_BEFORE_MS - Date.now());
+    return renewalDue(expiresAt(stored as T));
   };
   // Typed loosely: TanStack passes its Query, whose cached data may be `nothing`.
   type Cached = { state: { data: unknown } };
@@ -160,18 +164,28 @@ export function useResource<T>(
     // instead of starting another. Throws when the load fails.
     refresh: async () => {
       noteRefetch(hash, "asked");
+      const cached = queryClient.getQueryCache().get(hash);
       const result = await query.refetch({ cancelRefetch: false });
-      if (result.error) throw result.error;
-      return unwrap(result.data);
+      if (cached?.state.fetchStatus !== "fetching") {
+        if (result.error) throw result.error;
+        return unwrap(result.data);
+      }
+      // A save stopped that load and started a new one: its answer is the one to
+      // wait for. Joined on the data itself, as the screen may show another record by now.
+      while (cached.state.fetchStatus === "fetching") await cached.fetch().catch(() => undefined);
+      if (cached.state.error) throw cached.state.error;
+      return unwrap(cached.state.data as Awaited<typeof result>["data"]);
     },
-    // Shows a value the API just returned (after a save) without refetching.
+    // Shows a value the API just returned (after a save). It refetches only when
+    // a load was under way, whose answer may be older (saved-value.ts).
     replace: (value: T) => {
-      queryClient.setQueryData(key, value === undefined ? nothing : value);
+      showSaved(key, value === undefined ? nothing : value);
     },
     // Changes part of the copy there is when it is called, which may be newer
-    // than the `data` a handler started from. Does nothing before the first load.
+    // than the `data` a handler started from. Changes nothing before the first
+    // load, which starts again so that it brings what was saved.
     update: (change: (current: T) => T) => {
-      queryClient.setQueryData(key, (stored: unknown) => (stored === undefined || stored === nothing ? stored : change(stored as T)));
+      showSaved(key, (stored: unknown) => (stored === undefined || stored === nothing ? stored : change(stored as T)));
     },
   };
 }
@@ -181,7 +195,7 @@ export function useResource<T>(
 // comes back still due waits BACKGROUND_FLOOR_MS, then twice that, and so on up
 // to RENEW_MAX_PAUSE_MS, so a wrong device clock never makes it refetch every
 // second. `hash` is null for data that doesn't expire.
-function useRenewal(
+export function useRenewal(
   hash: string | null,
   loadedAt: number,
   enabled: boolean,

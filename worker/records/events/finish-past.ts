@@ -3,6 +3,7 @@ import { businessToday, businessTimeToUtc } from "../../../shared/time";
 import type { Db } from "../../db/client";
 import { events } from "../../db/schema";
 import { advanceEventStatus, lockEvent } from "./events";
+import { errorFields } from "../../errors";
 
 // The nightly step that finishes booked events: every Confirmed event
 // (an internal one too) dated before today in New York moves to
@@ -15,7 +16,10 @@ export const PAST_EVENT_REASON = "Event date passed";
 // every 5 minutes for an hour a night, so a backlog clears over a few runs.
 export const FINISH_BATCH = 10;
 
-export async function finishPastEvents(db: Db, now = new Date(), limit = FINISH_BATCH): Promise<number> {
+// `failed` hears of each event that couldn't be finished.
+export async function finishPastEvents(
+  db: Db, now = new Date(), limit = FINISH_BATCH, failed: (error: unknown) => void = () => {},
+): Promise<number> {
   const today = businessTimeToUtc(businessToday(now), "00:00");
   const past = and(eq(events.status, "preparation"), eq(events.dateTbd, false), isNull(events.archivedAt), lt(events.startsAt, today));
   // Newest first, so an event that can't be finished never holds up last night's.
@@ -35,7 +39,8 @@ export async function finishPastEvents(db: Db, now = new Date(), limit = FINISH_
       });
       if (moved) finished += 1;
     } catch (error) {
-      console.log(JSON.stringify({ event: "event_finish_failed", eventId: id, error: error instanceof Error ? error.message : String(error) }));
+      console.log(JSON.stringify({ event: "event_finish_failed", eventId: id, ...errorFields(error) }));
+      failed(error);
     }
   }
   return finished;

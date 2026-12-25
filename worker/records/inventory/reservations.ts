@@ -2,7 +2,7 @@ import { and, asc, desc, eq, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { ProposalMapping } from "../../../shared/proposal-mapping";
 import { eventStatusDetailLabels } from "../../../shared/core-records";
-import { heldRentals, kitRequirements } from "../../../shared/inventory-requirements";
+import { heldRentals, kitRequirements, RequirementError } from "../../../shared/inventory-requirements";
 import {
   holdStatusForEvent,
   windowsOverlap,
@@ -39,6 +39,7 @@ import {
   subRentalIds,
   windowFor,
 } from "../events/holds";
+import { stopAt, type Limited } from "../core/paging";
 import { findVisibleEvent, lockVisibleEvent, visibleEvents } from "../events/events";
 import { replaceRequirements } from "./allocations";
 import { loadCatalog, type CatalogItem } from "./catalog";
@@ -383,14 +384,14 @@ function partsOf(catalog: Map<string, CatalogItem>, kit: CatalogItem, quantity: 
   try {
     return kitRequirements(kit.id, quantity, [...catalog.values()], 0);
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    const missing = /^Item (.+) is unavailable\.$/.exec(message)?.[1];
+    if (!(error instanceof RequirementError)) throw error;
+    const missing = error.itemId;
     throw new ApiError(
       400,
       "INVALID_REQUEST",
       missing
         ? `${kit.name} includes an archived or inactive item (${catalog.get(missing)?.name ?? "unknown"}).`
-        : `${kit.name}: ${message}`,
+        : `${kit.name}: ${error.message}`,
     );
   }
 }
@@ -781,15 +782,17 @@ async function toConflicts(
 const stateFilter = (state: ConflictState | undefined) =>
   state ? eq(reservationConflicts.state, state) : ne(reservationConflicts.state, "resolved");
 
+const MAX_CONFLICTS = 200;
+
 // Open (and accepted) conflicts on the event hub, newest first.
 export async function eventConflicts(
   db: Db,
   actor: Actor,
   eventId: string,
   state?: ConflictState,
-): Promise<Conflict[]> {
+): Promise<Limited<Conflict>> {
   await findVisibleEvent(db, actor, eventId);
-  const rows = await db
+  const { rows, more } = stopAt(await db
     .select()
     .from(reservationConflicts)
     .where(
@@ -800,8 +803,8 @@ export async function eventConflicts(
       ),
     )
     .orderBy(desc(reservationConflicts.createdAt), desc(reservationConflicts.id))
-    .limit(200);
-  return toConflicts(db, actor, rows);
+    .limit(MAX_CONFLICTS + 1), MAX_CONFLICTS);
+  return { rows: await toConflicts(db, actor, rows), more };
 }
 
 // Open (and accepted) conflicts on the item page, for the events the viewer can open.
@@ -810,8 +813,8 @@ export async function itemConflicts(
   actor: Actor,
   itemId: string,
   state?: ConflictState,
-): Promise<Conflict[]> {
-  const rows = await db
+): Promise<Limited<Conflict>> {
+  const { rows, more } = stopAt(await db
     .select({ conflict: reservationConflicts })
     .from(reservationConflicts)
     .innerJoin(events, eq(events.id, reservationConflicts.eventId))
@@ -828,12 +831,8 @@ export async function itemConflicts(
       ),
     )
     .orderBy(desc(reservationConflicts.createdAt), desc(reservationConflicts.id))
-    .limit(200);
-  return toConflicts(
-    db,
-    actor,
-    rows.map((row) => row.conflict),
-  );
+    .limit(MAX_CONFLICTS + 1), MAX_CONFLICTS);
+  return { rows: await toConflicts(db, actor, rows.map((row) => row.conflict)), more };
 }
 
 async function getConflict(db: DbLike, actor: Actor, id: string): Promise<Conflict> {

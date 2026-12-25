@@ -1,12 +1,14 @@
-import type { Query, QueryClient, QueryFilters, QueryKey } from "@tanstack/react-query";
+import { hashKey, type Query, type QueryClient, type QueryFilters, type QueryKey } from "@tanstack/react-query";
 import { queryClient } from "./queryClient";
+import { holdLoads, showSaved } from "./saved-value";
 
 // Optimistic writes: a click shows its result at once instead of
 // waiting for the server and a reload.
 //
 //   1. `apply` changes the cached data of every query `queries` picks, the moment
-//      the person clicks (a load under way for them is stopped, so it can't
-//      overwrite the change, and runs again after the save).
+//      the person clicks. A load under way for them, or one that begins before
+//      the save has landed, is stopped, so it can't bring the old value back,
+//      and runs again after the last save on its way for them (saved-value.ts).
 //   2. `save` sends the write. Saves that share a `queue` run one after another,
 //      so a second click on the same line waits for the first instead of racing
 //      it; the screen stays usable meanwhile.
@@ -21,7 +23,7 @@ import { queryClient } from "./queryClient";
 // The save's own "changed" ping doesn't load the data again (liveUpdates.ts):
 // one click, at most one fetch.
 
-type Touched = { key: QueryKey; before: unknown; after: unknown };
+type Touched = { query: Query; before: unknown; after: unknown };
 // The data a query holds that `apply` and `commit` don't handle (no data yet, or
 // useResource's marker for "nothing") is left alone: they get only objects.
 const usable = (data: unknown) => data !== null && typeof data === "object";
@@ -33,6 +35,8 @@ export type OptimisticWrite<R> = {
   apply: (data: unknown, key: QueryKey) => unknown;
   save: () => Promise<R>;
   commit?: (data: unknown, result: R, key: QueryKey) => unknown;
+  // `commit` answers a query's whole data, so it fills one that holds none yet.
+  whole?: boolean;
   reconcile?: boolean;
   queue?: string;
   client?: QueryClient;
@@ -43,27 +47,24 @@ export async function optimistic<R>({
   apply,
   save,
   commit,
+  whole = false,
   reconcile = false,
   queue,
   client = queryClient,
 }: OptimisticWrite<R>): Promise<R> {
   const cache = client.getQueryCache();
   const matching = cache.findAll(queries);
-  // Stopped loads restart after the save; until then the change stays on screen.
-  // A stopped load puts back what the query held before it began, so the
-  // change is applied once it has stopped.
-  const stopped = matching.filter((query) => query.state.fetchStatus === "fetching").map((query) => query.queryKey);
-  if (stopped.length)
-    await Promise.all(stopped.map((key) => client.cancelQueries({ queryKey: key, exact: true })));
+  // Before `apply`: a stopped load puts back what the query held before it began.
+  const landed = holdLoads(client, matching);
   const touched: Touched[] = [];
-  for (const query of matching as Query[]) {
+  for (const query of matching) {
     const before = query.state.data;
     if (!usable(before)) continue;
     const after = apply(before, query.queryKey);
     if (after === before) continue;
     client.setQueryData(query.queryKey, after);
     // As stored (structural sharing may keep unchanged parts of the old data).
-    touched.push({ key: query.queryKey, before, after: client.getQueryData(query.queryKey) });
+    touched.push({ query, before, after: client.getQueryData(query.queryKey) });
   }
 
   const line = queue ? (queues.get(queue) ?? { tail: Promise.resolve(), pending: 0 }) : undefined;
@@ -79,44 +80,52 @@ export async function optimistic<R>({
     if (line.pending === 0) queues.delete(queue);
     return line.pending === 0;
   };
-  // Loads these queries again (those on view; the rest when next opened).
-  const refetch = (keys: QueryKey[]) => {
-    for (const key of new Set(keys)) void client.invalidateQueries({ queryKey: key, exact: true, refetchType: "active" });
-  };
 
   let result: R;
   try {
     result = await run;
   } catch (error) {
     const last = settled();
-    const again = [...stopped];
-    for (const entry of touched) {
-      const now = client.getQueryData(entry.key);
-      if (last && now === entry.after) client.setQueryData(entry.key, entry.before);
-      else again.push(entry.key);
+    const again = new Set<Query>();
+    for (const { query, before, after } of touched) {
+      if (last && client.getQueryData(query.queryKey) === after) client.setQueryData(query.queryKey, before);
+      else again.add(query);
     }
-    refetch(again);
+    landed(again);
     throw error;
   }
   const last = settled();
-  const again = [...stopped];
-  if (last) {
-    // Every query `queries` picked, not only those `apply` changed: a save that
-    // shows nothing at once (adding a record that needs the server's id) still
-    // puts the server's answer on screen.
-    if (commit)
-      for (const query of matching) {
-        const now = client.getQueryData(query.queryKey);
-        if (!usable(now)) continue;
-        // Left alone when the answer changes nothing there (keeps it marked stale).
-        const next = commit(now, result, query.queryKey);
-        if (next !== now) client.setQueryData(query.queryKey, next);
-      }
-    if (reconcile) again.push(...touched.map((entry) => entry.key));
-  }
-  refetch(again);
+  // Every query `queries` picked, not only those `apply` changed: a save that
+  // shows nothing at once (adding a record that needs the server's id) still
+  // puts the server's answer on screen.
+  if (last && commit)
+    for (const query of matching) {
+      // Gone from the cache: someone signed out meanwhile.
+      if (cache.get(query.queryHash) !== query) continue;
+      const now = query.state.data;
+      if (!usable(now) && !(whole && now === undefined)) continue;
+      // Left alone when the answer changes nothing there (keeps it marked stale).
+      const next = commit(now, result, query.queryKey);
+      if (next !== now) showSaved(query.queryKey, next, { client });
+    }
+  // Those a screen opened meanwhile may be loading what was there before the save.
+  holdLoads(client, cache.findAll(queries).filter((query) => !matching.includes(query)))();
+  landed(new Set(last && reconcile ? touched.map((entry) => entry.query) : []));
   return result;
 }
+
+// Saves a setting that is all of the data under its key: `shown` changes the
+// loaded setting at once, saves of the same setting run one after another, and
+// the last one's answer takes its place.
+export const optimisticSetting = <T extends object>(key: QueryKey, shown: (now: T) => T, save: () => Promise<T>) =>
+  optimistic({
+    queries: { queryKey: key, exact: true },
+    apply: (now) => shown(now as T),
+    save,
+    commit: (_, saved) => saved,
+    whole: true,
+    queue: hashKey(key),
+  });
 
 // Changes, or removes (the change answers null), every object with one of these
 // ids inside cached data of any shape: a list, a list's pages, a dashboard's

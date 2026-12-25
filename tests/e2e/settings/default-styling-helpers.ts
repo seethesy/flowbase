@@ -93,7 +93,7 @@ export async function reportBlocks(page: Page): Promise<BlockReport[]> {
         const overflow = [...block.querySelectorAll("*")]
           // Wide tables scroll inside their own scroller; what overflows is
           // what pokes out of the card itself.
-          .filter((element) => !element.closest(".table-scroll, .layout-card-scroll, .fc") && rect(element).width > 0 && rect(element).right > box.right + 1)
+          .filter((element) => !element.closest(".table-scroll, .layout-card-scroll, .calendar-grid-part") && rect(element).width > 0 && rect(element).right > box.right + 1)
           .map((element) => `${element.tagName.toLowerCase()}.${[...element.classList].join(".")}`);
         return {
           id: block.dataset.blockId ?? "",
@@ -112,7 +112,7 @@ export type TableLook = { table: string; headerFill: string; headerPx: string; c
 export async function reportTables(page: Page): Promise<TableLook[]> {
   return page.evaluate(() =>
     [...document.querySelectorAll<HTMLTableElement>("main table")]
-      .filter((table) => !table.closest(".fc, .tiptap, .doc-page, .rich-field-content, .rich-view-table, .print-page, .document-preview") && table.getBoundingClientRect().width > 0)
+      .filter((table) => !table.closest(".calendar-grid-part, .tiptap, .doc-page, .rich-field-content, .rich-view-table, .print-page, .document-preview") && table.getBoundingClientRect().width > 0)
       .map((table) => {
         const th = table.querySelector("thead th") ?? table.querySelector("th");
         const rows = [...table.querySelectorAll("tbody tr")];

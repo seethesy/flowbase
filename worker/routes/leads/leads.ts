@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { draftLeadProposals, listProposals } from "../../records/sales/proposals";
+import { listProposals } from "../../records/sales/proposals";
 import {
   leadAssignSchema,
   leadBulkAssignSchema,
@@ -169,12 +169,7 @@ export function leadRoutes(options: {
   routes.put("/:id", requirePermission("leads.update"), async (c) => {
     const id = idParam(c, "Lead");
     const input = await parseBody(c, leadUpdateSchema);
-    return c.json(await record(c, async (db, actor) => {
-      const lead = await updateLead(db, actor, id, input, (...areas) => touches(c, ...areas));
-      // A guest-count change reaches the Active proposal's Drinks lines.
-      await draftLeadProposals(db, c.env ?? {}, id);
-      return lead;
-    }));
+    return c.json(await record(c, (db, actor) => updateLead(db, actor, id, input, (...areas) => touches(c, ...areas))));
   });
   // Dismiss one of the record's warnings for everyone; whoever may
   // update the lead may dismiss.
@@ -198,14 +193,7 @@ export function leadRoutes(options: {
   routes.post("/:id/status", requirePermission("leads.update"), async (c) => {
     const id = idParam(c, "Lead");
     const input = await parseBody(c, leadStatusChangeSchema);
-    return c.json(
-      await record(c, async (db, actor) => {
-        const lead = await changeLeadStatus(db, actor, id, input);
-        // The proposal started at P Creation gets its draft now.
-        if (lead.status === "p_creation") await draftLeadProposals(db, c.env ?? {}, lead.id);
-        return lead;
-      }),
-    );
+    return c.json(await record(c, (db, actor) => changeLeadStatus(db, actor, id, input)));
   });
   // The lead's proposals, oldest first.
   routes.get("/:id/proposals", requirePermission("proposals.read"), async (c) => {

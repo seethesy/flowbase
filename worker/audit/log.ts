@@ -1,6 +1,7 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, or, type SQL } from "drizzle-orm";
 import type { Actor } from "../../shared/access";
 import type { AuditEntity, HistoryEntry } from "../../shared/audit";
+import type { FileEntry } from "../../shared/file-history";
 import type { DbLike } from "../db/client";
 import { keyset, type Page, type PageRequest } from "../records/core/paging";
 import {
@@ -155,13 +156,15 @@ export const redactAll =
     steps.reduce((result, step) => step(result), changes);
 
 // A record's history, newest first. Updates left empty after redaction are hidden
-// so the caller can't tell that a hidden field changed.
+// so the caller can't tell that a hidden field changed. `files` adds the entries
+// of the files on the record (worker/records/documents/file-entries.ts).
 export async function listHistoryPage(
   db: DbLike,
   entityType: AuditEntity,
   entityId: string,
   redact: RedactHistory,
   page: PageRequest = {},
+  files?: { where: SQL; read: (rows: (typeof auditLog.$inferSelect)[]) => Promise<Map<string, FileEntry>> },
 ): Promise<Page<HistoryEntry>> {
   type Row = {
     entry: typeof auditLog.$inferSelect;
@@ -181,8 +184,7 @@ export async function listHistoryPage(
     .leftJoin(users, eq(users.id, auditLog.createdBy))
     .where(
       and(
-        eq(auditLog.entityType, entityType),
-        eq(auditLog.entityId, entityId),
+        or(and(eq(auditLog.entityType, entityType), eq(auditLog.entityId, entityId)), files?.where),
         paging.where,
       ),
     )
@@ -190,10 +192,12 @@ export async function listHistoryPage(
     .limit(paging.limit);
   // Entries left empty by redaction are dropped, so a page can be shorter than
   // the limit while more remain.
-  return paging.page(rows, (kept) =>
-    kept.flatMap(({ entry: row, actorName, actorEmail }) => {
-      const changes = redact(row.changes);
-      if (row.action === "update" && !Object.keys(changes).length) return [];
+  return paging.page(rows, async (kept) => {
+    const fileOf = await files?.read(kept.flatMap(({ entry }) => (entry.entityType === "attachment" ? [entry] : [])));
+    return kept.flatMap(({ entry: row, actorName, actorEmail }) => {
+      const file = fileOf?.get(row.id);
+      const changes = file ? {} : redact(row.changes);
+      if (!file && row.action === "update" && !Object.keys(changes).length) return [];
       return [
         {
           id: row.id,
@@ -202,10 +206,11 @@ export async function listHistoryPage(
           actorName: actorName || actorEmail || null,
           at: row.createdAt.toISOString(),
           changes,
+          ...(file && { file }),
         },
       ];
-    }),
-  );
+    });
+  });
 }
 
 // The first page of a record's history.

@@ -21,6 +21,7 @@ import { publishPing } from "../../realtime";
 import { findVisibleLead, updateLead, type Touched } from "../leads/leads";
 import { getCachedSettings } from "../settings/settings";
 import { clientEmailProvider, clientEmailSetup, clientSenderName, emailCaps, emailNotSetUp } from "./client-email-setup";
+import { errorFields } from "../../errors";
 
 // The emails the app sends to a client. Each is a row stored before anything is
 // sent, under an identity that names the one thing it is about; a second
@@ -223,7 +224,7 @@ function isTemporary(error: unknown) {
 function failureReason(error: unknown, temporary: boolean) {
   if (error instanceof PermanentFailure) return error.message;
   if (temporary) return "The email service could not be reached after several tries.";
-  const said = error instanceof Error ? /"message"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(error.message)?.[1] : undefined;
+  const said = error instanceof EmailSendError ? /"message"\s*:\s*"((?:[^"\\]|\\.)*)"/.exec(error.message)?.[1] : undefined;
   return `The email service refused the email${said ? `: ${said.replaceAll('\\"', '"').slice(0, 200)}` : "."}`;
 }
 
@@ -277,7 +278,7 @@ export async function deliverClientEmail(db: Db, env: Env, id: string, options: 
     console.error(JSON.stringify({
       event: "client_email_send_failed", emailId: id, temporary,
       ...(error instanceof EmailSendError ? { status: error.status } : {}),
-      message: error instanceof Error ? error.message.slice(0, 300) : String(error),
+      ...errorFields(error),
     }));
     if (temporary && !options.final) {
       await db.update(clientEmails).set({ sendingAt: null }).where(and(eq(clientEmails.id, id), eq(clientEmails.status, "queued")));

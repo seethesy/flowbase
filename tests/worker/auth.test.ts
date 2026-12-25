@@ -83,7 +83,7 @@ it("verifies a real signature and accepts an invited personal Google account", a
     sub: id,
     email: "invited@gmail.com",
     name: "Invited Staff",
-  });
+  }, expect.any(Function));
 });
 it.each([
   { exp: 1 },

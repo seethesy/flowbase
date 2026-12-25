@@ -3,9 +3,10 @@ import { useSearchParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import FullCalendar from "@fullcalendar/react";
-import dayGridPlugin from "@fullcalendar/daygrid";
-import timeGridPlugin from "@fullcalendar/timegrid";
-import type { EventClickArg, EventContentArg } from "@fullcalendar/core";
+import type { CalendarRef, DayCellInfo, DayHeaderInfo, EventClickInfo, EventDisplayInfo, MoreLinkInfo } from "@fullcalendar/react";
+import dayGridPlugin from "@fullcalendar/react/daygrid";
+import timeGridPlugin from "@fullcalendar/react/timegrid";
+import classicTheme from "@fullcalendar/react/themes/classic";
 import {
   CALENDAR_ME,
   calendarFilterFromParams,
@@ -44,7 +45,7 @@ import { openInNewTab, rowLinkProps } from "../../components/shared/row-link";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { T, LabelT, Plural } from "../../app/copy";
 import { EventStatusName } from "../../components/ui/status-pill";
-import { calendarRange, calendarScrollTime, calendarWhenParts, toCalendarEntries, type CalendarView } from "./calendar-entries";
+import { calendarRange, calendarScrollTime, calendarWhenParts, dayColumnHeading, entryTimeText, toCalendarEntries, type CalendarView } from "./calendar-entries";
 import { useMonthCells } from "./calendar-month";
 import { CalendarDayPanel, CalendarSchedule } from "./calendar-day-panel";
 import { DAY_CLOSED, calendarViewOf, dayOfTap, dayParamForTap, selectedCalendarDay } from "./calendar-days";
@@ -57,6 +58,9 @@ import { EventsHeading } from "./events-heading";
 import { NewEventButton } from "./new-event";
 import { FilterItem, LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";
 import { filterCount, type FilterState } from "../../components/filter-row";
+import "@fullcalendar/react/skeleton.css";
+import "@fullcalendar/react/themes/classic/theme.css";
+import "@fullcalendar/react/themes/classic/palette.css";
 import "./calendar.css";
 
 // The Events screen's Overview tab (ADR-19). It shows Pending, Confirmed
@@ -85,8 +89,39 @@ import "./calendar.css";
 // Schedule is the month's entries listed by day (CalendarSchedule),
 // not a FullCalendar view.
 const fullCalendarViews: Record<Exclude<CalendarView, "schedule">, string> = { month: "dayGridMonth", week: "timeGridWeek", day: "timeGridDay" };
-const plugins = [dayGridPlugin, timeGridPlugin];
-const eventTimeFormat = { hour: "numeric", minute: "2-digit", meridiem: "short" } as const;
+const plugins = [dayGridPlugin, timeGridPlugin, classicTheme];
+// FullCalendar's own class names are generated, so the parts calendar.css
+// styles (and the page and its tests look up) carry these names.
+const gridClasses = {
+  className: "calendar-grid-part",
+  viewClass: (info: { view: { type: string } }) => `calendar-view-${info.view.type}`,
+  dayHeaderClass: (info: { inPopover: boolean }) => (info.inPopover ? "calendar-popover-title" : "calendar-day-header"),
+  dayHeaderInnerClass: (info: { inPopover: boolean }) => (info.inPopover ? "calendar-popover-title-text" : "calendar-day-header-text"),
+  tableHeaderClass: "calendar-header-row",
+  slotHeaderInnerClass: "calendar-axis-text",
+  allDayHeaderInnerClass: "calendar-axis-text calendar-all-day-text",
+  dayCellInnerClass: "calendar-day-entries",
+  dayCellTopInnerClass: "calendar-day-number",
+  dayLaneClass: "calendar-day-lane",
+  slotLaneClass: "calendar-slot",
+  slotHeaderClass: "calendar-slot-label",
+  eventClass: "calendar-entry",
+  listItemEventBeforeClass: "calendar-entry-dot",
+  eventInnerClass: "calendar-entry-main",
+  eventTimeClass: "calendar-entry-time",
+  eventTitleClass: "calendar-entry-title",
+  moreLinkClass: "calendar-more-link",
+  moreLinkInnerClass: "calendar-more-link-text",
+  popoverClass: "calendar-popover calendar-grid-part",
+};
+// Written here at every width: FullCalendar cuts a narrow column's heading to a letter.
+const columnHeading = (header: DayHeaderInfo) => (header.inPopover ? header.text : dayColumnHeading(header.view.type, header.date));
+// The element that scrolls the time grid: the slot's nearest scrolling ancestor.
+function scrollerOf(slot: HTMLElement | null): HTMLElement | null {
+  let element = slot?.parentElement ?? null;
+  while (element && !/auto|scroll/.test(getComputedStyle(element).overflowY)) element = element.parentElement;
+  return element;
+}
 const nowInNewYork = () => {
   const { date, time } = utcToBusinessTime(new Date());
   return `${date}T${time}:00`;
@@ -100,7 +135,7 @@ function toGoogleEntries(events: GoogleEvent[]) {
     start: event.start,
     end: event.end ?? undefined,
     allDay: event.allDay,
-    classNames: ["calendar-layer", "calendar-google"],
+    className: "calendar-layer calendar-google",
     extendedProps: { href: event.htmlLink, layer: "google" },
   }));
 }
@@ -108,13 +143,13 @@ function toGoogleEntries(events: GoogleEvent[]) {
 // An event chip: time and name, in the status color. A pending event
 // has no fill and a dot in its status color first. Layer entries draw
 // as FullCalendar does.
-function renderEntry(arg: EventContentArg) {
+function renderEntry(arg: EventDisplayInfo) {
   if (!arg.event.extendedProps.eventId) return true;
   return (
     <div className="calendar-chip">
       {arg.event.extendedProps.pending && <span className="calendar-dot" aria-hidden="true" />}
-      {arg.timeText && <span className="fc-event-time">{arg.timeText}</span>}
-      <span className="fc-event-title">{arg.event.title}</span>
+      {arg.timeText && <span className="calendar-entry-time">{arg.timeText}</span>}
+      <span className="calendar-entry-title">{arg.event.title}</span>
       {arg.event.extendedProps.internal && <InternalTag />}
     </div>
   );
@@ -265,7 +300,7 @@ export function CalendarPage() {
   const tooltip = useEntryTooltip();
 
   // The calendar follows the address.
-  const calendarRef = useRef<FullCalendar>(null);
+  const calendarRef = useRef<CalendarRef>(null);
   useEffect(() => {
     const api = calendarRef.current?.getApi();
     if (!api || view === "schedule") return;
@@ -295,15 +330,15 @@ export function CalendarPage() {
     // FullCalendar may still be laying out the new view or entries: once it
     // has drawn, put the hour's slot at the top of the grid's own scroller.
     const frame = requestAnimationFrame(() => {
-      const slot = document.querySelector<HTMLElement>(`.calendar-panel .fc-timegrid-slot-lane[data-time="${scrollTime}"]`);
-      const scroller = slot?.closest<HTMLElement>(".fc-scroller");
+      const slot = document.querySelector<HTMLElement>(`.calendar-panel .calendar-slot[data-time="${scrollTime}"]`);
+      const scroller = scrollerOf(slot);
       if (slot && scroller) scroller.scrollTop += slot.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
     });
     return () => cancelAnimationFrame(frame);
   }, [date, view, scrollTime, calendar.data]);
   // An event opens its page (Ctrl/Cmd-click a new tab; a
   // middle-click follows the chip's own link).
-  const open = (click: EventClickArg) => {
+  const open = (click: EventClickInfo) => {
     click.jsEvent.preventDefault();
     const eventId = click.event.extendedProps.eventId as string | undefined;
     const href = click.event.extendedProps.href as string | null | undefined;
@@ -497,26 +532,33 @@ export function CalendarPage() {
         <FullCalendar
           ref={calendarRef}
           plugins={plugins}
+          {...gridClasses}
           initialView={fullCalendarViews[view]}
           initialDate={date}
           timeZone="UTC"
           now={nowInNewYork}
           headerToolbar={false}
-          eventTimeFormat={eventTimeFormat}
+          eventTimeFormat={entryTimeText}
+          dayHeaderContent={columnHeading}
           // Week and Day scroll inside the panel, so they can open at an hour.
           height={view === "month" ? "auto" : gridHeight}
           scrollTime={scrollTime}
           fixedWeekCount={false}
+          aspectRatio={cells.aspectRatio}
+          allDayText="all-day"
+          borderlessBottom
           dayMaxEvents={cells.maxEvents}
-          moreLinkContent={(arg: { num: number }) => (cells.look === "chips" ? `+${arg.num} more` : `+${arg.num}`)}
+          moreLinkContent={(arg: MoreLinkInfo) => (cells.look === "chips" ? `+${arg.num} more` : `+${arg.num}`)}
           events={entries}
           eventContent={renderEntry}
           eventDidMount={tooltip.didMount}
           eventWillUnmount={tooltip.willUnmount}
           eventClick={open}
-          dayCellClassNames={(cell: { date: Date }) =>
-            dayTaps && cell.date.toISOString().slice(0, 10) === selectedDay ? ["calendar-day-selected"] : []
-          }
+          dayCellClass={(cell: DayCellInfo) => {
+            if (cell.inPopover) return "calendar-popover-day";
+            const selected = dayTaps && cell.date.toISOString().slice(0, 10) === selectedDay;
+            return `calendar-day${cell.isToday ? " calendar-day-today" : ""}${selected ? " calendar-day-selected" : ""}`;
+          }}
         />
       </div>
       )}

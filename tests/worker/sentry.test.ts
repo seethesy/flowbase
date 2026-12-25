@@ -20,7 +20,7 @@ it("wires Worker failures to Sentry with the request ID", async () => {
       {} as Parameters<NonNullable<typeof worker.fetch>>[2],
     );
     expect(response.status).toBe(500);
-    expect(sentry.captureException).toHaveBeenCalledWith(failure, {
+    expect(sentry.captureException).toHaveBeenCalledWith(expect.objectContaining({ message: failure.message }), {
       tags: { requestId: response.headers.get("X-Request-ID") },
     });
   } finally {

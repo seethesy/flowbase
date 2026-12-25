@@ -45,7 +45,7 @@ it("creates when the event finishes, with proposal totals and deposit, and queue
   await overrideEventStatus(db, actor, row.id, { status: "finished", reason: "Complete" });
   const [invoice] = await listInvoices(db, actor);
   expect(invoice).toMatchObject({ status: "pending", amountTotal: 110000, paidToDate: 50000, balanceDue: 60000, number: "INV-1231", needsLines: false });
-  expect(invoice.content.lines[0].description).toContain("Garden salad");
+  expect((await getInvoice(db, actor, invoice.id)).content.lines[0].description).toContain("Garden salad");
   const registry = new JobRegistry(); registerInvoiceDocuments(registry);
   const [job] = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "invoice.render"));
   const stored: ArrayBuffer[] = [];
@@ -240,8 +240,17 @@ describe("the invoices list", () => {
     expect((await listInvoices(db, sam)).map((row) => row.id)).toEqual([shared.id, early.id]);
     expect((await listInvoices(db, rae)).map((row) => row.id)).toEqual([shared.id]);
     expect((await listInvoices(db, actor, early.eventId)).map((row) => row.id)).toEqual([early.id]);
-    // The list and the invoice say the same.
-    for (const row of await listInvoices(db, sam)) expect(row).toEqual(await getInvoice(db, sam, row.id));
+    // The list and the invoice say the same; only the invoice carries its
+    // lines, its template and the company with its logo.
+    for (const rows of [await listInvoices(db, sam), (await listInvoicesPage(db, sam, undefined, { limit: 10 })).rows, await listInvoices(db, sam, early.eventId)])
+      for (const row of rows) {
+        const opened = await getInvoice(db, sam, row.id);
+        expect(opened).toMatchObject(row);
+        for (const heavy of ["content", "template", "company"]) {
+          expect(opened).toHaveProperty(heavy);
+          expect(row).not.toHaveProperty(heavy);
+        }
+      }
   });
 
   it("leaves archived events out of the full list and the unpaid invoices, but not out of the event's own", async () => {

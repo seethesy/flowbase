@@ -1,15 +1,18 @@
 import { z } from "zod";
 import {
-  documentSchema, documentUploadCancelSchema, documentUploadTicketSchema,
+  documentRowSchema, documentSchema, documentUploadCancelSchema, documentUploadTicketSchema, madeDocumentsSchema,
   type DocumentType,
 } from "../../shared/documents";
 import type { AttachmentRecordType } from "../../shared/attachments";
-import { query, request } from "./core";
+import { query, request, requestPage } from "./core";
 import { putToStorage } from "./attachments";
 
 export const documentsApi = {
-  list: (filter: { search?: string; docType?: DocumentType; recordType?: string; uploadedBy?: string; updated?: string } = {}) =>
-    request(documentSchema.array(), `/api/documents${query(filter)}`),
+  // One page of documents, the latest change first.
+  list: ({ limit, ...filter }: { search?: string; docType?: DocumentType; recordType?: string; uploadedBy?: string; updated?: string; limit?: number } = {}, cursor?: string) =>
+    requestPage(documentRowSchema, `/api/documents${query({ ...filter, limit: limit === undefined ? undefined : String(limit), cursor })}`),
+  // How many proposals and BEOs made here the viewer may open.
+  made: () => request(madeDocumentsSchema, "/api/documents/made"),
   get: (id: string) => request(documentSchema, `/api/documents/${id}`),
   update: (id: string, change: { name?: string; docType?: DocumentType; recordType?: AttachmentRecordType; recordId?: string }) =>
     request(documentSchema, `/api/documents/${id}`, "PATCH", change),

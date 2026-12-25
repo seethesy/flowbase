@@ -11,10 +11,11 @@ import { T } from "../../app/copy";
 import { useBackState } from "../../app/back-state";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
+import { showSaved } from "../../app/saved-value";
 import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader, RecordBubble, Section } from "../../components/shared";
 import { notesApi } from "../../services/notes";
 import { NoteText, NoteTitle, PinnedNotesCard } from "./note-doc";
-import { NoteSpaceSwitch, PersonalBadge, useDeletedNote } from "./note-spaces";
+import { NoteSpaceSwitch, NotesLimit, PersonalBadge, useDeletedNote } from "./note-spaces";
 import { useOpenNote } from "./use-open-note";
 import { VersionHistoryButton } from "./version-history";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -136,7 +137,7 @@ function NotesTab({ heading }: { heading: NoteHeading }) {
     setError("");
     try {
       const doc = await notesApi.create({ title: newNoteTitle, space, place });
-      queryClient.setQueryData(["notes", "doc", doc.id], doc);
+      showSaved(["notes", "doc", doc.id], doc);
       justMade.id = doc.id;
       navigate(`/notes/${doc.id}`);
     } catch (cause) {
@@ -177,6 +178,7 @@ function NotesTab({ heading }: { heading: NoteHeading }) {
                 {shown.map((note) => <NoteRow key={note.id} note={note} onDelete={() => deleted.remove(note)} />)}
               </ul>
             )}
+            <NotesLimit notes={notes.data} space={space} onPage />
           </section>
         </Block>
       </PageGrid>

@@ -3,8 +3,8 @@ import { documentChangeSchema, documentUploadSchema, documentTypeSchema } from "
 import { recordTypeSchema } from "../../../shared/attachments";
 import { id as uuid } from "../../../shared/schema-primitives";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
-import { ApiError, archiveRoutes, idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
-import { archiveDocument, cancelDocumentUpload, changeDocument, completeDocumentUpload, getDocument, listDocuments, startDocumentUpload } from "../../records/documents/documents";
+import { ApiError, archiveRoutes, idParam, pageRequest, parseBody, recordRunner, sendPage, type AppEnv, type RunWithDb } from "../../hono";
+import { archiveDocument, cancelDocumentUpload, changeDocument, completeDocumentUpload, countMade, getDocument, listDocuments, startDocumentUpload } from "../../records/documents/documents";
 
 export function documentRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();
@@ -19,11 +19,13 @@ export function documentRoutes(options: { withDb?: RunWithDb; resolveActor?: Res
     if (link && !recordTypeSchema.safeParse(link).success) throw new ApiError(400, "INVALID_FILTER", "Invalid linked record type.");
     if (uploader && !uuid.safeParse(uploader).success) throw new ApiError(400, "INVALID_FILTER", "Invalid uploader.");
     if (updated && !["7", "90"].includes(updated)) throw new ApiError(400, "INVALID_FILTER", "Invalid update range.");
-    return c.json(await record(c, (db, actor) => listDocuments(db, actor, c.env ?? {}, {
+    return sendPage(c, await record(c, (db, actor) => listDocuments(db, actor, c.env ?? {}, {
       search: c.req.query("search"), docType: type, recordType: link, uploadedBy: uploader,
       since: updated ? new Date(Date.now() - Number(updated) * 86_400_000) : undefined,
-    })));
+    }, pageRequest(c))));
   });
+  // The library's type buttons count these beside its files.
+  routes.get("/made", requirePermission("attachments.read"), async (c) => c.json(await record(c, countMade)));
   routes.post("/", requirePermission("attachments.write"), async (c) => {
     const input = await parseBody(c, documentUploadSchema);
     return c.json(await record(c, (db, actor) => startDocumentUpload(db, actor, c.env ?? {}, input)), 201);

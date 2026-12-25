@@ -10,7 +10,7 @@ import { Plural, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { photosApi, saveBlob, uploadPhoto, zipPhotos } from "../../services/photos";
-import { photoAreaActions, stepIndex, type Photo, type PhotoArea } from "../../../shared/photos";
+import { photoAreaActions, stepIndex, type GalleryArea, type Photo } from "../../../shared/photos";
 import { formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
 import "./photos.css";
 
@@ -23,7 +23,6 @@ const jpegName = (photo: Photo) => `${photo.fileName.replace(/\.[^.]+$/, "")}.jp
 // multi-select with the selection bar, a lightbox with a label and date per photo,
 // multi-file upload, and a confirmation for every delete. Marketing's gallery
 // is the content library (src/features/home/content-library.tsx).
-type GalleryArea = Exclude<PhotoArea, "marketing">;
 
 function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: ReactNode; subtitle: ReactNode }) {
   const { can } = usePermissions();

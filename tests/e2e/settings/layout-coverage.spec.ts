@@ -2,9 +2,10 @@ import { readFile } from "node:fs/promises";
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { choose } from "../dropdown";
+import { pageLoaded } from "../loading";
 import { fallGala, juniper, lead } from "../fixtures";
 import { seedLeads, seedRecords } from "../database";
-import { addColumn, dragPoint } from "./page-grid-helpers";
+import { addColumn, dragPoint, viewBlock } from "./page-grid-helpers";
 import { cancelRecord, editRecord } from "../record-page";
 import { editPage, editorBar, saveAndExit, tool, tableSettings, blockTab, addCard, addTile, cardContent, inspector, inspectorTab, select, setCardHeading, styleSection } from "../live-edit";
 
@@ -267,8 +268,13 @@ test("a This record 2 × 2 Boxes card and an event's Tasks related list: add, ed
   await save(page);
   await expect(page.getByRole("heading", { name: "Our client" })).toHaveCount(0);
 
-  // An event's related Tasks list.
+  // An event's related Tasks list. The client's page stays until the event's is
+  // there, and the event's replaces its loading one and the editor's message
+  // with it, so the editor opens only once the event is drawn.
   await page.goto(`/#/events/${fallGala().id}`);
+  await expect(page.getByRole("heading", { level: 1, name: fallGala().title })).toBeVisible();
+  await expect(viewBlock(page, "events.detail", "at-a-glance")).toBeVisible();
+  await pageLoaded(page);
   await edit(page);
   builder = await addCard(page);
   await setCardHeading(builder, "Event Tasks");

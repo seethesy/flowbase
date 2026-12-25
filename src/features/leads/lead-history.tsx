@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { HistoryEntry } from "../../../shared/audit";
+import { fileChangeLabels } from "../../../shared/file-history";
 import { leadStatusLabels, type LeadStatus } from "../../../shared/leads";
 import { formatCents } from "../../../shared/payments";
 import { formatBusinessDateTime } from "../../../shared/time";
@@ -7,11 +8,12 @@ import { LabelT, T } from "../../app/copy";
 import { LoadMore, usePagedList } from "../../app/paging";
 import { ErrorText, LoadingSkeleton, Section } from "../../components/shared";
 import { leadsApi } from "../../services/leads";
+import { FileChangeText } from "../common/file-change";
 import "./lead-history.css";
 
 // The lead page's History card: the lead's status changes (who or what moved
-// it, when and why) and its change history, newest first, for anyone who can
-// open the lead.
+// it, when and why) and its change history, its files among it, newest first,
+// for anyone who can open the lead.
 
 const stamp = formatBusinessDateTime;
 
@@ -121,11 +123,14 @@ export function LeadHistorySection({ leadId, version }: {
             const changes = Object.entries(entry.changes).filter(([field]) => field !== "assignedSalespersonId" || !entry.changes.salespeople);
             return (
               <li key={entry.id}>
-                <strong><LabelT id="lead-detail.history.action" value={entry.action}>{actionLabels[entry.action]}</LabelT></strong>{" "}
+                <strong>{entry.file
+                  ? <LabelT id="labels.file-change" value={entry.file.change}>{fileChangeLabels[entry.file.change]}</LabelT>
+                  : <LabelT id="lead-detail.history.action" value={entry.action}>{actionLabels[entry.action]}</LabelT>}</strong>{" "}
                 <small>
                   {entry.actorName || (entry.actorId ? <T id="lead-detail.history.someone">Someone</T> : <T id="lead-detail.history.flowbase">{"{crmName}"}</T>)} ·{" "}
                   {stamp(entry.at)}
                 </small>
+                {entry.file && <p><FileChangeText file={entry.file} /></p>}
                 {entry.action === "update" && changes.length > 0 && (
                   <ul>
                     {changes.map(([field, change]) => (

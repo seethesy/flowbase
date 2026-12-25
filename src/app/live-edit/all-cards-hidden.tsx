@@ -4,7 +4,7 @@ import { EmptyState } from "../../components/shared/empty-state";
 import { ErrorText } from "../../components/shared/error-text";
 import type { LayoutDoc } from "../../../shared/layout";
 import { layoutQueryKey, T, useLiveEdit } from "../copy";
-import { queryClient } from "../queryClient";
+import { showSaved } from "../saved-value";
 import type { BuiltinBlock } from "./layout-state";
 
 // A page whose saved layout hides or deleted every card: whoever may edit
@@ -24,7 +24,7 @@ export function AllCardsHidden({ pageKey, doc, builtins, heading }: { pageKey: s
     try {
       // The grid's editing operations and the layout API load only when they are needed.
       const [{ showAllCards }, { layoutApi }] = await Promise.all([import("../../../shared/page-grid-edit"), import("../../services/layout")]);
-      queryClient.setQueryData(layoutQueryKey(pageKey), await layoutApi.save(pageKey, showAllCards(doc, builtins)));
+      showSaved(layoutQueryKey(pageKey), await layoutApi.save(pageKey, showAllCards(doc, builtins)));
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save. Please retry.");
       setSaving(false);

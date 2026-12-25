@@ -24,7 +24,7 @@ import { utcToBusinessTime, addLocalDays, formatBusinessDate, formatBusinessDate
 import "./order-lists.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T, useCopy } from "../../app/copy";
-import { shortDate } from "./purchasing";
+import { OrderListsLimit, shortDate } from "./purchasing";
 import { ReorderTable } from "./inventory-order";
 
 export function OrderLists() {
@@ -52,9 +52,10 @@ export function OrderLists() {
     </Block>
     <Block id="lists" name="Order Lists" h={16}>
     {lists.error ? <ErrorText message={lists.error} /> : lists.loading && !lists.data ? <LoadingSkeleton /> :
-      <ul>{lists.data?.map((list) => <li key={list.id}><Link to={`/inventory/orders/${list.id}`}>
+      <ul>{lists.data?.rows.map((list) => <li key={list.id}><Link to={`/inventory/orders/${list.id}`}>
         <T id="order-lists.order-lists.lines" values={{ from: shortDate(list.from), to: shortDate(list.to), statusLabel: statusLabel(list.status), count: list.lines.length }}>{"{from} – {to} · {statusLabel} · {count} lines"}</T>
       </Link></li>)}</ul>}
+    <OrderListsLimit more={lists.data?.more} />
     </Block>
     </PageGrid>
   </>;

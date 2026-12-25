@@ -15,6 +15,7 @@ import { collectorSiteNames, listCollectorHealth } from "../../records/home/coll
 import { flushUsage, providerMetricsConfigured, refreshUsage } from "../../records/settings/usage";
 import { readConnectionActivity } from "../../records/settings/connections";
 import { connectionStatuses } from "../../../shared/connections";
+import { errorFields } from "../../errors";
 
 // What Developer › Connections reads and runs: background work, ingestion,
 // outside services, usage and the SMS outbox. Software Engineers only.
@@ -30,7 +31,7 @@ export function adminRoutes(options: {
   admin.get("/usage", requirePermission("developer.read"), async (c) => {
     const provider = providerMetricsConfigured(c.env);
     return c.json(await runDb(options.withDb, c, async (db) => {
-      if (!provider) await flushUsage(db).catch((error: unknown) => console.error("usage_flush_failed", error));
+      if (!provider) await flushUsage(db).catch((error: unknown) => console.error(JSON.stringify({ event: "usage_flush_failed", ...errorFields(error) })));
       return refreshUsage(db, new Date(), { provider, storageBucket: c.env?.STORAGE_BUCKET });
     }));
   });
@@ -49,7 +50,7 @@ export function adminRoutes(options: {
     try {
       return c.json(await runDb(options.withDb, c, (db) => readSystemStatus(db, c.env)));
     } catch (error) {
-      console.error("system_status_unavailable", error);
+      console.error(JSON.stringify({ event: "system_status_unavailable", requestId: c.get("requestId"), ...errorFields(error) }));
       return c.json({ connections: connectionStatuses(c.env, { webhooks: {}, mailbox: null }), checkedAt: new Date().toISOString(), appUrl: c.env.APP_URL ?? null,
         database: "unreachable", version: c.env.APP_VERSION ?? APP_VERSION,
         deployedAt: c.env.CF_VERSION_METADATA?.timestamp ?? null, jobs: null, storage: null, backup: null,

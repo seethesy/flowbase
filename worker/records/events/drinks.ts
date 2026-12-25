@@ -1,6 +1,6 @@
 import { and, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { requiredQuantity } from "../../../shared/allocation";
+import { requiredQuantity, type OnOrder } from "../../../shared/allocation";
 import {
   drinkPackagePriceCents,
   drinkQuantity,
@@ -93,10 +93,9 @@ async function stockProjector(db: DbLike, itemIds: string[]) {
           holdsStock,
         ),
       ),
-    Promise.all(ids.map(async (itemId) => [itemId, await onOrderFor(db, itemId)] as const)),
-  ]) : [[], [], []];
+    onOrderFor(db, ids),
+  ]) : [[], [], new Map<string, OnOrder[]>()];
   const onHand = new Map(stock.map((row) => [row.itemId, Number(row.total)]));
-  const ordersByItem = new Map(orders);
   const needsByItem = groupBy(
     needs.map(({ line, guestCount, startsAt }) => ({
       itemId: line.itemId, eventId: line.eventId, date: utcToBusinessTime(startsAt).date, quantity: requiredQuantity(line, guestCount),
@@ -109,7 +108,7 @@ async function stockProjector(db: DbLike, itemIds: string[]) {
       const taken = (needsByItem.get(itemId) ?? [])
         .filter((need) => need.eventId !== event.id && need.date <= eventDate)
         .reduce((sum, need) => round(sum + need.quantity), 0);
-      const inbound = (ordersByItem.get(itemId) ?? [])
+      const inbound = (orders.get(itemId) ?? [])
         .filter((order) => order.expectedDelivery !== null && order.expectedDelivery <= eventDate)
         .reduce((sum, order) => sum + order.quantity, 0);
       return [itemId, Math.max(0, round((onHand.get(itemId) ?? 0) + inbound - taken))];

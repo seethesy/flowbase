@@ -26,7 +26,7 @@
 
 | Route | Purpose |
 | --- | --- |
-| `GET /api/invoices?eventId=` | Invoices for events whose financials the caller may see, newest event first (`payments.record`); with `cursor` or `limit`, a page of them |
+| `GET /api/invoices?eventId=` | Invoices for events whose financials the caller may see, newest event first (`payments.record`), without their lines, template or company details; with `cursor` or `limit`, a page of them |
 | `GET /api/invoices/<id>` | One invoice, with what was paid to date (`payments.record` and the event's financials) |
 | `PUT /api/invoices/<id>` | `{ content, updatedAt }`: edit a Pending invoice's lines, fees and payment instructions; audited and the PDF re-rendered |
 | `GET /api/invoices/<id>/send` | What the Send dialog opens with: how it is delivered, why it can't be sent now, who it goes to and the filled-in message |

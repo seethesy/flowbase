@@ -4,7 +4,7 @@ import { newNoteTitle, type NoteDoc, type NoteDocSummary, type NotePlace, type N
 import { noteChangedAt } from "../../../shared/version-history";
 import { T } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
-import { queryClient } from "../../app/queryClient";
+import { showSaved } from "../../app/saved-value";
 import { useResource } from "../../app/useResource";
 import { Button, DetailDrawer, EmptyState, ErrorText, LoadingSkeleton, Section } from "../../components/shared";
 import { confirmDialog } from "../../components/shared/dialog";
@@ -13,7 +13,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { notesApi } from "../../services/notes";
 import { CardPlace, ExpandButton, ExpandingBody, useCardExpansion } from "./expanded-card";
 import { mayLeaveNote, NoteText, NoteTitle, renameIn } from "./note-doc";
-import { NoteSpaceSwitch, PersonalBadge, useDeletedNote } from "./note-spaces";
+import { NoteSpaceSwitch, NotesLimit, PersonalBadge, useDeletedNote } from "./note-spaces";
 import { useKeyboardInset } from "./keyboard-inset";
 import { useOpenNote } from "./use-open-note";
 import "./notes.css";
@@ -64,11 +64,11 @@ export function NotesCard({ place, title: named, tools }: { place: NotePlace; ti
   const expansion = useCardExpansion(`notes-card.${place.kind}.${place.key}.expanded`);
   // A change made here shows at once; the list loads again behind it.
   const relist = (change: (notes: NoteDocSummary[]) => NoteDocSummary[]) => {
-    queryClient.setQueryData<PlaceNotes>(listKey, (now) => {
+    showSaved(listKey, (now: PlaceNotes | undefined) => {
       if (!now) return now;
       const changed = change(now[space].notes);
-      return { ...now, [space]: { count: changed.length, notes: changed } };
-    });
+      return { ...now, [space]: { ...now[space], count: changed.length, notes: changed } };
+    }, { loadsAgain: true });
     listed.reload();
   };
 
@@ -93,7 +93,7 @@ export function NotesCard({ place, title: named, tools }: { place: NotePlace; ti
     setError("");
     try {
       const note = await notesApi.create({ title: newNoteTitle, space, place });
-      queryClient.setQueryData(["notes", "doc", note.id], note);
+      showSaved(["notes", "doc", note.id], note);
       relist((now) => [note, ...now]);
       setChosen((now) => ({ ...now, [space]: note.id }));
       setMade(note.id);
@@ -155,6 +155,7 @@ export function NotesCard({ place, title: named, tools }: { place: NotePlace; ti
             <div className="notes-card__note" role="tabpanel" aria-label={open.title}>{note}</div>
           </div>
         ))}
+        <NotesLimit notes={listed.data} space={space} onPage={place.kind === "page"} />
       </div>
     </ExpandingBody>
     {phone && sheet && open && (

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Paperclip } from "lucide-react";
 import { addressesIn, type InvoiceSendPreview } from "../../../../shared/invoice-email";
-import type { Invoice } from "../../../../shared/invoices";
+import type { Invoice, InvoiceListRow } from "../../../../shared/invoices";
 import { formatCents } from "../../../../shared/payments";
 import { formatLongDate } from "../../../../shared/time";
 import { T } from "../../../app/copy";
@@ -12,7 +12,7 @@ import { invoicesApi } from "../../../services/invoices";
 // Send and Resend. An emailed invoice shows who gets it and what it says, for a
 // last change; a card invoice is billed and emailed by Square. A send that
 // fails says why and leaves the dialog as it was.
-export function SendInvoice({ invoice, onClose, onSent }: { invoice: Invoice; onClose: () => void; onSent: (invoice: Invoice) => void }) {
+export function SendInvoice({ invoice, onClose, onSent }: { invoice: InvoiceListRow; onClose: () => void; onSent: (invoice: Invoice) => void }) {
   const [preview, setPreview] = useState<InvoiceSendPreview | null>(null);
   const [to, setTo] = useState("");
   const [subject, setSubject] = useState("");

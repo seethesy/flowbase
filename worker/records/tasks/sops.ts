@@ -5,6 +5,9 @@ import type { Db, DbLike } from "../../db/client";
 import { sops, sopVersions, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
 import { writeAudit } from "../../audit/log";
+import { stopAt, type Limited } from "../core/paging";
+
+const MAX_ROWS = 200;
 
 export async function findSop(db: DbLike, id: string) {
   const [row] = await db.select().from(sops)
@@ -20,16 +23,16 @@ const summary = (row: typeof sops.$inferSelect, owner: string | null = null): So
 });
 const ownerName = sql<string | null>`nullif(coalesce(nullif(${users.name}, ''), ${users.email}), '')`;
 
-export async function listSops(db: DbLike, filter: { q?: string; category?: string } = {}) {
+export async function listSops(db: DbLike, filter: { q?: string; category?: string } = {}): Promise<Limited<SopSummary>> {
   const q = filter.q?.trim().slice(0, 100);
-  const rows = await db.select({ sop: sops, owner: ownerName }).from(sops)
+  const { rows, more } = stopAt(await db.select({ sop: sops, owner: ownerName }).from(sops)
     .leftJoin(users, eq(users.id, sops.createdBy))
     .where(and(isNull(sops.archivedAt),
     filter.category ? eq(sops.category, filter.category) : undefined,
     q ? or(ilike(sops.title, `%${q}%`), ilike(sops.category, `%${q}%`),
       sql`${sops.content}::text ilike ${`%${q}%`}`) : undefined))
-    .orderBy(sops.category, sops.title).limit(200);
-  return rows.map((row) => summary(row.sop, row.owner));
+    .orderBy(sops.category, sops.title).limit(MAX_ROWS + 1), MAX_ROWS);
+  return { rows: rows.map((row) => summary(row.sop, row.owner)), more };
 }
 
 export async function getSop(db: DbLike, id: string): Promise<Sop> {

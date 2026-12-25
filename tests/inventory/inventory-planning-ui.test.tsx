@@ -36,7 +36,7 @@ const conflict = (over: Record<string, unknown>) => ({
 it("changes the availability when the date range changes and links each hold and conflict to its event", async () => {
   vi.mocked(fetch).mockImplementation(async (input) => {
     const url = new URL(String(input), "http://localhost");
-    if (url.pathname === `/api/inventory/items/${itemId}/conflicts`) return Response.json([conflict({})]);
+    if (url.pathname === `/api/inventory/items/${itemId}/conflicts`) return Response.json([conflict({})], { headers: { "X-Has-More": "true" } });
     if (url.pathname === `/api/inventory/items/${itemId}/availability`) {
       const busy = url.searchParams.get("from") === "2026-11-14";
       return Response.json({
@@ -61,6 +61,8 @@ it("changes the availability when the date range changes and links each hold and
   expect(within(holds).getByText(/Conflict: 40 short/)).toBeInTheDocument();
   // The open conflict links to its event.
   expect(await screen.findByRole("link", { name: /Booked later\s+·/ })).toHaveAttribute("href", `/events/${laterId}`);
+  // The answer left conflicts out.
+  expect(screen.getByText("Only the 200 newest conflicts are listed.")).toBeInTheDocument();
 });
 
 it("asks for a range that ends on or after it starts, without requesting it", async () => {
@@ -72,6 +74,8 @@ it("asks for a range that ends on or after it starts, without requesting it", as
   });
   mount("rental");
   expect(await screen.findAllByText("Available on request")).toHaveLength(2);
+  expect(await screen.findByText("No open conflicts.")).toBeInTheDocument();
+  expect(screen.queryByText(/newest conflicts are listed/)).toBeNull();
   const before = vi.mocked(fetch).mock.calls.length;
   fireEvent.change(screen.getByLabelText("From"), { target: { value: "2099-01-02" } });
   fireEvent.change(screen.getByLabelText("To"), { target: { value: "2099-01-01" } });

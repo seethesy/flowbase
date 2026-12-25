@@ -12,7 +12,6 @@ import { setEventTab } from "../../records/events/event-tab-changes";
 import { ensureEventDoc, getEventDocs } from "../../records/events/event-docs";
 import { creatableEventDocTypeSchema } from "../../../shared/event-hub";
 import { linkedInventoryLines } from "../../records/events/linked-inventory";
-import { draftEventLeadProposals } from "../../records/sales/proposals";
 import {
   clientCreateSchema,
   clientInputSchema,
@@ -282,8 +281,6 @@ export function recordRoutes(options: {
         const event = await updateEvent(db, actor, id, input);
         // The phone and email of its client.
         if (input.clientContact) touches(c, "clients");
-        // A guest-count change reaches the Active proposal's Drinks lines.
-        await draftEventLeadProposals(db, c.env ?? {}, id);
         return event;
       }),
     );
@@ -309,8 +306,8 @@ export function recordRoutes(options: {
       );
     },
   );
-  // The event page's History: the event, its menu, staffing and payments in one
-  // list, narrowed to one of them by ?filter=.
+  // The event page's History: the event, its menu, staffing, payments and files
+  // in one list, narrowed to one of them by ?filter=.
   routes.get("/events/:id/activity", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     const filter = eventActivityFilterSchema.catch("all").parse(queryParam(c, "filter"));

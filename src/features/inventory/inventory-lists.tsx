@@ -277,8 +277,7 @@ export function InventoryList() {
   const canEdit = (item: InventoryItem) => can("inventory.write") && (item.kind === "consumable" || can("rentals.apply_directly"));
   const consumableEdit = (item: InventoryItem) => canEdit(item) && Boolean(item.consumable);
   const save = async (item: InventoryItem, field: string, value: string) => {
-    await inventoryApi.inline(item.id, field, value, item.updatedAt);
-    items.reload();
+    items.saved(await inventoryApi.inline(item.id, field, value, item.updatedAt));
   };
   const data = items.data ?? [];
   const vendors = [...new Set(data.map(vendorOf).filter(Boolean))].sort();
@@ -506,8 +505,7 @@ export function IngredientList() {
   const canEdit = () => can("recipes.write");
   const storageSections = useResource(["sections", { kind: "storage" }], () => sectionsApi.list({ kind: "storage" }), { reference: true });
   const save = async (item: InventoryItem, field: string, value: string) => {
-    await inventoryApi.inline(item.id, field, value, item.updatedAt);
-    items.reload();
+    items.saved(await inventoryApi.inline(item.id, field, value, item.updatedAt));
   };
   // Business settings' categories, archived ones included so old items
   // can still be found.
@@ -757,8 +755,7 @@ export function BarList() {
   const catalog = useResource(["inventory-categories"], inventoryCategoriesApi.list, { reference: true });
   const canEdit = () => can("inventory.write");
   const save = async (item: InventoryItem, field: string, value: string) => {
-    await inventoryApi.inline(item.id, field, value, item.updatedAt);
-    items.reload();
+    items.saved(await inventoryApi.inline(item.id, field, value, item.updatedAt));
   };
   const data = items.data ?? [];
   const columns: ColumnDef<InventoryItem, unknown>[] = [

@@ -8,7 +8,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 | Layer | Where | Owns |
 | --- | --- | --- |
 | Screens | `src/app/router.tsx` (hash routes) → `src/features/<area>/` | Pages, forms and tables; each routed page renders a `PageGrid` |
-| App shell and state | `src/app/` | Sign-in (`auth.tsx`), permissions (`permissions.tsx`), the query cache (`queryClient.ts`, `useResource.ts`), live updates (`liveUpdates.ts`), saves shown at once (`optimistic.ts`), the layout and wording editor (`live-edit/`) |
+| App shell and state | `src/app/` | Sign-in (`auth.tsx`), permissions (`permissions.tsx`), the query cache (`queryClient.ts`, `useResource.ts`), live updates (`liveUpdates.ts`), saved values put on screen (`saved-value.ts`) and saves shown at once (`optimistic.ts`), the layout and wording editor (`live-edit/`) |
 | Shared screen pieces | `src/components/` | Tables, pickers, dialogs, drawers, print and rich text (REPO_MAP › Shared capabilities) |
 | API clients | `src/services/<name>.ts` | One typed client per resource; every call goes through `send` in `src/services/core.ts` |
 | Contracts and rules | `shared/` | Zod schemas and types for every request and response, the policy (`policy.ts`), dates and money helpers; used by the app and the Worker |
@@ -20,7 +20,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 
 **A request.** A screen loads with `useResource(key, service)`; the service calls `/api/...` through `send`; `worker/app.ts` resolves the signed-in user; the route checks the action and parses the body with a `shared/` schema; the record function checks the row, writes in one transaction (audit row and jobs included) and answers. The answer's `X-Changed-Areas` header and the Realtime ping refresh the screens that show those areas (ADR-11 freshness below).
 
-**Dependency directions.** `src/` and `worker/` import `shared/`; `shared/` imports only `shared/`, Zod, `@tiptap/core` (types), `pdf-lib`, `@pdf-lib/fontkit`, `uqr` (QR codes) and `package.json`; `src/` never imports `worker/`, and `worker/` never imports `src/`: what both need (the document model and PDF renderer the invoice PDFs use, the seed's sample records) lives in `shared/`. What tests do enforce: the Worker imports nothing from `src/` (`tests/worker/import-boundaries.test.ts`), every API endpoint has policy middleware (`tests/worker/policy.test.ts`), every routed page has a `PageGrid` (`tests/settings/page-layout-coverage.test.ts`), and the lint rules in `eslint.config.js` (screen text, `confirm()`, raw `z-index`, colour literals outside `tokens.css`).
+**Dependency directions.** `src/` and `worker/` import `shared/`; `shared/` imports only `shared/`, Zod, `@tiptap/core` (types), `pdf-lib`, `@pdf-lib/fontkit`, `uqr` (QR codes) and `package.json`; `src/` never imports `worker/`, and `worker/` never imports `src/`: what both need (the document model and PDF renderer the invoice PDFs use, the seed's sample records) lives in `shared/`. What tests do enforce: the Worker imports nothing from `src/` (`tests/worker/import-boundaries.test.ts`), every API endpoint has policy middleware (`tests/worker/policy.test.ts`), every routed page has a `PageGrid` (`tests/settings/page-layout-coverage.test.ts`), and the lint rules in `eslint.config.js` (screen text, `confirm()`, direct query cache writes, raw `z-index`, colour literals outside `tokens.css`).
 
 ## Architecture decisions (ADRs) — binding for every FLOW issue
 
@@ -150,7 +150,8 @@ An open screen shows another user's committed change without navigating.
   changed (`changeAreas`: leads, events, inventory, kitchen, tasks, users,
   settings, layout, copy, …). `ROUTE_AREAS` in `worker/realtime.ts` gives each
   router's mount path its areas (sub-paths that also change other areas come
-  first); a handler adds more with `touches(c, …)`. A write no rule covers pings
+  first); a handler adds more with `touches(c, …)`, which is also the only way a
+  read pings (someone's first sign-in, during whichever request came first). A write no rule covers pings
   without areas, and `tests/worker/realtime.test.ts` fails for a write route or a
   mount in `worker/app.ts` that has no rule and isn't on its short list of routers
   that ping nobody or only read. The write's response also carries `X-Changed-Areas`, so the
@@ -166,6 +167,16 @@ An open screen shows another user's committed change without navigating.
   (`src/app/optimistic.ts`), so on its own ping it refetches only the
   queries still marked stale and not already loading, instead of every query the
   areas cover. Other tabs treat the ping as before.
+- **A saved value stays on screen.** A load that began before a save may answer
+  after it with the value from before. So a saved value goes into the query cache
+  only through `showSaved` (`src/app/saved-value.ts`; `useResource`'s `replace`
+  and `update` use it) or `optimistic` (`src/app/optimistic.ts`): both stop a load
+  under way for that data and start one new load, which brings the rest. With
+  nothing loading, the save sends no request. `optimistic`, and
+  `optimisticSetting` for a setting that is all of the data under its key, show
+  the value when the person chooses it and start the new load only after the last
+  save on its way for that data has landed. `refresh` answers with the new load.
+  A direct `setQueryData` or `setQueriesData` elsewhere in `src/` is a lint error.
 - **No data.** The payload is only `{ at, areas, origin? }`, area names and a
   random tab id, never record ids or fields: every
   active staff session hears the channel, whatever its role. Browsers read records only
@@ -196,10 +207,10 @@ An open screen shows another user's committed change without navigating.
   permissions matrix. A changed role or employment type refetches every cached
   query; a different user or sign-out clears the cache. What a screen keeps
   besides the cache (the last two proposals' PDFs) goes with it on both: it
-  registers with `alsoClear` in `src/app/queryClient.ts`. `useResource`
-  and `usePagedList` stop returning cached data once a refetch answers 403 or 404,
+  registers with `alsoClear` in `src/app/queryClient.ts`. `useResource`,
+  `usePagedList` and `useWholeList` stop returning cached data once a refetch answers 403 or 404,
   so a record the reader lost stays hidden.
-- **Consumers.** Every `useResource` / `usePagedList` screen takes part with no
+- **Consumers.** Every `useResource` / `usePagedList` / `useWholeList` screen takes part with no
   extra code. A new screen loads its data with
   `useResource` under a key that names it; it must not open its own Realtime
   channel or timer. Something outside the query cache that must react (e.g. a

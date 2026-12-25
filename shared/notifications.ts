@@ -176,7 +176,7 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
   },
   system_health: {
     label: "System Health",
-    description: "A background job, nightly backup or restore check needs attention.",
+    description: "A background job, scheduled check, nightly backup or restore check needs attention.",
     event: "system.health_alert",
     section: "developer",
     emailDefault: true,

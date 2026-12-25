@@ -9,6 +9,7 @@ import { noteRequest } from "../app/refetch-causes";
 import { CHANGED_AREAS_HEADER, parseAreas } from "../../shared/realtime";
 import { authFetch } from "./auth";
 import { usageApiFailed } from "../app/usage";
+import { reportDiagnostic } from "../observability";
 import { apiErrorSchema } from "../../shared/api";
 import type { Version } from "../../shared/schema-primitives";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema,
@@ -92,6 +93,23 @@ export class ApiRequestError extends Error {
   }
 }
 
+// An answer with more rows than this that isn't a page is a list to page.
+const LONG_ANSWER = 1000;
+const reported = new Set<string>();
+// Says once per route that its lists have grown long, with nothing of the rows.
+function reportLongList(message: string, path: string, rows: number) {
+  // A part of the address with a digit in it is a record's id, never a route's.
+  const route = path.split("?")[0].split("/").map((part) => (/\d|%/.test(part) ? ":id" : part)).join("/");
+  if (reported.has(`${message} ${route}`)) return;
+  reported.add(`${message} ${route}`);
+  reportDiagnostic(`${message}: ${route}`, { route, rows: String(rows) });
+}
+function noteLongAnswer(path: string, json: unknown, response: Response) {
+  const rows = Array.isArray(json) ? json : (json as { rows?: unknown } | null)?.rows;
+  if (Array.isArray(rows) && rows.length > LONG_ANSWER && !response.headers.has("X-Has-More"))
+    reportLongList("An answer of more than 1,000 rows isn't paged", path, rows.length);
+}
+
 async function send(path: string, method = "GET", body?: unknown) {
   if (method === "GET") noteRequest(path);
   const response = await authFetch(path, {
@@ -120,6 +138,7 @@ async function send(path: string, method = "GET", body?: unknown) {
       typeof leadId === "string" ? leadId : null,
     ), { body: json });
   }
+  if (method === "GET") noteLongAnswer(path, json, response);
   // A save marks stale what other screens have cached of the areas it changed,
   // as the API names them, so each such screen refetches
   // the next time it opens. Without the header (an older Worker, or a write no
@@ -156,7 +175,8 @@ export async function requestOrNone<S extends z.ZodType>(
 
 // One page of a list: the rows, and the cursor for the next page when
 // the API says more rows exist.
-export type Page<T> = { rows: T[]; next: string | null };
+// `path`: the address it came from.
+export type Page<T> = { rows: T[]; next: string | null; path?: string };
 export async function requestPage<S extends z.ZodType>(
   schema: S,
   path: string,
@@ -166,10 +186,19 @@ export async function requestPage<S extends z.ZodType>(
   return {
     rows: schema.array().parse(json),
     next: more ? response.headers.get("X-Next-Cursor") : null,
+    path,
   };
 }
+// A list that stops at a fixed number of rows: the rows, and whether the API
+// left any out. `ListLimit` tells the reader.
+export type Limited<T> = { rows: T[]; more: boolean };
+export async function requestLimited<S extends z.ZodType>(schema: S, path: string): Promise<Limited<z.output<S>>> {
+  const { json, response } = await send(path);
+  return { rows: schema.array().parse(json), more: response.headers.get("X-Has-More") === "true" };
+}
 // Every page, for pickers and sub-lists that must be complete (a venue picker, a
-// client's events). Stops after `maxPages` as a guard against a runaway loop.
+// client's events). Stops after `maxPages` as a guard against a runaway loop, and
+// reports it: what it answers then is only a part.
 export async function allPages<T>(
   load: (cursor?: string) => Promise<Page<T>>,
   maxPages = 50,
@@ -179,8 +208,9 @@ export async function allPages<T>(
   for (let page = 0; page < maxPages; page += 1) {
     const result = await load(cursor);
     rows.push(...result.rows);
-    if (!result.next) break;
+    if (!result.next) return rows;
     cursor = result.next;
+    if (page === maxPages - 1) reportLongList(`A picker stopped after ${maxPages} pages`, result.path ?? "", rows.length);
   }
   return rows;
 }

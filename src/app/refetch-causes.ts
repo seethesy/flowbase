@@ -67,6 +67,19 @@ export const askedFor = (hash: string) => asked.get(hash) === true;
 // When the query may next refetch in the background.
 export const backgroundDueAt = (hash: string) => (lastBackground.get(hash) ?? -Infinity) + BACKGROUND_FLOOR_MS;
 
+// Changes against loads, in the order they came, for a list that loads in
+// portions (useWholeList): each portion that lands marks the list fresh, so the
+// cache alone forgets a change that came while the list was loading.
+let marks = 0;
+export const loadMark = () => (marks += 1);
+const changed = new Map<string, number>();
+export function noteChange(client: QueryClient, predicate: (query: Query) => boolean) {
+  const mark = (marks += 1);
+  for (const query of client.getQueryCache().findAll({ predicate })) changed.set(query.queryHash, mark);
+}
+// Whether the query's data changed after the load that began at `mark`.
+export const changedSince = (hash: string, mark: number) => (changed.get(hash) ?? 0) > mark;
+
 type Deferred = Noted & { client: QueryClient; due: number };
 const deferred = new Map<string, Deferred>();
 let deferTimer: ReturnType<typeof setTimeout> | undefined;
@@ -121,6 +134,7 @@ export function refetchInBackground(
   cause: RefetchCause,
   areas?: readonly ChangeArea[] | null,
 ) {
+  noteChange(client, predicate);
   void client.invalidateQueries({ predicate, refetchType: "none" });
   const now = Date.now();
   const due = new Set<string>();
@@ -270,6 +284,7 @@ export function resetRefetchCauses() {
   asked.clear();
   lastBackground.clear();
   deferred.clear();
+  changed.clear();
   clearTimeout(deferTimer);
   deferTimer = undefined;
   entries.length = 0;

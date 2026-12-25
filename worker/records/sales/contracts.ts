@@ -126,12 +126,6 @@ export async function listEventAddendums(db: Db, actor: Actor, eventId: string) 
   await findVisibleEvent(db, actor, eventId);
   return (await db.select().from(addendums).where(eq(addendums.eventId, eventId))).map(addendumView);
 }
-export async function listOpenAddendums(db: Db, actor: Actor) {
-  const rows = await db.select({ addendum: addendums, eventTitle: events.title })
-    .from(addendums).innerJoin(events, eq(events.id, addendums.eventId))
-    .where(and(isNull(addendums.signedAt), isNull(addendums.archivedAt), visibleEvents(actor)));
-  return rows.map(({ addendum, eventTitle }) => ({ ...addendumView(addendum), eventTitle }));
-}
 export async function recordAddendum(db: Db, actor: Actor, eventId: string, input: { proposalVersionId: string; changeIds: string[]; sentAt: string }) {
   await findVisibleEvent(db, actor, eventId);
   return db.transaction(async (tx) => {

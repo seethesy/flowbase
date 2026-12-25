@@ -5,6 +5,7 @@ import { ALBUM_NOT_EMPTY, contentUploadAction, DUPLICATE_ALBUM, GENERAL_ALBUM_NA
 import {
   isPhotoArea,
   photoAreaActions,
+  type GalleryArea,
   type Photo,
   type PhotoArea,
   type PhotoChange,
@@ -15,8 +16,9 @@ import type { Db, DbLike } from "../../db/client";
 import { attachments, beoAreas, events, listValues, photoFolders, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
-import { parentVisibility } from "../../attachments/records";
+import { changeFileRows } from "../../attachments/file-history";
 import { fileStorage } from "../../attachments/storage";
+import { maySeeFile, newestVersion, visibleFiles } from "../../attachments/visible-files";
 
 // Photo galleries: every Document of type Photo, read from
 // the attachment rows the Documents library and record pages already use.
@@ -116,9 +118,8 @@ async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = n
 const newestFirst = (a: Photo, b: Photo) =>
   b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
-// GET /api/photos?area=: Marketing lists every photo the actor can see; Kitchen
-// and Inventory list only the photos uploaded to them.
-export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, area: PhotoArea) {
+// GET /api/photos?area=: the photos uploaded to Kitchen or Inventory.
+export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, area: GalleryArea) {
   assertCan(actor, photoAreaActions[area].read);
   const rows = await db
     .select()
@@ -128,16 +129,14 @@ export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, a
         eq(attachments.status, "ready"),
         isNull(attachments.archivedAt),
         eq(attachments.docType, "photo"),
-        ...(area === "marketing"
-          ? []
-          : [eq(attachments.recordType, "document"), eq(attachments.group, area)]),
+        newestVersion,
+        visibleFiles(db, actor),
+        eq(attachments.recordType, "document"),
+        eq(attachments.group, area),
       ),
     )
     .orderBy(desc(attachments.createdAt));
-  const visible = parentVisibility(db, actor);
-  const shown: Row[] = [];
-  for (const row of latestVersions(rows)) if (await visible(row)) shown.push(row);
-  return (await toPhotos(db, env, shown)).sort(newestFirst);
+  return (await toPhotos(db, env, latestVersions(rows))).sort(newestFirst);
 }
 
 export async function listPhotoFolders(db: Db, actor: Actor) {
@@ -197,7 +196,7 @@ async function findPhoto(db: DbLike, actor: Actor, id: string, archived = false)
     .where(and(eq(attachments.documentId, id), eq(attachments.docType, "photo"), eq(attachments.status, "ready")));
   const live = rows.filter((row) => (archived ? row.archivedAt !== null : row.archivedAt === null));
   const [latest] = latestVersions(live);
-  if (!latest || !(await parentVisibility(db, actor)(latest))) throw notFound("Photo");
+  if (!latest || !(await maySeeFile(db, actor, latest))) throw notFound("Photo");
   return latest;
 }
 
@@ -228,16 +227,12 @@ export async function changePhoto(db: Db, actor: Actor, env: Partial<Bindings>, 
     }
   }
   const tags = change.tags === undefined ? undefined : await checkTags(db, change.tags, row.tags);
-  await db
-    .update(attachments)
-    .set({
-      ...(tags !== undefined && { tags }),
-      ...(change.label !== undefined && { caption: change.label }),
-      ...(change.date !== undefined && { photoDate: change.date }),
-      ...(change.folderId !== undefined && { photoFolderId: change.folderId }),
-      updatedBy: actor.userId,
-    })
-    .where(eq(attachments.documentId, id));
+  await changeFileRows(db, actor, eq(attachments.documentId, id), {
+    ...(tags !== undefined && { tags }),
+    ...(change.label !== undefined && { caption: change.label }),
+    ...(change.date !== undefined && { photoDate: change.date }),
+    ...(change.folderId !== undefined && { photoFolderId: change.folderId }),
+  });
   const [photo] = await toPhotos(db, env, [await findPhoto(db, actor, id)]);
   return photo;
 }
@@ -247,9 +242,6 @@ export async function archivePhoto(db: Db, actor: Actor, id: string, restore = f
   const row = await findPhoto(db, actor, id, restore);
   assertCan(actor, photoAreaActions[galleryOf(row)].write);
   if (row.protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "This file is made automatically, so it can't be changed or deleted here.");
-  await db
-    .update(attachments)
-    .set({ archivedAt: restore ? null : new Date(), updatedBy: actor.userId })
-    .where(eq(attachments.documentId, id));
+  await changeFileRows(db, actor, eq(attachments.documentId, id), { archivedAt: restore ? null : new Date() });
   return { id, restored: restore };
 }

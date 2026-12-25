@@ -26,6 +26,7 @@ import { clientEmailProvider, clientEmailSetup, clientSenderName, emailNotSetUp 
 import { validAddress } from "../sales/client-emails";
 import { ensureSeededEmailTemplates } from "./email-templates";
 import { getCachedSettings } from "./settings";
+import { errorFields } from "../../errors";
 
 // Company Settings › Templates › Automated Emails: the switches for the emails
 // the app sends to clients itself, the company template each one uses, and
@@ -149,7 +150,7 @@ export async function sendTestEmail(db: Db, env: Env, actor: Actor, kind: Client
   } catch (error) {
     console.error(JSON.stringify({
       event: "client_email_test_failed", ...(error instanceof EmailSendError ? { status: error.status } : {}),
-      message: error instanceof Error ? error.message.slice(0, 300) : String(error),
+      ...errorFields(error),
     }));
     throw new ApiError(502, "EMAIL_FAILED", "The email service did not take the test. Check the setup and try again.");
   }

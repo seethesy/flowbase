@@ -11,6 +11,7 @@ import {
   type ChangedPing,
 } from "../shared/realtime";
 import { MESSAGE_EVENT, messagesTopic, type MessagePing } from "../shared/messages";
+import { errorFields, ServiceError } from "./errors";
 
 const READS = ["GET", "HEAD", "OPTIONS"];
 // Writes that change no shared record: sign-in,
@@ -203,7 +204,7 @@ export async function publishChanged(
     },
   );
   if (!response.ok)
-    throw new Error(`Realtime broadcast failed (${response.status}).`);
+    throw new ServiceError(`Realtime broadcast failed (${response.status}).`);
 }
 
 // Tells each of `userIds` that a conversation changed, on their own
@@ -239,7 +240,7 @@ export async function publishMessagePings(
       },
     );
     if (!response.ok)
-      throw new Error(`Realtime broadcast failed (${response.status}).`);
+      throw new ServiceError(`Realtime broadcast failed (${response.status}).`);
   }
 }
 
@@ -263,18 +264,16 @@ export function announceChanges(
 ): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     await next();
-    if (
-      READS.includes(c.req.method) ||
-      UNSHARED.test(c.req.path) ||
-      c.res.status < 200 ||
-      c.res.status >= 300
-    )
-      return;
-    if (c.get("unchanged") || pingsNobody(c.req.path)) {
+    if (c.res.status < 200 || c.res.status >= 300) return;
+    // A request that changes nothing shared itself still tells of what it
+    // touched (someone's first sign-in, on whichever request came first).
+    const quiet = READS.includes(c.req.method) || UNSHARED.test(c.req.path);
+    if (quiet && !c.get("areas")?.length) return;
+    if (!quiet && (c.get("unchanged") || pingsNobody(c.req.path))) {
       setAreasHeader(c, []);
       return;
     }
-    const declared = routeAreas(c.req.path);
+    const declared = quiet ? [] : routeAreas(c.req.path);
     const areas = declared ? [...new Set([...declared, ...(c.get("areas") ?? [])])] : null;
     if (areas) setAreasHeader(c, areas);
     // The tab that saved, so it skips refetching its own change.
@@ -286,7 +285,7 @@ export function announceChanges(
         JSON.stringify({
           event: "realtime_ping_failed",
           requestId: c.get("requestId"),
-          message: error instanceof Error ? error.message : String(error),
+          ...errorFields(error),
         }),
       ),
     );

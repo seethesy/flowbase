@@ -113,7 +113,11 @@ jobs:
     outputs:
       audit: ${{ steps.audit.outputs.audit }}
     steps:
+      # The migration order check (`db:check`) compares with where the branch
+      # left `main` (scripts/main-base.mjs), so it needs the history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       # One package install serves every job of a run on the runner (`static`,
       # `unit`, `db`, `spa`): node_modules comes from a cache keyed on the
       # lockfile and Node version, and `npm ci` runs only when the cache has
@@ -147,6 +151,10 @@ jobs:
       # REPO_MAP.md: the generated repository index is current, and the map
       # names every area and links every doc (`npm run repo-map` regenerates).
       - run: node scripts/repo-map.mjs --check
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
+      # The wording list is what the code gives, also when git joined two
+      # branches' lines into broken JSON (`npm run live-edit:keys` regenerates).
+      - run: node scripts/live-edit-keys.mjs --check
         if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
       # Code, docs and skills cite no FLOW issue keys (docs/agents-workflow.md
       # §4.3); keys stay in branches, commits, PRs and Linear.
@@ -205,7 +213,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      # The history, for the test that compares the saved wording's keys with
+      # `main` (scripts/main-base.mjs).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - *setup-node
       - *restore-modules
       - *install-modules

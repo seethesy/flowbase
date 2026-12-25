@@ -28,6 +28,10 @@ export const invoiceSchema = z.object({
   company: z.object({ name: z.string(), address: z.string(), logo: z.string().nullable(), email: z.string().optional(), phone: z.string().optional() }),
 });
 export type Invoice = z.infer<typeof invoiceSchema>;
+// An invoice in a list (Sales › Invoices, an event's page): what its columns,
+// buttons and dialogs use. Opening one loads its lines, template and company.
+export const invoiceRowSchema = invoiceSchema.omit({ content: true, template: true, company: true });
+export type InvoiceListRow = z.infer<typeof invoiceRowSchema>;
 export const invoiceEditSchema = z.object({ content: invoiceContentSchema, updatedAt: z.string().datetime({ offset: true }) }).strict()
   .refine(({ content }) => invoiceTotal(content) <= 2_000_000_000, "The invoice total is too large.");
 

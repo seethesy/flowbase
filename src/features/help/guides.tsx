@@ -7,6 +7,7 @@ import { T, Plural, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { groupPlaces, linkableGroups } from "../../app/navigation";
+import { optimisticSetting } from "../../app/optimistic";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, FormField, LoadingSkeleton, NoAccess, PageHeader, Section, UploadField, confirmDialog } from "../../components/shared";
@@ -94,11 +95,12 @@ export function GuidePage() {
   );
 }
 
+const allGuidesKey = ["help-guides", "all"];
 // Help › Manage guides (Admins): every guide, drafts too, in Help's order.
 export function ManageGuidesPage() {
   const { can } = usePermissions();
   const navigate = useNavigate();
-  const guides = useResource(["help-guides", "all"], () => helpGuidesApi.list(true), { enabled: can("help.manage") });
+  const guides = useResource(allGuidesKey, () => helpGuidesApi.list(true), { enabled: can("help.manage") });
   const [dragging, setDragging] = useState<string | null>(null);
   const [error, setError] = useState("");
   if (!can("help.manage")) return <NoAccess title={<T id="help.manage.no-access">Only Admins manage guides.</T>} backTo="/help" />;
@@ -108,10 +110,9 @@ export function ManageGuidesPage() {
     const next = [...rows];
     const [moved] = next.splice(from, 1);
     next.splice(to, 0, moved);
-    guides.replace(next);
     setError("");
     try {
-      guides.replace(await helpGuidesApi.reorder(next.map((row) => row.id)));
+      await optimisticSetting(allGuidesKey, () => next, () => helpGuidesApi.reorder(next.map((row) => row.id)));
     } catch (e) {
       setError((e as Error).message);
       guides.reload();

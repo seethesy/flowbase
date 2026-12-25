@@ -1,6 +1,6 @@
 {
-  "id": "7f4f324d-c1b9-4287-84e8-b0b9edd07b66",
-  "prevId": "bc520d29-d905-47e4-b719-c606743091bf",
+  "id": "0879b6ab-d23f-4065-8435-8c56548e31c0",
+  "prevId": "01e9a364-d6fc-4395-8be0-7065aa928229",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1197,6 +1197,44 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "audit_log_file_on_idx": {
+          "name": "audit_log_file_on_idx",
+          "columns": [
+            {
+              "expression": "(\"changes\"->'file'->'after'->'on') jsonb_path_ops",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"audit_log\".\"entity_type\" = 'attachment'",
+          "concurrently": false,
+          "method": "gin",
+          "with": {}
+        },
+        "audit_log_file_added_idx": {
+          "name": "audit_log_file_added_idx",
+          "columns": [
+            {
+              "expression": "(\"changes\"->'file'->'after'->>'recordId')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"audit_log\".\"entity_type\" = 'attachment' and \"audit_log\".\"action\" = 'create'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {},
@@ -2073,6 +2111,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "completed_at": {
           "name": "completed_at",
           "type": "timestamp with time zone",
@@ -2828,6 +2872,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "failing_since": {
+          "name": "failing_since",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "last_notified_at": {
           "name": "last_notified_at",

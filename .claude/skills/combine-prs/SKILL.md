@@ -32,14 +32,18 @@ git merge --no-ff pr/<n> -m "Merge PR #<n>: <title>"
 Never rebase, squash or cherry-pick the PRs; merge them, so GitHub can mark each original as merged.
 
 **Conflicts**: read both sides and keep what each PR meant to do. Never take one side wholesale (`-X ours`, `-X theirs`, `--ours`, `--theirs`) on source, tests or docs. Note every conflicted file and how you resolved it for the PR body. Then `git add <files>` and `git commit --no-edit`.
-- `shared/live-edit-renames.ts`: keep every entry from both sides.
-- `shared/generated/live-edit-keys.json`: take either side, then regenerate it with `npm run live-edit:keys` once all PRs are merged.
+- `shared/live-edit-renames.ts`: keep every entry from both sides, each part sorted and every name once.
+- `shared/generated/live-edit-keys.json` and `docs/repo-index.md`: git joins both sides' lines (`merge=union` in `.gitattributes`), so they rarely conflict but may need repair. After the last merge, run `npm run live-edit:keys` and `npm run repo-map` and commit what they change; never fix either file by hand.
 - `package-lock.json`: when both sides changed dependencies, take `main`'s version, keep both sides' entries in `package.json`, and run `npm install --package-lock-only`.
 - `docs/features/*.md`, `docs/page-layouts.md`: keep both rules, rewritten in place (§4.3), never as "previously" notes.
 - Migrations: see §3 below.
 
 ## 3. Renumber clashing migrations
 Flowbase's database migrations are Drizzle files in `drizzle/` (`NNNN_<name>.sql`), listed in `drizzle/meta/_journal.json`, with only the newest snapshot kept (`drizzle/meta/NNNN_snapshot.json`). A clash is two PRs adding the same number. Never renumber a migration that is already on `main`.
+
+**Run `npm run db:renumber`** in the middle of each merge that conflicts in `drizzle/`, once every conflict outside `drizzle/` is solved. It writes the list, the SQL files' names and the snapshot, and stages them. Then update every line it prints that still names an old number, look at the tables it says both sides change, commit the merge and run `npm run db:check`. For a merge you already committed, run it afterwards and commit its result on its own.
+
+When it stops, it says why and has changed nothing. Remove the reason if you can (solve the other conflicts, fetch `main`); otherwise, for example when both sides changed the same constraint or one side's snapshot is incomplete, renumber by hand:
 1. Keep the PR merged first at its number. Move each later clashing migration to the next free number with `git mv`; its SQL does not change.
 2. In `_journal.json`, keep one entry per migration, in number order: the moved migration gets its new `idx` and `tag`, and its `when` must be later than the entry before it (Drizzle skips a migration whose `when` is not newer than the last one applied).
 3. Keep only the newest snapshot, renamed to the newest number. Its `id` stays its own; its `prevId` is the id of the migration before it (read that PR's snapshot with `git show pr/<n>:drizzle/meta/<NNNN>_snapshot.json`). Its tables must hold the combined schema: when both migrations change the schema (not data only), add the earlier one's change to it.

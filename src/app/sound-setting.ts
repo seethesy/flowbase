@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { request } from "../services/core";
+import { optimisticSetting } from "./optimistic";
 import { queryClient } from "./queryClient";
 import { playSound, setSoundsOn } from "./sounds";
 import {
@@ -62,20 +63,18 @@ const subscribe = (listener: () => void) => {
 };
 
 // Switches one of them at once and saves it; a failed save switches it back
-// and throws. Turning one on plays its own sound, so the person hears what
+// and throws. The two switches save one after the other, so the last answer
+// holds both. Turning one on plays its own sound, so the person hears what
 // they chose.
 export async function chooseSound(which: SoundSwitch, on: boolean): Promise<void> {
   const before = current[which];
   applySounds({ ...current, [which]: on });
   if (on) playSound(which === "messageSounds" ? "message" : "pop");
   try {
-    await soundsApi.save({ [which]: on });
+    await optimisticSetting<SoundsSetting>(soundsKey, (now) => ({ ...now, [which]: on }), () => soundsApi.save({ [which]: on }));
   } catch (error) {
-    applySounds({ ...current, [which]: before });
+    if (current[which] === on) applySounds({ ...current, [which]: before });
     throw error;
-  } finally {
-    // What is on screen, so the other switch's save in flight isn't undone.
-    queryClient.setQueryData(soundsKey, current);
   }
 }
 

@@ -69,17 +69,21 @@ export async function messagePeople(db: DbLike, actor: Actor) {
   return { people: people.filter((person) => person.id !== actor.userId).map(personOf) };
 }
 
-// The one Announcements channel, made the first time anyone reads it.
+// The one Announcements channel, made the first time anyone reads it. Someone
+// else may make it at the same moment: theirs is read then.
 export async function announcementsChannel(db: DbLike) {
+  const find = async () => (await db
+    .select()
+    .from(conversations)
+    .where(and(eq(conversations.kind, "announcement"), isNull(conversations.archivedAt)))
+    .limit(1))[0];
+  const found = await find();
+  if (found) return found;
   await db
     .insert(conversations)
     .values({ kind: "announcement", name: "Announcements" })
     .onConflictDoNothing();
-  const [row] = await db
-    .select()
-    .from(conversations)
-    .where(and(eq(conversations.kind, "announcement"), isNull(conversations.archivedAt)));
-  return row;
+  return find();
 }
 
 type Conversation = typeof conversations.$inferSelect;

@@ -78,7 +78,7 @@ describe("the selected day (?day=)", () => {
 
   it("reads the day cell a tap landed in", () => {
     const cell = { getAttribute: (name: string) => (name === "data-date" ? "2026-09-17" : null) };
-    const dot = { closest: (selector: string) => (selector.includes("fc-daygrid-day") ? cell : null) };
+    const dot = { closest: (selector: string) => (selector.includes("calendar-day") ? cell : null) };
     expect(dayOfTap(dot as unknown as EventTarget)).toBe("2026-09-17");
     expect(dayOfTap({ closest: () => null } as unknown as EventTarget)).toBeNull();
     expect(dayOfTap(null)).toBeNull();
@@ -176,10 +176,20 @@ describe("a phone's month cells", () => {
 
   it("shows two names, then +N, in Month only", () => {
     // A 346px grid (390px phone): 49px columns.
-    expect(monthCells("month", 346, true)).toEqual({ look: "names", maxEvents: 2 });
+    expect(monthCells("month", 346, true)).toMatchObject({ look: "names", maxEvents: 2 });
     // A 276px grid (320px phone): dots, as many as fit.
-    expect(monthCells("month", 276, true)).toEqual({ look: "dots", maxEvents: maxEntries("month", 276) });
-    expect(monthCells("month", 1120, false)).toEqual({ look: "chips", maxEvents: maxEntries("month", 1120) });
-    expect(monthCells("week", 346, true)).toEqual({ look: "chips", maxEvents: false });
+    expect(monthCells("month", 276, true)).toMatchObject({ look: "dots", maxEvents: maxEntries("month", 276) });
+    expect(monthCells("month", 1120, false)).toMatchObject({ look: "chips", maxEvents: maxEntries("month", 1120) });
+    expect(monthCells("week", 346, true)).toMatchObject({ look: "chips", maxEvents: false });
+  });
+
+  it("asks FullCalendar for 4:3 cells, and 73px tall ones for names", () => {
+    // A week is a sixth of the height the aspect ratio gives the grid.
+    const weekHeight = (width: number, phone: boolean) => (width - 2) / monthCells("month", width, phone).aspectRatio / 6;
+    expect(weekHeight(1122, false)).toBeCloseTo(120.5);
+    expect(weekHeight(282, true)).toBeCloseTo(30.5);
+    expect(weekHeight(346, true)).toBeCloseTo(73);
+    // Before the width is measured the ratio is still a usable number.
+    expect(monthCells("month", 0, false).aspectRatio).toBeCloseTo(14 / 9);
   });
 });

@@ -8,6 +8,8 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LabelT, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
+import { LoadMore, useWholeList } from "../../app/paging";
+import { useInView } from "../../app/use-in-view";
 import { Button, DataTable, EmptyState, FilterBar, LoadingSkeleton, PageHeader, ErrorText, RecordBubble, Section } from "../../components/shared";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { eventsApi, recipesApi } from "../../services/core";
@@ -62,7 +64,9 @@ const filterLabels: Record<"" | MenuKind, string> = { "": "All Menus", event: "E
 
 export function MenusPage() {
   const { can } = usePermissions();
-  const menus = useResource(["documents", "menus"], () => documentsApi.list({ docType: "menu" }));
+  // Each row has the link that opens its file, which ends after some minutes.
+  const menus = useWholeList(["documents", "menus"], (cursor) => documentsApi.list({ docType: "menu", limit: 500 }, cursor),
+    { expiresAt: (rows) => rows.find((row) => row.urlsExpireAt)?.urlsExpireAt });
   const eventMenus = useResource(["kitchen-event-menus"], kitchenApi.eventMenus);
   const [kind, setKind] = useState<MenuKind[]>([]);
   const filters = useFilterSet({ kind: [kind, setKind, []] });
@@ -138,31 +142,32 @@ export function MenusPage() {
           {!menus.data && !menus.error && <LoadingSkeleton />}
           <ul className="menu-cards" aria-label="Menus">
             {shown.map(({ document, kind: cardKind }) => {
-              const latest = [...document.versions].sort((a, b) => b.number - a.number)[0];
+              const { file } = document;
               return (
                 <MenuCard
                   key={document.id}
                   title={document.name}
                   kicker={cardKind === "event" ? <EventKicker eventId={document.recordId} /> : <LabelT id="labels.menu-kind" value={cardKind}>{kindLabels[cardKind]}</LabelT>}
-                  detail={latest ? (
+                  detail={(
                     <T id="kitchen-screen.menus.version-detail" values={{
-                      version: latest.number,
-                      date: weekday(utcToBusinessTime(new Date(latest.createdAt)).date).split(", ")[1] ?? "",
-                      by: latest.uploaderName ? ` · ${latest.uploaderName}` : "",
+                      version: file.number,
+                      date: weekday(utcToBusinessTime(new Date(file.createdAt)).date).split(", ")[1] ?? "",
+                      by: file.uploaderName ? ` · ${file.uploaderName}` : "",
                     }}>{"v{version} · {date}{by}"}</T>
-                  ) : null}
-                  version={latest}
+                  )}
+                  version={{ id: file.id, url: document.url }}
                   documentId={document.id}
                   tone={cardKind}
                 />
               );
             })}
           </ul>
-          {menus.data && !shown.length && !booksOnly && (
+          <LoadMore list={menus} />
+          {menus.data && !menus.hasMore && !shown.length && !booksOnly && (
             <EmptyState icon={FileText}
               title={<T id="kitchen-screen.uploaded-files.empty.title">No menu files yet</T>} />
           )}
-          {menus.data && !shown.length && booksOnly && (
+          {menus.data && !menus.hasMore && !shown.length && booksOnly && (
             <EmptyState icon={BookOpen}
               title={<T id="kitchen-screen.uploaded-files.no-recipe-books.title">No recipe books yet</T>} />
           )}
@@ -200,18 +205,20 @@ function EventKicker({ eventId }: { eventId: string }) {
 
 // The cover is the PDF's first page with its page count; until it
 // renders (or when the file can't be read) the card draws a cover from the title.
+// The file is only read once the card is in view.
 function MenuCard({ title, kicker, detail, version, documentId, tone }: {
   title: ReactNode;
   kicker: ReactNode;
   detail: ReactNode;
-  version: { id: string; url: string | null } | undefined;
+  version: { id: string; url: string | null };
   documentId: string;
   tone: MenuKind;
 }) {
-  const cover = useMenuCover(version);
-  const pdf = version?.url ?? null;
+  const [ref, seen] = useInView<HTMLLIElement>();
+  const cover = useMenuCover(version, seen);
+  const pdf = version.url;
   return (
-    <li className="menu-card">
+    <li ref={ref} className="menu-card">
       {cover ? (
         <div className="menu-card-cover menu-card-cover--page" aria-hidden="true">
           <img src={cover.image} alt="" />

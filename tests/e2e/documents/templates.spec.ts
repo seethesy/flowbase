@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "../auth-fixture";
+import { listRow, nothingMade } from "./list-row";
 
 // Documents › Templates: the library limited to Template documents.
 // Storage is mocked as in documents.spec.ts.
@@ -23,7 +24,8 @@ async function mockLibrary(page: Page, documents: Doc[]) {
     const request = route.request();
     const url = new URL(request.url());
     const [, , , id, action] = url.pathname.split("/");
-    if (request.method() === "GET" && !id) return route.fulfill({ json: documents });
+    if (request.method() === "GET" && !id) return route.fulfill({ json: documents.map((document) => listRow(document)) });
+    if (request.method() === "GET" && id === "made") return route.fulfill({ json: nothingMade });
     if (request.method() === "POST" && !id) {
       const uploadId = randomUUID();
       pending.set(uploadId, request.postDataJSON());

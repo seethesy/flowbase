@@ -133,7 +133,7 @@ it("never logs a path token, and other sources refuse one", async () => {
   await post(`/api/ingest/thumbtack/${token}`).response;
   const logged = log.mock.calls.map((call) => String(call[0])).join("\n");
   log.mockRestore();
-  expect(logged).toContain("/api/ingest/thumbtack/[token]");
+  expect(logged).toContain('"route":"/api/ingest/:source/:token"');
   expect(logged).not.toContain(token);
   const leads = createApp({ withDb: vi.fn() as unknown as RunWithDb }).request(
     "/api/ingest/leads/anything",

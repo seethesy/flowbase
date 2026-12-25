@@ -25,7 +25,7 @@ const at = (id: string, title: string, startTime: string) => ({
 const gala = () => at(fallGala().id, "Fall gala", "17:00");
 const breakfast = () => at("e0000000-0000-4000-8000-000000008201", "Board breakfast", "08:30");
 const lunch = () => at("e0000000-0000-4000-8000-000000008202", "Sponsor lunch", "12:00");
-const day = (page: import("@playwright/test").Page, date: string) => page.locator(`.fc-daygrid-day[data-date="${date}"]`);
+const day = (page: import("@playwright/test").Page, date: string) => page.locator(`.calendar-day[data-date="${date}"]`);
 
 test("tapping a day opens the day panel with its events in full; no event page opens", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), breakfast(), lunch()] });
@@ -34,14 +34,14 @@ test("tapping a day opens the day panel with its events in full; no event page o
   // September doesn't hold today, so no day starts selected.
   await expect(page.getByTestId("calendar-day-panel")).toHaveCount(0);
   // The "+N" opens no popover: it selects its day.
-  await day(page, "2026-09-17").locator(".fc-daygrid-more-link").click();
-  await expect(page.locator(".fc-popover")).toHaveCount(0);
+  await day(page, "2026-09-17").locator(".calendar-more-link").click();
+  await expect(page.locator(".calendar-popover")).toHaveCount(0);
   await expect(page).toHaveURL(/#\/events\/overview\?.*day=2026-09-17/);
   // Another day, then a tap on the day's first entry selects the day instead
   // of opening the event.
   await day(page, "2026-09-19").click();
   await expect(page).toHaveURL(/day=2026-09-19/);
-  await day(page, "2026-09-17").locator(".fc-event").first().click();
+  await day(page, "2026-09-17").locator(".calendar-entry").first().click();
   await expect(page).toHaveURL(/#\/events\/overview\?.*day=2026-09-17/);
   await expect(day(page, "2026-09-17")).toHaveClass(/calendar-day-selected/);
   const panel = page.getByTestId("calendar-day-panel");
@@ -94,7 +94,7 @@ test("an empty day says Nothing on this day; the panel closes with ✕ or a seco
   await expect(panel).toHaveCount(0);
   await expect(page).toHaveURL(/day=none/);
   await page.reload();
-  await expect(page.locator(".fc-daygrid-day")).not.toHaveCount(0);
+  await expect(page.locator(".calendar-day")).not.toHaveCount(0);
   await expect(panel).toHaveCount(0);
   // A second tap on the selected day closes it too.
   await day(page, "2026-09-17").click();
@@ -112,8 +112,8 @@ test("an empty day says Nothing on this day; the panel closes with ✕ or a seco
 test("today is selected when the month shown holds it", async ({ page }) => {
   await page.setViewportSize(phone);
   await page.goto("/#/events/overview");
-  await expect(page.locator(".fc-daygrid-day.calendar-day-selected")).toHaveCount(1);
-  await expect(page.locator(".fc-daygrid-day.calendar-day-selected")).toHaveClass(/fc-day-today/);
+  await expect(page.locator(".calendar-day.calendar-day-selected")).toHaveCount(1);
+  await expect(page.locator(".calendar-day.calendar-day-selected")).toHaveClass(/calendar-day-today/);
   await expect(page.getByTestId("calendar-day-panel")).toBeVisible();
 });
 
@@ -183,7 +183,7 @@ test("Schedule lists the month's entries by day, stays on reload, and Next moves
   await expect(rows.nth(1)).toContainText(/5:00\s?PM\s*Fall gala\s*Confirmed/);
   await expect(rows.nth(2)).toContainText(/6:30\s?PM\s*Autumn tasting/);
   await expect(schedule).not.toContainText("October dinner");
-  await expect(page.locator(".fc-dayGridMonth-view")).toHaveCount(0);
+  await expect(page.locator(".calendar-view-dayGridMonth")).toHaveCount(0);
   // Reloading keeps Schedule.
   await page.reload();
   await expect(views.getByRole("button", { name: "Schedule" })).toHaveAttribute("aria-pressed", "true");
@@ -224,16 +224,16 @@ test("at 390px a month cell shows two names cut with …, then +N", async ({ pag
   await page.goto("/#/events/overview?date=2026-09-17");
   await expect(page.locator(".calendar-panel")).toHaveClass(/calendar-month-names/);
   const two = day(page, "2026-09-15");
-  const names = two.locator(".fc-daygrid-event-harness .fc-event-title:visible");
+  const names = two.locator(".calendar-entry-title:visible");
   await expect(names).toHaveCount(2);
   for (const name of await names.all()) {
     expect(await name.evaluate((el) => getComputedStyle(el).textOverflow)).toBe("ellipsis");
     expect(await name.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
   }
-  await expect(two.locator(".fc-daygrid-more-link")).toHaveCount(0);
+  await expect(two.locator(".calendar-more-link")).toHaveCount(0);
   const four = day(page, "2026-09-22");
-  await expect(four.locator(".fc-daygrid-event-harness .fc-event-title:visible")).toHaveCount(2);
-  await expect(four.locator(".fc-daygrid-more-link")).toHaveText("+2");
+  await expect(four.locator(".calendar-entry-title:visible")).toHaveCount(2);
+  await expect(four.locator(".calendar-more-link")).toHaveText("+2");
 });
 
 test("at 320px month cells show dots", async ({ page }) => {
@@ -241,11 +241,11 @@ test("at 320px month cells show dots", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto("/#/events/overview?date=2026-09-17");
   await expect(page.locator(".calendar-panel")).toHaveClass(/calendar-month-small/);
-  const dot = day(page, "2026-09-17").locator(".fc-event:visible").first();
+  const dot = day(page, "2026-09-17").locator(".calendar-entry:visible").first();
   await expect(dot).toBeVisible();
   const box = (await dot.boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(10);
-  await expect(day(page, "2026-09-17").locator(".fc-event-title:visible")).toHaveCount(0);
+  await expect(day(page, "2026-09-17").locator(".calendar-entry-title:visible")).toHaveCount(0);
 });
 
 test("at 390px Month, Week, Day and Schedule sit on one row clear of the date title", async ({ page }) => {

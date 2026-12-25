@@ -23,15 +23,18 @@ const note = (title: string, space: NoteSpace, over: Partial<NoteDoc> = {}): Not
 let notes: NoteDoc[];
 let canAdd: boolean;
 let readsCompany: boolean;
+// The space whose list left notes out.
+let leftOut: NoteSpace | null;
 const summaries = (space: NoteSpace) => {
   const listed = notes.filter((each) => each.space === space).map((each) => noteDocSummarySchema.parse(each));
-  return { count: listed.length, notes: listed };
+  return { count: listed.length, more: leftOut === space, notes: listed };
 };
 
 beforeEach(() => {
   next = 0;
   canAdd = true;
   readsCompany = true;
+  leftOut = null;
   notes = [note("Event notes", "company"), note("Load-in", "company"), note("Budget worry", "personal")];
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const path = String(input);
@@ -168,7 +171,22 @@ it("lists the notes that don't fit under More", async () => {
   expect(titles()).toEqual(["One", "Two", "Three", "Four", "Seven"]);
 });
 
+const limitLine = "Only the 500 notes changed last are listed.";
+it("says under a space's notes that only some are listed, and keeps saying it after a new note", async () => {
+  const user = userEvent.setup();
+  leftOut = "company";
+  show();
+  expect(await screen.findByText(limitLine)).toBeInTheDocument();
+  await user.click(screen.getByRole("button", { name: "New Note" }));
+  expect(await space("Company · 3")).toBeChecked();
+  expect(screen.getByText(limitLine)).toBeInTheDocument();
+  await user.click(await space("My Notes · 1"));
+  expect(await screen.findByRole("textbox", { name: "Budget worry" })).toBeInTheDocument();
+  expect(screen.queryByText(limitLine)).toBeNull();
+});
+
 it("lists rows on a phone and opens a note over the whole screen", async () => {
+  leftOut = "company";
   vi.stubGlobal("matchMedia", (media: string) => ({
     media, matches: media === PHONE_QUERY, addEventListener: () => undefined, removeEventListener: () => undefined,
   }));
@@ -176,6 +194,7 @@ it("lists rows on a phone and opens a note over the whole screen", async () => {
   const rows = within(await screen.findByRole("list", { name: "Notes" })).getAllByRole("button");
   expect(rows.map((row) => row.textContent)).toEqual([expect.stringMatching(/^Event notesRobin Reed · /), expect.stringMatching(/^Load-inRobin Reed · /)]);
   expect(screen.queryByRole("toolbar")).toBeNull();
+  expect(screen.getByText(limitLine)).toBeInTheDocument();
   fireEvent.click(rows[1]);
   const sheet = await screen.findByRole("dialog");
   expect(await within(sheet).findByRole("textbox", { name: "Load-in" })).toBeInTheDocument();

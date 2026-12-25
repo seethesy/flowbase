@@ -6,7 +6,7 @@ import { fallGala, juniper } from "../fixtures";
 import { invoices, jobs, payments } from "../../../worker/db/schema";
 import { eq } from "drizzle-orm";
 import { baseInvoiceContent } from "../../../shared/document-template";
-import { startEditing, cancelEditing } from "../live-edit";
+import { startEditing, cancelEditing, saveAndExit } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { answerDialog } from "../dialog";
 import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
@@ -458,6 +458,15 @@ test("the invoice page doesn't crowd at 1280×800, in Edit and with the page edi
   await answerDialog(page, "Discard");
   await startEditing(page);
   await expectNoCrowding(page.locator(".record-page-heading"));
-  for (const card of cards) await expectNoCrowding(block(page, card));
-  await cancelEditing(page);
+  for (const card of [...cards, "client", "event", "payments", "history"]) await expectNoCrowding(block(page, card));
+  // Wording changed on the page stays on the page; the Invoices table keeps its own heading.
+  await block(page, "client").locator('[data-copy-id="invoices.client"]').dblclick();
+  await page.getByRole("dialog", { name: "Edit Text" }).getByRole("textbox", { name: "Text" }).fill("Billed to");
+  await saveAndExit(page);
+  await page.reload();
+  await expect(block(page, "client").getByRole("heading", { name: "Billed to", exact: true })).toBeVisible();
+  await page.goto("/#/sales/invoices");
+  await expect(page.getByRole("row").filter({ hasText: "INV-1114" })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Client", exact: true })).toBeVisible();
+  await expect(page.getByRole("columnheader", { name: "Billed to" })).toHaveCount(0);
 });

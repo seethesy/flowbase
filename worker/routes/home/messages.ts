@@ -39,6 +39,7 @@ import {
   sendMessage,
   type Written,
 } from "../../records/home/messages";
+import { errorFields } from "../../errors";
 
 
 // Messages, mounted at /api/messages. Every signed-in user may
@@ -59,7 +60,7 @@ export function messageRoutes(options: { withDb?: RunWithDb }) {
         console.error(JSON.stringify({
           event: "message_ping_failed",
           requestId: c.get("requestId"),
-          message: error instanceof Error ? error.message : String(error),
+          ...errorFields(error),
         })),
       ),
     );

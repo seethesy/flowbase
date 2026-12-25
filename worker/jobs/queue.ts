@@ -4,6 +4,7 @@ import type { Bindings } from "../bindings";
 import type { Db, DbLike } from "../db/client";
 import { jobs, type jobStatuses } from "../db/schema";
 import { withPolicyScope } from "../policy-scope";
+import { describeError, errorFields } from "../errors";
 
 // Jobs, cron and domain events (ADR-09, ADR-10). Every cron run claims a
 // small batch so it stays inside the Workers Free 10 ms CPU budget; handlers spend
@@ -13,8 +14,12 @@ export type JobStatus = (typeof jobStatuses)[number];
 
 export const JOB_BATCH_SIZE = 10;
 export const JOB_MAX_ATTEMPTS = 5;
-// A job left "running" this long (the Worker died mid-run) becomes claimable again.
+// A job left "running" this long (its run ended early) can be claimed again.
 const STALE_LOCK_MS = 10 * 60_000;
+// The error of a job that was at work when its run ended: it used up the time or
+// the memory a run may use, and nothing was thrown.
+export const RUN_STOPPED =
+  "The run stopped while this job was working, so there is no error message. The job probably used up the time or the memory one run may use.";
 
 // Retry delay after the given number of attempts: 30 s, 1 min, 2 min, … capped at 1 h.
 export function backoffMs(attempts: number) {
@@ -75,17 +80,25 @@ export function emitDomainEvent(db: DbLike, event: DomainEvent) {
 // outside services read their configuration from it).
 export type JobContext = { db: Db; env?: Bindings };
 export type JobHandler = (job: JobRow, context: JobContext) => Promise<void>;
+// For a job that keeps a state of its own: puts it right after a try that ended
+// with its run, which the handler never got to do. `reason` is RUN_STOPPED.
+export type JobStopped = (job: JobRow, reason: string, context: JobContext) => Promise<void>;
 
 // Handlers register by job type. Events without a subscriber succeed as no-ops
 // (completeUnsubscribedEvents does that before each batch is claimed); any other
 // job type without a handler fails, so it shows up for an admin.
 export class JobRegistry {
   private readonly handlers = new Map<string, JobHandler>();
-  register(type: string, handler: JobHandler) {
+  private readonly stops = new Map<string, JobStopped>();
+  register(type: string, handler: JobHandler, stopped?: JobStopped) {
     if (this.handlers.has(type))
       throw new Error(`A handler for ${type} is already registered.`);
     this.handlers.set(type, handler);
+    if (stopped) this.stops.set(type, stopped);
     return this;
+  }
+  stopped(type: string) {
+    return this.stops.get(type);
   }
   get(type: string) {
     return this.handlers.get(type);
@@ -122,8 +135,10 @@ export async function completeUnsubscribedEvents(
   return completed.length;
 }
 
-// Marks up to batchSize due jobs as running and returns them. SKIP LOCKED keeps
-// overlapping cron runs from claiming the same job.
+// Takes up to batchSize due jobs for this run and returns them, the longest due
+// first. SKIP LOCKED keeps overlapping cron runs from claiming the same job.
+// Claiming costs a job no try: runDueJobs counts one when it starts the job. A
+// job returned with startedAt set was at work when an earlier run ended.
 export async function claimDueJobs(
   db: DbLike,
   batchSize: number,
@@ -145,15 +160,28 @@ export async function claimDueJobs(
     .orderBy(asc(jobs.runAt))
     .limit(batchSize)
     .for("update", { skipLocked: true });
-  return db
+  const claimed = await db
     .update(jobs)
-    .set({
-      status: "running",
-      lockedAt: now,
-      attempts: sql`${jobs.attempts} + 1`,
-    })
+    .set({ status: "running", lockedAt: now })
     .where(inArray(jobs.id, due))
     .returning();
+  return claimed.sort((a, b) => a.runAt.getTime() - b.runAt.getTime());
+}
+
+// The job as long as this run holds it. The lock's time names the holder: a job
+// is only taken from a run whose lock is stale, so no two runs share one.
+const held = (job: JobRow) =>
+  and(eq(jobs.id, job.id), eq(jobs.status, "running"), job.lockedAt ? eq(jobs.lockedAt, job.lockedAt) : sql`false`);
+
+// Counts a try and renews the lock, so a job is only taken for cut off ten
+// minutes after its own start. Undefined when another run has taken the job.
+async function startJob(db: Db, job: JobRow, now: Date): Promise<JobRow | undefined> {
+  const [started] = await db
+    .update(jobs)
+    .set({ attempts: sql`${jobs.attempts} + 1`, lockedAt: now, startedAt: now })
+    .where(held(job))
+    .returning();
+  return started;
 }
 
 export type RunOptions = {
@@ -191,45 +219,56 @@ export async function runDueJobs(
     retried: 0,
     failed: 0,
   };
-  for (const job of claimed) {
+  // A try that failed: the job waits for its next one, or is Failed after the last.
+  const failTry = async (job: JobRow, lastError: string) => {
+    const last = job.attempts >= maxAttempts;
+    const [saved] = await db
+      .update(jobs)
+      .set({
+        status: last ? "failed" : "pending",
+        lockedAt: null,
+        startedAt: null,
+        lastError,
+        ...(last ? {} : { runAt: new Date(now().getTime() + backoffMs(job.attempts)) }),
+      })
+      .where(held(job))
+      .returning({ id: jobs.id });
+    if (saved) summary[last ? "failed" : "retried"] += 1;
+  };
+  // Jobs that were at work when an earlier run ended come first and start no
+  // work here, so the jobs claimed beside them run in this run.
+  for (const job of claimed.filter((row) => row.startedAt)) {
+    try {
+      await registry.stopped(job.type)?.(job, RUN_STOPPED, { db, env: options.env });
+    } catch (error) {
+      console.error(JSON.stringify({ event: "job_stop_failed", jobId: job.id, type: job.type, ...errorFields(error) }));
+    }
+    await failTry(job, RUN_STOPPED);
+  }
+  for (const waiting of claimed.filter((row) => !row.startedAt)) {
+    const job = await startJob(db, waiting, now());
+    if (!job) continue;
     try {
       const handler = registry.get(job.type);
       // Each job binds its own permissions matrix and roles.
       if (handler) await withPolicyScope(() => handler(job, { db, env: options.env }));
       else if (!job.type.startsWith("event:"))
         throw new Error(`No handler is registered for job type ${job.type}.`);
-      await db
+      const [saved] = await db
         .update(jobs)
         .set({
           status: "succeeded",
           lockedAt: null,
+          startedAt: null,
           lastError: null,
           completedAt: now(),
         })
-        .where(eq(jobs.id, job.id));
-      summary.succeeded += 1;
+        .where(held(job))
+        .returning({ id: jobs.id });
+      if (saved) summary.succeeded += 1;
     } catch (error) {
-      const lastError = (
-        error instanceof Error ? error.message : String(error)
-      ).slice(0, 1000);
-      if (job.attempts >= maxAttempts) {
-        await db
-          .update(jobs)
-          .set({ status: "failed", lockedAt: null, lastError })
-          .where(eq(jobs.id, job.id));
-        summary.failed += 1;
-      } else {
-        await db
-          .update(jobs)
-          .set({
-            status: "pending",
-            lockedAt: null,
-            lastError,
-            runAt: new Date(now().getTime() + backoffMs(job.attempts)),
-          })
-          .where(eq(jobs.id, job.id));
-        summary.retried += 1;
-      }
+      console.error(JSON.stringify({ event: "job_failed", jobId: job.id, type: job.type, attempt: job.attempts, ...errorFields(error) }));
+      await failTry(job, describeError(error));
     }
   }
   return summary;
@@ -273,6 +312,7 @@ export async function retryFailedJob(
       attempts: 0,
       runAt: now,
       lockedAt: null,
+      startedAt: null,
       lastError: null,
     })
     .where(and(eq(jobs.id, id), eq(jobs.status, "failed")))

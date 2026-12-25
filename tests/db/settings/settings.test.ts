@@ -16,9 +16,9 @@ import {
   orderListValues,
   renameListValue,
   setListValueArchived,
-  settingsHistory,
   updateSetting,
 } from "../../../worker/records/settings/settings";
+import { recentChanges } from "../../../worker/records/settings/recent-changes";
 import {
   defaultBusinessDefaults,
   defaultCompanyProfile,
@@ -46,9 +46,10 @@ const scratch = "dress_code" as const;
 const cleanUp = async () => {
   await db.delete(schema.listValues).where(eq(schema.listValues.listKey, scratch));
   await db.delete(schema.settings);
+  // Every kind of entry Recent Changes lists, whichever file wrote it.
   await db
     .delete(schema.auditLog)
-    .where(inArray(schema.auditLog.entityType, ["setting", "list_value", "skill", "skill_category"]));
+    .where(inArray(schema.auditLog.entityType, ["setting", "list_value", "skill", "skill_category", "user", "attachment"]));
 };
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
@@ -164,7 +165,7 @@ it("records each delete in the history, still naming the value in its older entr
     await setListValueArchived(db, admin, value.id, true);
   }
   await deleteArchivedListValues(db, admin, scratch);
-  const history = await settingsHistory(db);
+  const history = (await recentChanges(db, admin)).rows;
   const deletes = history.filter(isPermanentDelete);
   expect(deletes.map((entry) => entry.subject).sort()).toEqual(["Dress Code Presets: Denim", "Dress Code Presets: Festive"]);
   for (const entry of deletes) {
@@ -172,7 +173,7 @@ it("records each delete in the history, still naming the value in its older entr
     expect(Number.isNaN(Date.parse(entry.at))).toBe(false);
   }
   expect(history.filter((entry) => entry.subject === "Dress Code Presets: Denim").map((entry) => entry.action).sort())
-    .toEqual(["archive", "create", "update"]);
+    .toEqual(["added", "archived", "deleted_permanently"]);
 });
 
 it("leaves a deleted Event Type as text on the events that used it", async () => {
@@ -212,12 +213,12 @@ it("saves the company profile and defaults and audits every change", async () =>
   expect(settings.defaults).toMatchObject({ rentalBufferDaysAfter: 2, idleCutoffMinutes: 3 });
   const value = await addListValue(db, admin, scratch, "Soups");
   await setListValueArchived(db, admin, value.id, true);
-  const history = await settingsHistory(db);
+  const history = (await recentChanges(db, admin)).rows;
   expect(history.map((entry) => [entry.subject, entry.action])).toEqual([
-    ["Dress Code Presets: Soups", "archive"],
-    ["Dress Code Presets: Soups", "create"],
-    ["Defaults", "create"],
-    ["Company profile", "create"],
+    ["Dress Code Presets: Soups", "archived"],
+    ["Dress Code Presets: Soups", "added"],
+    ["Defaults", "changed"],
+    ["Company profile", "changed"],
   ]);
   const company = history.at(-1)!;
   expect(company.actorId).toBe(admin.userId);

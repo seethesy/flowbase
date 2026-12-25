@@ -1,6 +1,7 @@
+import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { boxOf } from "../box";
-import { expect, signedInUser, test } from "../auth-fixture";
+import { expect, mockBrowserAuth, signedInUser, test } from "../auth-fixture";
 import { browserDb, seedRecords } from "../database";
 import { answerDialog } from "../dialog";
 import { choose } from "../dropdown";
@@ -8,12 +9,13 @@ import { editEvent, eventHeader, openEventHistory, saveEvent } from "../event-pa
 import { fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { fakeRealtime } from "../realtime";
 import { eventWithRecordCard, putLayout } from "../settings/page-grid-helpers";
 import * as s from "../../../worker/db/schema";
 import { addLocalDays, businessTimeToUtc, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 
 // More › History on the event page: every change to the event, its menu, its
-// staffing and its payments in a dialog, grouped by day, on the real Worker and
+// staffing, its payments and its files in a dialog, grouped by day, on the real Worker and
 // database. Invented data only.
 const today = utcToBusinessTime(new Date()).date;
 const day = (back: number) => addLocalDays(today, -back);
@@ -29,7 +31,7 @@ test("History opens from More, and Escape closes it with the focus back on More"
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
   const dialog = await openEventHistory(page);
-  await expect(dialog.getByRole("radio")).toHaveText(["All", "Details", "Menu", "Staffing", "Payments"]);
+  await expect(dialog.getByRole("radio")).toHaveText(["All", "Details", "Menu", "Staffing", "Payments", "Files"]);
   await expect(dialog.getByText("No changes recorded yet.")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);
@@ -88,6 +90,42 @@ test("Staffing shows only the staffing changes, and All shows every change", asy
   await dialog.getByRole("radio", { name: "All", exact: true }).click();
   await expect(entries(page)).toHaveCount(2);
   await dialog.getByRole("radio", { name: "Payments", exact: true }).click();
+  await expect(dialog.getByText("No changes recorded yet.")).toBeVisible();
+});
+
+test("a file renamed and deleted on Content and Files shows under Files in an open History, without a reload", async ({ page, browser }) => {
+  const id = randomUUID();
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await browserDb((db) => db.insert(s.attachments).values({ id, documentId: id, recordType: "event", recordId: fallGala().id, fileName: "Floor plan.pdf",
+    docType: "other", status: "ready", variants: [{ name: "original", key: "event/gala/floor-plan.pdf", contentType: "application/pdf", size: 320 * 1024 }] }));
+  const realtime = await fakeRealtime(page);
+  await page.goto(`/#/events/${fallGala().id}`);
+  const dialog = await openEventHistory(page);
+  await dialog.getByRole("radio", { name: "Files", exact: true }).click();
+  await expect(dialog.getByText("No changes recorded yet.")).toBeVisible();
+  await realtime.connected();
+
+  const other = await browser.newContext();
+  try {
+    const files = await other.newPage();
+    await mockBrowserAuth(files);
+    await files.goto(`/#/events/${fallGala().id}/operations`);
+    const card = files.locator('[data-hub-section="files"]').first();
+    await choose(card.getByRole("combobox", { name: "Actions for Floor plan.pdf" }), "Rename");
+    const name = files.getByRole("alertdialog").getByLabel("Name");
+    await name.fill("Final floor plan");
+    await name.press("Enter");
+    await expect(card.getByRole("listitem").filter({ hasText: "Final floor plan" })).toBeVisible();
+    await choose(card.getByRole("combobox", { name: "Actions for Final floor plan" }), "Delete");
+    await expect(card.getByRole("listitem").filter({ hasText: "Final floor plan" })).toHaveCount(0);
+    // The test stack has no Realtime, so the ping the Worker sends is sent here.
+    // One for both: a screen refetches at most once every ten seconds.
+    realtime.ping(["documents"]);
+    await expect(entries(page)).toHaveText([/Test Admin deleted the document Final floor plan/, /Test Admin renamed the document Floor plan\.pdf to Final floor plan/]);
+  } finally {
+    await other.close();
+  }
+  await dialog.getByRole("radio", { name: "Details", exact: true }).click();
   await expect(dialog.getByText("No changes recorded yet.")).toBeVisible();
 });
 

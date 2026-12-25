@@ -3,6 +3,7 @@ import { securityHeaders } from "./security-headers";
 import { canonicalOrigin, canonicalRedirect, retiredServiceWorker, withPageCaching } from "./canonical-host";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { matchedRoutes } from "hono/route";
 import { ZodError } from "zod";
 import {
   healthSchema,
@@ -93,7 +94,9 @@ import { orderListRoutes } from "./routes/inventory/order-lists";
 import { announceChanges, publishPing, type Publish } from "./realtime";
 import { countUsage, flushUsage, providerMetricsConfigured, usageFlushDue } from "./records/settings/usage";
 import { requestDb } from "./db/request";
+import { BusyRequestError, MAX_STATEMENTS } from "./db/statement-count";
 import { productionScanJob } from "./jobs/production-scan";
+import { errorFields } from "./errors";
 
 type Options = {
   checkJobs?: (env: Bindings) => Promise<"ok" | "stalled">;
@@ -116,6 +119,15 @@ type Options = {
   // they reset the database under a running Worker.
   isolateCaches?: boolean;
 };
+// The pattern of the route a request is for, like /api/leads/:id: the one that
+// answered it, or, when it was refused on the way there, the one it would have reached.
+function routeOf(c: AppContext): string {
+  const matched = matchedRoutes(c);
+  const isRoute = (route: { method: string }) => route.method !== "ALL";
+  const answered = matched[c.req.routeIndex];
+  return (answered && isRoute(answered) ? answered : matched.find(isRoute))?.path ?? "/api/*";
+}
+
 export function createApp(options: Options = {}) {
   const app = new Hono<AppEnv>();
   // The permissions matrix and roles this request loads are its own.
@@ -124,6 +136,8 @@ export function createApp(options: Options = {}) {
     await next();
     securityHeaders(new URL(c.req.url), c.env).forEach((value, name) => c.header(name, value));
   });
+  // The routes this isolate has reported for running too many statements.
+  const busy = new Set<string>();
   app.use("/api/*", async (c, next) => {
     const requestId = crypto.randomUUID();
     c.set("requestId", requestId);
@@ -135,6 +149,13 @@ export function createApp(options: Options = {}) {
     try {
       await next();
     } finally {
+      if (scope && c.req.method === "GET" && scope.statements > MAX_STATEMENTS) {
+        const route = matchedRoutes(c).filter(({ method }) => method === "GET").pop()?.path;
+        if (route && !busy.has(route)) {
+          busy.add(route);
+          options.captureError?.(new BusyRequestError(route, scope.statements), requestId);
+        }
+      }
       if (scope?.opened) await afterResponse(c, scope.close());
     }
     // Usage: no database write per request. Without the Cloudflare
@@ -144,15 +165,15 @@ export function createApp(options: Options = {}) {
       countUsage("worker_requests", 1);
       if (usageFlushDue())
         await afterResponse(c, withDb(c.env, (db) => flushUsage(db)).catch((error: unknown) =>
-          console.error("usage_flush_failed", error)));
+          console.error(JSON.stringify({ event: "usage_flush_failed", ...errorFields(error) }))));
     }
     console.log(
       JSON.stringify({
         event: "api_request",
         requestId,
         method: c.req.method,
-        // A token in an ingestion path never reaches the logs.
-        path: c.req.path.replace(/^(\/api\/ingest\/[^/]+)\/.+$/, "$1/[token]"),
+        // The pattern, not the address: an address can hold a token.
+        route: routeOf(c),
         status: c.res.status,
       }),
     );
@@ -195,6 +216,9 @@ export function createApp(options: Options = {}) {
           requestId,
           code: constraint.code,
           status: constraint.status,
+          method: c.req.method,
+          route: routeOf(c),
+          ...errorFields(error),
         }),
       );
       return c.json(
@@ -208,7 +232,7 @@ export function createApp(options: Options = {}) {
     if (status >= 500) options.captureError?.(error, requestId);
     const code = status >= 500 ? "INTERNAL_ERROR" : "INVALID_REQUEST";
     console.error(
-      JSON.stringify({ event: "api_error", requestId, code, status }),
+      JSON.stringify({ event: "api_error", requestId, code, status, method: c.req.method, route: routeOf(c), ...errorFields(error) }),
     );
     return c.json(
       {
@@ -269,7 +293,7 @@ export function createApp(options: Options = {}) {
         event: "production_scan_enqueue_failed",
         requestId: c.get("requestId"),
         from: label,
-        message: error instanceof Error ? error.message : String(error),
+        ...errorFields(error),
       })));
   };
   app.use("/api/events/*", async (c, next) => {

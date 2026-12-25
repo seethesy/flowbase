@@ -2,14 +2,15 @@ import { ESLint } from "eslint";
 import { describe, expect, it } from "vitest";
 
 // The repo's ESLint config refuses the browser's confirm()
-// (use confirmDialog), a raw z-index in a stylesheet (use a
+// (use confirmDialog), a direct write to the query cache (use showSaved), a
+// raw z-index in a stylesheet (use a
 // --z-* token), a box measured inside expect.poll in a browser test, and in
 // the tests what fails now and then or checks nothing (a fixed wait, a wait
 // for a quiet network, a forced click, an assertion nobody waits for or inside
-// a condition, a test without one), and a disable comment without a reason
-// or with nothing left to silence.
+// a condition, a test without one), a disable comment without a reason
+// or with nothing left to silence, and in worker/ a caught error's own text.
 // Rules: eslint.config.js, scripts/eslint-z-index.mjs,
-// scripts/eslint-disable-reason.mjs.
+// scripts/eslint-disable-reason.mjs, scripts/eslint-caught-errors.mjs.
 
 const eslint = new ESLint({ cwd: process.cwd() });
 const rulesHit = async (code: string, filePath: string) =>
@@ -19,6 +20,15 @@ describe("lint rules", () => {
   it("fails on window.confirm( and a bare confirm( in app code", async () => {
     expect(await rulesHit('export const ask = () => window.confirm("Delete?");\n', "src/features/fixture/ask.ts")).toContain("no-restricted-properties");
     expect(await rulesHit('export const ask = () => confirm("Delete?");\n', "src/features/fixture/ask.ts")).toContain("no-restricted-globals");
+  });
+
+  it("fails on a direct write to the query cache in app code, not in the two files that do it for the rest", async () => {
+    const write = 'export const put = (client: { setQueryData: (key: string[], value: number) => void }) => client.setQueryData(["count"], 1);\n';
+    const file = "src/features/fixture/count.ts";
+    expect(await rulesHit(write, file)).toEqual(["no-restricted-properties"]);
+    expect((await eslint.lintText(write, { filePath: file }))[0].messages[0].message).toContain("showSaved from src/app/saved-value.ts");
+    for (const allowed of ["src/app/saved-value.ts", "src/app/optimistic.ts"]) expect(await rulesHit(write, allowed), allowed).toEqual([]);
+    expect(await rulesHit('export const ask = () => window.confirm("Delete?");\n', "src/app/optimistic.ts")).toEqual(["no-restricted-properties"]);
   });
 
   it("fails on z-index: 50 in a component stylesheet, not on a token or in tokens.css", async () => {
@@ -88,5 +98,41 @@ describe("lint rules", () => {
     const file = "src/features/fixture/badge.tsx";
     expect(await rulesHit('export const B = () => <b style={{ color: "#123456" }}>x</b>;\n', file)).toContain("flowbase-colors/no-inline-color");
     expect(await rulesHit('export const B = () => <b style={{ background: "var(--surface)", width: 2 }}>x</b>;\n', file)).not.toContain("flowbase-colors/no-inline-color");
+  });
+
+  // A database error's text holds the statement and the record's values.
+  it("fails in worker/ on a caught error given to console and on its text being read, whatever it is called", async () => {
+    const file = "worker/records/fixture/save.ts";
+    const inCatch = (body: string) => `import { errorFields, describeError } from "../../errors";\nimport { ApiError } from "../../hono";\nexport async function save(work: () => Promise<void>, store: (text: unknown) => void) {\n  store(null);\n  try {\n    await work();\n  } catch (error) {\n    ${body}\n  }\n}\nvoid [errorFields, describeError, ApiError];\n`;
+    const rule = "flowbase-errors/no-caught-error-text";
+    for (const body of [
+      'console.error("save_failed", error);',
+      'console.log({ event: "save_failed", error });',
+      'console.error(JSON.stringify({ event: "save_failed", error }));',
+      "store({ lastError: error instanceof Error ? error.message : null });",
+      "store((error as Error).stack);",
+      "store(String(error));",
+      "store(`Failed: ${error}`);",
+      "const { message } = error as Error;\n    store(message);",
+      "const cause = (error as Error).cause;\n    store((cause as Error).message);",
+      "store(error instanceof TypeError ? error.message : null);",
+      "if (error instanceof ApiError) return;\n    store((error as Error).message);",
+      "if (!(error instanceof ApiError)) store((error as Error).message);",
+    ]) expect(new Set(await rulesHit(inCatch(body), file)), body).toEqual(new Set([rule]));
+    expect(await rulesHit("export const save = (work: Promise<void>, store: (text: string) => void) => work.catch((failed) => store(failed.message));\n", file)).toEqual([rule]);
+    expect(await rulesHit("export const reasonOf = (error: unknown) => (error instanceof Error ? error.message : null);\n", file)).toEqual([rule]);
+
+    for (const body of [
+      'console.error(JSON.stringify({ event: "save_failed", ...errorFields(error) }));',
+      "store(describeError(error));",
+      'store(error instanceof Error && error.message === "timeout" ? "timeout" : "failed");',
+      'if (error instanceof Error && error.message.toLowerCase().includes("quota")) store("full");',
+      'if (error instanceof Error && /quota/.test(error.message)) store("full");',
+      'store(error instanceof ApiError ? error.message : "Something unexpected stopped it.");',
+      "if (!(error instanceof ApiError)) throw error;\n    store(error.message);",
+      "if (error instanceof ApiError && error.status === 404) store(error.message);",
+    ]) expect(await rulesHit(inCatch(body), file), body).toEqual([]);
+    // The rule is about the Worker's code.
+    expect(await rulesHit(inCatch("store(String(error));"), "src/features/fixture/save.ts")).toEqual([]);
   });
 });

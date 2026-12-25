@@ -12,6 +12,7 @@ import { PDFDocument } from "pdf-lib";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { listRow } from "../documents/list-row";
 
 // These tables have no Open column; a click on a plain cell opens the row.
 async function cellUnder(row: Locator, header: string) {
@@ -115,13 +116,12 @@ test("a menu card shows the PDF's first page and its page count", async ({ page 
   const body = Buffer.from(await pdf.save());
   await page.route("**/storage-mock/**", (route) => route.fulfill({ status: 200, body, contentType: "application/pdf" }));
   const now = new Date().toISOString();
-  await page.route("**/api/documents**", (route) => route.fulfill({ json: [{
+  await page.route("**/api/documents**", (route) => route.fulfill({ json: [listRow({
     id: "f3010000-0000-4000-8000-000000000011", name: "Synthetic winter menu", docType: "menu", recordType: "document",
     recordId: "f3010000-0000-4000-8000-000000000011", group: "", protected: false, updatedAt: now,
     versions: [{ id: "f3010000-0000-4000-8000-000000000012", number: 1, fileName: "winter.pdf", size: body.byteLength,
-      contentType: "application/pdf", url: `${new URL(route.request().url()).origin}/storage-mock/winter.pdf`, createdAt: now,
-      uploadedBy: null, uploaderName: null }],
-  }] }));
+      contentType: "application/pdf", createdAt: now, uploadedBy: null, uploaderName: null }],
+  }, `${new URL(route.request().url()).origin}/storage-mock/winter.pdf`)] }));
   await page.goto("/#/kitchen/menus");
   const card = page.getByRole("list", { name: "Menus" }).getByRole("listitem").filter({ hasText: "Synthetic winter menu" });
   await expect(card).toContainText("3 pages");

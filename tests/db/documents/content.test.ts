@@ -247,8 +247,23 @@ it("moves items between albums and deletes with marketing.write only", async () 
   expect((await mia("POST", `/api/photos/${id}/restore`)).status).toBe(200);
   expect((await items(admin, "general")).map((item) => item.id)).toContain(id);
   // The item is one Document of type Photo in the library, not a copy.
-  const documents = (await (await admin("GET", "/api/documents?docType=photo")).json()) as { id: string }[];
+  const documents = (await (await admin("GET", "/api/documents?docType=photo&limit=500")).json()) as { id: string }[];
   expect(documents.map((document) => document.id)).toContain(id);
+});
+
+it("a new version of a library item keeps its folder and status", async () => {
+  const [folder] = await db.insert(schema.photoFolders).values({ name: "Synthetic content folder" }).returning();
+  const id = await upload(admin, `folder:${folder.id}`);
+  expect((await mia("POST", "/api/content/status", { ids: [id], status: "ready_to_post" })).status).toBe(200);
+  const started = await admin("POST", "/api/documents", { name: "Photo", docType: "photo", recordType: "document", documentId: id,
+    fileName: "photo-v2.jpg", contentType: "image/jpeg", size: 300_000 });
+  expect(started.status).toBe(201);
+  const ticket = (await started.json()) as { id: string; url: string };
+  stored.set(decodeURIComponent(new URL(ticket.url).pathname.replace("/storage/v1/s3/files/", "")), 300_000);
+  expect((await admin("POST", `/api/documents/${ticket.id}/complete`)).status).toBe(200);
+  const listed = await items(admin, `folder:${folder.id}`);
+  expect(listed).toHaveLength(1);
+  expect(listed[0]).toMatchObject({ id, fileName: "photo-v2.jpg", status: "ready_to_post", album: `folder:${folder.id}` });
 });
 
 // Adds one document to an event through /api/attachments, as its card does.

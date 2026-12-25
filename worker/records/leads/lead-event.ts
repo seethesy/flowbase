@@ -28,6 +28,7 @@ import { ensureLeadClient } from "./client-link";
 import { leadTitle, type LeadRow } from "./lead-columns";
 import { blanksOnly, changesForEvent, sharedOfLead } from "./shared-details";
 import { changeLeadStatusTx, lockLead, type LeadEventCreated } from "./lead-status";
+import { errorFields } from "../../errors";
 
 // A lead's event. The first time a lead reaches Closing or Closed, its event is
 // made with it, linked both ways, with its BEO: Pending for Closing,
@@ -272,7 +273,7 @@ async function syncBeoAfterEdit(db: Db, actor: Actor, eventId: string) {
   try {
     await db.transaction((inner) => syncBeo(inner, actor, eventId));
   } catch (error) {
-    console.error(JSON.stringify({ event: "beo_sync_failed", eventId, message: error instanceof Error ? error.message : String(error) }));
+    console.error(JSON.stringify({ event: "beo_sync_failed", eventId, ...errorFields(error) }));
   }
 }
 

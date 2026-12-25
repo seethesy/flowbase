@@ -11,7 +11,7 @@ import type { Actor, Role } from "../../../shared/access";
 import { defaultMatrix, setPolicyMatrix, type Matrix } from "../../../shared/role-permissions";
 import { defaultSkills } from "../../../shared/skills";
 import { isPermanentDelete } from "../../../shared/audit";
-import { settingsHistory } from "../../../worker/records/settings/settings";
+import { recentChanges } from "../../../worker/records/settings/recent-changes";
 import { getStaffMember, listStaff } from "../../../worker/records/staff/staff";
 import { staffingSheet } from "../../../worker/records/staff/schedule";
 import {
@@ -197,7 +197,7 @@ describe("deleting for good", () => {
     await setStaffSkills(db, admin, casey.userId, { skills: [] });
     await deleteSkill(db, admin, carving.id);
     expect((await getSkillCatalog(db)).skills.some((skill) => skill.id === carving.id)).toBe(false);
-    const entry = (await settingsHistory(db)).find((each) => each.entityId === carving.id)!;
+    const entry = (await recentChanges(db, admin)).rows.find((each) => each.entityId === carving.id)!;
     expect(entry).toMatchObject({ subject: "Skills: Ice carving", actorId: admin.userId, actorName: "Avery Admin" });
     expect(isPermanentDelete(entry)).toBe(true);
   });

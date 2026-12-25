@@ -1,4 +1,3 @@
-import { canSeePayments } from "../../shared/visibility";
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../shared/access";
@@ -15,57 +14,18 @@ import type { Db, DbLike } from "../db/client";
 import { attachments, beoAreas, photoFolders, type AttachmentVariant } from "../db/schema";
 import { ApiError, forbidden, notFound } from "../hono";
 import { can, attachmentWriteActions, type Action } from "../policy";
-import { findVisibleClient } from "../records/sales/clients";
-import { findVisibleEvent } from "../records/events/events";
-import { findItem } from "../records/inventory/inventory";
-import { findRecipe } from "../records/kitchen/recipes";
-import { findVisibleTask } from "../records/tasks/tasks";
-import { findSop } from "../records/tasks/sops";
-import { findBeoArea } from "../records/beo/beo-edit";
 import { requestBeoPdf } from "../records/beo/beo-documents";
-import { findVenue } from "../records/sales/venues";
-import { findVisibleLead } from "../records/leads/leads";
-import { findVendor } from "../records/inventory/vendors";
-import { findVisibleGuide } from "../records/home/help-guides";
 import { fileStorage } from "./storage";
+import { changeFileRows, writeFileHistory } from "./file-history";
+import { requireVisibleParent, visibleFiles } from "./visible-files";
 import { isPhotoArea, photoAreaActions } from "../../shared/photos";
 
 type AttachmentRow = typeof attachments.$inferSelect;
 type UploadRequest = z.output<typeof uploadRequestSchema>;
 
-// Each record type an attachment can belong to: who may see the record, and
-// which permission edits its files. New record types register here.
-const parents: Record<
-  AttachmentRecordType,
-  {
-    find: (db: DbLike, actor: Actor, id: string) => Promise<unknown>;
-    write: Action;
-  }
-> = {
-  client: { find: findVisibleClient, write: attachmentWriteActions.client },
-  lead: { find: findVisibleLead, write: "leads.update" },
-  vendor: { find: (db, _actor, id) => findVendor(db, id), write: attachmentWriteActions.vendor },
-  document: { find: async () => true, write: "attachments.write" },
-  venue: { find: (db, _actor, id) => findVenue(db, id), write: attachmentWriteActions.venue },
-  event: { find: findVisibleEvent, write: attachmentWriteActions.event },
-  // Item photos.
-  inventory_item: {
-    find: (db, _actor, id) => findItem(db, id),
-    write: attachmentWriteActions.inventory_item,
-  },
-  // Dish photos.
-  recipe: {
-    find: (db, _actor, id) => findRecipe(db, id),
-    write: attachmentWriteActions.recipe,
-  },
-  // Task attachments: anyone who can see the task.
-  task: { find: findVisibleTask, write: attachmentWriteActions.task },
-  sop: { find: (db, _actor, id) => findSop(db, id), write: attachmentWriteActions.sop },
-  // Setup and layout area photos (147): anyone who can open the event.
-  beo_area: { find: findBeoArea, write: attachmentWriteActions.beo_area },
-  // A help guide's step screenshots: whoever reads the guide.
-  help_guide: { find: findVisibleGuide, write: attachmentWriteActions.help_guide },
-};
+// Which permission edits each kind of record's files. Who may see them is
+// visible-files.ts.
+const writeActions: Record<AttachmentRecordType, Action> = attachmentWriteActions;
 
 // Anyone who can open the event adds the "actual" photos of a setup area on the
 // day, part-time staff included; every other file
@@ -81,32 +41,23 @@ export async function requireParent(
   write: boolean,
   group = "",
 ) {
-  // A photo uploaded straight to a gallery follows that
-  // gallery's area: anyone who reads it sees the photo, anyone who writes it
-  // uploads, edits and deletes.
+  await requireVisibleParent(db, actor, recordType, recordId, group);
+  if (!write) return;
+  // A photo uploaded straight to a gallery is changed by whoever writes its area.
   if (recordType === "document" && isPhotoArea(group)) {
-    const area = photoAreaActions[group];
-    if (!can(actor, area.read)) throw notFound("Document");
-    if (write && !can(actor, area.write)) throw forbidden();
+    if (!can(actor, photoAreaActions[group].write)) throw forbidden();
     return;
   }
-  if (recordType === "event" && group === "invoice") {
-    const event = await findVisibleEvent(db, actor, recordId);
-    if (!can(actor, "payments.record") || !canSeePayments(actor, event)) throw notFound("Document");
-    if (write) throw forbidden(); // Edit the Pending invoice, never its generated file.
-  }
-  const parent = parents[recordType];
-  await parent.find(db, actor, recordId);
-  if (write && !isActualSetupPhoto(recordType, group)) {
-    if (!can(actor, "attachments.write") || !can(actor, parent.write)) throw forbidden();
-  }
+  // Edit the Pending invoice, never its generated file.
+  if (recordType === "event" && group === "invoice") throw forbidden();
+  if (!isActualSetupPhoto(recordType, group) && (!can(actor, "attachments.write") || !can(actor, writeActions[recordType]))) throw forbidden();
 }
 
 // Whether someone who can open a file's record may change the file.
 export const mayChangeFile = (actor: Actor, row: Pick<AttachmentRow, "recordType" | "group" | "createdBy">) =>
   isActualSetupPhoto(row.recordType, row.group)
     ? row.createdBy === actor.userId || can(actor, attachmentWriteActions.beo_area)
-    : can(actor, "attachments.write") && can(actor, parents[row.recordType as AttachmentRecordType].write);
+    : can(actor, "attachments.write") && can(actor, writeActions[row.recordType as AttachmentRecordType]);
 
 // Changing a stored file (its caption, name, order, upload or archive): the
 // parent's write permission, except that an "actual" setup photo, once added,
@@ -272,12 +223,16 @@ export async function completeUpload(
     if (object?.size !== variant.size)
       throw notFound(`Uploaded file ${variant.name}`);
   }
-  const [ready] = await db
-    .update(attachments)
-    .set({ status: "ready", updatedBy: actor.userId })
-    .where(and(eq(attachments.id, id), eq(attachments.status, "pending")))
-    .returning();
-  if (!ready) throw alreadyComplete();
+  const ready = await db.transaction(async (tx) => {
+    const [added] = await tx
+      .update(attachments)
+      .set({ status: "ready", updatedBy: actor.userId })
+      .where(and(eq(attachments.id, id), eq(attachments.status, "pending")))
+      .returning();
+    if (!added) throw alreadyComplete();
+    await writeFileHistory(tx, actor, null, added);
+    return added;
+  });
   await areaPhotosChanged(db, ready);
   return toAttachment(ready, env, now);
 }
@@ -307,18 +262,12 @@ export async function listAttachments(
         eq(attachments.recordId, recordId),
         eq(attachments.status, "ready"),
         isNull(attachments.archivedAt),
+        // An event's invoices and a gallery's photos have rules of their own.
+        visibleFiles(db, actor),
       ),
     )
     .orderBy(asc(attachments.sortOrder), asc(attachments.createdAt));
-  const visible = [];
-  for (const row of rows) {
-    if (row.group === "invoice") {
-      try { await requireParent(db, actor, recordType, recordId, false, row.group); }
-      catch (error) { if (error instanceof ApiError && error.status === 404) continue; throw error; }
-    }
-    visible.push(row);
-  }
-  return Promise.all(visible.map((row) => toAttachment(row, env, now)));
+  return Promise.all(rows.map((row) => toAttachment(row, env, now)));
 }
 
 export async function updateAttachment(
@@ -332,48 +281,21 @@ export async function updateAttachment(
   const current = await findAttachment(db, actor, id, true);
   if (change.archived && current.protected)
     throw new ApiError(409, "PROTECTED_DOCUMENT", "This file is made automatically, so it can't be changed or deleted here.");
-  const [row] = await db
-    .update(attachments)
-    .set({
-      ...(change.caption !== undefined && { caption: change.caption }),
-      ...(change.sortOrder !== undefined && { sortOrder: change.sortOrder }),
-      ...(change.archived && { archivedAt: now }),
-      updatedBy: actor.userId,
-    })
-    .where(eq(attachments.id, id))
-    .returning();
+  const row = await changeFileRows(db, actor, eq(attachments.id, id), {
+    ...(change.caption !== undefined && { caption: change.caption }),
+    ...(change.sortOrder !== undefined && { sortOrder: change.sortOrder }),
+    ...(change.archived && { archivedAt: now }),
+  });
+  if (!row) throw notFound("Attachment");
   await areaPhotosChanged(db, row);
   return toAttachment(row, env, now);
 }
 
-// Whether the actor may see the record an attachment belongs to (the same check
-// as requireParent, read only), memoized so each record is checked once however
-// many of its files are asked about.
-export function parentVisibility(db: DbLike, actor: Actor) {
-  const seen = new Map<string, Promise<boolean>>();
-  return (row: Pick<AttachmentRow, "recordType" | "recordId" | "group">) => {
-    const key = `${row.recordType}:${row.recordId}:${row.group}`;
-    if (!seen.has(key))
-      seen.set(
-        key,
-        requireParent(db, actor, row.recordType as AttachmentRecordType, row.recordId, false, row.group).then(
-          () => true,
-          (error) => {
-            if (error instanceof ApiError && (error.status === 403 || error.status === 404)) return false;
-            throw error;
-          },
-        ),
-      );
-    return seen.get(key)!;
-  };
-}
-
-// short-lived links to pictures by attachment id (a template's
+// Short-lived links to pictures by attachment id (a template's
 // logo and watermark, a structured proposal's photos), the display size where
 // there is one. Ids that aren't ready pictures are left out; without file
 // storage there are no links. A picture on a record the viewer can't open is
-// left out too: one query loads the pictures, then each parent
-// record is checked once, not each picture.
+// left out too.
 export async function pictureUrls(db: DbLike, actor: Actor, env: Partial<Bindings>, ids: string[], now = new Date()) {
   const urls: Record<string, string> = {};
   const wanted = [...new Set(ids)];
@@ -385,11 +307,8 @@ export async function pictureUrls(db: DbLike, actor: Actor, env: Partial<Binding
     return urls;
   }
   const rows = await db.select().from(attachments)
-    .where(and(inArray(attachments.id, wanted), eq(attachments.status, "ready"), isNull(attachments.archivedAt)));
-  const visible = parentVisibility(db, actor);
-  const allowed = await Promise.all(rows.map(visible));
-  for (const [index, row] of rows.entries()) {
-    if (!allowed[index]) continue;
+    .where(and(inArray(attachments.id, wanted), eq(attachments.status, "ready"), isNull(attachments.archivedAt), visibleFiles(db, actor)));
+  for (const row of rows) {
     const variant = row.variants.find((one) => one.name === "display") ?? row.variants.find((one) => one.name === "original");
     if (variant?.contentType.startsWith("image/"))
       urls[row.id] = await storage.downloadUrl(variant.key, DOWNLOAD_URL_SECONDS, now);

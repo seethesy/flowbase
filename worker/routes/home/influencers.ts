@@ -8,7 +8,7 @@ import {
   influencerPostInputSchema,
 } from "../../../shared/influencers";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
-import { archiveRoutes, idParam, parseBody, queryParam, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
+import { archiveRoutes, idParam, parseBody, queryParam, recordRunner, sendLimited, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
 import {
   addEventInfluencer,
   addInfluencerPost,
@@ -68,7 +68,7 @@ export function influencerRoutes(options: { withDb?: RunWithDb; resolveActor?: R
   });
   routes.get("/:id/activity", read, async (c) => {
     const id = influencerId(c);
-    return c.json(await record(c, (db, actor) => listInfluencerActivity(db, actor, id)));
+    return sendLimited(c, await record(c, (db, actor) => listInfluencerActivity(db, actor, id)));
   });
   return routes;
 }

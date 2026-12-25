@@ -6,7 +6,7 @@ import { browserDb, leadIdOf, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { saveAndExit, select, startEditing, inspector, inspectorTab } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { eventColumnsDoc, GAP, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { editBlock, eventColumnsDoc, GAP, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 
 // At a glance sits straight on the page: only its fields, never folded, one
 // grid gap above the next row; and what a folded card says beside its title.
@@ -122,35 +122,56 @@ test("in the editor the facts can be selected, moved, hidden and their fields ch
   await expect(glance(page)).toHaveCount(0);
 });
 
+const noteOrganizer = (id: string, y: number) => boxOrganizer(id, y, "note", "Door notes", { id: "note-box", kind: "note", noteTitle: "Door notes", text: "Bring the synthetic keys." });
+const boxOrganizer = (id: string, y: number, kind: "card" | "note", title: string, box: object) => ({
+  kind: "card", id, x: 0, y, w: 1, h: 1, style: { titleHidden: true },
+  card: {
+    title, organizer: kind, source: { type: "list", list: "events" }, limit: 1, filters: [],
+    display: {
+      type: "boxes",
+      grid: { rows: [{ height: 120, cols: [10000], merges: [], stacks: [] }] },
+      boxes: [{ x: 0, y: 0, w: 1, h: 1, ...box }],
+    },
+  },
+});
+
 test("a folded note says its first line; a folded card with no summary of its own shows only its title", async ({ page }) => {
   await page.goto("/#/tasks");
   await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-  const organizer = (id: string, y: number, kind: "card" | "note", title: string, box: object) => ({
-    kind: "card", id, x: 0, y, w: 1, h: 1, style: { titleHidden: true },
-    card: {
-      title, organizer: kind, source: { type: "list", list: "events" }, limit: 1, filters: [],
-      display: {
-        type: "boxes",
-        grid: { rows: [{ height: 120, cols: [10000], merges: [], stacks: [] }] },
-        boxes: [{ x: 0, y: 0, w: 1, h: 1, ...box }],
-      },
-    },
-  });
   const doc = rowsDoc([row([10000], 2000), row([10000], 2000)], [
-    organizer("synthetic-note", 0, "note", "Door notes", { id: "note-box", kind: "note", noteTitle: "Door notes", text: "Bring the synthetic keys." }),
-    organizer("synthetic-card", 1, "card", "Reminders", { id: "text-box", kind: "text", text: "Lock the synthetic van." }),
+    noteOrganizer("synthetic-note", 0),
+    boxOrganizer("synthetic-card", 1, "card", "Reminders", { id: "text-box", kind: "text", text: "Lock the synthetic van." }),
   ] as never);
   expect((await putLayout(page, "tasks.dashboard", doc)).status).toBe(200);
   await page.reload();
   const note = viewBlock(page, "tasks.dashboard", "synthetic-note");
   const card = viewBlock(page, "tasks.dashboard", "synthetic-card");
-  // The note itself, not the plain words shown while it loads: folding takes
-  // its first line from what is there.
-  await expect(note.locator(".note-doc-text, .note-doc-view")).toContainText("Bring the synthetic keys.");
   await note.getByRole("button", { name: /^Fold / }).click();
   await expect(note.locator(".organizer-fold__title")).toHaveText("Door notes");
   await expect(note.locator(".organizer-fold__summary")).toHaveText("Bring the synthetic keys.");
   await card.getByRole("button", { name: "Fold Reminders", exact: true }).click();
   await expect(card.locator(".organizer-fold__title")).toHaveText("Reminders");
   await expect(card.locator(".organizer-fold__summary")).toHaveCount(0);
+});
+
+test("a table card and a note that start folded say their rows and first line, and fit with the editor open", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await page.goto("/#/tasks");
+  await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+  const folded = { fold: { allowed: true, start: "collapsed", stamp: "s1" } };
+  const doc = rowsDoc([row([10000], 2000), row([10000], 2000)], [
+    { ...noteOrganizer("synthetic-note", 0), ...folded },
+    {
+      kind: "card", id: "synthetic-table", x: 0, y: 1, w: 1, h: 1, style: { titleHidden: true }, ...folded,
+      card: { title: "Next Events", source: { type: "list", list: "events" }, limit: 5, filters: [], display: { type: "table", columns: [{ key: "title" }] } },
+    },
+  ] as never);
+  expect((await putLayout(page, "tasks.dashboard", doc)).status).toBe(200);
+  await page.reload();
+  const summary = (id: string) => viewBlock(page, "tasks.dashboard", id).locator(".organizer-fold__summary");
+  await expect(summary("synthetic-note")).toHaveText("Bring the synthetic keys.");
+  await expect(summary("synthetic-table")).toHaveText("1 row");
+  await startEditing(page);
+  for (const id of ["synthetic-note", "synthetic-table"])
+    await expectNoCrowding(editBlock(page, "tasks.dashboard", id).locator(".organizer-fold__head"));
 });

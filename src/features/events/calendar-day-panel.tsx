@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { X } from "lucide-react";
-import type { EventInput } from "@fullcalendar/core";
+import type { EventInput } from "@fullcalendar/react";
 import { calendarGroupStatuses, calendarLayerLabels } from "../../../shared/calendar";
 import { formatBusinessTime, formatBusinessWeekdayDate } from "../../../shared/time";
 import { Button } from "../../components/shared";

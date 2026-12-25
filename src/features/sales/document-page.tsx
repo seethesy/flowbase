@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ExternalLink, Printer } from "lucide-react";
 import { formatBusinessDateTime } from "../../../shared/time";
 import { T } from "../../app/copy";
 import { LoadMore } from "../../app/paging";
+import { useInView } from "../../app/use-in-view";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { Button, ErrorText, Section } from "../../components/shared";
 import { PlaceholderRegion } from "../../components/shared/loading";
@@ -13,23 +14,6 @@ import "./document-page.css";
 // What the Proposal and BEO pages share, so they look and behave the same: the
 // Document card and the Change log. The facts their At a glance starts with are
 // in ../common/record-facts.tsx, shared with the lead and event pages.
-
-// True once the element has scrolled into view (and stays true), so a heavy
-// preview loads only when it is seen.
-export function useInView<E extends Element>(): [React.RefObject<E | null>, boolean] {
-  const ref = useRef<E>(null);
-  const [seen, setSeen] = useState(() => typeof IntersectionObserver === "undefined");
-  useEffect(() => {
-    const element = ref.current;
-    if (seen || !element) return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) setSeen(true);
-    }, { rootMargin: "200px" });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [seen]);
-  return [ref, seen];
-}
 
 // The Document card: the document's pages, with "Page 1 of N", Edit, Open PDF,
 // Print and the page's own buttons in its title bar. Edit sits here, not in the

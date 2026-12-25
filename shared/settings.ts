@@ -5,7 +5,6 @@ import { email, id, text } from "./schema-primitives";
 import { allergenLabels, ingredientCategories, ratioBasisSchema } from "./inventory";
 import { defaultLeadSources } from "./leads";
 import { internalEventType, isInternalEventType } from "./core-records";
-import { historyEntrySchema } from "./audit";
 import { defaultDietaryTags, defaultRecipeCategories } from "./recipes";
 import { defaultPhotoTags } from "./photos";
 import { defaultInvoiceEmail, invoiceEmailBody, invoiceEmailSubject } from "./invoice-email";
@@ -301,16 +300,6 @@ export const defaultBusinessDefaults: BusinessDefaults =
 
 // DELETE /api/settings/lists/<key>/archived: how many values went.
 export const listDeleteResultSchema = z.object({ deleted: z.number().int() });
-
-// GET /api/settings/history: recent setting and list changes, newest first, and
-// the skills and skill categories deleted for good.
-export const settingsHistoryEntrySchema = historyEntrySchema.extend({
-  entityType: z.enum(["setting", "list_value", "skill", "skill_category"]),
-  entityId: id,
-  // What changed, e.g. "Company profile" or "Event Types: Wedding".
-  subject: z.string(),
-});
-export type SettingsHistoryEntry = z.infer<typeof settingsHistoryEntrySchema>;
 
 export const businessSettingsSchema = z.object({
   company: companyProfileSchema,

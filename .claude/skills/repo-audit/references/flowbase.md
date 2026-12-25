@@ -15,6 +15,13 @@ Rules for auditing Flowbase's repositories. Where they differ from SKILL.md, the
 - Never query production (Supabase, Cloudflare) unless the developer asks in this conversation, and then read-only.
 - Delete any output folder you create (§4.8).
 
+## Files that conflict most
+
+This lists the files that conflicted in the most merges of the last week, found by repeating every merge. A shared list at the top is a finding: branches that have nothing to do with each other all edit it.
+```sh
+git log --all --merges --since=7.days --format=%P | while read a b; do git merge-tree --write-tree --name-only --no-messages $a $b | sed 1d | sort -u; done | sort | uniq -c | sort -rn | head
+```
+
 ## Output
 
 - The repository and Linear issues (synced to public GitHub issues) are public (ADR-27). A security finding that could be exploited goes only in the private report to the developer, never in a commit, PR, issue or public page; describe it in an issue only in general terms, if at all, after asking.

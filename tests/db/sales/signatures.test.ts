@@ -5,6 +5,7 @@ import { eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import type { Role } from "../../../shared/access";
+import type { HistoryEntry } from "../../../shared/audit";
 import { PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } from "../../../shared/proposals";
 import type { SignatureTicket } from "../../../shared/signatures";
 import { createApp } from "../../../worker/app";
@@ -145,6 +146,9 @@ it("signed: the PDF is the lead's contract and the lead is Closed, once", async 
   expect(await read(proposal)).toMatchObject({ leadStatus: "closed", signatures: [{ status: "completed" }] });
   expect(await db.select().from(schema.contracts)).toHaveLength(1);
   expect(await db.select().from(schema.attachments).where(eq(schema.attachments.docType, "contract"))).toHaveLength(1);
+  // The app added it, says the lead's History, and the proposal's own PDF isn't there.
+  const history = await admin.send<HistoryEntry[]>("GET", `/api/leads/${proposal.leadId}/history`);
+  expect(history.filter((entry) => entry.file)).toMatchObject([{ actorId: null, actorName: null, file: { change: "added", kind: "document", names: [file.displayName] } }]);
 });
 
 it("refuses a message with the wrong signature and records nothing", async () => {

@@ -6,13 +6,16 @@ import {
   type ClearResult,
   type DeletableEntity,
   type DeleteResult,
+  type DeletedCount,
   type DeletedRecord,
   type PurgeResult,
 } from "../../../shared/deletions";
 import type { AuditEntity } from "../../../shared/audit";
 import { writeAudit } from "../../audit/log";
+import { stopAt, type Limited } from "../core/paging";
 import { itemTableOf } from "../inventory/inventory-common";
-import { PurgeBlocked, purgeRows, storageUnavailable } from "./purge";
+import { PurgeBlocked, purgeRows } from "./purge";
+import { purgeTables } from "./purge-rules";
 import { can } from "../../policy";
 import type { Db, DbLike } from "../../db/client";
 import {
@@ -24,7 +27,7 @@ import {
   vendorOrders,
 } from "../../db/schema";
 import type { Bindings, FileStore } from "../../bindings";
-import { ApiError, forbidden } from "../../hono";
+import { ApiError, forbidden, staffReason } from "../../hono";
 import { proposalDeleteBlocked, proposalDeleteName, setProposalArchived } from "../sales/proposals";
 import { beoDeleteName, restoreBeoInstead, setBeoArchived } from "../beo/beo";
 import { getClient, setClientArchived } from "../sales/clients";
@@ -37,6 +40,7 @@ import { findSop, setSopArchived } from "../tasks/sops";
 import { setStaffArchived, staffDeleteBlocked, staffDeleteName, staffPurgeBlocked } from "../staff/staff";
 import { getVendor, setVendorArchived } from "../inventory/vendors";
 import { getVenue, setVenueArchived } from "../sales/venues";
+import { errorFields } from "../../errors";
 
 // Bulk delete with Undo. Deleting runs each record's own archive
 // (its visibility, locking, audit and domain events) and opens a deletions row
@@ -55,8 +59,9 @@ type Entity = {
   archive: (db: Db, actor: Actor, id: string, archived: boolean) => Promise<unknown>;
   // Restores the record in place of the live one that holds its place.
   swap?: (db: Db, actor: Actor, id: string) => Promise<unknown>;
-  // The table its row lives in, for Delete permanently.
-  table: string | ((db: Db, id: string) => Promise<string>);
+  // The table its row lives in, for Delete permanently, when the type has more
+  // than one (purgeTables, purge-rules.ts).
+  table?: (db: Db, id: string) => Promise<string>;
   audit: AuditEntity;
 };
 
@@ -74,7 +79,6 @@ const entities: Record<DeletableEntity, Entity> = {
       return lead.clientId ? "already has a client record" : null;
     },
     archive: setLeadArchived,
-    table: "leads",
     audit: "lead",
   },
   client: {
@@ -84,7 +88,6 @@ const entities: Record<DeletableEntity, Entity> = {
         ? "has events"
         : null,
     archive: setClientArchived,
-    table: "clients",
     audit: "client",
   },
   venue: {
@@ -94,7 +97,6 @@ const entities: Record<DeletableEntity, Entity> = {
         ? "is used by events"
         : null,
     archive: setVenueArchived,
-    table: "venues",
     audit: "venue",
   },
   event: {
@@ -105,7 +107,6 @@ const entities: Record<DeletableEntity, Entity> = {
       return null;
     },
     archive: setEventArchived,
-    table: "events",
     audit: "event",
   },
   vendor: {
@@ -118,7 +119,6 @@ const entities: Record<DeletableEntity, Entity> = {
         ? "has open orders"
         : null,
     archive: setVendorArchived,
-    table: "vendors",
     audit: "vendor",
   },
   inventory_item: {
@@ -141,7 +141,6 @@ const entities: Record<DeletableEntity, Entity> = {
     // Recipes on upcoming event menus are skipped.
     blocked: recipeDeleteBlocked,
     archive: setRecipeArchived,
-    table: "recipes",
     audit: "recipe",
   },
   // The staff directory: your own account and people on upcoming
@@ -151,13 +150,11 @@ const entities: Record<DeletableEntity, Entity> = {
     blocked: staffDeleteBlocked,
     archive: setStaffArchived,
     purgeBlocked: staffPurgeBlocked,
-    table: "users",
     audit: "user",
   },
   sop: {
     name: async (db, _actor, id) => (await findSop(db, id)).title,
     archive: setSopArchived,
-    table: "sops",
     audit: "sop",
   },
   // The BEOs tab. The id is the BEO's; the event must be visible. An event has
@@ -166,7 +163,6 @@ const entities: Record<DeletableEntity, Entity> = {
     name: beoDeleteName,
     archive: setBeoArchived,
     swap: restoreBeoInstead,
-    table: "beos",
     audit: "beo",
   },
   // The Purchasing tab: lists past Draft, Rejected or Cancelled are skipped.
@@ -174,7 +170,6 @@ const entities: Record<DeletableEntity, Entity> = {
     name: orderListDeleteName,
     blocked: orderListDeleteBlocked,
     archive: setOrderListArchived,
-    table: "order_lists",
     audit: "order_list",
   },
   // A proposal with its versions; signed or BEO'd ones only by an Admin.
@@ -182,14 +177,13 @@ const entities: Record<DeletableEntity, Entity> = {
     name: proposalDeleteName,
     blocked: proposalDeleteBlocked,
     archive: setProposalArchived,
-    table: "proposals",
     audit: "proposal",
   },
 };
 
 const reasonOf = (error: unknown) => {
-  if (error instanceof ApiError) return error.status === 404 ? "was not found" : error.message;
-  return error instanceof Error ? error.message : String(error);
+  if (error instanceof ApiError && error.status === 404) return "was not found";
+  return staffReason(error, "wasn't deleted because something unexpected stopped it");
 };
 
 // The record's own archive or restore and its deletions row commit together, so
@@ -237,6 +231,8 @@ export async function deleteRecords(db: Db, actor: Actor, input: BulkDelete): Pr
       await archiveAndRecord(db, actor, input.entityType, id, name);
       result.deleted.push(id);
     } catch (error) {
+      if (!(error instanceof ApiError))
+        console.error(JSON.stringify({ event: "bulk_delete_skipped", entityType: input.entityType, entityId: id, ...errorFields(error) }));
       result.skipped.push({ id, name, reason: reasonOf(error) });
     }
   }
@@ -279,8 +275,8 @@ export async function restoreRecords(db: Db, actor: Actor, input: BulkDelete & {
   return { restored };
 }
 
-const openDeletions = (db: DbLike, where?: SQL) =>
-  db.select().from(deletions).where(and(isNull(deletions.restoredAt), isNull(deletions.purgedAt), where));
+const stillDeleted = and(isNull(deletions.restoredAt), isNull(deletions.purgedAt));
+const openDeletions = (db: DbLike, where?: SQL) => db.select().from(deletions).where(and(stillDeleted, where));
 type OpenDeletion = typeof deletions.$inferSelect;
 const STORAGE_BATCH = 1000;
 
@@ -296,22 +292,25 @@ async function deleteFiles(files: FileStore, keys: string[]) {
       console.error(JSON.stringify({
         event: "purge_files_failed",
         keys: batch,
-        message: error instanceof Error ? error.message : String(error),
+        ...errorFields(error),
       }));
     }
   }
 }
 
+// The reason for a purge that failed for a cause of its own, which is logged.
+const FAILED = "couldn't be deleted because something went wrong. Try again later";
+
 // Delete permanently (every type): the deleted
 // record's row goes for good with the rows it owns and their files, in one
 // transaction; it leaves Company settings › History and can't be restored. A record
-// something else still uses is skipped with the reason. Returns that reason, or
-// null once purged.
+// something else still uses, or that can't go for any other reason, is skipped.
+// Returns the reason in plain words, or null once purged.
 async function purgeOne(db: Db, actor: Actor, env: Partial<Bindings>, row: OpenDeletion): Promise<string | null> {
   const entity = entities[row.entityType];
   let keys: string[];
   try {
-    const table = typeof entity.table === "string" ? entity.table : await entity.table(db, row.entityId);
+    const table = await entity.table?.(db, row.entityId) ?? purgeTables[row.entityType][0];
     keys = await db.transaction(async (tx) => {
       const [root] = (await tx.execute(sql`select archived_at from ${sql.identifier(table)} where id = ${row.entityId}`)) as unknown as
         { archived_at: Date | null }[];
@@ -319,7 +318,7 @@ async function purgeOne(db: Db, actor: Actor, env: Partial<Bindings>, row: OpenD
       const refused = root && await entity.purgeBlocked?.(tx, actor, row.entityId);
       if (refused) throw new PurgeBlocked(refused);
       const found = root ? await purgeRows(tx, table, row.entityId) : [];
-      if (found.length && !env.FILES) throw storageUnavailable();
+      if (found.length && !env.FILES) throw new PurgeBlocked("has files, and file storage isn't available to delete them");
       await tx.update(deletions)
         .set({ purgedAt: new Date(), purgedBy: actor.userId, updatedBy: actor.userId })
         .where(eq(deletions.id, row.id));
@@ -335,7 +334,10 @@ async function purgeOne(db: Db, actor: Actor, env: Partial<Bindings>, row: OpenD
   } catch (error) {
     if (error instanceof PurgeBlocked) return error.message;
     if (error instanceof ApiError && error.status === 404) return "was not found";
-    throw error;
+    console.error(JSON.stringify({
+      event: "purge_failed", entityType: row.entityType, id: row.entityId, ...errorFields(error),
+    }));
+    return FAILED;
   }
   // After the commit: a failed storage delete leaves unreachable files, never a
   // record pointing at missing ones.
@@ -372,23 +374,35 @@ export async function clearDeleted(db: Db, actor: Actor, env: Partial<Bindings>)
   if (!isAdmin(actor)) throw forbidden();
   let rows = await openDeletions(db);
   rows.sort((a, b) => a.deletedAt.getTime() - b.deletedAt.getTime());
-  const result: ClearResult = { purged: [], skipped: [] };
+  const purged: ClearResult["purged"] = [];
+  const failed: ClearResult["skipped"] = [];
   // A record used only by another deleted record (a client by its deleted
-  // events) goes on the next pass, once that one has gone.
+  // events) goes on the next pass, once that one has gone. One that failed is
+  // not tried again.
   for (;;) {
     const pass = await purgeAll(db, actor, env, rows);
-    result.purged.push(...pass.purged);
-    result.skipped = pass.skipped;
-    if (!pass.purged.length || !pass.skipped.length) return result;
-    const left = new Set(pass.skipped.map((row) => `${row.entityType}/${row.id}`));
+    purged.push(...pass.purged);
+    failed.push(...pass.skipped.filter((row) => row.reason === FAILED));
+    const blocked = pass.skipped.filter((row) => row.reason !== FAILED);
+    if (!pass.purged.length || !blocked.length) return { purged, skipped: [...failed, ...blocked] };
+    const left = new Set(blocked.map((row) => `${row.entityType}/${row.id}`));
     rows = rows.filter((row) => left.has(`${row.entityType}/${row.entityId}`));
   }
 }
 
-// Company settings › History: every deleted record not yet restored, newest first.
-export async function listDeleted(db: DbLike, actor: Actor): Promise<DeletedRecord[]> {
+// How many records Clear history would delete: all of them, also those the list
+// below leaves out.
+export async function countDeleted(db: DbLike, actor: Actor): Promise<DeletedCount> {
   if (!isAdmin(actor)) throw forbidden();
-  const rows = await db
+  const [row] = await db.select({ count: sql<number>`count(*)::int` }).from(deletions).where(stillDeleted);
+  return { count: row.count };
+}
+
+// Company settings › History: the deleted records not yet restored, newest first.
+const MAX_LISTED = 500;
+export async function listDeleted(db: DbLike, actor: Actor): Promise<Limited<DeletedRecord>> {
+  if (!isAdmin(actor)) throw forbidden();
+  const { rows, more } = stopAt(await db
     .select({
       id: deletions.id,
       entityType: deletions.entityType,
@@ -400,15 +414,15 @@ export async function listDeleted(db: DbLike, actor: Actor): Promise<DeletedReco
     })
     .from(deletions)
     .leftJoin(users, eq(users.id, deletions.deletedBy))
-    .where(and(isNull(deletions.restoredAt), isNull(deletions.purgedAt)))
+    .where(stillDeleted)
     .orderBy(desc(deletions.deletedAt), desc(deletions.id))
-    .limit(500);
-  return rows.map((row) => ({
+    .limit(MAX_LISTED + 1), MAX_LISTED);
+  return { more, rows: rows.map((row) => ({
     id: row.id,
     entityType: row.entityType,
     entityId: row.entityId,
     name: row.name,
     deletedAt: row.deletedAt.toISOString(),
     deletedBy: row.deletedBy ? { id: row.deletedBy, name: row.deleterName ?? "" } : null,
-  }));
+  })) };
 }

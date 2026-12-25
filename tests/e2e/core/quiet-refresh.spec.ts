@@ -5,6 +5,7 @@ import { chairs, fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { fakeRealtime } from "../realtime";
+import { caughtUp, requestEnded } from "../settled";
 import { masterInventoryItems } from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
@@ -108,7 +109,13 @@ test("Inventory: a background refresh keeps scroll, search and selection, update
   await expect(card.locator("tbody tr")).toHaveCount(24);
   // A search set, three rows selected, the table scrolled down.
   const search = searchBox(page);
+  // The search finds the same 24 rows, so its answer doesn't show: the rename
+  // below waits for it, or an answer from before the rename would count as the
+  // background refresh's.
+  const searched = requestEnded(page, (request) => LIST.test(request.url()) && request.url().includes("search=Chair"));
   await search.fill("Chair");
+  await searched;
+  await caughtUp(page);
   await expect(card.locator("tbody tr")).toHaveCount(24);
   for (const index of [14, 15, 16])
     await chairRow(page, index).getByRole("cell").filter({ hasText: "Rental" }).first().click({ modifiers: ["ControlOrMeta"] });

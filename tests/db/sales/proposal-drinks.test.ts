@@ -3,7 +3,6 @@ import postgres from "postgres";
 import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import * as schema from "../../../worker/db/schema";
 import { leadOfEvent } from "../lead-of-event";
 import { createApp } from "../../../worker/app";
@@ -15,16 +14,14 @@ import { DOCX_TYPE, type ProposalDetail } from "../../../shared/proposals";
 import type { PullList } from "../../../shared/pull-list";
 import { insertItems } from "../../fixtures/inventory-tables";
 
-// The event's Active proposal lists each drink package by name only
-// and follows the Drinks tab (a sent version is kept, a new version takes the
-// change); the BEO's Drinks section lists the items; the pull list takes no
-// lines from proposal Drinks lines. Against Postgres, synthetic names only.
+// Saving the Drinks tab leaves the proposal as it is; the BEO's Drinks section
+// lists the items; the pull list takes no lines from proposal Drinks lines.
+// Against Postgres, synthetic names only.
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL must point to the disposable CI Postgres service.");
 const client = postgres(url, { max: 1 });
 const db = drizzle(client, { schema });
 const withDb: RunWithDb = (_env, run) => run(db);
-const objects = new Map<string, Uint8Array>();
 const env = {
   ASSETS: { fetch },
   STORAGE_BUCKET: "files",
@@ -32,11 +29,6 @@ const env = {
   SUPABASE_S3_REGION: "us-east-1",
   SUPABASE_S3_ACCESS_KEY_ID: "key",
   SUPABASE_S3_SECRET_ACCESS_KEY: "secret",
-  FILES: {
-    head: async (key: string) => (objects.has(key) ? { size: objects.get(key)!.length } : null),
-    get: async (key: string) => (objects.has(key) ? { arrayBuffer: async () => objects.get(key)!.slice().buffer } : null),
-    put: async (key: string, value: ArrayBuffer) => { objects.set(key, new Uint8Array(value)); },
-  },
 };
 const adminId = "c4910000-0000-4000-8000-000000000001";
 const app = createApp({ withDb, resolveActor: async () => ({ userId: adminId, role: "admin", employmentType: "full_time" }) });
@@ -52,29 +44,13 @@ const send = async <T>(method: string, path: string, body?: unknown, status = 20
 // stops `seedDatabase` from re-creating opening stock in a later file.
 const tables = sql`truncate table marketing_orders, pull_list_pullers, pull_list_lines, pull_lists, event_card_choices, event_drinks, drink_packages, beo_changes, beos, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, attachments, audit_log, jobs, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, client_contacts, clients, inventory_stock, stock_movements, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 
-const run = (text: string) => `<w:r><w:t xml:space="preserve">${text}</w:t></w:r>`;
-const templateKey = "documents/template/drinks-original.docx";
-async function uploadTemplate() {
-  const xml = `<?xml version="1.0" encoding="UTF-8"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>`
-    + `<w:p>${run("Proposal for [Event Title]")}</w:p><w:p>${run("[Pricing]")}</w:p></w:body></w:document>`;
-  const bytes = zipSync({ "[Content_Types].xml": strToU8("<Types/>"), "word/document.xml": strToU8(xml) });
-  objects.set(templateKey, bytes);
-  const documentId = crypto.randomUUID();
-  await db.insert(schema.attachments).values({ recordType: "document", recordId: documentId, documentId,
-    fileName: "Proposal template.docx", displayName: "Proposal template", docType: "template", status: "ready",
-    variants: [{ name: "original", key: templateKey, contentType: DOCX_TYPE, size: bytes.length }] });
-}
-const documentText = (key: string) => strFromU8(unzipSync(objects.get(key)!)["word/document.xml"]);
-
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 let clientId = "";
 beforeEach(async () => {
-  objects.clear();
   await db.execute(tables);
   await db.insert(schema.users).values({ id: adminId, email: "admin@proposal-drinks.example", name: "Admin", role: "admin",
     status: "active", mobile: "555-0100" }).onConflictDoNothing({ target: schema.users.id });
   [{ id: clientId }] = await db.insert(schema.clients).values({ name: "Synthetic client", kind: "organization" }).returning();
-  await uploadTemplate();
 });
 afterAll(async () => {
   await db.execute(tables);
@@ -113,53 +89,27 @@ const setGuests = async (eventId: string, guestCount: number) => {
   });
 };
 const detail = (id: string) => send<ProposalDetail>("GET", `/api/proposals/${id}`);
-const drinkLines = (proposal: ProposalDetail) =>
-  (proposal.pricing?.lines ?? []).filter((line) => line.kind === "drink").map((line) => [line.section, line.name, line.notes, line.quantity, line.unitPriceCents]);
+// A version made by hand, as an upload stores it.
+async function version(proposalId: string) {
+  const [made] = await db.insert(schema.proposalVersions).values({ proposalId, number: 1, status: "ready", completedAt: new Date("2026-10-01T12:00:00Z"),
+    docx: { key: `proposal/${proposalId}/synthetic.docx`, fileName: "synthetic.docx", contentType: DOCX_TYPE, size: 10 } }).returning();
+  await db.update(schema.proposals).set({ currentVersionId: made.id }).where(eq(schema.proposals.id, proposalId));
+  return made;
+}
 
 describe("drinks on the proposal", () => {
-  it("adds a Drinks line per package, follows the guest count and removal, and shows no items", async () => {
-    const { event, proposal, premium } = await world();
-    await setDrinks(event.id, [premium.id]);
-    let current = await detail(proposal.id);
-    expect(drinkLines(current)).toEqual([["Drinks", "Premium Open Bar", "Wine, beer and cocktails", 120, 4500]]);
-    expect(current.pricing?.totalCents).toBe(540000);
-    const [version] = await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.id, current.versions[0].id));
-    const text = documentText(version.docx!.key);
-    expect(text).toContain("Premium Open Bar");
-    expect(text).not.toContain("Synthetic house red");
-
-    await setGuests(event.id, 150);
-    current = await detail(proposal.id);
-    expect(drinkLines(current)).toEqual([["Drinks", "Premium Open Bar", "Wine, beer and cocktails", 150, 4500]]);
-    await setDrinks(event.id, []);
-    current = await detail(proposal.id);
-    expect(drinkLines(current)).toEqual([]);
-  });
-
-  it("keeps a sent version and puts the change on a new current version", async () => {
+  it("saving the Drinks tab or the guest count makes no version, and a sent proposal keeps its sent date", async () => {
     const { event, proposal, premium, soft } = await world();
     await setDrinks(event.id, [premium.id]);
-    const sent = await detail(proposal.id);
-    const sentVersionId = sent.versions[0].id;
-    await db.update(schema.proposals).set({ sentAt: new Date(), sentMethod: "email" }).where(eq(schema.proposals.id, proposal.id));
-    await db.update(schema.proposalVersions).set({ sentAt: new Date(), sentMethod: "email" }).where(eq(schema.proposalVersions.id, sentVersionId));
+    await setGuests(event.id, 150);
+    expect(await detail(proposal.id)).toMatchObject({ currentVersion: null, versions: [] });
+    const made = await version(proposal.id);
+    const sentAt = new Date("2026-10-02T12:00:00Z");
+    await db.update(schema.proposals).set({ sentAt, sentMethod: "email" }).where(eq(schema.proposals.id, proposal.id));
+    await db.update(schema.proposalVersions).set({ sentAt, sentMethod: "email" }).where(eq(schema.proposalVersions.id, made.id));
     await setDrinks(event.id, [premium.id, soft.id]);
-    const after = await detail(proposal.id);
-    expect(after.currentVersion).toBe((sent.currentVersion ?? 0) + 1);
-    expect(drinkLines(after).map((line) => line[1])).toEqual(["Premium Open Bar", "Soft Drinks"]);
-    const [kept] = await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.id, sentVersionId));
-    expect(kept.sentAt).not.toBeNull();
-    expect(kept.pricing?.lines.map((line) => line.name)).toEqual(["Premium Open Bar"]);
-  });
-
-  it("keeps a hand-typed price on a Drinks line through a guest-count sync", async () => {
-    const { event, proposal, soft } = await world();
-    await setDrinks(event.id, [soft.id]);
-    const before = await detail(proposal.id);
-    const lines = before.pricing!.lines.map((line) => line.kind === "drink" ? { ...line, unitPriceCents: 800 } : line);
-    await send("POST", `/api/proposals/${proposal.id}/generate`, { lines, confirmReplace: true });
     await setGuests(event.id, 140);
-    expect(drinkLines(await detail(proposal.id))).toEqual([["Drinks", "Soft Drinks", "", 140, 800]]);
+    expect(await detail(proposal.id)).toMatchObject({ currentVersion: 1, versions: [{ id: made.id }], sentAt: sentAt.toISOString() });
   });
 
   it("puts each package and its items on the BEO, and leaves Drinks out while its tab is removed", async () => {
@@ -176,15 +126,12 @@ describe("drinks on the proposal", () => {
 
   it("takes no pull list lines from the proposal's Drinks lines", async () => {
     const { event, proposal, red } = await world();
-    // Saving the (empty) card drafts the proposal's first version.
-    await setDrinks(event.id, []);
-    const versionId = (await detail(proposal.id)).versions[0].id;
+    const versionId = (await version(proposal.id)).id;
     const data: ProposalMapping = {
       versionId, totalCents: 540000, fields: {}, staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [],
       lines: [{ id: "drink:x", kind: "drink", section: "Drinks", name: "Premium Open Bar", notes: "", quantity: 120,
         sourceBlockId: null, catalogId: red.id, notTracked: false }],
     };
-    await db.update(schema.proposals).set({ currentVersionId: versionId }).where(eq(schema.proposals.id, proposal.id));
     await db.insert(schema.proposalMappings).values({ proposalId: proposal.id, versionId, data });
     const list = await send<PullList>("POST", `/api/events/${event.id}/pull-list/regenerate`, { discardEdits: false });
     expect(list.lists.flatMap((each) => each.lines)).toEqual([]);

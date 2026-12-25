@@ -66,6 +66,9 @@ export const jobs = pgTable(
     lastError: text("last_error"),
     idempotencyKey: text("idempotency_key").notNull().unique(),
     lockedAt: timestamptz("locked_at"),
+    // Set while its handler is at work. A job still marked so once its lock is
+    // stale was cut off with its run.
+    startedAt: timestamptz("started_at"),
     completedAt: timestamptz("completed_at"),
   },
   (table) => [
@@ -94,6 +97,14 @@ export const auditLog = pgTable(
       table.entityId,
       table.createdAt,
     ),
+    // Files (worker/attachments/file-history.ts): the ones a History shows, and
+    // the ones added to a record, which are listed together.
+    index("audit_log_file_on_idx")
+      .using("gin", sql`(${table.changes}->'file'->'after'->'on') jsonb_path_ops`)
+      .where(sql`${table.entityType} = 'attachment'`),
+    index("audit_log_file_added_idx")
+      .on(sql`(${table.changes}->'file'->'after'->>'recordId')`, table.createdAt)
+      .where(sql`${table.entityType} = 'attachment' and ${table.action} = 'create'`),
     oneOf("audit_log_action_check", table.action, auditActions),
   ],
 ).enableRLS();
@@ -459,6 +470,8 @@ export const systemHealth = pgTable("system_health", {
   ...baseColumns(),
   key: text("key").notNull().unique(),
   active: boolean("active").notNull().default(false),
+  // A scheduled check: when the failures in a row began.
+  failingSince: timestamptz("failing_since"),
   lastNotifiedAt: timestamptz("last_notified_at"),
   lastCompletedAt: timestamptz("last_completed_at"),
 }).enableRLS();

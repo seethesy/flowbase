@@ -4,7 +4,7 @@ import { id } from "../../../shared/schema-primitives";
 import { orderListInputSchema, orderListLinesSchema, orderListNotesSchema, receiveInputSchema,
   recordOrderInputSchema, suggestedLinesInputSchema } from "../../../shared/order-lists";
 import { requirePermission } from "../../auth";
-import { idParam, notFound, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
+import { idParam, notFound, parseBody, recordRunner, sendLimited, type AppEnv, type RunWithDb } from "../../hono";
 import { addToDraftOrderList, cancelOrder, cancelOrderList, createOrderList, getOrderList, listOrderLists, receiveOrder,
   recordOrder, submitOrderList, suggestedOrderLines, updateOrderList, updateOrderListNotes } from "../../records/inventory/order-lists";
 
@@ -16,7 +16,7 @@ export function orderListRoutes(options: { withDb?: RunWithDb }) {
     if (!result.success) throw notFound("Order");
     return result.data;
   };
-  routes.get("/", requirePermission("order_lists.write"), async (c) => c.json(await record(c, (db, actor) => listOrderLists(db, actor))));
+  routes.get("/", requirePermission("order_lists.write"), async (c) => sendLimited(c, await record(c, (db, actor) => listOrderLists(db, actor))));
   routes.post("/", requirePermission("order_lists.write"), async (c) => {
     const { from, to } = await parseBody(c, orderListInputSchema);
     return c.json(await record(c, (db, actor) => createOrderList(db, actor, from, to)), 201);

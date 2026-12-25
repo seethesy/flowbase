@@ -1,0 +1,6 @@
+[
+  { "kind": "Fixed", "text": "Delete Permanently and Clear History now work for every deleted record. One that is still in use stays, with the reason, and the rest still go.", "area": "Settings", "link": "/company-settings/history", "keys": ["FLOW-1138"] },
+  { "kind": "New", "text": "Recent Changes also lists invitations, first sign-ins, role changes and deactivated accounts, and its search covers the whole list.", "area": "Settings", "link": "/company-settings/history", "keys": ["FLOW-1139"] },
+  { "kind": "New", "text": "An event's and a lead's History show each file added, renamed, moved, replaced, deleted or restored, and who did it.", "area": "Events", "link": "/events/overview", "keys": ["FLOW-1140"] },
+  { "kind": "Improved", "text": "Recent Changes lists files deleted or restored anywhere else, such as on a client or in the content library.", "area": "Settings", "link": "/company-settings/history", "keys": ["FLOW-1140"] }
+]

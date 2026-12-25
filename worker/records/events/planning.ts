@@ -11,8 +11,8 @@ import {
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { eventPlanning, eventPlanningSteps } from "../../db/schema";
-import { ApiError } from "../../hono";
-import { enqueueJob, type JobRegistry } from "../../jobs/queue";
+import { ApiError, notFound, staffReason } from "../../hono";
+import { enqueueJob, type JobRegistry, type JobRow } from "../../jobs/queue";
 import { findVisibleEvent } from "./events";
 import { syncEventHolds } from "./holds";
 import { generateKitchenMenu } from "../kitchen/kitchen-menu";
@@ -63,7 +63,7 @@ const runners: Partial<
     // The calendar is a live view of events, tasks, holds and shifts. Reading the
     // event confirms the source is present; there is no cached row to refresh.
     const [event] = await tx.select({ id: events.id }).from(events).where(eq(events.id, eventId));
-    if (!event) throw new Error("Event is missing.");
+    if (!event) throw notFound("Event");
     return "Calendar is current.";
   },
 };
@@ -167,14 +167,19 @@ export async function retryPreparationStep(db: Db, actor: Actor, eventId: string
   return getPlanningProgress(db, actor, eventId);
 }
 
+const stepOf = (job: JobRow) => {
+  const { eventId, step } = job.payload as { eventId: string; step: PlanningStep };
+  return { eventId, step, where: and(eq(eventPlanningSteps.eventId, eventId), eq(eventPlanningSteps.step, step)) };
+};
+
 // One step's job. Each run is safe to repeat; a failure is recorded and the job
-// retries with backoff.
+// retries with backoff. A step left "running" by a run that ended has failed too;
+// one that was done before its run ended stays done.
 export function registerPlanning(registry: JobRegistry) {
   registry.register(PLANNING_STEP_JOB, async (job, { db }) => {
-    const { eventId, step } = job.payload as { eventId: string; step: PlanningStep };
+    const { eventId, step, where } = stepOf(job);
     const run = runners[step];
     if (!run) return;
-    const where = and(eq(eventPlanningSteps.eventId, eventId), eq(eventPlanningSteps.step, step));
     await db.update(eventPlanningSteps).set({ status: "running" }).where(where);
     try {
       await db.transaction(async (tx) => {
@@ -187,9 +192,12 @@ export function registerPlanning(registry: JobRegistry) {
     } catch (error) {
       await db
         .update(eventPlanningSteps)
-        .set({ status: "failed", detail: error instanceof Error ? error.message : "Failed." })
+        .set({ status: "failed", detail: staffReason(error, "Something unexpected stopped this step.") })
         .where(where);
       throw error;
     }
+  }, async (job, reason, { db }) => {
+    await db.update(eventPlanningSteps).set({ status: "failed", detail: reason })
+      .where(and(stepOf(job).where, eq(eventPlanningSteps.status, "running")));
   });
 }

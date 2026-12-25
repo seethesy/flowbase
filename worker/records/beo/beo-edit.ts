@@ -95,17 +95,6 @@ async function findArea(tx: DbLike, eventId: string, areaId: string, lock = fals
   return row;
 }
 
-// For attachments: whoever can open the area's event can see its photos.
-export async function findBeoArea(db: DbLike, actor: Actor, areaId: string) {
-  const [row] = await db
-    .select()
-    .from(beoAreas)
-    .where(and(eq(beoAreas.id, areaId), isNull(beoAreas.archivedAt)));
-  if (!row) throw notFound("Area");
-  await findVisibleEvent(db, actor, row.eventId);
-  return row;
-}
-
 async function assertNameFree(tx: DbLike, beoId: string, kind: BeoAreaKind, name: string, exceptId?: string) {
   const rows = await tx
     .select({ id: beoAreas.id, name: beoAreas.name })

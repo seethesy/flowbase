@@ -17,10 +17,11 @@ import { SegmentedControl } from "../../components/ui/segmented-control";
 import { EventStatusName } from "../../components/ui/status-pill";
 import { eventsApi } from "../../services/core";
 import { preparationApi } from "../../services/preparation";
+import { FileChangeText } from "../common/file-change";
 import "./event-history.css";
 
 // The event's History (More › History): a dialog with every change to the
-// event, its menu, its staffing and its payments, grouped by day.
+// event, its menu, its staffing, its payments and its files, grouped by day.
 
 // Field names as the event's own screens label them.
 const fieldLabels: Record<string, string> = {
@@ -212,6 +213,7 @@ function subjectOf(entry: EventActivity): ReactNode {
 
 // What happened, in plain words, after the name of who did it.
 export function EventChange({ entry }: { entry: EventActivity }) {
+  if (entry.file) return <FileChangeText file={entry.file} />;
   const subject = subjectOf(entry);
   const amount = bold(entry.amountCents === null ? "" : formatCents(entry.amountCents));
   const removed = entry.action === "archive" || (entry.record === "dish" && entry.changes.removed?.after === true);
@@ -330,6 +332,7 @@ function HistoryList({ eventId }: { eventId: string }) {
     menu: useCopy("event-history.filter-menu", "Menu"),
     staffing: useCopy("event-history.filter-staffing", "Staffing"),
     payments: useCopy("event-history.filter-payments", "Payments"),
+    files: useCopy("event-history.filter-files", "Files"),
   };
   const filterLabel = useCopy("event-history.filter", "Show Changes to");
   return (
