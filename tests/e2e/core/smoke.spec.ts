@@ -30,8 +30,7 @@ test("sidebar, page search, client search, detail tabs, and browser history", as
 test("Worker health and SPA share an origin", async ({ page, request }) => {
   const response = await request.get("/api/health");
   expect(response.ok()).toBeTruthy();
-  // Fails in the lane only, to show a red lane once; the next push repairs it.
-  expect(process.env.E2E_SHARD).not.toBe("lane");
+  // The body is checked below, so a wrong version or database shows by name.
   expect(await response.json()).toMatchObject({
     ok: true,
     version: APP_VERSION,
