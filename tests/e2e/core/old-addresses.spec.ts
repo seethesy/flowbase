@@ -24,24 +24,27 @@ test("every removed address shows Not found and stays where it is", async ({ pag
   }
 });
 
-test("no link on a page in the nav goes to a removed address", async ({ page }) => {
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  const pages = [...new Set([
-    ...navigationGroups.flatMap((group) => group.tabs.map((tab) => tab.to)),
-    "/settings", "/settings?tab=profile", "/inventory/order/approvals",
-    // The record pages whose back links pointed at an old address.
-    `/clients/${juniper().id}`, `/events/${fallGala().id}`,
-  ])];
-  const found: string[] = [];
-  for (const path of pages) {
-    await page.goto(`/#${path}`);
-    await expect(page.locator("#main-content"), path).toBeVisible();
-    await pageLoaded(page);
-    const hrefs = await page.locator("a[href^='#/']").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
-    for (const href of hrefs) if (isRemovedAddress(href.slice(1))) found.push(`${path} → ${href}`);
-  }
-  expect(found).toEqual([]);
-});
+// One test per nav group, so that each opens a handful of pages.
+const linkedFrom = [
+  ...navigationGroups.map((group) => ({ name: `${group.name} pages`, paths: group.tabs.map((tab) => tab.to) })),
+  { name: "Settings and inventory approvals", paths: ["/settings", "/settings?tab=profile", "/inventory/order/approvals"] },
+  // The record pages whose back links pointed at an old address.
+  { name: "a client's and an event's page", paths: [`/clients/${juniper().id}`, `/events/${fallGala().id}`] },
+];
+for (const { name, paths } of linkedFrom) {
+  test(`no link on ${name} goes to a removed address`, async ({ page }) => {
+    await seedRecords({ clients: [juniper()], events: [fallGala()] });
+    const found: string[] = [];
+    for (const path of new Set(paths)) {
+      await page.goto(`/#${path}`);
+      await expect(page.locator("#main-content"), path).toBeVisible();
+      await pageLoaded(page);
+      const hrefs = await page.locator("a[href^='#/']").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+      for (const href of hrefs) if (isRemovedAddress(href.slice(1))) found.push(`${path} → ${href}`);
+    }
+    expect(found).toEqual([]);
+  });
+}
 
 test("a client's page goes back to Network, and an event's keeps Overview highlighted", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
