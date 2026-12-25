@@ -1,0 +1,2 @@
+CREATE INDEX "audit_log_file_on_idx" ON "audit_log" USING gin (("changes"->'file'->'after'->'on') jsonb_path_ops) WHERE "audit_log"."entity_type" = 'attachment';--> statement-breakpoint
+CREATE INDEX "audit_log_file_added_idx" ON "audit_log" USING btree (("changes"->'file'->'after'->>'recordId'),"created_at") WHERE "audit_log"."entity_type" = 'attachment' and "audit_log"."action" = 'create';

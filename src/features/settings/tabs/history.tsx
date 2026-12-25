@@ -36,8 +36,8 @@ const columns: ColumnDef<RecentChange, unknown>[] = [
     } },
 ];
 
-// Changes to settings and lists, and to people and their accounts, a page at a
-// time; the search covers the whole list.
+// Changes to settings and lists, to people and their accounts, and to files on
+// other records, a page at a time; the search covers the whole list.
 function SettingsHistory() {
   const editing = usePageLayoutContext()?.editing;
   const searchPlaceholder = useCopy("settings.settings-history.search.placeholder", "Search changes…");

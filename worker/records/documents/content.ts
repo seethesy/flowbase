@@ -28,6 +28,7 @@ import { attachments, beoAreas, events, photoFolders, users, type AttachmentVari
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { extensions, parentVisibility, toAttachment } from "../../attachments/records";
+import { changeFileRows, writeFileHistory } from "../../attachments/file-history";
 import { fileStorage } from "../../attachments/storage";
 import { findVisibleEvent } from "../events/events";
 import type { z } from "zod";
@@ -284,10 +285,7 @@ export async function moveItems(db: Db, actor: Actor, env: Partial<Bindings>, id
     // A library item keeps its own record id between General and the folders;
     // an event's photo moving out of the event gets a fresh one.
     const recordId = ref.kind !== "event" && row.recordType === "document" ? row.recordId : target.recordId;
-    await db
-      .update(attachments)
-      .set({ ...target, recordId, updatedBy: actor.userId })
-      .where(eq(attachments.documentId, documentIdOf(row)));
+    await changeFileRows(db, actor, eq(attachments.documentId, documentIdOf(row)), { ...target, recordId });
   }
   return (await toItems(db, env, await findItems(db, actor, unique))).sort(newestFirst);
 }
@@ -361,11 +359,16 @@ export async function completeMediaUpload(db: Db, actor: Actor, env: Partial<Bin
       const object = await env.FILES.head(variant.key);
       if (object?.size !== variant.size) throw notFound(`Uploaded file ${variant.name}`);
     }
-  const [ready] = await db
-    .update(attachments)
-    .set({ status: "ready", updatedBy: actor.userId })
-    .where(eq(attachments.id, id))
-    .returning();
+  const ready = await db.transaction(async (tx) => {
+    const [added] = await tx
+      .update(attachments)
+      .set({ status: "ready", updatedBy: actor.userId })
+      .where(and(eq(attachments.id, id), eq(attachments.status, "pending")))
+      .returning();
+    if (!added) throw notFound("Upload");
+    await writeFileHistory(tx, actor, null, added);
+    return added;
+  });
   const [item] = await toItems(db, env, [ready]);
   return item;
 }

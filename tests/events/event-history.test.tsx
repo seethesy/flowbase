@@ -1,6 +1,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test } from "vitest";
 import type { EventActivity } from "../../shared/event-activity";
+import type { FileEntry } from "../../shared/file-history";
 import { DayName, EventHistoryEntry, groupByDay } from "../../src/features/events/event-history";
 
 afterEach(cleanup);
@@ -10,6 +11,9 @@ const base: EventActivity = {
   actorId: "a0000000-0000-4000-8000-000000000001", actorName: "Ash Lane", at: "2026-12-21T19:30:00.000Z",
   subject: "", amountCents: null, reason: "", changes: {},
 };
+const ofFile = (change: FileEntry["change"], extra: Partial<FileEntry> = {}): Partial<EventActivity> => ({
+  kind: "files", record: "file", file: { change, kind: "document", names: ["Permit"], renamed: null, moved: null, ...extra },
+});
 const line = (entry: Partial<EventActivity>) => {
   const { container } = render(<ul><EventHistoryEntry entry={{ ...base, ...entry }} /></ul>);
   const text = container.querySelector(".event-history-text")!.textContent;
@@ -49,6 +53,20 @@ test.each<[string, Partial<EventActivity>, string]>([
   ["a removed tab's rows deleted", { automatic: true, actorId: null, actorName: null, changes: { foodRowsDeleted: { before: null, after: 3 } } },
     "Ace CRM deleted 3 rows of the removed Food tab · Automatic"],
   ["a document made", { changes: { beo: { before: null, after: "Created" } } }, "Ash Lane created the BEO"],
+  ["an added file", ofFile("added"), "Ash Lane added the document Permit"],
+  ["photos added together", ofFile("added", { kind: "photo", names: ["IMG_1.jpg", "IMG_2.jpg"] }), "Ash Lane added 2 photos: IMG_1.jpg, IMG_2.jpg"],
+  ["other files added together", ofFile("added", { names: ["Permit", "Menu"] }), "Ash Lane added 2 files: Permit, Menu"],
+  ["a renamed file", ofFile("renamed", { renamed: { before: "Permit", after: "Fire permit" } }), "Ash Lane renamed the document Permit to Fire permit"],
+  ["a photo's new caption", ofFile("captioned", { kind: "photo", names: ["IMG_1.jpg"], renamed: { before: "", after: "Head table" } }),
+    "Ash Lane gave the photo IMG_1.jpg the caption Head table"],
+  ["a photo's removed caption", ofFile("captioned", { kind: "photo", names: ["IMG_1.jpg"], renamed: { before: "Head table", after: "" } }),
+    "Ash Lane removed the caption Head table from the photo IMG_1.jpg"],
+  ["a moved file, one end hidden", ofFile("moved", { kind: "video", names: ["Toast.mp4"], moved: { from: "Synthetic Gala", to: null } }),
+    "Ash Lane moved the video Toast.mp4 from Synthetic Gala to a record you can't open"],
+  ["a new version", ofFile("replaced"), "Ash Lane added a new version of the document Permit"],
+  ["a deleted file", ofFile("deleted"), "Ash Lane deleted the document Permit"],
+  ["a restored file", ofFile("restored"), "Ash Lane restored the document Permit"],
+  ["a file the app added", { ...ofFile("added"), automatic: true, actorId: null, actorName: null }, "Ace CRM added the document Permit · Automatic"],
 ])("%s reads in plain words", (_name, entry, text) => {
   expect(line(entry)).toBe(text);
 });

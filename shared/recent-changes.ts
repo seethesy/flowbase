@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { historyEntrySchema, isPermanentDelete } from "./audit";
 import { inquirySources } from "./client-emails";
+import type { AttachmentRecordType } from "./attachments";
 import { eventCards } from "./event-cards";
+import { fileKindLabels, fileRecordLabels, type FileKind } from "./file-history";
 import { ratioBasisLabels, type RatioBasis } from "./inventory";
 import { socialChannels } from "./marketing";
 import { notificationCatalog, type NotificationType } from "./notifications";
@@ -11,15 +13,17 @@ import type { BusinessDefaults } from "./settings";
 import { formatBusinessDateTime } from "./time";
 
 // Company settings › History's Recent changes: changes to settings and lists,
-// and to people and their accounts, from the audit log, in the words the screens use.
+// to people and their accounts, and the files deleted or restored outside an
+// event's and a lead's own History, from the audit log, in the words the screens use.
 
-export const recentChangeKinds = ["settings", "lists", "accounts"] as const;
+export const recentChangeKinds = ["settings", "lists", "accounts", "files"] as const;
 export const recentChangeKindSchema = z.enum(recentChangeKinds);
 export type RecentChangeKind = z.infer<typeof recentChangeKindSchema>;
 export const recentChangeKindLabels: Record<RecentChangeKind, string> = {
   settings: "Settings",
   lists: "Lists",
   accounts: "Accounts",
+  files: "Files",
 };
 
 // What happened to someone's account. The audit entry holds it as
@@ -49,9 +53,9 @@ const actions = Object.keys(recentChangeActionLabels) as [RecentChangeAction, ..
 // GET /api/settings/history, newest first, a page at a time.
 export const recentChangeSchema = historyEntrySchema.omit({ action: true, actorName: true }).extend({
   kind: recentChangeKindSchema,
-  entityType: z.enum(["setting", "list_value", "skill", "skill_category", "user"]),
+  entityType: z.enum(["setting", "list_value", "skill", "skill_category", "user", "attachment"]),
   entityId: id,
-  // What changed, e.g. "Company profile", "Event Types: Wedding" or "Staff: Dana Reyes".
+  // What changed, e.g. "Company profile", "Event Types: Wedding", "Staff: Dana Reyes" or "File: Menu.pdf".
   subject: z.string(),
   action: z.enum(actions),
   // "System" for a change the app made on its own.
@@ -65,9 +69,9 @@ export function recentChangeAction(entry: Pick<z.infer<typeof historyEntrySchema
   const account = entry.changes.accountChange?.after;
   if (entry.entityType === "user" && accountChanges.includes(account as AccountChange)) return account as AccountChange;
   if (entry.action === "restore") return "restored";
-  // A person taken off the directory can be restored from Deleted Records; a
-  // list value is archived on its list.
-  if (entry.action === "archive") return entry.entityType === "user" ? "deleted" : "archived";
+  // A person taken off the directory can be restored from Deleted Records, and a
+  // file by Undo; a list value is archived on its list.
+  if (entry.action === "archive") return entry.entityType === "user" || entry.entityType === "attachment" ? "deleted" : "archived";
   // A setting is made by its first save, which changes it from what it shipped as.
   return entry.action === "create" && entry.entityType !== "setting" ? "added" : "changed";
 }
@@ -182,6 +186,8 @@ export const recentChangeFields: Record<RecentChange["entityType"], Record<strin
   skill: listFields,
   skill_category: listFields,
   user: personFields,
+  // Says which record it was on (fileLine).
+  attachment: { file: null },
 };
 
 // A field the lists above don't have (an older entry's) still reads as words.
@@ -237,8 +243,14 @@ const bare = new Set<RecentChangeAction>(["archived", "restored", "deleted", "de
 // Actions that made something, which had no values before.
 const made = new Set<RecentChangeAction>(["added", "invited"]);
 
+// "Document on Client: Juniper & Co.", or "Photo in Content" for one linked to nothing.
+function fileLine({ kind, recordType, recordName }: { kind: FileKind; recordType: AttachmentRecordType; recordName: string }) {
+  return recordType === "document" ? `${fileKindLabels[kind]} in ${recordName}` : `${fileKindLabels[kind]} on ${fileRecordLabels[recordType]}: ${recordName}`;
+}
+
 // An entry's Changes, a line per field: "Role: Staff → Sales Manager".
 export function recentChangeLines(entry: Pick<RecentChange, "entityType" | "action" | "changes">): string[] {
+  if (entry.entityType === "attachment") return [fileLine(entry.changes.file.after as Parameters<typeof fileLine>[0])];
   if (bare.has(entry.action)) return [];
   return flat(entry.changes, entry.entityType).flatMap(([field, before, after]) => {
     const label = recentChangeFieldLabel(entry.entityType, field);

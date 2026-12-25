@@ -16,6 +16,7 @@ import { attachments, beoAreas, events, listValues, photoFolders, users } from "
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { parentVisibility } from "../../attachments/records";
+import { changeFileRows } from "../../attachments/file-history";
 import { fileStorage } from "../../attachments/storage";
 
 // Photo galleries: every Document of type Photo, read from
@@ -228,16 +229,12 @@ export async function changePhoto(db: Db, actor: Actor, env: Partial<Bindings>, 
     }
   }
   const tags = change.tags === undefined ? undefined : await checkTags(db, change.tags, row.tags);
-  await db
-    .update(attachments)
-    .set({
-      ...(tags !== undefined && { tags }),
-      ...(change.label !== undefined && { caption: change.label }),
-      ...(change.date !== undefined && { photoDate: change.date }),
-      ...(change.folderId !== undefined && { photoFolderId: change.folderId }),
-      updatedBy: actor.userId,
-    })
-    .where(eq(attachments.documentId, id));
+  await changeFileRows(db, actor, eq(attachments.documentId, id), {
+    ...(tags !== undefined && { tags }),
+    ...(change.label !== undefined && { caption: change.label }),
+    ...(change.date !== undefined && { photoDate: change.date }),
+    ...(change.folderId !== undefined && { photoFolderId: change.folderId }),
+  });
   const [photo] = await toPhotos(db, env, [await findPhoto(db, actor, id)]);
   return photo;
 }
@@ -247,9 +244,6 @@ export async function archivePhoto(db: Db, actor: Actor, id: string, restore = f
   const row = await findPhoto(db, actor, id, restore);
   assertCan(actor, photoAreaActions[galleryOf(row)].write);
   if (row.protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "This file is made automatically, so it can't be changed or deleted here.");
-  await db
-    .update(attachments)
-    .set({ archivedAt: restore ? null : new Date(), updatedBy: actor.userId })
-    .where(eq(attachments.documentId, id));
+  await changeFileRows(db, actor, eq(attachments.documentId, id), { archivedAt: restore ? null : new Date() });
   return { id, restored: restore };
 }

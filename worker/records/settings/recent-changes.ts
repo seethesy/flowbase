@@ -6,6 +6,7 @@ import { redactFieldHistory } from "../../../shared/visibility";
 import type { DbLike } from "../../db/client";
 import { auditLog, listValues, roleRecords, settings, users, type AuditChanges } from "../../db/schema";
 import { keyset, type Page, type PageRequest } from "../core/paging";
+import { fileFacts, fileVisibility } from "../documents/file-entries";
 
 // Company settings › History's Recent changes, read from the audit log. What an
 // entry is about and who made it are worked out in the query, so a search covers
@@ -29,9 +30,15 @@ const entriesOf: Record<RecentChangeKind, SQL> = {
     and(inArray(auditLog.entityType, ["skill", "skill_category"]), deletedForGood),
   )!,
   accounts: eq(auditLog.entityType, "user"),
+  // Deleted or restored where no event's or lead's History says so.
+  files: and(
+    eq(auditLog.entityType, "attachment"), inArray(auditLog.action, ["archive", "restore"]),
+    sql`${auditLog.changes}->'file'->'after'->'on' = '[]'::jsonb`,
+  )!,
 };
 const kindOf: Record<RecentChange["entityType"], RecentChangeKind> = {
   setting: "settings", list_value: "lists", skill: "lists", skill_category: "lists", user: "accounts",
+  attachment: "files",
 };
 
 const words = (value: SQL, labels: Record<string, string>) =>
@@ -49,9 +56,16 @@ const subject = sql<string>`case ${auditLog.entityType}
   when 'list_value' then coalesce(${words(listValueField("listKey"), listLabels)} || ': ' || ${listValueField("label")}, 'List value')
   when 'skill' then 'Skills: ' || coalesce(${auditLog.changes}->'name'->>'before', '')
   when 'skill_category' then 'Skill Categories: ' || coalesce(${auditLog.changes}->'name'->>'before', '')
+  when 'attachment' then 'File: ' || (${auditLog.changes}->'file'->'after'->>'name')
   else 'Staff: ' || coalesce(${personName(auditLog.entityId)}, ${auditLog.changes}->'name'->>'after', ${auditLog.changes}->'name'->>'before', 'Unknown person')
 end`;
 const actorName = sql<string>`coalesce(${personName(auditLog.createdBy)}, 'System')`;
+
+// Of a file, what its line says: what it is and the record it was on.
+const fileShown = (changes: AuditChanges) => {
+  const { kind, recordType, recordName } = fileFacts({ changes });
+  return { kind, recordType, recordName };
+};
 
 export type RecentChangesFilter = { kind?: RecentChangeKind; search?: string };
 
@@ -79,14 +93,19 @@ export async function recentChanges(
     .orderBy(...paging.orderBy)
     .limit(paging.limit);
   // An entry that is only about fields the reader may not see on the person's own
-  // page is left out, so a page can be shorter than its limit while more remain.
+  // page, or about a file they may not see, is left out, so a page can be shorter
+  // than its limit while more remain.
   return paging.page(rows, async (kept) => {
     const named = await namesIn(db, kept.map((row) => row.entry));
+    const files = fileVisibility(db, actor);
+    const hidden = new Set((await Promise.all(kept.map(async ({ entry }) =>
+      entry.entityType === "attachment" && !(await files.file(fileFacts(entry))) ? [entry.id] : []))).flat());
     return kept.flatMap(({ entry, ...row }): RecentChange[] => {
+      if (hidden.has(entry.id)) return [];
       const entityType = entry.entityType as RecentChange["entityType"];
       const seen = entityType === "user" ? redactFieldHistory(actor, "staff_member", entry.changes) : entry.changes;
       if (entry.action === "update" && !Object.keys(seen).length) return [];
-      const changes = named(entityType, seen);
+      const changes = entityType === "attachment" ? { file: { before: null, after: fileShown(entry.changes) } } : named(entityType, seen);
       return [{
         id: entry.id,
         kind: kindOf[entityType],

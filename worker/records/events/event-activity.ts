@@ -23,10 +23,12 @@ import {
   type AuditChanges,
 } from "../../db/schema";
 import { indexBy, keyset, type Page, type PageRequest } from "../core/paging";
+import { fileEntries, filesOn } from "../documents/file-entries";
 import { findVisibleEvent } from "./events";
 
 // The event page's History: the audit rows of the event, its menu, its
-// staffing and its payments with its status changes, as one list, newest first.
+// staffing, its payments and its files with its status changes, as one list,
+// newest first.
 
 const pageRows = 30;
 
@@ -44,6 +46,7 @@ const recordOf = {
   event_staff_slot: "position",
   payment: "payment",
   payment_schedule_item: "scheduled_payment",
+  attachment: "file",
 } as const;
 type ActivityEntity = keyof typeof recordOf;
 const kindOfEntity: Record<Exclude<ActivityEntity, "event">, EventActivityKind> = {
@@ -52,6 +55,7 @@ const kindOfEntity: Record<Exclude<ActivityEntity, "event">, EventActivityKind> 
   event_staff_slot: "staffing",
   payment: "payments",
   payment_schedule_item: "payments",
+  attachment: "files",
 };
 
 const only = (changes: AuditChanges, fields: readonly string[]) => {
@@ -92,6 +96,7 @@ export async function eventActivity(
     event_staff_slot: inArray(auditLog.entityId, db.select({ id: eventStaffSlots.id }).from(eventStaffSlots).where(inArray(eventStaffSlots.shiftId, shiftIds))),
     payment: inArray(auditLog.entityId, db.select({ id: payments.id }).from(payments).where(eq(payments.eventId, eventId))),
     payment_schedule_item: inArray(auditLog.entityId, db.select({ id: paymentScheduleItems.id }).from(paymentScheduleItems).where(eq(paymentScheduleItems.eventId, eventId))),
+    attachment: filesOn(actor, eventId),
   };
   const others = Object.values(eventActivityFields).filter((fields) => fields.length).map(onlySql);
   const eventRows = and(
@@ -136,7 +141,10 @@ export async function eventActivity(
 
   return auditPaging.page(rows, async (kept) => {
     const auditRows = kept.flatMap((row) => (row.from === "audit" ? [row.entry] : []));
-    const names = await namesOf(db, auditRows);
+    const [names, files] = await Promise.all([
+      namesOf(db, auditRows),
+      fileEntries(db, actor, eventId, auditRows.filter((entry) => entry.entityType === "attachment")),
+    ]);
     return kept.flatMap((row): EventActivity[] => {
       const base = {
         id: row.id,
@@ -163,6 +171,8 @@ export async function eventActivity(
         if (entry.action === "update" && !Object.keys(changes).length) return [];
         return [{ ...shared, kind: eventKind(entry.changes), subject: "", amountCents: null, changes }];
       }
+      const file = files.get(entry.id);
+      if (file) return [{ ...shared, kind: "files", subject: "", amountCents: null, file, changes: {} }];
       const { subject, amountCents } = names.about(entry);
       return [{ ...shared, kind: kindOfEntity[entity], subject, amountCents,
         changes: entry.action === "update" ? names.readable(entry) : {} }];
@@ -220,6 +230,7 @@ async function namesOf(db: DbLike, entries: AuditRow[]) {
           return { subject: found?.label || found?.kind || "", amountCents: found?.amountCents ?? null };
         }
         case "event":
+        case "attachment": // its file says it all
         default:
           return { subject: "", amountCents: null };
       }

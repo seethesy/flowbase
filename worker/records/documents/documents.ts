@@ -9,6 +9,7 @@ import { attachments, invoices, proposals, users, type AttachmentVariant } from 
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can, canChangeProtectedDocumentType } from "../../policy";
 import { extensions, requireFileWrite, requireParent } from "../../attachments/records";
+import { changeFileRows, writeFileHistory } from "../../attachments/file-history";
 import { fileStorage } from "../../attachments/storage";
 import { deleteRecord, restoreRecords } from "../settings/deletions";
 
@@ -157,7 +158,16 @@ export async function completeDocumentUpload(db: Db, actor: Actor, env: Partial<
     const object = await env.FILES.head(variant.key);
     if (object?.size !== variant.size) throw new ApiError(400, "FILE_MISSING", "The uploaded file is missing or has the wrong size.");
   }
-  await db.update(attachments).set({ status: "ready", updatedBy: actor.userId }).where(eq(attachments.id, id));
+  const documentId = row.documentId;
+  await db.transaction(async (tx) => {
+    const [replaced] = await tx.select().from(attachments)
+      .where(and(eq(attachments.documentId, documentId), eq(attachments.status, "ready"), isNull(attachments.archivedAt)))
+      .orderBy(desc(attachments.versionNumber)).limit(1);
+    const [added] = await tx.update(attachments).set({ status: "ready", updatedBy: actor.userId })
+      .where(and(eq(attachments.id, id), eq(attachments.status, "pending"))).returning();
+    if (!added) throw new ApiError(409, "ALREADY_COMPLETE", "This upload is already complete.");
+    await writeFileHistory(tx, actor, replaced ?? null, added);
+  });
   return getDocument(db, actor, env, row.documentId);
 }
 
@@ -191,11 +201,11 @@ export async function changeDocument(db: Db, actor: Actor, env: Partial<Bindings
   const recordId = change.recordId ?? current.recordId;
   if (recordType !== current.recordType || recordId !== current.recordId)
     await requireParent(db, actor, recordType as Parameters<typeof requireParent>[2], recordId, true);
-  await db.update(attachments).set({
+  await changeFileRows(db, actor, eq(attachments.documentId, id), {
     ...(change.name !== undefined && { displayName: change.name }),
     ...(change.docType !== undefined && { docType: change.docType }),
-    recordType, recordId, updatedBy: actor.userId,
-  }).where(eq(attachments.documentId, id));
+    recordType, recordId,
+  });
   return getDocument(db, actor, env, id);
 }
 
@@ -212,7 +222,6 @@ export async function archiveDocument(db: Db, actor: Actor, id: string, restore 
   if (!rows.length) throw notFound("Document");
   await authorize(db, actor, rows[0], true);
   if (rows[0].protected) throw new ApiError(409, "PROTECTED_DOCUMENT", "This file is made automatically, so it can't be changed or deleted here.");
-  await db.update(attachments).set({ archivedAt: restore ? null : new Date(), updatedBy: actor.userId })
-    .where(eq(attachments.documentId, id));
+  await changeFileRows(db, actor, eq(attachments.documentId, id), { archivedAt: restore ? null : new Date() });
   return { id, restored: restore };
 }

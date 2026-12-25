@@ -28,6 +28,7 @@ import { findVisibleLead } from "../records/leads/leads";
 import { findVendor } from "../records/inventory/vendors";
 import { findVisibleGuide } from "../records/home/help-guides";
 import { fileStorage } from "./storage";
+import { changeFileRows, writeFileHistory } from "./file-history";
 import { isPhotoArea, photoAreaActions } from "../../shared/photos";
 
 type AttachmentRow = typeof attachments.$inferSelect;
@@ -272,12 +273,16 @@ export async function completeUpload(
     if (object?.size !== variant.size)
       throw notFound(`Uploaded file ${variant.name}`);
   }
-  const [ready] = await db
-    .update(attachments)
-    .set({ status: "ready", updatedBy: actor.userId })
-    .where(and(eq(attachments.id, id), eq(attachments.status, "pending")))
-    .returning();
-  if (!ready) throw alreadyComplete();
+  const ready = await db.transaction(async (tx) => {
+    const [added] = await tx
+      .update(attachments)
+      .set({ status: "ready", updatedBy: actor.userId })
+      .where(and(eq(attachments.id, id), eq(attachments.status, "pending")))
+      .returning();
+    if (!added) throw alreadyComplete();
+    await writeFileHistory(tx, actor, null, added);
+    return added;
+  });
   await areaPhotosChanged(db, ready);
   return toAttachment(ready, env, now);
 }
@@ -332,16 +337,12 @@ export async function updateAttachment(
   const current = await findAttachment(db, actor, id, true);
   if (change.archived && current.protected)
     throw new ApiError(409, "PROTECTED_DOCUMENT", "This file is made automatically, so it can't be changed or deleted here.");
-  const [row] = await db
-    .update(attachments)
-    .set({
-      ...(change.caption !== undefined && { caption: change.caption }),
-      ...(change.sortOrder !== undefined && { sortOrder: change.sortOrder }),
-      ...(change.archived && { archivedAt: now }),
-      updatedBy: actor.userId,
-    })
-    .where(eq(attachments.id, id))
-    .returning();
+  const row = await changeFileRows(db, actor, eq(attachments.id, id), {
+    ...(change.caption !== undefined && { caption: change.caption }),
+    ...(change.sortOrder !== undefined && { sortOrder: change.sortOrder }),
+    ...(change.archived && { archivedAt: now }),
+  });
+  if (!row) throw notFound("Attachment");
   await areaPhotosChanged(db, row);
   return toAttachment(row, env, now);
 }

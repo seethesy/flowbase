@@ -50,7 +50,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "drink-packages": ["settings", "inventory", "events"],
   "food-packages": ["kitchen", "events"],
   // The event, its menu, staffing and payments in one history.
-  "event-activity": ["events", "kitchen", "staff"],
+  "event-activity": ["events", "kitchen", "staff", "documents", "marketing"],
   "event-beo": eventPaperwork,
   // The BEO as its page draws it, with its photos.
   "event-beo-document": [...eventPaperwork, "documents"],
@@ -123,7 +123,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   // Staffing › Schedule: event staff slots and the people on them.
   schedule: ["events", "staff"],
   // Changes to settings and lists, and to people and their accounts.
-  "settings-history": ["settings", "users", "staff"],
+  "settings-history": ["settings", "users", "staff", "documents", "marketing"],
   "sms-outbox": ["leads", "communications", "settings"],
   sops: ["documents"],
   staff: ["staff", "users", "time", "record-notes"],
@@ -159,7 +159,7 @@ export const SOURCE_AREAS: Record<SourceKey, readonly ChangeArea[]> = {
   // Deleting or restoring any record pings that record's own areas
   // (/api/deletions in worker/realtime.ts), not "settings".
   "settings-deleted": ["settings", "leads", "clients", "events", "inventory", "kitchen", "staff", "documents", "proposals"],
-  "settings-history": ["settings", "users", "staff"],
+  "settings-history": ["settings", "users", "staff", "documents", "marketing"],
   "settings-locations": ["inventory"],
   "settings-categories": ["inventory"],
   // An import pings what its rows change, always with "vendors" among them.

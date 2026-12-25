@@ -28,6 +28,7 @@ const recorded: Record<RecentChange["entityType"], string[]> = {
   skill: [...Object.keys(skillSchema.shape), "deletedPermanently"],
   skill_category: [...Object.keys(skillCategorySchema.shape), "deletedPermanently"],
   user: [...Object.keys(staffMemberSchema.shape), "accountChange", "deletedPermanently"],
+  attachment: ["file"],
 };
 
 it("has a plain name for every field an entry can hold, or leaves it out on purpose", () => {

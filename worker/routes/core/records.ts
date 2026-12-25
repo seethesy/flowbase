@@ -309,8 +309,8 @@ export function recordRoutes(options: {
       );
     },
   );
-  // The event page's History: the event, its menu, staffing and payments in one
-  // list, narrowed to one of them by ?filter=.
+  // The event page's History: the event, its menu, staffing, payments and files
+  // in one list, narrowed to one of them by ?filter=.
   routes.get("/events/:id/activity", requirePermission("events.read"), async (c) => {
     const id = idParam(c, "Event");
     const filter = eventActivityFilterSchema.catch("all").parse(queryParam(c, "filter"));

@@ -6,6 +6,7 @@ import { generatedFileName } from "../../../shared/file-names";
 import { isForward } from "../../../shared/pipeline";
 import { PDF_TYPE } from "../../../shared/proposals";
 import { isOutForSignature, movesForward, type EnvelopeStatus, type SignatureTicket, type signatureStartSchema } from "../../../shared/signatures";
+import { writeFileHistory } from "../../attachments/file-history";
 import { fileStorage } from "../../attachments/storage";
 import { writeAudit } from "../../audit/log";
 import type { Bindings } from "../../bindings";
@@ -169,12 +170,14 @@ async function applyStatus(
     if (status === "completed" && signed) {
       attachmentId = crypto.randomUUID();
       const fileName = row.file.fileName.replace(/(\.pdf)?$/i, " (signed).pdf");
-      await tx.insert(attachments).values({
+      const [contract] = await tx.insert(attachments).values({
         id: attachmentId, documentId: attachmentId, recordType: "lead", recordId: proposal.leadId, group: "contract",
         fileName, displayName: fileName.replace(/\.pdf$/i, ""), docType: "contract", status: "ready",
         variants: [{ name: "original", key: signed.key, contentType: PDF_TYPE, size: signed.size }],
         createdBy: row.createdBy, updatedBy: row.createdBy,
-      });
+      }).returning();
+      // DocuSign sent it back: nobody added it.
+      await writeFileHistory(tx, null, null, contract);
     }
     const [updated] = await tx.update(proposalSignatures).set({
       status, attachmentId, history: [...row.history, { status, at: at.toISOString() }], updatedBy: actor?.userId ?? null,
