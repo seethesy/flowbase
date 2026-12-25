@@ -686,6 +686,18 @@ describe("the BEOs tab", () => {
     expect((await admin.call("GET", "/api/beos?when=soon")).status).toBe(400);
   });
 
+  it("keeps the newest events when All has more BEOs than it lists", async () => {
+    const day = (n: number) => new Date(Date.UTC(2026, 0, 1 + n, 18));
+    const made = await db.insert(schema.events)
+      .values(Array.from({ length: 501 }, (_, n) => ({ title: `Synthetic event ${n}`, startsAt: day(n) })))
+      .returning({ id: schema.events.id, title: schema.events.title });
+    await db.insert(schema.beos).values(made.map(({ id }) => ({ eventId: id })));
+    const titles = (await list(admin, "?when=all")).map((row) => row.eventTitle);
+    expect(titles).toHaveLength(500);
+    expect(titles[0]).toBe("Synthetic event 1");
+    expect(titles[499]).toBe("Synthetic event 500");
+  });
+
   it("shows only the BEOs of events the person may open", async () => {
     const event = await seed();
     await sam.send<BeoView>("POST", `/api/events/${event.id}/beo`, {});

@@ -1,6 +1,7 @@
 import type { Bindings } from "../bindings";
 import type { RunWithDb } from "../hono";
 import type { Db } from "./client";
+import { statementsOf } from "./statement-count";
 
 // Settles a session whose withDb answered without running the work.
 const unshared = Symbol("unshared");
@@ -14,6 +15,7 @@ export function requestDb(withDb: RunWithDb, env: Bindings) {
   let session: Promise<Db> | undefined;
   let release: (() => void) | undefined;
   let started = false;
+  let shared: Db | undefined;
   let finished: Promise<unknown> = Promise.resolve();
   // What an unshared withDb answered for the first use, handed to that use.
   let answer: { value: unknown } | undefined;
@@ -21,6 +23,7 @@ export function requestDb(withDb: RunWithDb, env: Bindings) {
     (session ??= new Promise<Db>((resolve, reject) => {
       finished = Promise.resolve(withDb(env, (db) => {
         started = true;
+        shared = db;
         resolve(db);
         return new Promise<void>((done) => {
           release = done;
@@ -58,6 +61,9 @@ export function requestDb(withDb: RunWithDb, env: Bindings) {
     run,
     get opened() {
       return session !== undefined;
+    },
+    get statements() {
+      return shared ? statementsOf(shared) : 0;
     },
     async close() {
       if (!session) return;

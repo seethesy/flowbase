@@ -84,7 +84,7 @@ import {
 import { signatureTicketSchema } from "../../shared/signatures";
 import { proposalCatalogSchema, proposalMappingSchema } from "../../shared/proposal-mapping";
 import { importLeadResultSchema } from "../../shared/import-file-match";
-import { addendumSchema, contractListSchema, contractSchema, openAddendumSchema } from "../../shared/contracts";
+import { addendumSchema, contractListSchema, contractSchema } from "../../shared/contracts";
 import {
   itemSchema,
   sectionSchema,
@@ -492,7 +492,6 @@ export function responseSchema(
   // the proposal with its versions and stage history.
   if (resource === "proposals") {
     if (id === "contracts" && action === "all") return contractListSchema.array();
-    if (id === "addendums" && action === "open") return openAddendumSchema.array();
     // The Proposals library.
     if (id === "files" && !action) return proposalLibraryFileSchema.array();
     // Whether a proposal template exists.

@@ -5,6 +5,7 @@ import { ALBUM_NOT_EMPTY, contentUploadAction, DUPLICATE_ALBUM, GENERAL_ALBUM_NA
 import {
   isPhotoArea,
   photoAreaActions,
+  type GalleryArea,
   type Photo,
   type PhotoArea,
   type PhotoChange,
@@ -116,9 +117,8 @@ async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = n
 const newestFirst = (a: Photo, b: Photo) =>
   b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
 
-// GET /api/photos?area=: Marketing lists every photo the actor can see; Kitchen
-// and Inventory list only the photos uploaded to them.
-export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, area: PhotoArea) {
+// GET /api/photos?area=: the photos uploaded to Kitchen or Inventory.
+export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, area: GalleryArea) {
   assertCan(actor, photoAreaActions[area].read);
   const rows = await db
     .select()
@@ -130,9 +130,8 @@ export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, a
         eq(attachments.docType, "photo"),
         newestVersion,
         visibleFiles(db, actor),
-        ...(area === "marketing"
-          ? []
-          : [eq(attachments.recordType, "document"), eq(attachments.group, area)]),
+        eq(attachments.recordType, "document"),
+        eq(attachments.group, area),
       ),
     )
     .orderBy(desc(attachments.createdAt));

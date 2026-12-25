@@ -11,10 +11,15 @@ export default {
     }) },
   ],
   values: {
+    "canva_designs.preview": () => "data:image/png;base64,AAAA",
     "help_guides.steps": (_, rows): GuideStep[] => list(rows, (n) => ({ title: `Step ${n}`, content: { type: "doc", content: [] }, screenshotId: madeUpId(n), target: null })),
     "dashboard_layouts.layout": (): DashboardLayout => ({ columns: [[]], hidden: [] }),
   },
   routes: {
+    "/api/help-guides": { queries: ["", "all=true"] },
+    "/api/marketing/designs": { queries: ["", "tab=events", "all=true", `eventId=${madeUpId(0)}`] },
+    "/api/marketing/events": { queries: ["", "past=true"] },
+    "/api/marketing/orders": { queries: ["", "archived=true", `eventId=${madeUpId(0)}`] },
     "/api/messages/:id/messages/:messageId/readers": { values: { "conversations.kind": () => "announcement" } },
     "/api/home/dashboard/:part": { params: { part: "tasks" } },
   },

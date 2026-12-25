@@ -1,43 +1,45 @@
-import { beforeAll, beforeEach, afterAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setPolicyHooks } from "../../../shared/policy";
-import { callRoute, queriesOf, readRoutes, repeated } from "./call-route";
+import { callRoute, queriesOf, readRoutes } from "./call-route";
 import { cannotAnswer } from "./cannot-answer";
+import { FEW, listedRoutes, MANY, problemOf, strays, type Asked } from "./rules";
+import { setUpTables } from "./set-up-tables";
+import { isTable } from "./whole-reads";
 
-// Every GET route the app has, asked with 20 and with 60 made-up rows in every
-// table (stand-in-db.ts): more rows must not mean more statements.
-const FEW = 20, MANY = 60;
-const review = "A changed sample in tests/worker/read-routes needs a reviewer's eye: it can hide what this test looks for.";
+// Every GET route the app has, asked with made-up rows (stand-in-db.ts), once for
+// each query value that changes what it reads: more rows must not mean more
+// statements, a list must not read a growing table from start to end, and its
+// rows carry no more than one file link each (rules.ts).
 
-// Every permission, so a new one doesn't break the test.
-beforeAll(() => setPolicyHooks({ can: () => true, scope: () => "all" }));
-afterAll(() => setPolicyHooks(null));
+beforeAll(() => {
+  // The periods in ./samples are the first half of this year.
+  vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-06-30T16:00:00Z") });
+  // Every permission, so a new one doesn't break the test.
+  setPolicyHooks({ can: () => true, scope: () => "all" });
+});
+afterAll(() => {
+  setPolicyHooks(null);
+  vi.useRealTimers();
+});
 beforeEach(() => {
   vi.spyOn(console, "log").mockImplementation(() => {});
   vi.spyOn(console, "error").mockImplementation(() => {});
 });
 
-const calls = readRoutes.filter((route) => !(route in cannotAnswer)).flatMap((route) => queriesOf(route).map((query) => ({ route, query, name: query ? `${route}?${query}` : route })));
-
-type Call = (typeof calls)[number];
-
-// What is wrong with a route's reads, in words; empty when nothing is.
-async function problemOf({ route, query, name }: Call): Promise<string> {
-  const few = await callRoute(route, query, FEW);
-  const many = await callRoute(route, query, MANY);
-  const refused = [few, many].find((answer) => answer.status !== 200);
-  if (refused) return `GET ${name} answered ${refused.status}, not 200: ${refused.failure?.stack ?? refused.body}\n`
-    + `Give it what it needs in tests/worker/read-routes/samples: its query string, a column's value or the rows of a plain SQL statement. ${review}`;
-  if (many.statements.length > few.statements.length) return `GET ${name} ran ${few.statements.length} statements with ${FEW} rows and ${many.statements.length} with ${MANY}. This one repeats:\n${repeated(few.statements, many.statements)}\n`
-    + `Ask once for all the rows (where id in (…), then put them together by id), not once per row. ${review}`;
-  return "";
-}
-
 describe("what a GET route reads", () => {
-  it.each(calls)("$name", async (call) => {
-    expect(await problemOf(call)).toBe("");
+  it.each(readRoutes.filter((route) => !(route in cannotAnswer)))("%s", async (route) => {
+    const asked: Asked[] = [];
+    for (const query of queriesOf(route)) asked.push({ query, few: await callRoute(route, query, FEW), many: await callRoute(route, query, MANY) });
+    const problem = problemOf(route, asked);
+    // Said in full: a compared text is cut short.
+    expect(problem, problem).toBe("");
   });
 
-  it("knows only routes the app has among those that can't answer", () => {
-    expect(Object.keys(cannotAnswer).filter((route) => !readRoutes.includes(route))).toEqual([]);
+  it.each(Object.entries(listedRoutes))("%s names only routes the app has, in order", (_, routes) => {
+    expect(strays(routes, (route) => readRoutes.includes(route))).toEqual([]);
+  });
+
+  it("set-up-tables.ts names only tables the app has, in order", () => {
+    expect(strays(setUpTables, isTable)).toEqual([]);
   });
 });

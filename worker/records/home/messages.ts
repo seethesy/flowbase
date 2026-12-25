@@ -75,7 +75,8 @@ export async function announcementsChannel(db: DbLike) {
   const find = async () => (await db
     .select()
     .from(conversations)
-    .where(and(eq(conversations.kind, "announcement"), isNull(conversations.archivedAt))))[0];
+    .where(and(eq(conversations.kind, "announcement"), isNull(conversations.archivedAt)))
+    .limit(1))[0];
   const found = await find();
   if (found) return found;
   await db

@@ -7,10 +7,11 @@ import { attachments, beos, events, users } from "../../db/schema";
 import { visibleEvents } from "../events/events";
 
 // The BEOs tab: the BEO of every event the viewer may open
-// (visibleEvents), newest event last for Upcoming and first for Past. Upcoming
-// starts today in New York time.
+// (visibleEvents), newest event last for Upcoming and All and first for Past.
+// Upcoming starts today in New York time.
 
-// A guard against an unbounded response; far more than a season of events.
+// A guard against an unbounded response; far more than a season of events. All
+// keeps the newest events, which New BEO and the BEO file import look for.
 const MAX_ROWS = 500;
 
 export async function listBeos(
@@ -20,6 +21,7 @@ export async function listBeos(
   now = new Date(),
 ): Promise<BeoListRow[]> {
   const today = businessTimeToUtc(utcToBusinessTime(now).date, "00:00");
+  const latestFirst = query.when !== "upcoming";
   const rows = await db
     .select({
       id: beos.id,
@@ -44,9 +46,10 @@ export async function listBeos(
         query.owner ? eq(events.assignedSalespersonId, query.owner) : undefined,
       ),
     )
-    .orderBy(query.when === "past" ? desc(events.startsAt) : asc(events.startsAt), asc(beos.id))
+    .orderBy(latestFirst ? desc(events.startsAt) : asc(events.startsAt), query.when === "all" ? desc(beos.id) : asc(beos.id))
     .limit(MAX_ROWS);
   if (!rows.length) return [];
+  if (query.when === "all") rows.reverse();
 
   const userIds = [
     ...new Set(rows.flatMap((row) => [row.ownerId, row.updatedBy]).filter((id): id is string => Boolean(id))),

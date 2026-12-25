@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import postgres from "postgres";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -120,6 +120,11 @@ const gallery = async (caller: Caller, area: string) => {
   return own((await response.json()) as Photo[]);
 };
 
+// Whether the caller may open a photo; a deleted one opens for nobody.
+const opens = async (caller: Caller, id: string | number) => (await caller("GET", `/api/documents/${id}`)).status === 200;
+const folderOf = async (id: string | number) =>
+  (await db.select({ folderId: schema.attachments.photoFolderId }).from(schema.attachments).where(eq(schema.attachments.id, String(id))))[0]?.folderId;
+
 it("creates Marketing folders and keeps old photos in Unsorted", async () => {
   const oldId = await upload(admin, { ...loose(), group: "marketing" });
   expect(typeof oldId).toBe("string");
@@ -130,9 +135,8 @@ it("creates Marketing folders and keeps old photos in Unsorted", async () => {
   expect((await (await stan("GET", "/api/photos/folders")).json()) as unknown[]).toHaveLength(1);
   const newId = await upload(admin, { ...loose(), group: "marketing", photoFolderId: folder.id });
   expect(typeof newId).toBe("string");
-  const photos = await gallery(admin, "marketing");
-  expect(photos.find((photo) => photo.id === oldId)?.folderId).toBeNull();
-  expect(photos.find((photo) => photo.id === newId)?.folderId).toBe(folder.id);
+  expect(await folderOf(oldId)).toBeNull();
+  expect(await folderOf(newId)).toBe(folder.id);
   expect((await stan("PATCH", `/api/photos/${oldId}`, { folderId: folder.id })).status).toBe(403);
   expect((await admin("PATCH", `/api/photos/${oldId}`, { folderId: folder.id })).status).toBe(200);
   expect((await admin("PATCH", `/api/photos/${oldId}`, { folderId: crypto.randomUUID() })).status).toBe(404);
@@ -140,49 +144,47 @@ it("creates Marketing folders and keeps old photos in Unsorted", async () => {
 });
 const loose = () => ({ recordType: "document", recordId: crypto.randomUUID() });
 
-it("shows every photo the viewer can see in Marketing, with tags that persist", async () => {
-  await upload(admin, { recordType: "event", recordId: eventA });
-  await upload(admin, { recordType: "event", recordId: eventB });
-  expect(typeof (await upload(sam, { ...loose(), group: "marketing" }))).toBe("string");
+it("opens the photos the viewer may see, with tags that persist", async () => {
+  const photoA = await upload(admin, { recordType: "event", recordId: eventA });
+  const photoB = await upload(admin, { recordType: "event", recordId: eventB });
+  const loosePhoto = await upload(sam, { ...loose(), group: "marketing" });
+  expect(typeof loosePhoto).toBe("string");
   // Staff read Marketing photos; the record-attachment route still needs
   // marketing.write to upload (the content library's own route is open to all).
   expect(await upload(stan, { ...loose(), group: "marketing" })).toBe(403);
 
-  const all = await gallery(admin, "marketing");
-  expect(all).toHaveLength(3);
-  expect(all.map((photo) => photo.eventTitle ?? "").sort()).toEqual(["", "Synthetic photo event A", "Synthetic photo event B"]);
-  for (const photo of all) expect(photo.urls?.thumb).toMatch(/thumb\.jpg/);
+  const opened = (caller: Caller) => Promise.all([photoA, photoB, loosePhoto].map((id) => opens(caller, id)));
+  expect(await opened(admin)).toEqual([true, true, true]);
   // A salesperson sees their own event's photos only; staff see neither event.
-  expect((await gallery(sam, "marketing")).map((photo) => photo.eventTitle ?? "").sort()).toEqual(["", "Synthetic photo event A"]);
-  expect(await gallery(stan, "marketing")).toHaveLength(1);
+  expect(await opened(sam)).toEqual([true, false, true]);
+  expect(await opened(stan)).toEqual([false, false, true]);
 
-  const photoA = all.find((photo) => photo.eventId === eventA)!;
   // Staff can't change a photo they see, and an event photo they can't see is hidden.
-  const loosePhoto = all.find((photo) => photo.eventId === null)!;
-  expect((await stan("PATCH", `/api/photos/${loosePhoto.id}`, { tags: ["Food"] })).status).toBe(403);
-  expect((await stan("PATCH", `/api/photos/${photoA.id}`, { tags: ["Food"] })).status).toBe(404);
+  expect((await stan("PATCH", `/api/photos/${loosePhoto}`, { tags: ["Food"] })).status).toBe(403);
+  expect((await stan("PATCH", `/api/photos/${photoA}`, { tags: ["Food"] })).status).toBe(404);
   // "Approved for marketing" is gone; the content library's status replaced it.
-  expect((await sam("PATCH", `/api/photos/${photoA.id}`, { approvedForMarketing: true })).status).toBe(400);
-  const tagged = await sam("PATCH", `/api/photos/${photoA.id}`, { tags: ["Food", "Food", "Team"] });
+  expect((await sam("PATCH", `/api/photos/${photoA}`, { approvedForMarketing: true })).status).toBe(400);
+  const tagged = await sam("PATCH", `/api/photos/${photoA}`, { tags: ["Food", "Food", "Team"] });
   expect(tagged.status).toBe(200);
-  expect(await tagged.json()).toMatchObject({ tags: ["Food", "Team"] });
-  expect((await sam("PATCH", `/api/photos/${photoA.id}`, { tags: ["Not a tag"] })).status).toBe(400);
-  const reloaded = await gallery(admin, "marketing");
-  expect(reloaded.find((photo) => photo.id === photoA.id)?.tags).toEqual(["Food", "Team"]);
+  const { urls, ...saved } = (await tagged.json()) as Photo;
+  expect(saved).toMatchObject({ id: photoA, eventTitle: "Synthetic photo event A", tags: ["Food", "Team"] });
+  expect(urls?.thumb).toMatch(/thumb\.jpg/);
+  expect((await sam("PATCH", `/api/photos/${photoA}`, { tags: ["Not a tag"] })).status).toBe(400);
+  // Another change leaves the tags as they are.
+  expect(await (await sam("PATCH", `/api/photos/${photoA}`, { label: "First course" })).json()).toMatchObject({ label: "First course", tags: ["Food", "Team"] });
   // A photo is one Document of type Photo, not a copy.
   const documents = (await (await admin("GET", "/api/documents?docType=photo")).json()) as { id: string }[];
-  expect(documents.map((document) => document.id)).toEqual(expect.arrayContaining(all.map((photo) => photo.id)));
+  expect(documents.map((document) => document.id)).toEqual(expect.arrayContaining([photoA, photoB, loosePhoto]));
 });
 
 it("deletes with Undo and checks who may delete", async () => {
-  await upload(sam, { ...loose(), group: "marketing" });
-  const [photo] = await gallery(sam, "marketing");
-  expect((await stan("POST", `/api/photos/${photo.id}/archive`)).status).toBe(403);
-  expect(await (await sam("POST", `/api/photos/${photo.id}/archive`)).json()).toEqual({ id: photo.id, restored: false });
-  expect(await gallery(sam, "marketing")).toEqual([]);
-  expect((await sam("POST", `/api/photos/${photo.id}/archive`)).status).toBe(404);
-  expect(await (await sam("POST", `/api/photos/${photo.id}/restore`)).json()).toEqual({ id: photo.id, restored: true });
-  expect((await gallery(sam, "marketing")).map((entry) => entry.id)).toEqual([photo.id]);
+  const id = await upload(sam, { ...loose(), group: "marketing" });
+  expect((await stan("POST", `/api/photos/${id}/archive`)).status).toBe(403);
+  expect(await (await sam("POST", `/api/photos/${id}/archive`)).json()).toEqual({ id, restored: false });
+  expect(await opens(sam, id)).toBe(false);
+  expect((await sam("POST", `/api/photos/${id}/archive`)).status).toBe(404);
+  expect(await (await sam("POST", `/api/photos/${id}/restore`)).json()).toEqual({ id, restored: true });
+  expect(await opens(sam, id)).toBe(true);
 });
 
 it("keeps Kitchen and Inventory photos in their own gallery, with label and date", async () => {
@@ -199,8 +201,6 @@ it("keeps Kitchen and Inventory photos in their own gallery, with label and date
   const inventory = await gallery(stan, "inventory");
   expect(inventory.map((photo) => photo.area)).toEqual(["inventory"]);
   expect(inventory[0].date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
-  // Every photo also shows in Marketing.
-  expect((await gallery(admin, "marketing")).map((photo) => photo.area).sort()).toEqual(["inventory", "kitchen"]);
 
   const id = kitchen[0].id;
   expect((await pat("PATCH", `/api/photos/${id}`, { label: "Mine" })).status).toBe(403);
@@ -215,5 +215,5 @@ it("keeps Kitchen and Inventory photos in their own gallery, with label and date
 });
 
 it("rejects an unknown gallery", async () => {
-  expect((await admin("GET", "/api/photos?area=garage")).status).toBe(400);
+  for (const area of ["?area=garage", "?area=marketing", ""]) expect((await admin("GET", `/api/photos${area}`)).status).toBe(400);
 });

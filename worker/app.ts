@@ -3,6 +3,7 @@ import { securityHeaders } from "./security-headers";
 import { canonicalOrigin, canonicalRedirect, retiredServiceWorker, withPageCaching } from "./canonical-host";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { matchedRoutes } from "hono/route";
 import { ZodError } from "zod";
 import {
   healthSchema,
@@ -93,6 +94,7 @@ import { orderListRoutes } from "./routes/inventory/order-lists";
 import { announceChanges, publishPing, type Publish } from "./realtime";
 import { countUsage, flushUsage, providerMetricsConfigured, usageFlushDue } from "./records/settings/usage";
 import { requestDb } from "./db/request";
+import { BusyRequestError, MAX_STATEMENTS } from "./db/statement-count";
 import { productionScanJob } from "./jobs/production-scan";
 
 type Options = {
@@ -124,6 +126,8 @@ export function createApp(options: Options = {}) {
     await next();
     securityHeaders(new URL(c.req.url), c.env).forEach((value, name) => c.header(name, value));
   });
+  // The routes this isolate has reported for running too many statements.
+  const busy = new Set<string>();
   app.use("/api/*", async (c, next) => {
     const requestId = crypto.randomUUID();
     c.set("requestId", requestId);
@@ -135,6 +139,13 @@ export function createApp(options: Options = {}) {
     try {
       await next();
     } finally {
+      if (scope && c.req.method === "GET" && scope.statements > MAX_STATEMENTS) {
+        const route = matchedRoutes(c).filter(({ method }) => method === "GET").pop()?.path;
+        if (route && !busy.has(route)) {
+          busy.add(route);
+          options.captureError?.(new BusyRequestError(route, scope.statements), requestId);
+        }
+      }
       if (scope?.opened) await afterResponse(c, scope.close());
     }
     // Usage: no database write per request. Without the Cloudflare

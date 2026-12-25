@@ -40,18 +40,3 @@ export async function callRoute(route: string, query: string, rows: number): Pro
   const body = await response.text();
   return { status: response.status, body, statements: standIn.statements, failure };
 }
-
-// The statement that ran more often with more rows, its values left out.
-export function repeated(few: Statement[], many: Statement[]) {
-  const count = (statements: Statement[]) => {
-    const counts = new Map<string, number>();
-    for (const { sql } of statements) {
-      const text = sql.replace(/\$\d+(?:, \$\d+)*/g, "…").replace(/\s+/g, " ").trim();
-      counts.set(text, (counts.get(text) ?? 0) + 1);
-    }
-    return counts;
-  };
-  const before = count(few);
-  const [text] = [...count(many)].map(([sql, times]) => [sql, times - (before.get(sql) ?? 0)] as const).sort((a, b) => b[1] - a[1])[0] ?? [""];
-  return text;
-}

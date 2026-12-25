@@ -5,4 +5,7 @@ export default {
   values: {
     "beos.document": (_, rows) => madeUpDocument(rows, "beo"),
   },
+  routes: {
+    "/api/beos": { queries: ["", "when=past", "when=all"] },
+  },
 } satisfies Samples;

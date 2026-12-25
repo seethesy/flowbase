@@ -2,6 +2,7 @@ import * as Sentry from "@sentry/cloudflare";
 import { createApp } from "./app";
 import { checkDatabase, checkJobs } from "./health";
 import { withDb } from "./db/client";
+import { BusyRequestError } from "./db/statement-count";
 import type { Bindings } from "./bindings";
 import { createJobRegistry, runScheduledJobs } from "./jobs/cron";
 import { APP_VERSION } from "../shared/version";
@@ -11,7 +12,9 @@ const app = createApp({
   checkDatabase,
   checkJobs,
   captureError: (error, requestId) => {
-    Sentry.captureException(error, { tags: { requestId } });
+    // Each route that asks the database too often is a problem of its own.
+    const fingerprint = error instanceof BusyRequestError ? ["busy-request", error.route] : undefined;
+    Sentry.captureException(error, { tags: { requestId }, fingerprint });
   },
   withDb,
 });
