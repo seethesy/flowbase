@@ -116,8 +116,7 @@ describe("a merge to main", () => {
   });
 
   it("gives a run started by hand no input that could leave tests out", () => {
-    const inputs = ci.slice(ci.indexOf("  workflow_dispatch:"), ci.indexOf("\nconcurrency:")).match(/^ {6}\w+:$/gm) ?? [];
-    expect(inputs.map((line) => line.trim())).toEqual(["e2e_workers:"]);
+    expect(ci).toMatch(/^ {2}workflow_dispatch:\n(?! {4}inputs:)/m);
   });
 });
 
