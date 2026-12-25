@@ -10,10 +10,10 @@
 //   summary links the run whose result it takes over. `static` still runs.
 // - affected: a normal PR push runs every suite its changed files can affect.
 //   That is all of them, unless every changed file is on a list of files that
-//   cannot affect a suite: NO_TESTS for every suite, BROWSER_IRRELEVANT
-//   (scripts/select-e2e.mjs) for the browser tests. The Vitest and DB suites
-//   run for any other change, also one to screens alone: only a run of every
-//   suite can be taken over on `main`.
+//   cannot affect a suite: NO_TESTS for every suite, DB_IRRELEVANT for the DB
+//   tests (screens and browser tests), BROWSER_IRRELEVANT
+//   (scripts/select-e2e.mjs) for the browser tests. A run that leaves a suite
+//   out is not taken over on `main`, which then runs every suite.
 // - merge-sync: a push whose new commits are all merges (`main` merged into the
 //   branch to resolve a conflict), on top of a head whose `ci-ok` passed, runs
 //   the essentials: `static`, the smoke specs on one shard, and both Vitest
@@ -44,13 +44,19 @@ export const LANE = { repeatedFiles: 10, maxFiles: 30, passes: 3 };
 // tests/core/changelog.test.ts, which scans the folder.
 export const NO_TESTS = ["**/*.md", "docs/**", ".gitattributes", ".ignore", "changelog/**"];
 
+// Changes the DB tests cannot notice: they import no screen and no browser test.
+export const DB_IRRELEVANT = ["src/**", "public/**", "index.html", "tests/e2e/**"];
+
 const matches = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
 
 // Per suite, for these changed files: "full" or "skip".
 export function suitePlan(changed) {
   const relevant = changed.filter((file) => !matches(file, NO_TESTS));
-  const some = relevant.length ? "full" : "skip";
-  return { unit: some, db: some, e2e: affectsBrowser(relevant) ? "full" : "skip" };
+  return {
+    unit: relevant.length ? "full" : "skip",
+    db: relevant.some((file) => !matches(file, DB_IRRELEVANT)) ? "full" : "skip",
+    e2e: affectsBrowser(relevant) ? "full" : "skip",
+  };
 }
 
 // The whole DB suite runs in two jobs.

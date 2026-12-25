@@ -18,6 +18,7 @@ export type Plan = {
 export const DB_SHARDS: number;
 export const LANE: { repeatedFiles: number; maxFiles: number; passes: number };
 export const NO_TESTS: string[];
+export const DB_IRRELEVANT: string[];
 export function suitePlan(changed: string[]): { unit: SuiteMode; db: SuiteMode; e2e: SuiteMode };
 export function dbShards(mode: SuiteMode): DbShard[];
 export function chooseTier(options: { event: string | undefined; mergeSync: string[] | null; prevOk: boolean; takenOver?: boolean }): Tier;

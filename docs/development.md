@@ -10,12 +10,12 @@ GitHub Actions (`.github/workflows/ci.yml`) is the execution authority. Before e
 
 | Tier | When | Vitest unit + Worker | DB | Playwright |
 |---|---|---|---|---|
-| `affected` | a PR push (draft or ready) | all; none when no test can notice the change (`NO_TESTS`: Markdown, `docs/`, changelog entries) | all, two jobs; none for a `NO_TESTS` change | all, 15 shards (14 beside a `lane`); none when no changed file can change what the browser shows (`BROWSER_IRRELEVANT` in `scripts/select-e2e.mjs`: docs, the tests of the other suites, skills, the checks' own scripts); the PR's own spec files in the `lane` as well |
+| `affected` | a PR push (draft or ready) | all; none when no test can notice the change (`NO_TESTS`: Markdown, `docs/`, changelog entries) | all, two jobs; none for a `NO_TESTS` change or one to screens and browser tests alone (`DB_IRRELEVANT`: `src/`, `public/`, `index.html`, `tests/e2e/`) | all, 15 shards (14 beside a `lane`); none when no changed file can change what the browser shows (`BROWSER_IRRELEVANT` in `scripts/select-e2e.mjs`: docs, the tests of the other suites, skills, the checks' own scripts); the PR's own spec files in the `lane` as well |
 | `merge-sync` | a push whose new commits are all merges, on a head that passed `ci-ok` | all when the merge changed a file by hand (combined diff) that a test can notice; else none | none | smoke specs, one shard |
 | `full` | a manual run; a push to `main` whose files no run has passed in full | all | all, two jobs | all, 15 shards |
 | `taken-over` | a push to `main` whose files already passed every suite in an earlier run | none | none | none |
 
-`static` runs in every tier. A change to screens alone still runs the Vitest and DB suites: only a run of every suite can be taken over on `main`. To run every suite on a branch before merging, start the workflow manually on it (Actions → Platform quality → Run workflow). `npm run verify` is the author's quick check and not CI's: it still picks the Vitest tests related to the branch's diff (`scripts/verify.mjs`).
+`static` runs in every tier. A run that leaves a suite out is not taken over on `main`, which then runs every suite after the merge. To run every suite on a branch before merging, start the workflow manually on it (Actions → Platform quality → Run workflow). `npm run verify` is the author's quick check and not CI's: it still picks the Vitest tests related to the branch's diff (`scripts/verify.mjs`).
 
 **Tested once.** A branch is up to date with `main` when it merges, so the commit the merge puts on `main` holds exactly the files the pull request's last run checked out. When that run tested every suite whole and passed, the push to `main` tests nothing again: its tier is `taken-over`, its `changes` summary links the run whose result it takes over, `static` still runs on the commit, and `ci-ok` passes with the suites skipped. The record is an artifact, `full-pass-<tree>`, which `ci-ok` uploads from a run that ran every suite itself and passed, and which GitHub keeps for three days; the name holds the tree, because the pull request's merge commit and the commit on `main` have different ids and the same tree. On a push to `main`, `changes` looks the record up (`scripts/ci-takeover.mjs`) and accepts the newest run for which GitHub's own data about the run, and not the record alone, says all of this:
 
@@ -26,7 +26,7 @@ GitHub Actions (`.github/workflows/ci.yml`) is the execution authority. Before e
 - its `ci-ok` passed;
 - it finished at most three days ago.
 
-Anything else leaves `main` to run every suite: a branch that was behind `main`, a docs-only or merge-only last run, a record that has expired, a lookup GitHub does not answer. A run started by hand never asks and always tests, so a Release's own run does too. To test a commit of `main` whose result was taken over, start the workflow on `main` by hand.
+Anything else leaves `main` to run every suite: a branch that was behind `main`, a last run that left a suite out (docs only, screens only, tests only, merge only), a record that has expired, a lookup GitHub does not answer. A run started by hand never asks and always tests, so a Release's own run does too. To test a commit of `main` whose result was taken over, start the workflow on `main` by hand.
 
 The workflow is split into parallel jobs, so a PR takes about as long as its slowest job:
 

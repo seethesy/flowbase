@@ -51,12 +51,19 @@ describe("taken-over tier", () => {
 });
 
 describe("affected tier", () => {
-  it("runs every suite whole for one feature file", () => {
-    const result = run("affected", ["src/features/kitchen/kitchen-screen.tsx"]);
+  it("runs every suite whole for one Worker file", () => {
+    const result = run("affected", ["worker/routes/kitchen/recipes.ts"]);
     expect(result).toMatchObject({ ...everySuite, whole: true });
     expect(result.e2e.mode).toBe("full");
     expect(result.e2e.shards).toHaveLength(15);
     expect(shardSpecs(result)).toEqual(specs);
+  });
+  it("leaves the DB suite out when only screens or browser tests change, and such a run is not whole", () => {
+    const result = run("affected", ["src/features/kitchen/kitchen-screen.tsx", "tests/e2e/kitchen/recipes.spec.ts", "index.html"]);
+    expect(result).toMatchObject({ unit: "full", db: "skip", dbShards: [], whole: false });
+    expect(result.e2e.mode).toBe("full");
+    expect(shardSpecs(result)).toEqual(specs);
+    expect(run("affected", ["src/features/kitchen/kitchen-screen.tsx", "shared/api.ts"])).toMatchObject({ ...everySuite, whole: true });
   });
   it("leaves the browser suite out when only the other suites' tests change, and such a run is not whole", () => {
     const result = run("affected", ["tests/core/units.test.ts", "tests/db/kitchen/recipes.test.ts"]);
