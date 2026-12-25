@@ -35,7 +35,9 @@ type AttachmentRow = typeof attachments.$inferSelect;
 type UploadRequest = z.output<typeof uploadRequestSchema>;
 
 // Each record type an attachment can belong to: who may see the record, and
-// which permission edits its files. New record types register here.
+// which permission edits its files. New record types register here. Some of the
+// modules that find a record load this one too, so an arrow function names a
+// `const` finder and is only run once every module is loaded.
 const parents: Record<
   AttachmentRecordType,
   {
@@ -60,7 +62,7 @@ const parents: Record<
     write: attachmentWriteActions.recipe,
   },
   // Task attachments: anyone who can see the task.
-  task: { find: findVisibleTask, write: attachmentWriteActions.task },
+  task: { find: (db, actor, id) => findVisibleTask(db, actor, id), write: attachmentWriteActions.task },
   sop: { find: (db, _actor, id) => findSop(db, id), write: attachmentWriteActions.sop },
   // Setup and layout area photos (147): anyone who can open the event.
   beo_area: { find: findBeoArea, write: attachmentWriteActions.beo_area },
