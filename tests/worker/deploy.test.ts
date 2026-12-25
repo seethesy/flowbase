@@ -110,7 +110,7 @@ describe("a merge to main", () => {
 
   it("still reports every run on main, red or green, in the notice", () => {
     const job = ci.slice(ci.indexOf("  notice:"));
-    expect(job).toContain("needs: ci-ok");
+    expect(job).toContain("needs: [ci-ok, static]");
     expect(job).toContain("if: always() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/v'))");
     expect(job).toContain("run: node scripts/ci-notice.mjs");
   });

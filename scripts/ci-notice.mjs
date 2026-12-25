@@ -2,11 +2,14 @@
 // and closes itself.
 //
 // The notice has parts, each kept between its own markers in the issue's body:
-//   red   the full suite failed: what failed, with file, line and error
-//   slow  a job of a green run used more than 75% of its time limit
+//   red         the full suite failed: what failed, with file, line and error
+//   advisories  high or critical advisories are open in the production
+//               dependencies, or an allowlist entry has run out: how many and
+//               how serious, never which package (scripts/check-audit.mjs)
+//   slow        a job of a green run used more than 75% of its time limit
 // A run on `main` (after a merge or started by hand) sets, keeps or removes
-// each part: `red` goes when the next full run passes, `slow` when every job
-// is under 65%. The notice opens with its first part, is updated instead of
+// each part: `red` goes when the next full run passes, `advisories` when an
+// audit that got its answer finds nothing, `slow` when every job is under 65%. The notice opens with its first part, is updated instead of
 // repeated, and closes when no part is left. Its title says whether `main` is
 // red. A part whose answer is missing (the run could not tell) stays as it is,
 // and without the list of open issues nothing is changed at all.
@@ -19,14 +22,15 @@
 //
 // CLI (the `notice` job): node scripts/ci-notice.mjs
 // reads RESULT (the `ci-ok` job's `result` output), CI_OK (that job's result),
-// REF, REPO and RUN_URL.
+// AUDIT (the `static` job's `audit` output), REF, REPO and RUN_URL.
 import { execFileSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { auditText } from "./check-audit.mjs";
 
 export const MARKER = "<!-- ci-notice -->";
 export const TITLE = { red: "CI notice: main is red", green: "CI notice: main is green" };
 // The parts, in the order the notice shows them.
-export const PARTS = ["red", "slow"];
+export const PARTS = ["red", "advisories", "slow"];
 export const UNSTEADY = "Unsteady browser test: ";
 
 const start = (name) => `<!-- part:${name} -->`;
@@ -85,11 +89,19 @@ export function slowPart(result) {
   ].join("\n");
 }
 
+// Counts and severity only: the notice is a public page, and the packages are
+// named in the log of the run's `static` job.
+export function advisoriesPart(audit, { url }) {
+  return ["### Open advisories", "", `${auditText(audit)} The packages are named in the log of the \`static\` job of the run ${url}. This part goes when an audit finds nothing.`].join("\n");
+}
+
 // What one run on `main` does to each part: text sets it, null removes it,
-// undefined leaves it as it is.
-export function noticeUpdates(result) {
+// undefined leaves it as it is. `audit` is the state the dependency audit
+// left ({ answered, open, … }); without an answer its part stays as it is.
+export function noticeUpdates(result, audit) {
   return {
     red: result.ok ? null : redPart(result),
+    advisories: !audit?.answered ? undefined : audit.open ? advisoriesPart(audit, result) : null,
     slow: result.slow.action === "set" ? slowPart(result) : result.slow.action === "remove" ? null : undefined,
   };
 }
@@ -179,12 +191,14 @@ export function githubIssues(repo, owner) {
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const { RESULT, CI_OK, REF, REPO, RUN_URL } = process.env;
+  const { RESULT, CI_OK, AUDIT, REF, REPO, RUN_URL } = process.env;
   const github = githubIssues(REPO, REPO.split("/")[0]);
   // `ci-ok` failed before it could say why: the run is red all the same.
   const result = RESULT
     ? JSON.parse(RESULT)
     : { ok: CI_OK === "success", url: RUN_URL, sha: process.env.SHA, reason: "ci-ok gave no result", failures: [], steadied: [], slow: { action: "keep", jobs: [] } };
   for (const done of reportUnsteady(github, result.steadied, result)) console.log(`${done.action}: ${done.title}`);
-  if (REF === "refs/heads/main") console.log(`notice: ${applyNotice(github, noticeUpdates(result), result)}`);
+  const audit = AUDIT ? JSON.parse(AUDIT) : null;
+  if (!audit?.answered) console.log("The dependency audit gave no answer in this run: what the notice says about advisories stays as it is.");
+  if (REF === "refs/heads/main") console.log(`notice: ${applyNotice(github, noticeUpdates(result, audit), result)}`);
 }

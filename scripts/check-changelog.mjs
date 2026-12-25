@@ -51,7 +51,9 @@ async function github(path, token) {
   return response.json();
 }
 
-async function pullRequestFiles(repo, number, token) {
+// The files a pull request changes since its branch left the base, as the
+// GitHub API lists them.
+export async function pullRequestFiles(repo, number, token) {
   const files = [];
   for (let page = 1; page <= 30; page += 1) {
     const batch = await github(`repos/${repo}/pulls/${number}/files?per_page=100&page=${page}`, token);

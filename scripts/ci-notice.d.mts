@@ -1,3 +1,4 @@
+import type { AuditState } from "./check-audit.mjs";
 import type { FailedTest, RunResult } from "./ci-result.mjs";
 export type Issue = { number: number; title: string; body?: string | null };
 export type GitHubIssues = {
@@ -17,7 +18,8 @@ export function writeBody(parts: Map<string, string>): string;
 export function unsteadyLine(test: FailedTest): string;
 export function redPart(result: RunResult): string;
 export function slowPart(result: RunResult): string;
-export function noticeUpdates(result: RunResult): Updates;
+export function advisoriesPart(audit: AuditState, run: { url: string }): string;
+export function noticeUpdates(result: RunResult, audit?: AuditState | null): Updates;
 export function nextNotice(existing: { title: string; body: string } | null, updates: Updates): Next;
 export function applyNotice(github: GitHubIssues, updates: Updates, run: { url: string }): Next["action"];
 export function unsteadyTitle(test: FailedTest): string;
