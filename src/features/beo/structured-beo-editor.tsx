@@ -477,6 +477,13 @@ function originOf(key: BeoEditorKey, parts: BeoParts): { kind: string; chip: Rea
     case "restrictions": case "menu": case "drinks": case "staff": case "pull_lists": return { kind: "proposal", chip: <T id="structured-beo.part.from-event">From the Event</T> };
     case "photos": return { kind: "photos", chip: <T id="structured-beo.tag.photos">Photos</T> };
     case "custom": return { kind: "custom", chip: <T id="structured-beo.tag.custom">Custom Section</T> };
+    case "cleanup":
+    case "layout":
+    case "notes":
+    case "run_of_show":
+    case "setup":
+    case "summary":
+    case "timeline":
     default: return { kind: "fields", chip: <T id="structured-beo.tag.field">Field</T> };
   }
 }
@@ -576,6 +583,16 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
     }
     case "custom": return card(<CustomSections document={document} editable={editable} onChange={props.onChange} priced={false}
       mark={(one) => beoCustomEmpty(one, values) && <NotPrinting />} />);
+    case "menu":
+    case "drinks":
+    case "staff":
+    case "setup":
+    case "layout":
+    case "run_of_show":
+    case "pull_lists":
+    case "cleanup":
+    case "notes":
+      break;
   }
   // The rest are the event's records and the BEO's own parts beside them.
   if (!content) return null;

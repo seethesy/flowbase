@@ -28,7 +28,7 @@ for (const [pageKey, id, name] of sections) {
     await mockBrowserAuth(other, { userId: seedUsers.find((u) => u.role === "sales_manager")!.id });
     await other.goto(path);
     await expect(other.locator(selector)).toHaveCSS("grid-column-end", "span 1");
-    expect(await other.locator(selector).getAttribute("style")).toBe(placed);
+    await expect(other.locator(selector)).toHaveAttribute("style", placed ?? "no style");
     await expect(other.getByRole("button", { name: "Save", exact: true })).toHaveCount(0);
     await context.close();
   });

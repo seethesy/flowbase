@@ -46,6 +46,9 @@ export function filterControl(type: FieldType): FilterControl {
     case "number":
     case "money":
       return "numbers";
+    case "link":
+    case "phone":
+    case "text":
     default:
       return "text";
   }

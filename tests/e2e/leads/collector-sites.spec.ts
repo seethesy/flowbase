@@ -84,5 +84,5 @@ test("site detail selectors exclude purchase, reply, dismissal and status contro
 test("login never submits a page without a password form", async ({ page }) => {
   await page.setContent('<button type="submit">Purchase Lead</button><input type="email" name="email">');
   await expect(logInWithCredentials({ page, visit: async () => undefined, credentials: { username: "collector@example.com", password: "example" } })).rejects.toThrow("supported login form");
-  expect(await page.locator('input[name="email"]').inputValue()).toBe("collector@example.com");
+  await expect(page.locator('input[name="email"]')).toHaveValue("collector@example.com");
 });

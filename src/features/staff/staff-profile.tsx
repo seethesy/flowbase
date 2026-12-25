@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { mayGiveRole, roleKeySchema } from "../../../shared/access";
 import { staffPage } from "../../../shared/page-layout-defaults";
 import { email as emailText } from "../../../shared/schema-primitives";

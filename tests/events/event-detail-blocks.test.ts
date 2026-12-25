@@ -56,11 +56,11 @@ describe("the Operations page's cards", () => {
 
   it("retires the BEO, Staffing, stock, truck and closeout cards", () => {
     expect(liveEditRenames.removed.blocks).toContain("events.detail/inventory");
-    for (const id of ["beo", "staffing", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout"])
-      for (const page of ["events.detail", "events.operations"]) {
-        expect((manifest.layout as Record<string, { blocks: string[] }>)[page].blocks).not.toContain(id);
-        if (id !== "staffing") expect(liveEditRenames.removed.blocks).toContain(`${page}/${id}`);
-      }
+    const retired = ["beo", "staffing", "equipment-holds", "rental-requests", "consumable-needs", "trucks", "closeout"];
+    for (const page of ["events.detail", "events.operations"]) {
+      for (const id of retired) expect((manifest.layout as Record<string, { blocks: string[] }>)[page].blocks).not.toContain(id);
+      for (const id of retired.filter((id) => id !== "staffing")) expect(liveEditRenames.removed.blocks).toContain(`${page}/${id}`);
+    }
   });
 });
 

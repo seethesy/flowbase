@@ -50,8 +50,8 @@ describe("notification catalog", () => {
       expect(label, type).toMatch(/^[A-Z]/);
       expect(description, type).toMatch(/^[^\n]+\.$/);
       expect(notificationAudience[type], type).toBeTypeOf("function");
-      if (type === "account_email_changed") expect(section).toBeNull();
-      else expect(notificationSections, type).toContain(section);
+      // The one that is never offered has no heading.
+      expect(type === "account_email_changed" ? [null] : notificationSections, type).toContain(section);
     }
     expect(offeredNotificationTypes).not.toContain("account_email_changed");
   });

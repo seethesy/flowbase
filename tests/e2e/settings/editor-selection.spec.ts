@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../auth-fixture";
+import { motionEnded } from "../settled";
 import type { Locator } from "@playwright/test";
 import { browserDb } from "../database";
 import { vendors } from "../../../worker/db/schema";
@@ -137,18 +138,17 @@ test("with an element selected in the top row, the row's quick actions are fully
   const [t, b, l] = [(await tools.boundingBox())!, (await bar.boundingBox())!, (await list.boundingBox())!];
   // The toolbar is above List's top-left corner (inside its top-right
   // corner only with no room above), never on the bar or List's words.
-  if ((await tools.getAttribute("data-place")) === "above") {
-    expect(t.y + t.height).toBeLessThanOrEqual(l.y + 1);
-    expect(Math.abs(t.x - l.x)).toBeLessThanOrEqual(2);
-  } else expect(t.y).toBeGreaterThanOrEqual(l.y - 1);
+  const above = (await tools.getAttribute("data-place")) === "above";
+  const placed = above ? t.y + t.height <= l.y + 1 && Math.abs(t.x - l.x) <= 2 : t.y >= l.y - 1;
+  expect(placed, JSON.stringify({ above, toolbar: t, list: l })).toBe(true);
   const apart = t.x + t.width <= b.x + 1 || b.x + b.width <= t.x + 1 || t.y + t.height <= b.y + 1 || b.y + b.height <= t.y + 1;
   expect(apart).toBe(true);
   // Every quick action takes the click at its centre (Merge Down is off
   // while the cell below is taken).
   for (const button of await bar.locator("button:not([aria-disabled='true'])").all()) await button.click({ trial: true });
   await expectNoCrowding(bar);
-  await page.waitForTimeout(600);
-  await expectNoCrowding(tools);
+  await motionEnded(tools);
+  await expect(async () => { await expectNoCrowding(tools); }).toPass({ timeout: 5_000 });
   await bar.getByRole("button", { name: "Add Row" }).hover();
   await bar.getByRole("menuitem", { name: "Below" }).click();
   await expect(editGrid(page, BAR).locator(".grid-row[data-row='2']")).toBeAttached();

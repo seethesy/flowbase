@@ -113,13 +113,15 @@ test.describe("by voice", () => {
     });
   });
 
+  // There is something to send: the recording's clock has counted a second.
+  const recorded = (page: Page) => expect(host(page).locator(".voice-strip__time")).toHaveText(/^0:0[1-9]/);
   async function sayTasks(page: Page) {
     await page.evaluate(() => window.getSelection()?.removeAllRanges());
     await taskify(page).click();
     await menu(page).getByRole("menuitem", { name: /Say the Tasks/ }).click();
     const stop = host(page).locator(".voice-strip__stop");
     await expect(stop).toBeEnabled();
-    await page.waitForTimeout(600);
+    await recorded(page);
     await stop.click();
     await expect(transcript(page)).toHaveValue(TEST_TRANSCRIPT);
   }
@@ -172,7 +174,7 @@ test.describe("by voice", () => {
     const stop = host(page).locator(".voice-strip__stop");
     await expect(stop).toBeEnabled();
     await expectNoCrowding(host(page).locator(".action-bar"));
-    await page.waitForTimeout(600);
+    await recorded(page);
     await stop.click();
     await expect(transcript(page)).toHaveValue(TEST_TRANSCRIPT);
     for (const button of await panel(page).locator("button").all())

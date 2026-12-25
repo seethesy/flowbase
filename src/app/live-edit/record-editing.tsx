@@ -37,6 +37,9 @@ export function registryInput(source: SourceKey, field: string, value: unknown, 
           options={Object.entries(def.options.labels).map(([key, label]) => ({ value: key, label }))}
           onValueChange={(next) => onChange(next)} />
       ) : null;
+    case "money":
+    case "person":
+    case "phone":
     default:
       return null;
   }

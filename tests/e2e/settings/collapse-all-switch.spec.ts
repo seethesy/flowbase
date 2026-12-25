@@ -1,4 +1,5 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, editorBar, inspectorTab, saveAndExit, selectElement, startEditing } from "../live-edit";
@@ -17,7 +18,7 @@ const foldAll = (page: Page) => page.getByRole("button", { name: /^(Collapse|Exp
 async function openEvent(page: Page) {
   await page.goto(`/#/events/${fallGala().id}`);
   for (const title of titles) await expect(page.getByRole("button", { name: `Fold ${title}`, exact: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await pageLoaded(page);
 }
 // The header's Content tab, with the editor open.
 async function headerSettings(page: Page) {
@@ -56,7 +57,7 @@ test("Show collapse all off removes the page's Collapse for everyone, cards stil
   await other.goto(`/#/events/${fallGala().id}`);
   await expect(other.locator(".fixed-page-header").getByRole("heading", { level: 1 })).toHaveText(fallGala().title);
   await expect(other.getByRole("button", { name: /^Fold / }).first()).toBeVisible();
-  await other.waitForLoadState("networkidle");
+  await pageLoaded(other);
   await expect(foldAll(other)).toHaveCount(0);
   await context.close();
 

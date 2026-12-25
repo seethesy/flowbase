@@ -103,6 +103,7 @@ test("Admin can invite staff, resend/revoke pending invites, and deactivate/reac
     role: "staff",
   };
   let added = false;
+  let invited: unknown;
   await page.route("**/api/admin/users**", async (route) => {
     const method = route.request().method();
     const path = new URL(route.request().url()).pathname;
@@ -111,11 +112,7 @@ test("Admin can invite staff, resend/revoke pending invites, and deactivate/reac
         json: userSchema.array().parse(added ? [staff] : []),
       });
     if (path === "/api/admin/users") {
-      expect(route.request().postDataJSON()).toMatchObject({
-        email: staff.email,
-        role: "part_time_staff",
-        mobile: "2025550102",
-      });
+      invited = route.request().postDataJSON();
       staff = { ...staff, ...route.request().postDataJSON() };
       added = true;
     } else {
@@ -135,6 +132,11 @@ test("Admin can invite staff, resend/revoke pending invites, and deactivate/reac
   await page.getByLabel("Mobile Number").fill("2025550102");
   await page.getByRole("button", { name: "Send Invite", exact: true }).click();
   await expect(staffRow(page)).toBeVisible();
+  expect(invited).toMatchObject({
+    email: "staff@gmail.com",
+    role: "part_time_staff",
+    mobile: "2025550102",
+  });
   await page.getByRole("button", { name: "Resend Invite" }).click();
   await expect(page.getByRole("status").filter({ hasText: /^Invitation email sent\.$/ })).toBeVisible();
   await page.getByRole("button", { name: "Revoke Invite" }).click();

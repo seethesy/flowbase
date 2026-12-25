@@ -1,4 +1,5 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { CalendarDays, Check, CircleDollarSign, TrendingUp, Trophy } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";

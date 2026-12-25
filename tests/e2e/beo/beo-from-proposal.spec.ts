@@ -38,6 +38,7 @@ test("Generate BEO makes the event's BEO and opens it; then the field links to i
   await page.route(/\/api\/proposals\/[^/]+\/beo$/, async (route) => { presses += 1; await held; await route.continue(); });
   await field(page).getByRole("button", { name: "Generate BEO" }).click();
   await expect(field(page).getByRole("button", { name: "Generating…" })).toBeDisabled();
+  // eslint-disable-next-line playwright/no-force-option -- A second press while the first is on its way must do nothing, and Playwright presses a disabled button only when forced.
   await field(page).getByRole("button", { name: "Generating…" }).click({ force: true });
   release();
   await expect(page).toHaveURL(new RegExp(`#/events/${fallGala().id}/beo/`));

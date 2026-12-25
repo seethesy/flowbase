@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import type {

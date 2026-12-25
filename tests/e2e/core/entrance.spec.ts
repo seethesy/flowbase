@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { watchOnceLoaded } from "../loading";
 import { test, expect } from "../auth-fixture";
+import { caughtUp, requestEnded } from "../settled";
 import { expectNoCrowding } from "../no-crowding";
 import { startEditing } from "../live-edit";
 
@@ -273,11 +274,14 @@ test.describe("page changes", () => {
     await page.goto("/#/leads");
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await delay(page, "**/api/events**", 1000);
+    const eventsEnded = requestEnded(page, (request) => new URL(request.url()).pathname.startsWith("/api/events"));
     await mainLink(page, "Events").click();
     await mainLink(page, "Sales").click();
     await expect(page).toHaveURL(/#\/sales\/pipeline/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
-    await page.waitForTimeout(1500);
+    // The first page's late answer changes nothing.
+    await eventsEnded;
+    await caughtUp(page);
     await expect(page).toHaveURL(/#\/sales\/pipeline/);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
     await expect(page.locator("html.page-waiting")).toHaveCount(0);
@@ -290,7 +294,8 @@ test.describe("page changes", () => {
     const watch = await watchPageChanges(page);
     await delay(page, "**/api/events?**", 1500);
     await page.goto("/#/events/overview?date=2026-09-24");
-    await page.waitForTimeout(500);
+    await expect(page).toHaveURL(/date=2026-09-24/);
+    await caughtUp(page);
     expect((await watch.read()).crossfades).toHaveLength(0);
     await expect(page.locator("html.page-waiting")).toHaveCount(0);
     await expect(page.locator("#main-content > *").first()).toHaveCSS("opacity", "1");

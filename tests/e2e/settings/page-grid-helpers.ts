@@ -1,4 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
+import { caughtUp, motionEnded } from "../settled";
+import { pageLoaded } from "../loading";
 import type { LayoutBlock, LayoutDocV4, LayoutDocV5 } from "../../../shared/layout";
 import { convertV4, REFERENCE_SCREEN_PX, type GridRow } from "../../../shared/page-grid";
 import { editorBar, openPanel, startEditing, saveAndExit, select } from "../live-edit";
@@ -134,6 +136,16 @@ export const toolbar = (page: Page, pageKey: string) =>
   page.locator(`[data-page-layout="${pageKey}"] > [role="toolbar"], .app-shell > [role="toolbar"][aria-label="Page Layout"]`).first();
 
 // The grid element: the frame in edit mode, the grid itself in view mode.
+// Reloads the page and waits for what it shows to be in: the saved layout of
+// `pageKey`, drawn, and its cards' own data.
+export async function reloadWithLayout(page: Page, pageKey: string) {
+  const layout = page.waitForResponse((response) => response.request().method() === "GET" && new URL(response.url()).pathname === `/api/layout/${encodeURIComponent(pageKey)}`);
+  await page.reload();
+  await layout;
+  await caughtUp(page);
+  await pageLoaded(page);
+}
+
 export const viewGrid = (page: Page, pageKey: string) => page.locator(`.page-grid[data-page-layout="${pageKey}"]`);
 export const editGrid = (page: Page, pageKey: string) => page.locator(`[data-page-layout="${pageKey}"] > .page-grid-frame`);
 // A block in view mode: in a row, or in a row's stack.
@@ -365,10 +377,15 @@ export async function pressFrame(frame: Locator, shift = false) {
   if (shift) await page.keyboard.down("Shift");
   await page.mouse.click(at.x, at.y);
   if (shift) await page.keyboard.up("Shift");
-  // An element in a nested grid takes a press per organizer around it.
-  // Measured again each time: a card that is still loading can move or grow.
-  for (let more = 0; !shift && more < 3 && (await frame.getAttribute("data-selected")) !== "true"; more += 1) {
-    await page.waitForTimeout(550);
+  // An element in a nested grid takes a press per organizer around it. Each
+  // press is read once the page has taken it and stopped moving, and the next
+  // is aimed again: a card that is still loading can move or grow.
+  const selected = async () => {
+    await caughtUp(page);
+    await motionEnded(page.locator("body"));
+    return (await frame.getAttribute("data-selected")) === "true";
+  };
+  for (let more = 0; !shift && more < 3 && !(await selected()); more += 1) {
     const again = await point();
     await page.mouse.click(again.x, again.y);
   }

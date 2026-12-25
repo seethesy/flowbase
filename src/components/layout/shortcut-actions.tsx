@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { useLiveEdit } from "../../app/copy";
 import { visibleGroups } from "../../app/navigation";
 import { usePermissions } from "../../app/permissions";

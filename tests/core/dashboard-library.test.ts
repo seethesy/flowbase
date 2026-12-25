@@ -75,25 +75,32 @@ describe("the catalog of cards", () => {
   });
 
   it("offers a page only to roles whose sidebar would open it, under the sidebar's names", () => {
-    for (const { pageKey, places } of libraryPages)
-      for (const place of places) {
+    const offered = libraryPages.flatMap(({ pageKey, places }) =>
+      places.map((place) => {
         const [groupId, tabId] = place.tab.split(".");
         const group = navigationGroups.find((each) => each.copyId === groupId)!;
         const tab = group.tabs.find((each) => each.copyId === tabId)!;
-        expect(tab, `${pageKey} ${place.tab}`).toBeDefined();
-        expect(matchNavigation(place.path.split("?")[0], group.name)?.tab.to, pageKey).toBe(tab.to);
-        if (!place.nameId) expect(place.name, pageKey).toBe(tab.name);
-        // Marketing › Analytics is listed only once it holds something.
-        if (tabId === "analytics" && groupId === "marketing") continue;
-        for (const role of roles) {
-          const card = libraryCards(as(role), source({ layouts: new Map([[pageKey, stored([customCard("probe", "Probe", events)])]]) }))
-            .find((each) => each.id === `${pageKey}/probe` && each.path === place.path);
-          if (card) {
-            expect(canSee(tab, as(role)), `${role} ${pageKey}`).toBe(true);
-            expect(card.group.name).toBe(group.name);
-          }
-        }
-      }
+        return { pageKey, place, groupId, tabId, group, tab };
+      }));
+    for (const { pageKey, place, group, tab } of offered) {
+      expect(tab, `${pageKey} ${place.tab}`).toBeDefined();
+      expect(matchNavigation(place.path.split("?")[0], group.name)?.tab.to, pageKey).toBe(tab.to);
+    }
+    // A place with no name of its own goes by its tab's.
+    for (const { pageKey, place, tab } of offered.filter(({ place }) => !place.nameId)) expect(place.name, pageKey).toBe(tab.name);
+    // Marketing › Analytics is listed only once it holds something.
+    const cards = offered
+      .filter(({ groupId, tabId }) => !(tabId === "analytics" && groupId === "marketing"))
+      .flatMap((one) =>
+        roles.flatMap((role) => {
+          const card = libraryCards(as(role), source({ layouts: new Map([[one.pageKey, stored([customCard("probe", "Probe", events)])]]) }))
+            .find((each) => each.id === `${one.pageKey}/probe` && each.path === one.place.path);
+          return card ? [{ ...one, role, card }] : [];
+        }));
+    for (const { pageKey, group, tab, role, card } of cards) {
+      expect(canSee(tab, as(role)), `${role} ${pageKey}`).toBe(true);
+      expect(card.group.name).toBe(group.name);
+    }
   });
 
   it("follows the role's permissions, page by page and card by card", () => {

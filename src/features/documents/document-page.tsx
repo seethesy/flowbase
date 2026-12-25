@@ -1,6 +1,7 @@
 import { confirmDeleteDocument } from "./confirm-delete";
 import { useRef, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Download, FileText, Upload } from "lucide-react";
 import { Button, EmptyState, ErrorText, LoadingSkeleton, PageHeader } from "../../components/shared";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";

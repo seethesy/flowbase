@@ -87,8 +87,8 @@ test("Proposal and BEO are white, Contract and Payment grey; a grey button does 
   await expect(button(page, "contract")).toContainText("None yet");
   await expect(button(page, "payment")).toHaveAttribute("aria-disabled", "true");
 
-  // A grey button stays put (force: Playwright won't click an
-  // aria-disabled element on its own).
+  // A grey button stays put.
+  // eslint-disable-next-line playwright/no-force-option -- Pressing a grey button must do nothing, and Playwright presses an aria-disabled element only when forced.
   await button(page, "contract").click({ force: true });
   await expect(page).toHaveURL(new RegExp(`/beo/${beo.id}$`));
 
@@ -253,8 +253,7 @@ test("Contract and Payment show None yet with no button, below the divider", asy
     await expect(button(page, type)).toContainText("None yet");
     await expect(button(page, type).locator(".event-doc-create-button")).toHaveCount(0);
   }
-  const names = await page.getByRole("option").locator(".event-doc-name").allTextContents();
-  expect(names).toEqual(["BEO", "Active Proposal", "Invoice", "Contract", "Payment"]);
+  await expect(page.getByRole("option").locator(".event-doc-name")).toHaveText(["BEO", "Active Proposal", "Invoice", "Contract", "Payment"]);
   await expect(button(page, "contract").locator(".event-doc-row--divider")).toHaveCount(1);
   await expect(page.locator(".event-doc-row--divider")).toHaveCount(1);
 });

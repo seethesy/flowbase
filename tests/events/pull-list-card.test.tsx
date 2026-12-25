@@ -58,8 +58,8 @@ describe("the Pull List card", () => {
     expect([...panel.querySelector(".pull-columns")!.children].map((each) => each.textContent)).toEqual(["Item Name", "Quantity", "Notes"]);
     const add = within(screen.getByRole("form", { name: "Add a Line to the Rental Pull List" }));
     const boxes = [add.getByRole("combobox", { name: "Item Name" }), add.getByLabelText("Quantity"), add.getByLabelText("Notes")];
-    for (const [index, box] of boxes.entries())
-      if (index) expect(boxes[index - 1].compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    for (const [index, box] of boxes.slice(1).entries())
+      expect(boxes[index].compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await userEvent.setup().click(screen.getByRole("tab", { name: "Bar" }));
     expect(screen.getByRole("tabpanel", { name: "Bar" })).toHaveTextContent("Synthetic ice");
   });

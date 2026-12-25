@@ -10,8 +10,7 @@ describe("Delete column", () => {
   it("is offered on the inventory, directory and recipe tables, each naming a deletable record type", () => {
     for (const key of ["inventory-lists.ingredient-list", "inventory-lists.inventory-list", "inventory-lists.bar-list", "clients.client-list", "venues.venue-list", "vendors.vendor-list", "staff.staff-directory", "sops.library", "recipes.recipe-list", "leads.inbox.table"])
       expect(offersDeleteColumn(key), key).toBe(true);
-    for (const table of Object.values(layoutTables))
-      if (table.deletable) expect(deletableEntities).toContain(table.deletable);
+    for (const table of Object.values(layoutTables).filter((table) => table.deletable)) expect(deletableEntities).toContain(table.deletable);
   });
 
   it("isn't offered on tables whose records can't be deleted from them", () => {

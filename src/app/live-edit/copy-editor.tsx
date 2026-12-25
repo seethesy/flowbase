@@ -40,7 +40,7 @@ export function WordingField({
     if (!append || appended.current) return;
     appended.current = true;
     live.stage(id, draft, defaultText, placeholders);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- Staged once, when the editor opens with text to append.
   }, []);
   // Any text may name the CRM, whether or not its original does.
   const namesCrm = !placeholders.includes(CRM_NAME_PLACEHOLDER) && placeholderNames(`${saved ?? ""} ${draft}`).includes(CRM_NAME_PLACEHOLDER);

@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { sentMethods, type RecordContractInput, type ProposalSentInput, type StatusRecordsInput } from "../../../shared/contracts";
 import type { EventStatus } from "../../../shared/core-records";
 import { hasEventAt, leadOpens, leadStatusForEvent, type Lead, type LeadStatus, type LostDetails } from "../../../shared/leads";

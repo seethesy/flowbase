@@ -73,7 +73,7 @@ async function mayLeave(): Promise<boolean> {
   const left: LeaveGuard[] = [];
   for (const { current: guard } of [...unsavedScreens.values()]) if (!(await guard.save?.())) left.push(guard);
   if (!left.length) return true;
-  return left.every((guard) => guard.message) ? leaveUnsaved(left[0].message) : discardChanges();
+  return left.every((guard) => Boolean(guard.message)) ? leaveUnsaved(left[0].message) : discardChanges();
 }
 export const leaveUnsaved = (message: ReactNode) =>
   confirmDialog({

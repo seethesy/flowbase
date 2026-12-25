@@ -79,10 +79,10 @@ export function NotesCard({ place, title: named, tools }: { place: NotePlace; ti
   const mayAdd = space === "personal" || Boolean(listed.data?.canAdd);
 
   // What is typed in the open note is saved before another takes its place.
-  const leaving = async (then: () => void) => {
+  const leaving = async (then: () => void | Promise<void>) => {
     if (!(await mayLeaveNote(flush.current))) return;
     setMade(null);
-    then();
+    await then();
   };
   const choose = (id: string) => leaving(() => {
     setChosen((now) => ({ ...now, [space]: id }));

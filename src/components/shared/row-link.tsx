@@ -1,5 +1,5 @@
 import type { MouseEvent, MutableRefObject } from "react";
-import { useNavigate, type NavigateFunction } from "react-router-dom";
+import { useNavigate, type Navigate } from "../../app/use-navigate";
 import { rowOpenProps } from "./row-open";
 import { T } from "../../app/copy";
 import { InfoTip } from "./table-scroll";
@@ -17,7 +17,7 @@ export function openInNewTab(path: string) {
 
 // Puts the router's navigate into a ref, so a table outside a router (a unit
 // test) still renders when it has no row links.
-export function RowNavigator({ target }: { target: MutableRefObject<NavigateFunction | null> }) {
+export function RowNavigator({ target }: { target: MutableRefObject<Navigate | null> }) {
   target.current = useNavigate();
   return null;
 }

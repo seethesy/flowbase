@@ -678,7 +678,8 @@ test("the person picker: search, Enter picks, use as typed, Clear, and it stays 
   const [trigger, popover] = await Promise.all([box.boundingBox(), picker.boundingBox()]);
   expect(popover!.y).toBeGreaterThanOrEqual(0);
   expect(popover!.y + popover!.height).toBeLessThanOrEqual(800);
-  if (trigger!.y + trigger!.height + popover!.height > 800) expect(popover!.y + popover!.height).toBeLessThanOrEqual(trigger!.y + 1);
+  const fitsBelow = trigger!.y + trigger!.height + popover!.height <= 800;
+  expect(fitsBelow || popover!.y + popover!.height <= trigger!.y + 1, JSON.stringify({ trigger, popover })).toBe(true);
   await expectNoCrowding(picker);
   await page.keyboard.press("Escape");
   await expect(picker).toHaveCount(0);
@@ -733,10 +734,9 @@ test("a row's chevron collapses it to one line and opens it again; Collapse all 
   // The page's cards don't fold and it offers no Collapse / Expand of its
   // own, also once its layout is saved; the rows keep their control.
   for (const saved of [false, true]) {
-    if (saved) {
-      expect((await putLayout(page, "staffing.schedule", rowsDoc([row([10000], 5000), row([10000], 2000)], [builtin("staffing", 0, 0), builtin("pinned-note", 0, 1)]))).status).toBe(200);
-      await page.reload();
-    }
+    const put = saved ? await putLayout(page, "staffing.schedule", rowsDoc([row([10000], 5000), row([10000], 2000)], [builtin("staffing", 0, 0), builtin("pinned-note", 0, 1)])) : null;
+    expect(put?.status ?? 200).toBe(200);
+    if (saved) await page.reload();
     await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
     await expect(page.locator(".section-fold")).toHaveCount(0);
     await expect(page.locator(".fold-all")).toHaveCount(0);

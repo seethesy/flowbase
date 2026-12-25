@@ -222,6 +222,7 @@ export function bodyText(doc: JSONContent | null | undefined): string {
           const bullet = node.type === "orderedList" ? `${index + 1}. ` : "• ";
           return [`${"  ".repeat(depth)}${bullet}${first}`, ...rest];
         });
+      case undefined:
       default:
         return (node.content ?? []).flatMap((child) => block(child, depth));
     }

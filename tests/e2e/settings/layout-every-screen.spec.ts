@@ -48,7 +48,7 @@ for (const screen of screens)
     await other.goto(screen.path);
     const seen = block(other, screen.pageKey, screen.id);
     await expect(seen).toHaveAttribute("style", halfWidth);
-    expect(await seen.getAttribute("style")).toBe(placed);
+    await expect(seen).toHaveAttribute("style", placed ?? "no style");
     await context.close();
   });
 

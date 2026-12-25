@@ -29,7 +29,8 @@ describe("BEO routes", () => {
       for (const [path, body] of [["/api/beos/import", file], ["/api/deletions/beo/restore", { ids: [event], swap: true }]] as const) {
         const { status, reached } = await call(role, path, body);
         expect([role, path, reached]).toEqual([role, path, editors.includes(role)]);
-        if (!editors.includes(role)) expect(status).toBe(403);
+        // Whoever doesn't reach it is refused.
+        expect([role, path, reached || status === 403]).toEqual([role, path, true]);
       }
     }
   });

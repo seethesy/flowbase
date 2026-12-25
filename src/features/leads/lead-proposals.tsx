@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import type { Lead } from "../../../shared/leads";
 import { proposalPath } from "../../../shared/proposals";
 import { T } from "../../app/copy";

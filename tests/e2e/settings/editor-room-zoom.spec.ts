@@ -206,10 +206,8 @@ test("the editor reopens in its default view, after a cancel or a reload", async
     await page.getByRole("button", { name: "Float Editor Panel" }).click();
     await expect(panel(page)).toHaveAttribute("data-mode", "floating");
     if (reopen === "cancel") await cancelEditing(page);
-    else {
-      await page.reload();
-      await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
-    }
+    else await page.reload();
+    await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
     await startEditing(page);
     await expect(zoom(page).getByRole("button", { name: "Fit Width" })).toHaveAttribute("aria-pressed", "true");
     await expect(resize(page)).toHaveAttribute("aria-valuenow", "360");

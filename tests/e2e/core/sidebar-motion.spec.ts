@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { boxOf } from "../box";
 import { test, expect } from "../auth-fixture";
+import { motionEnded } from "../settled";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
@@ -167,7 +168,7 @@ test.describe("on a desktop", () => {
     await page.getByRole("button", { name: "Collapse Sidebar" }).click();
     await expect(sidebar).toHaveClass(/collapsed/);
     await expect.poll(() => sidebar.evaluate((element) => element.getBoundingClientRect().width)).toBe(68);
-    await page.waitForTimeout(300);
+    await motionEnded(sidebar);
     // The same three, in the same order, one under the other; Collapse is now Expand.
     expect(await named()).toEqual([["Expand Sidebar", "Expand Sidebar", ""], ["Settings", "Settings", ""], ["Help", "Help", ""]]);
     const stacked = await toolBoxes(page);
@@ -253,11 +254,13 @@ test.describe("on a desktop", () => {
     const collapsed = /collapsed/.test((await sidebar.getAttribute("class")) ?? "");
     const foot = page.getByRole("navigation", { name: "Settings and Help" });
     await page.getByRole("button", { name: collapsed ? "Expand Sidebar" : "Collapse Sidebar" }).click();
-    await page.waitForTimeout(300);
+    await expect(page.getByRole("button", { name: collapsed ? "Collapse Sidebar" : "Expand Sidebar" })).toBeVisible();
+    await motionEnded(sidebar);
     await expectNoCrowding(sidebar);
     await expectNoCrowding(foot, 6);
     await page.getByRole("button", { name: collapsed ? "Collapse Sidebar" : "Expand Sidebar" }).click();
-    await page.waitForTimeout(300);
+    await expect(page.getByRole("button", { name: collapsed ? "Expand Sidebar" : "Collapse Sidebar" })).toBeVisible();
+    await motionEnded(sidebar);
     await expectNoCrowding(sidebar);
     await expectNoCrowding(foot, 6);
   });
@@ -269,7 +272,7 @@ test.describe("on a desktop", () => {
     await expect(sidebar).toBeVisible();
     if (!/collapsed/.test((await sidebar.getAttribute("class")) ?? "")) await page.getByRole("button", { name: "Collapse Sidebar" }).click();
     await expect(sidebar).toHaveClass(/collapsed/);
-    await page.waitForTimeout(300);
+    await motionEnded(sidebar);
     expectStack(await toolBoxes(page));
     await expectNoCrowding(sidebar);
     await expectNoCrowding(page.getByRole("navigation", { name: "Settings and Help" }), 6);

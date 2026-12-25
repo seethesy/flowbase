@@ -3,7 +3,7 @@ import { TrailBackLink } from "../../app/navigation-trail";
 import { DateFilter, useFilterSet } from "../../components/filter-row";
 import { useState } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import type { ColumnDef } from "@tanstack/react-table";
 import { CircleDollarSign, Clock, Inbox, TrendingUp } from "lucide-react";
 import {

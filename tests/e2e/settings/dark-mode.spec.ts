@@ -1,5 +1,6 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { proposals } from "../../../worker/db/schema";
@@ -96,8 +97,7 @@ test("a browser that remembers nothing shows the sign-in page in the device's mo
       // The root address is the public home page; the sign-in page has its own.
       await visitor.goto("/#/sign-in");
       await expect(visitor.getByRole("heading", { name: "Sign in to Flowbase" })).toBeVisible();
-      if (colorScheme === "dark") await expect(visitor.locator("html")).toHaveAttribute("data-theme", "dark");
-      else await expect(visitor.locator("html")).not.toHaveAttribute("data-theme", "dark");
+      await expect(visitor.locator(colorScheme === "dark" ? "html[data-theme='dark']" : "html:not([data-theme='dark'])")).toHaveCount(1);
       await expect.poll(() => style(visitor.locator("body"), "backgroundColor")).toBe(colorScheme === "dark" ? "#101214" : "#f7faf6");
       await expect.poll(() => style(visitor.locator(".auth-card"), "backgroundColor")).toBe(colorScheme === "dark" ? "#1a1d20" : "#ffffff");
     } finally {
@@ -172,13 +172,11 @@ test("a proposal's client preview looks the same in Dark as in Light", async ({ 
     await db.insert(proposals).values({ id: proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
   });
   await page.setViewportSize({ width: 1280, height: 800 });
-  const preview = async (dark: boolean) => {
+  const preview = async () => {
     await page.goto(`/#/proposals/${proposal}/edit?new=template`);
     await page.getByRole("button", { name: "Client Preview" }).click();
     const sheet = page.locator("svg.document-preview-page").first();
     await expect(sheet).toBeVisible();
-    // In Dark the paper opts back into light form controls and scrollbars.
-    if (dark) await expect(page.locator(".document-preview-pages")).toHaveCSS("color-scheme", "light");
     // App chrome follows the theme and can lie over the sheet: the preview's
     // sticky bar across its top once the sheet scrolls into view, and the
     // action bar floating at the bottom of the page. Both are masked, so only
@@ -187,9 +185,11 @@ test("a proposal's client preview looks the same in Dark as in Light", async ({ 
     await expect(chrome[1]).toBeVisible();
     return sheet.screenshot({ animations: "disabled", mask: chrome, maskColor: "#ff00ff" });
   };
-  const light = await preview(false);
+  const light = await preview();
   await choose(page, "Dark");
-  const dark = await preview(true);
+  const dark = await preview();
+  // In Dark the paper opts back into light form controls and scrollbars.
+  await expect(page.locator(".document-preview-pages")).toHaveCSS("color-scheme", "light");
   expect(await theme(page)).toBe("dark");
   expect(dark.equals(light)).toBe(true);
 });
@@ -242,7 +242,7 @@ test("text on Dashboard, Leads and an event page meets AA contrast in Dark", asy
   for (const path of ["/#/", "/#/leads", `/#/events/${fallGala().id}`]) {
     await page.goto(path);
     await expect(page.locator("#main-content h1").first()).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await pageLoaded(page);
     expect(await lowContrast(page), path).toEqual([]);
   }
 });

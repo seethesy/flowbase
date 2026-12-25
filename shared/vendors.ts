@@ -78,6 +78,7 @@ export function handleLink({ platform, handle }: VendorHandle): string | null {
     case "youtube": return `https://www.youtube.com/@${encodeURIComponent(name)}`;
     case "linkedin": return `https://www.linkedin.com/in/${encodeURIComponent(name)}`;
     case "website": return `https://${name}`;
+    case "other":
     default: return null;
   }
 }

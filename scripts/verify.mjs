@@ -131,11 +131,13 @@ export function verifyChecks(changed, { tests, exists = existsSync }) {
   if (relevant.length) {
     checks.push({ name: "typecheck", phase: 1, command: "node", args: [TSC, "--noEmit"] });
     checks.push({ name: "typecheck:worker", phase: 1, command: "node", args: [TSC, "--project", "tsconfig.worker.json", "--noEmit"] });
+    // The rules that need types read the whole project, so they run on all of it.
+    checks.push({ name: "typed lint", phase: 1, command: "npx", args: ["oxlint", "--type-aware", "src", "worker", "shared", "tests"] });
     const linted = changed.filter((file) => LINTED.test(file) && exists(file));
     if (linted.length) checks.push({ name: `eslint (${linted.length} file${linted.length === 1 ? "" : "s"})`, phase: 1, command: "npx", args: ["eslint", "--no-warn-ignored", ...linted] });
     else skipped.push("eslint: no changed code or stylesheets");
   } else {
-    skipped.push("typechecks and eslint: docs only");
+    skipped.push("typechecks and lint: docs only");
   }
   checks.push({ name: "docs links", phase: 1, command: "node", args: ["scripts/check-doc-links.mjs"] });
   checks.push({ name: "repo index", phase: 1, command: "node", args: ["scripts/repo-map.mjs", "--check"] });
@@ -195,7 +197,7 @@ export function recordPass(kind, cwd = ".") {
 }
 
 // Output without terminal colors.
-// eslint-disable-next-line no-control-regex
+// eslint-disable-next-line no-control-regex -- terminal colors start with the escape character
 export const plain = (text) => text.replace(/\x1b\[[0-9;]*m/g, "");
 
 // Long output keeps its start and end.

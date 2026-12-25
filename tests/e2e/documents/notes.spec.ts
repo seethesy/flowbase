@@ -183,19 +183,21 @@ test("each Notes tab has the switch: the same Company notes, and a personal note
   await expect(manager.locator('[data-block-id="linked-records"]')).toContainText("On Staffing › Notes");
   const address = manager.url();
 
-  for (const heading of headings) {
+  // Each tab opens on Company; then its My Notes.
+  const myNotes = async (heading: string, mine: number) => {
     await manager.goto(`/#/${heading}/notes`);
-    // Each tab opens on Company.
     await expect(space(list(manager), "Company", 2)).toBeChecked();
     await expect(rowsOf(manager)).toHaveText([/^Bar rules/, /^Kitchen rules/]);
-    await space(list(manager), "My Notes", heading === "staffing" ? 1 : 0).click();
-    if (heading !== "staffing") {
-      await expect(list(manager).getByText("No personal notes yet")).toBeVisible();
-      continue;
-    }
-    await expect(rowsOf(manager)).toHaveText([/^Shift swaps/]);
-    await expect(rowsOf(manager).getByRole("button")).toHaveText(["History", "Rename", "Delete"]);
+    await space(list(manager), "My Notes", mine).click();
+  };
+  for (const heading of headings.filter((heading) => heading !== "staffing")) {
+    await myNotes(heading, 0);
+    await expect(list(manager).getByText("No personal notes yet")).toBeVisible();
   }
+  // The manager's one personal note is under Staffing.
+  await myNotes("staffing", 1);
+  await expect(rowsOf(manager)).toHaveText([/^Shift swaps/]);
+  await expect(rowsOf(manager).getByRole("button")).toHaveText(["History", "Rename", "Delete"]);
   await manager.context().close();
 
   // The Admin and someone else: no such note on the tab, and nothing at its address.

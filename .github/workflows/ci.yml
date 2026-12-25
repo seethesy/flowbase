@@ -94,6 +94,16 @@ jobs:
       - name: Choose the browser jobs' container image
         id: image
         run: node scripts/playwright-image.mjs >> "$GITHUB_OUTPUT"
+      # What the pull request takes away from the checks, for the reviewer:
+      # tests removed, tests newly skipped, disable comments added. Read from
+      # the changed lines (scripts/test-changes.mjs); it never fails the run.
+      - name: List removed tests and new disable comments
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/test-changes.mjs >> "$GITHUB_STEP_SUMMARY"
 
   # The checks that need no test run, on every commit. It waits for `spa` only
   # to check the size of the run's one build of the app; when that build

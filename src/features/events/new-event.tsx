@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { Button } from "../../components/shared";
 import { Allowed } from "../../app/permissions";
 import { T } from "../../app/copy";

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useParams } from "react-router-dom";
+import { useNavigate } from "../../app/use-navigate";
 import { FilePenLine, FilePlus2, FileText, Upload } from "lucide-react";
 import { leadPath } from "../../../shared/leads";
 import { lostLeadRefusal, takesNewVersions, type ProposalDetail } from "../../../shared/proposals";

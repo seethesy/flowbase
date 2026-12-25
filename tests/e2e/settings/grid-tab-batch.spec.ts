@@ -3,7 +3,7 @@ import { test, expect, type Page } from "../auth-fixture";
 import { browserDb } from "../database";
 import { uiLayout } from "../../../worker/db/schema";
 import type { LayoutDoc } from "../../../shared/layout";
-import { boxOf, builtin, editBlock, editGrid, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { boxOf, builtin, editBlock, editGrid, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { addCard, editorBar, inspector, inspectorTab, openPanel, saveAndExit, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
@@ -21,7 +21,7 @@ async function seed(page: Page, first = row([5000, 5000], 3000), second = row([5
   await page.goto(PATH);
   const result = await putLayout(page, KEY, rowsDoc([first, second], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]));
   expect(result.status, JSON.stringify(result.body)).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
 }
 const layoutMap = async (page: Page) => (await openPanel(page, "Grid")).getByRole("region", { name: "Layout Map" });

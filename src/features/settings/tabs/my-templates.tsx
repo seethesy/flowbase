@@ -1,6 +1,7 @@
 import { Suspense, useState, type ReactNode } from "react";
 import { ArrowLeft, Copy, Pencil, Plus, Trash2 } from "lucide-react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useNavigate } from "../../../app/use-navigate";
 import type { TemplateSummary } from "../../../../shared/document-template";
 import type { EmailTemplate } from "../../../../shared/email-templates";
 import { myTemplateLink, myTemplatesLink } from "../../../../shared/settings-tabs";

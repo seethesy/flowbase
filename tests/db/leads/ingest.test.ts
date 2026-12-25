@@ -192,7 +192,7 @@ it("atomically enforces sender and global caps under concurrent intake", async (
   const concurrent = postgres(url!, { max: 10 });
   const concurrentDb = drizzle(concurrent, { schema });
   const parallelApp = createApp({ withDb: (_env, run) => run(concurrentDb) });
-  const submit = (id: string, ip: string) => parallelApp.request("/api/ingest/website", {
+  const submit = async (id: string, ip: string) => parallelApp.request("/api/ingest/website", {
     method: "POST", headers: { "CF-Connecting-IP": ip },
     body: JSON.stringify({ submissionId: id, name: "Test sender", email: "sender@example.test" }),
   }, env);

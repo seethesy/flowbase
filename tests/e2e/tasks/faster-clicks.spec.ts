@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
+import { caughtUp } from "../settled";
 import { browserDb } from "../database";
 import { choose } from "../dropdown";
 import { startEditing } from "../live-edit";
@@ -93,8 +94,8 @@ test("fetches the task list at most once after ticking Done", async ({ page }) =
   const saved = page.waitForResponse((response) => response.request().method() === "PATCH" && new URL(response.url()).pathname.startsWith("/api/tasks/"));
   await allTasks(page).getByRole("checkbox", { name: "Done: Sweep the dock" }).check();
   await saved;
-  // Long enough for any follow-up load the save would start.
-  await page.waitForTimeout(1500);
+  // A follow-up load would start as the page takes the save's answer.
+  await caughtUp(page);
   expect(fetches).toBeLessThanOrEqual(1);
   await expect(dashboardRow(page, "Sweep the dock")).toHaveClass(/task-row--done/);
 });

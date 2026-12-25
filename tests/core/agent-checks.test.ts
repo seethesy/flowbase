@@ -15,11 +15,12 @@ const vitestArgs = (changed: string[]) =>
   checksFor(changed).checks.filter((check) => check.phase === 2).flatMap((check) => check.args);
 
 describe("npm run verify", () => {
-  it("runs both typechecks, ESLint on the changed files, docs links, the repo index, the FLOW key check, the loading-line check and the manifest check", () => {
+  it("runs both typechecks, the typed lint, ESLint on the changed files, docs links, the repo index, the FLOW key check, the loading-line check and the manifest check", () => {
     const { checks } = checksFor(["src/features/tasks/task-form.tsx", "README.md"]);
     expect(checks.map((check) => check.name)).toEqual([
       "typecheck",
       "typecheck:worker",
+      "typed lint",
       "eslint (1 file)",
       "docs links",
       "repo index",
@@ -50,10 +51,10 @@ describe("npm run verify", () => {
     expect(vitestArgs(["package.json"])).toEqual(["vitest", "run", "vitest", "run", "--config", "vitest.worker.config.ts"]);
   });
 
-  it("a docs-only branch skips Vitest, the typechecks and ESLint, as CI skips its tests", () => {
+  it("a docs-only branch skips Vitest, the typechecks and both linters, as CI skips its tests", () => {
     const { checks, skipped } = checksFor(["docs/development.md", "README.md"]);
     expect(checks.map((check) => check.name)).toEqual(["docs links", "repo index", "FLOW keys"]);
-    expect(skipped).toEqual(["typechecks and eslint: docs only", "Vitest: docs only, as in CI"]);
+    expect(skipped).toEqual(["typechecks and lint: docs only", "Vitest: docs only, as in CI"]);
   });
 
   it("no changes run nothing", () => {
@@ -123,10 +124,10 @@ describe("npm run verify:e2e", () => {
   it("stops with the start-Postgres message when there is no database", async () => {
     const none = await database({});
     expect(none.ok).toBe(false);
-    if (!none.ok) expect(none.message).toMatch(/DATABASE_URL is not set[\s\S]*brew services start postgresql@17/);
+    expect(none).toMatchObject({ message: expect.stringMatching(/DATABASE_URL is not set[\s\S]*brew services start postgresql@17/) });
     const closed = await database({ DATABASE_URL: "postgres://flowbase:flowbase@127.0.0.1:1/flowbase_ci" });
     expect(closed.ok).toBe(false);
-    if (!closed.ok) expect(closed.message).toMatch(/not reachable at DATABASE_URL \(127\.0\.0\.1:1\)/);
+    expect(closed).toMatchObject({ message: expect.stringMatching(/not reachable at DATABASE_URL \(127\.0\.0\.1:1\)/) });
   });
 
   it("keeps only the failure part of Playwright's output", () => {

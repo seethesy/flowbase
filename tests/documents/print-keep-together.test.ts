@@ -36,18 +36,17 @@ describe("Keep together", () => {
     const name = find(built.body, "Hot Cocoa Bar");
     const details = find(built.body, "Marshmallows");
     expect(name.keepWithNext).toBe(true);
-    let moved = 0;
+    // The page the name ends on, each time the rule had to move it.
+    const moved: number[] = [];
     for (let count = 30; count <= 60; count++) {
       const loose = texts(await layout([...fillers(count), { ...name, keepWithNext: false }, details]));
       const kept = texts(await layout([...fillers(count), name, details]));
       expect(pageOf(kept, "Hot Cocoa Bar")).toBe(pageOf(kept, "Marshmallows"));
       // Without the rule the name would be the last line of page 1.
-      if (pageOf(loose, "Hot Cocoa Bar") === 0 && pageOf(loose, "Marshmallows") === 1) {
-        expect(pageOf(kept, "Hot Cocoa Bar")).toBe(1);
-        moved += 1;
-      }
+      if (pageOf(loose, "Hot Cocoa Bar") === 0 && pageOf(loose, "Marshmallows") === 1) moved.push(pageOf(kept, "Hot Cocoa Bar"));
     }
-    expect(moved).toBeGreaterThan(0);
+    expect(moved.length).toBeGreaterThan(0);
+    expect(new Set(moved)).toEqual(new Set([1]));
   });
 
   it("keeps a drink package's line with its drinks and a team member's name with the bio", () => {

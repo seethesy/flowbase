@@ -120,6 +120,12 @@ export function beoContentBlocks(key: BeoSectionKey, content: BeoContent, areaPh
       draw.table(["Left", "Arrived", "Qty", "Item", "Unload"], list.lines.map((line) => ({ cells: [box(line.left), box(false), quantity(line), line.name, line.unload] })), [1, 1, 1, 4, 2]),
     ]);
     case "notes": return content.notes.additionalNotes ? lines(content.notes.additionalNotes) : [];
+    case "custom":
+    case "locked":
+    case "page_break":
+    case "photos":
+    case "restrictions":
+    case "timeline":
     default: return [];
   }
 }

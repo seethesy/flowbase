@@ -6,7 +6,7 @@ import type { LayoutDoc } from "../../../shared/layout";
 import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { taskInputSchema } from "../../../shared/tasks";
-import { builtin, editBlock, editGrid, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { builtin, editBlock, editGrid, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 import { addCard, inspectorTab, saveAndExit, startEditing, tableSettings } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
@@ -26,7 +26,7 @@ async function seed(page: Page) {
   const doc = rowsDoc([row([5000, 5000], 3000), row([5000, 5000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]);
   const result = await putLayout(page, KEY, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
 }
 const organizerId = async (page: Page, prefix: "card" | "note") =>
@@ -46,7 +46,7 @@ test("a new Table organizer shows a Table header, and the name it is given after
   await expectNoCrowding(editBlock(page, KEY, id));
   await (await inspectorTab(page, "Content")).getByLabel("Title", { exact: true }).fill("Open Orders");
   await saveAndExit(page);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, id).getByRole("heading", { name: "Open Orders", exact: true })).toBeVisible();
 });
 

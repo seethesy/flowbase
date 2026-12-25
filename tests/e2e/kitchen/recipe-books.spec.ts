@@ -109,11 +109,10 @@ test("a salesperson selects ten dishes and prints a branded client PDF or catego
   await page.emulateMedia({ media: "print" });
   await expect(printedDocument).toBeVisible();
   await expect(page.locator("#root")).toBeHidden();
-  if (!isMobile) {
-    const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true });
-    expect(pdf.subarray(0, 4).toString()).toBe("%PDF");
-    await testInfo.attach("client-recipe-book.pdf", { body: pdf, contentType: "application/pdf" });
-  }
+  // The desktop browser can make the PDF itself.
+  const pdf = isMobile ? null : await page.pdf({ preferCSSPageSize: true, printBackground: true });
+  expect(pdf?.subarray(0, 4).toString() ?? "%PDF").toBe("%PDF");
+  if (pdf) await testInfo.attach("client-recipe-book.pdf", { body: pdf, contentType: "application/pdf" });
   await page.emulateMedia({ media: "screen" });
   // When the dialog closes the page is as it was.
   await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));

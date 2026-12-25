@@ -54,8 +54,7 @@ export function GlobalSearch({ onOpen }: { onOpen: (path: string) => void }) {
   const { actor } = usePermissions();
   const { overrides } = useLiveEdit();
   const version = useNavigationVersion();
-  // `version`: the saved arrangement and who sees what, read inside.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- `version` stands for the saved arrangement and who sees what, read inside.
   const all = useMemo(() => searchablePages(actor, overrides), [actor?.userId, actor?.role, actor?.roleKey, overrides, version]);
   const pages = useMemo(() => matchPages(all, term), [all, term]);
   const wrap = useRef<HTMLDivElement>(null);

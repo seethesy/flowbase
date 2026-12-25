@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Link, useBlocker, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useBlocker, useSearchParams } from "react-router-dom";
+import { useNavigate } from "../../../app/use-navigate";
 import { ArrowDown, ArrowLeft, ArrowUp, ImagePlus, Lock, Plus, Trash2 } from "lucide-react";
 import {
   blockTitle,
@@ -433,6 +434,10 @@ export function proposalChips(blocks: TemplateBlock[], sections: CustomSection[]
       case "team": return [{ id, label: chipLabels.team }];
       case "priced": return chipLabels[block.section] ? [{ id, label: chipLabels[block.section] }] : [];
       case "custom": return sections.map((section) => ({ id: `custom-${section.id}`, label: section.title || <T id="structured-editor.rail.untitled">Untitled Section</T> }));
+      case "breakdown":
+      case "locked":
+      case "page_break":
+      case "photos":
       default: return [];
     }
   });

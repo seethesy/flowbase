@@ -1,4 +1,6 @@
 import { expect, type Page } from "@playwright/test";
+import { pageLoaded } from "../loading";
+import { caughtUp } from "../settled";
 import { cancelEditing, inspectorTab, saveAndExit, saveChanges, startEditing } from "../live-edit";
 import { pressFrame } from "./page-grid-helpers";
 
@@ -27,7 +29,8 @@ export async function saveCodeLayout(page: Page, path: string, open = async () =
   const block = page.locator(".page-grid-editing > .page-grid-frame > .grid-line > [data-block-id]").first();
   await block.waitFor({ timeout: 10_000 }).catch(() => {});
   // Cards that are still loading move the first block's frame under the press.
-  await page.waitForLoadState("networkidle");
+  // (A few record-page cards keep loading against the test Worker.)
+  await pageLoaded(page).catch(() => {});
   if (await block.count()) {
     await pressFrame(block);
     const toggle = (await inspectorTab(page, "Layout")).getByRole("checkbox", { name: "Show on Phones" });
@@ -37,11 +40,11 @@ export async function saveCodeLayout(page: Page, path: string, open = async () =
   else await cancelEditing(page);
   await page.reload();
   await expect(page.locator(".page-grid").first(), path).toBeVisible();
-  // Lists and cards load after the grid.
-  await page.waitForLoadState("networkidle");
-  // A few record-page cards (an event's proposal and staffing) keep loading
-  // against the test Worker; they are measured as they are.
-  await expect(page.locator(".page-grid .loading-indicator--shown")).toHaveCount(0, { timeout: 5_000 }).catch(() => {});
+  // Lists and cards load after the grid. A few record-page cards (an event's
+  // proposal and staffing) keep loading against the test Worker; they are
+  // measured as they are.
+  await caughtUp(page);
+  await pageLoaded(page).catch(() => {});
 }
 
 // What the sweeps measure on a page, in view mode.
