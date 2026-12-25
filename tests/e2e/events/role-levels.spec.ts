@@ -49,7 +49,7 @@ databaseTest("Marketing sees every event read-only, with no payments or clients"
   await mockBrowserAuth(page, { userId: marketing.id });
   await page.goto("/#/events/overview?date=2026-09-17");
   await expect(page.getByRole("heading", { name: "Events Calendar", level: 1 })).toBeVisible();
-  const chip = page.locator('.fc-daygrid-day[data-date="2026-09-17"] .calendar-event');
+  const chip = page.locator('.calendar-day[data-date="2026-09-17"] .calendar-event');
   await expect(chip).toContainText("Fall gala");
   await chip.click();
   await expect(page).toHaveURL(new RegExp(`#/events/${gala().id}$`));

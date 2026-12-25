@@ -1,18 +1,73 @@
-/* Basic calendar. FullCalendar brings its own layout styles. */
+/* The Events calendar. FullCalendar brings its layout (skeleton.css) and its
+   Classic theme, whose sizes and colours are the variables below; the class
+   names on its parts are ours (gridClasses in calendar.tsx). calendar-grid-part
+   is the grid and the "+N more" popover, which opens outside the panel. */
 .calendar-panel {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
 }
-.calendar-panel .fc-toolbar-title {
-  font-size: 18px;
+.calendar-grid-part {
+  --fc-classic-foreground: var(--text);
+  --fc-classic-faint-foreground: color-mix(in srgb, var(--text) 30%, transparent);
+  --fc-classic-today: var(--calendar-today);
+  --fc-classic-day-header-font-size: 11px;
+  --fc-classic-day-number-font-size: 12px;
+  --fc-classic-slot-header-font-size: 12px;
+  --fc-classic-event-radius: 3px;
 }
-.calendar-panel .fc-event {
+/* The header row: the look of the app's table headings. */
+.calendar-grid-part .calendar-header-row {
+  background: var(--table-head-bg);
+  color: var(--table-head-text);
+  font-weight: 500;
+}
+.calendar-grid-part .calendar-day-header-text {
+  margin: 0 4px;
+  padding: 2px 0;
+  line-height: 16.5px;
+}
+.calendar-popover .calendar-popover-title-text {
+  font-size: 14px;
+  line-height: 21px;
+}
+.calendar-grid-part .calendar-day-number {
+  line-height: 18px;
+}
+.calendar-grid-part .calendar-axis-text {
+  margin: 0 4px;
+  font-size: 12px;
+  line-height: 18px;
+}
+.calendar-grid-part .calendar-all-day-text {
+  margin: 9.5px 4px;
+}
+.calendar-grid-part .calendar-day-entries {
+  margin-top: 1px;
+}
+/* Entries: a small line in the month grid and the all-day row; a box in the
+   time grid, its time above its name. */
+.calendar-grid-part .calendar-entry {
+  margin: 0 2px 1px;
   cursor: pointer;
 }
+.calendar-grid-part .calendar-entry-main {
+  padding: 0;
+  gap: 0;
+  font-size: 10.2px;
+  line-height: 15.3px;
+}
+.calendar-grid-part .calendar-entry-main > .calendar-entry-time {
+  margin-right: 3px;
+}
+.calendar-grid-part .calendar-entry-main > :is(.calendar-entry-time, .calendar-entry-title) {
+  padding: 1px 0;
+  font-size: inherit;
+  line-height: inherit;
+}
 /* Event chips: time and name in the status color. */
-.calendar-panel .calendar-event {
+.calendar-grid-part .calendar-event {
   background: var(--status-bg, var(--surface-muted));
   border-color: transparent;
   color: var(--status-fg, var(--text));
@@ -20,20 +75,20 @@
 /* Calendar statuses take the event status pills' colours: Pending,
    Confirmed (the confirmed group) and Finished (done). A dot is drawn in the
    status's text colour, so it shows on the grid. */
-.calendar-panel .calendar-group-pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); --status-dot: var(--calendar-pending-dot); }
-.calendar-panel .calendar-group-confirmed { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); --status-dot: var(--status-preparation-fg); }
-.calendar-panel .calendar-group-done { --status-bg: var(--status-finished-bg); --status-fg: var(--status-finished-fg); --status-dot: var(--status-finished-fg); }
+.calendar-grid-part .calendar-group-pending { --status-bg: var(--status-pending-bg); --status-fg: var(--status-pending-fg); --status-dot: var(--calendar-pending-dot); }
+.calendar-grid-part .calendar-group-confirmed { --status-bg: var(--status-preparation-bg); --status-fg: var(--status-preparation-fg); --status-dot: var(--status-preparation-fg); }
+.calendar-grid-part .calendar-group-done { --status-bg: var(--status-finished-bg); --status-fg: var(--status-finished-fg); --status-dot: var(--status-finished-fg); }
 /* Pending events: no fill, a dot in the status color before the
    time and name, as Google Calendar shows them. Confirmed ones keep the fill. */
-.calendar-panel .calendar-event.calendar-pending {
+.calendar-grid-part .calendar-event.calendar-pending {
   background: transparent;
   border-color: transparent;
 }
-.calendar-panel .calendar-pending .calendar-chip .fc-event-time,
-.calendar-panel .calendar-pending .calendar-chip .fc-event-title {
+.calendar-grid-part .calendar-pending .calendar-chip .calendar-entry-time,
+.calendar-grid-part .calendar-pending .calendar-chip .calendar-entry-title {
   color: var(--text);
 }
-.calendar-panel .calendar-dot {
+.calendar-grid-part .calendar-dot {
   flex: none;
   align-self: center;
   width: 8px;
@@ -41,7 +96,7 @@
   border-radius: 50%;
   background: var(--status-dot, var(--status-bg));
 }
-.calendar-panel .calendar-chip {
+.calendar-grid-part .calendar-chip {
   display: flex;
   gap: 4px;
   overflow: hidden;
@@ -50,21 +105,67 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
-.calendar-panel .calendar-chip .fc-event-time,
-.calendar-panel .calendar-chip .fc-event-title {
+.calendar-grid-part .calendar-chip .calendar-entry-time,
+.calendar-grid-part .calendar-chip .calendar-entry-title {
   color: var(--status-fg, var(--text));
 }
-.calendar-panel .calendar-chip .fc-event-title {
+.calendar-grid-part .calendar-chip .calendar-entry-title {
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.calendar-panel .calendar-task {
+/* A chip's time is bold in the month grid and small in the time grid. */
+.calendar-grid-part .calendar-chip .calendar-entry-time {
+  flex: none;
+  margin-right: 3px;
+  padding: 1px;
+  font-weight: 700;
+  line-height: 18px;
+}
+.calendar-grid-part .calendar-chip .calendar-entry-title {
+  padding: 1px;
+  line-height: 18px;
+}
+/* The time grid's boxes. */
+.calendar-grid-part .calendar-day-lane .calendar-entry {
+  margin: 0 0 1px;
+}
+.calendar-grid-part .calendar-day-lane .calendar-entry-main {
+  padding: 1px 1px 0;
+}
+.calendar-grid-part .calendar-day-lane .calendar-entry-main > :is(.calendar-entry-time, .calendar-entry-title) {
+  margin: 0;
+  padding: 0;
+}
+.calendar-grid-part .calendar-day-lane .calendar-entry-main > .calendar-entry-time {
+  margin-bottom: 1px;
+  font-size: 8.67px;
+  line-height: 13px;
+}
+.calendar-grid-part .calendar-day-lane .calendar-chip .calendar-entry-time {
+  margin: 0 0 1px;
+  padding: 0;
+  font-size: 10.2px;
+  font-weight: 400;
+  line-height: 15.3px;
+}
+.calendar-grid-part .calendar-day-lane .calendar-chip .calendar-entry-title {
+  padding: 0;
+}
+.calendar-grid-part .calendar-more-link {
+  margin: 1px 2px 0;
+  border-color: transparent;
+}
+.calendar-grid-part .calendar-more-link-text {
+  font-size: 12px;
+  line-height: 12px;
+}
+.calendar-grid-part .calendar-task {
   background: var(--calendar-task-bg);
   border-color: var(--calendar-task-border);
   color: var(--calendar-task-fg);
 }
-.calendar-panel .calendar-task .fc-event-title,
-.calendar-panel .calendar-task .fc-event-time {
+.calendar-grid-part .calendar-task .calendar-entry-title,
+.calendar-grid-part .calendar-task .calendar-entry-time {
   color: var(--calendar-task-fg);
 }
 /* The toolbar: stepper and title, Month | Week | Day. */
@@ -151,20 +252,16 @@
   .calendar-panel {
     padding: 8px;
   }
-  .calendar-panel .fc-header-toolbar {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
 }
 /* My Google Calendar: the viewer's own Google events, outlined in
    blue so they never read as Flowbase events. */
-.calendar-panel .calendar-google {
+.calendar-grid-part .calendar-google {
   background: var(--surface);
   border: 1px solid var(--calendar-google);
   color: var(--calendar-google);
 }
-.calendar-panel .calendar-google .fc-event-title,
-.calendar-panel .calendar-google .fc-event-time {
+.calendar-grid-part .calendar-google .calendar-entry-title,
+.calendar-grid-part .calendar-google .calendar-entry-time {
   color: var(--calendar-google);
 }
 /* Google Calendar needs reconnecting: one line under the filter bar. */
@@ -178,21 +275,21 @@
 }
 /* Layer colors: each layer's entries and its swatch in the Layers
    filter share a color. Tasks keep their amber. */
-.calendar-panel .calendar-production { background: var(--calendar-production-bg); border-color: var(--calendar-production-border); color: var(--calendar-production-fg); }
-.calendar-panel .calendar-shift { background: var(--calendar-shift-bg); border-color: var(--calendar-shift-border); color: var(--calendar-shift-fg); }
-.calendar-panel .calendar-kitchen { background: var(--calendar-kitchen-bg); border-color: var(--calendar-kitchen-border); color: var(--calendar-kitchen-fg); }
-.calendar-panel .calendar-production .fc-event-title,
-.calendar-panel .calendar-production .fc-event-time { color: var(--calendar-production-fg); }
-.calendar-panel .calendar-shift .fc-event-title,
-.calendar-panel .calendar-shift .fc-event-time { color: var(--calendar-shift-fg); }
-.calendar-panel .calendar-kitchen .fc-event-title,
-.calendar-panel .calendar-kitchen .fc-event-time { color: var(--calendar-kitchen-fg); }
-.calendar-panel .calendar-truck { background: var(--calendar-truck-bg); border-color: var(--calendar-truck-border); color: var(--calendar-truck-fg); }
-.calendar-panel .calendar-delivery { background: var(--calendar-delivery-bg); border-color: var(--calendar-delivery-border); color: var(--calendar-delivery-fg); }
-.calendar-panel .calendar-truck .fc-event-title,
-.calendar-panel .calendar-truck .fc-event-time { color: var(--calendar-truck-fg); }
-.calendar-panel .calendar-delivery .fc-event-title,
-.calendar-panel .calendar-delivery .fc-event-time { color: var(--calendar-delivery-fg); }
+.calendar-grid-part .calendar-production { background: var(--calendar-production-bg); border-color: var(--calendar-production-border); color: var(--calendar-production-fg); }
+.calendar-grid-part .calendar-shift { background: var(--calendar-shift-bg); border-color: var(--calendar-shift-border); color: var(--calendar-shift-fg); }
+.calendar-grid-part .calendar-kitchen { background: var(--calendar-kitchen-bg); border-color: var(--calendar-kitchen-border); color: var(--calendar-kitchen-fg); }
+.calendar-grid-part .calendar-production .calendar-entry-title,
+.calendar-grid-part .calendar-production .calendar-entry-time { color: var(--calendar-production-fg); }
+.calendar-grid-part .calendar-shift .calendar-entry-title,
+.calendar-grid-part .calendar-shift .calendar-entry-time { color: var(--calendar-shift-fg); }
+.calendar-grid-part .calendar-kitchen .calendar-entry-title,
+.calendar-grid-part .calendar-kitchen .calendar-entry-time { color: var(--calendar-kitchen-fg); }
+.calendar-grid-part .calendar-truck { background: var(--calendar-truck-bg); border-color: var(--calendar-truck-border); color: var(--calendar-truck-fg); }
+.calendar-grid-part .calendar-delivery { background: var(--calendar-delivery-bg); border-color: var(--calendar-delivery-border); color: var(--calendar-delivery-fg); }
+.calendar-grid-part .calendar-truck .calendar-entry-title,
+.calendar-grid-part .calendar-truck .calendar-entry-time { color: var(--calendar-truck-fg); }
+.calendar-grid-part .calendar-delivery .calendar-entry-title,
+.calendar-grid-part .calendar-delivery .calendar-entry-time { color: var(--calendar-delivery-fg); }
 .calendar-layer-option {
   display: inline-flex;
   align-items: center;
@@ -220,29 +317,20 @@
 }
 /* The month grid: full width, 4:3 day cells; entries beyond what
    fits show as "+N more". Week view keeps its taller cells; Day is unchanged. */
-.calendar-panel.calendar-month .fc-daygrid-body,
-.calendar-panel.calendar-month .fc-scrollgrid-sync-table,
-.calendar-panel.calendar-month .fc-col-header {
-  width: 100% !important;
-}
-.calendar-panel.calendar-month .fc-daygrid-day-frame {
-  aspect-ratio: 4 / 3;
-  min-height: 0;
+.calendar-panel.calendar-month .calendar-day {
+  contain: size;
   overflow: hidden;
 }
-.calendar-panel.calendar-month .fc-daygrid-more-link {
-  font-size: 12px;
-}
 /* A phone: seven small cells; entries are dots, the link "+N". */
-.calendar-panel.calendar-month-small .fc-daygrid-event-harness .calendar-chip .fc-event-time,
-.calendar-panel.calendar-month-small .fc-daygrid-event-harness .calendar-chip .fc-event-title,
-.calendar-panel.calendar-month-small .fc-daygrid-event-harness .fc-event-main {
+.calendar-panel.calendar-month-small .calendar-chip .calendar-entry-time,
+.calendar-panel.calendar-month-small .calendar-chip .calendar-entry-title,
+.calendar-panel.calendar-month-small .calendar-day .calendar-entry-main {
   display: none;
 }
-.calendar-panel.calendar-month-small .fc-daygrid-event-harness .calendar-chip {
+.calendar-panel.calendar-month-small .calendar-chip {
   padding: 0;
 }
-.calendar-panel.calendar-month-small .fc-daygrid-event-harness .fc-event {
+.calendar-panel.calendar-month-small .calendar-day .calendar-entry {
   width: 8px;
   height: 8px;
   min-height: 8px;
@@ -251,7 +339,7 @@
   padding: 0;
   background: var(--status-dot, var(--status-bg, var(--calendar-dot-fallback)));
 }
-.calendar-panel.calendar-month-small .fc-daygrid-day-number {
+.calendar-panel.calendar-month-small .calendar-day-number {
   padding: 2px;
   font-size: 11px;
 }
@@ -264,35 +352,28 @@
     padding: 8px 4px;
   }
 }
-.calendar-panel.calendar-month-names .fc-daygrid-day-frame {
-  aspect-ratio: auto;
-  height: 72px;
-}
-.calendar-panel.calendar-month-names .fc-daygrid-day-number {
+.calendar-panel.calendar-month-names .calendar-day-number {
   padding: 2px;
   font-size: 11px;
 }
-.calendar-panel.calendar-month-names .fc-daygrid-day-events {
-  margin-bottom: 0;
-}
-.calendar-panel.calendar-month-names .fc-daygrid-event-harness .fc-daygrid-event {
+.calendar-panel.calendar-month-names .calendar-entry {
   margin: 1px 1px 0;
   padding: 0;
   border-style: solid;
   border-width: 0 0 0 3px;
   border-radius: 0;
 }
-.calendar-panel.calendar-month-names .fc-daygrid-event-harness .calendar-event {
+.calendar-panel.calendar-month-names .calendar-event {
   background: transparent;
   border-color: var(--status-dot, var(--status-bg));
 }
-.calendar-panel.calendar-month-names .fc-daygrid-event-harness :is(.fc-event-time, .calendar-dot, .fc-daygrid-event-dot) {
+.calendar-panel.calendar-month-names :is(.calendar-entry-time, .calendar-dot, .calendar-entry-dot) {
   display: none;
 }
-.calendar-panel.calendar-month-names .fc-daygrid-event-harness .calendar-chip {
+.calendar-panel.calendar-month-names .calendar-chip {
   padding: 0 0 0 2px;
 }
-.calendar-panel.calendar-month-names .fc-daygrid-event-harness .fc-event-title {
+.calendar-panel.calendar-month-names .calendar-entry-title {
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -300,10 +381,10 @@
   font-size: 10px;
   line-height: 13px;
 }
-.calendar-panel.calendar-month-names .fc-daygrid-event-harness .calendar-event .fc-event-title {
+.calendar-panel.calendar-month-names .calendar-event .calendar-entry-title {
   color: var(--text);
 }
-.calendar-panel.calendar-month-names .fc-daygrid-more-link {
+.calendar-panel.calendar-month-names .calendar-more-link-text {
   font-size: 10px;
   line-height: 13px;
 }
@@ -323,7 +404,7 @@
 }
 /* A phone's month grid: a tap selects a day, outlined, and its
    entries list in the day panel under the grid. */
-.calendar-panel.calendar-month .fc-daygrid-day.calendar-day-selected {
+.calendar-panel.calendar-month .calendar-day-selected {
   box-shadow: inset 0 0 0 2px var(--primary);
   background: var(--soft);
 }
@@ -459,13 +540,11 @@
   }
 }
 /* Dark mode: FullCalendar's own colours follow the app's tokens. */
-:root[data-theme="dark"] .fc {
-  --fc-border-color: var(--border);
-  --fc-page-bg-color: var(--surface);
-  --fc-neutral-bg-color: var(--soft);
-  --fc-neutral-text-color: var(--muted);
-  --fc-list-event-hover-bg-color: var(--table-row-hover);
-  --fc-more-link-bg-color: var(--soft);
-  --fc-non-business-color: var(--hover-tint);
-  --fc-highlight-color: var(--primary-soft-strong);
+:root[data-theme="dark"] .calendar-grid-part {
+  --fc-classic-border: var(--border);
+  --fc-classic-background: var(--surface);
+  --fc-classic-muted: var(--soft);
+  --fc-classic-faint: var(--hover-tint);
+  --fc-classic-strong: var(--primary-soft-strong);
+  --fc-classic-highlight: var(--primary-soft-strong);
 }

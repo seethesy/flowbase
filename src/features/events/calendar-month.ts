@@ -1,10 +1,9 @@
 import { useCallback, useRef, useState } from "react";
 import type { CalendarView } from "./calendar-entries";
 
-// The month grid's 4:3 day cells (square before). The grid
-// takes its block's full width and calendar.css makes each day cell three
-// quarters as tall as a column is wide; this measures the width to say how
-// many entries fit in a cell before "+N more". Week view keeps its taller time
+// The month grid's 4:3 day cells. The grid takes its block's full width and a
+// day cell is three quarters as tall as a column is wide; this measures the
+// width to say how many entries fit in a cell before "+N more". Week view keeps its taller time
 // grid and Day view is unchanged: neither limits entries. Below SMALL_CELL
 // month entries collapse to dots and the link to "+N". On a phone a
 // cell at least NAMES_CELL wide shows up to two one-line names, then "+N", in
@@ -20,6 +19,8 @@ export const SMALL_CELL = 64;
 export const NAMES_CELL = 48;
 // How many names a phone's month cell shows before "+N".
 export const PHONE_NAMES = 2;
+// How tall that cell is, in pixels.
+const NAMES_CELL_HEIGHT = 73;
 
 // How a month cell draws its entries: chips with time and name, short names
 // (a phone), or dots. `column` is a day column's width in pixels (0 before it
@@ -47,10 +48,22 @@ export function maxEntries(view: CalendarView, width: number): number | boolean 
   return width > 0 ? entriesThatFit(monthCellHeight(width / 7)) : true;
 }
 
-// The look and FullCalendar's dayMaxEvents for a grid `width` pixels wide.
-export function monthCells(view: CalendarView, width: number, phone: boolean): { look: MonthCellLook; maxEvents: number | boolean } {
+// FullCalendar's aspectRatio for a panel `width` pixels wide: it makes every
+// week a sixth of the height that ratio gives the grid (the panel's width less
+// its two side lines), whatever weeks the month has. A week's height counts half
+// the line under it, so first and last weeks are both 4:3 to the pixel.
+export function gridAspectRatio(look: MonthCellLook, width: number): number {
+  const grid = width - 2;
+  if (grid <= 0) return (MONTH_CELL_RATIO * 7) / 6;
+  const week = look === "names" ? NAMES_CELL_HEIGHT : monthCellHeight(grid / 7) + 0.5;
+  return grid / (week * 6);
+}
+
+// The look, FullCalendar's dayMaxEvents and its aspectRatio for a grid `width`
+// pixels wide.
+export function monthCells(view: CalendarView, width: number, phone: boolean): { look: MonthCellLook; maxEvents: number | boolean; aspectRatio: number } {
   const look = view === "month" ? monthCellLook(width / 7, phone) : "chips";
-  return { look, maxEvents: look === "names" ? PHONE_NAMES : maxEntries(view, width) };
+  return { look, maxEvents: look === "names" ? PHONE_NAMES : maxEntries(view, width), aspectRatio: gridAspectRatio(look, width) };
 }
 
 export function useMonthCells(view: CalendarView, phone: boolean) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { EventMountArg } from "@fullcalendar/core";
+import type { EventDisplayInfo, MountInfo } from "@fullcalendar/react";
 import { entryTooltip } from "./calendar-entries";
 
 // Hovering or tabbing to a calendar entry shows its full name and time
@@ -49,7 +49,7 @@ export function useEntryTooltip() {
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const didMount = useCallback(
-    (arg: EventMountArg) => {
+    (arg: MountInfo<EventDisplayInfo>) => {
       const el = arg.el;
       const text = () => entryTooltip(arg.event);
       // A focus that a press caused (a click or a tap) shows nothing; Tab does.
@@ -91,7 +91,7 @@ export function useEntryTooltip() {
     [show, hide],
   );
 
-  const willUnmount = useCallback((arg: EventMountArg) => {
+  const willUnmount = useCallback((arg: MountInfo<EventDisplayInfo>) => {
     cleanups.current.get(arg.el)?.();
     cleanups.current.delete(arg.el);
   }, []);

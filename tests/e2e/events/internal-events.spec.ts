@@ -183,7 +183,7 @@ test("Edit: another Event type on an internal event asks to make it a client eve
 test("the calendar and its table always show internal events, tagged, whatever an older link says", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [gala(), training()] });
   await page.goto("/#/events/overview?date=2026-09-17");
-  const day = page.locator('.fc-daygrid-day[data-date="2026-09-17"]');
+  const day = page.locator('.calendar-day[data-date="2026-09-17"]');
   await expect(day.locator(".calendar-event", { hasText: "Server training" })).toContainText("Internal");
   const table = page.locator(".calendar-events-table");
   const row = table.getByRole("row", { name: /Server training/ });
