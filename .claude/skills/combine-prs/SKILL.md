@@ -35,7 +35,6 @@ Never rebase, squash or cherry-pick the PRs; merge them, so GitHub can mark each
 - `shared/live-edit-renames.ts`: keep every entry from both sides.
 - `shared/generated/live-edit-keys.json`: take either side, then regenerate it with `npm run live-edit:keys` once all PRs are merged.
 - `package-lock.json`: when both sides changed dependencies, take `main`'s version, keep both sides' entries in `package.json`, and run `npm install --package-lock-only`.
-- `tests/e2e/timings.json`: take `main`'s version; never hand-edit it (§2).
 - `docs/features/*.md`, `docs/page-layouts.md`: keep both rules, rewritten in place (§4.3), never as "previously" notes.
 - Migrations: see §3 below.
 

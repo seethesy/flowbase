@@ -19,13 +19,18 @@ export default defineConfig({
   // everything it broke at once; a systemic failure (every test failing) still
   // stops well inside the job timeout. The same cap holds for the full run on main.
   maxFailures: process.env.CI ? 10 : undefined,
-  // CI also records per-spec durations (e2e-timings/, uploaded per shard).
+  // CI also writes each shard's record (e2e-timings/, uploaded per shard).
   reporter: process.env.CI
     ? [["github"], ["./tests/e2e/timing-reporter.ts", { summaryFile: process.env.GITHUB_STEP_SUMMARY }]]
     : "list",
   use: {
     baseURL: "http://127.0.0.1:4173",
     trace: "retain-on-failure",
+    // A click or a page load waits a minute at most, then fails and names what
+    // it waited for. Without a limit of its own it waits out the test's limit,
+    // which is minutes for a test that visits many screens.
+    actionTimeout: 60_000,
+    navigationTimeout: 60_000,
     // The service worker is exercised only by offline.spec.ts.
     serviceWorkers: "block",
   },

@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 # Independent jobs run in parallel and Playwright is sharded, so a PR
 # takes about as long as its slowest job. `ci-ok` is the single required check.
-# The full suite runs on eight shards balanced by recorded duration.
+# The full suite's Playwright runs on 15 shards of about as many tests each.
 jobs:
   changes:
     runs-on: ubuntu-latest
@@ -52,8 +52,9 @@ jobs:
       # runs, `affected` on PR pushes, `merge-sync` for merge-only pushes. It
       # picks Vitest's mode per suite (full, related, skip) and, through
       # the area map (tests/e2e/areas.json), the Playwright specs; `shards` is the
-      # e2e matrix from the time-balanced splitter. The job summary says what
-      # runs and why.
+      # e2e matrix from the splitter (scripts/e2e-shards.mjs), which weighs a
+      # spec file by the number of tests in it. The job summary says what runs
+      # and why.
       - name: Choose the tests
         id: select
         env:
@@ -284,6 +285,9 @@ jobs:
     # Each shard has its own database and its own `wrangler dev`, so the
     # one-database / one-Worker assumption in playwright.config.ts holds per shard.
     # A job in a container reaches its service by name (`postgres`), not localhost.
+    # The database is thrown away with the job, so its data directory is in
+    # memory (--tmpfs) and it skips the flushes to disk. The job's container has
+    # no `psql`, so the settings are given when the database is made.
     services:
       postgres:
         image: postgres:17
@@ -291,7 +295,9 @@ jobs:
           POSTGRES_DB: flowbase_ci
           POSTGRES_USER: flowbase
           POSTGRES_PASSWORD: flowbase
+          POSTGRES_INITDB_ARGS: -c fsync=off -c synchronous_commit=off -c full_page_writes=off
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U flowbase -d flowbase_ci"
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
@@ -318,18 +324,21 @@ jobs:
           path: dist
       # The `mobile` project is not run in CI for now. each
       # shard runs its own spec files; --pass-with-no-tests covers a project
-      # (webkit-offline) with no spec on this shard.
+      # (webkit-offline) with no spec on this shard. scripts/e2e-ci.mjs stops
+      # the tests after 15 minutes, before the job is stopped at 18, in a way
+      # that ends the running test: its trace is kept and the shard's record
+      # names it.
       - name: Playwright desktop and webkit-offline, shard ${{ matrix.shard }}/${{ strategy.job-total }}
+        id: playwright
         env:
           SPECS: ${{ matrix.specs }}
-          # tests/e2e/timing-reporter.ts labels its duration record with these.
+          # tests/e2e/timing-reporter.ts labels the shard's record with these.
           E2E_MODE: ${{ needs.changes.outputs.mode }}
           E2E_SHARD: ${{ matrix.shard }}
           E2E_SHARD_TOTAL: ${{ strategy.job-total }}
-          E2E_PREDICTED_SECONDS: ${{ matrix.predicted }}
         run: npm run test:e2e:ci -- --pass-with-no-tests $SPECS
-      # per-spec durations, on success and failure, one artifact per
-      # shard and run. Aggregate with `node scripts/e2e-timings.mjs summary`.
+      # The shard's record, on success and failure, one artifact per shard and
+      # run attempt. Aggregate with `node scripts/e2e-timings.mjs summary`.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
@@ -337,14 +346,17 @@ jobs:
           path: e2e-timings/
           if-no-files-found: warn
           retention-days: 30
+      # Traces of a test that failed, was cut off, or passed only on its second
+      # attempt (`keep`, from scripts/e2e-ci.mjs).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: ${{ !cancelled() && (failure() || steps.playwright.outputs.keep == 'true') }}
         with:
           name: browser-failure-artifacts-${{ matrix.shard }}
           path: |
             test-results/
             playwright-report/
           retention-days: 7
+          overwrite: true
 
   ci-ok:
     needs: [changes, static, unit, db, spa, e2e]
@@ -352,9 +364,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
-      # After a full-suite run, each shard's predicted and actual
-      # minutes go to the job summary, with a warning annotation (never a
-      # failure) when the slowest shard is more than 25% slower than the fastest.
+      # After a full-suite run, each shard's tests, minutes and result go to
+      # the job summary.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         if: needs.changes.outputs.mode == 'full' && needs.e2e.result != 'skipped'
         continue-on-error: true
@@ -364,7 +375,7 @@ jobs:
         with:
           pattern: e2e-timings-${{ github.run_id }}-${{ github.run_attempt }}-*
           path: e2e-timings
-      - name: Report Playwright shard times
+      - name: Report the Playwright shards
         if: needs.changes.outputs.mode == 'full' && needs.e2e.result != 'skipped'
         continue-on-error: true
         run: node scripts/e2e-timings.mjs report e2e-timings

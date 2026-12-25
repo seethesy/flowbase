@@ -1,5 +1,4 @@
 // Types for scripts/verify.mjs, so tests can import it.
-import type { TimingManifest } from "./e2e-shards.mjs";
 import type { AreaMap } from "./select-e2e.mjs";
 import type { Plan, TestSource } from "./select-tests.mjs";
 export type Check = { name: string; phase: 1 | 2; command: string; args: string[] };
@@ -7,7 +6,7 @@ export type CheckResult = Check & { ok: boolean; seconds: number; output: string
 export function changedFiles(options?: { base?: string; cwd?: string }): { mergeBase: string; files: string[] };
 export function verifyChecks(
   changed: string[],
-  options: { tests: TestSource[]; map: AreaMap; specs: string[]; manifest: TimingManifest; exists?: (path: string) => boolean },
+  options: { tests: TestSource[]; map: AreaMap; specs: string[]; exists?: (path: string) => boolean },
 ): { checks: Check[]; skipped: string[]; plan: Plan | null };
 export function stateDir(cwd?: string): string;
 export function passKey(cwd?: string): string | null;

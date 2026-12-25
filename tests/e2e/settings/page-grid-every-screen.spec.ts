@@ -74,7 +74,7 @@ async function editAndSave(page: Page, path: string) {
 
 test("every main screen's page grids show guides and save as version 8", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough for this sweep.");
-  test.setTimeout(10 * 60_000);
+  test.setTimeout(5 * 60_000);
   for (const path of screens) await editAndSave(page, path);
 });
 

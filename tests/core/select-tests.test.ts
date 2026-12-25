@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { readManifest } from "../../scripts/e2e-shards.mjs";
+import { testCounts } from "../../scripts/e2e-shards.mjs";
 import { globToRegExp, listSpecs, readMap } from "../../scripts/select-e2e.mjs";
 import {
   chooseTier, dbShards, mergeOnlyPush, plan, readTests, relatedTests, summary, vitestPlan,
@@ -13,11 +13,11 @@ import {
 // pushes that only merge `main` in.
 const map = readMap();
 const specs = listSpecs();
-const manifest = readManifest();
+const counts = testCounts(specs);
 const tests = readTests();
 const smoke = specs.filter((spec) => map.smoke.some((glob) => globToRegExp(glob).test(spec)));
 const run = (tier: "full" | "affected" | "merge-sync", changed: string[]) =>
-  plan({ tier, changed, map, specs, manifest, tests, exists: () => true });
+  plan({ tier, changed, map, specs, counts, tests, exists: () => true });
 
 describe("tier", () => {
   it("runs the full suite on a push to main and on a manual run", () => {
@@ -26,7 +26,7 @@ describe("tier", () => {
     const result = run("full", []);
     expect(result).toMatchObject({ unit: "full", db: "full", dbShards: [{ shard: 1, total: 2 }, { shard: 2, total: 2 }] });
     expect(result.e2e.mode).toBe("full");
-    expect(result.e2e.shards).toHaveLength(8);
+    expect(result.e2e.shards).toHaveLength(15);
   });
   it("uses merge sync only after a passing run", () => {
     expect(chooseTier({ event: "pull_request", mergeSync: [], prevOk: true })).toBe("merge-sync");

@@ -21,7 +21,6 @@ import { execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { readManifest } from "./e2e-shards.mjs";
 import { globToRegExp, listSpecs, readMap } from "./select-e2e.mjs";
 import { NO_TESTS, plan, readTests } from "./select-tests.mjs";
 
@@ -54,12 +53,12 @@ export function changedFiles({ base = "origin/main", cwd = "." } = {}) {
 
 // The checks for these changed files, in run order. `phase` 1 checks run in
 // parallel; phase 2 (Vitest) runs after them, one suite at a time.
-export function verifyChecks(changed, { tests, map, specs, manifest, exists = existsSync }) {
+export function verifyChecks(changed, { tests, map, specs, exists = existsSync }) {
   const checks = [];
   const skipped = [];
   if (!changed.length) return { checks, skipped: ["everything: no changes from the base"], plan: null };
   const relevant = changed.filter((file) => !matches(file, NO_TESTS));
-  const result = plan({ tier: "affected", changed, map, specs, manifest, tests, exists });
+  const result = plan({ tier: "affected", changed, map, specs, tests, exists });
   if (relevant.length) {
     checks.push({ name: "typecheck", phase: 1, command: "node", args: [TSC, "--noEmit"] });
     checks.push({ name: "typecheck:worker", phase: 1, command: "node", args: [TSC, "--project", "tsconfig.worker.json", "--noEmit"] });
@@ -160,7 +159,7 @@ export const line = (result) => `${result.ok ? "✓" : "✗"} ${result.name} (${
 export async function verify({ base = "origin/main", cwd = ".", out = console.log } = {}) {
   const { files } = changedFiles({ base, cwd });
   const { checks, skipped } = verifyChecks(files, {
-    tests: readTests(cwd), map: readMap(cwd), specs: listSpecs(cwd), manifest: readManifest(),
+    tests: readTests(cwd), map: readMap(cwd), specs: listSpecs(cwd),
   });
   out(`verify: ${files.length} changed file${files.length === 1 ? "" : "s"} from ${base}`);
   for (const reason of skipped) out(`- skipped ${reason}`);

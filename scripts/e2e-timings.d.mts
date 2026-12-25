@@ -1,19 +1,19 @@
-import type { TimingManifest } from "./e2e-shards.mjs";
 export type TestTiming = {
   title: string;
   seconds: number;
   attemptSeconds: number;
   retries: number;
-  outcome: "passed" | "flaky" | "failed" | "skipped" | "notrun";
+  outcome: "passed" | "flaky" | "failed" | "skipped" | "notrun" | "cutoff";
+  line?: number;
+  error?: string;
 };
 export type TimingRecord = {
   version: 1;
   run: string | null;
   attempt: number;
   mode: string;
-  shard: number;
+  shard: number | string;
   shards: number;
-  predictedSeconds: number | null;
   status: string;
   seconds: number;
   files: { spec: string; tests: TestTiming[] }[];
@@ -40,19 +40,7 @@ export function groupRuns(records: TimingRecord[]): Run[];
 export function fileStats(run: Run): Map<string, FileStat>;
 export function summarize(records: TimingRecord[], options?: { full?: boolean }): Summary;
 export function formatSummary(summary: Summary): string;
-export type Manifest = { $comment: string; runs: string[]; seconds: Record<string, number> };
-export function buildManifest(records: TimingRecord[]): Manifest | null;
-export function manifestText(manifest: Manifest): string;
-export function writeManifest(manifest: Manifest, root?: string): boolean;
-export function saveManifest(records: TimingRecord[], root?: string): boolean;
-export const IMBALANCE_WARNING: number;
-export type ShardReport = { markdown: string; ratio: number; warn: boolean; untimed: string[] };
-export function shardReport(records: TimingRecord[], options: { specs: string[]; manifest: TimingManifest }): ShardReport;
-export function report(paths: string[], options?: { root?: string; summaryFile?: string }): ShardReport;
-export function refresh(options?: {
-  runs?: number;
-  repo?: string;
-  root?: string;
-  gh?: (args: string[]) => string;
-  pages?: number;
-}): boolean;
+export function newestRecords(records: TimingRecord[]): TimingRecord[];
+export type ShardReport = { markdown: string; slowestSeconds: number };
+export function shardReport(records: TimingRecord[]): ShardReport;
+export function report(paths: string[], options?: { summaryFile?: string }): ShardReport;

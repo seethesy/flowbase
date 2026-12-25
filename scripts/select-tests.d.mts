@@ -1,4 +1,3 @@
-import type { TimingManifest } from "./e2e-shards.mjs";
 import type { AreaMap, Selection } from "./select-e2e.mjs";
 export type Tier = "full" | "affected" | "merge-sync";
 export type SuiteMode = "full" | "related" | "skip";
@@ -29,7 +28,7 @@ export function plan(options: {
   changed: string[];
   map: AreaMap;
   specs: string[];
-  manifest: TimingManifest;
+  counts?: Map<string, number>;
   tests: TestSource[];
   exists?: (path: string) => boolean;
 }): Plan;
