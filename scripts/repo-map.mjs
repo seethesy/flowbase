@@ -1,13 +1,13 @@
 // Repository index (REPO_MAP.md → docs/repo-index.md): the structural part of
 // the repository map, derived from the code so it cannot drift.
 //
-// - Areas: each area of tests/e2e/areas.json (the existing area registry) with
-//   its folders, the flat files it owns and its test folders.
+// - Areas: each area of tests/e2e/areas.json (the area list, which only this
+//   index reads) with its folders, the flat files it owns and its test folders.
 // - API: every router `worker/app.ts` mounts, with the file that defines it.
 // - Pages: every path in `src/app/router.tsx`, with the screen's file (or where
 //   it redirects).
-// - Flat files no area owns (shared/ and src/services/): CI runs the full
-//   Playwright suite for them, and they are usually shared by several areas.
+// - Flat files no area owns (shared/ and src/services/): they are usually
+//   shared by several areas.
 //
 // The curated part (what each feature is, its docs, shared capabilities) is
 // REPO_MAP.md. `--check` also makes sure REPO_MAP.md names every area and links
@@ -18,10 +18,11 @@
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { pathToFileURL } from "node:url";
-import { globToRegExp, readMap } from "./select-e2e.mjs";
+import { globToRegExp } from "./select-e2e.mjs";
 
 export const INDEX_PATH = "docs/repo-index.md";
 export const MAP_PATH = "REPO_MAP.md";
+export const AREAS_PATH = "tests/e2e/areas.json";
 const SOURCE = /\.(?:tsx?|mjs|css)$/;
 
 const read = (root, path) => readFileSync(join(root, path), "utf8");
@@ -86,6 +87,12 @@ export function lazyImports(source) {
   return names;
 }
 
+// The area list: { <area>: { paths } }, where `paths` are the area's files and
+// folders as globs.
+export function readAreas(root = ".") {
+  return JSON.parse(read(root, AREAS_PATH)).areas;
+}
+
 const areaOf = (file, areas) => {
   for (const [name, area] of Object.entries(areas)) {
     if (area.paths.some((glob) => globToRegExp(glob).test(file))) return name;
@@ -99,8 +106,7 @@ const code = (text) => `\`${text}\``;
 const list = (items) => (items.length ? items.map(code).join(", ") : "none");
 
 export function buildIndex(root = ".") {
-  const map = readMap(root);
-  const areas = map.areas;
+  const areas = readAreas(root);
   const exists = (path) => existsSync(join(root, path));
   const problems = [];
   const out = [
@@ -133,7 +139,7 @@ export function buildIndex(root = ".") {
   // Folders inside the area roots that no area owns (e.g. `common`, `core`).
   const coreFolders = ["src/features", "worker/routes", "worker/records"].flatMap((dir) =>
     listDirs(root, dir).filter((sub) => !areas[sub] && areaOf(`${dir}/${sub}/x.ts`, areas) === null).map((sub) => `${dir}/${sub}`));
-  out.push("### core (no area)", "", "App-wide code every area uses. Changes here run the full Playwright suite.", "");
+  out.push("### core (no area)", "", "App-wide code every area uses.", "");
   for (const dir of [...coreFolders, "src/app", "src/components/shared", "src/components/ui"]) if (isDir(root, dir)) out.push(folderLine(dir));
   out.push(`- Also: ${list(["src/app/live-edit/", "src/components/", "worker/*.ts", "worker/db/", "shared/generated/"])}`, testLine(["tests/core", "tests/worker", "tests/e2e/core"]), "");
   const areaSchemas = new Set(Object.keys(areas).map((name) => `${name}.ts`));
@@ -171,12 +177,10 @@ export function buildIndex(root = ".") {
   out.push("");
 
   // Flat files with no area.
-  const full = map.full.map(globToRegExp);
-  out.push("## Flat files no area owns", "", "Shared by several areas, or app-wide. Changing one runs the full Playwright suite in CI. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`.", "");
+  out.push("## Flat files no area owns", "", "Shared by several areas, or app-wide. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`, so that this index lists it under its area.", "");
   for (const dir of ["shared", "src/services"]) {
     const unowned = listFiles(root, dir).map((file) => `${dir}/${file}`).filter((file) => !areaOf(file, areas));
-    const shown = unowned.map((file) => (full.some((glob) => glob.test(file)) ? `${code(file)} (app-wide)` : code(file)));
-    out.push(`- ${code(`${dir}/`)}: ${shown.join(", ") || "none"}`);
+    out.push(`- ${code(`${dir}/`)}: ${list(unowned)}`);
   }
   out.push("");
   return { text: out.join("\n"), problems };
@@ -208,7 +212,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   if (check) {
     const current = existsSync(INDEX_PATH) ? readFileSync(INDEX_PATH, "utf8").replace(/\r\n/g, "\n") : "";
     if (current !== text) problems.push(`${INDEX_PATH} is stale: run \`npm run repo-map\` and commit it`);
-    problems.push(...mapProblems(readFileSync(MAP_PATH, "utf8"), Object.keys(readMap().areas), listDocs()));
+    problems.push(...mapProblems(readFileSync(MAP_PATH, "utf8"), Object.keys(readAreas()), listDocs()));
   } else {
     writeFileSync(INDEX_PATH, text);
     console.log(`Wrote ${INDEX_PATH}`);

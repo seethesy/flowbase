@@ -1,35 +1,75 @@
-// Chooses the Playwright specs a PR runs.
+// Chooses what the browser suite (Playwright) runs: every spec file, or none.
 //
-// A draft PR runs the smoke specs plus the specs for the areas its changed
-// files belong to (tests/e2e/areas.json). A PR that is ready for review, and a
-// manual run, run every spec. Changes that cannot affect the browser (Markdown,
-// docs, unit and DB tests) run none. A changed file that maps to no area, or to
-// a shared foundation, runs the full suite: when in doubt, test everything.
+// The suite runs whole unless every changed file is one that cannot affect a
+// browser test (BROWSER_IRRELEVANT: Markdown, docs, skills, the changelog, the
+// other suites' tests and the scripts no test runs). No run picks spec files
+// by what changed. The exceptions are the essentials of a push that only
+// merges other branches in (SMOKE, on one shard) and a pull request's own
+// spec files in the lane (scripts/select-tests.mjs), which run beside the
+// whole suite.
 //
-// The full suite runs on 15 shards, and a selection on one shard for every 60
-// tests, from one to eight. Each shard gets its own list of spec files from
-// the splitter (scripts/e2e-shards.mjs), which weighs a file by the number of
-// tests in it, instead of Playwright's --shard=k/N.
+// The whole suite runs on 15 shards. Each shard gets its own list of spec
+// files from the splitter (scripts/e2e-shards.mjs), which weighs a file by the
+// number of tests in it, instead of Playwright's --shard=k/N.
 //
-// CLI (CI's `changes` job): BASE_SHA, HEAD_SHA and DRAFT come from the
-// pull_request event; prints `mode=`, `specs=` and `shards=` lines for
+// CLI: with BASE_SHA and HEAD_SHA, prints what a pull request with that diff
+// runs, without them the whole suite: `mode=` and `shards=` lines for
 // $GITHUB_OUTPUT. `shards` is the e2e job's matrix: one { shard, specs, tests }
 // entry per shard, specs space-separated, tests the number of tests in them.
 import { execFileSync } from "node:child_process";
-import { readdirSync, readFileSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { pathToFileURL } from "node:url";
 import { splitSpecs, testCounts } from "./e2e-shards.mjs";
 
-// The full suite's shards. Not more: GitHub runs 20 jobs of this account at a
+// The whole suite's shards. Not more: GitHub runs 20 jobs of this account at a
 // time, and a Release holds one of them while it waits for its own run.
 export const FULL_SHARDS = 15;
-// A selection gets one shard for every 60 tests, and eight at most.
-export const TESTS_PER_SHARD = 60;
-export const MAX_SELECTED_SHARDS = 8;
 
-export const shardCount = (tests) =>
-  Math.min(MAX_SELECTED_SHARDS, Math.max(1, Math.ceil(tests / TESTS_PER_SHARD)));
+// The essentials: the spec files a push that only merges other branches in
+// runs, and the ones `npm run verify:e2e` always runs.
+export const SMOKE = [
+  "tests/e2e/core/smoke.spec.ts",
+  "tests/e2e/core/auth.spec.ts",
+  "tests/e2e/core/navigation.spec.ts",
+  "tests/e2e/core/real-stack.spec.ts",
+  "tests/e2e/settings/live-edit.spec.ts",
+];
+
+// Changes no browser test can notice. When a pull request changes nothing
+// else, the suite is left out.
+export const BROWSER_IRRELEVANT = [
+  "**/*.md",
+  "docs/**",
+  "ops-templates/**",
+  "tests/db/**",
+  "tests/worker/**",
+  "tests/**/*.test.ts",
+  "tests/**/*.test.tsx",
+  ".ignore",
+  ".gitattributes",
+  ".claude/**",
+  ".agents/**",
+  "changelog/**",
+  "scripts/check-changelog.mjs",
+  "scripts/check-changelog.d.mts",
+  "scripts/release.mjs",
+  "scripts/release.d.mts",
+  "scripts/verify.mjs",
+  "scripts/verify-e2e.mjs",
+  "scripts/verify-hook.mjs",
+  "scripts/ci-failures.mjs",
+  "scripts/check-doc-links.mjs",
+  "scripts/check-tracking-keys.mjs",
+  "scripts/check-tracking-keys.d.mts",
+  "scripts/check-loading-lines.mjs",
+  "scripts/check-loading-lines.d.mts",
+  "scripts/label-case.mjs",
+  "scripts/label-case.d.mts",
+  "scripts/label-case.json",
+  "scripts/repo-map.mjs",
+  "scripts/repo-map.d.mts",
+];
 
 // The e2e job's matrix entries for these specs on `count` shards. `counts`
 // (tests per spec) is read from the files unless given.
@@ -70,53 +110,40 @@ export function listSpecs(root = ".") {
   return out.sort();
 }
 
-// Every spec on the full suite's shards.
+// Every spec on the whole suite's shards.
 export function fullSuite(specs, counts, count = FULL_SHARDS) {
   return { mode: "full", specs: [], shards: shardMatrix(specs, count, counts) };
 }
 
-// Returns { mode: "skip" | "selected" | "full", specs, shards }. specs is empty
-// in "full" mode, which means every spec; shards always name their specs.
-export function selectSpecs(changed, map, { draft, specs, counts = testCounts(specs) }) {
-  const relevant = changed.filter((file) => !matches(file, map.skip));
-  if (!relevant.length) return { mode: "skip", specs: [], shards: [] };
-  const full = fullSuite(specs, counts);
-  if (!draft) return full;
-  const chosen = new Set(specs.filter((spec) => matches(spec, map.smoke)));
-  for (const file of relevant) {
-    if (file.endsWith(".spec.ts")) {
-      chosen.add(file);
-      continue;
-    }
-    if (matches(file, map.full)) return full;
-    const areas = Object.values(map.areas).filter((area) => matches(file, area.paths));
-    if (!areas.length) return full;
-    for (const area of areas)
-      for (const spec of specs) if (matches(spec, area.specs)) chosen.add(spec);
-  }
-  const list = [...chosen].sort();
-  const tests = list.reduce((sum, spec) => sum + counts.get(spec), 0);
-  return { mode: "selected", specs: list, shards: shardMatrix(list, shardCount(tests), counts) };
+export const NO_SUITE = { mode: "skip", specs: [], shards: [] };
+
+// Whether these changed files can affect a browser test.
+export const affectsBrowser = (changed) => changed.some((file) => !matches(file, BROWSER_IRRELEVANT));
+
+// What a pull request with these changed files runs: { mode: "skip" | "full",
+// specs, shards }. specs is empty in "full" mode, which means every spec;
+// shards always name their specs.
+export function browserSuite(changed, { specs, counts = testCounts(specs), shards = FULL_SHARDS }) {
+  return affectsBrowser(changed) ? fullSuite(specs, counts, shards) : NO_SUITE;
 }
 
-export function readMap(root = ".") {
-  return JSON.parse(readFileSync(join(root, "tests/e2e/areas.json"), "utf8"));
+// The essentials on one shard: { mode: "smoke", specs, shards }.
+export function smokeSuite(specs, counts = testCounts(specs)) {
+  const smoke = specs.filter((spec) => SMOKE.includes(spec));
+  return { mode: "smoke", specs: smoke, shards: shardMatrix(smoke, 1, counts) };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
-  const { BASE_SHA, HEAD_SHA, DRAFT } = process.env;
+  const { BASE_SHA, HEAD_SHA } = process.env;
   const changed = BASE_SHA && HEAD_SHA
     ? execFileSync("git", ["diff", "--name-only", `${BASE_SHA}...${HEAD_SHA}`], { encoding: "utf8" })
         .split("\n").filter(Boolean).map((file) => relative(".", file).replace(/\\/g, "/"))
     : null;
-  // No pull request (a manual run): the full suite.
-  const result = changed
-    ? selectSpecs(changed, readMap(), { draft: DRAFT === "true", specs: listSpecs() })
-    : fullSuite(listSpecs());
+  const specs = listSpecs();
+  const result = changed ? browserSuite(changed, { specs }) : fullSuite(specs);
   console.log(`mode=${result.mode}`);
-  console.log(`specs=${result.specs.join(" ")}`);
   console.log(`shards=${JSON.stringify(result.shards)}`);
-  console.error(`Playwright: ${result.mode}${result.specs.length ? ` (${result.specs.length} spec files)` : ""}`);
+  console.error(`Playwright: ${result.mode}`);
   for (const shard of result.shards)
     console.error(`  shard ${shard.shard}: ${shard.specs.split(" ").length} spec files, ${shard.tests} tests`);
 }

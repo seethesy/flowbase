@@ -1,10 +1,9 @@
-// `npm run verify:e2e` runs, before a push, the Playwright specs CI's
-// affected tier would select for this branch: the smoke specs plus the specs of
-// every area the branch changes (scripts/select-e2e.mjs, tests/e2e/areas.json).
-// It runs the `desktop` project only; `webkit-offline` (offline.spec.ts) and the
-// full suite stay CI-only. When a change makes CI run every spec (a shared
-// foundation or a file in no area), the local run keeps to the smoke specs and
-// the areas it can map, and says that CI covers the rest.
+// `npm run verify:e2e` (developers only) runs, before a push, the smoke specs
+// and the spec files the branch itself adds or changes: the ones a change most
+// often breaks. It runs the `desktop` project only; `webkit-offline`
+// (offline.spec.ts) and the whole suite stay CI-only, and CI runs every spec
+// for any change that can affect a browser test (scripts/select-e2e.mjs). A
+// branch that can affect none (docs, the other suites' tests) runs nothing.
 //
 // It needs Postgres at DATABASE_URL (a local test database: the run drops and
 // re-creates its schemas). In a Claude Code cloud thread with no DATABASE_URL it
@@ -21,30 +20,16 @@ import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { globToRegExp, listSpecs, readMap } from "./select-e2e.mjs";
+import { SMOKE, affectsBrowser, listSpecs } from "./select-e2e.mjs";
 import { changedFiles, clip, hasPassed, plain, recordPass, run, stateDir } from "./verify.mjs";
-
-const matches = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
 
 export const CI_DATABASE_URL = "postgres://flowbase:flowbase@localhost:5432/flowbase_ci";
 
-// The specs to run locally. `broad` lists the changed files that make CI run
-// every spec; locally they add nothing beyond the smoke specs.
-export function localSelection(changed, map, specs) {
-  const relevant = changed.filter((file) => !matches(file, map.skip));
-  if (!relevant.length) return { specs: [], broad: [] };
-  const chosen = new Set(specs.filter((spec) => matches(spec, map.smoke)));
-  const broad = [];
-  for (const file of relevant) {
-    if (file.endsWith(".spec.ts")) {
-      if (specs.includes(file)) chosen.add(file);
-      continue;
-    }
-    const areas = Object.values(map.areas).filter((area) => matches(file, area.paths));
-    if (matches(file, map.full) || !areas.length) broad.push(file);
-    for (const area of areas) for (const spec of specs) if (matches(spec, area.specs)) chosen.add(spec);
-  }
-  return { specs: [...chosen].sort(), broad };
+// The specs to run locally: the smoke specs and the branch's own spec files
+// that still exist. None when no changed file can affect a browser test.
+export function localSelection(changed, specs) {
+  if (!affectsBrowser(changed)) return [];
+  return specs.filter((spec) => SMOKE.includes(spec) || changed.includes(spec));
 }
 
 export const POSTGRES_HELP = [
@@ -142,15 +127,13 @@ export function failures(output) {
 
 export async function verifyE2e({ base = "origin/main", list = false, out = console.log } = {}) {
   const { files } = changedFiles({ base });
-  const map = readMap();
-  const { specs, broad } = localSelection(files, map, listSpecs());
+  const specs = localSelection(files, listSpecs());
   if (!specs.length) {
     out("verify:e2e: no Playwright specs selected (as in CI)");
     return { ok: true, specs };
   }
-  out(`verify:e2e: ${specs.length} spec file${specs.length === 1 ? "" : "s"} on desktop`);
+  out(`verify:e2e: ${specs.length} spec file${specs.length === 1 ? "" : "s"} on desktop (the smoke specs and the branch's own); CI runs every spec.`);
   for (const spec of specs) out(`  ${spec}`);
-  if (broad.length) out(`CI runs every spec for ${broad.slice(0, 3).join(", ")}${broad.length > 3 ? ` and ${broad.length - 3} more` : ""}; locally only these. The full suite stays CI-only.`);
   if (specs.some((spec) => spec.endsWith("offline.spec.ts"))) out("offline.spec.ts runs in webkit-offline, which stays CI-only.");
   if (list) return { ok: true, specs };
 

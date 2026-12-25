@@ -241,6 +241,10 @@ describe("the notice for main", () => {
     expect(readParts(issues[0].body!).get("slow")).toContain("- `e2e (3)`: 13.7 of 18 minutes (76%)");
     const run70 = result({ jobs: [apiJob("static", 2), apiJob("e2e (3)", 18 * 0.7)] });
     expect(applyNotice(github, noticeUpdates(run70), run70)).toBe("none");
+    // A run that took another run's result over ran no suite, so it leaves the part alone.
+    const takenOver = result({ needs: { ...needs(), changes: { result: "success", outputs: { tier: "taken-over" } } }, jobs: [apiJob("static", 2)] });
+    expect(takenOver.slow).toEqual({ action: "keep", jobs: [] });
+    expect(applyNotice(github, noticeUpdates(takenOver), takenOver)).toBe("none");
     // A red run says nothing about slow jobs, and keeps the part beside its own.
     const red = brokenRun();
     expect(applyNotice(github, noticeUpdates(red), red)).toBe("update");

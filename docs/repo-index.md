@@ -112,7 +112,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 ### core (no area)
 
-App-wide code every area uses. Changes here run the full Playwright suite.
+App-wide code every area uses.
 
 - `src/features/common/`: attachments, communications, email-draft, guest-restrictions, list-fields, media-viewer, record-boxes, record-facts, shared-details, signed-links, suggestion-list, typed-name, upload-error
 - `worker/routes/core/`: records
@@ -121,7 +121,7 @@ App-wide code every area uses. Changes here run the full Playwright suite.
 - `src/components/shared/`: add-form, auto-grow-textarea, card-edit, card-fold, column-settings, created, date-time-cell, dialog, dropped-files, email-text, empty-state, error-text, index, jump-links, loading, no-access, page-edit, page-size, person-avatar, record-bubble, record-edit, record-header, record-placeholder, reorder-list, roving-focus, row-delete, row-link, row-open, save-on-blur, screen-scale, selection-bar, table-pager, table-scroll, table-search, table-selection-ui, table-selection, table-widths, time-input, toast, upload-drop-zone, use-phone
 - `src/components/ui/`: Dropdown, button, people-picker, round-check, segmented-control, status-pill
 - Also: `src/app/live-edit/`, `src/components/`, `worker/*.ts`, `worker/db/`, `shared/generated/`
-- Tests: `tests/core/` (110), `tests/worker/` (73), `tests/e2e/core/` (45)
+- Tests: `tests/core/` (111), `tests/worker/` (73), `tests/e2e/core/` (45)
 
 Table files not named after an area: `worker/db/schema/access.ts`, `worker/db/schema/associated-items.ts`, `worker/db/schema/common.ts`, `worker/db/schema/marketing.ts`, `worker/db/schema/messages.ts`, `worker/db/schema/notes.ts`, `worker/db/schema/platform.ts`. Search `worker/db/schema/` for a table's `pgTable("name"`.
 
@@ -322,7 +322,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 
 ## Flat files no area owns
 
-Shared by several areas, or app-wide. Changing one runs the full Playwright suite in CI. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`.
+Shared by several areas, or app-wide. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`, so that this index lists it under its area.
 
-- `shared/`: `shared/access.ts`, `shared/animations.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-document.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/beo-model.ts`, `shared/block-visibility.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/image-size.ts`, `shared/lead-journey.ts`, `shared/nav-icon-names.ts`, `shared/offline-beos.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/page-layout-defaults.ts`, `shared/phone.ts`, `shared/policy-scope.ts`, `shared/policy.ts`, `shared/proposal-model.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/sales-reports.ts`, `shared/schema-primitives.ts`, `shared/shortcut-rules.ts`, `shared/shortcuts.ts`, `shared/signatures.ts`, `shared/sounds.ts`, `shared/start-case.ts`, `shared/text-search.ts` (app-wide), `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
-- `src/services/`: `src/services/associated-items.ts`, `src/services/auth.ts`, `src/services/core.ts` (app-wide), `src/services/csv.ts`, `src/services/email-templates.ts`, `src/services/leads-financials.ts`, `src/services/roles.ts`
+- `shared/`: `shared/access.ts`, `shared/animations.ts`, `shared/api.ts`, `shared/appearance.ts`, `shared/associated-items.ts`, `shared/beo-document.ts`, `shared/beo-from-proposal.ts`, `shared/beo-import.ts`, `shared/beo-model.ts`, `shared/block-visibility.ts`, `shared/contrast.ts`, `shared/dark-colors.ts`, `shared/demo-fixtures.ts`, `shared/drinks.ts`, `shared/email-templates.ts`, `shared/event-cards.ts`, `shared/image-size.ts`, `shared/lead-journey.ts`, `shared/nav-icon-names.ts`, `shared/offline-beos.ts`, `shared/organizers.ts`, `shared/page-defaults.ts`, `shared/page-layout-defaults.ts`, `shared/phone.ts`, `shared/policy-scope.ts`, `shared/policy.ts`, `shared/proposal-model.ts`, `shared/realtime.ts`, `shared/record-picker.ts`, `shared/records.ts`, `shared/role-manager.ts`, `shared/sales-reports.ts`, `shared/schema-primitives.ts`, `shared/shortcut-rules.ts`, `shared/shortcuts.ts`, `shared/signatures.ts`, `shared/sounds.ts`, `shared/start-case.ts`, `shared/text-search.ts`, `shared/text-style.ts`, `shared/time.ts`, `shared/units.ts`, `shared/version.ts`, `shared/visibility.ts`
+- `src/services/`: `src/services/associated-items.ts`, `src/services/auth.ts`, `src/services/core.ts`, `src/services/csv.ts`, `src/services/email-templates.ts`, `src/services/leads-financials.ts`, `src/services/roles.ts`
