@@ -155,7 +155,7 @@ Playwright does not run before a push: write and update the specs (§4.3), push,
 
 Claude Code: a `PreToolUse` hook (`.claude/settings.json`, `scripts/verify-hook.mjs`) runs `npm run verify` before any `git push` and blocks the push when it fails; a commit that already passed is not run again. Codex has no such hook: run `npm run verify` yourself before every push, and push only when it passes. Fix a failure before pushing; never bypass the check.
 
-Push once, when all commits are ready. Every push to an open PR re-runs CI. Open it **ready for review**, not as a draft: draft and ready PRs run the same CI, the tests your change affects; the full suite runs after merge.
+Push once, when all commits are ready. Every push to an open PR re-runs CI. Open it **ready for review**, not as a draft: draft and ready PRs run the same CI, every suite your change can affect, each one whole; after the merge `main` runs the suites again only when it cannot take that run's result over (§2).
 ```sh
 git push -u origin <branch>
 gh pr create --base main --title "FLOW-123: <summary>" --body-file <file>
