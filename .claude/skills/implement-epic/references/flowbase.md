@@ -21,7 +21,7 @@
 - Keep the brief and the ledger in `.git/flowbase-epic/` of the integration checkout (`worker-brief.md`, `<scope-slug>.md`). The brief points workers at this file, `docs/agents-workflow.md` and the `implement-batch` reference, forbids pushing, PRs, GitHub comments and Linear writes, and asks for `npm run verify` on the worker branch before the report.
 - A worker whose batch changes frontend code reads the parts of `docs/design-standards.md` it touches before writing it (§4.3, "Frontend code"); name the doc in its brief.
 - Batches that add Drizzle migrations take the next free number in their own worktree; the orchestrator renumbers clashes when it merges them (file name, `drizzle/meta/_journal.json`, and any test that names the file), as the `combine-prs` skill describes.
-- After each merge run `npm run live-edit:keys` and `npm run repo-map` if the merged batches touched wording keys or routes, then `npm run verify` on the integration branch before the next merge that depends on it.
+- After each merge run `npm run live-edit:keys` and `npm run repo-map` if the merged batches touched wording keys or added, moved or removed files, then `npm run verify` on the integration branch before the next merge that depends on it. After the last merge, run both whatever the batches touched, and commit what they change: git joins both sides' lines in the two generated lists, which can leave them out of order.
 - Remove each worker worktree once its branch is merged and the PR is open (`git worktree remove`, then `git branch -D epic/<slug>`).
 
 ## Baseline and checks

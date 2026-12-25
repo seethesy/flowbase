@@ -58,6 +58,20 @@ describe("repository index generator", () => {
     expect(first.text).toMatch(/\| `\/marketing\/influencers\/:id` \| `InfluencerPage` \| `src\/features\/home\/[\w-]+\.tsx` \| home \|/);
   });
 
+  it("lists each area's files one to a line, as sorted full paths without counts", () => {
+    const areas = buildIndex().text.split("## API")[0];
+    const items = areas.split("\n").filter((line) => line.startsWith("  - "));
+    for (const line of items) expect(line).toMatch(/^ {2}- `[^`]+`$/);
+    expect(items).toContain("  - `src/features/events/calendar.tsx`");
+    expect(items).toContain("  - `src/services/closeout.ts`");
+    expect(items).toContain("  - `tests/e2e/events/`");
+    expect(areas).not.toMatch(/\(\d+\)/);
+    for (const group of areas.split(/\n(?! {2}- )/)) {
+      const names = group.split("\n").slice(1);
+      expect(names).toEqual([...names].sort());
+    }
+  });
+
   it("finds an area with no map row and a doc the map does not link", () => {
     const map = "| Leads | `leads` | … | [Leads](docs/features/leads.md) |\n";
     expect(mapProblems(map, ["leads", "sales"], ["docs/features/leads.md", "docs/features/sales.md"])).toEqual([

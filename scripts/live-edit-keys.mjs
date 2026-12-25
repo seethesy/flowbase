@@ -298,6 +298,47 @@ export function lostKeys(base, head, renames) {
   return lost;
 }
 
+// What is wrong with the list in shared/live-edit-renames.ts, read from its
+// source (an object read at run time has already lost a name written twice):
+// a part out of order or naming a key twice, a key listed as renamed or gone
+// that a screen shows by that exact name, or a rename to a key that is gone.
+export function renameListProblems(text, manifest) {
+  const source = ts.createSourceFile("shared/live-edit-renames.ts", text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const list = objectLiteral(source, "liveEditRenames");
+  const part = (object, name) => object.properties.find((property) => propertyName(property) === name).initializer;
+  const renamed = (name) => part(list, name).properties.map((property) => [propertyName(property), literal(property.initializer)]);
+  const gone = (name) => stringArray(part(part(list, "removed"), name));
+  const shownCopy = (key) => Object.hasOwn(manifest.copy, key);
+  const splitEntry = (entry) => [entry.slice(0, entry.indexOf("/")), entry.slice(entry.indexOf("/") + 1)];
+  const shownBlock = (entry) => {
+    const [pageKey, id] = splitEntry(entry);
+    return pageIds(manifest.layout[pageKey]).includes(id);
+  };
+  const problems = [];
+  const checkNames = (name, keys, shown, what) => {
+    const seen = new Set();
+    keys.forEach((key, index) => {
+      if (seen.has(key)) problems.push(`${name} lists "${key}" twice.`);
+      else if (index > 0 && key < keys[index - 1]) problems.push(`${name} is not sorted: "${key}" comes after "${keys[index - 1]}".`);
+      seen.add(key);
+      if (shown(key)) problems.push(`${name} lists "${key}" as ${what}, but a screen still shows it.`);
+    });
+  };
+  const checkRenames = (name, entries, goneKeys, target) => {
+    for (const [from, to] of entries)
+      if (goneKeys.includes(target(from, to))) problems.push(`${name} renames "${from}" to "${to}", which removed.${name} lists as gone.`);
+  };
+  const copy = renamed("copy");
+  const blocks = renamed("blocks");
+  checkNames("copy", copy.map(([from]) => from), shownCopy, "renamed");
+  checkNames("blocks", blocks.map(([from]) => from), shownBlock, "renamed");
+  checkNames("removed.copy", gone("copy"), shownCopy, "gone");
+  checkNames("removed.blocks", gone("blocks"), shownBlock, "gone");
+  checkRenames("copy", copy, gone("copy"), (_, to) => to);
+  checkRenames("blocks", blocks, gone("blocks"), (from, to) => `${splitEntry(from)[0]}/${to}`);
+  return problems;
+}
+
 if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   const { manifest, problems } = buildManifest(".");
   if (problems.length) {

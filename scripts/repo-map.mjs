@@ -9,6 +9,10 @@
 // - Flat files no area owns (shared/ and src/services/): they are usually
 //   shared by several areas.
 //
+// Names stand one to a line, sorted, as full paths and without counts, so that
+// branches that each add a file merge by themselves (`merge=union` in
+// .gitattributes) and a search for a file's name gives its path.
+//
 // The curated part (what each feature is, its docs, shared capabilities) is
 // REPO_MAP.md. `--check` also makes sure REPO_MAP.md names every area and links
 // every doc in docs/ and docs/features/.
@@ -31,11 +35,6 @@ const listFiles = (root, dir) =>
   isDir(root, dir) ? readdirSync(join(root, dir), { withFileTypes: true }).filter((e) => e.isFile() && SOURCE.test(e.name)).map((e) => e.name).sort() : [];
 const listDirs = (root, dir) =>
   isDir(root, dir) ? readdirSync(join(root, dir), { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort() : [];
-const countFiles = (root, dir) => {
-  if (!isDir(root, dir)) return 0;
-  return readdirSync(join(root, dir), { withFileTypes: true })
-    .reduce((sum, entry) => sum + (entry.isDirectory() ? countFiles(root, `${dir}/${entry.name}`) : SOURCE.test(entry.name) ? 1 : 0), 0);
-};
 
 // A module path imported from `fromFile`, as a repository path with its extension.
 export function resolveImport(fromFile, specifier, exists) {
@@ -103,7 +102,8 @@ const areaOf = (file, areas) => {
 const CORE = /^(?:src\/app\/|src\/components\/|src\/features\/common\/|worker\/(?:routes|records)\/core\/|worker\/[^/]+\.ts$|shared\/)/;
 const areaLabel = (file, areas) => (file ? areaOf(file, areas) ?? (CORE.test(file) ? "core" : "—") : "—");
 const code = (text) => `\`${text}\``;
-const list = (items) => (items.length ? items.map(code).join(", ") : "none");
+// `- <title>` with one line per item below it, sorted; nothing without items.
+const list = (title, items) => (items.length ? [`- ${title}`, ...[...items].sort().map((item) => `  - ${code(item)}`)] : []);
 
 export function buildIndex(root = ".") {
   const areas = readAreas(root);
@@ -117,34 +117,31 @@ export function buildIndex(root = ".") {
   ];
 
   // Areas, then the shared core.
-  out.push("## Areas", "", "Every area keeps the same folder name in `src/features/`, `worker/routes/`, `worker/records/`, `worker/db/schema/<area>.ts` and the test folders. \"Also owns\" lists the area's files elsewhere (`shared/`, `src/services/`, …) as `tests/e2e/areas.json` maps them. Numbers are file counts.", "");
+  out.push("## Areas", "", "Every area keeps the same folder name in `src/features/`, `worker/routes/`, `worker/records/`, `worker/db/schema/<area>.ts` and the test folders. \"Also owns\" lists the area's files elsewhere (`shared/`, `src/services/`, …) as `tests/e2e/areas.json` maps them.", "");
   const schemaFiles = listFiles(root, "worker/db/schema").filter((name) => name !== "index.ts");
-  const folderLine = (dir) => {
-    const files = listFiles(root, dir).filter((file) => !file.endsWith(".css")).map((file) => file.replace(/\.(?:tsx?|mjs)$/, ""));
+  const folderLines = (dir) => {
+    const files = listFiles(root, dir).filter((file) => !file.endsWith(".css"));
     const subfolders = listDirs(root, dir).map((sub) => `${sub}/`);
-    return `- ${code(`${dir}/`)}: ${[...files, ...subfolders].join(", ") || "no files"}`;
+    return list(code(`${dir}/`), [...files, ...subfolders].map((name) => `${dir}/${name}`));
   };
-  const testLine = (dirs) => {
-    const found = dirs.filter((dir) => isDir(root, dir)).map((dir) => `${code(`${dir}/`)} (${countFiles(root, dir)})`);
-    return `- Tests: ${found.join(", ") || "none"}`;
-  };
+  const testLines = (dirs) => list("Tests", dirs.filter((dir) => isDir(root, dir)).map((dir) => `${dir}/`));
   for (const name of Object.keys(areas).sort()) {
     out.push(`### ${name}`, "");
     const folders = [`src/features/${name}`, `worker/routes/${name}`, `worker/records/${name}`].filter((dir) => isDir(root, dir));
-    for (const dir of folders) out.push(folderLine(dir));
+    for (const dir of folders) out.push(...folderLines(dir));
     if (schemaFiles.includes(`${name}.ts`)) out.push(`- Tables: ${code(`worker/db/schema/${name}.ts`)}`);
     const flat = areas[name].paths.filter((glob) => !folders.some((dir) => glob === `${dir}/**`));
-    out.push(`- Also owns: ${list(flat)}`, testLine([`tests/${name}`, `tests/db/${name}`, `tests/e2e/${name}`]), "");
+    out.push(...list("Also owns", flat), ...testLines([`tests/${name}`, `tests/db/${name}`, `tests/e2e/${name}`]), "");
   }
   // Folders inside the area roots that no area owns (e.g. `common`, `core`).
   const coreFolders = ["src/features", "worker/routes", "worker/records"].flatMap((dir) =>
     listDirs(root, dir).filter((sub) => !areas[sub] && areaOf(`${dir}/${sub}/x.ts`, areas) === null).map((sub) => `${dir}/${sub}`));
   out.push("### core (no area)", "", "App-wide code every area uses.", "");
-  for (const dir of [...coreFolders, "src/app", "src/components/shared", "src/components/ui"]) if (isDir(root, dir)) out.push(folderLine(dir));
-  out.push(`- Also: ${list(["src/app/live-edit/", "src/components/", "worker/*.ts", "worker/db/", "shared/generated/"])}`, testLine(["tests/core", "tests/worker", "tests/e2e/core"]), "");
+  for (const dir of [...coreFolders, "src/app", "src/components/shared", "src/components/ui"]) if (isDir(root, dir)) out.push(...folderLines(dir));
+  out.push(...list("Also", ["src/app/live-edit/", "src/components/", "worker/*.ts", "worker/db/", "shared/generated/"]), ...testLines(["tests/core", "tests/worker", "tests/e2e/core"]));
   const areaSchemas = new Set(Object.keys(areas).map((name) => `${name}.ts`));
   const otherSchemas = schemaFiles.filter((file) => !areaSchemas.has(file));
-  out.push(`Table files not named after an area: ${list(otherSchemas.map((file) => `worker/db/schema/${file}`))}. Search \`worker/db/schema/\` for a table's \`pgTable("name"\`.`, "");
+  out.push(...list("Table files not named after an area", otherSchemas.map((file) => `worker/db/schema/${file}`)), "", "Search `worker/db/schema/` for a table's `pgTable(\"name\"`.", "");
 
   // API mounts.
   const appSource = read(root, "worker/app.ts");
@@ -180,7 +177,7 @@ export function buildIndex(root = ".") {
   out.push("## Flat files no area owns", "", "Shared by several areas, or app-wide. A new file that belongs to one area goes into that area's `paths` in `tests/e2e/areas.json`, so that this index lists it under its area.", "");
   for (const dir of ["shared", "src/services"]) {
     const unowned = listFiles(root, dir).map((file) => `${dir}/${file}`).filter((file) => !areaOf(file, areas));
-    out.push(`- ${code(`${dir}/`)}: ${list(unowned)}`);
+    out.push(...list(code(`${dir}/`), unowned));
   }
   out.push("");
   return { text: out.join("\n"), problems };

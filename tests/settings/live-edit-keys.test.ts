@@ -8,17 +8,19 @@ import {
   lostKeys,
   manifestText,
   MANIFEST_PATH,
+  renameListProblems,
   scanSource,
   type LiveEditManifest,
 } from "../../scripts/live-edit-keys.mjs";
-import { liveEditRenames, type LiveEditRenames } from "../../shared/live-edit-renames";
+import { liveEditRenames, renameCopyOverrides, type LiveEditRenames } from "../../shared/live-edit-renames";
 
 // The Admin's saved wording and layouts are matched to the code by
 // key. The committed manifest lists every key; a key or block id that
 // disappears needs a rename or a removed entry in shared/live-edit-renames.ts.
 
 const { manifest, problems } = buildManifest(".");
-const committed = JSON.parse(readFileSync(MANIFEST_PATH, "utf8")) as LiveEditManifest;
+// As text: a wording list that is not valid JSON fails the check that names the command.
+const committed = readFileSync(MANIFEST_PATH, "utf8").replace(/\r\n/g, "\n");
 
 // The base branch's manifest: the PR's base in CI (fetch-depth 0), else main.
 function baseManifest(): LiveEditManifest | null {
@@ -42,7 +44,7 @@ describe("live-edit key manifest", () => {
   });
 
   it("is up to date: run npm run live-edit:keys and commit shared/generated/live-edit-keys.json", () => {
-    expect(manifestText(committed)).toBe(manifestText(manifest));
+    expect(committed).toBe(manifestText(manifest));
   });
 
   it("lists wording, placeholders, blocks, field cards and tables", () => {
@@ -80,6 +82,62 @@ describe("live-edit key manifest", () => {
       const page = manifest.layout[pageKey];
       expect([...(page?.blocks ?? []), ...(page?.fieldCards ?? [])], entry).toContain(id);
     }
+  });
+
+  it("keeps the rename list sorted, each name once, with no name a screen still shows", () => {
+    expect(renameListProblems(readFileSync("shared/live-edit-renames.ts", "utf8"), manifest)).toEqual([]);
+  });
+
+  it("carries wording saved under every renamed key over to its new key", () => {
+    for (const [from, to] of Object.entries(liveEditRenames.copy)) expect(renameCopyOverrides({ [from]: "Saved" }), from).toEqual({ [to]: "Saved" });
+  });
+
+  it("keeps an invoice page's wording apart from the Invoices table's headings", () => {
+    const saved = Object.fromEntries(["client", "event", "paid-on", "sent-on", "total"].flatMap((name) =>
+      [[`invoices.${name}`, `Page ${name}`], [`invoices.table.column.${name}`, `Table ${name}`]]));
+    expect(renameCopyOverrides(saved)).toEqual(saved);
+    expect(renameCopyOverrides({ "invoices.client": "Billed to" })).toEqual({ "invoices.client": "Billed to" });
+  });
+});
+
+describe("the rename list's check", () => {
+  const shown: LiveEditManifest = {
+    version: 1,
+    copy: { "a.shown": [], "a.new": [] },
+    copyPrefixes: ["a."],
+    layout: { "a.page": { blocks: ["shown", "new"], fieldCards: ["facts"] } },
+    tables: [],
+  };
+  const list = ({ copy = "", blocks = "", goneCopy = "", goneBlocks = "" }) =>
+    `export const liveEditRenames: LiveEditRenames = { copy: { ${copy} }, blocks: { ${blocks} }, removed: { copy: [${goneCopy}], blocks: [${goneBlocks}] } };`;
+  const check = (parts: Parameters<typeof list>[0]) => renameListProblems(list(parts), shown);
+
+  it("passes a sorted list of names no screen shows, also under a prefix built at run time", () => {
+    expect(check({ copy: `"a.b": "a.new", "a.c": "a.new"`, blocks: `"a.page/b": "new"`, goneCopy: `"a.d", "a.e"`, goneBlocks: `"a.page/c", "a.page/d"` })).toEqual([]);
+  });
+
+  it("names an entry out of order", () => {
+    expect(check({ copy: `"a.c": "a.new", "a.b": "a.new"` })).toEqual(['copy is not sorted: "a.b" comes after "a.c".']);
+    expect(check({ blocks: `"a.page/c": "new", "a.page/b": "new"` })).toEqual(['blocks is not sorted: "a.page/b" comes after "a.page/c".']);
+    expect(check({ goneCopy: `"a.e", "a.d"` })).toEqual(['removed.copy is not sorted: "a.d" comes after "a.e".']);
+    expect(check({ goneBlocks: `"a.page/d", "a.page/c"` })).toEqual(['removed.blocks is not sorted: "a.page/c" comes after "a.page/d".']);
+  });
+
+  it("names an entry listed twice", () => {
+    expect(check({ copy: `"a.b": "a.new", "a.b": "a.new"` })).toEqual(['copy lists "a.b" twice.']);
+    expect(check({ goneCopy: `"a.d", "a.d"` })).toEqual(['removed.copy lists "a.d" twice.']);
+  });
+
+  it("names an entry a screen still shows", () => {
+    expect(check({ copy: `"a.shown": "a.new"` })).toEqual(['copy lists "a.shown" as renamed, but a screen still shows it.']);
+    expect(check({ blocks: `"a.page/shown": "new"` })).toEqual(['blocks lists "a.page/shown" as renamed, but a screen still shows it.']);
+    expect(check({ goneCopy: `"a.shown"` })).toEqual(['removed.copy lists "a.shown" as gone, but a screen still shows it.']);
+    expect(check({ goneBlocks: `"a.page/facts"` })).toEqual(['removed.blocks lists "a.page/facts" as gone, but a screen still shows it.']);
+  });
+
+  it("names a rename to a name that is gone", () => {
+    expect(check({ copy: `"a.b": "a.d"`, goneCopy: `"a.d"` })).toEqual(['copy renames "a.b" to "a.d", which removed.copy lists as gone.']);
+    expect(check({ blocks: `"a.page/b": "c"`, goneBlocks: `"a.page/c"` })).toEqual(['blocks renames "a.page/b" to "c", which removed.blocks lists as gone.']);
   });
 });
 

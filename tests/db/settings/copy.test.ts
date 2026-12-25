@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { sql } from "drizzle-orm";
 import * as schema from "../../../worker/db/schema";
 import type { Actor } from "../../../shared/access";
+import { renameCopyOverrides } from "../../../shared/live-edit-renames";
 import { listCopy, resetCopy, saveCopy } from "../../../worker/records/settings/copy";
 
 // Admin live text editing: the ui_copy migration, upsert and reset.
@@ -78,6 +79,19 @@ it("resets a renamed key's old row too, or the alias would bring it back", async
   await db.insert(schema.uiCopy).values({ key: "staff.staff-form.save-profile", text: "Save staff" });
   await resetCopy(db, "staff.staff-form.save", renames);
   expect(await listCopy(db)).toEqual({});
+});
+
+// An invoice's page and the Invoices table each keep their own wording.
+it.each(["client", "event", "paid-on", "sent-on", "total"])("keeps an invoice page's %s apart from the table's heading", async (name) => {
+  const page = `invoices.${name}`;
+  const heading = `invoices.table.column.${name}`;
+  const read = async () => renameCopyOverrides(await listCopy(db));
+  await saveCopy(db, admin, [{ key: page, text: "On the page", placeholders: [] }]);
+  expect(await read()).toEqual({ [page]: "On the page" });
+  await saveCopy(db, admin, [{ key: heading, text: "In the table", placeholders: [] }]);
+  expect(await read()).toEqual({ [page]: "On the page", [heading]: "In the table" });
+  await resetCopy(db, heading);
+  expect(await read()).toEqual({ [page]: "On the page" });
 });
 
 it("cleans line breaks saved before the trim (migration)", async () => {

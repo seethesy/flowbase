@@ -32,8 +32,8 @@ git merge --no-ff pr/<n> -m "Merge PR #<n>: <title>"
 Never rebase, squash or cherry-pick the PRs; merge them, so GitHub can mark each original as merged.
 
 **Conflicts**: read both sides and keep what each PR meant to do. Never take one side wholesale (`-X ours`, `-X theirs`, `--ours`, `--theirs`) on source, tests or docs. Note every conflicted file and how you resolved it for the PR body. Then `git add <files>` and `git commit --no-edit`.
-- `shared/live-edit-renames.ts`: keep every entry from both sides.
-- `shared/generated/live-edit-keys.json`: take either side, then regenerate it with `npm run live-edit:keys` once all PRs are merged.
+- `shared/live-edit-renames.ts`: keep every entry from both sides, each part sorted and every name once.
+- `shared/generated/live-edit-keys.json` and `docs/repo-index.md`: git joins both sides' lines (`merge=union` in `.gitattributes`), so they rarely conflict but may need repair. After the last merge, run `npm run live-edit:keys` and `npm run repo-map` and commit what they change; never fix either file by hand.
 - `package-lock.json`: when both sides changed dependencies, take `main`'s version, keep both sides' entries in `package.json`, and run `npm install --package-lock-only`.
 - `docs/features/*.md`, `docs/page-layouts.md`: keep both rules, rewritten in place (§4.3), never as "previously" notes.
 - Migrations: see §3 below.

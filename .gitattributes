@@ -1,3 +1,8 @@
 drizzle/meta/*.json linguist-generated=true
 package-lock.json linguist-generated=true
 shared/generated/** linguist-generated=true
+# Generated lists that a check always compares with the code: git joins both
+# branches' lines, and the check names the command that repairs the result.
+# Never the migration list or any file nothing regenerates.
+docs/repo-index.md merge=union
+shared/generated/live-edit-keys.json merge=union

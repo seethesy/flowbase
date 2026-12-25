@@ -148,6 +148,10 @@ jobs:
       # names every area and links every doc (`npm run repo-map` regenerates).
       - run: node scripts/repo-map.mjs --check
         if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
+      # The wording list is what the code gives, also when git joined two
+      # branches' lines into broken JSON (`npm run live-edit:keys` regenerates).
+      - run: node scripts/live-edit-keys.mjs --check
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
       # Code, docs and skills cite no FLOW issue keys (docs/agents-workflow.md
       # §4.3); keys stay in branches, commits, PRs and Linear.
       - run: npm run check:keys
