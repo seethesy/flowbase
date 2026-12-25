@@ -186,17 +186,18 @@ it("lets Admin edit everything, with positions from the configurable list, and a
   await expect(
     updateStaffMember(db, admin, admin.userId, { role: "staff" }),
   ).rejects.toMatchObject({ code: "SELF_ROLE_CHANGE" });
-  const audit = await db
+  const entries = await db
     .select()
     .from(schema.auditLog)
     .where(
       and(
         eq(schema.auditLog.entityType, "user"),
         eq(schema.auditLog.entityId, partTime.userId),
-        // Their invitation is an entry too.
-        eq(schema.auditLog.action, "update"),
       ),
     );
+  // Their invitation is an entry too.
+  const audit = entries.filter((entry) => entry.changes.accountChange?.after !== "invited");
+  expect(entries).toHaveLength(3);
   expect(audit).toHaveLength(2);
   expect(audit.every((entry) => entry.createdBy === admin.userId)).toBe(true);
   expect(audit.map((entry) => entry.changes.positions?.after)).toContainEqual([
