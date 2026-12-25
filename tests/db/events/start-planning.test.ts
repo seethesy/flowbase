@@ -8,7 +8,7 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import { createJobRegistry } from "../../../worker/jobs/cron";
-import { runDueJobs } from "../../../worker/jobs/queue";
+import { JOB_MAX_ATTEMPTS, RUN_STOPPED, runDueJobs } from "../../../worker/jobs/queue";
 import type { Actor, Role } from "../../../shared/access";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
 import type { PlanningProgress, RegeneratePreview } from "../../../shared/planning";
@@ -20,6 +20,7 @@ import type { BeoView } from "../../../shared/beo";
 import type { TaskSuggestions } from "../../../shared/tasks";
 import { insertItems, deleteItems } from "../../fixtures/inventory-tables";
 import { leadOfEvent } from "../lead-of-event";
+import { neverAnswers } from "../stopped-run";
 
 // An event's preparation steps (they run when it reaches
 // Closed), the pull list and the kitchen menu against the
@@ -359,6 +360,40 @@ describe("preparation steps", () => {
     await runJobs();
     const done = await admin.send<PlanningProgress>("GET", `/api/events/${event.id}/planning`);
     expect(done.steps.find((step) => step.step === "pull_list")?.status).toBe("done");
+  });
+
+  it("shows a step whose job stops its run every time as failed, and Retry starts it again", async () => {
+    const { event } = await seed("pending");
+    await close(event.id);
+    const only = sql`${schema.jobs.type} = 'planning.step' and ${schema.jobs.payload}->>'step' = 'pull_list'`;
+    await db.update(schema.jobs).set({ status: "succeeded" }).where(sql`not (${only})`);
+    // The step's own work never answers; every other statement does.
+    const { work, stop } = neverAnswers();
+    const stopping = new Proxy(db, {
+      get: (target, key) => {
+        if (key === "transaction") return work;
+        const value: unknown = Reflect.get(target, key);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const registry = createJobRegistry();
+    let clock = new Date(Date.now() + 1000);
+    const options = { now: () => clock };
+    const step = async () =>
+      (await admin.send<PlanningProgress>("GET", `/api/events/${event.id}/planning`)).steps.find((row) => row.step === "pull_list");
+    for (let attempt = 1; attempt <= JOB_MAX_ATTEMPTS; attempt += 1) {
+      await stop(() => runDueJobs(stopping, registry, options));
+      expect((await step())?.status).toBe("running");
+      clock = new Date(clock.getTime() + 11 * 60_000);
+      await runDueJobs(db, registry, options);
+      expect(await step()).toMatchObject({ status: "failed", detail: RUN_STOPPED });
+      const [job] = await db.select().from(schema.jobs).where(only);
+      expect(job).toMatchObject({ attempts: attempt, lastError: RUN_STOPPED, status: attempt === JOB_MAX_ATTEMPTS ? "failed" : "pending" });
+      clock = job.runAt > clock ? job.runAt : clock;
+    }
+    await admin.send("POST", `/api/events/${event.id}/planning/steps/pull_list/retry`);
+    await runJobs();
+    expect((await step())?.status).toBe("done");
   });
 
   it("generates the pull list and the kitchen menu from the mapped proposal and finishes every step", async () => {

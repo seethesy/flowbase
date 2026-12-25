@@ -5,7 +5,8 @@ import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import * as schema from "../../../worker/db/schema";
 import { readSystemStatus, recordCronCompletion, scanSystemHealth } from "../../../worker/records/settings/system-health";
-import { retryFailedJob, runDueJobs, JobRegistry } from "../../../worker/jobs/queue";
+import { JOB_MAX_ATTEMPTS, JobRegistry, retryFailedJob, RUN_STOPPED, runDueJobs } from "../../../worker/jobs/queue";
+import { neverAnswers } from "../stopped-run";
 const client = postgres(process.env.DATABASE_URL!, { max: 4 });
 const db = drizzle(client, { schema });
 const now = new Date("2026-12-08T12:00:00Z");
@@ -92,6 +93,21 @@ it("a fifth failed attempt raises the alert in the same cron scan", async () => 
   await runDueJobs(db, new JobRegistry().register(job.type, async () => { throw new Error("Service unavailable"); }), { now: () => new Date(Date.now() + 1000) });
   await scanSystemHealth(db, now);
   expect((await notices())[0]).toMatchObject({ title: "Background job failed: example.fifth", body: "Service unavailable" });
+});
+it("notifies once about a job that stops its run on all five tries", async () => {
+  const { work, stop } = neverAnswers();
+  const registry = new JobRegistry().register("example.heavy", work);
+  await db.insert(schema.jobs).values({ type: "example.heavy", payload: {}, runAt: now, idempotencyKey: crypto.randomUUID() });
+  let clock = now;
+  for (let attempt = 1; attempt <= JOB_MAX_ATTEMPTS; attempt += 1) {
+    await stop(() => runDueJobs(db, registry, { now: () => clock }));
+    clock = new Date(+clock + 11 * 60_000);
+    await runDueJobs(db, registry, { now: () => clock });
+    await scanSystemHealth(db, clock); await scanSystemHealth(db, clock);
+    expect(await notices()).toHaveLength(attempt === JOB_MAX_ATTEMPTS ? 1 : 0);
+    clock = new Date(+clock + 3_600_000);
+  }
+  expect((await notices())[0]).toMatchObject({ title: "Background job failed: example.heavy", body: RUN_STOPPED });
 });
 it("the status API refreshes its timestamp and reports missing email and stale jobs", async () => {
   const { createApp } = await import("../../../worker/app");

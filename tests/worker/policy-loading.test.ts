@@ -75,8 +75,10 @@ function jobDb(): Db {
           key === "then" ? (resolve: (value: unknown) => void) => resolve(rows) : () => chain(rows),
       },
     );
-  const job = { id: "31600000-0000-4000-8000-000000000003", type: "demo", attempts: 1 };
-  return { select: () => chain([]), update: () => chain(++updates === 2 ? [job] : []) } as unknown as Db;
+  const at = new Date();
+  const job = { id: "31600000-0000-4000-8000-000000000003", type: "demo", attempts: 1, runAt: at, lockedAt: at, startedAt: null };
+  // After the update that skips events: the claim, the start and the result.
+  return { select: () => chain([]), update: () => chain(++updates > 1 ? [job] : []) } as unknown as Db;
 }
 
 const appFor = (db: ReturnType<typeof policyDb>, actor: Actor = staff) =>
