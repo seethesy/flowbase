@@ -188,10 +188,6 @@ async function findTaskRow(
   return row;
 }
 
-// For other modules (attachments): the task, if the actor may see it.
-export const findVisibleTask = (db: DbLike, actor: Actor, id: string) =>
-  findTaskRow(db, actor, id);
-
 // The task's Notes card: whoever may open the task reads its Company notes
 // (404 otherwise). Whoever may change tasks and manages this one, or is
 // assigned to it, writes them.

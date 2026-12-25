@@ -15,8 +15,8 @@ import type { Db, DbLike } from "../../db/client";
 import { attachments, beoAreas, events, listValues, photoFolders, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
-import { parentVisibility } from "../../attachments/records";
 import { fileStorage } from "../../attachments/storage";
+import { maySeeFile, newestVersion, visibleFiles } from "../../attachments/visible-files";
 
 // Photo galleries: every Document of type Photo, read from
 // the attachment rows the Documents library and record pages already use.
@@ -128,16 +128,15 @@ export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, a
         eq(attachments.status, "ready"),
         isNull(attachments.archivedAt),
         eq(attachments.docType, "photo"),
+        newestVersion,
+        visibleFiles(db, actor),
         ...(area === "marketing"
           ? []
           : [eq(attachments.recordType, "document"), eq(attachments.group, area)]),
       ),
     )
     .orderBy(desc(attachments.createdAt));
-  const visible = parentVisibility(db, actor);
-  const shown: Row[] = [];
-  for (const row of latestVersions(rows)) if (await visible(row)) shown.push(row);
-  return (await toPhotos(db, env, shown)).sort(newestFirst);
+  return (await toPhotos(db, env, latestVersions(rows))).sort(newestFirst);
 }
 
 export async function listPhotoFolders(db: Db, actor: Actor) {
@@ -197,7 +196,7 @@ async function findPhoto(db: DbLike, actor: Actor, id: string, archived = false)
     .where(and(eq(attachments.documentId, id), eq(attachments.docType, "photo"), eq(attachments.status, "ready")));
   const live = rows.filter((row) => (archived ? row.archivedAt !== null : row.archivedAt === null));
   const [latest] = latestVersions(live);
-  if (!latest || !(await parentVisibility(db, actor)(latest))) throw notFound("Photo");
+  if (!latest || !(await maySeeFile(db, actor, latest))) throw notFound("Photo");
   return latest;
 }
 

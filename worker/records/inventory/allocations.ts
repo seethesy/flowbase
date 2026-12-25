@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import {
   allocateConsumable,
@@ -52,10 +52,11 @@ export const RECOMPUTE_JOB = "allocation.recompute";
 // Orders on their way: what is still to arrive on each recorded
 // vendor order that isn't received or cancelled, converted from purchase units to
 // the item's stock unit and counted from the order's expected delivery date (the
-// date rule is in shared/allocation.ts).
-export type OnOrderSource = (db: DbLike, itemId: string) => Promise<OnOrder[]>;
-export const vendorOrdersOnOrder: OnOrderSource = async (db, itemId) => {
-  const [orders, [item]] = await Promise.all([
+// date rule is in shared/allocation.ts). The orders of all the items are read at once.
+export async function onOrderFor(db: DbLike, itemIds: string[]): Promise<Map<string, OnOrder[]>> {
+  const ids = [...new Set(itemIds)];
+  if (!ids.length) return new Map();
+  const [orders, items] = await Promise.all([
     db
       .select({ lines: vendorOrders.lines, expectedDelivery: vendorOrders.expectedDelivery })
       .from(vendorOrders)
@@ -63,40 +64,32 @@ export const vendorOrdersOnOrder: OnOrderSource = async (db, itemId) => {
         and(
           inArray(vendorOrders.status, ["ordered", "partially_received"]),
           isNull(vendorOrders.archivedAt),
-          sql`${vendorOrders.lines} @> ${JSON.stringify([{ itemId }])}::jsonb`,
+          or(...ids.map((itemId) => sql`${vendorOrders.lines} @> ${JSON.stringify([{ itemId }])}::jsonb`)),
         ),
       ),
     db
-      .select({ unit: allInventoryItems.unit, detail: inventoryConsumableDetails })
+      .select({ id: allInventoryItems.id, unit: allInventoryItems.unit, detail: inventoryConsumableDetails })
       .from(allInventoryItems)
       .innerJoin(inventoryConsumableDetails, eq(inventoryConsumableDetails.itemId, allInventoryItems.id))
-      .where(eq(allInventoryItems.id, itemId)),
+      .where(inArray(allInventoryItems.id, ids)),
   ]);
-  if (!item) return [];
-  return orders.flatMap((order) =>
+  return new Map(items.map(({ id, unit, detail }) => [id, orders.flatMap((order) =>
     order.lines
-      .filter((line) => line.itemId === itemId && outstanding(line) > 0)
+      .filter((line) => line.itemId === id && outstanding(line) > 0)
       .flatMap((line) => {
-        const converted = convert(outstanding(line), line.purchaseUnit as Unit, item.unit as Unit, {
-          packCount: item.detail.packCount,
+        const converted = convert(outstanding(line), line.purchaseUnit as Unit, unit as Unit, {
+          packCount: detail.packCount,
           eachSize:
-            item.detail.eachSizeQuantity !== null && item.detail.eachSizeUnit
-              ? { quantity: item.detail.eachSizeQuantity, unit: item.detail.eachSizeUnit as Unit }
+            detail.eachSizeQuantity !== null && detail.eachSizeUnit
+              ? { quantity: detail.eachSizeQuantity, unit: detail.eachSizeUnit as Unit }
               : null,
         });
         return converted.ok
           ? [{ quantity: converted.value, expectedDelivery: order.expectedDelivery }]
           : [];
       }),
-  );
-};
-let onOrderSource: OnOrderSource = vendorOrdersOnOrder;
-export const registerOnOrderSource = (source: OnOrderSource) => {
-  onOrderSource = source;
-};
-// What is on order for an item, with when each order is due (the Drinks tab reads it
-// for a Drinks item's projected stock).
-export const onOrderFor = (tx: DbLike, itemId: string) => onOrderSource(tx, itemId);
+  )]));
+}
 
 const round = (value: number) => Math.round(value * 10_000) / 10_000;
 
@@ -204,7 +197,7 @@ export async function recomputeItem(tx: DbLike, itemId: string, now = new Date()
   }
   const results = allocateConsumable(
     Number(stock[0]?.total ?? 0),
-    await onOrderSource(tx, itemId),
+    (await onOrderFor(tx, [itemId])).get(itemId) ?? [],
     [...demands.values()],
   );
 
@@ -337,13 +330,14 @@ export async function recomputeBarPool(tx: DbLike, category: string, tier: strin
         )
     : [];
   const onHand = new Map(stock.map((row) => [row.itemId, Number(row.total)]));
+  const onOrder = await onOrderFor(tx, rows.map((row) => row.item.id));
   const items: PoolItem[] = [];
   for (const row of rows)
     items.push({
       itemId: row.item.id,
       name: row.item.name,
       onHand: onHand.get(row.item.id) ?? 0,
-      onOrder: await onOrderSource(tx, row.item.id),
+      onOrder: onOrder.get(row.item.id) ?? [],
       leadTimeDays: row.leadTimeDays ?? null,
       housePick: row.bar?.housePick ?? false,
     });

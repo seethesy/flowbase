@@ -1,4 +1,4 @@
-import { and, desc, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { DOCUMENT_TYPES, IMAGE_TYPES } from "../../../shared/attachments";
 import type { Document, documentChangeSchema, documentUploadSchema } from "../../../shared/documents";
@@ -10,6 +10,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can, canChangeProtectedDocumentType } from "../../policy";
 import { extensions, requireFileWrite, requireParent } from "../../attachments/records";
 import { fileStorage } from "../../attachments/storage";
+import { visibleFiles } from "../../attachments/visible-files";
 import { deleteRecord, restoreRecords } from "../settings/deletions";
 
 type Row = typeof attachments.$inferSelect;
@@ -43,13 +44,24 @@ async function proposalIds(db: DbLike, rows: Row[]) {
   return new Set((await db.select({ id: proposals.id }).from(proposals).where(inArray(proposals.id, ids))).map((row) => row.id));
 }
 
-async function toDocument(db: DbLike, env: Partial<Bindings>, rows: Row[], isProposal?: boolean): Promise<Document> {
+// What a list of documents shows beside their files, read once for all of them:
+// which are proposals, who uploaded each file and each invoice's status.
+async function around(db: DbLike, rows: Row[]) {
+  const people = [...new Set(rows.map((row) => row.createdBy).filter((id): id is string => Boolean(id)))];
+  const billed = [...new Set(rows.filter((row) => row.docType === "invoice").map((row) => row.documentId ?? row.id))];
+  const isProposal = await proposalIds(db, rows);
+  const names = new Map((people.length
+    ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, people)) : [])
+    .map((person) => [person.id, person.name]));
+  const invoiceStatus = new Map((billed.length
+    ? await db.select({ id: invoices.documentId, status: invoices.status }).from(invoices).where(inArray(invoices.documentId, billed)) : [])
+    .map((invoice) => [invoice.id, invoice.status]));
+  return { isProposal, names, invoiceStatus };
+}
+
+async function toDocument(env: Partial<Bindings>, rows: Row[], { isProposal, names, invoiceStatus }: Awaited<ReturnType<typeof around>>): Promise<Document> {
   const latest = rows[0];
   const id = latest.documentId ?? latest.id;
-  const proposal = isProposal ?? (await proposalIds(db, [latest])).has(id);
-  const ids = [...new Set(rows.map((row) => row.createdBy).filter((id): id is string => Boolean(id)))];
-  const people = ids.length ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, ids)) : [];
-  const names = new Map(people.map((person) => [person.id, person.name]));
   let storage: ReturnType<typeof fileStorage> | undefined;
   try { storage = fileStorage(env); }
   catch (error) { if (!(error instanceof ApiError && error.code === "STORAGE_NOT_CONFIGURED")) throw error; }
@@ -62,8 +74,8 @@ async function toDocument(db: DbLike, env: Partial<Bindings>, rows: Row[], isPro
     group: latest.group,
     protected: latest.protected,
     updatedAt: latest.updatedAt.toISOString(),
-    proposalId: proposal ? id : null,
-    invoiceStatus: latest.docType === "invoice" ? (await db.select({ status: invoices.status }).from(invoices).where(eq(invoices.documentId, id)))[0]?.status ?? null : null,
+    proposalId: isProposal.has(id) ? id : null,
+    invoiceStatus: latest.docType === "invoice" ? invoiceStatus.get(id) ?? null : null,
     versions: await Promise.all(rows.map(async (row) => {
       const variant = row.variants.find((item) => item.name === "original") ?? row.variants.find((item) => item.name === "display") ?? row.variants[0];
       // Opened inline, downloaded under the stored file name.
@@ -84,35 +96,38 @@ async function toDocument(db: DbLike, env: Partial<Bindings>, rows: Row[], isPro
 export async function listDocuments(db: Db, actor: Actor, env: Partial<Bindings>, filter: {
   search?: string; docType?: string; recordType?: string; uploadedBy?: string; since?: Date;
 } = {}) {
-  const rows = await db.select().from(attachments)
+  // Whether the person may see a file is its newest version's: an older one
+  // may have been a gallery's.
+  const rows = await db.select({ file: attachments, seen: sql<boolean>`(${visibleFiles(db, actor)})` }).from(attachments)
     // A help guide's screenshots live on the guide, not in the library.
     .where(and(eq(attachments.status, "ready"), isNull(attachments.archivedAt), ne(attachments.recordType, "help_guide")))
     .orderBy(desc(attachments.updatedAt));
-  const groups = new Map<string, Row[]>();
+  const groups = new Map<string, typeof rows>();
   for (const row of rows) {
-    const id = row.documentId ?? row.id;
-    groups.set(id, [...(groups.get(id) ?? []), row]);
+    const id = row.file.documentId ?? row.file.id;
+    const versions = groups.get(id);
+    if (versions) versions.push(row);
+    else groups.set(id, [row]);
   }
-  const result: Document[] = [];
-  const isProposal = await proposalIds(db, rows);
+  const shown: Row[][] = [];
   for (const versions of groups.values()) {
-    const latest = versions.sort((a, b) => b.versionNumber - a.versionNumber)[0];
-    try { await authorize(db, actor, latest, false); }
-    catch (error) { if (error instanceof ApiError && error.status === 404) continue; throw error; }
+    const { file: latest, seen } = versions.sort((a, b) => b.file.versionNumber - a.file.versionNumber)[0];
+    if (!seen) continue;
     if (filter.docType && latest.docType !== filter.docType) continue;
     if (filter.recordType && latest.recordType !== filter.recordType) continue;
     if (filter.uploadedBy && latest.createdBy !== filter.uploadedBy) continue;
     if (filter.since && latest.updatedAt < filter.since) continue;
     if (filter.search && !`${latest.displayName ?? latest.fileName} ${latest.fileName}`.toLowerCase().includes(filter.search.toLowerCase())) continue;
-    result.push(await toDocument(db, env, versions, isProposal.has(latest.documentId ?? latest.id)));
+    shown.push(versions.map((version) => version.file));
   }
-  return result;
+  const beside = await around(db, shown.flat());
+  return Promise.all(shown.map((versions) => toDocument(env, versions, beside)));
 }
 
 export async function getDocument(db: Db, actor: Actor, env: Partial<Bindings>, id: string) {
   const rows = await rowsFor(db, id);
   await authorize(db, actor, rows[0], false);
-  return toDocument(db, env, rows);
+  return toDocument(env, rows, await around(db, rows));
 }
 
 export async function startDocumentUpload(db: Db, actor: Actor, env: Partial<Bindings>, input: z.output<typeof documentUploadSchema>) {

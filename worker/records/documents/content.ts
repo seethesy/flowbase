@@ -27,8 +27,9 @@ import type { Db, DbLike } from "../../db/client";
 import { attachments, beoAreas, events, photoFolders, users, type AttachmentVariant } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
-import { extensions, parentVisibility, toAttachment } from "../../attachments/records";
+import { extensions, toAttachment } from "../../attachments/records";
 import { fileStorage } from "../../attachments/storage";
+import { newestVersion, visibleFiles } from "../../attachments/visible-files";
 import { findVisibleEvent } from "../events/events";
 import type { z } from "zod";
 
@@ -64,11 +65,8 @@ export function latestVersions(rows: Row[]) {
 
 // Every library row the actor may see, newest first.
 async function visibleRows(db: DbLike, actor: Actor) {
-  const rows = await db.select().from(attachments).where(libraryRows()).orderBy(desc(attachments.createdAt));
-  const visible = parentVisibility(db, actor);
-  const shown: Row[] = [];
-  for (const row of latestVersions(rows)) if (await visible(row)) shown.push(row);
-  return shown;
+  return latestVersions(await db.select().from(attachments)
+    .where(and(libraryRows(), newestVersion, visibleFiles(db, actor))).orderBy(desc(attachments.createdAt)));
 }
 
 // The event each row belongs to: its own, or its BEO area's.
@@ -231,11 +229,8 @@ export async function listContentToReview(db: Db, actor: Actor, env: Partial<Bin
 // The latest version of each listed document the actor may see; an id that
 // isn't one is a 404, so a bulk change never half-applies.
 async function findItems(db: DbLike, actor: Actor, ids: string[]) {
-  const rows = await db.select().from(attachments).where(and(libraryRows(), inArray(attachments.documentId, ids)));
-  const latest = latestVersions(rows);
-  const visible = parentVisibility(db, actor);
-  const found: Row[] = [];
-  for (const row of latest) if (await visible(row)) found.push(row);
+  const found = latestVersions(await db.select().from(attachments)
+    .where(and(libraryRows(), newestVersion, inArray(attachments.documentId, ids), visibleFiles(db, actor))));
   const missing = ids.filter((id) => !found.some((row) => documentIdOf(row) === id));
   if (missing.length) throw notFound("Content item");
   return found;

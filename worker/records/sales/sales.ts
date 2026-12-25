@@ -31,12 +31,19 @@ const sumBy = <T>(rows: T[], id: (row: T) => string, cents: (row: T) => number) 
 // event is its own row, with the revenue its Financials card shows
 // (event-revenue.ts). Lost leads and their proposals are left out of the rows;
 // the reports count them (lostProposals).
-export async function salesDataset(db: DbLike, actor: Actor) {
+// With a client: only that client, its leads and events, and the leads its
+// events came from.
+export async function salesDataset(db: DbLike, actor: Actor, clientId?: string) {
   authorized(actor);
+  const ofClient = clientId === undefined ? undefined : {
+    client: eq(clients.id, clientId),
+    leads: or(eq(leads.clientId, clientId), inArray(leads.id, db.select({ id: events.leadId }).from(events).where(eq(events.clientId, clientId)))),
+    events: eq(events.clientId, clientId),
+  };
   const [clientRows, allLeadRows, eventRows, people] = await Promise.all([
-    db.select().from(clients).where(and(visibleClients(actor), isNull(clients.archivedAt))),
-    db.select().from(leads).where(and(visibleLeads(actor), isNull(leads.archivedAt))),
-    db.select().from(events).where(and(visibleEvents(actor), isNull(events.archivedAt), eq(events.internal, false))),
+    db.select().from(clients).where(and(ofClient?.client, visibleClients(actor), isNull(clients.archivedAt))),
+    db.select().from(leads).where(and(ofClient?.leads, visibleLeads(actor), isNull(leads.archivedAt))),
+    db.select().from(events).where(and(ofClient?.events, visibleEvents(actor), isNull(events.archivedAt), eq(events.internal, false))),
     db.select({ id: users.id, name: users.name }).from(users),
   ]);
   const leadRows = allLeadRows.filter((row) => row.status !== "lost");
@@ -193,9 +200,9 @@ export async function salesDataset(db: DbLike, actor: Actor) {
 }
 
 export async function salesClient(db: DbLike, actor: Actor, clientId: string) {
-  const data = await salesDataset(db, actor);
-  if (!data.clientRows.some((client) => client.id === clientId)) throw notFound("Client");
-  const clientEvents = data.eventRows.filter((event) => event.clientId === clientId).sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
+  const data = await salesDataset(db, actor, clientId);
+  if (!data.clientRows.length) throw notFound("Client");
+  const clientEvents = [...data.eventRows].sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
   const ids = data.versionRows.map((version) => version.id);
   const snapshots = ids.length ? await db.select().from(proposalVersionMappings).where(inArray(proposalVersionMappings.versionId, ids)) : [];
   const totals = new Map(snapshots.map((snapshot) => [snapshot.versionId, snapshot.data.totalCents ?? null]));
