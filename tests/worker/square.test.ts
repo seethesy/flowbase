@@ -154,7 +154,11 @@ describe("the Square client", () => {
     const { calls, provider } = square({ "DELETE /invoices/square-1": {}, "POST /invoices/square-1/cancel": { invoice: invoice("CANCELED") } });
     await provider.withdraw({ id: "square-1", version: 3, status, url: null, customerId: null });
     expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual(expected);
-    if (status === "UNPAID") expect(calls[0].body).toEqual({ version: 3 });
+  });
+  it("cancels an unpaid invoice at the version it holds", async () => {
+    const { calls, provider } = square({ "POST /invoices/square-1/cancel": { invoice: invoice("CANCELED") } });
+    await provider.withdraw({ id: "square-1", version: 3, status: "UNPAID", url: null, customerId: null });
+    expect(calls[0].body).toEqual({ version: 3 });
   });
   it("says what Square refused, and knows a number that is taken", async () => {
     const refusal = (field: string) => Response.json({ errors: [{ category: "INVALID_REQUEST_ERROR", code: "BAD_REQUEST", detail: "Not allowed", field }] }, { status: 400 });

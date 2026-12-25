@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "../auth-fixture";
 import { expectNoCrowding } from "../no-crowding";
 import { addCard, editorBar, inspector, inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
-import { builtin, editGrid, gridRow, namedBlock, putLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
+import { builtin, editGrid, gridRow, namedBlock, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 
 // On the real Worker and database, at 1280 × 800: a page's row holds three
 // columns at most, a card's own grid more; and every piece sits in its cell,
@@ -15,7 +15,7 @@ async function seed(page: Page, doc: unknown) {
   await page.goto("/#/inventory/photos");
   const result = await putLayout(page, KEY, doc);
   expect(result.status, JSON.stringify(result.body)).toBe(200);
-  await page.reload({ waitUntil: "networkidle" });
+  await reloadWithLayout(page, KEY);
   await expect(viewBlock(page, KEY, "gallery")).toBeVisible();
   await startEditing(page);
 }

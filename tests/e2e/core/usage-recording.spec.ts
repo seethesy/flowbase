@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "../auth-fixture";
+import { caughtUp } from "../settled";
 import { randomUUID } from "node:crypto";
 import { collectUsage, seedLeads } from "../database";
 import { lead } from "../fixtures";
@@ -104,7 +105,7 @@ test("with collection off the page sends no usage report", async ({ page }) => {
   await page.getByRole("button", { name: "New Lead", exact: true }).first().click();
   await page.getByRole("dialog", { name: "New Lead" }).getByRole("button", { name: "Cancel", exact: true }).click();
   await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
-  // Give a report time to leave, if one were going to.
-  await page.waitForTimeout(500);
+  // A report leaves as the page is hidden, if one is going to.
+  await caughtUp(page);
   expect(bodies).toEqual([]);
 });

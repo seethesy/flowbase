@@ -42,7 +42,7 @@ const screens = [
 // The Software Engineer opens every screen, Developer's tabs too.
 test.use({ signInAs: "software_engineer" });
 
-async function editAndSave(page: Page, path: string) {
+async function expectGridsSave(page: Page, path: string) {
   await page.goto(`/#${path}`);
   await startEditing(page);
   const grids = page.locator(".page-grid-editing");
@@ -75,7 +75,7 @@ async function editAndSave(page: Page, path: string) {
 test("every main screen's page grids show guides and save as version 8", async ({ page, isMobile }) => {
   test.skip(isMobile, "One viewport is enough for this sweep.");
   test.setTimeout(5 * 60_000);
-  for (const path of screens) await editAndSave(page, path);
+  for (const path of screens) await expectGridsSave(page, path);
 });
 
 test("record pages' page grids, nested event tab grids included, show guides and save as version 8", async ({ page, isMobile }) => {
@@ -84,5 +84,5 @@ test("record pages' page grids, nested event tab grids included, show guides and
   const record = lead({ name: "Grid sweep lead" });
   await seedLeads([record]);
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  for (const path of [`/leads/${record.id}`, `/clients/${juniper().id}`, `/events/${fallGala().id}`]) await editAndSave(page, path);
+  for (const path of [`/leads/${record.id}`, `/clients/${juniper().id}`, `/events/${fallGala().id}`]) await expectGridsSave(page, path);
 });

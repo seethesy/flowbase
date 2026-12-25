@@ -1,5 +1,6 @@
 import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import * as s from "../../../worker/db/schema";
 import { browserDb, leadIdOf, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
@@ -63,7 +64,7 @@ test("Collapse folds the other cards and leaves the facts showing", async ({ pag
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(eventPath);
   await expect(page.getByRole("button", { name: "Fold Notes", exact: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await pageLoaded(page);
   await all(page, "Collapse").click();
   await expect(page.getByRole("button", { name: "Unfold Staffing", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Unfold Notes", exact: true })).toBeVisible();

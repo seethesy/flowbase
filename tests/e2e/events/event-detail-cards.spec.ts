@@ -88,8 +88,8 @@ test("a new card joins a saved two-column layout last in the right column; nothi
   // In the right column (Staffing's), under every other card there.
   const joined = after.influencers;
   expect(Math.abs(joined.x - after.staff.x)).toBeLessThanOrEqual(1);
-  for (const [id, box] of Object.entries(after))
-    if (id !== "influencers" && Math.abs(box.x - joined.x) <= 1) expect(joined.y, `under ${id}`).toBeGreaterThanOrEqual(box.y + box.height - 1);
+  for (const [id, box] of Object.entries(after).filter(([id, box]) => id !== "influencers" && Math.abs(box.x - joined.x) <= 1))
+    expect(joined.y, `under ${id}`).toBeGreaterThanOrEqual(box.y + box.height - 1);
   // The right column's last sub-row holds it.
   await expect(viewGrid(page, KEY).locator(":scope > .grid-line > .grid-stack").last().locator(":scope > .grid-subrow").last().locator('[data-block-id="influencers"]')).toHaveCount(1);
   // Every card that started above the fold (800px) is where it was.

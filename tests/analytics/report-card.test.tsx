@@ -30,7 +30,7 @@ const chart = () => document.querySelector("svg.recharts-surface");
 const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((cell) => cell.lastChild?.textContent ?? "");
 
 describe("a report card", () => {
-  it("shows what it covers, its sentence, its chart and its record count", async () => {
+  it("expectShown what it covers, its sentence, its chart and its record count", async () => {
     render(card(value));
     expect(screen.getByText("January to February 2026 · Weddings · By Event Date")).toBeVisible();
     expect(screen.getByText("Revenue is $20,001.")).toBeVisible();
@@ -76,7 +76,7 @@ describe("a report card", () => {
     expect(screen.queryByText("$0")).toBeNull();
   });
 
-  it("shows a target's cents beside the rows'", async () => {
+  it("expectShown a target's cents beside the rows'", async () => {
     const whole = { ...data, series: [series[0]], target: { name: "Target", value: 100_050 } };
     render(card(value, { data: whole }));
     await userEvent.click(screen.getByRole("radio", { name: "Table" }));
@@ -93,7 +93,7 @@ describe("a report card", () => {
     expect(chart()).toBeNull();
   });
 
-  it("shows a true zero as $0, not as no records", () => {
+  it("expectShown a true zero as $0, not as no records", () => {
     const flat = { ...data, rows: data.rows.map((row) => ({ ...row, values: { weddings: 0, corporate: 0, social: 0 } })) };
     render(card({ state: "zero", value: 0, records: 2, leftOut: [] }, { data: flat, summary: "Revenue is nothing." }));
     expect(screen.getByText("$0")).toBeVisible();
@@ -257,7 +257,7 @@ describe("a chart", () => {
     expect(width - at[at.length - 1]).toBeGreaterThan(36);
   });
 
-  it("shows a crosshair and the values on hover", async () => {
+  it("expectShown a crosshair and the values on hover", async () => {
     render(<ReportChart form="line" label="Revenue" data={data} />);
     const wrapper = document.querySelector(".recharts-wrapper")!;
     act(() => { fireEvent.mouseMove(wrapper, { clientX: 520, clientY: 100 }); });
@@ -304,7 +304,7 @@ describe("a chart", () => {
 });
 
 describe("a stat tile", () => {
-  it("shows its number, its move and its record count", () => {
+  it("expectShown its number, its move and its record count", () => {
     render(<StatTile label="Margin" unit="percent" words={words} status={{ ...value, value: 25 } as Answer}
       change={{ by: { amount: { ...value, value: 5 } as Answer, percent: { state: "not_enough_data", reason: "no_base", records: 0, leftOut: [] } }, since: "March 2026" }} />);
     expect(screen.getByText("25%")).toBeVisible();
@@ -323,22 +323,22 @@ describe("a stat tile", () => {
     expect(screen.getByText("Target $10,000").parentElement?.parentElement).toHaveTextContent("Target $10,000 · $2,000 to go");
   });
   const none: Answer = { state: "no_records", records: 0, leftOut: [] };
-  const shows = (text: string) => expect(document.querySelector(".report-stat")).toHaveTextContent(text);
+  const expectShown = (text: string) => expect(document.querySelector(".report-stat")).toHaveTextContent(text);
   const tile = (props: Partial<Parameters<typeof StatTile>[0]>) => render(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 1_200_000 } as Answer} {...props} />);
   it("says what it was, with an arrow, a sign and a colour where a rise is good", () => {
     const by = (amount: number, percent: number) => ({ amount: { ...value, value: amount } as Answer, percent: { ...value, value: percent } as Answer });
     const { rerender } = tile({ change: { by: by(200_000, 20), since: "April 2025", was: { ...value, value: 1_000_000 } as Answer, upIsGood: true } });
-    shows("$12,000+$2,000 (+20%)April 2025: $10,000");
+    expectShown("$12,000+$2,000 (+20%)April 2025: $10,000");
     expect(document.querySelector(".report-stat__change")).toHaveAttribute("data-move", "up");
     expect(document.querySelector(".lucide-arrow-up")).not.toBeNull();
     rerender(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 900_000 } as Answer} change={{ by: by(-100_000, -10), since: "April 2025", was: { ...value, value: 1_000_000 } as Answer }} />);
-    shows("$9,000-$1,000 (-10%)April 2025: $10,000");
+    expectShown("$9,000-$1,000 (-10%)April 2025: $10,000");
     expect(document.querySelector(".report-stat__change")).not.toHaveAttribute("data-move");
     expect(document.querySelector(".lucide-arrow-down")).not.toBeNull();
   });
   it("keeps the amount where the percentage can't be worked out", () => {
     tile({ change: { by: { amount: { ...value, value: 1_200_000 } as Answer, percent: { ...none, state: "not_enough_data", reason: "zero_base" } }, since: "April 2025", was: none } });
-    shows("+$12,000 (percentage: not enough data)April 2025: none");
+    expectShown("+$12,000 (percentage: not enough data)April 2025: none");
   });
   it.each<[Partial<Parameters<typeof StatTile>[0]>, string]>([
     [{ target: null }, "No target set."],
@@ -351,9 +351,9 @@ describe("a stat tile", () => {
     [{ target: 500_000, status: none }, "Target $5,000"],
   ])("says its target and how far it is: %j", (props, text) => {
     tile(props);
-    shows(text);
+    expectShown(text);
   });
-  it("shows its figure in the report beside it when pressed, and says so in words", async () => {
+  it("expectShown its figure in the report beside it when pressed, and says so in words", async () => {
     const onPick = vi.fn();
     const { rerender } = tile({ pick: { chosen: false, onPick }, basis: "event_date" });
     const button = screen.getByRole("button", { name: "Revenue" });
@@ -364,7 +364,7 @@ describe("a stat tile", () => {
     rerender(<StatTile label="Revenue" unit="money" words={words} status={{ ...value, value: 1 } as Answer} pick={{ chosen: true, onPick }} basis="event_date" />);
     expect(screen.getByRole("button", { name: "Revenue" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("Shown")).toBeVisible();
-    shows("By Event Date · Based on 5 finished events.");
+    expectShown("By Event Date · Based on 5 finished events.");
   });
   it("words its missing number like a card does", () => {
     render(<StatTile label="Revenue" unit="money" words={words} status={{ state: "no_records", records: 0, leftOut: [] }} />);

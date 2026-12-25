@@ -169,13 +169,13 @@ describe("custom roles", () => {
     // with the same rule about people who hold them.
     const [{ holders }] = await db.select({ holders: sql<number>`count(*)::int` }).from(schema.users)
       .where(and(eq(schema.users.role, "marketing"), isNull(schema.users.archivedAt)));
+    const inUse = Number(holders) > 0;
     const builtin = await admin("POST", "/api/roles/marketing/archive");
-    if (Number(holders) > 0) expect((await builtin.json()).error.code).toBe("ROLE_IN_USE");
-    else {
-      expect(builtin.status).toBe(200);
-      expect((await builtin.json()).archived).toBe(true);
-      expect((await admin("POST", "/api/roles/marketing/restore")).status).toBe(200);
-    }
+    expect(builtin.status === 200).toBe(!inUse);
+    expect(await builtin.json()).toMatchObject(inUse ? { error: { code: "ROLE_IN_USE" } } : { archived: true });
+    // Archived, it comes back.
+    const restored = inUse ? null : await admin("POST", "/api/roles/marketing/restore");
+    expect(restored?.status ?? 200).toBe(200);
   });
 
   it("Admin can't be archived, renamed away or rebased, and keeps Write", async () => {

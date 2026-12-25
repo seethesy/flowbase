@@ -122,10 +122,12 @@ for (const role of ["admin", "salesperson"] as const) {
         exact: true,
       }).first(),
     ).toBeVisible();
-    if (role === "salesperson")
-      await expect(
-        page.getByText("Your own active time in Flowbase.", { exact: false }),
-      ).toBeVisible();
+    // A salesperson is told the page shows their own time.
+    await expect(
+      role === "salesperson"
+        ? page.getByText("Your own active time in Flowbase.", { exact: false })
+        : page.getByRole("link", { name: "Autumn leadership retreat", exact: true }).first(),
+    ).toBeVisible();
 
     await page.goto("/#/leads");
     await expect(
@@ -173,8 +175,8 @@ for (const role of ["admin", "salesperson"] as const) {
     await expect(line.getByRole("status")).toHaveText("Saved");
     await page.reload();
     await expect(line.getByRole("spinbutton", { name: "Count of Chafing dish fuel (each)" })).toHaveValue("5");
-    if (role === "salesperson") {
-      const statuses = await page.evaluate(
+    // A salesperson can't read someone else's client, event or lead by its id.
+    const statuses = role !== "salesperson" ? [404, 404, 404] : await page.evaluate(
         async (ids) => {
           const token = JSON.parse(
             localStorage.getItem("sb-test-auth-token")!,
@@ -194,8 +196,7 @@ for (const role of ["admin", "salesperson"] as const) {
           (resource, i) => `/api/${resource}/${seedId(30, i + 1)}`,
         ),
       );
-      expect(statuses).toEqual([404, 404, 404]);
-    }
+    expect(statuses).toEqual([404, 404, 404]);
   });
 }
 

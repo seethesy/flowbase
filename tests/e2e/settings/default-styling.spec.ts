@@ -60,10 +60,11 @@ test.describe("every routed page (sweep)", () => {
         expect.soft(block.overflow, `${path} ${block.id}: content past the card's right edge`).toEqual([]);
       }
       for (const table of await reportTables(page)) {
-        if (table.headerFill) expect.soft(table.headerFill, `${path} ${table.table}: header fill`).toBe(tableLook.headerFill);
-        if (table.headerPx) expect.soft(table.headerPx, `${path} ${table.table}: header text`).toBe(tableLook.headerPx);
-        if (table.cellPx) expect.soft(table.cellPx, `${path} ${table.table}: cell text`).toBe(tableLook.cellPx);
-        if (table.divider) expect.soft(table.divider, `${path} ${table.table}: row divider`).toBe(tableLook.divider);
+        // What a table doesn't have (no header, no rows yet) isn't compared.
+        expect.soft(table.headerFill || tableLook.headerFill, `${path} ${table.table}: header fill`).toBe(tableLook.headerFill);
+        expect.soft(table.headerPx || tableLook.headerPx, `${path} ${table.table}: header text`).toBe(tableLook.headerPx);
+        expect.soft(table.cellPx || tableLook.cellPx, `${path} ${table.table}: cell text`).toBe(tableLook.cellPx);
+        expect.soft(table.divider || tableLook.divider, `${path} ${table.table}: row divider`).toBe(tableLook.divider);
       }
     });
     for (const [kind, seen] of looks)

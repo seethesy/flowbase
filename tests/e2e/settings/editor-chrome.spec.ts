@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { test, expect, type Page } from "../auth-fixture";
+import { caughtUp, motionEnded } from "../settled";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { uiLayout } from "../../../worker/db/schema";
@@ -114,7 +115,8 @@ test("Heading then Text fill the card's rows; typed words stay clear of the tool
   await heading.click();
   const tools = page.getByRole("toolbar", { name: "Heading Tools" });
   await expect(tools).toBeVisible();
-  await page.waitForTimeout(600);
+  await expect(heading).toBeFocused();
+  await motionEnded(tools);
   await page.keyboard.type("Chef's picks");
   await expect(heading).toHaveValue("Chef's picks");
   expect(meets(await boxOf(tools), await boxOf(heading))).toBe(false);
@@ -163,7 +165,7 @@ test("Undo leaves the canvas where it is", async ({ page }) => {
   const before = await page.evaluate(() => window.scrollY);
   await editorBar(page).getByRole("button", { name: "Undo" }).click();
   await expect(frame).not.toHaveAttribute("data-locked", "true");
-  await page.waitForTimeout(200);
+  await caughtUp(page);
   expect(await page.evaluate(() => window.scrollY)).toBe(before);
 });
 

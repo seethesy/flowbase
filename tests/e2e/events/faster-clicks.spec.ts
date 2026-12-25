@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
+import { caughtUp } from "../settled";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { eventCard } from "../event-page";
@@ -86,8 +87,8 @@ test("fetches the pull list at most once after a check", async ({ page }) => {
   await check(page).click();
   await saved;
   await expect(check(page)).toHaveAttribute("title", /Pulled by Test Admin/);
-  // Long enough for any follow-up load the save would start.
-  await page.waitForTimeout(1500);
+  // A follow-up load would start as the page takes the save's answer.
+  await caughtUp(page);
   expect(fetches).toBeLessThanOrEqual(1);
 });
 

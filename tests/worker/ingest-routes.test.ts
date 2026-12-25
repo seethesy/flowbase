@@ -203,7 +203,7 @@ it.each(["collector-runs", "actions-usage"])("separates %s credentials, with fal
   expect((await post("guessed", true)).status).toBe(401);
 });
 
-it.each([undefined, "", "bad", "good", "unavailable"])("verifies Turnstile %s before touching storage", async (token) => {
+async function submitWithTurnstile(token: string | undefined) {
   const verify = vi.fn(async () => {
     if (token === "unavailable") throw new Error("network");
     return Response.json({ success: token === "good" });
@@ -212,14 +212,21 @@ it.each([undefined, "", "bad", "good", "unavailable"])("verifies Turnstile %s be
   const response = await app.request("/api/ingest/website", {
     method: "POST", body: JSON.stringify({ ...inquiry, turnstileToken: token }),
   }, { ...env, TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA" });
-  expect(response.status).toBe(token === "good" ? 202 : 400);
-  if (token !== "good") {
-    expect(withDb).not.toHaveBeenCalled();
-    expect((await response.json()).error.message).toBe("Please complete the check above.");
-  } else {
-    expect(withDb).toHaveBeenCalledOnce();
-    expect(verify).toHaveBeenCalledOnce();
-  }
+  return { response, verify };
+}
+
+it.each([undefined, "", "bad", "unavailable"])("refuses Turnstile %s before touching storage", async (token) => {
+  const { response } = await submitWithTurnstile(token);
+  expect(response.status).toBe(400);
+  expect(withDb).not.toHaveBeenCalled();
+  expect((await response.json()).error.message).toBe("Please complete the check above.");
+});
+
+it("verifies a good Turnstile token once, then stores the inquiry", async () => {
+  const { response, verify } = await submitWithTurnstile("good");
+  expect(response.status).toBe(202);
+  expect(withDb).toHaveBeenCalledOnce();
+  expect(verify).toHaveBeenCalledOnce();
 });
 
 it("skips verification without a secret and exposes only public runtime configuration", async () => {

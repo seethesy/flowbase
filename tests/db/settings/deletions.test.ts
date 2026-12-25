@@ -122,7 +122,7 @@ describe("bulk delete", () => {
 
   it("refuses Delete without edit rights and more than 100 rows", async () => {
     const one = await newClient("Alder");
-    await pat("POST", "/api/deletions/client", { ids: [one.id] }, 403);
+    expect(await pat("POST", "/api/deletions/client", { ids: [one.id] }, 403)).toMatchObject({ error: { code: "FORBIDDEN" } });
     const many = Array.from({ length: 101 }, (_, i) => `d2600000-0000-4000-8000-${String(i).padStart(12, "0")}`);
     await admin("POST", "/api/deletions/client", { ids: many }, 400);
   });

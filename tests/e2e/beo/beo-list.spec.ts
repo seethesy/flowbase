@@ -1,5 +1,6 @@
 import { choose } from "../dropdown";
 import { test, expect, signedInUser } from "../auth-fixture";
+import { caughtUp } from "../settled";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
@@ -141,7 +142,7 @@ test("a BEO row opens the BEO page and Back restores filters, sort and scroll", 
   // (The clicks above can scroll the page: measure where it is now, once the
   // position is saved.)
   await target.getByRole("cell").nth(2).scrollIntoViewIfNeeded();
-  await page.waitForTimeout(200);
+  await caughtUp(page);
   const left = await page.evaluate(() => window.scrollY);
   expect(left).toBeGreaterThan(0);
   await target.getByRole("cell").nth(2).click();

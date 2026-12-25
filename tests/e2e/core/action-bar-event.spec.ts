@@ -162,6 +162,7 @@ test.describe("Food and Drinks in the pin menu", () => {
       const row = leadMenu.locator(`[data-row='${key}']`);
       await expect(row).toContainText("No event yet");
       await expect(row).toHaveAttribute("aria-disabled", "true");
+      // eslint-disable-next-line playwright/no-force-option -- Pressing a greyed-out row must do nothing, and Playwright presses an aria-disabled element only when forced.
       await row.click({ force: true });
     }
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -230,11 +231,17 @@ test.describe("the Pull Lists popup", () => {
       // On a phone the popup is the whole screen.
       ...(isMobile ? [] : [() => page.mouse.click(4, 4)]),
     ];
-    for (const [index, close] of closes.entries()) {
+    // Escape, Done and Close hand the focus back to the button that opened it.
+    for (const [index, close] of closes.slice(0, 3).entries()) {
       if (index) await openPopup(page, "Pull Lists");
       await close();
       await expect(open).toHaveCount(0);
-      if (index < 3) await expect(pinButton(page)).toBeFocused();
+      await expect(pinButton(page)).toBeFocused();
+    }
+    for (const close of closes.slice(3)) {
+      await openPopup(page, "Pull Lists");
+      await close();
+      await expect(open).toHaveCount(0);
     }
     await expect(page).toHaveURL(/#\/vendors$/);
   });

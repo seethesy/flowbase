@@ -311,9 +311,9 @@ describe("Master Inventory importer", () => {
 
   it("is not available to anyone but the Admin, even with inventory write", async () => {
     const partTime = signedInAs(actor("c1000000-0000-4000-8000-000000000002", "part_time", "staff"));
-    await partTime("POST", "/api/imports/dry-run", { module: "master_inventory", rows: masterRows() }, 403);
+    expect(await partTime("POST", "/api/imports/dry-run", { module: "master_inventory", rows: masterRows() }, 403)).toMatchObject({ error: { code: "FORBIDDEN" } });
     const technical = signedInAs(actor("c1000000-0000-4000-8000-000000000003", "full_time", "technical"));
-    await technical("POST", "/api/imports/dry-run", { module: "master_inventory", rows: masterRows() }, 403);
+    expect(await technical("POST", "/api/imports/dry-run", { module: "master_inventory", rows: masterRows() }, 403)).toMatchObject({ error: { code: "FORBIDDEN" } });
   });
 });
 

@@ -1,4 +1,5 @@
 import { test, expect } from "../auth-fixture";
+import { caughtUp } from "../settled";
 import { seedUsers } from "../../../worker/db/seed";
 import { heard, recordRealSounds, setSounds } from "../sounds";
 
@@ -21,7 +22,7 @@ test("a refresh plays the first-load sound once, with the animation", async ({ p
   // It plays as the dark screen fades, not after it.
   await expect(page.locator("#splash")).toHaveCount(1);
   await expect(page.locator("#splash")).toHaveCount(0, { timeout: 8000 });
-  await page.waitForTimeout(400);
+  await caughtUp(page);
   expect(await heard(page)).toEqual(["entrance"]);
 });
 
@@ -37,6 +38,6 @@ test("with animations off a refresh plays no first-load sound", async ({ page })
   await page.reload();
   await expect(animations).not.toBeChecked();
   await expect(page.locator("#splash")).toHaveCount(0);
-  await page.waitForTimeout(400);
+  await caughtUp(page);
   expect(await heard(page)).toEqual([]);
 });

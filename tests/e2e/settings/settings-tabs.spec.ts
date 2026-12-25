@@ -255,15 +255,17 @@ test("Staff's sub-tabs stay compact and every Company and Staff sub-tab fits wit
     await expect(panel.locator("section.panel").first()).toBeVisible();
     // Measure the loaded content, not a first-load placeholder.
     await expect(panel.locator("[aria-busy='true'], .placeholder-body")).toHaveCount(0);
-    if (path === "staff?tab=navigation") {
-      const table = panel.getByRole("table", { name: "Navigation By Role" });
-      await expect(table).toBeVisible();
-      const rows = await table.locator("tbody tr").evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
-      expect(rows.length).toBeGreaterThan(companyTabs.length);
-      expect(Math.max(...rows)).toBeLessThanOrEqual(22);
-    } else if (path.startsWith("staff"))
-      expect(await page.evaluate(() => document.documentElement.scrollHeight
-        - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom)), path).toBeLessThan(2000);
+    // Navigation's table has a compact row for every tab and more.
+    const navigation = path === "staff?tab=navigation";
+    const table = panel.getByRole("table", { name: "Navigation By Role" });
+    await expect(table).toBeVisible({ visible: navigation });
+    const rows = await table.locator("tbody tr").evaluateAll((all) => all.map((row) => row.getBoundingClientRect().height));
+    expect(rows.length > companyTabs.length, path).toBe(navigation);
+    expect(Math.max(0, ...rows)).toBeLessThanOrEqual(22);
+    // Staff's other two tabs fit in 2000 px.
+    const height = await page.evaluate(() => document.documentElement.scrollHeight
+      - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom));
+    expect(path.startsWith("staff") && !navigation ? height : 0, path).toBeLessThan(2000);
     await startEditing(page);
     for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
     await expectNoCrowding(page.getByRole("tablist", { name: "Sections" }));

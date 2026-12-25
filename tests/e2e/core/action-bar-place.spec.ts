@@ -179,9 +179,12 @@ test.describe("by touch", () => {
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     await expectInPageArea(page);
 
-    // The click a browser may send after a drag is ignored for a moment.
-    await page.waitForTimeout(100);
-    await minimize(page).click();
+    // The click a browser may send after a drag is ignored for a moment, so
+    // Minimize is pressed until it takes.
+    await expect(async () => {
+      if (await minimize(page).isVisible()) await minimize(page).click({ timeout: 1_000 });
+      await expect(icon(page)).toBeVisible({ timeout: 1_000 });
+    }).toPass({ timeout: 5_000 });
     await expect.poll(async () => Math.round((await box(page, icon)).width)).toBe(33);
     const closed = await box(page, icon);
     // Beside the circle, inside its tap area.

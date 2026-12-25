@@ -491,60 +491,6 @@ describe("setup areas and the cleanup checklist", () => {
   });
 });
 
-// Layout images are copied; also run against Supabase Storage.
-async function copiesLayoutImages() {
-  const past = await seed();
-  const [{ venueId }] = await db.select({ venueId: schema.events.venueId }).from(schema.events).where(eq(schema.events.id, past.id));
-  await sam.send("POST", `/api/events/${past.id}/beo`, {});
-  const pastView = await sam.send<BeoView>("POST", `/api/events/${past.id}/beo/areas`, { kind: "layout", name: "Ballroom" });
-  const source = pastView.content.layout.areas.find((a) => a.name === "Ballroom")!;
-  const keys = { image: `beo_area/${source.id}/img/original.png`, annotated: `beo_area/${source.id}/ann/display.png` };
-  bucket.set(keys.image, { body: new Uint8Array([1, 2, 3]).buffer, contentType: "image/png" });
-  bucket.set(keys.annotated, { body: new Uint8Array([4, 5]).buffer, contentType: "image/png" });
-  await db.insert(schema.attachments).values([
-    { recordType: "beo_area", recordId: source.id, group: "image", fileName: "plan.png", status: "ready",
-      variants: [{ name: "original", key: keys.image, contentType: "image/png", size: 3 }] },
-    { recordType: "beo_area", recordId: source.id, group: "annotated", fileName: "plan-annotated.png", status: "ready",
-      variants: [{ name: "display", key: keys.annotated, contentType: "image/png", size: 2 }] },
-    // Not copied: a setup photo and an archived image.
-    { recordType: "beo_area", recordId: source.id, group: "reference", fileName: "other.png", status: "ready",
-      variants: [{ name: "original", key: "beo_area/other.png", contentType: "image/png", size: 1 }] },
-    { recordType: "beo_area", recordId: source.id, group: "image", fileName: "old.png", status: "ready", archivedAt: new Date(),
-      variants: [{ name: "original", key: "beo_area/old.png", contentType: "image/png", size: 1 }] },
-  ]);
-  const next = await sam.send<FlowEvent>("POST", "/api/events", {
-    title: "Winter gala",
-    date: later,
-    startTime: "18:00",
-    endTime: "23:00",
-    clientId: past.client!.id,
-    pocContactId: past.pocContactId,
-    guestCount: 40,
-    assignedSalespersonId: people.sam,
-  });
-  await db.update(schema.events).set({ venueId }).where(eq(schema.events.id, next.id));
-  await sam.send("POST", `/api/events/${next.id}/beo`, {});
-  const copied = await sam.send<BeoView>(
-    "POST",
-    `/api/events/${next.id}/beo/layout/copy`,
-    { from: "event", eventId: past.id },
-    200,
-  );
-  const target = copied.content.layout.areas.find((a) => a.name === "Ballroom")!;
-  expect(target.id).not.toBe(source.id);
-  const rows = await db.select().from(schema.attachments).where(eq(schema.attachments.recordId, target.id));
-  expect(rows.map((row) => row.group).sort()).toEqual(["annotated", "image"]);
-  const newKeys = rows.flatMap((row) => row.variants.map((variant) => variant.key));
-  expect(newKeys.every((key) => key.startsWith(`beo_area/${target.id}/`))).toBe(true);
-  expect(newKeys).not.toContain(keys.image);
-  expect(rows.every((row) => row.status === "ready")).toBe(true);
-  const image = rows.find((row) => row.group === "image")!;
-  expect(new Uint8Array(bucket.get(image.variants[0].key)!.body)).toEqual(new Uint8Array([1, 2, 3]));
-  // Removing the source's objects (as archiving does) leaves the copy intact.
-  bucket.delete(keys.image);
-  expect(bucket.has(image.variants[0].key)).toBe(true);
-}
-
 describe("layouts and annotations", () => {
   it("stores and returns an annotation scene for a layout area", async () => {
     const event = await seed();
@@ -1131,3 +1077,57 @@ describe("on Supabase Storage", () => {
 
   it("copies a past event's layout images", copiesLayoutImages);
 });
+
+// Layout images are copied; also run against Supabase Storage.
+async function copiesLayoutImages() {
+  const past = await seed();
+  const [{ venueId }] = await db.select({ venueId: schema.events.venueId }).from(schema.events).where(eq(schema.events.id, past.id));
+  await sam.send("POST", `/api/events/${past.id}/beo`, {});
+  const pastView = await sam.send<BeoView>("POST", `/api/events/${past.id}/beo/areas`, { kind: "layout", name: "Ballroom" });
+  const source = pastView.content.layout.areas.find((a) => a.name === "Ballroom")!;
+  const keys = { image: `beo_area/${source.id}/img/original.png`, annotated: `beo_area/${source.id}/ann/display.png` };
+  bucket.set(keys.image, { body: new Uint8Array([1, 2, 3]).buffer, contentType: "image/png" });
+  bucket.set(keys.annotated, { body: new Uint8Array([4, 5]).buffer, contentType: "image/png" });
+  await db.insert(schema.attachments).values([
+    { recordType: "beo_area", recordId: source.id, group: "image", fileName: "plan.png", status: "ready",
+      variants: [{ name: "original", key: keys.image, contentType: "image/png", size: 3 }] },
+    { recordType: "beo_area", recordId: source.id, group: "annotated", fileName: "plan-annotated.png", status: "ready",
+      variants: [{ name: "display", key: keys.annotated, contentType: "image/png", size: 2 }] },
+    // Not copied: a setup photo and an archived image.
+    { recordType: "beo_area", recordId: source.id, group: "reference", fileName: "other.png", status: "ready",
+      variants: [{ name: "original", key: "beo_area/other.png", contentType: "image/png", size: 1 }] },
+    { recordType: "beo_area", recordId: source.id, group: "image", fileName: "old.png", status: "ready", archivedAt: new Date(),
+      variants: [{ name: "original", key: "beo_area/old.png", contentType: "image/png", size: 1 }] },
+  ]);
+  const next = await sam.send<FlowEvent>("POST", "/api/events", {
+    title: "Winter gala",
+    date: later,
+    startTime: "18:00",
+    endTime: "23:00",
+    clientId: past.client!.id,
+    pocContactId: past.pocContactId,
+    guestCount: 40,
+    assignedSalespersonId: people.sam,
+  });
+  await db.update(schema.events).set({ venueId }).where(eq(schema.events.id, next.id));
+  await sam.send("POST", `/api/events/${next.id}/beo`, {});
+  const copied = await sam.send<BeoView>(
+    "POST",
+    `/api/events/${next.id}/beo/layout/copy`,
+    { from: "event", eventId: past.id },
+    200,
+  );
+  const target = copied.content.layout.areas.find((a) => a.name === "Ballroom")!;
+  expect(target.id).not.toBe(source.id);
+  const rows = await db.select().from(schema.attachments).where(eq(schema.attachments.recordId, target.id));
+  expect(rows.map((row) => row.group).sort()).toEqual(["annotated", "image"]);
+  const newKeys = rows.flatMap((row) => row.variants.map((variant) => variant.key));
+  expect(newKeys.every((key) => key.startsWith(`beo_area/${target.id}/`))).toBe(true);
+  expect(newKeys).not.toContain(keys.image);
+  expect(rows.every((row) => row.status === "ready")).toBe(true);
+  const image = rows.find((row) => row.group === "image")!;
+  expect(new Uint8Array(bucket.get(image.variants[0].key)!.body)).toEqual(new Uint8Array([1, 2, 3]));
+  // Removing the source's objects (as archiving does) leaves the copy intact.
+  bucket.delete(keys.image);
+  expect(bucket.has(image.variants[0].key)).toBe(true);
+}

@@ -219,8 +219,7 @@ describe("the role's permissions", () => {
     for (const role of roles)
       for (const path of reads) {
         const response = await signedInAs({ userId: people.engineer, role }).call("GET", path);
-        if (role === "software_engineer") expect(response.status, `${path}: ${await response.clone().text()}`).toBe(200);
-        else expect(response.status, `${role} ${path}`).toBe(403);
+        expect(response.status, `${role} ${path}: ${await response.clone().text()}`).toBe(role === "software_engineer" ? 200 : 403);
       }
   });
 

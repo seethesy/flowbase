@@ -99,8 +99,7 @@ describe("field registry", () => {
     expect(projectRecord(salesperson, "leads", row, ["name", "budget", "secret"])).not.toHaveProperty("budget");
     for (const role of roles) {
       const projected = projectRecord(as(role), "leads", row, ["name", "email", "phone", "budget"]);
-      for (const key of Object.keys(projected))
-        if (key !== "id") expect(canReadField(as(role), "leads", key, row)).toBe(true);
+      for (const key of Object.keys(projected).filter((key) => key !== "id")) expect(canReadField(as(role), "leads", key, row)).toBe(true);
     }
   });
 

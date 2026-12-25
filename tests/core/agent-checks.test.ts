@@ -120,10 +120,10 @@ describe("npm run verify:e2e", () => {
   it("stops with the start-Postgres message when there is no database", async () => {
     const none = await database({});
     expect(none.ok).toBe(false);
-    if (!none.ok) expect(none.message).toMatch(/DATABASE_URL is not set[\s\S]*brew services start postgresql@17/);
+    expect(none).toMatchObject({ message: expect.stringMatching(/DATABASE_URL is not set[\s\S]*brew services start postgresql@17/) });
     const closed = await database({ DATABASE_URL: "postgres://flowbase:flowbase@127.0.0.1:1/flowbase_ci" });
     expect(closed.ok).toBe(false);
-    if (!closed.ok) expect(closed.message).toMatch(/not reachable at DATABASE_URL \(127\.0\.0\.1:1\)/);
+    expect(closed).toMatchObject({ message: expect.stringMatching(/not reachable at DATABASE_URL \(127\.0\.0\.1:1\)/) });
   });
 
   it("keeps only the failure part of Playwright's output", () => {

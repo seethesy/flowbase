@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { test, expect, type Page } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { uiLayout } from "../../../worker/db/schema";
@@ -63,7 +64,7 @@ test("Collapse all folds every card that can collapse and leaves one saved as ca
   // fold-all.spec.ts); each starts open.
   for (const name of ["Guest Restrictions", "Menu", "Staffing", "Pull List", "Financials"])
     await expect(page.getByRole("button", { name: `Fold ${name}`, exact: true })).toBeVisible();
-  await page.waitForLoadState("networkidle");
+  await pageLoaded(page);
   await page.getByRole("button", { name: "Collapse", exact: true }).click();
   await expect(card(page, "Financials").getByRole("button", { name: "Unfold Financials" })).toBeVisible();
   await expect(card(page, "Menu").getByRole("button", { name: "Unfold Menu" })).toBeVisible();

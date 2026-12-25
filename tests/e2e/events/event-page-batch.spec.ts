@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { seedUsers } from "../../../worker/db/seed";
 import { randomUUID } from "node:crypto";
 import { test, expect, signedInUser, mockBrowserAuth } from "../auth-fixture";
+import { pageLoaded } from "../loading";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { startEditing, select, inspector, inspectorTab, saveAndExit } from "../live-edit";
@@ -164,7 +165,7 @@ test("record pages show Print only on the Menu and Pull List cards", async ({ pa
   for (const [path, title] of [[`/#/clients/${juniper().id}`, juniper().name], [`/#/tasks/${taskId}`, "Polish chafing dishes"]]) {
     await page.goto(path);
     await expect(page.getByText(title).first()).toBeVisible();
-    await page.waitForLoadState("networkidle");
+    await pageLoaded(page);
     await expect(print).toHaveCount(0);
   }
 });

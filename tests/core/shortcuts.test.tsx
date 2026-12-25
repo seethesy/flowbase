@@ -36,10 +36,8 @@ function press(keys: string, target: Element = document.body, mod: "ctrlKey" | "
 
 describe("the list", () => {
   it("has no two actions on the same keys, and only keys a person could choose", () => {
-    for (const id of shortcutIds) {
-      expect(shortcutsUsing(shortcuts[id].keys, id, {}), id).toEqual([]);
-      if (!shortcuts[id].fixed) expect(keyProblem(shortcuts[id].keys), id).toBeNull();
-    }
+    for (const id of shortcutIds) expect(shortcutsUsing(shortcuts[id].keys, id, {}), id).toEqual([]);
+    for (const id of shortcutIds.filter((id) => !shortcuts[id].fixed)) expect(keyProblem(shortcuts[id].keys), id).toBeNull();
   });
 
   it("names keys as each device does", () => {
