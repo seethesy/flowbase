@@ -71,8 +71,8 @@ export function listSpecs(root = ".") {
 }
 
 // Every spec on the full suite's shards.
-export function fullSuite(specs, counts) {
-  return { mode: "full", specs: [], shards: shardMatrix(specs, FULL_SHARDS, counts) };
+export function fullSuite(specs, counts, count = FULL_SHARDS) {
+  return { mode: "full", specs: [], shards: shardMatrix(specs, count, counts) };
 }
 
 // Returns { mode: "skip" | "selected" | "full", specs, shards }. specs is empty

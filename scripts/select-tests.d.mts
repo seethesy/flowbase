@@ -2,17 +2,20 @@ import type { AreaMap, Selection } from "./select-e2e.mjs";
 export type Tier = "full" | "affected" | "merge-sync";
 export type SuiteMode = "full" | "related" | "skip";
 export type TestSource = { path: string; source: string; scans?: boolean };
+export type Lane = { specs: string[]; passes: number; changed: number };
 export type DbShard = { shard: number; total: number };
 export type Plan = {
   tier: Tier;
   changed: string[];
   e2e: Selection;
+  lane: Lane;
   unit: SuiteMode;
   db: SuiteMode;
   dbShards: DbShard[];
   related: string[];
 };
 export const DB_SHARDS: number;
+export const LANE: { repeatedFiles: number; maxFiles: number; passes: number };
 export const NO_TESTS: string[];
 export const VITEST_FULL: string[];
 export const DB_FULL: string[];
@@ -23,6 +26,7 @@ export function vitestPlan(changed: string[], options?: { db?: boolean }): { uni
 export function dbShards(mode: SuiteMode): DbShard[];
 export function chooseTier(options: { event: string | undefined; mergeSync: string[] | null; prevOk: boolean }): Tier;
 export function mergeOnlyPush(options: { base: string; before: string | undefined; head: string; cwd?: string }): string[] | null;
+export function lanePlan(changed: string[], specs: string[]): Lane;
 export function plan(options: {
   tier: Tier;
   changed: string[];
