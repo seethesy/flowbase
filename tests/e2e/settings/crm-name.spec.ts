@@ -28,9 +28,9 @@ test("a new CRM Name shows in the sidebar, the tab and the footer, and the compa
   await expect(page.getByLabel("Company Name *")).toHaveValue("Example Catering");
   // Who changed it, in Company settings › History.
   await page.goto("/#/company-settings/history");
-  const change = page.getByRole("row").filter({ hasText: "Company Profile" }).filter({ hasText: "crmName" });
+  const change = page.getByRole("row").filter({ hasText: "Company Profile" }).filter({ hasText: "CRM Name" });
   await expect(change).toContainText("Test Admin");
-  await expect(change).toContainText(/crmName: Flowbase → Harbor CRM/);
+  await expect(change).toContainText(/CRM Name: Flowbase → Harbor CRM/);
 });
 
 databaseTest("everyone sees the name, and it fits the sidebar at its longest", async ({ page, isMobile }) => {
