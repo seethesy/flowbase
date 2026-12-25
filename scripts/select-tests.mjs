@@ -14,6 +14,10 @@
 //   to the files the merge changed by hand (they differ from every parent).
 //   No DB tests. Anything else falls back to the affected tier.
 //
+// In the affected tier the spec files the branch itself adds or changes also
+// run in a job of their own, the lane: apart from the shards, which still run
+// every file, and up to three times in a row (scripts/e2e-ci.mjs).
+//
 // CLI (CI's `changes` job): reads EVENT, BASE_SHA, HEAD_SHA, BEFORE_SHA and
 // PREV_OK from the environment, prints `key=value` lines for $GITHUB_OUTPUT
 // and writes what it chose, and why, to $GITHUB_STEP_SUMMARY.
@@ -22,9 +26,13 @@ import { appendFileSync, existsSync, readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { testCounts } from "./e2e-shards.mjs";
-import { fullSuite, globToRegExp, listSpecs, readMap, selectSpecs, shardMatrix } from "./select-e2e.mjs";
+import { FULL_SHARDS, fullSuite, globToRegExp, listSpecs, readMap, selectSpecs, shardMatrix } from "./select-e2e.mjs";
 
 export const DB_SHARDS = 2;
+
+// The lane: up to `repeatedFiles` spec files run `passes` times, up to
+// `maxFiles` once. With more files, or none, there is no lane.
+export const LANE = { repeatedFiles: 10, maxFiles: 30, passes: 3 };
 
 // Changes no test can notice.
 // changelog/unreleased/ entries are read only by a Release and by
@@ -149,22 +157,34 @@ export function mergeOnlyPush({ base, before, head, cwd = "." }) {
   return [...resolved].sort();
 }
 
-// The whole plan: { tier, changed, e2e: Selection, unit, db, dbShards, related }.
+// The lane for these changed files: { specs, passes, changed }, where `changed`
+// counts the changed spec files. Only files that are spec files now count: not a
+// deleted one, and not a helper, however many specs import it. No lane: 0 passes.
+export function lanePlan(changed, specs) {
+  const own = specs.filter((spec) => changed.includes(spec));
+  if (!own.length || own.length > LANE.maxFiles) return { specs: [], passes: 0, changed: own.length };
+  return { specs: own, passes: own.length > LANE.repeatedFiles ? 1 : LANE.passes, changed: own.length };
+}
+
+// The whole plan: { tier, changed, e2e: Selection, lane, unit, db, dbShards, related }.
 // `counts` (tests per spec file) is read from the files unless given.
 export function plan({ tier, changed, map, specs, counts = testCounts(specs), tests, exists = existsSync }) {
   if (tier === "full") {
-    return { tier, changed: [], e2e: fullSuite(specs, counts), unit: "full", db: "full", dbShards: dbShards("full"), related: [] };
+    return { tier, changed: [], e2e: fullSuite(specs, counts), lane: lanePlan([], specs), unit: "full", db: "full", dbShards: dbShards("full"), related: [] };
   }
   const suites = vitestPlan(changed, { db: tier !== "merge-sync" });
   const related = [...new Set([...changed.filter((file) => CODE.test(file) && exists(file)), ...relatedTests(changed, tests)])].sort();
+  const lane = lanePlan(tier === "affected" ? changed : [], specs);
   let e2e;
   if (tier === "merge-sync") {
     const smoke = specs.filter((spec) => matches(spec, map.smoke));
     e2e = { mode: "selected", specs: smoke, shards: shardMatrix(smoke, 1, counts) };
   } else {
     e2e = selectSpecs(changed, map, { draft: true, specs, counts });
+    // The lane takes a machine of its own, so the full suite leaves it one.
+    if (lane.passes && e2e.mode === "full") e2e = fullSuite(specs, counts, FULL_SHARDS - 1);
   }
-  return { tier, changed, e2e, unit: suites.unit, db: suites.db, dbShards: dbShards(suites.db), related };
+  return { tier, changed, e2e, lane, unit: suites.unit, db: suites.db, dbShards: dbShards(suites.db), related };
 }
 
 const WHY = {
@@ -182,6 +202,13 @@ export function summary(result) {
   out.push(`- Vitest DB: ${result.db}${result.db === "full" ? ` on ${DB_SHARDS} shards` : ""}`);
   const e2e = result.e2e;
   out.push(`- Playwright: ${e2e.mode}${e2e.mode === "selected" ? ` (${e2e.specs.length} spec files on ${e2e.shards.length} shard${e2e.shards.length === 1 ? "" : "s"})` : e2e.mode === "full" ? ` on ${e2e.shards.length} shards` : ""}`);
+  const lane = result.lane;
+  if (result.tier === "affected") {
+    out.push(lane.passes
+      ? `- Lane (this branch's own spec files, read it first): ${lane.specs.length} spec file${lane.specs.length === 1 ? "" : "s"}, ${lane.passes === 1 ? "once" : `${lane.passes} times`}`
+      : `- Lane: none, ${lane.changed ? `${lane.changed} spec files changed and it takes ${LANE.maxFiles} at most` : "no spec file changed"}`);
+    out.push(...lane.specs.map((spec) => `  - \`${spec}\``));
+  }
   if (result.unit === "related" || result.db === "related") {
     out.push("", "<details><summary>Files passed to <code>vitest related</code></summary>", "", ...result.related.map((file) => `- \`${file}\``), "", "</details>");
   }
@@ -206,6 +233,8 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
   console.log(`mode=${result.e2e.mode}`);
   console.log(`specs=${result.e2e.specs.join(" ")}`);
   console.log(`shards=${JSON.stringify(result.e2e.shards)}`);
+  console.log(`lane=${result.lane.specs.join(" ")}`);
+  console.log(`lane_passes=${result.lane.passes}`);
   console.log(`unit=${result.unit}`);
   console.log(`db=${result.db}`);
   console.log(`db_shards=${JSON.stringify(result.dbShards)}`);

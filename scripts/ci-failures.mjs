@@ -123,7 +123,8 @@ export function triageJobs(jobs, { annotationsOf, logOf = () => "" }) {
     const log = described.failures.length || described.limit ? [] : logErrors(logOf(job));
     out.push({ name: described.name, step: described.step, failures: described.failures, log, secondLook: green.has(job.run_id) });
   }
-  return out;
+  // The lane first: it ran only the spec files the pull request itself changes.
+  return out.sort((a, b) => Number(b.name === "lane") - Number(a.name === "lane"));
 }
 
 export function triage({ repo, pr, runId }) {
