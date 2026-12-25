@@ -12,7 +12,7 @@ export const TESTS_PER_SHARD: number;
 export const MAX_SELECTED_SHARDS: number;
 export function shardCount(tests: number): number;
 export function shardMatrix(specs: string[], count: number, counts?: Map<string, number>): ShardEntry[];
-export function fullSuite(specs: string[], counts?: Map<string, number>): Selection;
+export function fullSuite(specs: string[], counts?: Map<string, number>, count?: number): Selection;
 export function globToRegExp(glob: string): RegExp;
 export function listSpecs(root?: string): string[];
 export function selectSpecs(changed: string[], map: AreaMap, options: { draft: boolean; specs: string[]; counts?: Map<string, number> }): Selection;

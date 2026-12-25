@@ -170,7 +170,7 @@ describe("timing reporter", () => {
     expect([undefined, "", "1", "abc"].map(limitMinutes)).toEqual([15, 15, 1, 15]);
     expect(readOutcome(fullRun("100", 1)[0]).keep).toBe(false);
     expect(readOutcome(record("100", 1, { "tests/e2e/a.spec.ts": [test(10, "flaky", 1)] })).keep).toBe(true);
-    expect(readOutcome(null)).toEqual({ cutOff: [], notRun: 0, keep: false });
+    expect(readOutcome(null)).toEqual({ failed: [], cutOff: [], notRun: 0, keep: false });
   });
 
   // A test that passed only on retry shows in the job summary.
