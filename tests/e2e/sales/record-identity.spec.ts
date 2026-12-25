@@ -126,8 +126,12 @@ test("an older response arriving last doesn't win, and back/forward keep the rig
   await seedRecords({ clients: [alpha, beta] });
   await page.goto("/#/sales/network");
   const releaseAlpha = await hold(page, exactly(alpha.id));
-  const alphaEnded = requestEnded(page, (request) => request.method() === "GET" && exactly(alpha.id).test(request.url()));
+  const forAlpha = (request: Request) => request.method() === "GET" && exactly(alpha.id).test(request.url());
+  const alphaEnded = requestEnded(page, forAlpha);
+  // Alpha is on its way before the address moves on to Beta.
+  const alphaAsked = page.waitForRequest(forAlpha);
   await goTo(page, `#/clients/${alpha.id}`);
+  await alphaAsked;
   await goTo(page, `#/clients/${beta.id}`);
   await expect(heading(page, beta.name)).toBeVisible();
   releaseAlpha();
