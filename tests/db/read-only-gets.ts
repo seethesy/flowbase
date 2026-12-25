@@ -9,7 +9,8 @@ import { allowedReadWrites, type AllowedWrite, type WriteKind } from "./allowed-
 
 type Read = { method: string; path: string };
 export type ReadWrite = Read & { table: string; kind: WriteKind };
-const reading = new AsyncLocalStorage<Read>();
+// `allowed`: the tables this request has made an allowed write to.
+const reading = new AsyncLocalStorage<Read & { allowed: Set<string> }>();
 let found: ReadWrite[] = [];
 
 // The tables a statement writes to, a `with` part's included. Quoted values
@@ -28,9 +29,11 @@ const allows = (rule: AllowedWrite, write: ReadWrite, statement: string) =>
 export function recordStatement(statement: string) {
   const read = reading.getStore();
   if (!read) return;
+  const { method, path, allowed } = read;
   for (const { kind, table } of writesIn(statement)) {
-    const write = { ...read, kind, table };
-    if (!allowedReadWrites.some((rule) => allows(rule, write, statement))) found.push(write);
+    const write = { method, path, kind, table };
+    if (allowedReadWrites.some((rule) => allows(rule, write, statement) && (!rule.after || allowed.has(rule.after)))) allowed.add(table);
+    else found.push(write);
   }
 }
 
@@ -41,7 +44,7 @@ export function watchReads<T extends App>(app: T): T {
   app.fetch = (request, ...rest) => {
     const { method, url } = request;
     if (method !== "GET" && method !== "HEAD") return reading.exit(() => answer(request, ...rest));
-    return reading.run({ method, path: new URL(url).pathname }, () => answer(request, ...rest));
+    return reading.run({ method, path: new URL(url).pathname, allowed: new Set() }, () => answer(request, ...rest));
   };
   return app;
 }

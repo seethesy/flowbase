@@ -11,6 +11,8 @@ export type AllowedWrite = {
   reason: string;
   // Only a statement that matches, where the table alone would allow too much.
   statement?: RegExp;
+  // Only in a request that has already made its allowed write to this table.
+  after?: string;
 };
 
 const templates = "The company's standard templates, made the first time they are needed.";
@@ -26,6 +28,7 @@ export const allowedReadWrites: AllowedWrite[] = [
   { table: "role_permissions", kind: "insert", path: "/api/*", reason: "A role's permissions in an area, made the first time they are needed." },
   { table: "conversations", kind: "insert", path: "/api/messages", reason: "The Announcements channel, made the first time anyone reads Messages." },
   { table: "users", kind: "update", path: "/api/*", reason: "A person's first sign-in.", statement: /"auth_id" = \$\d+/ },
+  { table: "audit_log", kind: "insert", path: "/api/*", reason: "A person's first sign-in, as Recent Changes lists it.", after: "users" },
   { table: "google_oauth_states", kind: "delete", path: "/api/google-calendar/callback", reason: connecting },
   { table: "google_oauth_states", kind: "insert", path: "/api/google-calendar/callback", reason: connecting },
   { table: "google_calendar_connections", kind: "insert", path: "/api/google-calendar/callback", reason: connecting },

@@ -6,7 +6,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../worker/db/schema";
 import { createApp } from "../../worker/app";
 import type { RunWithDb } from "../../worker/hono";
-import { readWriteMessage, takeReadWrites, writesIn } from "./read-only-gets";
+import { readWriteMessage, recordStatement, takeReadWrites, watchReads, writesIn } from "./read-only-gets";
 
 // The check that a GET never writes, itself: a trial write in a read is found
 // and named, though the route still answers. Invented names only.
@@ -41,6 +41,26 @@ describe("a read that writes", () => {
   it("leaves a request that saves alone", async () => {
     await app.request("/api/leads", { method: "POST", body: "{}", headers: { "Content-Type": "application/json" } }, { ASSETS: { fetch } });
     expect(takeReadWrites()).toEqual([]);
+  });
+});
+
+describe("a first sign-in", () => {
+  const signIn = 'update "users" set "auth_id" = $1, "status" = $2 where "users"."id" = $3';
+  const entry = 'insert into "audit_log" ("id", "entity_type") values ($1, $2)';
+  const read = async (...statements: string[]) => {
+    const app = watchReads({ fetch: async (request: Request) => {
+      statements.forEach(recordStatement);
+      return new Response(request.url);
+    } });
+    await app.fetch(new Request("https://flowbase.example/api/me"));
+    return takeReadWrites();
+  };
+
+  it("may write its history entry, and no other read may write one", async () => {
+    expect(await read(signIn, entry)).toEqual([]);
+    const refused = [{ method: "GET", path: "/api/me", kind: "insert", table: "audit_log" }];
+    expect(await read(entry)).toEqual(refused);
+    expect(await read('update "users" set "name" = $1', entry)).toEqual([{ ...refused[0], kind: "update", table: "users" }, ...refused]);
   });
 });
 
