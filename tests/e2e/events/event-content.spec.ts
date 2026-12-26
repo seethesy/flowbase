@@ -300,7 +300,7 @@ test("opening loads the newest 50 photos and 50 files alone, an old PDF among th
 });
 
 test("the viewer goes through every photo, loading as it goes, and its ends meet once all are in", async ({ page }) => {
-  await mockContent(page, [...numbered("photo", "Photo", 120, "png"), ...numbered("file", "Plan", 130, "pdf")]);
+  await mockContent(page, [...numbered("photo", "Photo", 120, "png"), ...numbered("file", "Plan", 160, "pdf")]);
   await open(page);
   const viewer = page.getByRole("dialog");
   const title = viewer.getByRole("heading");
