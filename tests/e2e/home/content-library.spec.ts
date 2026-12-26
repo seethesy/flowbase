@@ -7,8 +7,10 @@ import { seedUsers } from "../../../worker/db/seed";
 import { seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, editorBar, editPage, startEditing } from "../live-edit";
-import { choose } from "../dropdown";
+import { choose, optionTexts } from "../dropdown";
+import { aroundLoadMore, held, pageAsked, servePage } from "../list-pages";
 import { expectNoCrowding } from "../no-crowding";
+import { caughtUp } from "../settled";
 import { albumIdOf, eventAlbumId, MAX_MEDIA_BYTES, type ContentAlbum, type ContentItem } from "../../../shared/content";
 
 // Marketing › Content, the content library. Storage transport and
@@ -62,8 +64,17 @@ function synthetic(overrides: Partial<ContentItem> & { id: string; title: string
 // A stand-in for /api/content that keeps state in memory: albums are counted
 // from the items, statuses and moves change them, uploads add to them. `folders`
 // are the albums of no event, by id; New album adds to them. `uploads` lists the
-// files whose upload was started.
-async function mockContent(page: Page, items: ContentItem[], folders = new Map<string, string>()) {
+// files whose upload was started, `asked` the pages of items ("album page 2") and
+// `changes` the ids each status change or move sent. `before` runs before a
+// request is answered: it can wait, or refuse with the message it gives.
+// `linksAt`, where given, is the moment the file links are signed: they then last
+// five minutes and differ each time.
+type Asked = { what: string; url: URL; page: number; ids: string[] };
+type MockOptions = { before?: (asked: Asked) => Promise<string | void> | string | void; linksAt?: () => number };
+async function mockContent(page: Page, items: ContentItem[], folders = new Map<string, string>(), { before, linksAt }: MockOptions = {}) {
+  const asked: string[] = [];
+  const changes: { what: string; ids: string[] }[] = [];
+  let signed = 0;
   const uploads: string[] = [];
   const archived = new Map<string, ContentItem>();
   const pending = new Map<string, { album: string; fileName: string; variants: { name: string; contentType: string }[] }>();
@@ -90,32 +101,44 @@ async function mockContent(page: Page, items: ContentItem[], folders = new Map<s
   };
   // Links are served from the app's own origin, which the CSP allows.
   const served = (origin: string, list: ContentItem[]): ContentItem[] =>
-    list.map((item) => ({ ...item, urls: item.urls && {
-      thumb: item.urls.thumb.replace("http://localhost", origin),
-      display: item.urls.display.replace("http://localhost", origin),
-      original: item.urls.original.replace("http://localhost", origin),
-    } }));
+    list.map((item) => {
+      const at = (link: string) => link.replace("http://localhost", origin) + (linksAt ? `?signed=${signed}` : "");
+      return { ...item, urls: item.urls && { thumb: at(item.urls.thumb), display: at(item.urls.display), original: at(item.urls.original) },
+        ...(linksAt && { urlsExpireAt: new Date(linksAt() + 5 * 60_000).toISOString() }) };
+    });
   await page.route("**/storage-mock/**", (route) =>
     route.fulfill({ status: 200, body: PNG, contentType: route.request().method() === "PUT" ? "text/plain" : "image/png", headers: { "Access-Control-Allow-Origin": "*" } }));
   await page.route("**/api/content/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     const [, , , what, id, action] = url.pathname.split("/");
-    if (what === "albums") return route.fulfill({ json: albumsOf().map((entry) => ({ ...entry, cover: entry.cover?.replace("http://localhost", url.origin) ?? null })) });
+    const posted = (request.method() === "POST" ? request.postDataJSON() : null) as { ids?: string[] } | null;
+    const refused = await before?.({ what: id && what === "albums" ? "album" : what, url, page: pageAsked(request.url()), ids: posted?.ids ?? [] });
+    if (refused) return route.fulfill({ status: 503, json: { error: { code: "UNAVAILABLE", message: refused, requestId: randomUUID() } } });
+    if (what === "albums") {
+      const list = albumsOf().map((entry) => ({ ...entry, cover: entry.cover?.replace("http://localhost", url.origin) ?? null }));
+      if (!id) return servePage(route, list);
+      const one = list.find((entry) => entry.id === decodeURIComponent(id));
+      return one ? route.fulfill({ json: one }) : route.fulfill({ status: 404, json: { error: { code: "NOT_FOUND", message: "Album not found." } } });
+    }
     if (what === "items") {
       const album = url.searchParams.get("album");
       const status = url.searchParams.get("status");
-      return route.fulfill({ json: served(url.origin, items.filter((item) => item.album === album && (!status || item.status === status))) });
+      asked.push(`${album} page ${pageAsked(request.url())}`);
+      signed += 1;
+      return servePage(route, served(url.origin, items.filter((item) => item.album === album && (!status || item.status === status))));
     }
     if (what === "status") {
       const { ids, status } = request.postDataJSON() as { ids: string[]; status: ContentItem["status"] };
       for (const item of items) if (ids.includes(item.id)) Object.assign(item, { status, statusChangedAt: now, statusChangedByName: "Avery" });
-      return route.fulfill({ json: served(url.origin, items.filter((item) => ids.includes(item.id))) });
+      changes.push({ what, ids });
+      return route.fulfill({ json: { changed: ids.length } });
     }
     if (what === "move") {
       const { ids, album } = request.postDataJSON() as { ids: string[]; album: string };
       for (const item of items) if (ids.includes(item.id)) item.album = album;
-      return route.fulfill({ json: served(url.origin, items.filter((item) => ids.includes(item.id))) });
+      changes.push({ what, ids });
+      return route.fulfill({ json: { changed: ids.length } });
     }
     if (what === "uploads" && !id) {
       const input = request.postDataJSON() as { album: string; fileName: string; variants: { name: "thumb" | "display" | "original"; contentType: string }[] };
@@ -171,7 +194,7 @@ async function mockContent(page: Page, items: ContentItem[], folders = new Map<s
     archived.delete(id);
     return route.fulfill({ json: { id, restored: true } });
   });
-  return { uploads };
+  return { uploads, asked, changes };
 }
 
 const sample = () => [
@@ -183,6 +206,12 @@ const sample = () => [
   synthetic({ id: randomUUID(), title: "Mimosas", album: eventAlbumId(brunchId), eventId: brunchId, eventTitle: "Synthetic brunch", status: "ready_to_post" }),
   synthetic({ id: randomUUID(), title: "Kitchen crew", album: "general" }),
 ];
+
+// Photos of the gala, "Photo 001" the newest.
+const many = (length: number, overrides: Partial<ContentItem> = {}) => Array.from({ length }, (_, index) =>
+  synthetic({ id: randomUUID(), title: `Photo ${String(index + 1).padStart(3, "0")}`, album: eventAlbumId(galaId), eventId: galaId, eventTitle: "Synthetic gala",
+    createdAt: new Date(Date.UTC(2026, 10, 23, 15) - index * 60_000).toISOString(), ...overrides }));
+const galaAlbum = `/#/marketing?album=${encodeURIComponent(eventAlbumId(galaId))}`;
 
 const albums = (page: Page) => page.getByRole("list", { name: "Albums" }).getByRole("listitem");
 const tiles = (page: Page) => page.getByRole("list", { name: "Photos and Videos" }).getByRole("listitem");
@@ -518,4 +547,254 @@ test("a file over 200 MB fails with its reason while the others finish; Retry fa
   await form.getByRole("button", { name: "Retry Failed" }).click();
   await expect(files.nth(1)).toContainText("Over 200 MB");
   expect(uploads).toEqual(["one.png", "two.png"]);
+});
+
+const loadMore = (page: Page) => page.locator(".content-card").getByRole("button", { name: "Load More" });
+const header = (page: Page) => page.locator('[data-page-header="marketing.photos"]');
+const viewer = (page: Page) => page.getByRole("dialog");
+const step = (page: Page, name: "Previous Item" | "Next Item") => viewer(page).getByRole("button", { name, exact: true });
+
+test("250 albums arrive by themselves; the totals and what needs every album wait for the last of them", async ({ page }) => {
+  const folders = new Map(Array.from({ length: 247 }, (_, index) => [randomUUID(), `Synthetic album ${String(index + 1).padStart(3, "0")}`]));
+  const last = [...folders].at(-1)!;
+  const rest = held();
+  await mockContent(page, sample(), folders, { before: ({ what, page: asked }) => (what === "albums" && asked === 3 ? rest.free : undefined) });
+  await page.goto("/#/marketing");
+  await expect(albums(page)).toHaveCount(200);
+  await expect(count(page)).toHaveText("");
+  await expect(header(page).getByRole("button", { name: "Upload" })).toBeDisabled();
+  await expect(header(page).getByRole("button", { name: "New Album" })).toBeDisabled();
+  // The last album from its own address says its name and count before the list has it.
+  await page.goto(`/#/marketing?album=${encodeURIComponent(`folder:${last[0]}`)}`);
+  await expect(page.getByRole("heading", { name: last[1], level: 1 })).toBeVisible();
+  await expect(count(page)).toHaveText("0 items");
+  await expect(header(page).getByRole("button", { name: "Upload" })).toBeDisabled();
+
+  rest.release();
+  await expect(header(page).getByRole("button", { name: "Upload" })).toBeEnabled();
+  await page.goto("/#/marketing");
+  await expect(albums(page)).toHaveCount(250);
+  await expect(count(page)).toHaveText("7 items in 250 albums");
+  await expect(loadMore(page)).toHaveCount(0);
+  await header(page).getByRole("button", { name: "Upload" }).click();
+  const names = await optionTexts(viewer(page).getByRole("combobox", { name: "Album" }));
+  for (const name of folders.values()) expect(names).toContain(name);
+  await page.keyboard.press("Escape");
+  await expect(viewer(page)).toHaveCount(0);
+  await header(page).getByRole("button", { name: "New Album" }).click();
+  await viewer(page).getByRole("textbox", { name: "Album Name" }).fill(last[1].toUpperCase());
+  await viewer(page).getByRole("button", { name: "Create Album" }).click();
+  await expect(viewer(page).getByRole("textbox", { name: "Album Name" })).toHaveAccessibleDescription("An album with that name already exists.");
+  await page.keyboard.press("Escape");
+  await expect(viewer(page)).toHaveCount(0);
+
+  await page.goto(galaAlbum);
+  await page.getByRole("checkbox", { name: "Select Toast" }).click();
+  await selectionBar(page).getByRole("button", { name: "Move to Album" }).click();
+  expect(await optionTexts(viewer(page).getByRole("combobox", { name: "Album" }))).toEqual(expect.arrayContaining([...folders.values()]));
+});
+
+test("a status filter finds an item beyond the first page, and says the album's own count", async ({ page }) => {
+  const items = many(250);
+  Object.assign(items[230], { status: "ready_to_post" });
+  await mockContent(page, items);
+  await page.goto(`${galaAlbum}&status=ready_to_post`);
+  await expect(tiles(page)).toHaveCount(1);
+  await expect(tileOf(page, "Photo 231")).toBeVisible();
+  await expect(count(page)).toHaveText("1 of 250 items");
+  await expect(loadMore(page)).toHaveCount(0);
+  await statusFilter(page).getByRole("button", { name: "All" }).click();
+  await expect(tiles(page)).toHaveCount(100);
+  await expect(count(page)).toHaveText("250 items");
+});
+
+test("the large view goes on past the loaded items, and its ends meet once all are in", async ({ page }) => {
+  const { asked } = await mockContent(page, many(250));
+  await page.goto(galaAlbum);
+  const title = viewer(page).getByRole("heading");
+  await page.getByRole("button", { name: "Open Photo 001" }).click();
+  await expect(step(page, "Previous Item")).toBeDisabled();
+  await page.keyboard.press("ArrowLeft");
+  await expect(title).toHaveText("Photo 001");
+  await page.keyboard.press("Escape");
+  for (const [from, to] of [["Photo 100", "Photo 101"], ["Photo 200", "Photo 201"]]) {
+    await page.getByRole("button", { name: `Open ${from}` }).click();
+    await step(page, "Next Item").click();
+    await expect(title).toHaveText(to);
+    await step(page, "Previous Item").click();
+    await expect(title).toHaveText(from);
+    await page.keyboard.press("Escape");
+  }
+  await expect(tiles(page)).toHaveCount(250);
+  expect(new Set(asked).size).toBe(3);
+  await page.getByRole("button", { name: "Open Photo 250" }).click();
+  await page.keyboard.press("ArrowRight");
+  await expect(title).toHaveText("Photo 001");
+  await page.keyboard.press("ArrowLeft");
+  await expect(title).toHaveText("Photo 250");
+});
+
+test("after six minutes a picture from each loaded page opens from a newer link", async ({ page }) => {
+  let later = 0;
+  const { asked } = await mockContent(page, many(250), undefined, { linksAt: () => Date.now() + later });
+  await page.clock.install();
+  await page.goto(galaAlbum);
+  await loadMore(page).click();
+  await expect(tiles(page)).toHaveCount(200);
+  const signed = async (title: string) => Number(new URL((await tileOf(page, title).locator("img").getAttribute("src"))!).searchParams.get("signed"));
+  const before = Math.max(await signed("Photo 001"), await signed("Photo 101"));
+  later = 6 * 60_000;
+  await page.clock.fastForward(later);
+  for (const title of ["Photo 001", "Photo 101"]) {
+    await expect.poll(() => signed(title)).toBeGreaterThan(before);
+    await page.getByRole("button", { name: `Open ${title}` }).click();
+    const shown = new URL((await viewer(page).getByRole("img", { name: title }).getAttribute("src"))!);
+    expect(Number(shown.searchParams.get("signed"))).toBeGreaterThan(before);
+    await page.keyboard.press("Escape");
+  }
+  await expect(tiles(page)).toHaveCount(200);
+  // Nobody opened the third page, so it was never asked for.
+  expect(asked.filter((entry) => entry.endsWith("page 3"))).toEqual([]);
+});
+
+test("opening a second album shows none of the first one's items while it loads", async ({ page }) => {
+  const second = held();
+  await mockContent(page, sample(), undefined, {
+    before: ({ what, url }) => (what === "items" && url.searchParams.get("album") === eventAlbumId(brunchId) ? second.free : undefined),
+  });
+  await page.goto(galaAlbum);
+  await expect(tiles(page)).toHaveCount(5);
+  await page.goto(`/#/marketing?album=${encodeURIComponent(eventAlbumId(brunchId))}`);
+  await expect(page.getByRole("heading", { name: "Synthetic brunch", level: 1 })).toBeVisible();
+  await expect(count(page)).toHaveText("1 item");
+  await expect(tiles(page)).toHaveCount(0);
+  second.release();
+  await expect(tiles(page)).toHaveCount(1);
+  await expect(tileOf(page, "Mimosas")).toBeVisible();
+});
+
+test("on a phone Load More brings an album's next 100 items", async ({ page }) => {
+  await mockContent(page, many(250));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(galaAlbum);
+  await expect(tiles(page)).toHaveCount(100);
+  await loadMore(page).click();
+  await expect(tiles(page)).toHaveCount(200);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+});
+
+const selectAll = (page: Page) => page.getByRole("button", { name: "Select All", exact: true });
+
+test("Select All loads and selects a whole album, and Mark Posted then changes every item", async ({ page }) => {
+  const last = held();
+  const { changes } = await mockContent(page, many(250), undefined, { before: ({ what, page: asked }) => (what === "items" && asked === 3 ? last.free : undefined) });
+  await page.goto(galaAlbum);
+  await selectAll(page).click();
+  const bar = selectionBar(page);
+  await expect(bar).toContainText("200 Selected");
+  await expect(bar).toHaveAttribute("aria-busy", "true");
+  await expect(bar.getByRole("button", { name: "Mark Posted" })).toBeDisabled();
+  last.release();
+  await expect(bar).toContainText("250 Selected");
+  await expect(bar).not.toHaveAttribute("aria-busy");
+  await bar.getByRole("button", { name: "Mark Posted" }).click();
+  await expect(tiles(page).locator('.content-status[data-status="posted"]')).toHaveCount(250);
+  expect(changes.map((change) => change.ids.length)).toEqual([200, 50]);
+  await backLink(page).click();
+  await statusFilter(page).getByRole("button", { name: "Posted" }).click();
+  await expect(albums(page).filter({ hasText: "Synthetic gala" }).locator(".content-album__badge")).toHaveText("250 posted");
+});
+
+test("Clear Selection stops Select All; a page that fails says why and Select All goes on from there", async ({ page }) => {
+  let second: ReturnType<typeof held> | undefined = held();
+  let fails = true;
+  const { asked } = await mockContent(page, many(250), undefined, { before: ({ what, page: at }) => {
+    if (what !== "items") return;
+    if (at === 2) return second?.free;
+    if (at === 3 && fails) return "The photos can't be loaded just now.";
+  } });
+  await page.goto(galaAlbum);
+  const bar = selectionBar(page);
+  await selectAll(page).click();
+  await expect(bar).toContainText("100 Selected");
+  await bar.getByRole("button", { name: "Clear Selection" }).click();
+  await expect(bar).toHaveCount(0);
+  second!.release();
+  second = undefined;
+  await expect(tiles(page)).toHaveCount(200);
+  await caughtUp(page);
+  await expect(page.locator(".content-tile.is-selected")).toHaveCount(0);
+  expect(asked.filter((entry) => entry.endsWith("page 3"))).toEqual([]);
+
+  await selectAll(page).click();
+  await expect(page.locator(".selection-bar__error")).toContainText("The photos can't be loaded just now.");
+  await expect(bar).toContainText("200 Selected");
+  await expect(bar.getByRole("button", { name: "Mark Posted" })).toBeEnabled();
+  fails = false;
+  await selectAll(page).click();
+  await expect(bar).toContainText("250 Selected");
+  await expect(page.locator(".selection-bar__error")).toHaveCount(0);
+});
+
+test("a second request that fails leaves the first one's items changed and says why, for a status and for a move", async ({ page }) => {
+  let sent = 0;
+  const { changes } = await mockContent(page, many(250), undefined, { before: ({ what }) => {
+    if ((what === "status" || what === "move") && (sent += 1) % 2 === 0) return "The library can't be changed just now.";
+  } });
+  await page.goto(galaAlbum);
+  const bar = selectionBar(page);
+  await selectAll(page).click();
+  await expect(bar).toContainText("250 Selected");
+  await bar.getByRole("button", { name: "Mark Posted" }).click();
+  await expect(page.locator(".selection-bar__error")).toContainText("The library can't be changed just now.");
+  await expect(tiles(page).locator('.content-status[data-status="posted"]')).toHaveCount(200);
+  await expect(tiles(page).locator('.content-status[data-status="new"]')).toHaveCount(50);
+
+  await bar.getByRole("button", { name: "Move to Album" }).click();
+  await viewer(page).getByRole("button", { name: "Move", exact: true }).click();
+  await expect(viewer(page).getByRole("alert")).toContainText("The library can't be changed just now.");
+  // The dialog stays with the 50 that are still here, and Move again takes them too.
+  await expect(viewer(page)).toContainText("Move 50 items to another album.");
+  await expect(page.locator(".content-tile")).toHaveCount(50);
+  await viewer(page).getByRole("button", { name: "Move", exact: true }).click();
+  await expect(viewer(page)).toHaveCount(0);
+  await expect(tiles(page)).toHaveCount(0);
+  expect(changes.map((change) => `${change.what} ${change.ids.length}`)).toEqual(["status 200", "move 200", "move 50"]);
+});
+
+test("a BEO setup photo in the selection stops a move before anything has moved", async ({ page }) => {
+  const items = many(250);
+  Object.assign(items[240], { recordType: "beo_area" });
+  const { changes } = await mockContent(page, items);
+  await page.goto(galaAlbum);
+  await selectAll(page).click();
+  await expect(selectionBar(page)).toContainText("250 Selected");
+  await selectionBar(page).getByRole("button", { name: "Move to Album" }).click();
+  await viewer(page).getByRole("button", { name: "Move", exact: true }).click();
+  await expect(viewer(page).getByRole("alert")).toHaveText("A BEO setup photo stays with its event.");
+  expect(changes).toEqual([]);
+  await expect(page.locator(".content-tile")).toHaveCount(250);
+});
+
+test("a long album at 1280×800 with the editor open: Load More, and the bar while Select All loads the filtered items", async ({ page }) => {
+  const second = held();
+  await mockContent(page, [...many(150), ...many(20, { status: "posted" })], undefined,
+    { before: ({ what, page: asked }) => (what === "items" && asked === 2 ? second.free : undefined) });
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`${galaAlbum}&status=new`);
+  await expect(tiles(page)).toHaveCount(100);
+  await startEditing(page);
+  await loadMore(page).scrollIntoViewIfNeeded();
+  await expectNoCrowding(aroundLoadMore(loadMore(page)));
+  await cancelEditing(page);
+  await selectAll(page).click();
+  await expect(selectionBar(page)).toContainText("100 Selected");
+  await editPage(page).press("Enter");
+  await expect(editorBar(page)).toBeVisible();
+  await expectNoCrowding(selectionBar(page));
+  await expectNoCrowding(statusFilter(page));
+  await cancelEditing(page);
+  second.release();
+  // The filter's items alone: the posted ones aren't among them.
+  await expect(tiles(page)).toHaveCount(150);
 });

@@ -134,7 +134,7 @@ function Bar({ count, label, onClear, onDelete, busy, error, inDialog, children 
   };
   return (
     <div ref={host} className={clsx("selection-bar-host", inDialog && "selection-bar-host--dialog")}>
-      <div ref={toolbar} className="action-bar selection-bar" role="toolbar" aria-label={label} aria-orientation="horizontal"
+      <div ref={toolbar} className="action-bar selection-bar" role="toolbar" aria-label={label} aria-orientation="horizontal" aria-busy={busy || undefined}
         onKeyDown={onKeyDown} onFocus={roving.onFocus} {...longPress}>
         <span className="selection-bar__count">
           <span className="selection-bar__badge">{count}</span>{" "}

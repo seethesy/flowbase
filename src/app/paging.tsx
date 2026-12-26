@@ -52,23 +52,59 @@ export async function loadEveryPage<T>(
 // stay at full strength until its answer replaces them, and a failure keeps
 // them. `listKey` names the list, so a table starts again at page 1 only for
 // a new list, not when a refresh changes its rows.
-export function usePagedList<T>(
+//
+// `expiresAt` (see useResource) is for rows with signed file links: the loaded
+// pages, and no others, load again shortly before their first link ends.
+// `ownRows`: another list's rows never stand in while this one's first page
+// loads, for a list that is one record's (an album, a gallery). `pages` are the
+// loaded answers, for a list whose pages say more than their rows.
+export function usePagedList<T, Answer = unknown>(
   key: QueryKey,
-  load: (cursor?: string) => Promise<Page<T>>,
+  load: (cursor?: string) => Promise<Page<T> & Answer>,
+  { expiresAt, ownRows = false, enabled = true }: { expiresAt?: (rows: T[]) => string | null | undefined; ownRows?: boolean; enabled?: boolean } = {},
 ) {
   const hash = hashKey(key);
   const meta = useLoadMeta();
+  const rowsOf = (data: InfiniteData<Page<T>, unknown> | undefined) => data?.pages.flatMap((page) => page.rows) ?? [];
   const query = useInfiniteQuery(
     {
       queryKey: key,
       queryFn: ({ pageParam }) => loadingFor(hash, () => load(pageParam)),
       initialPageParam: undefined as string | undefined,
-      getNextPageParam: (last: Page<T>) => last.next ?? undefined,
-      placeholderData: keepPreviousData,
+      getNextPageParam: (last: Page<T> & Answer) => last.next ?? undefined,
+      placeholderData: ownRows ? undefined : keepPreviousData,
+      staleTime: (cached) => (expiresAt && renewalDue(expiresAt(rowsOf(cached.state.data)))) ?? DEFAULT_STALE_MS,
+      enabled,
       meta,
     },
     queryClient,
   );
+  useRenewal(expiresAt ? hash : null, query.dataUpdatedAt, enabled, () => renewalDue(expiresAt?.(rowsOf(query.data))), () => {
+    noteRefetch(hash, "renewal");
+    void query.refetch({ cancelRefetch: false });
+  });
+  const current = useRef(hash);
+  current.current = hash;
+  const [waiting, setWaiting] = useState(false);
+  // Loads the next page and answers every row loaded then, for a screen that goes
+  // on from them. It waits for a load of the list that is under way instead of
+  // cutting it off, which would lose the change that load was to bring. Throws when
+  // the page doesn't load; stops when the screen has gone on to another list.
+  const loadNext = async (): Promise<T[]> => {
+    const pages = () => queryClient.getQueryData<InfiniteData<Page<T>, unknown>>(key)?.pages.length ?? 0;
+    const before = pages();
+    setWaiting(true);
+    try {
+      while (current.current === hash) {
+        const { data, error, hasNextPage, isFetchNextPageError } = await query.fetchNextPage({ cancelRefetch: false });
+        if (error && (isFetchNextPageError || isRefused(error))) throw error;
+        if (!error && (!hasNextPage || pages() > before)) return rowsOf(data);
+      }
+      return [];
+    } finally {
+      setWaiting(false);
+    }
+  };
   const shown = query.data !== undefined;
   const shownChange = shownRefresh(hash, query.isPlaceholderData);
   // A failed next page shows its error; a failed background refetch doesn't.
@@ -81,17 +117,27 @@ export function usePagedList<T>(
     data: isRefused(query.error)
       ? undefined
       : query.data?.pages.flatMap((page) => page.rows),
+    pages: isRefused(query.error) ? undefined : query.data?.pages,
     loading: query.isFetching && !query.isFetchingNextPage && !shown,
     refreshing: query.isFetching && !query.isFetchingNextPage && shown && shownChange,
-    loadingMore: query.isFetchingNextPage,
+    loadingMore: query.isFetchingNextPage || waiting,
     error: failed ? query.error?.message : undefined,
     listKey: hash,
     hasMore: query.hasNextPage,
     loadMore: () => {
-      if (query.hasNextPage && !query.isFetchingNextPage)
-        void query.fetchNextPage();
+      // A failure shows as `error`.
+      if (query.hasNextPage && !query.isFetchingNextPage && !waiting) void loadNext().catch(() => undefined);
     },
+    loadNext,
     reload,
+    // Loads the loaded pages again and answers their rows, joining a load already
+    // under way. Throws when the load fails.
+    refresh: async (): Promise<T[]> => {
+      noteRefetch(hash, "asked");
+      const { data, error } = await query.refetch({ cancelRefetch: false });
+      if (error) throw error;
+      return rowsOf(data);
+    },
     // Shows a row the API just returned (after a save) in place of the loaded
     // one, then loads the list again. A second save on the row, made before the
     // list is in, starts from the saved version, so the API doesn't refuse it.

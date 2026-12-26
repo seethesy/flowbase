@@ -1,5 +1,6 @@
 import {
   PHOTO_SIZES,
+  attachmentNameSchema,
   attachmentSchema,
   checkFile,
   fitWithin,
@@ -7,7 +8,7 @@ import {
   type AttachmentRecordType,
   type UploadRequest,
 } from "../../shared/attachments";
-import { request } from "./core";
+import { query, request } from "./core";
 
 export const attachmentsApi = {
   list: (recordType: AttachmentRecordType, recordId: string) =>
@@ -15,6 +16,10 @@ export const attachmentsApi = {
       attachmentSchema.array(),
       `/api/attachments?recordType=${recordType}&recordId=${encodeURIComponent(recordId)}`,
     ),
+  // The same files by name alone, with no links.
+  names: (recordType: AttachmentRecordType, recordId: string) =>
+    request(attachmentNameSchema.array(), `/api/attachments/names${query({ recordType, recordId })}`),
+  get: (id: string) => request(attachmentSchema, `/api/attachments/${id}`),
   start: (input: UploadRequest) =>
     request(uploadTicketSchema, "/api/attachments", "POST", input),
   complete: (id: string) =>

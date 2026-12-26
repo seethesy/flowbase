@@ -130,13 +130,15 @@ export const ofDocument = (id: string) => or(eq(attachments.documentId, id), and
 // Changes a file's rows, whichever versions `where` picks, with its history in
 // one transaction. The history compares its newest version before and after.
 export function changeFileRows(db: Db, actor: Actor, where: SQL, set: Partial<Row>): Promise<Row | undefined> {
-  return db.transaction(async (tx) => {
-    const rows = await tx.select().from(attachments).where(where).orderBy(desc(attachments.versionNumber)).for("update");
-    const ready = rows.filter((row) => row.status === "ready");
-    const before = ready.find((row) => !row.archivedAt) ?? ready[0];
-    const changed = await tx.update(attachments).set({ ...set, updatedBy: actor.userId }).where(where).returning();
-    const after = changed.find((row) => row.id === before?.id);
-    if (before && after) await writeFileHistory(tx, actor, before, after);
-    return after ?? changed[0];
-  });
+  return db.transaction((tx) => changeFileRowsIn(tx, actor, where, set));
+}
+// The same inside a transaction that changes more than one file.
+export async function changeFileRowsIn(tx: DbLike, actor: Actor, where: SQL, set: Partial<Row>): Promise<Row | undefined> {
+  const rows = await tx.select().from(attachments).where(where).orderBy(desc(attachments.versionNumber)).for("update");
+  const ready = rows.filter((row) => row.status === "ready");
+  const before = ready.find((row) => !row.archivedAt) ?? ready[0];
+  const changed = await tx.update(attachments).set({ ...set, updatedBy: actor.userId }).where(where).returning();
+  const after = changed.find((row) => row.id === before?.id);
+  if (before && after) await writeFileHistory(tx, actor, before, after);
+  return after ?? changed[0];
 }

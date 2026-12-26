@@ -112,10 +112,10 @@ import {
   timeReportSchema,
   activityRecordedSchema,
 } from "../../shared/time-tracking";
-import { attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
+import { attachmentNameSchema, attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentRowSchema, documentSchema, documentUploadCancelSchema, documentUploadTicketSchema, madeDocumentsSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
-import { contentAlbumSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
+import { contentAlbumSchema, contentChangedSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
 import { communicationSchema } from "../../shared/communications";
 import { emailFillSchema, emailTemplateSchema } from "../../shared/email-templates";
 import {
@@ -322,7 +322,8 @@ export function responseSchema(
   if (resource === "beos" && id === "import") return beoImportResultSchema;
   if (resource === "beos") return beoListRowSchema.array();
   if (resource === "attachments")
-    return !id && method === "GET"
+    return id === "names" ? attachmentNameSchema.array()
+      : !id && method === "GET"
       ? attachmentSchema.array()
       : !id && method === "POST"
         ? uploadTicketSchema
@@ -344,7 +345,8 @@ export function responseSchema(
   if (resource === "content" && id === "events")
     return method === "GET" ? eventContentSchema : method === "PATCH" ? eventContentItemSchema : z.object({ id: z.string(), restored: z.boolean() });
   if (resource === "content")
-    return id === "albums" ? contentAlbumSchema.array()
+    return id === "albums" ? (action ? contentAlbumSchema : contentAlbumSchema.array())
+      : id === "status" || id === "move" ? contentChangedSchema
       // Marketing › Overview's "Content to review" card.
       : id === "review" ? contentReviewSchema
       : id === "uploads" ? (action === "complete" ? contentItemSchema : uploadTicketSchema)

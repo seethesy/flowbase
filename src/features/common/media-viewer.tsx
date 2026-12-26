@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import * as RadixDialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { T } from "../../app/copy";
 import { Button } from "../../components/shared";
+import { useStepKeys } from "./viewed-item";
 import "./media-viewer.css";
 
 // The app's viewer for photos and videos: the picture, or the video with its
@@ -10,11 +11,13 @@ import "./media-viewer.css";
 // and a side column for what the screen says and does with the item.
 export type ViewedMedia = { title: string; kind: "photo" | "video"; display: string | null; original: string | null };
 
-export function MediaViewer({ item, onStep, onClose, arrowKeys = true, children }: {
+export function MediaViewer({ item, onStep, onClose, first = false, arrowKeys = true, children }: {
   // What it shows; null closes it.
   item: ViewedMedia | null;
   onStep: (by: 1 | -1) => void;
   onClose: () => void;
+  // The first item of a list with more to load: Previous is off.
+  first?: boolean;
   // Off while a dialog is open over the viewer.
   arrowKeys?: boolean;
   children?: ReactNode;
@@ -26,19 +29,7 @@ export function MediaViewer({ item, onStep, onClose, arrowKeys = true, children 
     setWasOpen(Boolean(item));
     if (item && typeof document !== "undefined") opener.current = document.activeElement as HTMLElement | null;
   }
-  // On the window, not the dialog: a button that turns disabled while busy
-  // drops focus to the body, and the keys must keep working.
-  useEffect(() => {
-    if (!item || !arrowKeys) return;
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      const target = event.target instanceof HTMLElement ? event.target : null;
-      if (target?.closest("input, textarea, video, [role='combobox'], [role='listbox']")) return;
-      if (event.key === "ArrowRight") { event.preventDefault(); onStep(1); }
-      else if (event.key === "ArrowLeft") { event.preventDefault(); onStep(-1); }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  });
+  useStepKeys(Boolean(item) && arrowKeys, onStep);
   return (
     <RadixDialog.Root open={Boolean(item)} onOpenChange={(open) => !open && onClose()}>
       <RadixDialog.Portal>
@@ -50,7 +41,7 @@ export function MediaViewer({ item, onStep, onClose, arrowKeys = true, children 
               if (opener.current?.isConnected) opener.current.focus();
             }}>
             <div className="content-lightbox__stage">
-              <Button variant="outline" aria-label="Previous Item" onClick={() => onStep(-1)}><ChevronLeft size={18} /></Button>
+              <Button variant="outline" aria-label="Previous Item" disabled={first} onClick={() => onStep(-1)}><ChevronLeft size={18} /></Button>
               {!item.original ? <p><T id="content.lightbox.unavailable">This file can't be shown right now.</T></p>
                 : item.kind === "video" ? <video controls playsInline preload="metadata" poster={item.display ?? undefined} src={item.original} aria-label={item.title} />
                 : <img src={item.display ?? item.original} alt={item.title} />}

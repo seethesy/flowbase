@@ -18,6 +18,7 @@ import "./empty-state.css";
 export type EmptyAction = {
   label: ReactNode;
   onClick?: () => void;
+  disabled?: boolean;
   to?: string;
   allowed?: Action;
 };
@@ -44,7 +45,7 @@ export function EmptyState({
 }) {
   const button = action && (action.to
     ? <Link className="btn btn-outline" to={action.to}>{action.label}</Link>
-    : <Button type="button" variant="outline" onClick={action.onClick}>{action.label}</Button>);
+    : <Button type="button" variant="outline" disabled={action.disabled} onClick={action.onClick}>{action.label}</Button>);
   return (
     <div className={compact ? "empty-state empty-state--compact" : "empty-state"}>
       <span className="empty-state__icon" aria-hidden="true"><Icon size={compact ? 18 : 22} strokeWidth={1.75} /></span>

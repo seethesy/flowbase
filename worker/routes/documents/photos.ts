@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import { contentUploadAction } from "../../../shared/content";
 import { galleryAreaSchema, photoChangeSchema, photoFolderInputSchema } from "../../../shared/photos";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
-import { ApiError, archiveRoutes, idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
+import { ApiError, archiveRoutes, idParam, pageRequest, parseBody, recordRunner, sendPage, type AppEnv, type RunWithDb } from "../../hono";
 import { archivePhoto, changePhoto, createPhotoFolder, deletePhotoFolder, listPhotoFolders, listPhotos, renamePhotoFolder } from "../../records/documents/photos";
 
 // /api/photos. Each gallery checks its own area (Kitchen, Inventory) in
@@ -28,7 +28,7 @@ export function photoRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolv
   routes.get("/", requirePermission("auth.read"), async (c) => {
     const area = galleryAreaSchema.safeParse(c.req.query("area"));
     if (!area.success) throw new ApiError(400, "INVALID_FILTER", "Invalid photo gallery.");
-    return c.json(await record(c, (db, actor) => listPhotos(db, actor, c.env ?? {}, area.data)));
+    return sendPage(c, await record(c, (db, actor) => listPhotos(db, actor, c.env ?? {}, area.data, pageRequest(c))));
   });
   routes.patch("/:id", requirePermission("auth.read"), async (c) => {
     const change = await parseBody(c, photoChangeSchema);

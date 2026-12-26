@@ -5,6 +5,7 @@ import {
   DOWNLOAD_URL_SECONDS,
   UPLOAD_URL_SECONDS,
   type Attachment,
+  type AttachmentName,
   type AttachmentRecordType,
   type UploadTicket,
   type uploadRequestSchema,
@@ -244,6 +245,33 @@ export async function areaPhotosChanged(db: DbLike, row: Pick<AttachmentRow, "re
 }
 const alreadyComplete = () => new ApiError(409, "ALREADY_COMPLETE", "This upload is already complete.");
 
+// The files of a record that may be listed there.
+const filesOf = (db: Db, actor: Actor, recordType: AttachmentRecordType, recordId: string) =>
+  and(
+    eq(attachments.recordType, recordType),
+    eq(attachments.recordId, recordId),
+    eq(attachments.status, "ready"),
+    isNull(attachments.archivedAt),
+    // An event's invoices and a gallery's photos have rules of their own.
+    visibleFiles(db, actor),
+  );
+const fileOrder = [asc(attachments.sortOrder), asc(attachments.createdAt)];
+
+// GET /api/attachments/names: the same files by name alone, with no link.
+export async function listAttachmentNames(db: Db, actor: Actor, recordType: AttachmentRecordType, recordId: string): Promise<AttachmentName[]> {
+  await requireParent(db, actor, recordType, recordId, false);
+  return db.select({ id: attachments.id, fileName: attachments.fileName }).from(attachments)
+    .where(filesOf(db, actor, recordType, recordId)).orderBy(...fileOrder);
+}
+
+// GET /api/attachments/:id: one file with its links.
+export async function getAttachment(db: Db, actor: Actor, env: Partial<Bindings>, id: string, now = new Date()): Promise<Attachment> {
+  const row = await findAttachment(db, actor, id, false);
+  // An upload that never finished has nothing to open.
+  if (row.status !== "ready") throw notFound("Attachment");
+  return toAttachment(row, env, now);
+}
+
 export async function listAttachments(
   db: Db,
   actor: Actor,
@@ -256,17 +284,8 @@ export async function listAttachments(
   const rows = await db
     .select()
     .from(attachments)
-    .where(
-      and(
-        eq(attachments.recordType, recordType),
-        eq(attachments.recordId, recordId),
-        eq(attachments.status, "ready"),
-        isNull(attachments.archivedAt),
-        // An event's invoices and a gallery's photos have rules of their own.
-        visibleFiles(db, actor),
-      ),
-    )
-    .orderBy(asc(attachments.sortOrder), asc(attachments.createdAt));
+    .where(filesOf(db, actor, recordType, recordId))
+    .orderBy(...fileOrder);
   return Promise.all(rows.map((row) => toAttachment(row, env, now)));
 }
 
