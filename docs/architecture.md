@@ -72,7 +72,7 @@ How the parts fit, as the code stands. The decisions behind it are the ADRs belo
 
 ## Terms
 
-Use the business's terms: **Client** (prototype: Customer), **Proposal** (prototype: Contract pipeline), **Vendor** (prototype: Supplier). Roles: **Admin**, **Technical**, Sales Manager, Salesperson, Kitchen Lead, Kitchen Staff, Staff; full-time/part-time is a separate field. "FT+" = any full-time user plus Admin, Technical and Sales Manager.
+Use the business's terms: **Client** (prototype: Customer), **Proposal** (prototype: Contract pipeline), **Vendor** (prototype: Supplier). Built-in roles (`builtinRoles` in `shared/access.ts`): **Admin**, **Software Engineer**, **Technical**, Sales Manager, Salesperson, Marketing, Kitchen Lead, Kitchen Staff, Staff, Part Time Staff; full-time/part-time is a separate field. "FT+" = any full-time user plus Admin, Technical and Sales Manager.
 
 ## ADR-07 enforcement
 
