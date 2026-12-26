@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 100] -- albums, one album and its open item are states of one page. */
 import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";

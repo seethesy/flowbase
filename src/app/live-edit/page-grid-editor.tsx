@@ -1,3 +1,4 @@
+/* eslint max-lines-per-function: ["error", 1000] -- every action of the page grid works on the same draft layout and selection. The next ticket that changes PageGridEditor takes out the part it extends first. */
 import { gridActions } from "./grid-actions";
 import { blockElementKind, blockOrganizerKind, elementName, isGlance } from "./element-kinds";
 import { lazy, Suspense, useCallback, useContext, useEffect, useState, type DragEvent, type ReactNode } from "react";

@@ -1,3 +1,4 @@
+/* eslint max-lines-per-function: ["error", 700] -- the tree's rows, drags and pickers all edit one draft arrangement. */
 import { useEffect, useMemo, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Plus, Search, Trash2, Users, X } from "lucide-react";

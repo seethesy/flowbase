@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 80] -- a flat list of fields, each shown for some kinds of item. */
 import { Dropdown } from "../../components/ui/Dropdown";
 import { useState } from "react";
 import {

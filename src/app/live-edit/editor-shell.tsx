@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 80] -- the editor's keyboard handler checks every shortcut in one list. */
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from "react";
 import { useInRouterContext } from "react-router-dom";
 import { ChevronDown, Minus, PanelLeftClose, Plus, Redo2, Undo2 } from "lucide-react";

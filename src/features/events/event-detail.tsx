@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 80] -- a flat list of the event's cards, each shown by the event's state and the viewer's access. */
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { EventGlance } from "./event-glance";
 import "./event-detail.css";

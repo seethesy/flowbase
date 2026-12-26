@@ -93,6 +93,7 @@ Start tracked implementation when the developer names the requested ticket, batc
 
 ### 4.3 Implement
 - Deliver the ticket's ACs and requirements. Nothing else: no unrelated refactors, renames, or reformatting.
+- A new card, dialog or calculation gets its own component or function. Taking out the part a ticket extends belongs to that ticket; it is not an unrelated refactor. ESLint enforces the sizes: a function holds at most 60 branches (`complexity`, in `src/`, `worker/` and `shared/`) and, in `src/`, 400 lines (`max-lines-per-function`). A file with a larger function holds its own number, with the reason, in a comment at its top; there is no common list of exceptions. That number goes up only with a reason in its comment, and comes down in the PR that makes the function smaller.
 - Work the way §7 (Working efficiently) describes.
 - Follow the existing patterns in the files you touch. Find the feature's code, doc and main tests in `REPO_MAP.md` (§7), read only the doc for the feature you change, and update its notes there instead of in the README. Use `docs/development.md` for build, database and deploy details.
 - **Frontend code**: before you write or change anything a user sees (screens, components and stylesheets under `src/`, print views, emails), read the parts of [Design standards](design-standards.md) your change touches and follow them. A change that sets or changes a standard rewrites its row there in the same PR.

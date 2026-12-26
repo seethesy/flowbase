@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 160] -- one pass over the document's blocks, a rule for each heading and line it knows. */
 import type { ProposalMapping, ProposalLine } from "../../../shared/proposal-mapping";
 import { monthNumber } from "../../../shared/beo-from-proposal";
 import { formatPhone } from "../../../shared/phone";

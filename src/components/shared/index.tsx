@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 100] -- the one table behind every list: each option adds a column, control or row state. */
 import { TimeInput } from "./time-input";
 import { LayoutHeader, useLayoutBlockId } from "../../app/live-edit/layout-deletion";
 import { CardParts, FilterRow, LayoutRow, splitHeadingActions, useInPartsCard } from "../../app/live-edit/layout-row";

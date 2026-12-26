@@ -1,3 +1,4 @@
+/* eslint max-lines-per-function: ["error", 500] -- the list's position, search, keyboard and choices share the same open state. */
 import {
   Children,
   Fragment,
