@@ -104,15 +104,16 @@ function after(keys: SortKey<never>[], values: (string | number)[]): SQL {
   return or(...branches) as SQL;
 }
 
-export function pageSize(limit?: number) {
-  if (limit === undefined) return DEFAULT_PAGE_SIZE;
-  return Math.min(Math.max(1, Math.floor(limit)), MAX_PAGE_SIZE);
+export function pageSize(limit?: number, largest = MAX_PAGE_SIZE) {
+  if (limit === undefined) return Math.min(DEFAULT_PAGE_SIZE, largest);
+  return Math.min(Math.max(1, Math.floor(limit)), largest);
 }
 
 // Everything a list query needs for one page: the cursor condition to add to its
 // where clause, the order, the row limit (one extra row tells whether more exist)
-// and `page` to cut the rows and build the next cursor.
-export function keyset<R>(keys: SortKey<R>[], request: PageRequest = {}) {
+// and `page` to cut the rows and build the next cursor. `largest`: the most rows
+// a page holds whatever is asked for, for a list whose rows cost more (file links).
+export function keyset<R>(keys: SortKey<R>[], request: PageRequest = {}, largest = MAX_PAGE_SIZE) {
   const plain = keys as SortKey<never>[];
   const { card } = request;
   if (card)
@@ -130,7 +131,7 @@ export function keyset<R>(keys: SortKey<R>[], request: PageRequest = {}) {
         return Promise.resolve(map(rows)).then(finish);
       },
     };
-  const limit = pageSize(request.limit);
+  const limit = pageSize(request.limit, largest);
   return {
     where: and(request.cursor ? after(plain, decode(request.cursor, plain)) : undefined, request.filter),
     orderBy: plain.map((key) =>

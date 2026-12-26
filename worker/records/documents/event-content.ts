@@ -1,18 +1,19 @@
-import { and, desc, eq, gte, inArray, isNotNull, isNull, or } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, ne, or } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { DOWNLOAD_URL_SECONDS } from "../../../shared/attachments";
-import type { EventContent, EventContentItem } from "../../../shared/content";
+import { EVENT_CONTENT_PAGE_SIZE, newestContentFirst, type EventContent, type EventContentItem } from "../../../shared/content";
 import { attachmentWriteActions } from "../../../shared/policy";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
-import { attachments, beoAreas, users } from "../../db/schema";
+import { attachments, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { changeFileRows, ofDocument } from "../../attachments/file-history";
 import { areaPhotosChanged, mayChangeFile } from "../../attachments/records";
-import { visibleFiles } from "../../attachments/visible-files";
+import { newestVersion, visibleFiles } from "../../attachments/visible-files";
+import { keyset, type Page, type PageRequest, type SortKey } from "../core/paging";
 import { findVisibleEvent } from "../events/events";
-import { documentIdOf, isVideo, latestVersions, storageFor, variantOf } from "./content";
+import { documentIdOf, inAlbums, isVideo, latestVersions, storageFor, variantOf } from "./content";
 
 // An event's Content and Files card, on its Operations page: the photos and
 // videos of the event's album in Marketing › Content, and the event's other
@@ -26,19 +27,13 @@ const isMedia = (row: Pick<Row, "docType">) => row.docType === "photo";
 
 // The event's own files and the photos of its BEO's setup areas. Whoever opens
 // the event sees its photos; its other files take the Documents permission.
-async function rowsOf(db: DbLike, actor: Actor, eventId: string, archived = false) {
-  const areas = await db.select({ id: beoAreas.id }).from(beoAreas).where(eq(beoAreas.eventId, eventId));
-  const rows = await db.select().from(attachments).where(and(
-    eq(attachments.status, "ready"),
-    archived ? isNotNull(attachments.archivedAt) : isNull(attachments.archivedAt),
-    or(
-      and(eq(attachments.recordType, "event"), eq(attachments.recordId, eventId), or(eq(attachments.docType, "photo"), eq(attachments.group, ""))),
-      areas.length ? and(eq(attachments.recordType, "beo_area"), inArray(attachments.recordId, areas.map((area) => area.id)), eq(attachments.docType, "photo")) : undefined,
-    ),
-    visibleFiles(db, actor),
-  )).orderBy(desc(attachments.createdAt));
-  return latestVersions(rows).filter((row) => isMedia(row) || can(actor, "attachments.read"));
-}
+const kinds = {
+  media: (db: DbLike, eventId: string) => and(eq(attachments.docType, "photo"), inAlbums(db, [{ kind: "event", id: eventId }])),
+  files: (_db: DbLike, eventId: string) =>
+    and(ne(attachments.docType, "photo"), eq(attachments.recordType, "event"), eq(attachments.recordId, eventId), eq(attachments.group, "")),
+};
+type Kind = keyof typeof kinds;
+const mayRead = (actor: Actor, kind: Kind) => kind === "media" || can(actor, "attachments.read");
 
 // A photo or video is changed by whoever edits the content library, and like
 // any of the event's files by whoever changes those.
@@ -81,12 +76,32 @@ async function toItems(db: DbLike, actor: Actor, env: Partial<Bindings>, rows: R
   }));
 }
 
-// GET /api/content/events/:id, newest first.
-export async function listEventContent(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string): Promise<EventContent> {
+const newestFirst: SortKey<Row>[] = [
+  { column: attachments.createdAt, type: "timestamp", desc: true, of: (row) => row.createdAt },
+  { column: attachments.id, type: "uuid", desc: true, of: (row) => row.id },
+];
+
+// GET /api/content/events/:id: the newest photos and videos and the newest other
+// files, so many of each, together newest first. A page's cursor is the two
+// kinds' own, with a dot between them; the side of a kind that has ended is empty.
+export async function listEventContent(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string, request: PageRequest = {}): Promise<EventContent> {
   await findVisibleEvent(db, actor, eventId);
+  const [media, files] = request.cursor === undefined ? [] : request.cursor.split(".");
+  const pageOf = async (kind: Kind, cursor: string | undefined): Promise<Page<Row>> => {
+    if (cursor === "" || !mayRead(actor, kind)) return { rows: [], next: null };
+    const list = keyset<Row>(newestFirst, { cursor, limit: request.limit }, EVENT_CONTENT_PAGE_SIZE);
+    const rows = await db.select().from(attachments)
+      .where(and(eq(attachments.status, "ready"), isNull(attachments.archivedAt), kinds[kind](db, eventId), newestVersion, visibleFiles(db, actor), list.where))
+      .orderBy(...list.orderBy).limit(list.limit);
+    return list.page(rows);
+  };
+  const ofMedia = await pageOf("media", media);
+  const ofFiles = await pageOf("files", request.cursor === undefined ? undefined : files ?? "");
   const mayAddFiles = can(actor, "attachments.write") && can(actor, attachmentWriteActions.event);
   return {
-    items: (await toItems(db, actor, env, await rowsOf(db, actor, eventId))).sort((a, b) => b.addedAt.localeCompare(a.addedAt)),
+    items: (await toItems(db, actor, env, [...ofMedia.rows, ...ofFiles.rows])).sort(newestContentFirst),
+    next: ofMedia.next || ofFiles.next ? `${ofMedia.next ?? ""}.${ofFiles.next ?? ""}` : null,
+    moreMedia: Boolean(ofMedia.next),
     mayAddFiles,
     mayAddMedia: mayAddFiles || can(actor, "marketing.write"),
   };
@@ -95,8 +110,14 @@ export async function listEventContent(db: Db, actor: Actor, env: Partial<Bindin
 // The listed item, when this person may change it.
 async function findForChange(db: DbLike, actor: Actor, eventId: string, id: string, archived = false) {
   await findVisibleEvent(db, actor, eventId);
-  const row = (await rowsOf(db, actor, eventId, archived)).find((one) => documentIdOf(one) === id);
-  if (!row) throw notFound("File");
+  const rows = await db.select().from(attachments).where(and(
+    ofDocument(id), eq(attachments.status, "ready"),
+    archived ? isNotNull(attachments.archivedAt) : isNull(attachments.archivedAt),
+    or(kinds.media(db, eventId), kinds.files(db, eventId)),
+    visibleFiles(db, actor),
+  ));
+  const [row] = latestVersions(rows);
+  if (!row || !mayRead(actor, isMedia(row) ? "media" : "files")) throw notFound("File");
   if (!mayChange(actor, row)) throw forbidden();
   return row;
 }

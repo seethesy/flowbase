@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import postgres from "postgres";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -9,6 +9,8 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { UploadTicket } from "../../../shared/attachments";
+import { everyPage } from "../every-page";
+import { storePhotos } from "../stored-photos";
 import { CONTENT_REVIEW_ITEMS, eventAlbumId, type ContentAlbum, type ContentItem, type ContentReview, type EventContent } from "../../../shared/content";
 
 // The content library against the real schema and routes: albums,
@@ -127,16 +129,14 @@ async function upload(
   expect(done.status).toBe(200);
   return ((await done.json()) as ContentItem).id;
 }
-const albums = async (caller: Caller) => {
-  const response = await caller("GET", "/api/content/albums");
-  expect(response.status).toBe(200);
-  return (await response.json()) as ContentAlbum[];
-};
-const items = async (caller: Caller, album: string, status?: string) => {
-  const response = await caller("GET", `/api/content/items?album=${encodeURIComponent(album)}${status ? `&status=${status}` : ""}`);
-  expect(response.status).toBe(200);
-  return (await response.json()) as ContentItem[];
-};
+const albumPages = (caller: Caller) => everyPage<ContentAlbum>((path) => caller("GET", path), "/api/content/albums");
+const albums = async (caller: Caller) => (await albumPages(caller)).rows;
+const itemsPath = (album: string, status?: string) => `/api/content/items?album=${encodeURIComponent(album)}${status ? `&status=${status}` : ""}`;
+const itemPages = (caller: Caller, album: string, status?: string) =>
+  everyPage<ContentItem>((path) => caller("GET", path), itemsPath(album, status));
+const items = async (caller: Caller, album: string, status?: string) => (await itemPages(caller, album, status)).rows;
+
+const storedPhotos = (rows: Parameters<typeof storePhotos>[2]) => storePhotos(db, ids.admin, rows);
 
 it("lets staff upload to an event album and download the original, but not set the status", async () => {
   // Staff upload to General and to an event they can open; event B is not theirs.
@@ -160,10 +160,11 @@ it("lets staff upload to an event album and download the original, but not set t
   expect((await stan("POST", "/api/content/status", { ids: [general, onEvent], status: "ready_to_post" })).status).toBe(403);
   const marked = await mia("POST", "/api/content/status", { ids: [general, onEvent], status: "ready_to_post" });
   expect(marked.status).toBe(200);
-  const changed = (await marked.json()) as ContentItem[];
-  expect(changed.map((item) => item.status)).toEqual(["ready_to_post", "ready_to_post"]);
-  expect(changed[0].statusChangedAt).not.toBeNull();
-  expect((await items(admin, "general", "ready_to_post")).map((item) => item.id)).toEqual([general]);
+  // It says how many, with no item and no file link.
+  expect(await marked.json()).toEqual({ changed: 2 });
+  const ready = await items(admin, "general", "ready_to_post");
+  expect(ready.map((item) => item.id)).toEqual([general]);
+  expect(ready[0].statusChangedAt).not.toBeNull();
   expect(await items(admin, "general", "posted")).toEqual([]);
   // An id the caller can't see fails the whole change.
   expect((await mia("POST", "/api/content/status", { ids: [general, crypto.randomUUID()], status: "posted" })).status).toBe(404);
@@ -234,7 +235,8 @@ it("moves items between albums and deletes with marketing.write only", async () 
   expect((await stan("POST", "/api/content/move", { ids: [id], album: eventAlbumId(eventA) })).status).toBe(403);
   const moved = await admin("POST", "/api/content/move", { ids: [id], album: eventAlbumId(eventA) });
   expect(moved.status).toBe(200);
-  expect(((await moved.json()) as ContentItem[])[0]).toMatchObject({ album: eventAlbumId(eventA), recordType: "event", recordId: eventA });
+  expect(await moved.json()).toEqual({ changed: 1 });
+  expect((await items(admin, eventAlbumId(eventA)))[0]).toMatchObject({ id, album: eventAlbumId(eventA), recordType: "event", recordId: eventA });
   expect((await items(admin, "general")).map((item) => item.id)).not.toContain(id);
   // Back to General, then into a folder that doesn't exist.
   expect((await admin("POST", "/api/content/move", { ids: [id], album: "general" })).status).toBe(200);
@@ -428,4 +430,152 @@ it("deletes an album only while it is empty; an item deleted from it before rest
   expect((await mia("DELETE", `/api/photos/folders/${id}`)).status).toBe(200);
   expect((await mia("POST", `/api/photos/${item}/restore`)).status).toBe(200);
   expect((await items(mia, "general")).map((entry) => entry.id)).toContain(item);
+});
+
+it("answers an album's items 100 at a time, each once and in order, and none to someone who can't open the event", async () => {
+  const at = (minute: number) => new Date(Date.UTC(2026, 10, 1, 12, minute));
+  const made = await storedPhotos(Array.from({ length: 250 }, (_, index) => ({
+    recordType: "event", recordId: eventA,
+    // The last two were uploaded at the same moment.
+    createdAt: at(index === 249 ? 248 : index),
+    // The newest upload but two was taken long before the others.
+    ...(index === 247 && { photoDate: "2020-05-01" }),
+  })));
+  // One photo has a second version: listed once, as the newer file.
+  const [versioned] = await db.select().from(schema.attachments).where(eq(schema.attachments.id, made[10]));
+  await db.insert(schema.attachments).values({ ...versioned, id: crypto.randomUUID(), versionNumber: 2, fileName: "photo-10-v2.jpg" });
+  const { pages, rows } = await itemPages(sam, eventAlbumId(eventA));
+  expect(pages.map((page) => page.length)).toEqual([100, 100, 50]);
+  const tied = [made[248], made[249]].sort().reverse();
+  expect(rows.map((item) => item.id)).toEqual([...tied, ...made.slice(0, 247).reverse(), made[247]]);
+  expect(rows.find((item) => item.id === made[10])?.fileName).toBe("photo-10-v2.jpg");
+  // The largest page there is.
+  const most = await sam("GET", `${itemsPath(eventAlbumId(eventA))}&limit=500`);
+  expect(await most.json()).toHaveLength(100);
+  // The filter is applied before the pages are cut.
+  await db.update(schema.attachments).set({ contentStatus: "ready_to_post" }).where(eq(schema.attachments.id, made[0]));
+  expect((await items(sam, eventAlbumId(eventA), "ready_to_post")).map((item) => item.id)).toEqual([made[0]]);
+  expect(await items(stan, eventAlbumId(eventA))).toEqual([]);
+});
+
+it("answers the albums in portions of at most 100, in order, with each person's own numbers", async () => {
+  const named = (index: number) => `Synthetic content event ${String(index).padStart(3, "0")}`;
+  const events = await db.insert(schema.events).values(Array.from({ length: 200 }, (_, index) => ({
+    // Two events of one name on one day; four share each other day.
+    title: index === 199 ? named(198) : named(index),
+    startsAt: new Date(Date.UTC(2027, 0, 1 + Math.floor(index / 4), 20)),
+    ...(index === 5 && { assignedSalespersonId: ids.sam }),
+  }))).returning({ id: schema.events.id, title: schema.events.title, startsAt: schema.events.startsAt });
+  const folders = await db.insert(schema.photoFolders).values(Array.from({ length: 50 }, (_, index) =>
+    ({ name: `Synthetic content folder ${String(index).padStart(2, "0")}` }))).returning();
+  await storedPhotos(events.map((event) => ({ recordType: "event", recordId: event.id })));
+  await storedPhotos([
+    { recordType: "event", recordId: events[5].id, contentStatus: "ready_to_post" },
+    { recordType: "event", recordId: events[5].id, contentStatus: "posted" },
+    { photoFolderId: folders[0].id },
+  ]);
+  const { pages, rows } = await albumPages(admin);
+  expect(Math.max(...pages.map((page) => page.length))).toBeLessThanOrEqual(100);
+  expect(new Set(rows.map((album) => album.id)).size).toBe(rows.length);
+  expect(rows[0].id).toBe("general");
+  const day = (event: { startsAt: Date }) => event.startsAt.toISOString().slice(0, 10);
+  const expected = [
+    ...[...events].sort((a, b) => day(b).localeCompare(day(a)) || a.title.localeCompare(b.title) || a.id.localeCompare(b.id)).map((event) => `event:${event.id}`),
+    ...folders.map((folder) => `folder:${folder.id}`),
+  ];
+  expect(rows.map((album) => album.id).filter((id) => expected.includes(id))).toEqual(expected);
+  const numbers = { count: 3, videoCount: 0, readyCount: 1, postedCount: 1 };
+  const own = rows.find((album) => album.eventId === events[5].id)!;
+  expect(own).toMatchObject(numbers);
+  expect(own.cover).toMatch(/thumb\.jpg/);
+  expect(rows.find((album) => album.id === `folder:${folders[0].id}`)).toMatchObject({ count: 1 });
+  expect(rows.find((album) => album.id === `folder:${folders[1].id}`)).toMatchObject({ count: 0, cover: null });
+  expect(await (await admin("GET", "/api/content/albums?limit=500")).json()).toHaveLength(100);
+  // A salesperson's list has their own event's album alone, with the same numbers.
+  const sams = (await albums(sam)).filter((album) => events.some((event) => event.id === album.eventId));
+  expect(sams).toMatchObject([{ eventId: events[5].id, ...numbers }]);
+
+  // One album by itself says the same, and nothing of an event someone can't open.
+  const one = async (caller: Caller, id: string) => caller("GET", `/api/content/albums/${encodeURIComponent(id)}`);
+  expect(await (await one(sam, own.id)).json()).toMatchObject({ id: own.id, name: named(5), ...numbers });
+  expect((await one(sam, `event:${events[6].id}`)).status).toBe(404);
+  expect(await (await one(admin, "general")).json()).toMatchObject({ id: "general", name: "General", count: rows[0].count });
+  expect((await one(admin, "garage")).status).toBe(404);
+});
+
+it("changes all of the items asked for or none", async () => {
+  const made = await storedPhotos(Array.from({ length: 5 }, () => ({ recordType: "event", recordId: eventA })));
+  const [other] = await storedPhotos([{ recordType: "event", recordId: eventB }]);
+  const kept = async () => {
+    const rows = await items(admin, eventAlbumId(eventA));
+    expect(rows.map((item) => item.id).sort()).toEqual([...made].sort());
+    expect(new Set(rows.map((item) => item.status))).toEqual(new Set(["new"]));
+  };
+  // One id that isn't there for the person stops the whole change.
+  for (const [path, change] of [["status", { status: "posted" }], ["move", { album: "general" }]] as const) {
+    expect((await mia("POST", `/api/content/${path}`, { ids: [...made, crypto.randomUUID()], ...change })).status).toBe(404);
+    await kept();
+  }
+  // A move that fails at its fourth item leaves the first three where they were.
+  await db.execute(sql.raw(`create or replace function synthetic_move_fails() returns trigger language plpgsql as $$
+    begin raise exception 'forced failure'; end $$`));
+  await db.execute(sql.raw(`create trigger synthetic_move_fails before update on attachments for each row
+    when (new.id = '${made[3]}') execute function synthetic_move_fails()`));
+  try {
+    expect((await admin("POST", "/api/content/move", { ids: made, album: "general" })).status).toBe(500);
+  } finally {
+    await db.execute(sql`drop trigger if exists synthetic_move_fails on attachments`);
+    await db.execute(sql`drop function if exists synthetic_move_fails()`);
+  }
+  await kept();
+  const all = await admin("POST", "/api/content/move", { ids: [...made, other], album: "general" });
+  expect(await all.json()).toEqual({ changed: 6 });
+  expect(await items(admin, eventAlbumId(eventA))).toEqual([]);
+});
+
+it("answers an event's Content and Files 50 photos and videos and 50 other files at a time, together newest first", async () => {
+  const [beo] = await db.insert(schema.beos).values({ eventId: eventA }).returning();
+  const [area] = await db.insert(schema.beoAreas).values({ beoId: beo.id, eventId: eventA, kind: "setup", name: "Ballroom" }).returning();
+  const onEvent = { recordType: "event", recordId: eventA, group: "" };
+  const at = (minute: number) => new Date(Date.UTC(2026, 10, 1, 12, minute));
+  // The two oldest photos came at one moment; ten are pictures of a setup area.
+  const media = await storedPhotos(Array.from({ length: 120 }, (_, index) => ({
+    ...onEvent, ...(index >= 10 && index < 20 && { recordType: "beo_area", recordId: area.id, group: "actual" }), createdAt: at(index === 1 ? 0 : index * 2),
+  })));
+  const pdf = { ...onEvent, docType: "other" as const, variants: [{ name: "original" as const, key: "synthetic/plan.pdf", contentType: "application/pdf", size: 90_000 }] };
+  const files = await storedPhotos(Array.from({ length: 60 }, (_, index) => ({ ...pdf, displayName: `Plan ${index}`, createdAt: at(index * 2 + 1) })));
+  const [versioned] = await db.select().from(schema.attachments).where(eq(schema.attachments.id, files[5]));
+  await db.insert(schema.attachments).values({ ...versioned, id: crypto.randomUUID(), versionNumber: 2, fileName: "plan-v2.pdf" });
+
+  const walk = async (caller: Caller, limit = "") => {
+    const pages: EventContent[] = [];
+    let cursor: string | null = null;
+    do {
+      const response: Response = await caller("GET", `/api/content/events/${eventA}?${limit}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+      expect(response.status).toBe(200);
+      const text = await response.text();
+      expect(text.match(/X-Amz-Signature=/g)!.length).toBeLessThanOrEqual(300);
+      pages.push(JSON.parse(text) as EventContent);
+      cursor = pages.at(-1)!.next;
+    } while (cursor && pages.length < 10);
+    return pages;
+  };
+  const kindsIn = (page: EventContent) => [page.items.filter((item) => item.kind !== "file").length, page.items.filter((item) => item.kind === "file").length];
+  // More than there is in a page may be asked for, and isn't given.
+  for (const limit of ["", "limit=500"]) {
+    const pages = await walk(sam, limit);
+    expect(pages.map(kindsIn)).toEqual([[50, 50], [50, 10], [20, 0]]);
+    expect(pages.map((page) => page.moreMedia)).toEqual([true, true, false]);
+    const items = pages.flatMap((page) => page.items);
+    expect(items.filter((item) => item.kind !== "file").map((item) => item.id)).toEqual([...media.slice(2).reverse(), ...media.slice(0, 2).sort().reverse()]);
+    expect(items.filter((item) => item.kind === "file").map((item) => item.id)).toEqual([...files].reverse());
+    expect(items.find((item) => item.id === files[5])?.fileName).toBe("plan-v2.pdf");
+    for (const { items } of pages) expect(items.map((item) => item.addedAt)).toEqual(items.map((item) => item.addedAt).sort().reverse());
+  }
+  expect((await sam("GET", `/api/content/events/${eventA}?cursor=nowhere`)).status).toBe(400);
+  // An old file is changed by its id, wherever it stands in the list.
+  expect((await sam("PATCH", `/api/content/events/${eventA}/items/${files[0]}`, { name: "First plan" })).status).toBe(200);
+  await db.delete(schema.attachments).where(sql`record_id in (${eventA}, ${area.id})`);
+  await db.delete(schema.beoAreas).where(sql`id = ${area.id}`);
+  await db.delete(schema.beos).where(sql`id = ${beo.id}`);
 });

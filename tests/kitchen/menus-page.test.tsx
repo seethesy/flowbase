@@ -64,7 +64,7 @@ it("reads only the PDFs of cards in view, and the Type filter finds each menu", 
   render(<TestAuth><QueryClientProvider client={queryClient}><MemoryRouter><MenusPage /></MemoryRouter></QueryClientProvider></TestAuth>);
   const cards = await screen.findByRole("list", { name: "Menus" });
   await waitFor(() => expect(within(cards).getAllByRole("listitem")).toHaveLength(30));
-  expect(requests).toEqual(["?docType=menu&limit=500"]);
+  expect(requests).toEqual(["?docType=menu&limit=300"]);
   expect(read).not.toHaveBeenCalled();
   await scrollTo("Menu 7");
   await waitFor(() => expect(read.mock.calls).toEqual([["https://files.example/7?load=1"]]));

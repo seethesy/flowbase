@@ -1,0 +1,38 @@
+[
+  {
+    "kind": "Improved",
+    "text": "Marketing › Content opens large albums faster: 100 items show first, and Load More brings the next.",
+    "area": "Marketing",
+    "link": "/marketing",
+    "keys": [
+      "FLOW-1151"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "Select All in an album takes every item, and more than 200 items can be marked or moved at once.",
+    "area": "Marketing",
+    "link": "/marketing",
+    "keys": [
+      "FLOW-1152"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "Kitchen › Photos and Inventory › Photos show the newest 100 photos first, with Load More for the rest.",
+    "area": "Kitchen",
+    "link": "/kitchen/photos",
+    "keys": [
+      "FLOW-1153"
+    ]
+  },
+  {
+    "kind": "Improved",
+    "text": "Events with many photos open faster: Content and Files shows the 50 newest photos and 50 newest files first, with Load More for the rest.",
+    "area": "Events",
+    "link": "/events",
+    "keys": [
+      "FLOW-1154"
+    ]
+  }
+]

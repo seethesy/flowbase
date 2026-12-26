@@ -1,5 +1,5 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Link } from "react-router-dom";
 import { clsx } from "clsx";
@@ -7,11 +7,12 @@ import { ChevronLeft, ChevronRight, Download, ExternalLink, Image, Image as Imag
 import { Button, ConfirmationDialog, DetailDrawer, EmptyState, LoadingSkeleton, PageHeader, ErrorText, SelectionAction, SelectionBar, UploadDropZone } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
 import { Plural, T } from "../../app/copy";
+import { LoadMore, usePagedList } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
-import { useResource } from "../../app/useResource";
 import { photosApi, saveBlob, uploadPhoto, zipPhotos } from "../../services/photos";
-import { photoAreaActions, stepIndex, type GalleryArea, type Photo } from "../../../shared/photos";
+import { photoAreaActions, type GalleryArea, type Photo } from "../../../shared/photos";
 import { formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
+import { useStepKeys, useViewedItem } from "../common/viewed-item";
 import "./photos.css";
 
 const today = () => utcToBusinessTime(new Date()).date;
@@ -27,12 +28,12 @@ const jpegName = (photo: Photo) => `${photo.fileName.replace(/\.[^.]+$/, "")}.jp
 function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: ReactNode; subtitle: ReactNode }) {
   const { can } = usePermissions();
   const canWrite = can(photoAreaActions[area].write);
-  const photos = useResource(["photos", area], () => photosApi.list(area), {
-    // Signed links expire; the list reloads shortly before they do.
-    expiresAt: (list) => list.find((photo) => photo.urlsExpireAt)?.urlsExpireAt ?? undefined,
+  const photos = usePagedList(["photos", area], (cursor) => photosApi.list(area, cursor), {
+    ownRows: true,
+    // Signed links expire; the loaded photos load again shortly before they do.
+    expiresAt: (list) => list.find((photo) => photo.urlsExpireAt)?.urlsExpireAt,
   });
   const [selected, setSelected] = useState<string[]>([]);
-  const [openId, setOpenId] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [confirming, setConfirming] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -40,8 +41,9 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
   const grid = useRef<HTMLUListElement>(null);
   const shown = photos.data ?? [];
   const picked = selected.filter((id) => shown.some((photo) => photo.id === id));
-  const index = shown.findIndex((photo) => photo.id === openId);
-  const current = index >= 0 ? shown[index] : undefined;
+  const view = useViewedItem({ rows: shown, hasMore: photos.hasMore, loadNext: photos.loadNext });
+  const current = view.current;
+  useStepKeys(Boolean(current), view.step);
   const reload = () => photos.reload();
 
   const run = async (work: () => Promise<void>) => {
@@ -75,7 +77,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
       } finally {
         if (done.length) {
           setSelected((now) => now.filter((id) => !done.includes(id)));
-          setOpenId(null);
+          view.close();
           reload();
         }
       }
@@ -83,24 +85,11 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
   // Kitchen and Inventory ask first; the lightbox closes so the
   // question is the only dialog on screen.
   const askDelete = (ids: string[]) => {
-    setOpenId(null);
+    view.close();
     setConfirming(ids);
   };
   const toggle = (id: string) =>
     setSelected((now) => (now.includes(id) ? now.filter((entry) => entry !== id) : [...now, id]));
-  const move = (step: 1 | -1) => {
-    if (shown.length) setOpenId(shown[stepIndex(index, shown.length, step)].id);
-  };
-  const onLightboxKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    if ((event.target as HTMLElement).closest("input, textarea, [role='combobox'], [role='listbox']")) return;
-    if (event.key === "ArrowRight") {
-      event.preventDefault();
-      move(1);
-    } else if (event.key === "ArrowLeft") {
-      event.preventDefault();
-      move(-1);
-    }
-  };
 
   return (
     <>
@@ -134,7 +123,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
             <ul ref={grid} tabIndex={-1} className="photo-grid" aria-label="Photos">
               {shown.map((photo) => (
                 <li key={photo.id} className={clsx("photo-tile", selected.includes(photo.id) && "is-selected")}>
-                  <button type="button" className="photo-tile__open" aria-label={`Open ${photo.title}`} onClick={() => setOpenId(photo.id)}>
+                  <button type="button" className="photo-tile__open" aria-label={`Open ${photo.title}`} onClick={() => view.open(photo.id)}>
                     {photo.urls ? (
                       <img src={photo.urls.thumb} alt={photo.title} loading="lazy" />
                     ) : (
@@ -153,12 +142,13 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
               ))}
             </ul>
           )}
+          <LoadMore list={photos} />
       </>} />
-      <Dialog.Root open={Boolean(current)} onOpenChange={(open) => !open && setOpenId(null)}>
+      <Dialog.Root open={Boolean(current)} onOpenChange={(open) => !open && view.close()}>
         <Dialog.Portal>
           <Dialog.Overlay className="dialog-overlay" />
           {current && (
-            <Dialog.Content className="photo-lightbox" aria-describedby={undefined} onKeyDown={onLightboxKey}>
+            <Dialog.Content className="photo-lightbox" aria-describedby={undefined}>
               <div className="photo-lightbox__head">
                 <div>
                   <Dialog.Title className="photo-lightbox__title">{current.title}</Dialog.Title>
@@ -171,7 +161,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
                 </Dialog.Close>
               </div>
               <div className="photo-lightbox__stage">
-                <Button variant="outline" aria-label="Previous Photo" onClick={() => move(-1)}>
+                <Button variant="outline" aria-label="Previous Photo" disabled={view.first} onClick={() => view.step(-1)}>
                   <ChevronLeft size={18} />
                 </Button>
                 {current.urls ? (
@@ -179,7 +169,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
                 ) : (
                   <p><T id="photos.lightbox.unavailable">This photo can't be shown right now.</T></p>
                 )}
-                <Button variant="outline" aria-label="Next Photo" onClick={() => move(1)}>
+                <Button variant="outline" aria-label="Next Photo" onClick={() => view.step(1)}>
                   <ChevronRight size={18} />
                 </Button>
               </div>
@@ -201,8 +191,8 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
                   </Button>
                 )}
               </div>
-              {canWrite && <PhotoDetails photo={current} onSaved={reload} />}
-              <ErrorText message={error} />
+              {canWrite && <PhotoDetails photo={current} onSaved={(photo) => { view.keep(photo); reload(); }} />}
+              <ErrorText message={error || photos.error} />
             </Dialog.Content>
           )}
         </Dialog.Portal>
@@ -233,7 +223,7 @@ function PhotoGallery({ area, title, subtitle }: { area: GalleryArea; title: Rea
 }
 
 // A Kitchen or Inventory photo's label and date, edited from the lightbox.
-function PhotoDetails({ photo, onSaved }: { photo: Photo; onSaved: () => void }) {
+function PhotoDetails({ photo, onSaved }: { photo: Photo; onSaved: (photo: Photo) => void }) {
   const [label, setLabel] = useState(photo.label);
   const [date, setDate] = useState(photo.date);
   const [busy, setBusy] = useState(false);
@@ -248,8 +238,7 @@ function PhotoDetails({ photo, onSaved }: { photo: Photo; onSaved: () => void })
     setBusy(true);
     setError("");
     try {
-      await photosApi.update(photo.id, { label: label.trim(), date });
-      onSaved();
+      onSaved(await photosApi.update(photo.id, { label: label.trim(), date }));
     } catch (cause) {
       setError(message(cause));
     } finally {

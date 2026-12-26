@@ -13,8 +13,11 @@ export default {
   },
   routes: {
     "/api/attachments": { queries: [`recordType=event&recordId=${madeUpId(0)}`] },
+    "/api/attachments/:id": { values: { "attachments.status": () => "ready" } },
+    "/api/attachments/names": { queries: [`recordType=event&recordId=${madeUpId(0)}`] },
     "/api/documents": { queries: ["", "docType=menu", "docType=beo", "search=wedding&updated=90"] },
     "/api/photos": { queries: ["area=kitchen", "area=inventory"] },
+    "/api/content/albums/:id": { params: { id: `event:${madeUpId(0)}` } },
     "/api/content/items": { queries: ["album=general", `album=event:${madeUpId(0)}`, `album=folder:${madeUpId(0)}`] },
   },
 } satisfies Samples;

@@ -53,6 +53,10 @@ export function checkMediaFile(file: { type: string; size: number }) {
   return problem && (problem === "type" ? MEDIA_NOT_SUPPORTED : MEDIA_TOO_LARGE);
 }
 
+// The most items, and the most albums, one request answers: an item carries three
+// signed links, and a request signs 300 at most.
+export const CONTENT_PAGE_SIZE = 100;
+
 // ---- Albums ------------------------------------------------------------------
 
 // An item's album is its event; items with no event are in General, which
@@ -106,17 +110,6 @@ export function albumTotals(albums: readonly Pick<ContentAlbum, "count" | "ready
   return { items: counts.reduce((sum, count) => sum + count, 0), albums: counts.filter((count) => count > 0).length, of: albums.length };
 }
 
-// General first, then event albums newest event first, then folders by name.
-export function sortAlbums<A extends Pick<ContentAlbum, "kind" | "name" | "date">>(albums: readonly A[]): A[] {
-  const rank: Record<ContentAlbum["kind"], number> = { general: 0, event: 1, folder: 2 };
-  return [...albums].sort(
-    (a, b) =>
-      rank[a.kind] - rank[b.kind] ||
-      (a.kind === "event" ? (b.date ?? "").localeCompare(a.date ?? "") : 0) ||
-      a.name.localeCompare(b.name),
-  );
-}
-
 // ---- Items -------------------------------------------------------------------
 
 export const contentItemSchema = z.object({
@@ -154,10 +147,6 @@ export const CONTENT_REVIEW_ITEMS = 6;
 export const contentReviewSchema = z.object({ count: z.number().int().nonnegative(), items: z.array(contentItemSchema) });
 export type ContentReview = z.infer<typeof contentReviewSchema>;
 
-// Keeps only the items in a status; "" keeps every item.
-export const filterByStatus = <I extends { status: ContentStatus }>(items: readonly I[], status: ContentStatus | "") =>
-  status ? items.filter((item) => item.status === status) : [...items];
-
 // "0:24" for 24 seconds, "1:05:00" past an hour.
 export function formatSeconds(seconds: number) {
   const whole = Math.max(0, Math.round(seconds));
@@ -192,8 +181,17 @@ export const eventContentItemSchema = z.object({
   urlsExpireAt: timestamp.nullable(),
 });
 export type EventContentItem = z.infer<typeof eventContentItemSchema>;
+// The event's Content and Files loads this many photos and videos, and as many
+// other files, at a time.
+export const EVENT_CONTENT_PAGE_SIZE = 50;
+export const newestContentFirst = (a: EventContentItem, b: EventContentItem) =>
+  b.addedAt.localeCompare(a.addedAt) || b.attachmentId.localeCompare(a.attachmentId);
 export const eventContentSchema = z.object({
   items: eventContentItemSchema.array(),
+  // Asks for the items after these; null once there are none.
+  next: z.string().nullable(),
+  // Whether photos or videos are among what is left.
+  moreMedia: z.boolean(),
   // What this person may add here: the event's files take the event's own
   // write permission, its photos and videos Marketing's as well.
   mayAddFiles: z.boolean(),
@@ -254,7 +252,14 @@ export const contentUploadRequestSchema = z
   });
 export type ContentUploadRequest = z.input<typeof contentUploadRequestSchema>;
 
+// The most items one request marks or moves; the page sends a longer selection in
+// several, one after another.
 export const MAX_BULK_ITEMS = 200;
+// What marking and moving answer: how many items the request changed.
+export const contentChangedSchema = z.object({ changed: z.number().int().nonnegative() });
+export type ContentChanged = z.infer<typeof contentChangedSchema>;
+// Why a move that holds a BEO area's picture is refused, before anything moves.
+export const SETUP_PHOTO_STAYS = "A BEO setup photo stays with its event.";
 export const contentStatusChangeSchema = z
   .object({ ids: z.array(id).min(1).max(MAX_BULK_ITEMS), status: contentStatusSchema })
   .strict();

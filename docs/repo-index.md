@@ -135,10 +135,12 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/routes/documents/documents.ts`
   - `worker/routes/documents/photos.ts`
 - `worker/records/documents/`
+  - `worker/records/documents/content-albums.ts`
   - `worker/records/documents/content.ts`
   - `worker/records/documents/documents.ts`
   - `worker/records/documents/event-content.ts`
   - `worker/records/documents/file-entries.ts`
+  - `worker/records/documents/photo-order.ts`
   - `worker/records/documents/photos.ts`
 - Also owns
   - `shared/attachments.ts`
@@ -949,6 +951,7 @@ App-wide code every area uses.
   - `src/features/common/suggestion-list.tsx`
   - `src/features/common/typed-name.tsx`
   - `src/features/common/upload-error.ts`
+  - `src/features/common/viewed-item.ts`
 - `worker/routes/core/`
   - `worker/routes/core/records.ts`
 - `worker/records/core/`

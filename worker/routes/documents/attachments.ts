@@ -11,11 +11,14 @@ import {
   idParam,
   parseBody,
   recordRunner,
+  type AppContext,
   type AppEnv,
   type RunWithDb,
 } from "../../hono";
 import {
   completeUpload,
+  getAttachment,
+  listAttachmentNames,
   listAttachments,
   startUpload,
   updateAttachment,
@@ -37,16 +40,25 @@ export function attachmentRoutes(options: {
   const record = recordRunner(options.withDb);
   routes.use("*", requireActor(options.resolveActor));
 
-  routes.get("/", requirePermission("attachments.read"), async (c) => {
+  // The record a list of files is asked for.
+  const recordOf = (c: AppContext) => {
     const recordType = recordTypeSchema.safeParse(c.req.query("recordType"));
     const recordId = uuid.safeParse(c.req.query("recordId"));
     if (!recordType.success || !recordId.success)
       throw new ApiError(400, "INVALID_REQUEST", "Invalid request.");
-    return c.json(
-      await record(c, (db, actor) =>
-        listAttachments(db, actor, c.env ?? {}, recordType.data, recordId.data),
-      ),
-    );
+    return [recordType.data, recordId.data] as const;
+  };
+  routes.get("/", requirePermission("attachments.read"), async (c) => {
+    const [recordType, recordId] = recordOf(c);
+    return c.json(await record(c, (db, actor) => listAttachments(db, actor, c.env ?? {}, recordType, recordId)));
+  });
+  routes.get("/names", requirePermission("attachments.read"), async (c) => {
+    const [recordType, recordId] = recordOf(c);
+    return c.json(await record(c, (db, actor) => listAttachmentNames(db, actor, recordType, recordId)));
+  });
+  routes.get("/:id", requirePermission("attachments.read"), async (c) => {
+    const attachmentId = idParam(c, "Attachment");
+    return c.json(await record(c, (db, actor) => getAttachment(db, actor, c.env ?? {}, attachmentId)));
   });
   routes.post("/", requirePermission("attachments.read"), async (c) => {
     const input = await parseBody(c, uploadRequestSchema);

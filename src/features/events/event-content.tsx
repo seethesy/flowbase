@@ -9,14 +9,15 @@ import {
   eventAlbumId,
   formatSeconds,
   MEDIA_TYPES,
+  newestContentFirst,
   type EventContent,
   type EventContentItem,
 } from "../../../shared/content";
 import { formatBusinessDate } from "../../../shared/time";
 import { T, useCopy } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
+import { LoadMore, usePagedList } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
-import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LinesPlaceholder, Section, showToast, UploadDropZone } from "../../components/shared";
 import { promptDialog } from "../../components/shared/dialog";
 import { TableScroll } from "../../components/shared/table-scroll";
@@ -27,6 +28,7 @@ import { contentApi, uploadMedia } from "../../services/content";
 import { MediaViewer } from "../common/media-viewer";
 import { FILE_UNAVAILABLE, linkExpired, openFreshLink, saveLink } from "../common/signed-links";
 import { useUploadError } from "../common/upload-error";
+import { useViewedItem } from "../common/viewed-item";
 import "./event-content.css";
 
 // An event's Content and Files card: the photos and videos of its album in
@@ -51,29 +53,35 @@ type Adding = { key: number; name: string; state: "waiting" | "uploading" | "fai
 let nextKey = 0;
 
 export const useEventContent = (eventId: string) =>
-  useResource(["event-content", eventId], () => contentApi.eventContent(eventId), {
-    expiresAt: (data) => data.items.find((item) => item.urlsExpireAt)?.urlsExpireAt ?? undefined,
+  usePagedList(["event-content", eventId], (cursor) => contentApi.eventContent(eventId, cursor), {
+    ownRows: true,
+    expiresAt: (items) => items.find((item) => item.urlsExpireAt)?.urlsExpireAt,
   });
+const mediaOf = (items: readonly EventContentItem[]) => items.filter((item) => item.kind !== "file");
 
 export function EventContentCard({ eventId }: { eventId: string }) {
   const { actor } = usePermissions();
   const content = useEventContent(eventId);
   const [view, setView] = useState<View>(() => readView(actor?.userId));
-  const [openId, setOpenId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [dragging, setDragging] = useState(false);
-  const uploads = useUploads(eventId, content.data, () => content.reload());
+  const uploads = useUploads(eventId, content.pages?.[0], () => content.reload());
   const input = useRef<HTMLInputElement>(null);
   const viewLabel = useCopy("events.content.view", "Show Files As");
   const galleryLabel = useCopy("events.content.gallery", "Gallery");
   const listLabel = useCopy("events.content.list", "List");
 
-  const items = content.data?.items ?? [];
-  const mayAdd = Boolean(content.data?.mayAddMedia);
-  const accept = [...MEDIA_TYPES, ...(content.data?.mayAddFiles ? DOCUMENT_TYPES : [])].join(",");
-  const media = items.filter((item) => item.kind !== "file");
-  const index = media.findIndex((item) => item.id === openId);
-  const current = media[index];
+  // Each page holds the newest of the photos and videos and of the other files
+  // that were left, so the loaded pages are put in one order here.
+  const items = [...(content.data ?? [])].sort(newestContentFirst);
+  const { mayAddFiles = false, mayAddMedia: mayAdd = false } = content.pages?.[0] ?? {};
+  const accept = [...MEDIA_TYPES, ...(mayAddFiles ? DOCUMENT_TYPES : [])].join(",");
+  const viewer = useViewedItem({
+    rows: mediaOf(items),
+    hasMore: Boolean(content.pages?.at(-1)?.moreMedia),
+    loadNext: async () => mediaOf([...(await content.loadNext())].sort(newestContentFirst)),
+  });
+  const current = viewer.current;
 
   const run = async (work: () => Promise<unknown>) => {
     setError("");
@@ -86,11 +94,11 @@ export function EventContentCard({ eventId }: { eventId: string }) {
   // The item's links, fetched again when they ran out while the page stayed open.
   const linksOf = async (item: EventContentItem) => {
     if (!linkExpired(item)) return item.urls;
-    const fresh = (await content.refresh())?.items.find((one) => one.id === item.id);
+    const fresh = (await content.refresh()).find((one) => one.id === item.id);
     return fresh && !linkExpired(fresh) ? fresh.urls : null;
   };
   const actions: ItemActions = {
-    view: (item) => setOpenId(item.id),
+    view: (item) => viewer.open(item.id),
     file: (event, item) => {
       if (!linkExpired(item)) return;
       event.preventDefault();
@@ -108,13 +116,11 @@ export function EventContentCard({ eventId }: { eventId: string }) {
         input: { label: <T id="events.content.rename-name">Name</T>, ariaLabel: "Name", maxLength: 200, required: true, line: true, value: item.name },
       });
       if (!name || name === item.name) return;
-      const saved = await contentApi.renameEventItem(eventId, item.id, name);
-      // The list as it is now: a file may have been added or deleted while the name was typed.
-      content.update((current) => ({ ...current, items: current.items.map((one) => (one.id === item.id ? saved : one)) }));
+      content.saved(await contentApi.renameEventItem(eventId, item.id, name));
     }),
     remove: (item) => run(async () => {
       await contentApi.archiveEventItem(eventId, item.id);
-      setOpenId(null);
+      viewer.close();
       content.reload();
       showToast({
         lead: <T id="events.content.deleted">Deleted</T>,
@@ -159,17 +165,18 @@ export function EventContentCard({ eventId }: { eventId: string }) {
       </>}>
         <ErrorText message={content.error || error} />
         {mayAdd && <LayoutItem id="event-content.drop" name="Drop Area">
-          <AddFiles files={Boolean(content.data?.mayAddFiles)} accept={accept} uploads={uploads} />
+          <AddFiles files={mayAddFiles} accept={accept} uploads={uploads} />
         </LayoutItem>}
-        {!content.error && <LayoutItem id="event-content.items" name="Files, Photos and Videos">
+        {(content.data || !content.error) && <LayoutItem id="event-content.items" name="Files, Photos and Videos">
           {!content.data ? <LinesPlaceholder />
             : !items.length ? <p className="muted event-content__empty">
               {!mayAdd ? <T id="events.content.none">No files, photos or videos yet.</T>
-                : content.data.mayAddFiles ? <T id="events.content.empty">No files, photos or videos yet. Add photos, videos, PDFs, Word and Excel files.</T>
+                : mayAddFiles ? <T id="events.content.empty">No files, photos or videos yet. Add photos, videos, PDFs, Word and Excel files.</T>
                 : <T id="events.content.empty-media">No files, photos or videos yet. Add photos and videos.</T>}
             </p>
             : view === "gallery" ? <Gallery items={items} actions={actions} />
             : <FileTable items={items} actions={actions} />}
+          <LoadMore list={content} />
         </LayoutItem>}
         <LayoutItem id="event-content.album" name="Album Link">
           <p className="event-content__album">
@@ -183,7 +190,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
           event.target.value = "";
         }} />}
       <MediaViewer item={current ? { title: current.name, kind: current.kind === "video" ? "video" : "photo", display: current.urls?.display ?? null, original: current.urls?.original ?? null } : null}
-        onStep={(by) => setOpenId(media[(index + by + media.length) % media.length].id)} onClose={() => setOpenId(null)}>
+        first={viewer.first} onStep={viewer.step} onClose={viewer.close}>
         {current && <>
           <p className="content-lightbox__meta">
             <Details item={current} />
@@ -194,7 +201,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
             <Button variant="outline" disabled={!current.urls} onClick={() => void actions.download(current)}><Download size={14} aria-hidden /><T id="events.content.download">Download</T></Button>
             {current.mayDelete && <Button variant="destructive" onClick={() => void actions.remove(current)}><Trash2 size={14} aria-hidden /><T id="events.content.delete">Delete</T></Button>}
           </div>
-          <ErrorText message={error} />
+          <ErrorText message={error || content.error} />
         </>}
       </MediaViewer>
     </div>
@@ -203,7 +210,7 @@ export function EventContentCard({ eventId }: { eventId: string }) {
 
 // The files being added: each is checked at once, then sent one after another,
 // and one that fails says why without stopping the rest.
-function useUploads(eventId: string, may: EventContent | undefined, onAdded: () => void) {
+function useUploads(eventId: string, may: Pick<EventContent, "mayAddFiles"> | undefined, onAdded: () => void) {
   const [adding, setAdding] = useState<Adding[]>([]);
   const line = useRef<Promise<void>>(Promise.resolve());
   const uploadError = useUploadError();

@@ -82,6 +82,13 @@ test("the Poster card shows on a flagged event, takes one of its files, and the 
     id: posterId, recordType: "event", recordId: movieNight().id, fileName: "casablanca-poster.jpg", status: "ready",
     variants: [{ name: "thumb", key: `${posterId}/thumb`, contentType: "image/jpeg", size: 10 }, { name: "display", key: `${posterId}/display`, contentType: "image/jpeg", size: 20 }],
   }));
+  // The card reads the names of the event's files and the poster itself, never
+  // every file with its links.
+  const read: string[] = [];
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (request.method() === "GET" && pathname.startsWith("/api/attachments")) read.push(pathname);
+  });
   // The gala isn't flagged: no Poster card by default.
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("heading", { name: "Notes", exact: true })).toBeVisible();
@@ -94,6 +101,7 @@ test("the Poster card shows on a flagged event, takes one of its files, and the 
   await choose(page.getByRole("combobox", { name: "Use a File" }), posterId);
   await expect(page.getByRole("img", { name: "Poster: casablanca-poster.jpg" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove Poster" })).toBeVisible();
+  expect(new Set(read)).toEqual(new Set(["/api/attachments/names", `/api/attachments/${posterId}`]));
 
   await page.goto("/#/marketing/events");
   await expect(table(page).getByRole("img", { name: "Poster: casablanca-poster.jpg" })).toBeVisible();

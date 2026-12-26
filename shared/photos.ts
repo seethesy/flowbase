@@ -16,6 +16,9 @@ export type PhotoArea = z.infer<typeof photoAreaSchema>;
 export const galleryAreaSchema = photoAreaSchema.exclude(["marketing"]);
 export type GalleryArea = z.infer<typeof galleryAreaSchema>;
 
+// A gallery loads this many photos at a time.
+export const PHOTO_PAGE_SIZE = 100;
+
 // Who reads and writes each gallery. Marketing photos are the content library:
 // every signed-in user sees and uploads them, marketing.write
 // changes and deletes them. Kitchen and Inventory photos follow their area.
@@ -95,10 +98,6 @@ export function photoCaption(photo: Photo) {
   const who = [photo.uploaderName, date].filter(Boolean).join(", ");
   return [photo.eventTitle, photo.tags[0], who].filter(Boolean).join(" · ");
 }
-
-// The lightbox's previous/next, wrapping at either end.
-export const stepIndex = (index: number, count: number, step: 1 | -1) =>
-  count ? (index + step + count) % count : 0;
 
 // Unique names inside the download .zip: two "IMG_0001.jpg" become
 // "IMG_0001.jpg" and "IMG_0001 (2).jpg".

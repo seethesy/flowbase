@@ -1,4 +1,5 @@
 import * as Sentry from "@sentry/cloudflare";
+import { ManyFileLinksError } from "./attachments/link-count";
 import type { Bindings } from "./bindings";
 import { BusyRequestError } from "./db/statement-count";
 import { errorFields, reportableError } from "./errors";
@@ -35,7 +36,9 @@ export const sentryOptions = (env: Bindings) => ({
 });
 
 export function captureError(error: unknown, requestId: string) {
-  // Each route that asks the database too often is a problem of its own.
-  const fingerprint = error instanceof BusyRequestError ? ["busy-request", error.route] : undefined;
+  // Each route that asks the database too often, or signs too many file links, is
+  // a problem of its own.
+  const fingerprint = error instanceof BusyRequestError ? ["busy-request", error.route]
+    : error instanceof ManyFileLinksError ? ["many-file-links", error.method, error.route] : undefined;
   Sentry.captureException(reportableError(error), { tags: { requestId }, fingerprint });
 }

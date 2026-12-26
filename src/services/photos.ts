@@ -2,13 +2,13 @@ import { z } from "zod";
 import { zipSync } from "fflate";
 import { photoFolderSchema, photoSchema, zipNames, type Photo, type GalleryArea, type PhotoArea, type PhotoChange } from "../../shared/photos";
 import { uploadAttachment } from "./attachments";
-import { query, request } from "./core";
+import { query, request, requestPage } from "./core";
 
 const archived = z.object({ id: z.string(), restored: z.boolean() });
 
 // Photo galleries.
 export const photosApi = {
-  list: (area: GalleryArea) => request(photoSchema.array(), `/api/photos${query({ area })}`),
+  list: (area: GalleryArea, cursor?: string) => requestPage(photoSchema, `/api/photos${query({ area, cursor })}`),
   update: (id: string, change: PhotoChange) => request(photoSchema, `/api/photos/${id}`, "PATCH", change),
   archive: (id: string) => request(archived, `/api/photos/${id}/archive`, "POST", {}),
   restore: (id: string) => request(archived, `/api/photos/${id}/restore`, "POST", {}),

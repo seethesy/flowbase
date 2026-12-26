@@ -27,6 +27,8 @@ const empty = { count: 0, more: false, notes: [] };
 let asked: string[];
 // A path to answer with an error, and the ones to answer only once released.
 let failing: RegExp | null;
+let posterShown = false;
+const posterId = "a0000000-0000-4000-8000-0000000000a1";
 let held: { path: RegExp; until: Promise<void> }[];
 function hold(path: RegExp) {
   let release = () => {};
@@ -38,6 +40,7 @@ beforeEach(() => {
   asked = [];
   failing = null;
   held = [];
+  posterShown = false;
   vi.mocked(fetch).mockImplementation(async (input) => {
     const path = String(input);
     asked.push(path);
@@ -45,16 +48,18 @@ beforeEach(() => {
     if (failing?.test(path)) return Response.json({ error: { message: "Out of order" } }, { status: 500 });
     const id = Object.values(ids).find((each) => path.includes(each)) ?? ids.gala;
     if (path.endsWith("/hub")) {
-      const hub: EventHub = { event: eventOf(id), client: null, sections: ["details", "staff", "tasks", "timeline", "files", "pull_list"], canEdit: false, canChangeStatus: false };
+      const hub: EventHub = { event: { ...eventOf(id), posterAttachmentId: posterShown ? posterId : null }, client: null, sections: ["details", "staff", "tasks", "timeline", "files", "pull_list"], canEdit: false, canChangeStatus: false };
       return Response.json(hub);
     }
-    if (path.endsWith("/cards")) return Response.json({ choices: {}, hidden: ["poster", "influencers"], tabs: [], canEdit: false });
+    if (path.endsWith("/cards")) return Response.json({ choices: {}, hidden: posterShown ? ["influencers"] : ["poster", "influencers"], tabs: [], canEdit: false });
+    if (path === `/api/attachments/${posterId}`) return Response.json({ id: posterId, recordType: "event", recordId: id, group: "", fileName: "poster.pdf", caption: "",
+      kind: "document", urls: { original: "https://files.example/poster.pdf" }, urlsExpireAt: null, createdAt: "2026-11-01T12:00:00.000Z" });
     if (path.endsWith("/docs")) return Response.json({ proposal: none, contract: none, payment: none, beo: none, invoice: none });
     if (path.endsWith("/pull-list")) return Response.json({ eventId: id, exists: false, scheduledAt: null, scheduledDate: null, scheduledTime: null, missingSchedule: false, tbdCount: 0, generatedAt: null, lists: [],
       can: { manage: false, edit: false, add: false, check: true } });
     if (path.endsWith("/roster")) return Response.json({ eventId: id, productionLead: null, assistantLeads: [], shifts: [], breakdown: [], openSlots: 0, canEdit: false, canNameLeads: false });
     if (path.endsWith("/timeline")) return Response.json({ eventId: id, days: [], suggestions: [], areas: [], canEdit: false });
-    if (path.startsWith("/api/content/events/")) return Response.json({ items: [], mayAddFiles: false, mayAddMedia: false });
+    if (path.startsWith("/api/content/events/")) return Response.json({ items: [], next: null, moreMedia: false, mayAddFiles: false, mayAddMedia: false });
     if (path.startsWith("/api/notes/places")) return Response.json({ company: empty, personal: empty, canAdd: false, readsCompany: true });
     if (path.startsWith("/api/layout")) return Response.json(path.includes("palette") ? { palette: null } : null);
     if (path.startsWith("/api/tasks/suggestions")) return Response.json({ eventId: id, count: 0, templates: 0, groups: [], alreadyOn: [] });
@@ -100,6 +105,21 @@ it.each([
   await act(() => router.navigate(`/events/${ids.gala}${to}`));
   expect(screen.getByRole("heading", { name: card })).toBeInTheDocument();
   expect(document.querySelector(".skeleton, [data-loading], [aria-busy='true']")).toBeNull();
+  await pause(150);
+  expect(asked).toEqual([]);
+});
+
+it("loads the poster and the names of the event's files with the event page, and never every file with its links", async () => {
+  posterShown = true;
+  const router = open(`/events/${ids.gala}/operations`);
+  await heading("Fall gala");
+  await settled();
+  expect(asked.filter((path) => path.startsWith("/api/attachments")).sort()).toEqual([
+    `/api/attachments/${posterId}`, `/api/attachments/names?recordType=event&recordId=${ids.gala}`,
+  ]);
+  asked = [];
+  await act(() => router.navigate(`/events/${ids.gala}`));
+  expect(screen.getByRole("link", { name: "poster.pdf" })).toBeInTheDocument();
   await pause(150);
   expect(asked).toEqual([]);
 });

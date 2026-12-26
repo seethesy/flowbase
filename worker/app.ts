@@ -93,6 +93,7 @@ import { deletionRoutes } from "./routes/settings/deletions";
 import { orderListRoutes } from "./routes/inventory/order-lists";
 import { announceChanges, publishPing, type Publish } from "./realtime";
 import { countUsage, flushUsage, providerMetricsConfigured, usageFlushDue } from "./records/settings/usage";
+import { countingLinks, ManyFileLinksError } from "./attachments/link-count";
 import { requestDb } from "./db/request";
 import { BusyRequestError, MAX_STATEMENTS } from "./db/statement-count";
 import { productionScanJob } from "./jobs/production-scan";
@@ -136,8 +137,10 @@ export function createApp(options: Options = {}) {
     await next();
     securityHeaders(new URL(c.req.url), c.env).forEach((value, name) => c.header(name, value));
   });
-  // The routes this isolate has reported for running too many statements.
+  // The routes this isolate has reported for running too many statements, and
+  // those reported for signing too many file links.
   const busy = new Set<string>();
+  const manyLinks = new Set<string>();
   app.use("/api/*", async (c, next) => {
     const requestId = crypto.randomUUID();
     c.set("requestId", requestId);
@@ -146,8 +149,14 @@ export function createApp(options: Options = {}) {
     // the response.
     const scope = options.withDb ? requestDb(options.withDb, c.env) : undefined;
     if (scope) c.set("db", scope.run);
+    const reportLinks = () => {
+      const route = `${c.req.method} ${routeOf(c)}`;
+      if (manyLinks.has(route)) return;
+      manyLinks.add(route);
+      options.captureError?.(new ManyFileLinksError(c.req.method, routeOf(c)), requestId);
+    };
     try {
-      await next();
+      await countingLinks(reportLinks, next);
     } finally {
       if (scope && c.req.method === "GET" && scope.statements > MAX_STATEMENTS) {
         const route = matchedRoutes(c).filter(({ method }) => method === "GET").pop()?.path;

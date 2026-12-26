@@ -8,7 +8,10 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
 import type { UploadTicket } from "../../../shared/attachments";
+import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 import type { Photo } from "../../../shared/photos";
+import { everyPage } from "../every-page";
+import { storePhotos } from "../stored-photos";
 
 // Photo galleries against the real schema and routes.
 const url = process.env.DATABASE_URL;
@@ -114,11 +117,8 @@ async function upload(
   expect(done.status).toBe(200);
   return ticket.attachment.id;
 }
-const gallery = async (caller: Caller, area: string) => {
-  const response = await caller("GET", `/api/photos?area=${area}`);
-  expect(response.status).toBe(200);
-  return own((await response.json()) as Photo[]);
-};
+const galleryPages = (caller: Caller, area: string) => everyPage<Photo>((path) => caller("GET", path), `/api/photos?area=${area}`);
+const gallery = async (caller: Caller, area: string) => own((await galleryPages(caller, area)).rows);
 
 // Whether the caller may open a photo; a deleted one opens for nobody.
 const opens = async (caller: Caller, id: string | number) => (await caller("GET", `/api/documents/${id}`)).status === 200;
@@ -229,4 +229,34 @@ it("a new version of a Kitchen photo shows in the gallery with its label and dat
 
 it("rejects an unknown gallery", async () => {
   for (const area of ["?area=garage", "?area=marketing", ""]) expect((await admin("GET", `/api/photos${area}`)).status).toBe(400);
+});
+
+for (const area of ["kitchen", "inventory"] as const)
+  it(`answers the ${area} photos 100 at a time, each once and in order`, async () => {
+    // The same date for two uploaded at one moment; one without a date of its own
+    // stands at its day of upload.
+    const made = await storePhotos(db, ids.admin, Array.from({ length: 250 }, (_, index) => ({
+      group: area,
+      createdAt: new Date(Date.UTC(2026, 10, 1, 12, index === 249 ? 248 : index)),
+      photoDate: index === 100 ? null : index === 20 ? "2026-11-05" : "2026-10-20",
+    })));
+    const [versioned] = await db.select().from(schema.attachments).where(eq(schema.attachments.id, made[10]));
+    await db.insert(schema.attachments).values({ ...versioned, id: crypto.randomUUID(), versionNumber: 2, fileName: "photo-10-v2.jpg" });
+    const { pages, rows } = await galleryPages(admin, area);
+    expect(Math.max(...pages.map((page) => page.length))).toBe(100);
+    expect(new Set(rows.map((photo) => photo.id)).size).toBe(rows.length);
+    const rest = made.slice(0, 248).filter((_, index) => index !== 100 && index !== 20).reverse();
+    expect(own(rows).map((photo) => photo.id)).toEqual([made[20], made[100], ...[made[248], made[249]].sort().reverse(), ...rest]);
+    expect(rows.find((photo) => photo.id === made[100])?.date).toBe("2026-11-01");
+    expect(rows.find((photo) => photo.id === made[10])?.fileName).toBe("photo-10-v2.jpg");
+    expect(await (await admin("GET", `/api/photos?area=${area}&limit=500`)).json()).toHaveLength(100);
+  });
+
+it("refuses a gallery to a person who may not read its area", async () => {
+  setPolicyMatrix({ ...defaultMatrix, staff: { ...defaultMatrix.staff, recipes_menus: "none", inventory_bar: "none" } });
+  try {
+    for (const area of ["kitchen", "inventory"]) expect((await stan("GET", `/api/photos?area=${area}`)).status).toBe(403);
+  } finally {
+    setPolicyMatrix(null);
+  }
 });
