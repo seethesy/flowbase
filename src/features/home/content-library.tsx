@@ -1,5 +1,5 @@
-/* eslint complexity: ["error", 100] -- albums, one album and its open item are states of one page. */
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+/* eslint complexity: ["error", 80] -- albums, one album and its open item are states of one page. */
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { clsx } from "clsx";
@@ -464,41 +464,11 @@ export function ContentLibraryPage() {
 
       <MediaViewer item={current ? { title: current.title, kind: current.kind, display: current.urls?.display ?? null, original: current.urls?.original ?? null } : null}
         first={view.first} arrowKeys={!moving} onStep={view.step} onClose={view.close}>
-        {current && <>
-          <StatusPill status={current.status} />
-          <p className="content-lightbox__meta">
-            {current.eventTitle ?? (album && album.kind !== "general" ? albumLabel(album) : <T id="content.lightbox.general">General</T>)}
-            <br />
-            {current.uploaderName ? <T id="content.lightbox.uploaded-by" values={{ name: current.uploaderName, date: formatBusinessDate(current.date) }}>{"Uploaded by {name}, {date}"}</T> : formatBusinessDate(current.date)}
-            {current.kind === "video" && current.seconds !== null && <><br /><T id="content.lightbox.length" values={{ length: formatSeconds(current.seconds) }}>{"Video · {length}"}</T></>}
-            {current.statusChangedByName && current.statusChangedAt && (
-              <><br /><T id="content.lightbox.status-by" values={{ status: contentStatusLabels[current.status], name: current.statusChangedByName }}>{"{status} by {name}"}</T></>
-            )}
-          </p>
-          <div className="content-lightbox__actions">
-            {canManage && current.status !== "ready_to_post" && (
-              <Button disabled={busy} onClick={() => void mark([current.id], "ready_to_post")}><CheckCircle2 size={14} /><T id="content.lightbox.ready">Mark Ready to Post</T></Button>
-            )}
-            {canManage && current.status !== "posted" && (
-              <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "posted")}><Send size={14} /><T id="content.lightbox.posted">Mark Posted</T></Button>
-            )}
-            {canManage && current.status !== "new" && (
-              <Button variant="outline" disabled={busy} onClick={() => void mark([current.id], "new")}><Undo2 size={14} /><T id="content.lightbox.new">Back to New</T></Button>
-            )}
-            <Button variant="outline" disabled={busy || !current.urls} onClick={() => void download([current])}>
-              <Download size={14} /><T id="content.lightbox.download">Download Original</T>
-            </Button>
-            {canManage && (
-              <Button variant="outline" disabled={busy || !albums.complete} onClick={() => { stopSelecting(); setSelected([current.id]); setMoving(true); }}>
-                <FolderInput size={14} /><T id="content.lightbox.move">Move to Album</T>
-              </Button>
-            )}
-            {canManage && (
-              <Button variant="destructive" disabled={busy} onClick={() => void remove([current.id])}><Trash2 size={14} /><T id="content.lightbox.delete">Delete</T></Button>
-            )}
-          </div>
-          <ErrorText message={error || items.error} />
-        </>}
+        {current && (
+          <ItemDetails item={current} album={album} busy={busy} canMove={albums.complete} error={error || items.error}
+            onMark={(next) => void mark([current.id], next)} onDownload={() => void download([current])}
+            onMove={() => { stopSelecting(); setSelected([current.id]); setMoving(true); }} onDelete={() => void remove([current.id])} />
+        )}
       </MediaViewer>
 
       {undo && (
@@ -527,6 +497,51 @@ export function ContentLibraryPage() {
         <MoveDialog albums={everyAlbum} count={picked.length} busy={busy} error={error}
           onClose={() => setMoving(false)} onMove={(target) => void move(pickedItems, target)} />
       )}
+    </>
+  );
+}
+
+// Beside the open photo or video: its status, where it is from and what can be done with it.
+function ItemDetails({ item, album, busy, canMove, error, onMark, onDownload, onMove, onDelete }: {
+  item: ContentItem; album: ContentAlbum | undefined; busy: boolean; canMove: boolean; error?: string;
+  onMark: (status: ContentStatus) => void; onDownload: () => void; onMove: () => void; onDelete: () => void;
+}) {
+  const canManage = usePermissions().can("marketing.write");
+  return (
+    <>
+      <StatusPill status={item.status} />
+      <p className="content-lightbox__meta">
+        {item.eventTitle ?? (album && album.kind !== "general" ? albumLabel(album) : <T id="content.lightbox.general">General</T>)}
+        <br />
+        {item.uploaderName ? <T id="content.lightbox.uploaded-by" values={{ name: item.uploaderName, date: formatBusinessDate(item.date) }}>{"Uploaded by {name}, {date}"}</T> : formatBusinessDate(item.date)}
+        {item.kind === "video" && item.seconds !== null && <><br /><T id="content.lightbox.length" values={{ length: formatSeconds(item.seconds) }}>{"Video · {length}"}</T></>}
+        {item.statusChangedByName && item.statusChangedAt && (
+          <><br /><T id="content.lightbox.status-by" values={{ status: contentStatusLabels[item.status], name: item.statusChangedByName }}>{"{status} by {name}"}</T></>
+        )}
+      </p>
+      <div className="content-lightbox__actions">
+        {canManage && item.status !== "ready_to_post" && (
+          <Button disabled={busy} onClick={() => onMark("ready_to_post")}><CheckCircle2 size={14} /><T id="content.lightbox.ready">Mark Ready to Post</T></Button>
+        )}
+        {canManage && item.status !== "posted" && (
+          <Button variant="outline" disabled={busy} onClick={() => onMark("posted")}><Send size={14} /><T id="content.lightbox.posted">Mark Posted</T></Button>
+        )}
+        {canManage && item.status !== "new" && (
+          <Button variant="outline" disabled={busy} onClick={() => onMark("new")}><Undo2 size={14} /><T id="content.lightbox.new">Back to New</T></Button>
+        )}
+        <Button variant="outline" disabled={busy || !item.urls} onClick={onDownload}>
+          <Download size={14} /><T id="content.lightbox.download">Download Original</T>
+        </Button>
+        {canManage && (
+          <Button variant="outline" disabled={busy || !canMove} onClick={onMove}>
+            <FolderInput size={14} /><T id="content.lightbox.move">Move to Album</T>
+          </Button>
+        )}
+        {canManage && (
+          <Button variant="destructive" disabled={busy} onClick={onDelete}><Trash2 size={14} /><T id="content.lightbox.delete">Delete</T></Button>
+        )}
+      </div>
+      <ErrorText message={error} />
     </>
   );
 }
