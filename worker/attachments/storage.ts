@@ -1,6 +1,7 @@
 import type { Bindings } from "../bindings";
 import { ApiError } from "../hono";
 import { contentDisposition, downloadFileName, type FileOpenMode } from "../../shared/file-names";
+import { linkSigned } from "./link-count";
 import { encodePath, presignUrl } from "./presign";
 import { supabaseStorageTarget } from "./s3";
 
@@ -27,8 +28,9 @@ export function fileStorage(env: Partial<Bindings>) {
     now: Date,
     headers?: Record<string, string>,
     query?: Record<string, string>,
-  ) =>
-    presignUrl({
+  ) => {
+    linkSigned();
+    return presignUrl({
       method,
       host,
       path: encodePath(`${basePath}/${bucket}/${key}`),
@@ -40,6 +42,7 @@ export function fileStorage(env: Partial<Bindings>) {
       headers,
       query,
     });
+  };
   return {
     // The browser must send exactly this type and length, so a ticket can't be
     // reused for a different or larger file.

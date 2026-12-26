@@ -155,6 +155,21 @@ describe("Marketing › Events", () => {
     const flagged = await marketer.send<FlowEvent>("PUT", `/api/events/${night.id}/poster`, { attachmentId: poster.id });
     expect(flagged.posterAttachmentId).toBe(poster.id);
     expect((await casey.call("PUT", `/api/events/${night.id}/poster`, { attachmentId: poster.id })).status).toBe(403);
+    // The Poster card asks for the poster with its links, and for the names alone of
+    // the event's files, each version, album photo and invoice among them.
+    const pdf = { status: "ready" as const, recordType: "event", recordId: night.id, variants: [{ name: "original" as const, key: "file.pdf", contentType: "application/pdf", size: 10 }] };
+    const plan = crypto.randomUUID();
+    await db.insert(schema.attachments).values([
+      { ...pdf, id: plan, documentId: plan, fileName: "plan.pdf" }, { ...pdf, documentId: plan, versionNumber: 2, fileName: "plan-2.pdf" },
+      { ...pdf, fileName: "invoice.pdf", group: "invoice", docType: "invoice" }, { ...pdf, fileName: "beo.pdf", group: "generated", docType: "beo" },
+      { ...pdf, fileName: "sending.pdf", status: "pending" as const }, { ...pdf, fileName: "deleted.pdf", archivedAt: new Date() },
+    ]);
+    const names = `/api/attachments/names?recordType=event&recordId=${night.id}`;
+    const listed = await admin.send<{ id: string; fileName: string }[]>("GET", names);
+    expect(listed.map((file) => file.fileName).sort()).toEqual(["beo.pdf", "invoice.pdf", "plan-2.pdf", "plan.pdf", "poster.jpg"]);
+    expect(Object.keys(listed[0]).sort()).toEqual(["fileName", "id"]);
+    // Marketing doesn't see payments, so not the invoice either.
+    expect((await marketer.send<{ fileName: string }[]>("GET", names)).map((file) => file.fileName)).not.toContain("invoice.pdf");
 
     await db.insert(schema.eventTimelineEntries).values([
       { eventId: night.id, kind: "event", startsAt: new Date("2027-01-16T00:00:00Z"), endsAt: new Date("2027-01-16T00:30:00Z"), activity: "Doors open" },

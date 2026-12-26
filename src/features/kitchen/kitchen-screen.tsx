@@ -65,7 +65,7 @@ const filterLabels: Record<"" | MenuKind, string> = { "": "All Menus", event: "E
 export function MenusPage() {
   const { can } = usePermissions();
   // Each row has the link that opens its file, which ends after some minutes.
-  const menus = useWholeList(["documents", "menus"], (cursor) => documentsApi.list({ docType: "menu", limit: 500 }, cursor),
+  const menus = useWholeList(["documents", "menus"], (cursor) => documentsApi.list({ docType: "menu", limit: 300 }, cursor),
     { expiresAt: (rows) => rows.find((row) => row.urlsExpireAt)?.urlsExpireAt });
   const eventMenus = useResource(["kitchen-event-menus"], kitchenApi.eventMenus);
   const [kind, setKind] = useState<MenuKind[]>([]);

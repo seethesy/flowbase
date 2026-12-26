@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { setPolicyHooks } from "../../../shared/policy";
-import { callRoute, queriesOf, readRoutes } from "./call-route";
+import { callRoute, largestPage, queriesOf, readRoutes } from "./call-route";
 import { cannotAnswer } from "./cannot-answer";
-import { FEW, listedRoutes, MANY, problemOf, strays, type Asked } from "./rules";
+import { FEW, linksIn, listedRoutes, MANY, problemOf, strays, type Asked } from "./rules";
 import { setUpTables } from "./set-up-tables";
 import { isTable } from "./whole-reads";
 
 // Every GET route the app has, asked with made-up rows (stand-in-db.ts), once for
 // each query value that changes what it reads: more rows must not mean more
-// statements, a list must not read a growing table from start to end, and its
-// rows carry no more than one file link each (rules.ts).
+// statements, a list must not read a growing table from start to end, its rows
+// carry no more than one file link each, and its largest page no more links than
+// a request may sign (rules.ts).
 
 beforeAll(() => {
   // The periods in ./samples are the first half of this year.
@@ -29,7 +30,10 @@ beforeEach(() => {
 describe("what a GET route reads", () => {
   it.each(readRoutes.filter((route) => !(route in cannotAnswer)))("%s", async (route) => {
     const asked: Asked[] = [];
-    for (const query of queriesOf(route)) asked.push({ query, few: await callRoute(route, query, FEW), many: await callRoute(route, query, MANY) });
+    for (const query of queriesOf(route)) {
+      const few = await callRoute(route, query, FEW), many = await callRoute(route, query, MANY);
+      asked.push({ query, few, many, largest: linksIn(many.body) ? await largestPage(route, query) : undefined });
+    }
     const problem = problemOf(route, asked);
     // Said in full: a compared text is cut short.
     expect(problem, problem).toBe("");

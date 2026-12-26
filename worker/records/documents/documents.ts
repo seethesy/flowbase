@@ -10,6 +10,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can, canChangeProtectedDocumentType } from "../../policy";
 import { extensions, requireFileWrite, requireParent } from "../../attachments/records";
 import { changeFileRows, writeFileHistory } from "../../attachments/file-history";
+import { MAX_SIGNED_LINKS } from "../../attachments/link-count";
 import { fileStorage } from "../../attachments/storage";
 import { newestVersion, versionOrder, visibleFiles } from "../../attachments/visible-files";
 import { countBeos } from "../beo/beo-list";
@@ -138,7 +139,7 @@ export async function listDocuments(db: Db, actor: Actor, env: Partial<Bindings>
   const list = keyset<Row>([
     { column: attachments.updatedAt, type: "timestamp", desc: true, of: (row) => row.updatedAt },
     { column: attachments.id, type: "uuid", desc: true, of: (row) => row.id },
-  ], request);
+  ], request, filter.docType === "menu" ? MAX_SIGNED_LINKS : undefined);
   const words = sql`lower(concat(coalesce(${attachments.displayName}, ${attachments.fileName}), ' ', ${attachments.fileName}))`;
   const rows = await db.select().from(attachments)
     // A help guide's screenshots live on the guide, not in the library.

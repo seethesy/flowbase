@@ -1,3 +1,4 @@
+import { MAX_SIGNED_LINKS } from "../../../worker/attachments/link-count";
 import type { Answer } from "./call-route";
 import { cannotAnswer } from "./cannot-answer";
 import { reasons } from "./reasons";
@@ -7,7 +8,9 @@ import { wholeReads } from "./whole-reads";
 // What a GET route may not do, in words a reviewer can act on. Every route is
 // asked twice, with FEW and with MANY made-up rows in every table.
 export const FEW = 20, MANY = 60;
-export type Asked = { query: string; few: Answer; many: Answer };
+// `largest`: the answer to the largest page there is, of a list that takes a limit
+// and has file links.
+export type Asked = { query: string; few: Answer; many: Answer; largest?: Answer };
 type Reasons = (typeof reasons)[string];
 
 const review = "A changed sample in tests/worker/read-routes needs a reviewer's eye: it can hide what this test looks for.";
@@ -30,6 +33,8 @@ function repeated(few: Statement[], many: Statement[]) {
 // A signed link to a stored file, and a picture written out in the answer.
 const isLink = (value: string) => /[?&]X-Amz-Signature=/.test(value);
 const isPicture = (value: string) => /^data:image\//.test(value);
+
+export const linksIn = (body: string) => body.match(/[?&]X-Amz-Signature=/g)?.length ?? 0;
 
 // The row of a list, at any depth of the answer, with more files than a row may
 // carry.
@@ -54,7 +59,7 @@ export function heavyRow(body: string): string {
 
 export function problemOf(route: string, asked: Asked[], { whole, files }: Reasons = reasons[route] ?? {}): string {
   let needsWhole = false, needsFiles = false;
-  for (const { query, few, many } of asked) {
+  for (const { query, few, many, largest } of asked) {
     const name = `GET ${route}${query && `?${query}`}`;
     const refused = [few, many].find((answer) => answer.status !== 200);
     if (refused) return `${name} answered ${refused.status}, not 200: ${refused.failure?.stack ?? refused.body}\n`
@@ -70,6 +75,9 @@ export function problemOf(route: string, asked: Asked[], { whole, files }: Reaso
     needsFiles ||= heavy !== "";
     if (heavy && !files) return `${name} answers ${heavy}. A list's row carries one file link at most and no picture: `
       + "make the other links when the record is opened, or give the reason under `files` in tests/worker/read-routes/reasons.ts.";
+    const links = largest ? linksIn(largest.body) : 0;
+    if (links > MAX_SIGNED_LINKS) return `${name} answers ${links} file links in its largest page, and a request signs ${MAX_SIGNED_LINKS} at most: `
+      + "give the list a smaller largest page (keyset's `largest`).";
   }
   const unneeded = [whole && !needsWhole && "whole", files && !needsFiles && "files"].filter(Boolean);
   if (unneeded.length) return `GET ${route} needs no reason under ${unneeded.join(" or ")} any more: take it out of tests/worker/read-routes/reasons.ts.`;

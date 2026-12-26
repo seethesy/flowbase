@@ -1,40 +1,39 @@
-import { and, desc, eq, inArray, isNull, or } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { DOWNLOAD_URL_SECONDS, MAX_VARIANT_BYTES, UPLOAD_URL_SECONDS, type UploadTicket } from "../../../shared/attachments";
 import {
+  CONTENT_PAGE_SIZE,
   CONTENT_REVIEW_ITEMS,
   albumIdOf,
-  eventAlbumId,
-  GENERAL_ALBUM,
-  GENERAL_ALBUM_NAME,
   isVideoType,
   MAX_MEDIA_BYTES,
   MEDIA_NOT_SUPPORTED,
   MEDIA_TOO_LARGE,
   MEDIA_TYPES,
   parseAlbumId,
-  sortAlbums,
+  SETUP_PHOTO_STAYS,
   type AlbumRef,
-  type ContentAlbum,
+  type ContentChanged,
   type ContentItem,
   type ContentReview,
   type ContentStatus,
   type contentUploadRequestSchema,
 } from "../../../shared/content";
-import { utcToBusinessTime } from "../../../shared/time";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, beoAreas, events, photoFolders, users, type AttachmentVariant } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { extensions, toAttachment } from "../../attachments/records";
-import { changeFileRows, writeFileHistory } from "../../attachments/file-history";
+import { changeFileRowsIn, writeFileHistory } from "../../attachments/file-history";
 import { fileStorage } from "../../attachments/storage";
 import { newestVersion, visibleFiles } from "../../attachments/visible-files";
+import { keyset, type Page, type PageRequest } from "../core/paging";
 import { findVisibleEvent } from "../events/events";
+import { newestPhotosFirst, photoDay } from "./photo-order";
 import type { z } from "zod";
 
-// The content library: Marketing › Content's albums and items, read
+// The content library: Marketing › Content's items (its albums: content-albums.ts), read
 // from the same attachment rows the Documents library and record pages use.
 // An item is a photo or video uploaded to the library (an unlinked document in
 // the "marketing" group), or one attached to an event or a BEO setup area.
@@ -43,7 +42,7 @@ type Row = typeof attachments.$inferSelect;
 type UploadRequest = z.output<typeof contentUploadRequestSchema>;
 export const documentIdOf = (row: Row) => row.documentId ?? row.id;
 
-const libraryRows = () =>
+export const libraryRows = () =>
   and(
     eq(attachments.status, "ready"),
     isNull(attachments.archivedAt),
@@ -54,6 +53,22 @@ const libraryRows = () =>
     ),
   );
 
+// The library rows in an album: an event's own and its BEO areas', a folder's,
+// or those in neither.
+export function inAlbums(db: DbLike, refs: AlbumRef[]): SQL | undefined {
+  const idsOf = (kind: "event" | "folder") => refs.flatMap((ref) => (ref.kind === kind ? [ref.id] : []));
+  const eventIds = idsOf("event"), folderIds = idsOf("folder");
+  const loose = eq(attachments.recordType, "document");
+  return or(
+    ...(eventIds.length ? [
+      and(eq(attachments.recordType, "event"), inArray(attachments.recordId, eventIds)),
+      and(eq(attachments.recordType, "beo_area"), inArray(attachments.recordId, db.select({ id: beoAreas.id }).from(beoAreas).where(inArray(beoAreas.eventId, eventIds)))),
+    ] : []),
+    folderIds.length ? and(loose, inArray(attachments.photoFolderId, folderIds)) : undefined,
+    refs.some((ref) => ref.kind === "general") ? and(loose, isNull(attachments.photoFolderId)) : undefined,
+  );
+}
+
 // The latest version of each document.
 export function latestVersions(rows: Row[]) {
   const latest = new Map<string, Row>();
@@ -62,12 +77,6 @@ export function latestVersions(rows: Row[]) {
     if (!current || row.versionNumber > current.versionNumber) latest.set(documentIdOf(row), row);
   }
   return [...latest.values()];
-}
-
-// Every library row the actor may see, newest first.
-async function visibleRows(db: DbLike, actor: Actor) {
-  return latestVersions(await db.select().from(attachments)
-    .where(and(libraryRows(), newestVersion, visibleFiles(db, actor))).orderBy(desc(attachments.createdAt)));
 }
 
 // The event each row belongs to: its own, or its BEO area's.
@@ -136,7 +145,7 @@ async function toItems(db: DbLike, env: Partial<Bindings>, rows: Row[], now = ne
         statusChangedAt: row.contentStatusAt?.toISOString() ?? null,
         statusChangedByName: row.contentStatusBy ? names.get(row.contentStatusBy) ?? null : null,
         seconds: row.mediaSeconds,
-        date: row.photoDate ?? utcToBusinessTime(row.createdAt).date,
+        date: photoDay(row),
         uploadedBy: row.createdBy,
         uploaderName: row.createdBy ? names.get(row.createdBy) ?? null : null,
         createdAt: row.createdAt.toISOString(),
@@ -158,73 +167,28 @@ async function toItems(db: DbLike, env: Partial<Bindings>, rows: Row[], now = ne
   );
 }
 
-const newestFirst = (a: ContentItem, b: ContentItem) =>
-  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
-
-// GET /api/content/albums: General first, then the event albums (newest event
-// first) and the folders. General and every folder are listed even when empty.
-export async function listAlbums(db: Db, actor: Actor, env: Partial<Bindings>, now = new Date()): Promise<ContentAlbum[]> {
-  const rows = await visibleRows(db, actor);
-  const eventOf = await eventsOf(db, rows);
-  const grouped = new Map<string, { ref: AlbumRef; rows: Row[] }>();
-  const add = (ref: AlbumRef) => {
-    const key = albumIdOf(ref);
-    if (!grouped.has(key)) grouped.set(key, { ref, rows: [] });
-    return grouped.get(key)!;
-  };
-  add({ kind: "general" });
-  const folders = await db.select().from(photoFolders).where(isNull(photoFolders.archivedAt));
-  for (const folder of folders) add({ kind: "folder", id: folder.id });
-  for (const row of rows) add(albumOf(row, eventOf(row))).rows.push(row);
-  const eventIds = [...grouped.values()].filter((group) => group.ref.kind === "event").map((group) => (group.ref as { id: string }).id);
-  const eventRows = eventIds.length
-    ? await db.select({ id: events.id, title: events.title, startsAt: events.startsAt }).from(events).where(inArray(events.id, eventIds))
-    : [];
-  const eventInfo = new Map(eventRows.map((event) => [event.id, event]));
-  const folderNames = new Map(folders.map((folder) => [folder.id, folder.name]));
-  const storage = storageFor(env);
-  const albums = await Promise.all(
-    [...grouped.values()].map(async ({ ref, rows }): Promise<ContentAlbum> => {
-      const event = ref.kind === "event" ? eventInfo.get(ref.id) : undefined;
-      // Rows come newest first; the cover is the newest item's thumbnail.
-      const cover = rows[0] ? variantOf(rows[0], "thumb") ?? variantOf(rows[0], "original") : undefined;
-      return {
-        id: albumIdOf(ref),
-        kind: ref.kind,
-        name: ref.kind === "general" ? GENERAL_ALBUM_NAME : ref.kind === "event" ? event?.title ?? "Event" : folderNames.get(ref.id) ?? "Folder",
-        eventId: ref.kind === "event" ? ref.id : null,
-        date: event ? utcToBusinessTime(event.startsAt).date : null,
-        count: rows.length,
-        videoCount: rows.filter(isVideo).length,
-        readyCount: rows.filter((row) => row.contentStatus === "ready_to_post").length,
-        postedCount: rows.filter((row) => row.contentStatus === "posted").length,
-        cover: storage && cover ? await storage.downloadUrl(cover.key, DOWNLOAD_URL_SECONDS, now) : null,
-      };
-    }),
-  );
-  return sortAlbums(albums);
-}
-
-// GET /api/content/items?album=&status=: one album's items, newest first.
-export async function listItems(db: Db, actor: Actor, env: Partial<Bindings>, album: string, status?: ContentStatus) {
+// GET /api/content/items?album=&status=: one album's items, newest first, a page
+// at a time. An album the person can't open has none.
+export async function listItems(db: Db, actor: Actor, env: Partial<Bindings>, album: string, status?: ContentStatus, request: PageRequest = {}): Promise<Page<ContentItem>> {
   const ref = parseAlbumId(album);
   if (!ref) throw new ApiError(400, "INVALID_FILTER", "Unknown album.");
-  const rows = await visibleRows(db, actor);
-  const eventOf = await eventsOf(db, rows);
-  const shown = rows.filter((row) => albumIdOf(albumOf(row, eventOf(row))) === album && (!status || row.contentStatus === status));
-  return (await toItems(db, env, shown)).sort(newestFirst);
+  const list = keyset<Row>(newestPhotosFirst, request, CONTENT_PAGE_SIZE);
+  const rows = await db.select().from(attachments)
+    .where(and(libraryRows(), newestVersion, visibleFiles(db, actor), inAlbums(db, [ref]),
+      status ? eq(attachments.contentStatus, status) : undefined, list.where))
+    .orderBy(...list.orderBy).limit(list.limit);
+  return list.page(rows, (page) => toItems(db, env, page));
 }
 
 // GET /api/content/review: Marketing › Overview's "Content to review" card.
-// How many items are still New, and the newest few of them (as an album
-// lists them: by date, then upload time), with their links.
+// How many items are still New, and the newest few of them, in an album's order,
+// with their links.
 export async function listContentToReview(db: Db, actor: Actor, env: Partial<Bindings>): Promise<ContentReview> {
-  const fresh = (await visibleRows(db, actor)).filter((row) => row.contentStatus === "new");
-  const dated = (row: Row) => row.photoDate ?? utcToBusinessTime(row.createdAt).date;
-  const newest = [...fresh]
-    .sort((a, b) => dated(b).localeCompare(dated(a)) || b.createdAt.getTime() - a.createdAt.getTime())
-    .slice(0, CONTENT_REVIEW_ITEMS);
-  return { count: fresh.length, items: (await toItems(db, env, newest)).sort(newestFirst) };
+  const fresh = and(libraryRows(), newestVersion, visibleFiles(db, actor), eq(attachments.contentStatus, "new"));
+  const [total] = await db.select({ count: count() }).from(attachments).where(fresh);
+  const newest = await db.select().from(attachments).where(fresh)
+    .orderBy(...keyset<Row>(newestPhotosFirst).orderBy).limit(CONTENT_REVIEW_ITEMS);
+  return { count: total.count, items: await toItems(db, env, newest) };
 }
 
 // The latest version of each listed document the actor may see; an id that
@@ -238,7 +202,7 @@ async function findItems(db: DbLike, actor: Actor, ids: string[]) {
 }
 
 // POST /api/content/status: marketing.write marks several items at once.
-export async function setStatus(db: Db, actor: Actor, env: Partial<Bindings>, ids: string[], status: ContentStatus) {
+export async function setStatus(db: Db, actor: Actor, ids: string[], status: ContentStatus): Promise<ContentChanged> {
   if (!can(actor, "marketing.write")) throw forbidden();
   const unique = [...new Set(ids)];
   await findItems(db, actor, unique);
@@ -246,7 +210,7 @@ export async function setStatus(db: Db, actor: Actor, env: Partial<Bindings>, id
     .update(attachments)
     .set({ contentStatus: status, contentStatusAt: new Date(), contentStatusBy: actor.userId, updatedBy: actor.userId })
     .where(inArray(attachments.documentId, unique));
-  return (await toItems(db, env, await findItems(db, actor, unique))).sort(newestFirst);
+  return { changed: unique.length };
 }
 
 // Where an album's items live: an event's files, a folder, or the library itself.
@@ -263,26 +227,27 @@ async function albumTarget(db: DbLike, actor: Actor, ref: AlbumRef) {
   return { recordType: "document", recordId: crypto.randomUUID(), group: "marketing", photoFolderId: ref.kind === "folder" ? ref.id : null };
 }
 
-// POST /api/content/move: marketing.write moves items between albums. A BEO
-// setup area's photo stays with its area.
-export async function moveItems(db: Db, actor: Actor, env: Partial<Bindings>, ids: string[], album: string) {
+// POST /api/content/move: marketing.write moves items between albums, all of the
+// request's or none. A BEO setup area's photo stays with its area.
+export async function moveItems(db: Db, actor: Actor, ids: string[], album: string): Promise<ContentChanged> {
   if (!can(actor, "marketing.write")) throw forbidden();
   const ref = parseAlbumId(album);
   if (!ref) throw new ApiError(400, "INVALID_VALUE", "Unknown album.");
   const unique = [...new Set(ids)];
   const rows = await findItems(db, actor, unique);
   if (rows.some((row) => row.recordType === "beo_area"))
-    throw new ApiError(400, "INVALID_VALUE", "A BEO setup photo stays with its event.");
+    throw new ApiError(400, "INVALID_VALUE", SETUP_PHOTO_STAYS);
   const target = await albumTarget(db, actor, ref);
-  for (const row of rows) {
-    const eventId = row.recordType === "event" ? row.recordId : null;
-    if (albumIdOf(albumOf(row, eventId)) === album) continue;
-    // A library item keeps its own record id between General and the folders;
-    // an event's photo moving out of the event gets a fresh one.
-    const recordId = ref.kind !== "event" && row.recordType === "document" ? row.recordId : target.recordId;
-    await changeFileRows(db, actor, eq(attachments.documentId, documentIdOf(row)), { ...target, recordId });
-  }
-  return (await toItems(db, env, await findItems(db, actor, unique))).sort(newestFirst);
+  const moving = rows.filter((row) => albumIdOf(albumOf(row, row.recordType === "event" ? row.recordId : null)) !== album);
+  await db.transaction(async (tx) => {
+    for (const row of moving) {
+      // A library item keeps its own record id between General and the folders;
+      // an event's photo moving out of the event gets a fresh one.
+      const recordId = ref.kind !== "event" && row.recordType === "document" ? row.recordId : target.recordId;
+      await changeFileRowsIn(tx, actor, eq(attachments.documentId, documentIdOf(row)), { ...target, recordId });
+    }
+  });
+  return { changed: moving.length };
 }
 
 // POST /api/content/uploads: records the item as pending and returns signed PUT
@@ -367,5 +332,3 @@ export async function completeMediaUpload(db: Db, actor: Actor, env: Partial<Bin
   const [item] = await toItems(db, env, [ready]);
   return item;
 }
-
-export { GENERAL_ALBUM, eventAlbumId };

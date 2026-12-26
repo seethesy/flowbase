@@ -5,7 +5,6 @@ import {
   photoCaption,
   photoChangeSchema,
   photoSchema,
-  stepIndex,
   zipNames,
   type Photo,
 } from "../../shared/photos";
@@ -58,13 +57,6 @@ describe("photo galleries", () => {
   it("captions a tile as event · tag · uploader, date", () => {
     expect(photoCaption(food)).toMatch(/^Synthetic gala · Food · Avery, Nov 20, 2026$/);
     expect(photoCaption(team)).toMatch(/^Team · Avery, Nov 20, 2026$/);
-  });
-
-  it("wraps previous and next at either end of the lightbox", () => {
-    expect(stepIndex(0, 3, 1)).toBe(1);
-    expect(stepIndex(2, 3, 1)).toBe(0);
-    expect(stepIndex(0, 3, -1)).toBe(2);
-    expect(stepIndex(0, 0, 1)).toBe(0);
   });
 
   it("names .zip entries uniquely and safely", () => {

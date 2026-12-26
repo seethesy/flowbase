@@ -63,6 +63,15 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   // The revenue starts from the invoice's or proposal's total.
   "event-financials": ["events", "proposals"],
   "event-content": ["documents", "marketing", "events"],
+  // An event's Poster card: the poster, and the names of the event's files.
+  "event-file-names": ["documents"],
+  "event-poster": ["documents"],
+  // Marketing › Content: its albums, one album, an album's items, and the review
+  // card on Marketing › Overview.
+  "content-album": ["documents", "marketing", "events"],
+  "content-albums": ["documents", "marketing", "events"],
+  "content-items": ["documents", "marketing", "events"],
+  "content-review": ["documents", "marketing", "events"],
   "event-hub": ["events", "record-notes", "pull-lists", "leads", "clients", "proposals", "approvals", "tasks", "inventory", "staff", "kitchen", "documents", "production"],
   "event-kitchen-menu": ["events", "kitchen", "inventory"],
   "event-payments": ["events", "proposals"],

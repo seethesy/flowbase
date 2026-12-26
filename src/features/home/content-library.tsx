@@ -9,6 +9,7 @@ import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { useFilterSet } from "../../components/filter-row";
 import { Plural, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
+import { LoadMore, usePagedList, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { Button, EmptyState, ErrorText, FilterBar, LoadingSkeleton, PageHeader, SelectionAction, SelectionBar, UploadDropZone } from "../../components/shared";
@@ -23,17 +24,19 @@ import {
   contentStatusFilters,
   contentStatusLabels,
   contentUploadAction,
-  filterByStatus,
   formatSeconds,
   GENERAL_ALBUM,
+  MAX_BULK_ITEMS,
   MEDIA_TYPES,
   parseAlbumId,
+  SETUP_PHOTO_STAYS,
   type ContentAlbum,
   type ContentItem,
   type ContentStatus,
 } from "../../../shared/content";
 import { formatBusinessDate } from "../../../shared/time";
 import { MediaViewer } from "../common/media-viewer";
+import { useViewedItem } from "../common/viewed-item";
 import { AlbumChoice, ContentUpload, NewAlbumForm, RenameAlbumForm, type MadeAlbum, type PickedFiles } from "./content-upload";
 import { MarketingTabLinks } from "./marketing-tab-links";
 import "./content-library.css";
@@ -43,7 +46,10 @@ import "./content-library.css";
 // first, then folders), every album under every filter; inside an album a grid
 // of photos and videos with a status badge, multi-select with the selection bar
 // (status, move, download), a lightbox that plays videos and downloads the
-// original, and upload by drag and drop or button. Everyone signed in opens it;
+// original, and upload by drag and drop or button. The albums arrive in portions
+// by themselves, and what needs them all (the totals, the album choices, the
+// check for a taken name) waits for the last; an album's items load a page at a
+// time. Everyone signed in opens it;
 // contentUploadAction uploads and keeps the albums of no event (New album,
 // Rename, Delete an empty one), marketing.write sets statuses, moves and deletes.
 
@@ -123,16 +129,20 @@ export function ContentLibraryPage() {
   const albumId = params.get("album") ?? "";
   const statusParam = params.get("status") ?? "";
   const status: ContentStatus | "" = (contentStatusFilters as readonly string[]).includes(statusParam) ? (statusParam as ContentStatus) : "";
-  const albums = useResource(["content-albums"], () => contentApi.albums());
-  const items = useResource(["content-items", albumId], () => contentApi.items(albumId), {
-    enabled: Boolean(albumId),
-    expiresAt: (list) => list.find((item) => item.urlsExpireAt)?.urlsExpireAt ?? undefined,
+  const inAlbum = Boolean(albumId);
+  const albums = useWholeList(["content-albums"], contentApi.albums);
+  const everyAlbum = albums.complete ? albums.data ?? [] : [];
+  // The open album's own name and numbers, which don't wait for the other albums.
+  const opened = useResource(["content-album", albumId], () => contentApi.album(albumId), { enabled: inAlbum });
+  const items = usePagedList(["content-items", albumId, status], (cursor) => contentApi.items(albumId, status, cursor), {
+    enabled: inAlbum,
+    ownRows: true,
+    expiresAt: (list) => list.find((item) => item.urlsExpireAt)?.urlsExpireAt,
   });
-  const album = albums.data?.find((entry) => entry.id === albumId);
+  const album = opened.data ?? albums.data?.find((entry) => entry.id === albumId);
   const albumRef = parseAlbumId(albumId);
   const folderId = albumRef?.kind === "folder" ? albumRef.id : "";
   const [selected, setSelected] = useState<string[]>([]);
-  const [openId, setOpenId] = useState<string | null>(null);
   const canUpload = can(contentUploadAction);
   // The upload form, with the files dropped on the page or chosen in New album
   // (which uploads them at once, into the album it made: `start`).
@@ -146,19 +156,39 @@ export function ContentLibraryPage() {
   const lastPicked = useRef<string | null>(null);
   const gridRef = useRef<HTMLUListElement>(null);
 
-  const shown = useMemo(() => filterByStatus(items.data ?? [], status), [items.data, status]);
-  const picked = selected.filter((id) => shown.some((item) => item.id === id));
-  const index = shown.findIndex((item) => item.id === openId);
-  const current = index >= 0 ? shown[index] : undefined;
+  const shown = inAlbum ? items.data ?? [] : [];
+  const chosen = new Set(selected);
+  const pickedItems = shown.filter((item) => chosen.has(item.id));
+  const picked = pickedItems.map((item) => item.id);
+  const view = useViewedItem({ rows: shown, hasMore: items.hasMore, loadNext: items.loadNext });
+  const current = view.current;
+  // Select All while it loads the rest of the album; `stop` ends it.
+  const [selecting, setSelecting] = useState(false);
+  const selectingAll = useRef<{ stopped: boolean } | null>(null);
+  const stopSelecting = () => {
+    if (selectingAll.current) selectingAll.current.stopped = true;
+    selectingAll.current = null;
+    setSelecting(false);
+  };
+  const clearSelection = () => {
+    stopSelecting();
+    setSelected([]);
+    setError("");
+  };
+  const working = busy || selecting;
   const reload = () => {
-    items.reload();
     albums.reload();
+    if (!inAlbum) return;
+    items.reload();
+    opened.reload();
   };
 
   useEffect(() => {
     setSelected([]);
     lastPicked.current = null;
   }, [albumId]);
+  // Another album or filter, or leaving the page, ends Select All.
+  useEffect(() => stopSelecting, [albumId, status]);
   useEffect(() => {
     if (!undo) return;
     const timer = window.setTimeout(() => setUndo(null), UNDO_MS);
@@ -182,18 +212,54 @@ export function ContentLibraryPage() {
       setBusy(false);
     }
   };
-  const mark = (ids: string[], next: ContentStatus) =>
-    run(async () => {
-      await contentApi.setStatus({ ids, status: next });
+  // Selects what the filter shows, loading the pages that aren't in yet. A page that
+  // doesn't load ends it with the items so far selected; pressed again it goes on.
+  const selectAll = async () => {
+    stopSelecting();
+    const all = { stopped: false };
+    const added = new Set<string>();
+    const add = (list: readonly ContentItem[]) => {
+      // Only what is new: an item unticked meanwhile stays so.
+      const next = list.map((item) => item.id).filter((id) => !added.has(id));
+      next.forEach((id) => added.add(id));
+      setSelected((now) => [...new Set([...now, ...next])]);
+    };
+    add(shown);
+    if (!items.hasMore) return;
+    selectingAll.current = all;
+    setSelecting(true);
+    setError("");
+    try {
+      for (let before = shown.length; ;) {
+        const loaded = await items.loadNext();
+        if (all.stopped) return;
+        add(loaded);
+        if (loaded.length <= before) return;
+        before = loaded.length;
+      }
+    } catch {
+      // The bar shows why the page didn't load (items.error).
+    } finally {
+      if (!all.stopped) stopSelecting();
+    }
+  };
+  // Changes the items a request's worth at a time, each after the one before has
+  // answered. A failure stops the rest; the lists then show what was changed.
+  const inRequests = async (ids: string[], send: (ids: string[]) => Promise<unknown>) => {
+    try {
+      for (let from = 0; from < ids.length; from += MAX_BULK_ITEMS) await send(ids.slice(from, from + MAX_BULK_ITEMS));
+    } finally {
       reload();
-    });
-  const move = (ids: string[], target: string) =>
+    }
+  };
+  const mark = (ids: string[], next: ContentStatus) => run(() => inRequests(ids, (some) => contentApi.setStatus({ ids: some, status: next })));
+  const move = (moved: ContentItem[], target: string) =>
     run(async () => {
-      await contentApi.move({ ids, album: target });
+      if (moved.some((item) => item.recordType === "beo_area")) throw new Error(SETUP_PHOTO_STAYS);
+      await inRequests(moved.map((item) => item.id), (some) => contentApi.move({ ids: some, album: target }));
       setMoving(false);
       setSelected([]);
-      setOpenId(null);
-      reload();
+      view.close();
     });
   const download = (list: ContentItem[]) =>
     run(async () => {
@@ -210,7 +276,7 @@ export function ContentLibraryPage() {
       } finally {
         if (done.length) {
           setSelected((now) => now.filter((id) => !done.includes(id)));
-          setOpenId(null);
+          view.close();
           setUndo(done);
           reload();
         }
@@ -251,12 +317,9 @@ export function ContentLibraryPage() {
     }
     setSelected((now) => (now.includes(id) ? now.filter((entry) => entry !== id) : [...now, id]));
   };
-  const step = (by: 1 | -1) => {
-    if (shown.length) setOpenId(shown[(index + by + shown.length) % shown.length].id);
-  };
   const title = album ? albumLabel(album) : <T id="content.page.title">Content</T>;
-  const inAlbum = Boolean(albumId);
-  const totals = albumTotals(albums.data ?? [], status);
+  const totals = albumTotals(everyAlbum, status);
+  const allPicked = selecting || (!items.hasMore && picked.length === shown.length);
 
   const statusFilter = useFilterSet({ status: [status, (next: string) => setParam("status", next), ""] });
   const filters = (
@@ -280,14 +343,14 @@ export function ContentLibraryPage() {
       </FilterItem>
       {inAlbum && shown.length > 0 && (
         <LayoutItem id="content.select-all" name="Select All">
-          <Button variant="outline" onClick={() => setSelected(picked.length === shown.length ? [] : shown.map((item) => item.id))}>
-            {picked.length === shown.length ? <T id="content.select.none">Clear Selection</T> : <T id="content.select.all">Select All</T>}
+          <Button variant="outline" onClick={() => (allPicked ? clearSelection() : void selectAll())}>
+            {allPicked ? <T id="content.select.none">Clear Selection</T> : <T id="content.select.all">Select All</T>}
           </Button>
         </LayoutItem>
       )}
       <LayoutItem id="content.count" name="Item Count">
         <span className="content-count">
-          {inAlbum ? items.data && <ItemCount total={items.data.length} matching={status ? shown.length : undefined} /> : albums.data && (
+          {inAlbum ? album && <ItemCount total={album.count} matching={status ? albumStatusCount(album, status) : undefined} /> : albums.complete && (
             <>
               {status ? <StatusCount status={status} count={totals.items} />
                 : <Plural id="content.filter.count" count={totals.items} one="{count} item" other="{count} items" />}
@@ -303,54 +366,58 @@ export function ContentLibraryPage() {
 
   const albumCards = (
     albums.loading && !albums.data ? <LoadingSkeleton /> : (
-      <ul className="content-albums" aria-label="Albums">
-        {(albums.data ?? []).map((entry) => <AlbumTile key={entry.id} album={entry} status={status} />)}
-      </ul>
+      <>
+        <ul className="content-albums" aria-label="Albums">
+          {(albums.data ?? []).map((entry) => <AlbumTile key={entry.id} album={entry} status={status} />)}
+        </ul>
+        <LoadMore list={albums} />
+      </>
     )
   );
 
   const grid = (
     <>
       {canUpload && (
-        <UploadDropZone className="content-drop" label="Upload Photos and Videos to This Album" multiple accept={MEDIA_TYPES.join(",")} disabled={busy}
+        <UploadDropZone className="content-drop" label="Upload Photos and Videos to This Album" multiple accept={MEDIA_TYPES.join(",")} disabled={busy || !albums.complete}
           prompt={<T id="content.drop.prompt">Drop photos or videos here, or choose files</T>}
           onFiles={(files) => files.length > 0 && setUpload({ picked: [{ files }] })}
           onFolder={({ name, files }) => setUpload({ picked: [{ files, folder: name }] })} />
       )}
-      <SelectionBar count={picked.length} label="Selected Items" busy={busy} error={error} home={gridRef}
-        onClear={() => setSelected([])} onDelete={canManage ? () => void remove(picked) : undefined}>
+      <SelectionBar count={picked.length} label="Selected Items" busy={working} error={error || items.error} home={gridRef}
+        onClear={clearSelection} onDelete={canManage ? () => void remove(picked) : undefined}>
         {canManage && (
           <>
-            <SelectionAction icon={CheckCircle2} disabled={busy} onClick={() => void mark(picked, "ready_to_post")}><T id="content.bulk.ready">Mark Ready to Post</T></SelectionAction>
-            <SelectionAction icon={Send} disabled={busy} onClick={() => void mark(picked, "posted")}><T id="content.bulk.posted">Mark Posted</T></SelectionAction>
-            <SelectionAction icon={Undo2} disabled={busy} onClick={() => void mark(picked, "new")}><T id="content.bulk.new">Back to New</T></SelectionAction>
-            <SelectionAction icon={FolderInput} disabled={busy} onClick={() => setMoving(true)}><T id="content.bulk.move">Move to Album</T></SelectionAction>
+            <SelectionAction icon={CheckCircle2} disabled={working} onClick={() => void mark(picked, "ready_to_post")}><T id="content.bulk.ready">Mark Ready to Post</T></SelectionAction>
+            <SelectionAction icon={Send} disabled={working} onClick={() => void mark(picked, "posted")}><T id="content.bulk.posted">Mark Posted</T></SelectionAction>
+            <SelectionAction icon={Undo2} disabled={working} onClick={() => void mark(picked, "new")}><T id="content.bulk.new">Back to New</T></SelectionAction>
+            <SelectionAction icon={FolderInput} disabled={working || !albums.complete} onClick={() => setMoving(true)}><T id="content.bulk.move">Move to Album</T></SelectionAction>
           </>
         )}
-        <SelectionAction icon={Download} disabled={busy} onClick={() => void download(shown.filter((item) => picked.includes(item.id)))}>
+        <SelectionAction icon={Download} disabled={working} onClick={() => void download(pickedItems)}>
           <T id="content.bulk.download">Download</T>
         </SelectionAction>
       </SelectionBar>
       {items.loading && !items.data ? <LoadingSkeleton /> : shown.length === 0 ? (
         <EmptyState icon={Image} title={status ? <NothingYet status={status} /> : <T id="content.empty.title">No photos or videos yet.</T>}
-          action={!status && canUpload ? { label: <T id="content.empty.upload">Upload</T>, onClick: () => setUpload({ picked: [] }) } : undefined} />
+          action={!status && canUpload ? { label: <T id="content.empty.upload">Upload</T>, onClick: () => setUpload({ picked: [] }), disabled: !albums.complete } : undefined} />
       ) : (
         <ul ref={gridRef} tabIndex={-1} className="content-grid" aria-label="Photos and Videos">
           {shown.map((item) => (
-            <li key={item.id} className={clsx("content-tile", selected.includes(item.id) && "is-selected")} data-kind={item.kind}>
-              <button type="button" className="content-tile__open" aria-label={`Open ${item.title}`} onClick={() => setOpenId(item.id)}>
+            <li key={item.id} className={clsx("content-tile", chosen.has(item.id) && "is-selected")} data-kind={item.kind}>
+              <button type="button" className="content-tile__open" aria-label={`Open ${item.title}`} onClick={() => view.open(item.id)}>
                 {item.urls ? <img src={item.urls.thumb} alt={item.title} loading="lazy" /> : <span className="content-tile__missing"><ImageIcon size={28} /></span>}
                 {item.kind === "video" && (
                   <span className="content-tile__video"><Play size={12} aria-hidden />{item.seconds !== null ? formatSeconds(item.seconds) : <T id="content.tile.video">Video</T>}</span>
                 )}
               </button>
-              <RoundCheck className="content-tile__check" aria-label={`Select ${item.title}`} checked={selected.includes(item.id)}
+              <RoundCheck className="content-tile__check" aria-label={`Select ${item.title}`} checked={chosen.has(item.id)}
                 onClick={(event) => toggle(item.id, event)} onChange={() => undefined} />
               <StatusPill status={item.status} />
             </li>
           ))}
         </ul>
       )}
+      <LoadMore list={items} />
     </>
   );
 
@@ -365,13 +432,13 @@ export function ContentLibraryPage() {
         {/* The tab's note on Marketing › Notes, its designs on Overview. */}
         <LayoutItem id="marketing-tab.links" name="Notes and Designs Links"><MarketingTabLinks tab="content" /></LayoutItem>
         {canUpload && !inAlbum && (
-          <Button variant="outline" onClick={() => setCreating(true)}><FolderPlus size={16} /><T id="content.page.new-album">New Album</T></Button>
+          <Button variant="outline" disabled={!albums.complete} onClick={() => setCreating(true)}><FolderPlus size={16} /><T id="content.page.new-album">New Album</T></Button>
         )}
-        {canUpload && <Button onClick={() => setUpload({ picked: [] })}><Upload size={16} /><T id="content.page.upload">Upload</T></Button>}
+        {canUpload && <Button disabled={!albums.complete} onClick={() => setUpload({ picked: [] })}><Upload size={16} /><T id="content.page.upload">Upload</T></Button>}
         {canUpload && folderId && album && (
           <LayoutItem id="record-header.more" name="More">
             <MoreMenu items={[
-              { id: "rename", text: "Rename Album", label: <T id="content.album.rename">Rename Album</T>, onSelect: () => setRenaming(true) },
+              { id: "rename", text: "Rename Album", label: <T id="content.album.rename">Rename Album</T>, disabled: !albums.complete, onSelect: () => setRenaming(true) },
               {
                 id: "delete", kind: "destructive", text: "Delete Album", label: <T id="content.album.delete">Delete Album</T>,
                 disabled: album.count > 0, hint: "Only an empty album can be deleted.", onSelect: () => removeAlbum(folderId, album.name),
@@ -383,7 +450,9 @@ export function ContentLibraryPage() {
       {/* While items are picked the bar shows it, wherever the page is scrolled. */}
       <ErrorText message={picked.length ? "" : error} />
       <ErrorText message={albums.error} />
-      <ErrorText message={items.error} />
+      {/* The albums' own Load More stands under them on Content. */}
+      {inAlbum && albums.failed && <LoadMore list={albums} label={<T id="content.albums.retry">Load the Other Albums</T>} />}
+      <ErrorText message={picked.length ? "" : items.error} />
       <PageGrid pageKey="marketing.photos">
         <Block id="gallery" name="Photos and Videos" h={20} fold={false} fit>
           <section className="panel content-card">
@@ -394,7 +463,7 @@ export function ContentLibraryPage() {
       </PageGrid>
 
       <MediaViewer item={current ? { title: current.title, kind: current.kind, display: current.urls?.display ?? null, original: current.urls?.original ?? null } : null}
-        arrowKeys={!moving} onStep={step} onClose={() => setOpenId(null)}>
+        first={view.first} arrowKeys={!moving} onStep={view.step} onClose={view.close}>
         {current && <>
           <StatusPill status={current.status} />
           <p className="content-lightbox__meta">
@@ -420,7 +489,7 @@ export function ContentLibraryPage() {
               <Download size={14} /><T id="content.lightbox.download">Download Original</T>
             </Button>
             {canManage && (
-              <Button variant="outline" disabled={busy} onClick={() => { setSelected([current.id]); setMoving(true); }}>
+              <Button variant="outline" disabled={busy || !albums.complete} onClick={() => { stopSelecting(); setSelected([current.id]); setMoving(true); }}>
                 <FolderInput size={14} /><T id="content.lightbox.move">Move to Album</T>
               </Button>
             )}
@@ -428,7 +497,7 @@ export function ContentLibraryPage() {
               <Button variant="destructive" disabled={busy} onClick={() => void remove([current.id])}><Trash2 size={14} /><T id="content.lightbox.delete">Delete</T></Button>
             )}
           </div>
-          <ErrorText message={error} />
+          <ErrorText message={error || items.error} />
         </>}
       </MediaViewer>
 
@@ -440,11 +509,11 @@ export function ContentLibraryPage() {
         </div>
       )}
       {upload && (
-        <ContentUpload albums={albums.data ?? []} album={albumId || GENERAL_ALBUM} picked={upload.picked} start={upload.start}
+        <ContentUpload albums={everyAlbum} album={albumId || GENERAL_ALBUM} picked={upload.picked} start={upload.start}
           onClose={() => setUpload(null)} onSaved={reload} />
       )}
       {creating && (
-        <NewAlbumForm albums={albums.data ?? []} onClose={() => setCreating(false)}
+        <NewAlbumForm albums={everyAlbum} onClose={() => setCreating(false)}
           onCreated={(made, picked) => {
             setCreating(false);
             albums.reload();
@@ -452,11 +521,11 @@ export function ContentLibraryPage() {
           }} />
       )}
       {renaming && folderId && album && (
-        <RenameAlbumForm album={album} folderId={folderId} albums={albums.data ?? []} onClose={() => setRenaming(false)} onSaved={reload} />
+        <RenameAlbumForm album={album} folderId={folderId} albums={everyAlbum} onClose={() => setRenaming(false)} onSaved={reload} />
       )}
       {moving && (
-        <MoveDialog albums={albums.data ?? []} count={picked.length} busy={busy} error={error}
-          onClose={() => setMoving(false)} onMove={(target) => void move(picked, target)} />
+        <MoveDialog albums={everyAlbum} count={picked.length} busy={busy} error={error}
+          onClose={() => setMoving(false)} onMove={(target) => void move(pickedItems, target)} />
       )}
     </>
   );

@@ -3,6 +3,7 @@ import { PHOTO_SIZES, fitWithin, uploadTicketSchema } from "../../shared/attachm
 import {
   checkMediaFile,
   contentAlbumSchema,
+  contentChangedSchema,
   contentItemSchema,
   contentReviewSchema,
   eventContentItemSchema,
@@ -13,24 +14,30 @@ import {
   type ContentStatusChange,
 } from "../../shared/content";
 import { putToStorage, uploadStopped } from "./attachments";
-import { query, request } from "./core";
+import { query, request, requestPage } from "./core";
 
 // The content library.
 export const contentApi = {
-  albums: () => request(contentAlbumSchema.array(), "/api/content/albums"),
+  // A portion of the albums; a page of an album's items.
+  albums: (cursor?: string) => requestPage(contentAlbumSchema, `/api/content/albums${query({ cursor })}`),
+  album: (id: string) => request(contentAlbumSchema, `/api/content/albums/${encodeURIComponent(id)}`),
   // Marketing › Overview's "Content to review": the New items.
   review: () => request(contentReviewSchema, "/api/content/review"),
-  items: (album: string, status?: ContentStatus | "") =>
-    request(contentItemSchema.array(), `/api/content/items${query({ album, status: status || undefined })}`),
-  setStatus: (change: ContentStatusChange) => request(contentItemSchema.array(), "/api/content/status", "POST", change),
-  move: (change: ContentMove) => request(contentItemSchema.array(), "/api/content/move", "POST", change),
+  items: (album: string, status?: ContentStatus | "", cursor?: string) =>
+    requestPage(contentItemSchema, `/api/content/items${query({ album, status: status || undefined, cursor })}`),
+  setStatus: (change: ContentStatusChange) => request(contentChangedSchema, "/api/content/status", "POST", change),
+  move: (change: ContentMove) => request(contentChangedSchema, "/api/content/move", "POST", change),
   startUpload: (input: { album: string; fileName: string; seconds?: number; variants: { name: "thumb" | "display" | "original"; contentType: string; size: number }[] }) =>
     request(uploadTicketSchema, "/api/content/uploads", "POST", input),
   completeUpload: (id: string) => request(contentItemSchema, `/api/content/uploads/${id}/complete`, "POST", {}),
   archive: (id: string) => request(z.object({ id: z.string(), restored: z.boolean() }), `/api/photos/${id}/archive`, "POST", {}),
   restore: (id: string) => request(z.object({ id: z.string(), restored: z.boolean() }), `/api/photos/${id}/restore`, "POST", {}),
-  // An event's Content and Files: its album and its other files.
-  eventContent: (eventId: string) => request(eventContentSchema, `/api/content/events/${eventId}`),
+  // An event's Content and Files: its album and its other files, a page at a
+  // time, with what the person may add.
+  eventContent: async (eventId: string, cursor?: string) => {
+    const { items: rows, ...page } = await request(eventContentSchema, `/api/content/events/${eventId}${query({ cursor })}`);
+    return { rows, ...page };
+  },
   renameEventItem: (eventId: string, id: string, name: string) =>
     request(eventContentItemSchema, `/api/content/events/${eventId}/items/${id}`, "PATCH", { name }),
   archiveEventItem: (eventId: string, id: string) =>

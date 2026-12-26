@@ -17,11 +17,15 @@ const file = (n: number, name: string): EventContentItem => ({
 let content: EventContent;
 beforeEach(() => {
   queryClient.clear();
-  content = { items: [file(1, "Floor plan")], mayAddFiles: true, mayAddMedia: true };
+  content = { items: [file(1, "Floor plan")], next: null, moreMedia: false, mayAddFiles: true, mayAddMedia: true };
   vi.mocked(fetch).mockImplementation(async (input, init) => {
     const path = String(input);
     if (path === `/api/content/events/${eventId}`) return Response.json(content);
-    if (init?.method === "PATCH") return Response.json({ ...content.items[0], ...(JSON.parse(String(init.body)) as object) });
+    if (init?.method === "PATCH") {
+      const renamed = { ...content.items[0], ...(JSON.parse(String(init.body)) as { name: string }) };
+      content = { ...content, items: content.items.map((item) => (item.id === renamed.id ? renamed : item)) };
+      return Response.json(renamed);
+    }
     return Response.json([]);
   });
 });

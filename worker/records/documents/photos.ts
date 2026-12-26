@@ -1,16 +1,16 @@
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { DOWNLOAD_URL_SECONDS, type AttachmentRecordType } from "../../../shared/attachments";
 import { ALBUM_NOT_EMPTY, contentUploadAction, DUPLICATE_ALBUM, GENERAL_ALBUM_NAME, sameAlbumName } from "../../../shared/content";
 import {
   isPhotoArea,
+  PHOTO_PAGE_SIZE,
   photoAreaActions,
   type GalleryArea,
   type Photo,
   type PhotoArea,
   type PhotoChange,
 } from "../../../shared/photos";
-import { utcToBusinessTime } from "../../../shared/time";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, beoAreas, events, listValues, photoFolders, users } from "../../db/schema";
@@ -19,6 +19,8 @@ import { can } from "../../policy";
 import { changeFileRows } from "../../attachments/file-history";
 import { fileStorage } from "../../attachments/storage";
 import { maySeeFile, newestVersion, visibleFiles } from "../../attachments/visible-files";
+import { keyset, type Page, type PageRequest } from "../core/paging";
+import { newestPhotosFirst, photoDay } from "./photo-order";
 
 // Photo galleries: every Document of type Photo, read from
 // the attachment rows the Documents library and record pages already use.
@@ -98,7 +100,7 @@ async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = n
         eventId,
         eventTitle: eventId ? titles.get(eventId) ?? null : null,
         tags: row.tags,
-        date: row.photoDate ?? utcToBusinessTime(row.createdAt).date,
+        date: photoDay(row),
         uploadedBy: row.createdBy,
         uploaderName: row.createdBy ? names.get(row.createdBy) ?? null : null,
         createdAt: row.createdAt.toISOString(),
@@ -115,12 +117,11 @@ async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = n
   );
 }
 
-const newestFirst = (a: Photo, b: Photo) =>
-  b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt);
-
-// GET /api/photos?area=: the photos uploaded to Kitchen or Inventory.
-export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, area: GalleryArea) {
+// GET /api/photos?area=: the photos uploaded to Kitchen or Inventory, newest
+// first, a page at a time.
+export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, area: GalleryArea, request: PageRequest = {}): Promise<Page<Photo>> {
   assertCan(actor, photoAreaActions[area].read);
+  const list = keyset<Row>(newestPhotosFirst, request, PHOTO_PAGE_SIZE);
   const rows = await db
     .select()
     .from(attachments)
@@ -133,10 +134,12 @@ export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, a
         visibleFiles(db, actor),
         eq(attachments.recordType, "document"),
         eq(attachments.group, area),
+        list.where,
       ),
     )
-    .orderBy(desc(attachments.createdAt));
-  return (await toPhotos(db, env, latestVersions(rows))).sort(newestFirst);
+    .orderBy(...list.orderBy)
+    .limit(list.limit);
+  return list.page(rows, (page) => toPhotos(db, env, page));
 }
 
 export async function listPhotoFolders(db: Db, actor: Actor) {

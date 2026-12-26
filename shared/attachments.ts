@@ -106,6 +106,9 @@ export const attachmentSchema = z.object({
   createdAt: z.string().datetime(),
 });
 export type Attachment = z.infer<typeof attachmentSchema>;
+// A file by its name alone, to pick it from a list.
+export const attachmentNameSchema = attachmentSchema.pick({ id: true, fileName: true });
+export type AttachmentName = z.infer<typeof attachmentNameSchema>;
 export const uploadTicketSchema = z.object({
   attachment: attachmentSchema,
   uploads: z.array(

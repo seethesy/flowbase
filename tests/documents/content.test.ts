@@ -8,13 +8,11 @@ import {
   contentTypeName,
   contentUploadRequestSchema,
   eventAlbumId,
-  filterByStatus,
   formatSeconds,
   MAX_MEDIA_BYTES,
   parseAlbumId,
   mediaProblem,
   sameAlbumName,
-  sortAlbums,
 } from "../../shared/content";
 
 // The content library's shared rules.
@@ -31,17 +29,6 @@ describe("content library", () => {
     expect(parseAlbumId(`folder:${folder}`)).toEqual({ kind: "folder", id: folder });
     expect(parseAlbumId("event:not-a-uuid")).toBeNull();
     expect(parseAlbumId("garage")).toBeNull();
-  });
-
-  it("orders albums General first, then events newest first, then folders", () => {
-    const sorted = sortAlbums([
-      { kind: "folder", name: "Team", date: null },
-      { kind: "event", name: "Older", date: "2026-10-04" },
-      { kind: "folder", name: "Food", date: null },
-      { kind: "general", name: "General", date: null },
-      { kind: "event", name: "Newer", date: "2026-11-22" },
-    ]);
-    expect(sorted.map((album) => album.name)).toEqual(["General", "Newer", "Older", "Food", "Team"]);
   });
 
   it("accepts a 150 MB video and refuses 250 MB or an unsupported file", () => {
@@ -91,10 +78,7 @@ describe("content library", () => {
     expect(contentUploadRequestSchema.safeParse({ ...request(MB), album: "nowhere" }).success).toBe(false);
   });
 
-  it("filters by status and shows a video's length", () => {
-    const items = [{ status: "new" as const }, { status: "ready_to_post" as const }, { status: "posted" as const }];
-    expect(filterByStatus(items, "")).toHaveLength(3);
-    expect(filterByStatus(items, "ready_to_post")).toEqual([{ status: "ready_to_post" }]);
+  it("shows a video's length", () => {
     expect(formatSeconds(24)).toBe("0:24");
     expect(formatSeconds(65.4)).toBe("1:05");
     expect(formatSeconds(3600)).toBe("1:00:00");

@@ -344,6 +344,11 @@ it("maps query keys to areas, refetching unknown keys on any change", () => {
   expect(affectedBy(["some-new-screen"], ["kitchen"])).toBe(true);
   expect(affectedBy(["layout-card", "leads", "card-1", "/api/leads"], ["leads"])).toBe(true);
   expect(affectedBy(["layout-card", "leads", "card-1", "/api/leads"], ["kitchen"])).toBe(false);
+  // Marketing's Content library shows files, their status and the events' names.
+  for (const key of ["content-albums", "content-album", "content-items", "content-review"]) {
+    expect(affectedBy([key, "general"], ["tasks"])).toBe(false);
+    for (const area of ["documents", "marketing", "events"] as const) expect(affectedBy([key, "general"], [area])).toBe(true);
+  }
   // Someone clocked in on an event shows as working there.
   expect(affectedBy(["layout-card", "working-staff", "card-1", "/api/home/working-staff"], ["events"])).toBe(true);
 });

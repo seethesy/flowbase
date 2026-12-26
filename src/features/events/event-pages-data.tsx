@@ -26,7 +26,7 @@ import { useEventFood } from "./event-preparation";
 import { useEventPullLists, usePullListTab } from "./event-pull-list";
 import { useEventStaffing } from "./event-staff";
 import { useEventTimeline } from "./event-timeline";
-import { useEventAttachments } from "./poster-card";
+import { useEventFileNames, usePoster } from "./poster-card";
 
 // Loads what an event's two pages show, and watches it, without drawing
 // anything. Each part calls the hook its card calls, so the card finds its data
@@ -85,7 +85,7 @@ function EventPageData({ hub }: { hub: EventHub }) {
     {has("kitchen-menu") && sections.includes("kitchen_menu") && <MenuData eventId={event.id} tabs={tabs} />}
     {has("staff") && sections.includes("staff") && <StaffingData eventId={event.id} />}
     {has("pull-list") && sections.includes("pull_list") && <PullListData eventId={event.id} tabs={tabs} />}
-    {has("poster") && <PosterData eventId={event.id} />}
+    {has("poster") && <PosterData eventId={event.id} posterId={event.posterAttachmentId ?? null} />}
     {has("influencers") && can("marketing.read") && <InfluencersData eventId={event.id} />}
     {has("financials") && sections.includes("details") && !event.internal && <>
       <InvoicesData eventId={event.id} />
@@ -131,7 +131,11 @@ const PullTabData = ({ eventId, tab }: Of & { tab: (typeof pullTabs)[number] }) 
 const FoodData = ({ eventId }: Of) => { useEventFood(eventId); return null; };
 const DrinksData = ({ eventId }: Of) => { useEventDrinks(eventId); return null; };
 const StaffingData = ({ eventId }: Of) => { useEventStaffing(eventId); return null; };
-const PosterData = ({ eventId }: Of) => { useEventAttachments(eventId); return null; };
+const PosterData = ({ eventId, posterId }: Of & { posterId: string | null }) => {
+  useEventFileNames(eventId);
+  usePoster(posterId);
+  return null;
+};
 const InfluencersData = ({ eventId }: Of) => { useEventInfluencers(eventId); return null; };
 const InvoicesData = ({ eventId }: Of) => { useEventInvoices(eventId); return null; };
 const ProfitData = ({ eventId }: Of) => { useEventProfit(eventId); return null; };

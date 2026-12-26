@@ -78,6 +78,13 @@ describe("a new list", () => {
     expect(heavyRow(JSON.stringify({ view: link("a"), download: link("b") }))).toBe("");
   });
 
+  it("fails when its largest page has more file links than a request may sign", async () => {
+    const page = (rows: number) => ({ status: 200, body: JSON.stringify(Array.from({ length: rows }, (_, index) => ({ url: link(String(index)) }))), statements: [] });
+    const problem = (rows: number) => problemOf("/api/new-list", [{ query: "", few: page(FEW), many: page(MANY), largest: page(rows) }]);
+    expect(problem(500)).toContain("GET /api/new-list answers 500 file links in its largest page, and a request signs 300 at most");
+    expect(problem(300)).toBe("");
+  });
+
   it("fails when it asks once per row", async () => {
     const problem = await said(async (db) => {
       for (const { id } of await db.select({ id: leads.id }).from(leads).limit(100)) await db.select({ id: tasks.id }).from(tasks).where(eq(tasks.leadId, id));

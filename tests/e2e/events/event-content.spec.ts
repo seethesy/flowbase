@@ -4,6 +4,7 @@ import { browserDb, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import { fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
+import { aroundLoadMore } from "../list-pages";
 import { expectNoCrowding } from "../no-crowding";
 import { eventAlbumId, type EventContentItem } from "../../../shared/content";
 import { seedUsers } from "../../../worker/db/seed";
@@ -26,27 +27,34 @@ const tile = (page: Page, name: string) => tiles(page).filter({ hasText: name })
 const viewSwitch = (page: Page) => card(page).getByRole("radiogroup", { name: "Show Files As" });
 
 const typeOf = { photo: "image/png", video: "video/webm", file: "application/pdf" };
+// Each item was added a second before the one made ahead of it.
+let made = 0;
 const item = (kind: EventContentItem["kind"], fileName: string, extra: Partial<EventContentItem> = {}): EventContentItem => {
   const id = randomUUID();
+  made += 1;
   return {
     id, attachmentId: id, kind, name: fileName, fileName, contentType: typeOf[kind], size: Math.round(2.4 * MB), seconds: kind === "video" ? 24 : null,
-    addedBy: "Avery Sample", addedAt: "2026-11-20T15:00:00.000Z", mayRename: true, mayDelete: true, urls: null, urlsExpireAt: null, ...extra,
+    addedBy: "Avery Sample", addedAt: new Date(Date.UTC(2026, 10, 20, 15) - made * 1000).toISOString(), mayRename: true, mayDelete: true, urls: null, urlsExpireAt: null, ...extra,
   };
 };
 
-// The card's API over `items`: uploads through the album's route add photos and
-// videos, uploads to the event add other files.
-async function mockContent(page: Page, items: EventContentItem[]) {
+// The card's API over `items`, 50 photos and videos and 50 other files at a time:
+// uploads through the album's route add photos and videos, uploads to the event add
+// other files. `asked` lists the pages the card asked for ("" the first). `linksAt`,
+// where given, is the moment the file links are signed: they then last five
+// minutes and differ each time.
+async function mockContent(page: Page, items: EventContentItem[], linksAt?: () => number) {
+  const asked: string[] = [];
   const pending = new Map<string, { fileName: string; album?: string; variants: { name: string; contentType: string; size: number }[] }>();
   const added: { fileName: string; album?: string }[] = [];
   const archived = new Map<string, EventContentItem>();
   await page.route("**/storage-mock/**", (route) =>
     route.fulfill({ status: 200, body: PNG, contentType: route.request().method() === "PUT" ? "text/plain" : "image/png" }));
   const served = (origin: string, one: EventContentItem): EventContentItem => {
-    const at = `${origin}/storage-mock/${one.id}`;
+    const at = (name: string) => `${origin}/storage-mock/${one.id}/${name}${linksAt ? `?signed=${asked.length}` : ""}`;
     const media = one.kind !== "file";
-    return { ...one, urls: { thumb: media ? `${at}/thumb.png` : null, display: media ? `${at}/display.png` : null, original: `${at}/original`, download: `${at}/download` },
-      urlsExpireAt: "2099-01-01T00:00:00.000Z" };
+    return { ...one, urls: { thumb: media ? at("thumb.png") : null, display: media ? at("display.png") : null, original: at("original"), download: at("download") },
+      urlsExpireAt: linksAt ? new Date(linksAt() + 5 * 60_000).toISOString() : "2099-01-01T00:00:00.000Z" };
   };
   const notFound = { status: 404, json: { error: { code: "NOT_FOUND", message: "Not found.", requestId: randomUUID() } } };
   const start = (origin: string, input: { fileName: string; album?: string; variants: { name: string; contentType: string; size: number }[] }) => {
@@ -62,7 +70,8 @@ async function mockContent(page: Page, items: EventContentItem[]) {
     const input = pending.get(id)!;
     const original = input.variants.find((variant) => variant.name === "original")!;
     const kind = original.contentType.startsWith("image/") ? "photo" : original.contentType.startsWith("video/") ? "video" : "file";
-    items.unshift(item(kind, input.fileName, { id, contentType: original.contentType, size: original.size }));
+    items.unshift(item(kind, input.fileName, { id, contentType: original.contentType, size: original.size,
+      addedAt: new Date(Date.UTC(2026, 10, 21, 15) + pending.size * 1000).toISOString() }));
     added.push({ fileName: input.fileName, album: input.album });
     return kind;
   };
@@ -81,10 +90,21 @@ async function mockContent(page: Page, items: EventContentItem[]) {
       } });
     }
     if (what !== "events") return route.fulfill(notFound);
-    if (!action) return route.fulfill({ json: { items: items.map((one) => served(url.origin, one)), mayAddFiles: true, mayAddMedia: true } });
+    if (!action) {
+      const cursor = url.searchParams.get("cursor") ?? "";
+      asked.push(cursor);
+      const [media, files] = [items.filter((one) => one.kind !== "file"), items.filter((one) => one.kind === "file")];
+      const from = Number(cursor);
+      const more = Math.max(media.length, files.length) > from + 50;
+      return route.fulfill({ json: { items: [...media.slice(from, from + 50), ...files.slice(from, from + 50)].map((one) => served(url.origin, one)),
+        next: more ? String(from + 50) : null, moreMedia: media.length > from + 50, mayAddFiles: true, mayAddMedia: true } });
+    }
     const at = items.findIndex((one) => one.id === itemId);
     if (change === "archive" && at >= 0) archived.set(itemId, items.splice(at, 1)[0]);
-    else if (change === "restore" && archived.has(itemId)) items.unshift(archived.get(itemId)!);
+    else if (change === "restore" && archived.has(itemId)) {
+      items.push(archived.get(itemId)!);
+      items.sort((a, b) => b.addedAt.localeCompare(a.addedAt));
+    }
     else if (request.method() === "PATCH" && at >= 0) {
       items[at] = { ...items[at], name: (request.postDataJSON() as { name: string }).name };
       return route.fulfill({ json: served(url.origin, items[at]) });
@@ -100,7 +120,7 @@ async function mockContent(page: Page, items: EventContentItem[]) {
     finish(id);
     return route.fulfill({ json: { id, recordType: "event", recordId: fallGala().id, group: "", fileName: pending.get(id)!.fileName, caption: "", kind: "document", urls: {}, urlsExpireAt: null, createdAt: "2026-11-21T15:00:00.000Z" } });
   });
-  return { added };
+  return { added, asked };
 }
 
 async function open(page: Page) {
@@ -257,4 +277,102 @@ test("the card at 1280×800 with the editor open", async ({ page }) => {
   await startEditing(page);
   await expectNoCrowding(card(page).locator(".section-heading"));
   await expectNoCrowding(card(page).getByRole("list", { name: "Files, Photos and Videos" }));
+});
+
+const loadMore = (page: Page) => card(page).getByRole("button", { name: "Load More" });
+const numbered = (kind: EventContentItem["kind"], name: string, length: number, extension: string) =>
+  Array.from({ length }, (_, index) => item(kind, `${name} ${String(index + 1).padStart(3, "0")}.${extension}`));
+
+test("opening loads the newest 50 photos and 50 files alone, an old PDF among them, and Load More the next of each", async ({ page }) => {
+  // The plan is older than every photo.
+  const { asked } = await mockContent(page, [...numbered("photo", "Photo", 120, "png"), item("file", "Floor plan.pdf")]);
+  await open(page);
+  await expect(tiles(page)).toHaveCount(51);
+  await expect(tile(page, "Floor plan.pdf")).toBeVisible();
+  expect(new Set(asked)).toEqual(new Set([""]));
+  await loadMore(page).click();
+  await expect(tiles(page)).toHaveCount(101);
+  // One order over both pages: the plan stands after the photos loaded later.
+  await expect(tiles(page).last()).toContainText("Floor plan.pdf");
+  await loadMore(page).click();
+  await expect(tiles(page)).toHaveCount(121);
+  await expect(loadMore(page)).toHaveCount(0);
+});
+
+test("the viewer goes through every photo, loading as it goes, and its ends meet once all are in", async ({ page }) => {
+  await mockContent(page, [...numbered("photo", "Photo", 120, "png"), ...numbered("file", "Plan", 160, "pdf")]);
+  await open(page);
+  const viewer = page.getByRole("dialog");
+  const title = viewer.getByRole("heading");
+  await card(page).getByRole("button", { name: "Open Photo 001.png" }).click();
+  await expect(viewer.getByRole("button", { name: "Previous Item" })).toBeDisabled();
+  await page.keyboard.press("ArrowLeft");
+  await expect(title).toHaveText("Photo 001.png");
+  await page.keyboard.press("Escape");
+  for (const [from, to] of [["050", "051"], ["100", "101"]]) {
+    await card(page).getByRole("button", { name: `Open Photo ${from}.png` }).click();
+    await page.keyboard.press("ArrowRight");
+    await expect(title).toHaveText(`Photo ${to}.png`);
+    await page.keyboard.press("Escape");
+  }
+  // Files are still to come, but no photo is: the ends meet.
+  await expect(loadMore(page)).toBeVisible();
+  await card(page).getByRole("button", { name: "Open Photo 120.png" }).click();
+  await page.keyboard.press("ArrowRight");
+  await expect(title).toHaveText("Photo 001.png");
+  await page.keyboard.press("ArrowLeft");
+  await expect(title).toHaveText("Photo 120.png");
+});
+
+test("after six minutes items of both loaded pages open from newer links, and no other page is asked for", async ({ page }) => {
+  let later = 0;
+  const { asked } = await mockContent(page, numbered("photo", "Photo", 120, "png"), () => Date.now() + later);
+  await page.clock.install();
+  await open(page);
+  await loadMore(page).click();
+  await expect(tiles(page)).toHaveCount(100);
+  const signed = async (name: string) => Number(new URL((await tile(page, name).locator("img").getAttribute("src"))!).searchParams.get("signed"));
+  const before = Math.max(await signed("Photo 001.png"), await signed("Photo 051.png"));
+  later = 6 * 60_000;
+  await page.clock.fastForward(later);
+  for (const name of ["Photo 001.png", "Photo 051.png"]) {
+    await expect.poll(() => signed(name)).toBeGreaterThan(before);
+    await card(page).getByRole("button", { name: `Open ${name}` }).click();
+    const shown = new URL((await page.getByRole("dialog").getByRole("img", { name }).getAttribute("src"))!);
+    expect(Number(shown.searchParams.get("signed"))).toBeGreaterThan(before);
+    await page.keyboard.press("Escape");
+  }
+  await expect(tiles(page)).toHaveCount(100);
+  expect(asked).not.toContain("100");
+});
+
+test("an upload comes first, Undo puts an item back in its place, and a renamed one keeps every page", async ({ page }) => {
+  await mockContent(page, numbered("photo", "Photo", 120, "png"));
+  await open(page);
+  await loadMore(page).click();
+  await expect(tiles(page)).toHaveCount(100);
+  await choose(card(page).getByRole("combobox", { name: "Actions for Photo 080.png" }), "Rename");
+  const name = page.getByRole("alertdialog").getByLabel("Name");
+  await name.fill("Head table");
+  await name.press("Enter");
+  await expect(tiles(page).nth(79)).toContainText("Head table");
+  await expect(tiles(page)).toHaveCount(100);
+  await choose(card(page).getByRole("combobox", { name: "Actions for Photo 003.png" }), "Delete");
+  await expect(tiles(page).nth(2)).toContainText("Photo 004.png");
+  await page.getByRole("status").getByRole("button", { name: "Undo" }).click();
+  await expect(tiles(page).nth(2)).toContainText("Photo 003.png");
+  await card(page).getByLabel("Upload Files").setInputFiles({ name: "Ballroom.png", mimeType: "image/png", buffer: PNG });
+  await expect(tiles(page).first()).toContainText("Ballroom.png");
+  await expect(tiles(page)).toHaveCount(100);
+});
+
+test("a long list at 1280×800 with the editor open keeps Load More clear", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await mockContent(page, numbered("photo", "Photo", 60, "png"));
+  await open(page);
+  await expect(tiles(page)).toHaveCount(50);
+  await startEditing(page);
+  await loadMore(page).scrollIntoViewIfNeeded();
+  await expect(loadMore(page)).toBeVisible();
+  await expectNoCrowding(aroundLoadMore(loadMore(page)));
 });

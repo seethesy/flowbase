@@ -19,18 +19,27 @@ import "./poster-card.css";
 const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,application/pdf";
 const errorText = (cause: unknown) => (cause instanceof Error ? cause.message : String(cause));
 
-export const useEventAttachments = (eventId: string) =>
-  useResource(["attachments", "event", eventId], () => attachmentsApi.list("event", eventId), {
-    expiresAt: (list) => list.map((file) => file.urlsExpireAt).filter((at): at is string => Boolean(at)).sort()[0],
+// The poster itself, with its links, and the names of the event's files to pick
+// one from: an event can have hundreds of files, and only the poster is shown.
+export const usePoster = (posterId: string | null) =>
+  useResource(["event-poster", posterId], () => attachmentsApi.get(posterId!), {
+    enabled: Boolean(posterId),
+    expiresAt: (file) => file.urlsExpireAt ?? undefined,
   });
+export const useEventFileNames = (eventId: string) =>
+  useResource(["event-file-names", eventId], () => attachmentsApi.names("event", eventId));
 
 export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; onChanged: (event: FlowEvent) => void; canEdit: boolean }) {
-  const files = useEventAttachments(event.id);
+  const posterId = event.posterAttachmentId ?? null;
+  const files = useEventFileNames(event.id);
+  const chosen = usePoster(posterId);
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const pickPlaceholder = useCopy("events.poster.pick.placeholder", "Use a file already on this event");
-  const poster = files.data?.find((file) => file.id === event.posterAttachmentId) ?? null;
+  const poster = posterId && chosen.data?.id === posterId ? chosen.data : null;
+  // A poster whose file was deleted is no poster.
+  const failed = files.error || (chosen.errorStatus === 404 ? undefined : chosen.error);
   const choose = async (attachmentId: string | null) => {
     setBusy(true);
     setError("");
@@ -55,7 +64,7 @@ export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; on
       setBusy(false);
     }
   };
-  const others = (files.data ?? []).filter((file) => file.id !== event.posterAttachmentId && Object.keys(file.urls).length);
+  const others = (files.data ?? []).filter((file) => file.id !== posterId);
   return (
     <Section title={<T id="events.poster.title">Poster</T>}
       action={canEdit && (
@@ -71,8 +80,8 @@ export function PosterCard({ event, onChanged, canEdit }: { event: FlowEvent; on
             if (file) void upload(file);
           }} />
       )}
-      {files.error ? <ErrorText message={files.error} />
-        : !files.data ? <LoadingSkeleton />
+      {failed ? <ErrorText message={failed} />
+        : !files.data || chosen.loading ? <LoadingSkeleton />
         : poster ? <PosterPreview poster={poster} />
         : <p className="muted poster-card__empty"><T id="events.poster.empty">No poster yet. Upload a picture or a PDF, or use a file.</T></p>}
       {canEdit && files.data && (others.length > 0 || poster) && (
