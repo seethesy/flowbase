@@ -1,6 +1,6 @@
 /* The Events calendar. FullCalendar brings its layout (skeleton.css) and its
    Classic theme, whose sizes and colours are the variables below; the class
-   names on its parts are ours (gridClasses in calendar.tsx). calendar-grid-part
+   names on its parts are ours (gridClasses in calendar-grid.tsx). calendar-grid-part
    is the grid and the "+N more" popover, which opens outside the panel. */
 .calendar-panel {
   background: var(--surface);

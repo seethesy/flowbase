@@ -53,6 +53,19 @@ export default ts.config(
     rules: { "react-hooks/rules-of-hooks": "error", "react-hooks/exhaustive-deps": "warn" },
   },
   {
+    // A function that grows far beyond the rest: a new card, dialog or
+    // calculation gets a function of its own (docs/agents-workflow.md §4.3). A
+    // file that was already larger holds its own number, with the reason, in a
+    // comment at its top; there is no list of exceptions here.
+    files: ["src/**/*.{ts,tsx}", "worker/**/*.ts", "shared/**/*.ts"],
+    rules: { complexity: ["error", 60] },
+  },
+  {
+    // Long lists of routes in worker/ are harmless, so lines count in src/ only.
+    files: ["src/**/*.{ts,tsx}"],
+    rules: { "max-lines-per-function": ["error", 400] },
+  },
+  {
     // Confirmations use the shared Dialog (confirmDialog),
     // never the browser's confirm(), which can't be styled, layered or tested.
     // A saved value goes into the query cache through one function, so a load

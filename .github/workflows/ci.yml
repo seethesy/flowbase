@@ -113,8 +113,9 @@ jobs:
     outputs:
       audit: ${{ steps.audit.outputs.audit }}
     steps:
-      # The migration order check (`db:check`) compares with where the branch
-      # left `main` (scripts/main-base.mjs), so it needs the history.
+      # The migration order check (`db:check`) and the import circle check
+      # (`check:cycles`) compare with where the branch left `main`
+      # (scripts/main-base.mjs), so the job needs the history.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -163,6 +164,10 @@ jobs:
       # A first load shows a placeholder shaped like its content; only
       # document and print views and buttons keep a "Loading…" indicator.
       - run: npm run check:loading
+        if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
+      # Files don't import each other in a circle; in worker/, where some do,
+      # no new link joins one.
+      - run: npm run check:cycles
         if: ${{ !cancelled() && steps.install.outcome != 'failure' }}
       # A PR touching src/ or worker/routes/ adds a changelog entry
       # (changelog/README.md) or carries the `no-changelog` label. Labels are

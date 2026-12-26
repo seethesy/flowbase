@@ -3,8 +3,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { testCounts } from "../../scripts/e2e-shards.mjs";
-import { SMOKE, listSpecs } from "../../scripts/select-e2e.mjs";
+import { listSpecs, testCounts } from "../../scripts/e2e-shards.mjs";
+import { SMOKE } from "../../scripts/select-e2e.mjs";
 import { chooseTier, mergeOnlyPush, plan, suitePlan, summary } from "../../scripts/select-tests.mjs";
 
 // Every suite runs whole or not at all: all of them on main and on a PR push

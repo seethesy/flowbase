@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 100] -- the style panel is one list of options, each shown for some kinds of element. */
 import { elementKinds, type StyleKind } from "./element-kinds";
 import { useId, useState, type CSSProperties, type ReactNode } from "react";
 import {

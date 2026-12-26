@@ -1,9 +1,9 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { testCounts } from "../../scripts/e2e-shards.mjs";
+import { FULL_SHARDS, listSpecs, testCounts } from "../../scripts/e2e-shards.mjs";
 import { readAreas } from "../../scripts/repo-map.mjs";
 import type { Selection } from "../../scripts/select-e2e.mjs";
-import { FULL_SHARDS, SMOKE, browserSuite, globToRegExp, listSpecs, shardMatrix, smokeSuite } from "../../scripts/select-e2e.mjs";
+import { SMOKE, browserSuite, globToRegExp, shardMatrix, smokeSuite } from "../../scripts/select-e2e.mjs";
 
 // The browser suite runs whole or not at all. Shard lists.
 const specs = listSpecs();

@@ -331,6 +331,23 @@ test("transfers stock between locations from the item page", async ({
   await expect(dialog.getByRole("alert")).toContainText("Cozy Cafe only has 10");
 });
 
+test("counts stock from the item page", async ({ page }) => {
+  await seedInventory({ items: [chairs()] });
+  await page.goto(`/#/inventory/${chairs().id}`);
+  const stock = page.locator(".stock-table");
+  await expect(stock.getByRole("row", { name: "Warehouse 40 each" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Count", exact: true }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("heading", { name: "Count Stock" })).toBeVisible();
+  await choose(dialog.getByLabel(/^Location/), { label: "Warehouse" });
+  await dialog.getByLabel("Counted Quantity (each)").fill("37");
+  await dialog.getByRole("button", { name: "Save Count" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(stock.getByRole("row", { name: "Warehouse 37 each" })).toBeVisible();
+  await expect(stock.getByRole("row", { name: "Total 47 each" })).toBeVisible();
+});
+
 test("creates, edits and filters ingredients", async ({ page }) => {
   await seedInventory();
   await page.goto("/#/kitchen/ingredients");

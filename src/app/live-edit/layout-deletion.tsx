@@ -1,6 +1,6 @@
 import { createContext, lazy, useContext, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
-import { ConfirmationDialog } from "../../components/shared";
+import { ConfirmationDialog } from "../../components/shared/dialog";
 import { usePermissions } from "../permissions";
 import { useAuth } from "../auth";
 import { Selectable } from "./selectable";

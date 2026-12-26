@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 80] -- the invoice's cards and actions, each shown by its status and the viewer's access. */
 import { Dialog } from "../../../components/shared/dialog";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { useState, type ReactNode } from "react";

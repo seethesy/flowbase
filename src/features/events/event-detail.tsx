@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 80] -- a flat list of the event's cards, each shown by the event's state and the viewer's access. */
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { EventGlance } from "./event-glance";
 import "./event-detail.css";
@@ -19,7 +20,8 @@ import { T } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { RecordEditing } from "../../app/live-edit/record-editing";
-import { Button, ErrorText, FoldableSections, LoadingSkeleton, PageHeader, RecordLoadError, RecordPlaceholder, UnsavedLeaveGuard } from "../../components/shared";
+import { Button, ErrorText, FoldableSections, LoadingSkeleton, PageHeader, RecordLoadError, UnsavedLeaveGuard } from "../../components/shared";
+import { RecordPlaceholder } from "../../components/shared/record-placeholder";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { refreshCards } from "../../components/custom-card";
 import { EmailDraftCard, emailPermission } from "../common/email-draft";

@@ -30,8 +30,8 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { testCounts } from "./e2e-shards.mjs";
-import { FULL_SHARDS, NO_SUITE, affectsBrowser, fullSuite, globToRegExp, listSpecs, smokeSuite } from "./select-e2e.mjs";
+import { FULL_SHARDS, listSpecs, testCounts } from "./e2e-shards.mjs";
+import { NO_SUITE, affectsBrowser, fullSuite, globToRegExp, smokeSuite } from "./select-e2e.mjs";
 
 export const DB_SHARDS = 2;
 

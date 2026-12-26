@@ -1,6 +1,7 @@
 // The commit of `main` that a check compares this checkout with, for the checks
 // that ask what a branch changed since it left `main`
-// (scripts/check-migration-order.mjs, tests/settings/live-edit-keys.test.ts):
+// (scripts/check-migration-order.mjs, scripts/check-import-cycles.mjs,
+// tests/settings/live-edit-keys.test.ts):
 //   a branch, or the merge commit CI makes of a pull request: the newest commit
 //     of `main` it holds
 //   `main` itself: the commit before its last merge (its first parent), because

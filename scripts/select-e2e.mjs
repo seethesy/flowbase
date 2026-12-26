@@ -17,14 +17,9 @@
 // $GITHUB_OUTPUT. `shards` is the e2e job's matrix: one { shard, specs, tests }
 // entry per shard, specs space-separated, tests the number of tests in them.
 import { execFileSync } from "node:child_process";
-import { readdirSync } from "node:fs";
-import { join, relative } from "node:path";
+import { relative } from "node:path";
 import { pathToFileURL } from "node:url";
-import { splitSpecs, testCounts } from "./e2e-shards.mjs";
-
-// The whole suite's shards. Not more: GitHub runs 20 jobs of this account at a
-// time, and a Release holds one of them while it waits for its own run.
-export const FULL_SHARDS = 15;
+import { FULL_SHARDS, listSpecs, splitSpecs, testCounts } from "./e2e-shards.mjs";
 
 // The essentials: the spec files a push that only merges other branches in
 // runs, and the ones `npm run verify:e2e` always runs.
@@ -64,6 +59,8 @@ export const BROWSER_IRRELEVANT = [
   "scripts/check-tracking-keys.d.mts",
   "scripts/check-loading-lines.mjs",
   "scripts/check-loading-lines.d.mts",
+  "scripts/check-import-cycles.mjs",
+  "scripts/check-import-cycles.d.mts",
   "scripts/check-migration-order.mjs",
   "scripts/check-migration-order.d.mts",
   "scripts/check-migration-drift.mjs",
@@ -103,19 +100,6 @@ export function globToRegExp(glob) {
   return new RegExp(`^${source}$`);
 }
 const matches = (file, globs) => globs.some((glob) => globToRegExp(glob).test(file));
-
-export function listSpecs(root = ".") {
-  const out = [];
-  const walk = (dir) => {
-    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
-      const path = `${dir}/${entry.name}`;
-      if (entry.isDirectory()) walk(path);
-      else if (entry.name.endsWith(".spec.ts")) out.push(path);
-    }
-  };
-  walk("tests/e2e");
-  return out.sort();
-}
 
 // Every spec on the whole suite's shards.
 export function fullSuite(specs, counts, count = FULL_SHARDS) {

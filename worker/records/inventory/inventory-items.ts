@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 100] -- flat lists of an item's fields, each with its empty value, for every kind of item. */
 import {
   canSeeField,
   canSeeRentalCosts,

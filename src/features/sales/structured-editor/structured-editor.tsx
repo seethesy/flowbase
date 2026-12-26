@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 80] -- loading, saving, preview and the offered draft are states of one open document. */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link, useBlocker, useSearchParams } from "react-router-dom";
 import { useNavigate } from "../../../app/use-navigate";

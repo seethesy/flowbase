@@ -4,8 +4,8 @@
 // stock-counts.tsx and the Order tab in inventory-order.tsx.
 //
 // One file per screen or form: inventory-lists, -item-form,
-// -stock-forms, -histories, -detail and -sections, with shared labels in
-// inventory-labels.ts.
+// -stock-forms, -histories, -detail (its read cards in -item-cards) and
+// -sections, with shared labels in inventory-labels.ts.
 export {
   changeLabel,
   dateTimeLabel,

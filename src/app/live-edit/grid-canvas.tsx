@@ -1,3 +1,4 @@
+/* eslint max-lines-per-function: ["error", 900] -- one grid's drag, resize, selection and drop handlers share the same pointer state. */
 import { elementName } from "./element-kinds";
 import {
   useCallback,

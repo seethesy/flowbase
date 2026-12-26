@@ -21,7 +21,7 @@ import { savedNavigationLayout, setNavLayout } from "./navigation";
 import { roleInfoSchema, setRoles, storedRoles } from "../../shared/access";
 import { fieldAvailability, normalizeFieldAvailability, setFieldAvailability } from "../../shared/field-availability";
 import { authClient, authFetch, configureAuthRequest } from "../services/auth";
-import { Button } from "../components/shared";
+import { Button } from "../components/ui/button";
 import { clearLoaded, queryClient, reloadAll } from "./queryClient";
 import { onDataChanged, sessionRechecks, useLiveUpdates, useMessagePings } from "./liveUpdates";
 import { anyCachedBeo, cachedProfile, clearOfflineData, isNetworkError, rememberProfile } from "../offline/db";

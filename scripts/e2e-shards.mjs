@@ -15,13 +15,29 @@
 // prints each shard's tests and spec files.
 //   node scripts/e2e-shards.mjs --shards 15 --shard 3
 // prints only shard 3's spec files, one per line, to run it locally.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { FULL_SHARDS, listSpecs } from "./select-e2e.mjs";
+
+// The whole suite's shards. Not more: GitHub runs 20 jobs of this account at a
+// time, and a Release holds one of them while it waits for its own run.
+export const FULL_SHARDS = 15;
 
 const round = (value) => Math.round(value * 10) / 10;
 const byPath = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+export function listSpecs(root = ".") {
+  const out = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(join(root, dir), { withFileTypes: true })) {
+      const path = `${dir}/${entry.name}`;
+      if (entry.isDirectory()) walk(path);
+      else if (entry.name.endsWith(".spec.ts")) out.push(path);
+    }
+  };
+  walk("tests/e2e");
+  return out.sort();
+}
 
 // The tests a spec's source declares: `test(` and `databaseTest(`, not
 // `test.describe(`, `test.skip(` or another member call.

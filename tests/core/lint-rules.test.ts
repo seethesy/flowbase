@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 // the tests what fails now and then or checks nothing (a fixed wait, a wait
 // for a quiet network, a forced click, an assertion nobody waits for or inside
 // a condition, a test without one), a disable comment without a reason
-// or with nothing left to silence, and in worker/ a caught error's own text.
+// or with nothing left to silence, in worker/ a caught error's own text, and a
+// function with too many branches or, in src/, too many lines.
 // Rules: eslint.config.js, scripts/eslint-z-index.mjs,
 // scripts/eslint-disable-reason.mjs, scripts/eslint-caught-errors.mjs.
 
@@ -134,5 +135,39 @@ describe("lint rules", () => {
     ]) expect(await rulesHit(inCatch(body), file), body).toEqual([]);
     // The rule is about the Worker's code.
     expect(await rulesHit(inCatch("store(String(error));"), "src/features/fixture/save.ts")).toEqual([]);
+  });
+
+  // The function itself counts as its first branch.
+  const branches = (count: number) => `export function pick(value: number) {\n${"  if (value) return value;\n".repeat(count - 1)}  return 0;\n}\n`;
+  const lines = (count: number) => `export const list = () => {\n${"  void 0;\n".repeat(count - 2)}};\n`;
+  const messages = async (code: string, filePath: string) => (await eslint.lintText(code, { filePath }))[0].messages.map(({ ruleId, message, line }) => ({ ruleId, message, line }));
+
+  it("fails on a function with 61 branches in app, Worker and shared code, naming it, its size and the limit", async () => {
+    for (const file of ["src/features/fixture/pick.ts", "src/features/fixture/pick.tsx", "worker/records/fixture.ts", "shared/fixture.ts"]) {
+      expect(await messages(branches(61), file), file).toEqual([
+        { ruleId: "complexity", line: 1, message: "Function 'pick' has a complexity of 61. Maximum allowed is 60." },
+      ]);
+      expect(await rulesHit(branches(60), file), file).toEqual([]);
+    }
+  });
+
+  it("fails on a function of 401 lines in app code, not in the Worker's", async () => {
+    const file = "src/features/fixture/list.ts";
+    expect(await messages(`\n${lines(401)}`, file)).toEqual([
+      { ruleId: "max-lines-per-function", line: 2, message: "Arrow function has too many lines (401). Maximum allowed is 400." },
+    ]);
+    expect(await rulesHit(lines(400), file)).toEqual([]);
+    expect(await rulesHit(lines(401), "worker/records/fixture.ts")).toEqual([]);
+  });
+
+  it("holds a file to the number in the comment at its top", async () => {
+    const own = (rule: string, limit: number) => `/* eslint ${rule}: ["error", ${limit}] -- a flat list of fields. */\n`;
+    const file = "src/features/fixture/own.ts";
+    expect(await rulesHit(own("complexity", 80) + branches(80), file)).toEqual([]);
+    expect(await rulesHit(own("complexity", 80) + branches(81), file)).toEqual(["complexity"]);
+    expect(await rulesHit(own("max-lines-per-function", 500) + lines(500), file)).toEqual([]);
+    expect(await rulesHit(own("max-lines-per-function", 500) + lines(501), file)).toEqual(["max-lines-per-function"]);
+    // One rule's number leaves the other's limit alone.
+    expect(await rulesHit(own("complexity", 80) + lines(401), file)).toEqual(["max-lines-per-function"]);
   });
 });

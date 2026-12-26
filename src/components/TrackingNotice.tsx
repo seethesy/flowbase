@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Timer } from "lucide-react";
-import { Button } from "./shared";
+import { Button } from "./ui/button";
 import { useBusinessSettings } from "../services/settings";
 import { trackingNoticeApi } from "../services/time-tracking";
 import { optimisticSetting } from "../app/optimistic";

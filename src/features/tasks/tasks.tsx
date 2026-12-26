@@ -21,7 +21,8 @@ import { businessToday, formatBusinessDate, formatBusinessTime, formatBusinessWe
 import { daysBetween } from "../../../shared/sub-rentals";
 import { useResource } from "../../app/useResource";
 import { optimistic } from "../../app/optimistic";
-import { RecordPlaceholder, Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble, EmptyState } from "../../components/shared";
+import { Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble, EmptyState } from "../../components/shared";
+import { RecordPlaceholder } from "../../components/shared/record-placeholder";
 import { InfoItem } from "../../components/shared/record-edit";
 import { EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck } from "../../components/shared/page-edit";
 import { confirmDialog } from "../../components/shared/dialog";

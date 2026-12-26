@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countTests, formatSplit, splitSpecs, testCounts } from "../../scripts/e2e-shards.mjs";
-import { FULL_SHARDS, listSpecs } from "../../scripts/select-e2e.mjs";
+import { FULL_SHARDS, countTests, formatSplit, listSpecs, splitSpecs, testCounts } from "../../scripts/e2e-shards.mjs";
 
 // The splitter, on synthetic spec files (invented test counts).
 const synthetic = Array.from({ length: 139 }, (_, i) => `tests/e2e/area-${i % 9}/spec-${String(i).padStart(3, "0")}.spec.ts`)

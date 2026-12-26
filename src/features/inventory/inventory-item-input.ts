@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 120] -- a flat list of fields, each with its empty value. */
 import {
   barSubcategories,
   type BarContainer,

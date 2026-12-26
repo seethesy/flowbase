@@ -1,7 +1,7 @@
 // `npm run verify` is the author's quick check before a push: the checks of
 // CI's `static` job that a branch can fail (both type checks, ESLint on the
 // changed files, docs links, the repository index, the FLOW key check, the
-// loading lines, the migration order, the live-edit key manifest), and the
+// loading lines, the import circles, the migration order, the live-edit key manifest), and the
 // Vitest files related to the change, so a push does not wait for CI to learn
 // about a test the change breaks. CI runs every suite whole afterwards (scripts/select-tests.mjs).
 //
@@ -143,6 +143,7 @@ export function verifyChecks(changed, { tests, exists = existsSync }) {
   checks.push({ name: "repo index", phase: 1, command: "node", args: ["scripts/repo-map.mjs", "--check"] });
   checks.push({ name: "FLOW keys", phase: 1, command: "node", args: ["scripts/check-tracking-keys.mjs"] });
   if (relevant.length) checks.push({ name: "loading lines", phase: 1, command: "node", args: ["scripts/check-loading-lines.mjs"] });
+  if (relevant.length) checks.push({ name: "import circles", phase: 1, command: "node", args: ["scripts/check-import-cycles.mjs"] });
   if (relevant.length) checks.push({ name: "migration order", phase: 1, command: "node", args: ["scripts/check-migration-order.mjs"] });
   if (relevant.length) checks.push({ name: "live-edit keys manifest", phase: 1, command: "node", args: ["scripts/live-edit-keys.mjs", "--check"] });
   if (vitest.mode === "skip") skipped.push("Vitest: docs only, as in CI");

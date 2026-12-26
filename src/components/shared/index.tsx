@@ -1,3 +1,4 @@
+/* eslint complexity: ["error", 100] -- the one table behind every list: each option adds a column, control or row state. */
 import { TimeInput } from "./time-input";
 import { LayoutHeader, useLayoutBlockId } from "../../app/live-edit/layout-deletion";
 import { CardParts, FilterRow, LayoutRow, splitHeadingActions, useInPartsCard } from "../../app/live-edit/layout-row";
@@ -56,7 +57,7 @@ export { SaveOnBlur } from "./save-on-blur";
 export { InsideRecordLink, RecordBubble, recordHref, recordKindOf, recordKinds, type RecordKind } from "./record-bubble";
 export { fromRowControl, rowOpenProps, ROW_CONTROLS } from "./row-open";
 import { ErrorText } from "./error-text";
-import { playSound, useErrorSound } from "../../app/sounds";
+import { playSound } from "../../app/sounds";
 import { finishCreate, isCreated, useJustCreated } from "./created";
 export { ADDED_CHECK_MS, CREATED_GLOW_MS, announceCreated, created, finishCreate, isCreated, markCreated, useJustCreated, type Created } from "./created";
 export { ListLimit } from "./list-limit";
@@ -68,8 +69,7 @@ export { NoAccess, RecordLoadError } from "./no-access";
 export { InfoItem, UnsavedLeaveGuard } from "./record-edit";
 export { EmailText } from "./email-text";
 export { UploadDropZone, UploadField } from "./upload-drop-zone";
-import { Dialog as AppDialog } from "./dialog";
-export { Dialog as AppDialog, confirmDialog, discardChanges, type ConfirmOptions, type DialogSize, type DialogTone } from "./dialog";
+export { ConfirmationDialog, Dialog as AppDialog, confirmDialog, discardChanges, type ConfirmOptions, type DialogSize, type DialogTone } from "./dialog";
 import { canSeeField, type FieldGroup } from "../../../shared/visibility";
 import type { Actor } from "../../../shared/access";
 import type { UsageControl } from "../../../shared/app-usage";
@@ -472,7 +472,6 @@ export {
   PlaceholderBar, PlaceholderRegion, TablePlaceholder, CardPlaceholder, FormPlaceholder, LinesPlaceholder,
   type CardPlaceholderVariant,
 } from "./loading";
-export { RecordPlaceholder, placeholderCardsOf, type RecordPlaceholderCard } from "./record-placeholder";
 // A column header given as text is editable like any other built-in string.
 // A header the Admin renamed shows as written (it is the Admin's own
 // wording); headerCopyId names a header's wording key.
@@ -1397,62 +1396,6 @@ export function FormDrawer({
         {add ? <AddFormScope>{children}</AddFormScope> : children}
       </form>
     </DetailDrawer>
-  );
-}
-// A destructive confirm: the centered Dialog, not a drawer. A confirm that
-// goes through plays the delete sound, one that fails the error sound.
-export function ConfirmationDialog({
-  open,
-  onClose,
-  onConfirm,
-  title,
-  children,
-  confirmLabel = <T id="shared.confirmation-dialog.confirm">Confirm</T>,
-  cancelLabel = <T id="shared.confirmation-dialog.cancel">Cancel</T>,
-  description,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onConfirm: () => void | Promise<void>;
-  title: ReactNode;
-  children: ReactNode;
-  confirmLabel?: ReactNode;
-  cancelLabel?: ReactNode;
-  description?: ReactNode;
-}) {
-  const [error, setError] = useState("");
-  useErrorSound(error);
-  return (
-    <AppDialog
-      open={open}
-      onClose={onClose}
-      title={title}
-      description={description}
-      tone="danger"
-      size="sm"
-      actions={<>
-        <Button variant="outline" onClick={onClose}>
-          {cancelLabel}
-        </Button>
-        <Button
-          variant="destructive"
-          ownSound
-          onClick={async () => {
-            try {
-              await onConfirm();
-              playSound("delete");
-            } catch (e) {
-              setError((e as Error).message);
-            }
-          }}
-        >
-          {confirmLabel}
-        </Button>
-      </>}
-    >
-      <p>{children}</p>
-      {error && <p role="alert">{error}</p>}
-    </AppDialog>
   );
 }
 export function FormField({

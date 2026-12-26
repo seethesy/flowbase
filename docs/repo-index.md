@@ -173,6 +173,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/calendar-day-panel.tsx`
   - `src/features/events/calendar-days.ts`
   - `src/features/events/calendar-entries.ts`
+  - `src/features/events/calendar-filters.tsx`
+  - `src/features/events/calendar-grid.tsx`
   - `src/features/events/calendar-month.ts`
   - `src/features/events/calendar-tooltip.tsx`
   - `src/features/events/calendar-week.ts`
@@ -427,6 +429,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/inventory/inventory-glance.tsx`
   - `src/features/inventory/inventory-histories.tsx`
   - `src/features/inventory/inventory-includes.tsx`
+  - `src/features/inventory/inventory-item-cards.tsx`
   - `src/features/inventory/inventory-item-classification.tsx`
   - `src/features/inventory/inventory-item-consumable.tsx`
   - `src/features/inventory/inventory-item-edit.tsx`

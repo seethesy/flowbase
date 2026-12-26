@@ -93,6 +93,7 @@ Start tracked implementation when the developer names the requested ticket, batc
 
 ### 4.3 Implement
 - Deliver the ticket's ACs and requirements. Nothing else: no unrelated refactors, renames, or reformatting.
+- A new card, dialog or calculation gets its own component or function. Taking out the part a ticket extends belongs to that ticket; it is not an unrelated refactor. ESLint enforces the sizes: a function holds at most 60 branches (`complexity`, in `src/`, `worker/` and `shared/`) and, in `src/`, 400 lines (`max-lines-per-function`). A file with a larger function holds its own number, with the reason, in a comment at its top; there is no common list of exceptions. That number goes up only with a reason in its comment, and comes down in the PR that makes the function smaller.
 - Work the way §7 (Working efficiently) describes.
 - Follow the existing patterns in the files you touch. Find the feature's code, doc and main tests in `REPO_MAP.md` (§7), read only the doc for the feature you change, and update its notes there instead of in the README. Use `docs/development.md` for build, database and deploy details.
 - **Frontend code**: before you write or change anything a user sees (screens, components and stylesheets under `src/`, print views, emails), read the parts of [Design standards](design-standards.md) your change touches and follow them. A change that sets or changes a standard rewrites its row there in the same PR.
@@ -148,7 +149,7 @@ Start tracked implementation when the developer names the requested ticket, batc
 4. Changelog: a user-visible change has its `changelog/unreleased/` file; anything else touching `src/` or `worker/routes/` gets the `no-changelog` label (§4.3).
 
 ### 4.5 Open the PR
-**Pre-push check**. Before every push, including a push that only merges `main` (§4.6 step 3), `npm run verify` must pass: what CI's `static` and `unit` jobs would run for the branch's diff from `origin/main` (both typechecks, ESLint on the changed files, docs links and code paths, the migration order, the live-edit keys manifest, the repository index, and the Vitest tests related to the diff, including source-scanning tests; CI itself runs both Vitest suites whole). A docs-only branch runs only the docs link check. One line per check; full output only for a failure, with the whole log under `.git/flowbase-verify/`.
+**Pre-push check**. Before every push, including a push that only merges `main` (§4.6 step 3), `npm run verify` must pass: what CI's `static` and `unit` jobs would run for the branch's diff from `origin/main` (both typechecks, ESLint on the changed files, docs links and code paths, the import circles, the migration order, the live-edit keys manifest, the repository index, and the Vitest tests related to the diff, including source-scanning tests; CI itself runs both Vitest suites whole). A docs-only branch runs only the docs link check. One line per check; full output only for a failure, with the whole log under `.git/flowbase-verify/`.
 
 Playwright does not run before a push: write and update the specs (§4.3), push, and let CI run them. Fix a Playwright failure from CI's result (§4.6).
 
