@@ -247,7 +247,7 @@ Allowed. Before opening the PR:
 - Use quiet reporters that print only failures: `npx vitest run --reporter=dot <files>`.
 - Read CI logs only through the `ci-triage` subagent (Codex: `node scripts/ci-failures.mjs`), or filtered to the error lines; never a whole job log.
 - Run `npm run verify` instead of separate typecheck, lint, link and test commands.
-- **Finding code and docs.** Start From `REPO_MAP.md`, or from the doc links the task gives you. Read only the feature, shared-capability and architecture docs the change touches; never load all of `docs/` or the whole `docs/repo-index.md` (grep it). Docs can lag: check a doc's claim against the code and tests before relying on it, and fix the doc in the same PR when they disagree. Use the shared implementation the map names instead of writing a local copy. The map lists no consumers: grep for a file's importers to see what a change affects, and remember runtime links (Realtime areas, jobs, `X-Changed-Areas`) that imports don't show.
+- **Finding code and docs.** Start from `REPO_MAP.md`, or from the doc links the task gives you. Read only the feature, shared-capability and architecture docs the change touches; never load all of `docs/` or the whole `docs/repo-index.md` (grep it). Docs can lag: check a doc's claim against the code and tests before relying on it, and fix the doc in the same PR when they disagree. Use the shared implementation the map names instead of writing a local copy. The map lists no consumers: grep for a file's importers to see what a change affects, and remember runtime links (Realtime areas, jobs, `X-Changed-Areas`) that imports don't show.
 
 ## 8. Creating and updating Linear issues
 
