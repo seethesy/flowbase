@@ -29,7 +29,7 @@ Single source of truth for Claude Code and Codex when implementing FLOW tickets 
 
 Worktrees sit beside the main checkout (`Flowbase`) in the same parent folder, on Windows and macOS (`../Flowbase-Claude`; on the developer's Windows PC `C:\Coding-Projects\Flowbase-Repo\Flowbase`, `Flowbase-Claude`, `Flowbase-Codex`). Claude and Codex may run at the same time: work only in your own worktree and branches, never in the other agent's or the main checkout. The main checkout, the two agent worktrees, `main` and the base branches `Flowbase-Claude` and `Flowbase-Codex` are permanent: every new branch is built from a base branch, so never remove or delete them. Every other worktree (for example one Claude Code makes under `.claude/worktrees/`) and every ticket branch is temporary and is removed after its PR merges or closes (§4.8). Read `Flowbase-Data` only when a ticket needs a real source file; never write to it.
 
-**Cloud sessions** (Claude Code on the web, Claude projects) have no worktree. Use the branch the session assigns, even when it carries no key; then the key goes in the PR title and in every commit message. Use `gh api` where `gh pr` and `gh issue` are unavailable.
+**Cloud sessions** (Claude Code on the web, Claude projects) have no worktree. Use the assigned branch. For tracked work, include the issue key in the PR title and each relevant commit message. Use `gh api` where `gh pr` and `gh issue` are unavailable.
 
 **Tokmizer** shortens command output before it reaches you (setup: `docs/development.md`, "Tokmizer"). Cloud sessions load it as `tokmizer@tokmizer-local` from the environment's setup script, because the repo's GitHub marketplace is unreachable there. Work with its output; don't re-run commands to get around it. When something you need was cut, run the `tkr restore <hash>` it names (`--grep <text>` or `--lines <a:b>` for a part).
 
@@ -39,7 +39,7 @@ Worktrees sit beside the main checkout (`Flowbase`) in the same parent folder, o
 
 - **Done** = the ticket's PR has merged into `main`. A blocker in Done is satisfied: its code is in `main`.
 - **Automation** (the Linear GitHub app) performs every status transition: to In Progress when a branch or draft PR with the key appears, to In Review when the PR is opened for review, to Done when it merges into `main`. If a status looks wrong, report it to the developer. Do not fix it.
-- **Issue key linking**: automation matches work to tickets by key, so every branch name, PR title, and commit message contains the key (`FLOW-123`).
+- **Issue key linking**. For tracked work include the appropriate ticket key in the branch (except assigned cloud branches), PR title and commit subjects. Skill maintenance and scheduled documentation consolidation are ticket-free (§9).
 - **CI** (`.github/workflows/ci.yml`) is the only test authority. A run's result is the job `ci-ok`, never the run's own red or green: a full run whose failed browser tests passed their second look has a green `ci-ok` on a run GitHub shows as failed. Read a failure from the job `ci-ok` names. Jobs, shards and tiers: `docs/development.md`, "CI and testing".
 - **How much CI runs**: a suite runs whole or not at all. A PR push runs every suite its changes can affect (Markdown and `docs/` run none; a change to screens and browser tests alone runs no DB tests; a change that cannot change what the browser shows runs no browser tests), and the spec files the branch itself adds or changes up to three times in a row in the job `lane` (§4.6); a push that only merges `main` runs the essentials; a merge to `main` runs the full suite, unless the PR's last run already passed every suite on the same files, in which case `main` takes that result over and its `changes` summary links the run. No merge deploys. Production updates only when the developer runs the Release workflow (`docs/development.md`, Deploy), and Release refuses while `main` is red or the newest database backup is more than 24 hours old. A red `main` opens the issue "CI notice: main is red", which names what failed: fix it first. The same issue titled "CI notice: main is green" only warns (a job near its time limit) and blocks nothing; an open "Unsteady browser test: …" issue names a test to repair and blocks nothing either (`docs/development.md`, "The notice about `main`"). To run every suite whatever changed, for example after a push that only merged `main` into a large branch, start the workflow on the branch by hand (Actions → Platform quality → Run workflow).
   - Put new screens, routes, record modules and specs in their area's folder (`REPO_MAP.md` → System layout); a file added to a flat folder (`src/services/`, `shared/`) goes into its area's `paths` in `tests/e2e/areas.json`, which is the area list of the repository index and chooses no tests. `tests/core/select-e2e.test.ts` fails on a path that no longer exists.
@@ -60,20 +60,17 @@ Never:
 - explore the repo beyond what the current task needs;
 - commit, or paste into a PR, branch name or commit message, any secret, real business data or client or contact details, including files or rows from `Flowbase-Data`. Tests use synthetic fixtures with invented values that reproduce the real file's layout and quirks (ADR-27).
 
-When blocked, stop and tell the developer the exact obstacle and what you need. Do not guess.
+When blocked, pause affected work, report the exact obstacle and continue independent authorized work. Do not guess.
 
 ## 4. Implementing a ticket
 
-Start only when the developer prompts you with a ticket key (or several keys, see §5). Before you start, clean up after your earlier PRs that have merged or closed since (§4.8).
+Start tracked implementation when the developer names the requested ticket, batch or epic (§5). Use §9 for skill maintenance and scheduled documentation work. Before you start, clean up after your earlier PRs that have merged or closed since (§4.8).
 
 ### 4.1 Read
 1. Fetch the issue with its description, labels, status, project and relations, then read its comments separately (Linear returns comments apart from the issue). Read every AC, Q, and A.
-2. **Blockers:** every `is blocked by` ticket must be Done, unless it is in the same batch (§5.1). Otherwise stop and report which blocker is not Done.
-3. **Questions:** new issues have none: the `create-issues` skill asks every question before filing and writes the answers into Requirements. Older tickets may still have a Developer Questions section; if any Q there has no A:
-   - Ask the developer each unanswered Q in chat, by number.
-   - Meanwhile, implement only work the Q does not affect.
-   - When the developer answers in chat, add it to the ticket description under the Q as `A#: <answer>`. No label marks an issue with open questions.
-   - Never re-ask an answered Q.
+2. **Blockers.** Confirm external prerequisites are merged into `main`. Within the same PR, implement and verify prerequisites on the integration branch before their consumers. Check Dependencies notes even when there are no native blockers. Pause only the dependent work.
+3. **Decisions.** Use `refine-decision` for unresolved legacy questions. Ask in chat only when an answer is still needed. Apply prior answers and continue independent work. On an authorized rewrite, incorporate resolved decisions into Requirements.
+4. Check active assignments and the files changed in open PRs (§9). Include generated filenames in overlap checks, even where §4.3 excludes generated content from diff review.
 
 ### 4.2 Resume or start
 1. Check for existing work:
@@ -92,7 +89,7 @@ Start only when the developer prompts you with a ticket key (or several keys, se
    git switch -c <prefix>FLOW-123-short-slug
    ```
    Slug: 2–5 lowercase words, hyphenated.
-3. One ticket or batch at a time per worktree. Create extra worktrees only when the developer asks.
+3. Keep one active assignment per worktree. Use isolated temporary worktrees for parallel implementation from the verified integration branch. Preserve permanent checkouts (§1).
 
 ### 4.3 Implement
 - Deliver the ticket's ACs and requirements. Nothing else: no unrelated refactors, renames, or reformatting.
@@ -140,9 +137,9 @@ Start only when the developer prompts you with a ticket key (or several keys, se
 - **Stale tests**: before committing a behavior or wording change, grep `tests/` and `tests/e2e/` for the old label, role name, `<T id>`, route, `Block` id or error text, and update every hit in the same commit.
 - **UI changes**: every screen whose layout the change touches has a layout check at **1280×800 with the editor open** (`startEditing`, the inspector docked): the changed controls are visible and `expectNoCrowding` passes on them. Add the changed controls to the screen's existing layout test; write a new one only when the screen has none. Narrow screens hide crowding that wide ones don't.
 - While coding you may run single checks (`npm run typecheck`, `npx eslint <files>`, `npx vitest run <test files>`), never Playwright (§3). Before a push, run the pre-push check in §4.5; CI remains the authority.
-- **Background work**: independent jobs, such as running the next spec group or researching the next ticket of a batch, may run as background subagents (Claude Code) while you write code. The code for one batch is never split across subagents. Codex runs the same jobs itself, one after another.
+- **Parallel work.** Both Claude Code and Codex may delegate disjoint implementation work within a batch or epic (§9). Serialize changes sharing a mutable contract or file. Verify the integrated result before publishing.
 - Exclude generated files when reading diffs: `git diff origin/main... -- . ':!drizzle/meta' ':!package-lock.json' ':!shared/generated'`. Filter `gh pr diff` the same way; never read a snapshot diff.
-- Commit message: `FLOW-123: <imperative summary>`. Stage only files you changed for this ticket.
+- For ticket work use `FLOW-123: <imperative summary>`. Stage only files you changed for the current assignment.
 
 ### 4.4 Before the PR
 1. Mark each AC delivered or not delivered. Unfinished or untested work is not delivered.
@@ -162,7 +159,7 @@ Push once, when all commits are ready. Every push to an open PR re-runs CI. Open
 git push -u origin <branch>
 gh pr create --base main --title "FLOW-123: <summary>" --body-file <file>
 ```
-Body (omit empty sections):
+Tracked PR body (omit empty sections and leave tracker references out of ticket-free work):
 ```markdown
 Linear: [FLOW-123](https://linear.app/sybertechlabs/issue/FLOW-123)
 Closes FLOW-123
@@ -218,25 +215,28 @@ Cloud sessions have no worktree and lose their container, so only step 4 applies
 
 ## 5. Multiple tickets
 
-When asked to implement several tickets, or a batch (`batch-<slug>` title prefix, §8), always use one Batch PR. To merge several open PRs into one, see §5.2.
+Use one integration branch and one PR per requested scope. Use §5.2 only to consolidate already open PRs.
 
 ### 5.1 Batch PR
-- A batch: fetch the FLOW team's issues whose title carries `batch-<slug>` (after `epic-<slug>` for a batch in an epic), then implement in the order of each ticket's `Batch:` line and its "blocks" relations. An epic is every open issue whose title carries its `epic-<slug>` name. The `implement-batch` skill runs this section; `implement-epic` runs a whole Linear project or a named list of batches as one PR, with one worker subagent per batch.
-- **Plan first**: before coding, write the AC-to-test map: for each AC, the test file that proves it, and the existing tests the change will break. Keep it as the PR body's Tests section.
+
+- With `implement-batch`, include only the requested batch even if it belongs to an epic. Match its full `batch-<slug>` title segment, including titles with an epic prefix. Respect an explicit list of ticket keys.
+- With `implement-epic`, verify project membership and integrate all requested batches into one epic PR. Do not publish individual batch or worker PRs. Resume the same branch and PR on revisions.
+- Resolve prerequisites from Dependencies and Linear relations (§8). Map each acceptance criterion to the tests that demonstrate it, including any existing tests affected by the change. Use that evidence in the PR's Tests section.
+
 - Branch: lowest key, e.g. `claude/FLOW-12-short-slug`.
 - PR title: every key, e.g. `FLOW-12, FLOW-13: <summary>`. Body: one `Closes` line per delivered ticket (§4.5) and one AC checklist per ticket.
 - Commits: the key(s) each commit serves.
-- Apply §4.4 to every ticket in the batch.
+- Apply §4.4 to every ticket in scope. Check migrations and regenerate affected indexes and manifests from the combined sources. Follow the relevant project skill context for final checks.
 
 ### 5.2 Combined PR
-When the developer asks to combine or stack open PRs into one PR (merged onto current `main`, conflicts and migration numbers fixed, the full suite green), use the `combine-prs` skill (`.claude/skills/combine-prs/`). A combined PR runs the full suite on every push, also a push that only merges, and is exempt from the 3-attempt limit in §4.6: keep fixing until CI is green.
+When the developer asks to combine or stack open PRs into one PR (merged onto current `main`, conflicts and migration numbers fixed, the full suite green), use the `combine-prs` skill (`.agents/skills/combine-prs/`). A combined PR runs the full suite on every push, also a push that only merges, and is exempt from the 3-attempt limit in §4.6: keep fixing until CI is green.
 
 ## 6. Partial delivery
 
 Allowed. Before opening the PR:
 1. Create one follow-up ticket holding all undelivered ACs (several only if they are separate deliverables). Write it with the authoring rules (§8): the description template, the original's batch, labels and project, summary `<summary> (follow-up to FLOW-123)`, and a "related" relation to FLOW-123. Copy the context it needs; do not just point back.
 2. In FLOW-123's description, append ` → moved to FLOW-130` to each moved AC. Never delete or reword the original AC.
-3. For each ticket FLOW-123 blocks that needs moved functionality, add the relation FLOW-130 "blocks" `<ticket>`. Keep the existing FLOW-123 relation.
+3. Redirect unmet prerequisites to the follow-up under §8. Retain an original dependency only when the original still supplies required functionality.
 4. List the follow-ups in the PR (§4.5), without a closing word.
 
 ## 7. Working efficiently
@@ -250,8 +250,24 @@ Allowed. Before opening the PR:
 
 ## 8. Creating and updating Linear issues
 
-Before you create or update any FLOW issue in Linear, including a §6 follow-up, use the `create-issues` skill: its Flowbase rules are in `.claude/skills/create-issues/references/workspace.md`.
+Use `create-issues` for all issue work, including §6 follow-ups. Read [Flowbase conventions](../.agents/skill-context/create-issues.md). Reference actual Linear keys, using descriptive titles until a new issue has a key. Resolve open decisions in chat through `refine-decision` before filing. Record answers in Requirements. Omit question sections, sequence tables and implementation plans. For visual choices let the developer choose directly in the preview. Attach actual PNGs of current screens and selected mockups or prototype states to relevant issues. Include links only as supplements.
+
+Group compatible feature issues by module ownership. Prefer grouping related batches from a common Linear project into an epic when they ship together. Keep numbered feature areas distinct from dedicated epic projects (§1). Use the same priority on every issue in the batch. Map `comp-1` to No priority, `comp-2` to Low, `comp-3` to Medium, `comp-4` to High and `comp-5` to Urgent. Reassess the entire batch when scope or membership changes. Rate each epic separately with a project label.
+
+- In Dependencies, name the actual prerequisite, its Linear key and what it provides. Within one batch write “Requires <key> in this batch for <reason>” on the dependent issue. Do not create a native blocker between batch members.
+- Across batches, each actual supplier blocks every active issue in the consuming batch, including across epics. Its siblings gain no links unless they supply their own prerequisite. Identify the direct consumer in the peers' Dependencies notes. Use Related for coordination alone.
+- Exclude transitive-only links, shared files, preferred order and open questions. Check issue and batch graphs for cycles. Recheck both sides on membership changes, splits, completion or partial delivery. Redirect work to the true supplier. Remove an obsolete relation only after verifying no remaining prerequisite requires it. Read back changes and respect exclusions.
 
 ## 9. Agent skills
 
-Skills live in `.claude/skills/<name>/` (`SKILL.md`, plus `references/`). Keep a skill's body generic and put Flowbase-only rules in its `references/flowbase.md` (`create-issues`: `references/workspace.md`), pointed to by one line under its title; that file wins where the two differ. Codex gets a stub in `.agents/skills/<name>/SKILL.md` with the same `name` and `description` and one paragraph pointing to the Claude copy. List every skill in both `CLAUDE.md` and `AGENTS.md`. Before removing or renaming a skill, fix every link to it.
+See [skill routing](../AGENTS.md#skill-routing) for commands, including `testing-audit` for testing and CI reviews of this repository.
+
+Both clients load the current checkout's `.agents/skills/<name>/SKILL.md` and apply `.agents/skill-context/<name>.md` when present. The `.claude/skills` symlink points to that same tree. Ignore other installations of these skills during project work. The local copy works without access to the private source.
+
+For skill creation or maintenance use `create-skill` from any chat. Edit the private `seethesy/agent-skills` source for shared skills, project-specific skills managed there and common workflow guides. Include related documentation. Keep project-specific overrides here, outside the synchronized directories. Never edit managed copies directly. The sync workflow opens or updates a review PR and never merges it. Skill work and scheduled documentation maintenance require no ticket, synthetic key, status change or closing reference. Keep public copies free of private material.
+
+For planning and delivery follow [parallel development](agent-guides/parallel-development.md). Keep issues feature-based. Forecast source, test, configuration, migration, generated and documentation writes across modules, open PRs and active assignments before grouping or dispatching work. Assign one owner per overlapping change. Use isolated subagents for independent research, implementation or verification when helpful, including within a batch. The coordinator integrates and validates the combined result. Only the coordinator pushes and opens the PR. Recheck ownership when the scope changes.
+
+Keep required feature docs, maps and generated outputs with their implementation. For optional cleanup add a Docs follow-up note to the PR with the path, section and behaviour to check. [Documentation maintenance](agent-guides/documentation-maintenance.md) covers the scheduled review and a single docs PR per repository.
+
+For a ticket-free project PR, use a descriptive branch and title, summarize the changes and report verification. No tracker transitions apply. Respect §§3 and 4.5. When adding, removing or renaming skills, keep local routing, maps and references current.

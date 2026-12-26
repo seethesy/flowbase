@@ -8,7 +8,9 @@ Where things are in Flowbase, and which doc owns each subject. Read the row you 
 - **How it fits together:** [docs/architecture.md](docs/architecture.md#system-layout-and-request-path) (layers, request path, ADRs, policy, freshness).
 - **Screens and styling:** [docs/design-standards.md](docs/design-standards.md): how every screen looks and behaves, and the token rules. Read it before any frontend change.
 - **Build, database, CI, deploy:** [docs/development.md](docs/development.md). Setup and the feature tour: [README.md](README.md).
-- **Agent skills** in `.claude/skills/` (Codex: `.agents/skills/`; layout in [agents workflow §9](docs/agents-workflow.md#9-agent-skills)): `refine-decision` (settle a plan's decisions), `create-issues` (Linear issues), `implement-batch` and `implement-epic`, `combine-prs`, `ui-audit`, `gen-ui-ux` (mockups and prototypes), `repo-audit`, `manual-tasks` (assigned-issue guide).
+- [Agent skills](docs/agents-workflow.md#9-agent-skills) live in `.agents/skills/` with local rules in `.agents/skill-context/`. See [skill routing](AGENTS.md#skill-routing) for all commands, including `create-skill` and `testing-audit`.
+- [Parallel development](docs/agent-guides/parallel-development.md) covers module ownership, file overlap and integration.
+- [Documentation maintenance](docs/agent-guides/documentation-maintenance.md) covers scheduled consolidation and PR follow-up.
 
 ## System layout
 

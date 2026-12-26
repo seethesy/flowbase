@@ -5,8 +5,8 @@ How to build, render and deliver mockups and prototypes for Flowbase. Where this
 ## What the developer means
 
 - A **mockup** is a static PNG of the screen. A **prototype** is a live, interactive page (an HTML page, published as an artifact in Claude projects) showing clicks, states and flows. Make only the kind asked for, and only for the screens asked for.
-- When another skill asks for one (`create-issues`, `refine-decision`), the scope and the options come from that skill's plan or question; this skill makes the pictures and that skill's message carries their links.
-- Show alternatives side by side, labelled with the question's options (Option A, B, C), the recommended one marked. Keep the requirements the same across options and vary only the decision being asked.
+- When another skill asks for one (`create-issues`, `refine-decision`), use the supplied scope and options. Return the design and PNGs to the calling skill. Let the developer select directly in the design review.
+- Use chips grouped by variable to switch alternatives in a prototype. For static comparisons, use separate labelled frames. Keep labels outside the product frame and mark a recommendation only on request.
 
 ## Building
 
@@ -25,4 +25,4 @@ How to build, render and deliver mockups and prototypes for Flowbase. Where this
 ## Delivering
 
 - PNG names: `<screen>-<state>.png`, with `-mockup`, `-prototype` (a still of a prototype state) or `-current` where it helps tell them apart. A prototype also gets a PNG of each key state, because Linear issues carry PNGs.
-- In Claude projects, attach the PNGs (and the prototype's artifact link) to the thread reply. Linear attachments are the `create-issues` skill's job (`references/workspace.md`, Screens).
+- In Claude projects, attach the PNGs (and the prototype's artifact link) to the thread reply. Linear attachments are the `create-issues` skill's job (`.agents/skill-context/create-issues.md`, Screens).

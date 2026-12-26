@@ -8,12 +8,11 @@ To find a feature's code, docs and tests, start at `REPO_MAP.md`; read only the 
 
 Before you write or change any frontend code (screens, components, stylesheets), read `docs/design-standards.md` and follow it.
 
-To write, split or audit FLOW issues in Linear, use the `create-issues` skill (`.claude/skills/create-issues/`, `.agents/skills/create-issues/` for Codex).
+## Skill routing
 
-To implement a batch of FLOW issues, use the `implement-batch` skill; to implement a whole Linear project (epic), use the `implement-epic` skill (`.claude/skills/<name>/`, `.agents/skills/<name>/` for Codex).
+Both clients use `.agents/skills/<name>/SKILL.md` in this checkout. Claude Code's `.claude/skills` points there. Read the matching `.agents/skill-context/<name>.md` when present. Ignore other installed copies of these skills.
 
-To pressure-test a plan and settle its open decisions by asking the developer researched questions, use the `refine-decision` skill; to audit the running app's UI and UX, use the `ui-audit` skill; to make a UI mockup or prototype before building, use the `gen-ui-ux` skill; to audit the codebase's health, use the `repo-audit` skill (`.claude/skills/<name>/`, `.agents/skills/<name>/` for Codex).
-
-To combine several open PRs into one PR (conflicts and migration numbers fixed, full CI suite green), use the `combine-prs` skill (`.claude/skills/combine-prs/`, `.agents/skills/combine-prs/` for Codex).
-
-To produce a prioritized, step-by-step guide for every assigned issue in a Linear team, in dependency order, use the `manual-tasks` skill (`.claude/skills/manual-tasks/`, `.agents/skills/manual-tasks/` for Codex).
+- Use `create-skill` to create or edit a shared or project-specific skill and its documentation in the private `seethesy/agent-skills` repository. Skill maintenance needs no Linear ticket. Use the synced files here for normal work.
+- Use `refine-decision` for open decisions, `gen-ui-ux` for mockups and prototypes, and `create-issues` for Linear issue drafting, updates or audits.
+- Use `implement-batch` for one batch, `implement-epic` for one epic, `combine-prs` to consolidate open PRs and `manual-tasks` for the manual work guide.
+- Use `repo-audit` for repository health, `ui-audit` for live interface checks and `testing-audit` for test quality and CI speed.

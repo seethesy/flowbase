@@ -17,13 +17,16 @@ Rules for auditing Flowbase's repositories. Where they differ from SKILL.md, the
 
 ## Files that conflict most
 
-This lists the files that conflicted in the most merges of the last week, found by repeating every merge. A shared list at the top is a finding: branches that have nothing to do with each other all edit it.
+For a full repository audit, use the following check in a disposable clone with complete history to identify conflicting paths in recent two-parent merges. Verify why the top paths overlap before calling out a coordination problem. A shallow checkout or unsupported merge command is a gap in evidence.
 ```sh
-git log --all --merges --since=7.days --format=%P | while read a b; do git merge-tree --write-tree --name-only --no-messages $a $b | sed 1d | sort -u; done | sort | uniq -c | sort -rn | head
+git log --all --merges --max-parents=2 --since=7.days --format=%P |
+while read -r a b; do
+  git merge-tree --write-tree --name-only --no-messages "$a" "$b" | sed 1d | sort -u
+done | sort | uniq -c | sort -rn | head
 ```
 
 ## Output
 
 - The repository and Linear issues (synced to public GitHub issues) are public (ADR-27). A security finding that could be exploited goes only in the private report to the developer, never in a commit, PR, issue or public page; describe it in an issue only in general terms, if at all, after asking.
-- Deliver the report as a document or page the developer can open; don't commit it. File issues only when asked, with the `create-issues` skill (plan and questions first).
+- Deliver the report as a document or page the developer can open; don't commit it. File issues only when asked, with the `create-issues` skill (resolve open decisions through `refine-decision` first).
 - Use FLOW keys when naming existing work, and write any step the developer must do as Windows PowerShell that says exactly where it runs.
