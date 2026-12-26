@@ -64,15 +64,17 @@ describe("circles outside worker/", () => {
     expect(problem).not.toContain("Move what both files need");
   });
 
-  it("finds none in this repository, and one when sign-in takes Button from the big shared file", () => {
+  // Reads all of src/ and shared/, so it may take longer than the usual limit.
+  // The check itself, over the repository as it is, runs in CI's static job.
+  it("finds one circle, and no other, when this repository's sign-in takes Button from the big shared file", () => {
     const files = new Map(execFileSync("git", ["ls-files", "src", "shared"], { encoding: "utf8" }).split("\n").filter(isCode).map((file) => [file, readFileSync(file, "utf8")]));
-    expect(circlesOutsideWorker(readGraph(files))).toEqual([]);
     const auth = files.get("src/app/auth.tsx")!;
+    expect(auth).toContain('"../components/ui/button"');
     files.set("src/app/auth.tsx", auth.replace('"../components/ui/button"', '"../components/shared"'));
     const problems = circlesOutsideWorker(readGraph(files));
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain("import from src/components/ui/button.tsx");
-  });
+  }, 30_000);
 });
 
 describe("circles in worker/", () => {
