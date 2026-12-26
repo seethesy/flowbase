@@ -33,7 +33,7 @@ A Hono Worker in `worker/` handles the API, and one `wrangler.jsonc` serves `dis
 
 ### Folder map
 
-Every area (leads, sales, events, beo, inventory, kitchen, tasks, staff, documents, settings, home) uses the same folder name in `src/features/`, `worker/routes/`, `worker/records/` and the test folders; shared types and rules live in `shared/`. The full layout is in [REPO_MAP.md](REPO_MAP.md#system-layout).
+Every area (leads, sales, analytics, events, beo, inventory, kitchen, tasks, staff, documents, settings, home) uses the same folder name in `src/features/`, `worker/routes/`, `worker/records/` and the test folders; shared types and rules live in `shared/`. The full layout is in [REPO_MAP.md](REPO_MAP.md#system-layout).
 
 ## Documentation map
 

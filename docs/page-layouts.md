@@ -39,7 +39,7 @@ layout a page renders exactly as its code does.
 | Inspector tabs; Layout tab | `src/app/live-edit/inspector-tabs.tsx`; `layout-panel.tsx` |
 | Card Content tab, custom cards | `src/app/live-edit/card-builder.tsx`, `src/components/custom-card.tsx` |
 | Field boxes on record pages; a card's edit form in boxes | `src/app/live-edit/field-card.tsx`; `record-editing.tsx`, `src/components/layout-boxes.tsx` |
-| Record pages (Option A layout, At a Glance, page-wide Edit, a card's own Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/card-edit.tsx` (`CardEditActions`); `src/components/shared/record-edit.tsx` (`useRecordEdit`) |
+| Record pages (Option A layout, At a Glance, page-wide Edit, a card's own Edit) | `src/app/live-edit/record-page.tsx` (`RecordPageLayout`, `GlanceTiles`), `glance.tsx` (`AtAGlance`), `shared/glance.ts`; `src/components/shared/page-edit.tsx` (`usePageEdit`, `PageEditActions`); `src/components/shared/card-edit.tsx` (`CardEditActions`); `src/components/shared/record-edit.tsx` (`InfoItem`, `RecordEditActions`, `UnsavedLeaveGuard`) |
 | Which blocks and tables are editable, and how | `shared/layout-editability.ts` |
 | Parts of a built-in card (`CardParts`) | `src/app/live-edit/layout-row.tsx`, `card-parts.tsx` |
 | Confirm dialogs (`confirmDialog`) | `src/components/shared/dialog.tsx` |
