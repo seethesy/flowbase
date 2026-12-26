@@ -45,6 +45,8 @@ let partTime: Actor;
 let fullTime: Actor;
 const cleanUp = async () => {
   await db.delete(schema.auditLog).where(eq(schema.auditLog.entityType, "user"));
+  // Another file may have left notes with saved versions, which refer to them.
+  await db.delete(schema.noteVersions);
   await db.delete(schema.notesDocs);
   await db.delete(schema.users);
 };
