@@ -13,7 +13,8 @@ import { keepTrailState, TrailBackLink, useOpensInstead } from "../../app/naviga
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { usageStep } from "../../app/usage";
-import { RecordPlaceholder, ErrorText, FoldableSections, PageHeader, RecordLoadError } from "../../components/shared";
+import { ErrorText, FoldableSections, PageHeader, RecordLoadError } from "../../components/shared";
+import { RecordPlaceholder } from "../../components/shared/record-placeholder";
 import { EditingMark, EditingNote, PageEditActions, RecordTitleInput, usePageEdit } from "../../components/shared/page-edit";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { focusInvalidTime } from "../../components/shared/time-input";

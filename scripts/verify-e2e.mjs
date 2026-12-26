@@ -20,7 +20,8 @@ import { createConnection } from "node:net";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { SMOKE, affectsBrowser, listSpecs } from "./select-e2e.mjs";
+import { listSpecs } from "./e2e-shards.mjs";
+import { SMOKE, affectsBrowser } from "./select-e2e.mjs";
 import { changedFiles, clip, hasPassed, plain, recordPass, run, stateDir } from "./verify.mjs";
 
 export const CI_DATABASE_URL = "postgres://flowbase:flowbase@localhost:5432/flowbase_ci";

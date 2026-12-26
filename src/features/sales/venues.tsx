@@ -1,5 +1,6 @@
 import { AddressInput } from "../events/address-input";
-import { RecordPlaceholder, created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
+import { created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
+import { RecordPlaceholder } from "../../components/shared/record-placeholder";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { formatPhone } from "../../../shared/phone";
 import { useDeletable } from "../../app/live-edit/deletable";

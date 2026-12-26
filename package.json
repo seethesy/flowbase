@@ -23,6 +23,7 @@
     "db:renumber": "node scripts/renumber-migrations.mjs",
     "docs:check-links": "node scripts/check-doc-links.mjs",
     "check:keys": "node scripts/check-tracking-keys.mjs",
+    "check:cycles": "node scripts/check-import-cycles.mjs",
     "check:loading": "node scripts/check-loading-lines.mjs",
     "live-edit:keys": "node scripts/live-edit-keys.mjs",
     "repo-map": "node scripts/repo-map.mjs",

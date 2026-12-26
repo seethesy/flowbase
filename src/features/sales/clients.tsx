@@ -1,5 +1,6 @@
 import { fieldAvailable } from "../../../shared/field-availability";
-import { RecordPlaceholder, created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
+import { created, EmailText, RecordLoadError, RecordBubble } from "../../components/shared";
+import { RecordPlaceholder } from "../../components/shared/record-placeholder";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useDeletable } from "../../app/live-edit/deletable";
 import { formatPhone } from "../../../shared/phone";

@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { createRoot } from "react-dom/client";
 import { T } from "../../app/copy";
 import { Button } from "../ui/button";
-import { playSound } from "../../app/sounds";
+import { playSound, useErrorSound } from "../../app/sounds";
 
 // The app's one dialog. Centered on screen over a scrim that dims
 // the page, portaled to document.body on the dialog layer (--z-dialog, above
@@ -249,3 +249,60 @@ export const discardChanges = () =>
     cancelLabel: <T id="shared.discard-changes.keep-editing">Keep Editing</T>,
     tone: "danger",
   });
+
+// A destructive confirm: the centered Dialog, not a drawer. A confirm that
+// goes through plays the delete sound, one that fails the error sound.
+export function ConfirmationDialog({
+  open,
+  onClose,
+  onConfirm,
+  title,
+  children,
+  confirmLabel = <T id="shared.confirmation-dialog.confirm">Confirm</T>,
+  cancelLabel = <T id="shared.confirmation-dialog.cancel">Cancel</T>,
+  description,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onConfirm: () => void | Promise<void>;
+  title: ReactNode;
+  children: ReactNode;
+  confirmLabel?: ReactNode;
+  cancelLabel?: ReactNode;
+  description?: ReactNode;
+}) {
+  const [error, setError] = useState("");
+  useErrorSound(error);
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={title}
+      description={description}
+      tone="danger"
+      size="sm"
+      actions={<>
+        <Button variant="outline" onClick={onClose}>
+          {cancelLabel}
+        </Button>
+        <Button
+          variant="destructive"
+          ownSound
+          onClick={async () => {
+            try {
+              await onConfirm();
+              playSound("delete");
+            } catch (e) {
+              setError((e as Error).message);
+            }
+          }}
+        >
+          {confirmLabel}
+        </Button>
+      </>}
+    >
+      <p>{children}</p>
+      {error && <p role="alert">{error}</p>}
+    </Dialog>
+  );
+}

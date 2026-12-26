@@ -1,4 +1,5 @@
-import { RecordPlaceholder, PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
+import { PageHeader, RecordLoadError, RecordBubble } from "../../components/shared";
+import { RecordPlaceholder } from "../../components/shared/record-placeholder";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { formatBusinessDateTime } from "../../../shared/time";

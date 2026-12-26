@@ -1,6 +1,5 @@
 export type ShardEntry = { shard: number; specs: string; tests: number };
 export type Selection = { mode: "skip" | "smoke" | "full"; specs: string[]; shards: ShardEntry[] };
-export const FULL_SHARDS: number;
 export const SMOKE: string[];
 export const BROWSER_IRRELEVANT: string[];
 export const NO_SUITE: Selection;
@@ -10,4 +9,3 @@ export function affectsBrowser(changed: string[]): boolean;
 export function browserSuite(changed: string[], options: { specs: string[]; counts?: Map<string, number>; shards?: number }): Selection;
 export function smokeSuite(specs: string[], counts?: Map<string, number>): Selection;
 export function globToRegExp(glob: string): RegExp;
-export function listSpecs(root?: string): string[];

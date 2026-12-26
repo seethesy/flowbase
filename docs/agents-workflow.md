@@ -148,7 +148,7 @@ Start tracked implementation when the developer names the requested ticket, batc
 4. Changelog: a user-visible change has its `changelog/unreleased/` file; anything else touching `src/` or `worker/routes/` gets the `no-changelog` label (§4.3).
 
 ### 4.5 Open the PR
-**Pre-push check**. Before every push, including a push that only merges `main` (§4.6 step 3), `npm run verify` must pass: what CI's `static` and `unit` jobs would run for the branch's diff from `origin/main` (both typechecks, ESLint on the changed files, docs links and code paths, the migration order, the live-edit keys manifest, the repository index, and the Vitest tests related to the diff, including source-scanning tests; CI itself runs both Vitest suites whole). A docs-only branch runs only the docs link check. One line per check; full output only for a failure, with the whole log under `.git/flowbase-verify/`.
+**Pre-push check**. Before every push, including a push that only merges `main` (§4.6 step 3), `npm run verify` must pass: what CI's `static` and `unit` jobs would run for the branch's diff from `origin/main` (both typechecks, ESLint on the changed files, docs links and code paths, the import circles, the migration order, the live-edit keys manifest, the repository index, and the Vitest tests related to the diff, including source-scanning tests; CI itself runs both Vitest suites whole). A docs-only branch runs only the docs link check. One line per check; full output only for a failure, with the whole log under `.git/flowbase-verify/`.
 
 Playwright does not run before a push: write and update the specs (§4.3), push, and let CI run them. Fix a Playwright failure from CI's result (§4.6).
 

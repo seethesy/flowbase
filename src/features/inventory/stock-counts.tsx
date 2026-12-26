@@ -27,7 +27,7 @@ import {
   ErrorText,
   SearchInput,
 } from "../../components/shared";
-import { changeLabel, dateTimeLabel, quantityLabel } from "./inventory";
+import { changeLabel, dateTimeLabel, quantityLabel } from "./inventory-labels";
 import { T, useCopy } from "../../app/copy";
 import "./stock-counts.css";
 

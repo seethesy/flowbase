@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { triageJobs } from "../../scripts/ci-failures.mjs";
-import { FULL_SHARDS, listSpecs } from "../../scripts/select-e2e.mjs";
+import { FULL_SHARDS, listSpecs } from "../../scripts/e2e-shards.mjs";
 import { plan, summary } from "../../scripts/select-tests.mjs";
 
 // The lane: a pull request's own spec files, in a CI job of their own.
