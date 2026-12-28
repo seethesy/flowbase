@@ -114,7 +114,7 @@ npm run test:e2e:ci -- <spec files of shard N>   # from scripts/select-e2e.mjs
 
 - the app's modules: each file loads its own copy, so a `vi.mock` or a module's state never reaches the next file;
 - the page: its content, attributes, listeners, address and storage, and what a test redefines on `document`, `navigator`, `Element`, `HTMLElement`, `HTMLImageElement`, `Range` or `URL`;
-- fake timers, spies, stubbed globals and environment variables, and the query cache.
+- fake timers, animation frames left waiting on them, spies, stubbed globals and environment variables, and the query cache.
 
 A file must put back anything else it changes on `window` or on another built-in object, best with `vi.spyOn` or `vi.stubGlobal`, which are undone for it. It must not count on an earlier file, or on the order of the files: `npx vitest run --sequence.shuffle.files` runs them in another order. The Worker that answers `fetch` is loaded once per process. The Worker and DB suites keep Vitest's own environment per file.
 
