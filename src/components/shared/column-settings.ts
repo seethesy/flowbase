@@ -1,10 +1,10 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, RowData } from "./table-features";
 import { COLUMN_WIDTHS, type ColumnConfig } from "../../../shared/layout";
 
 // A column's saved settings (its header, width, alignment and long
 // text) applied to the column a table draws. A setting left out keeps the
 // code's own: a code column's default width stays its Auto.
-export function withColumnSettings<Row>(column: ColumnDef<Row, unknown>, config: ColumnConfig | undefined): ColumnDef<Row, unknown> {
+export function withColumnSettings<Row extends RowData>(column: ColumnDef<Row, unknown>, config: ColumnConfig | undefined): ColumnDef<Row, unknown> {
   if (!config) return column;
   const meta = { ...column.meta };
   if (config.width !== undefined) meta.width = config.width;
@@ -15,7 +15,7 @@ export function withColumnSettings<Row>(column: ColumnDef<Row, unknown>, config:
 }
 
 // The key a column is saved under: its id, else its accessor key.
-export const columnKey = <Row,>(column: ColumnDef<Row, unknown>) =>
+export const columnKey = <Row extends RowData,>(column: ColumnDef<Row, unknown>) =>
   column.id ?? (column as { accessorKey?: string }).accessorKey ?? "";
 
 // S, M and L, or null for Auto (no width) and an exact width that isn't one.

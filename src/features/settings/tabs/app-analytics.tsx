@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../../components/shared/table-features";
 import { AlertTriangle, BarChart3, Clock, MousePointerClick, Repeat } from "lucide-react";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { T } from "../../../app/copy";

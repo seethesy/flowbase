@@ -2,7 +2,7 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { expect, it, vi } from "vitest";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../src/components/shared/table-features";
 import { TestAuth } from "../auth-provider";
 import { DataTable, type DeleteResult } from "../../src/components/shared";
 

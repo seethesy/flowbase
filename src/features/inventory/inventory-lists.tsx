@@ -6,7 +6,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { Carrot, Layers, Package, Plus, Wine } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import {
   barCategories,
   barContainerLabels,
@@ -298,7 +298,7 @@ export function InventoryList() {
       id: "quantity",
       header: "On Hand",
       accessorFn: (item) => (item.kind === "service" ? null : item.totalQuantity),
-      sortingFn: "basic",
+      sortFn: "basic",
       cell: (c) => (c.row.original.kind === "service" ? "—" : quantityLabel(c.row.original.totalQuantity, c.row.original.unit)),
     },
     {
@@ -556,7 +556,7 @@ export function IngredientList() {
       id: "onHand",
       header: "On Hand",
       accessorFn: (item) => item.totalQuantity,
-      sortingFn: "basic",
+      sortFn: "basic",
       cell: (c) => (
         <>
           {quantityLabel(c.row.original.totalQuantity, c.row.original.unit)}
@@ -833,7 +833,7 @@ export function BarList() {
       id: "onHand",
       header: "On Hand",
       accessorFn: (item) => item.totalQuantity,
-      sortingFn: "basic",
+      sortFn: "basic",
       cell: (c) => (
         <>
           {quantityLabel(c.row.original.totalQuantity, c.row.original.unit)}

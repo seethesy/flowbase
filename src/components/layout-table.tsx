@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { copySlug } from "../../shared/copy";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, RowData } from "./shared/table-features";
 import { fieldDef, fieldRegistry } from "../../shared/fields";
 import { DELETE_COLUMN, layoutTables } from "../../shared/layout";
 import { deletePermission } from "../../shared/deletions";
@@ -21,7 +21,7 @@ import { registryColumn } from "./layout-fields";
 
 const pickerName = (key: string) => key.charAt(0).toUpperCase() + key.slice(1);
 
-export default function LayoutColumns<Row>({
+export default function LayoutColumns<Row extends RowData>({
   copyKey,
   columns,
   children,

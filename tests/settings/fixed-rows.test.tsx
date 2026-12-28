@@ -113,7 +113,7 @@ describe("drawing a fixed row", () => {
     expect(first.dataset.fixed).toBe("true");
     expect(first.style.height).toBe("180px");
     expect(first.style.minHeight).toBe("");
-    expect(first.style.gridTemplateRows).toBe("minmax(0, 1fr)");
+    expect(first.style.gridTemplateRows).toBe("minmax(0px, 1fr)");
     expect(second.dataset.fixed).toBeUndefined();
     expect(second.style.minHeight).toBe("200px");
     expect(second.style.height).toBe("");

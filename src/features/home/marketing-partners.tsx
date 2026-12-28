@@ -2,7 +2,7 @@ import { FilterItem } from "../../app/live-edit/layout-row";
 import { useState } from "react";
 import { useNavigate } from "../../app/use-navigate";
 import { Handshake, Plus } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { T, LabelT, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useDebounced, usePagedList } from "../../app/paging";

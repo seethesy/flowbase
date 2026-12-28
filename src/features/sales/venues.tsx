@@ -13,7 +13,7 @@ import { useId, useState, type ReactNode } from "react";
 import { useParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { Plus } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import {
   jurisdictionSchema,
   venueContactRoleSchema,

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { Trash2 } from "lucide-react";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";

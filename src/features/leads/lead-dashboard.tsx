@@ -4,7 +4,7 @@ import { DateFilter, useFilterSet } from "../../components/filter-row";
 import { useState } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useNavigate } from "../../app/use-navigate";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { CircleDollarSign, Clock, Inbox, TrendingUp } from "lucide-react";
 import {
   Bar,

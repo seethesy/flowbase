@@ -5,7 +5,7 @@ import { useState } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { Users } from "lucide-react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../src/components/shared/table-features";
 import { TestAuth } from "../auth-provider";
 import { DataTable, EmptyState, FilterBar } from "../../src/components/shared";
 import { useFilterSet } from "../../src/components/filter-row";

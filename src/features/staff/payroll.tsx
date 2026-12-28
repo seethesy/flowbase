@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { DateFilter, useFilterSet } from "../../components/filter-row";
 import { Link } from "react-router-dom";
 import { Info } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";

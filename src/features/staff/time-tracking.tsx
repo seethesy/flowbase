@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import { CalendarDays, ChevronRight, CircleEllipsis, Clock, Download, Package, TrendingUp, type LucideIcon } from "lucide-react";
 import { DateFilter, paramFilters, TableActions } from "../../components/filter-row";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import {
   activityLabels,
   timeReportView,

@@ -33,6 +33,14 @@ class ResizeObserverMock {
 }
 globalThis.ResizeObserver = ResizeObserverMock;
 
+// Each frame has a timer of its own. jsdom times all of a page's frames, and its
+// own focus changes, with one: a test that ends with it on fake timers leaves it
+// waiting, and no later file in the process gets a frame.
+if (typeof document !== "undefined") {
+  globalThis.requestAnimationFrame = (callback) => Number(setTimeout(() => callback(performance.now()), 16));
+  globalThis.cancelAnimationFrame = (handle) => clearTimeout(handle);
+}
+
 beforeEach(() => {
   vi.stubGlobal(
     "fetch",

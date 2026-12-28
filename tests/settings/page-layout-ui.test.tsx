@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../src/components/shared/table-features";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CopyProvider, T } from "../../src/app/copy";
 import { EditorControls, inspectorTab, saveAndExit, selectElement } from "./editor-controls";
@@ -162,7 +162,7 @@ describe("PageGrid", () => {
     // right column of one row and the heading sits in a stack beside it.
     expect(blocks[1].style.gridColumn).toBe("2 / span 1");
     expect(blocks[0].closest(".grid-stack")).not.toBeNull();
-    expect(grid.querySelector(".grid-row")!.getAttribute("style")).toContain("grid-template-columns: minmax(0, 5000fr) minmax(0, 5000fr)");
+    expect(grid.querySelector(".grid-row")!.getAttribute("style")).toContain("grid-template-columns: minmax(0px, 5000fr) minmax(0px, 5000fr)");
   });
 
   it("a record page's placeholder places its card placeholders by the saved layout, announced once", async () => {

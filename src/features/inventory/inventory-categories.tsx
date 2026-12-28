@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Ellipsis, GripVertical, X } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Button, DataTable, FilterBar, Section, ErrorText } from "../../components/shared";
 import { LayoutItem, LayoutRow } from "../../app/live-edit/layout-row";

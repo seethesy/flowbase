@@ -1,7 +1,7 @@
 import { CalendarDays } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "../../app/use-navigate";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import type { ShiftRow } from "../../../shared/schedule";
 import { formatBusinessDate, formatBusinessInstant, utcToBusinessTime } from "../../../shared/time";
 import { T } from "../../app/copy";

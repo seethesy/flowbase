@@ -3,7 +3,7 @@ import { TrailBackLink } from "../../app/navigation-trail";
 import { formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
 import { useState } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import type { Sop, SopSummary } from "../../../shared/sops";
 import { Link, useParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
@@ -54,7 +54,7 @@ export function SopLibrary() {
       onEdit: (row, value) => edit(row, { category: value }) } },
     { id: "owner", header: "Owner", accessorFn: (row) => row.owner ?? "—" },
     { id: "updated", header: "Updated", accessorFn: (row) => formatBusinessDate(row.updatedAt),
-      sortingFn: (a, b) => a.original.updatedAt.localeCompare(b.original.updatedAt),
+      sortFn: (a, b) => a.original.updatedAt.localeCompare(b.original.updatedAt),
       meta: { csv: (row) => row.updatedAt } },
   ];
   if (sops.error) return <ErrorText message={sops.error} />;

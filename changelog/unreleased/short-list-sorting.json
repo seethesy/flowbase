@@ -1,0 +1,1 @@
+{ "kind": "Fixed", "text": "Sorting a short table by name ignores capital letters and puts Table 2 before Table 10, as longer tables already did.", "area": "Other" }

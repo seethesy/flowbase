@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef, RowData } from "./shared/table-features";
 import { useQuery } from "@tanstack/react-query";
 // The app's client, named so pages render without a QueryClientProvider too (tests mount pages bare).
 import { queryClient } from "../app/queryClient";
@@ -137,7 +137,7 @@ export function fieldText(source: SourceKey, field: string, row: Record<string, 
 // A table column for a registry field: its text sorts and exports,
 // its value is drawn by type, sorting only where the field is sortable.
 // A Table organizer's headers keep their field-label wording keys.
-export function registryColumn<Row>(source: SourceKey, def: FieldDef, headerCopyId?: string): ColumnDef<Row, unknown> {
+export function registryColumn<Row extends RowData>(source: SourceKey, def: FieldDef, headerCopyId?: string): ColumnDef<Row, unknown> {
   return {
     id: def.key,
     header: def.label,
