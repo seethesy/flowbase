@@ -1044,6 +1044,7 @@ App-wide code every area uses.
   - `src/components/shared/save-on-blur.tsx`
   - `src/components/shared/screen-scale.ts`
   - `src/components/shared/selection-bar.tsx`
+  - `src/components/shared/table-features.ts`
   - `src/components/shared/table-pager.tsx`
   - `src/components/shared/table-scroll.tsx`
   - `src/components/shared/table-search.ts`
