@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../src/components/shared/table-features";
 import { TestAuth } from "../auth-provider";
 import { DataTable, type DeleteResult } from "../../src/components/shared";
 import { DataTableRowDelete } from "../../src/components/shared/row-delete";

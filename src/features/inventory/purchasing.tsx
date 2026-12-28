@@ -2,7 +2,7 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { useNavigate } from "../../app/use-navigate";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { isDeletableList, orderListStatuses, type OrderList, type OrderListStatus } from "../../../shared/order-lists";
 import { addLocalDays, formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
 import { LabelT, T } from "../../app/copy";

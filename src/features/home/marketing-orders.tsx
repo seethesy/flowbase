@@ -2,7 +2,7 @@ import { FilterItem } from "../../app/live-edit/layout-row";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ExternalLink, Plus, ShoppingBag } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { T, LabelT, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";

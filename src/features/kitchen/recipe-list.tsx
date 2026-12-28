@@ -5,7 +5,7 @@ import { Allowed, usePermissions } from "../../app/permissions";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
-import { type ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { recipeNotCosted, type Recipe, type RecipeInput, type RecipeKind } from "../../../shared/recipes";
 import { type Unit } from "../../../shared/units";
 import { canSeeField } from "../../../shared/visibility";

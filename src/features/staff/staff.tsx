@@ -2,7 +2,7 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useState } from "react";
 import { BadgeMinus, BadgePlus, UserCog } from "lucide-react";
 import { useNavigate } from "../../app/use-navigate";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { activeRoleKeys, roleKeySchema } from "../../../shared/access";

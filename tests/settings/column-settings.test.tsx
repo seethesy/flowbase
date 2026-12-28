@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../src/components/shared/table-features";
 import { TestAuth } from "../auth-provider";
 import { DataTable } from "../../src/components/shared";
 import { columnWidthPreset, patchColumn, withColumnSettings } from "../../src/components/shared/column-settings";
@@ -55,7 +55,7 @@ describe("column settings", () => {
   });
 
   it("applies saved settings over the code's own, and a cleared header goes", () => {
-    const column: ColumnDef<unknown, unknown> = { id: "guests", header: "Guests", meta: { width: 80, numeric: true } };
+    const column: ColumnDef<{ guests: number }> = { id: "guests", header: "Guests", meta: { width: 80, numeric: true } };
     expect(withColumnSettings(column, { key: "guests" }).meta).toEqual({ width: 80, numeric: true });
     expect(withColumnSettings(column, { key: "guests", width: 160, header: " Head count ", align: "left", longText: "wrap" }).meta).toEqual({
       width: 160,

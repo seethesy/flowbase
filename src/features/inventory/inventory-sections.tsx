@@ -1,7 +1,7 @@
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Allowed } from "../../app/permissions";
 import { useState } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import {
   sectionKindLabels,

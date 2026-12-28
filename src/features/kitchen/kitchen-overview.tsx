@@ -1,6 +1,6 @@
 import { CalendarDays } from "lucide-react";
 import { useState } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import type { KitchenOverviewRow } from "../../../shared/kitchen-overview";
 import { formatBusinessWeekdayDate } from "../../../shared/time";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";

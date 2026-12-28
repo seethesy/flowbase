@@ -2,7 +2,7 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../src/components/shared/table-features";
 import { TestAuth } from "../auth-provider";
 import { DataTable } from "../../src/components/shared";
 import { backStateKey, keyHistoryEntry, useBackState } from "../../src/app/back-state";

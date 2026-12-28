@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { act, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../src/components/shared/table-features";
 import { TestAuth } from "../auth-provider";
 import {
   CardPlaceholder,

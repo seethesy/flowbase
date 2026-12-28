@@ -1,7 +1,7 @@
 import { ClipboardPlus, PackageCheck } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import type { InventoryItem, InventoryList } from "../../../shared/inventory";
 import type { OrderLine } from "../../../shared/order-lists";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";

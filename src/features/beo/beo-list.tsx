@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { FileText } from "lucide-react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import {
   beoListWhens,
   beoListWhenLabels,

@@ -12,7 +12,7 @@ import { DateFilter, SavedViewsMenu, TableActions, type FilterState } from "../.
 import { Download } from "lucide-react";
 import { useResource } from "../../app/useResource";
 import { Button, DataTable, EditableCell, FilterBar, LoadingSkeleton, PageHeader, SearchInput, Section, ErrorText, RecordBubble } from "../../components/shared";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import { salesApi } from "../../services/sales";
 import { proposalsApi } from "../../services/proposals";
 import { staffApi } from "../../services/staff";

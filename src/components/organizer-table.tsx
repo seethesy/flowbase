@@ -1,5 +1,5 @@
 import { lazy, type ReactNode } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "./shared/table-features";
 import { copySlug } from "../../shared/copy";
 import { canReadField, fieldDef, fieldRegistry, type SourceKey } from "../../shared/fields";
 import type { ColumnConfig, LayoutDoc } from "../../shared/layout";

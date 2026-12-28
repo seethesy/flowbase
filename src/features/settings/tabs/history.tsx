@@ -1,6 +1,6 @@
 import { History } from "lucide-react";
 import { useState } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../../components/shared/table-features";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import { DataTable, EmptyState, ErrorText, FilterBar, LoadingSkeleton, SearchInput, Section } from "../../../components/shared";
 import { useDebounced, usePagedList } from "../../../app/paging";

@@ -23,22 +23,8 @@ import {
   Check,
   type LucideIcon,
 } from "lucide-react";
-import {
-  createTable,
-  useReactTable,
-  getCoreRowModel,
-  getSortedRowModel,
-  getPaginationRowModel,
-  getFilteredRowModel,
-  flexRender,
-  type Cell,
-  type Column,
-  type ColumnDef,
-  type ColumnMeta,
-  type RowData,
-  type SortingState,
-  type Table,
-} from "@tanstack/react-table";
+import { constructTable, flexRender, useTable, type SortingState } from "@tanstack/react-table";
+import { features, headlessFeatures, type Cell, type Column, type ColumnDef, type ColumnMeta, type RowData, type Table } from "./table-features";
 import { Button } from "../ui/button";
 import { usePageSize } from "./page-size";
 import { TablePager } from "./table-pager";
@@ -70,7 +56,7 @@ export { InfoItem, UnsavedLeaveGuard } from "./record-edit";
 export { EmailText } from "./email-text";
 export { UploadDropZone, UploadField } from "./upload-drop-zone";
 export { ConfirmationDialog, Dialog as AppDialog, confirmDialog, discardChanges, type ConfirmOptions, type DialogSize, type DialogTone } from "./dialog";
-import { canSeeField, type FieldGroup } from "../../../shared/visibility";
+import { canSeeField } from "../../../shared/visibility";
 import type { Actor } from "../../../shared/access";
 import type { UsageControl } from "../../../shared/app-usage";
 import { usePermissions } from "../../app/permissions";
@@ -97,65 +83,12 @@ import { fieldAvailable } from "../../../shared/field-availability";
 import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
 export { usePhone, PHONE_QUERY } from "./use-phone";
-import type { SourceKey } from "../../../shared/fields/types";
 import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, HostPageFoldsContext, SectionFoldContext, useCardFold } from "./card-fold";
 import { InsideRecordLink } from "./record-bubble";
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { CellBody, InfoTip, TableScroll } from "./table-scroll";
 export { cellContent, CellBody, InfoTip, TableScroll } from "./table-scroll";
 export { Button };
-
-// List export. A column's CSV value is its accessor's value unless meta.csv
-// gives a plainer one. A column holding a field group (shared/visibility.ts) is left
-// out of the file for anyone who may not see that group; meta.exportable: false
-// leaves a column out for everyone (e.g. selection checkboxes).
-declare module "@tanstack/react-table" {
-  interface ColumnMeta<TData extends RowData, TValue> {
-    csv?: (row: TData, value: TValue) => CsvValue;
-    fieldGroup?: FieldGroup;
-    exportable?: boolean;
-    // A saved column width in pixels.
-    width?: number;
-    // Numbers are right-aligned. A column is numeric when it says so,
-    // edits a number, or its first value is a number.
-    numeric?: boolean;
-    // Only explicitly declared, persisted fields can be edited.
-    // "datetime": a date and a time in one cell, edited together;
-    // the value is "YYYY-MM-DDTHH:MM", or just the date when there's no time.
-    edit?: "text" | "number" | "date" | "time" | "datetime" | "select" | "none";
-    editOptions?: { value: string; label: string }[] | ((row: TData) => { value: string; label: string }[]);
-    editValue?: (row: TData) => string;
-    // What the cell shows until it is edited, when that differs from
-    // the option label (Bar container shows its size too).
-    editDisplay?: (row: TData) => ReactNode;
-    editCreate?: (row: TData, name: string) => Promise<string | void>;
-    editMultiple?: boolean;
-    canEdit?: (row: TData) => boolean;
-    onEdit?: (row: TData, value: string) => Promise<void>;
-    // The cell already links to the record, so a first column isn't
-    // wrapped in the table's open button.
-    opensRecord?: boolean;
-    // Left out of the table until an Admin adds it in live edit's
-    // Columns (a table with codePicker in layoutTables).
-    defaultHidden?: boolean;
-    // The registry field a code column shows; the column is left out
-    // where the Admin made that field unavailable (Company settings › Fields).
-    field?: { source: SourceKey; key: string };
-    // The Admin's header for the column (shown and exported in place
-    // of the default), its alignment and its long text (wrap, or one line cut
-    // with "…" and the full text on hover).
-    header?: string;
-    align?: "left" | "right";
-    longText?: "wrap" | "cut";
-    // The wording key of a header given as text, when it isn't
-    // <copyKey>.column.<header> (a Table organizer's field labels).
-    headerCopyId?: string;
-    // The column takes the table's spare width and cuts its text
-    // with "…", so the table fits its card (table-fit); columns added past
-    // the card's width scroll inside it.
-    grow?: boolean;
-  }
-}
 
 // The inline editor behind an editable table cell. Exported for lists
 // that edit fields in place outside a DataTable, such as All tasks;
@@ -265,7 +198,7 @@ export function EditableCell<Row>({
 }
 // The header row and every filtered row in the current sort order, not just the
 // page on screen.
-function tableCsv<T>(table: Table<T>, actor: Actor | null): string {
+function tableCsv<T extends RowData>(table: Table<T>, actor: Actor | null): string {
   // A renamed column exports under its new header.
   const headerOf = (column: Column<T, unknown>) => column.columnDef.meta?.header ?? column.columnDef.header;
   const columns = table.getVisibleLeafColumns().filter((column) => {
@@ -280,7 +213,7 @@ function tableCsv<T>(table: Table<T>, actor: Actor | null): string {
   return toCsv(
     columns.map((column) => headerOf(column) as string),
     table
-      .getPrePaginationRowModel()
+      .getPrePaginatedRowModel()
       .rows.map((row) =>
         columns.map((column) =>
           csvDate(column.columnDef.meta?.csv
@@ -292,28 +225,17 @@ function tableCsv<T>(table: Table<T>, actor: Actor | null): string {
 }
 // The CSV of rows the table doesn't hold (every page of a paged list),
 // with the table's columns and current sort, through a headless copy of it.
-function rowsCsv<T>(
+function rowsCsv<T extends RowData>(
   table: Table<T>,
   rows: T[],
   actor: Actor | null,
 ): string {
-  const full = createTable<T>({
+  const full = constructTable({
+    features: headlessFeatures,
     data: rows,
     columns: table.options.columns,
-    state: {},
-    onStateChange: () => {},
-    renderFallbackValue: null,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
+    initialState: { sorting: table.store.state.sorting, columnVisibility: table.store.state.columnVisibility },
   });
-  full.setOptions((options) => ({
-    ...options,
-    state: {
-      ...full.initialState,
-      sorting: table.getState().sorting,
-      columnVisibility: table.getState().columnVisibility,
-    },
-  }));
   return tableCsv(full, actor);
 }
 export function StatusBadge({ status }: { status: string }) {
@@ -475,14 +397,14 @@ export {
 // A column header given as text is editable like any other built-in string.
 // A header the Admin renamed shows as written (it is the Admin's own
 // wording); headerCopyId names a header's wording key.
-function headerText(header: unknown, copyKey: string, meta?: ColumnMeta<unknown, unknown>): ReactNode | null {
+function headerText(header: unknown, copyKey: string, meta?: Pick<ColumnMeta<RowData>, "header" | "headerCopyId">): ReactNode | null {
   if (meta?.header) return meta.header;
   if (typeof header !== "string" || !/[A-Za-z]/.test(header)) return null;
   return <T id={meta?.headerCopyId ?? `${copyKey}.column.${copySlug(header)}`}>{header}</T>;
 }
 // The full text of a cut cell, for its tooltip: its CSV text, as
 // Export writes it.
-function cellTitle<Row>(cell: Cell<Row, unknown>): string | undefined {
+function cellTitle<Row extends RowData>(cell: Cell<Row, unknown>): string | undefined {
   const meta = cell.column.columnDef.meta;
   if (meta?.longText !== "cut") return undefined;
   const value = cell.getValue();
@@ -495,13 +417,13 @@ function CellCut({ cut, children }: { cut: boolean; children: ReactNode }) {
   return cut ? <div className="cell-cut">{children}</div> : <>{children}</>;
 }
 // A column's alignment: the Admin's, else numbers on the right.
-const alignOf = (meta: ColumnMeta<unknown, unknown> | undefined, numeric: boolean) => meta?.align ?? (numeric ? "right" : undefined);
+const alignOf = (meta: Pick<ColumnMeta<RowData>, "align"> | undefined, numeric: boolean) => meta?.align ?? (numeric ? "right" : undefined);
 export type TableSelection<Row> = SelectionOptions & { rowId: (row: Row) => string };
 // Saved columns and the Columns editor load only on a page that has
 // a saved column set for this table or is in edit mode.
 const LayoutColumns = lazy(() => import("../layout-table"));
 
-type DataTableProps<Row> = {
+type DataTableProps<Row extends RowData> = {
   data: Row[];
   columns: ColumnDef<Row, unknown>[];
   onRow?: (record: Row) => void;
@@ -598,11 +520,11 @@ export const useTableRemove = () => useContext(TableRemoveContext);
 const TableRowIdContext = createContext<((row: unknown) => string) | null>(null);
 export const useTableRowId = () => useContext(TableRowIdContext);
 // A table's code columns without those whose field is unavailable.
-const availableColumns = <Row,>(columns: ColumnDef<Row, unknown>[]) =>
+const availableColumns = <Row extends RowData,>(columns: ColumnDef<Row, unknown>[]) =>
   columns.filter((column) => !column.meta?.field || fieldAvailable(column.meta.field.source, column.meta.field.key));
 // The Search box's text, held by the table unless a paged list holds it,
 // and the text the rows are filtered by once typing pauses.
-function useTableSearch<Row>({ search, data, paging }: DataTableProps<Row>) {
+function useTableSearch<Row extends RowData>({ search, data, paging }: DataTableProps<Row>) {
   const [own, setOwn] = useState("");
   const server = search ? search : null;
   const value = server ? server.value : own;
@@ -633,7 +555,7 @@ export function tableEmpty(empty: ReactNode | TableEmpty | undefined): TableEmpt
   if (isTableEmpty(empty)) return empty;
   return { title: empty ?? <T id="shared.data-table.nothing-yet">Nothing here yet.</T> };
 }
-export function DataTable<Row>(input: DataTableProps<Row>) {
+export function DataTable<Row extends RowData>(input: DataTableProps<Row>) {
   const layout = usePageLayoutContext();
   const blockId = useLayoutBlockId();
   const tableKey = input.tableKey ?? input.copyKey ?? "shared.data-table";
@@ -685,7 +607,7 @@ export function DataTable<Row>(input: DataTableProps<Row>) {
   return (
     <TableSearchContext.Provider value={bar}>
       <Suspense fallback={<LoadingSkeleton />}>
-        <LayoutColumns copyKey={tableKey} columns={availableColumns(props.columns) as unknown as ColumnDef<unknown, unknown>[]}>
+        <LayoutColumns copyKey={tableKey} columns={availableColumns(props.columns) as unknown as ColumnDef<RowData>[]}>
           {(columns, editor, resize, options) => (
             <DataTableView {...props} tableKey={tableKey} columns={columns as unknown as ColumnDef<Row, unknown>[]} editor={editor} onResize={resize}
               defaultPageSize={options?.pageSize ?? props.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
@@ -746,7 +668,7 @@ function recordIdsOf<Row>(data: Row[], rowId?: (row: Row) => string): string[] |
   }
   return ids;
 }
-function DataTableView<Row>({
+function DataTableView<Row extends RowData>({
   data,
   columns,
   onRow: onRowCallback,
@@ -805,7 +727,12 @@ function DataTableView<Row>({
   const [exportError, setExportError] = useState("");
   // No Open column; the row (a plain cell, or the first cell when it
   // isn't an inline editor) opens it.
-  const renderedColumns: ColumnDef<Row, unknown>[] = columns.map((column) => ({ ...column, meta: { ...column.meta, edit: column.meta?.edit ?? "none" } }));
+  const renderedColumns: ColumnDef<Row, unknown>[] = columns.map((column) => ({
+    ...column,
+    // Search leaves out a column whose fields this person can't see.
+    enableGlobalFilter: !column.meta?.fieldGroup || (actor !== null && canSeeField(actor, column.meta.fieldGroup)),
+    meta: { ...column.meta, edit: column.meta?.edit ?? "none" },
+  }));
   // Rows per page, remembered per person and table.
   const [chosenSize, setPageSize] = usePageSize(tableKey, false, defaultPageSize);
   const pageSize = allRows ? Math.max(1, data.length) : chosenSize;
@@ -817,22 +744,17 @@ function DataTableView<Row>({
   // rows keeps each row's own state (an open cell editor, focus) on its record.
   const rowKey = selection?.rowId;
   const recordIds = useMemo(() => recordIdsOf(data, rowKey), [data, rowKey]);
-  const table = useReactTable({
+  const table = useTable({
+    features,
     data,
     columns: renderedColumns,
     getRowId: recordIds ? (_row, index) => recordIds[index] : undefined,
     state: { sorting, pagination: { pageIndex, pageSize }, globalFilter: searchQuery },
-    getColumnCanGlobalFilter: (column: Column<Row, unknown>) => {
-      const meta = column.columnDef.meta;
-      if (!column.accessorFn && !meta?.csv) return false;
-      return !meta?.fieldGroup || (actor !== null && canSeeField(actor, meta.fieldGroup));
-    },
     globalFilterFn: (row, columnId, folded: string) => {
       const meta = columnById.get(columnId)?.meta;
       const value = row.getValue(columnId);
       return textMatches(valueText(csvDate((meta?.csv ? meta.csv(row.original, value) : value) as CsvValue)), folded);
     },
-    getFilteredRowModel: getFilteredRowModel(),
     onSortingChange: (updater) => {
       setSorting(updater);
       setPageIndex(0);
@@ -843,9 +765,6 @@ function DataTableView<Row>({
     },
     // Rows appended by the next API page keep the viewer on their page.
     autoResetPageIndex: false,
-    getCoreRowModel: getCoreRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
   });
   // A new list (other filters, a search) starts again at page 1; more rows of
   // the same list, or a refresh that changes them, don't. A paged list names
@@ -987,7 +906,7 @@ function DataTableView<Row>({
             <tr>
               {table.getHeaderGroups()[0].headers.map((h) => {
                 const meta = h.column.columnDef.meta;
-                const label = headerText(h.column.columnDef.header, copyKey, meta as ColumnMeta<unknown, unknown> | undefined) ??
+                const label = headerText(h.column.columnDef.header, copyKey, meta) ??
                   flexRender(h.column.columnDef.header, h.getContext());
                 const content = h.column.getCanSort() ? (
                   <button onClick={h.column.getToggleSortingHandler()}>
@@ -1009,7 +928,7 @@ function DataTableView<Row>({
                     style={meta?.width ? { width: meta.width, minWidth: meta.width } : undefined}
                     className={onResize ? "column-resizable" : undefined}
                     data-numeric={numericColumns.has(h.column.id) || undefined}
-                    data-align={alignOf(meta as ColumnMeta<unknown, unknown> | undefined, numericColumns.has(h.column.id))}
+                    data-align={alignOf(meta, numericColumns.has(h.column.id))}
                     data-actions={h.column.id === "actions" || undefined}
                     data-grow={meta?.grow || undefined}
                   >
@@ -1040,7 +959,7 @@ function DataTableView<Row>({
                 {row.getVisibleCells().map((cell, i) => (
                   <td key={cell.id} data-numeric={numericColumns.has(cell.column.id) || undefined} data-actions={cell.column.id === "actions" || undefined}
                     data-grow={cell.column.columnDef.meta?.grow || undefined}
-                    data-align={alignOf(cell.column.columnDef.meta as ColumnMeta<unknown, unknown> | undefined, numericColumns.has(cell.column.id))}
+                    data-align={alignOf(cell.column.columnDef.meta, numericColumns.has(cell.column.id))}
                     data-long-text={cell.column.columnDef.meta?.longText}
                     title={cellTitle(cell)}
                     style={cell.column.columnDef.meta?.longText && cell.column.columnDef.meta.width

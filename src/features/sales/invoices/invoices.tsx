@@ -30,7 +30,7 @@ import { EditingMark, PageEditActions, usePageEdit } from "../../../components/s
 import { initials } from "../../../components/record-display";
 import { clientsApi, eventsApi } from "../../../services/core";
 import { dateTimeLabel } from "../../inventory/inventory-labels";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../../components/shared/table-features";
 import { invoicesApi } from "../../../services/invoices";
 import { documentsApi } from "../../../services/documents";
 import { paymentsApi } from "../../../services/payments";

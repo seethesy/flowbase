@@ -1,6 +1,6 @@
 import { BookOpen, ChefHat, FileText, Plus } from "lucide-react";
 import { useState, type ReactNode } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import type { KitchenEventMenuRow } from "../../../shared/kitchen-overview";
 import { Link } from "react-router-dom";
 import { formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";

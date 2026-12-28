@@ -2,7 +2,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { formatPhone } from "../../../shared/phone";
 import { usePermissions } from "../../app/permissions";
 import { useState, type ReactNode } from "react";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "../../components/shared/table-features";
 import {
   inviteInputSchema,
   userDeliverySchema,
