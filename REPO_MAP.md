@@ -88,7 +88,7 @@ Not features but subjects with their own doc: [Background jobs](docs/features/ba
 
 ## Shared capability index
 
-Use these instead of writing a local copy. The building blocks the workflow requires (route helpers, `Dialog`, `FormDrawer`, inspector controls, design tokens) are listed with their rules in [agents-workflow §4.3](docs/agents-workflow.md#43-implement).
+Use these instead of writing a local copy. The building blocks the workflow requires are listed with their rules: route helpers in [agents-workflow §4.3](docs/agents-workflow.md#43-implement); `Dialog`, `FormDrawer`, inspector controls and design tokens in [Design standards › Shared building blocks in code](docs/design-standards.md#shared-building-blocks-in-code).
 
 | Capability | Canonical implementation | Documentation |
 | --- | --- | --- |
@@ -110,8 +110,8 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Tables (`DataTable`: search, paging, selection, columns, CSV) and the selection bar | `src/components/shared/index.tsx`, `src/components/shared/table-features.ts` (table features and the `ColumnDef` type), `src/components/shared/table-search.ts`, `src/components/shared/table-selection-ui.tsx`, `src/components/shared/selection-bar.tsx` | [Page layouts › Tables](docs/page-layouts.md#tables), [List export](docs/features/list-export.md) |
 | Reports and charts (`ReportCard`, `StatTile`, `ReportTable`, `RecordTable`, number formats) | `src/components/reports/` | [Design standards › Charts and Reports](docs/design-standards.md#charts-and-reports), [Analytics](docs/features/analytics.md) |
 | Business figures (revenue, profit, bookings) and report periods | `shared/analytics.ts`, `shared/report-periods.ts`, `worker/records/analytics/` | [Analytics](docs/features/analytics.md) |
-| Drawers and forms (`FormDrawer`, `DetailDrawer`, `ErrorText`) | `src/components/shared/index.tsx`, `src/components/shared/error-text.tsx` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement), [Page layouts](docs/page-layouts.md) |
-| Dialogs and confirmations | `src/components/shared/dialog.tsx` | [agents-workflow §4.3](docs/agents-workflow.md#43-implement) |
+| Drawers and forms (`FormDrawer`, `DetailDrawer`, `ErrorText`) | `src/components/shared/index.tsx`, `src/components/shared/error-text.tsx` | [Design standards › Shared building blocks in code](docs/design-standards.md#shared-building-blocks-in-code), [Page layouts](docs/page-layouts.md) |
+| Dialogs and confirmations | `src/components/shared/dialog.tsx` | [Design standards › Shared building blocks in code](docs/design-standards.md#shared-building-blocks-in-code) |
 | Sounds (`playSound`, Button `ownSound`, the Sound Effects and Message Sounds switches) | `src/app/sounds.ts`, `src/app/sound-cues.ts`, `src/app/sound-setting.ts`, `shared/sounds.ts` | [Design standards › Interaction and Motion](docs/design-standards.md#interaction-and-motion) |
 | A person's settings, one line each (`SettingRow`, Settings' General card) | `src/features/settings/setting-row.tsx`, `src/features/settings/tabs/general.tsx` | [Business settings](docs/features/business-settings.md) |
 | Record bubbles and pickers | `src/components/shared/record-bubble.tsx`, `src/components/record-picker.tsx`, `src/features/staff/person-picker.tsx`, `src/features/events/event-picker.tsx`, `src/features/events/event-salesperson.tsx` | [Staff directory](docs/features/staff-directory.md), [Core records](docs/features/core-records.md), [Page layouts](docs/page-layouts.md) |
