@@ -16,3 +16,4 @@ Both clients use `.agents/skills/<name>/SKILL.md` in this checkout. Claude Code'
 - Use `refine-decision` for open decisions, `gen-ui-ux` for mockups and prototypes, and `create-issues` for Linear issue drafting, updates or audits.
 - Use `implement-batch` for one batch, `implement-epic` for one epic, `combine-prs` to consolidate open PRs and `manual-tasks` for the manual work guide.
 - Use `repo-audit` for repository health, `ui-audit` for live interface checks and `testing-audit` for test quality and CI speed.
+- For new or revised original visual artwork, use `quiver-design` and QuiverAI MCP by default, including during frontend implementation. Reuse approved assets and standard icons; keep UI/UX, layout, accessibility, and code with the coding agent. If Quiver cannot perform the operation, report the limitation instead of silently substituting another generator. Do not send private data or secrets to Quiver.
