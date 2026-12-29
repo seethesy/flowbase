@@ -2,7 +2,7 @@
 
 How Flowbase's screens look and behave. Read this before you write or change any frontend code (`src/`: screens, components, stylesheets) and before you design a mockup or prototype. It describes the app as it is meant to be; where a screen disagrees, the screen is the bug unless a feature doc says otherwise.
 
-The values themselves live in the files each row names: read them there rather than copying numbers from this page. Primary sources: `src/styles/tokens.css` (every colour, radius, shadow, spacing step and layer, light and dark), `src/styles/globals.css` (base element and component looks), `src/components/ui/` and `src/components/shared/` (the shared components), the building-blocks table in [agents workflow §4.3](agents-workflow.md#43-implement), [page layouts](page-layouts.md) and [live text editing](live-text-editing.md) (page structure and wording), and `docs/features/<area>.md` for a screen's own rules.
+The values themselves live in the files each row names: read them there rather than copying numbers from this page. Primary sources: `src/styles/tokens.css` (every colour, radius, shadow, spacing step and layer, light and dark), `src/styles/globals.css` (base element and component looks), `src/components/ui/` and `src/components/shared/` (the shared components), the [shared building blocks](#shared-building-blocks-in-code) below, [page layouts](page-layouts.md) and [live text editing](live-text-editing.md) (page structure and wording), and `docs/features/<area>.md` for a screen's own rules.
 
 When something you need is not covered here, follow the closest existing screen and the shared components; don't present your choice as a rule. When a change settles a new standard, or changes one, rewrite the row here in the same PR.
 
@@ -107,6 +107,27 @@ Every business report is built from `src/components/reports/`. Their colours are
 |---|---|
 | Specialized patterns | Live editor (indigo chrome, inspector with `ColorField`, `SizePick`, `SpacingField`, `Choice`, `Stepper`; the element registry in `src/app/live-edit/element-kinds.ts`); structured proposal and BEO editors with their colour key (`--doc-*`); printable documents through `PrintLayout` on US Letter paper (`docs/features/printable-documents.md`); global search; the notifications bell. |
 | Explicit exclusions | No colour literals or raw `z-index` in app CSS; no browser `confirm()`; no plain links for records (use `RecordBubble`); no typed "+" in labels; no second primary button in a card; no red except for deleting and errors; no restyled status colours; no description line under a New … form's title; no real business data, client names or photos in any design. |
+
+## Shared building blocks in code
+
+Use these instead of writing a one-off; extend one when it lacks something, in the same PR.
+
+| Building block | Import from | Use for |
+|---|---|---|
+| Element registry `elementKinds`, `describeElement` | `src/app/live-edit/element-kinds.ts` | An editor element's name, inspector tabs, mini-toolbar actions and style options. Add or change an entry; never branch per kind in an inspector or toolbar. |
+| `Dialog`, `confirmDialog` | `src/components/shared/dialog.tsx` (also re-exported from `src/components/shared`) | Every confirmation and modal. The browser's `confirm()` is a lint error. |
+| `ColorField` | `src/app/live-edit/inspector-controls.tsx` | Every color setting: swatch, picker, Your colors, Default. No hex text box outside it. |
+| `SizePick` (S / M / L) | `src/app/live-edit/inspector-controls.tsx` | Every small / medium / large choice, with an optional exact value. |
+| `SpacingField` | `src/app/live-edit/inspector-controls.tsx` | Margin, padding and border spacing (Compact / Fit / Spacious / Custom). |
+| `Choice`, `Stepper` | `src/app/live-edit/inspector-controls.tsx` | A row of exclusive options; a clamped integer. |
+| Design tokens | `src/styles/tokens.css` (rules: [Tokens in code](#tokens-in-code)) | Colors, radius, shadows, spacing and every `z-index` (`var(--z-…)`). A raw `z-index` number or a colour literal (hex, `rgb()`, named) in a stylesheet or inline style is a lint error. |
+| Add-form pieces: `FormDrawer add`, `AddField`, `RequiredGroup` / `OptionalGroup`, `RequiredTag`, `HintTip`, `useRequiredFields`, `RequiredStatus`, `MissingBanner`, `PickedBubble` | `src/components/shared/add-form.tsx` (also re-exported from `src/components/shared`) | Every New … form: no description line under the title, a Required box, hints behind ⓘ (reachable with Tab, the field's description, Escape closes it), errors under each field plus a banner only after the first press, a footer that reads "Required fields filled", and a chosen record as a bubble with ×. Edit and Settings forms keep their hints as text. |
+| `JumpLinks`, `JumpTarget` | `src/components/shared/jump-links.tsx` | A record page's row of links to its own sections (not tabs): sticky under the header, the section in view marked, sideways scroll on a phone. Wrap each section in a `JumpTarget` so a link always lands. |
+| `ReorderList` | `src/components/shared/reorder-list.tsx` | A list a person puts in order: each row's handle drags it, and the arrow keys on the handle move it one place. |
+| `ReportCard`, `StatTile` and their charts, table and states | `src/components/reports/` (rules: [Charts and Reports](#charts-and-reports)) | Every business report and its figures, which come from `shared/analytics.ts` ([Analytics](features/analytics.md)). Never a local chart or a local total of event money. |
+| `expectNoCrowding` | `tests/e2e/no-crowding.ts` | The layout check that controls don't overlap, touch or spill out of their container. |
+| `ErrorText` | `src/components/shared` | An error line (`<p role="alert" className="error-message">`, nothing when empty). |
+| `FormDrawer` | `src/components/shared` | A create/edit form (a centered card): title, fields, `error`, `saving`, Save/Cancel labels; `before` for a stale-save conflict above the error. |
 
 ## Tokens in code
 
