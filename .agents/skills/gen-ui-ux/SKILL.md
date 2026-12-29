@@ -15,9 +15,13 @@ Deliver the requested design as a usable artifact. Keep the work separate from p
 - Ask only for unavailable essential context or unresolved material conflicts. For a project-specific design that depends on inaccessible sources, request access. Keep a standalone creative request independent of any repository.
 - **Do not invent visible copy.** No added subheadings, hints, taglines, descriptions, instructions, tooltips, sample messages, filler or similar text unless explicitly requested. Reuse supplied or existing UI copy. Use synthetic values for needed data fields. Keep necessary control labels and accessibility names concise. Put review controls outside the proposed product UI.
 
+## Visual asset generation
+
+- For new or revised original visual artwork, use the `quiver-design` skill and QuiverAI MCP by default. Existing approved assets, standard icons, layout and functional UI geometry do not require generation. Follow the original medium and preview requirements; do not silently substitute another generator when Quiver cannot perform the requested operation.
+
 ## Build the preview
 
-Use a static PNG for a mockup and a working interactive artifact for a prototype. Preserve the requested medium. Use the project’s permitted preview tooling or a self-contained preview outside the checkout. Package all required resources. Simulate external actions and persistence locally. Do not change production code, dependencies, assets or shared design standards, deploy, or contact live services without separate authorization.
+Use a static PNG for a mockup and a working interactive artifact for a prototype. Preserve the requested medium. Use the project’s permitted preview tooling or a self-contained preview outside the checkout. Package all required resources. Simulate external actions and persistence locally. Do not change production code, dependencies, assets or shared design standards, deploy, or contact live services without separate authorization. The user's requested artwork generation authorizes the necessary Quiver MCP calls within the visual asset scope; never contact product services or send private data by default.
 
 Produce one high-fidelity design by default, except for sound and animation requests below. Honor an explicit number of choices. Keep the use case, sample data, viewport and all unrelated variables fixed when comparing alternatives.
 
