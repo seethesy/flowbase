@@ -54,7 +54,7 @@ In-app, email and text notifications (ADR-12; catalog in `shared/notifications.t
 | `GET /api/notifications/preferences` | `{textsOff, preferences}`: why texts are unavailable (`no_mobile`, `company` or null), and the person's types with their section, choices and urgent flag |
 | `PUT /api/notifications/preferences` `{email: {<type>: boolean}, sms: {<type>: boolean}}` | Changes only the boxes sent; 403 when one is for a type the person isn't told about |
 
-**Links:** a notification's `link` is an app path; its email opens `${APP_URL}/#<link>` (`notificationEmail` in `worker/notifications/email.ts`), so no email template stores an address of its own. Migration 0149 moved stored notification and approval links, and saved Button page links in page layouts, off the removed old addresses onto the page each forwarded to.
+**Links:** a notification's `link` is an app path; its email opens `${APP_URL}/#<link>` (`notificationEmail` in `worker/notifications/email.ts`), so no email template stores an address of its own.
 
 **Email to clients** doesn't go through Resend: invoices are sent from the business Gmail through the same `EmailProvider` interface (`worker/notifications/gmail.ts`; [Sending an invoice](printable-documents.md)).
 

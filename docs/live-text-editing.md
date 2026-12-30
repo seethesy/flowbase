@@ -187,7 +187,7 @@ Admin's edit silently: the row stays in the database and nothing reads it.
   is a subset check). Save refuses an edit that uses an unknown placeholder.
   "Use Original" restores the default text, chips included.
 - **Line breaks.** Saved wording loses leading and trailing line breaks
-  (`copyTextSchema`); spaces are kept as typed. Migration 0067 cleaned older rows.
+  (`copyTextSchema`); spaces are kept as typed.
 
 Page layout editing (blocks, columns, field boxes, custom cards) uses the same session: see `docs/page-layouts.md`.
 
