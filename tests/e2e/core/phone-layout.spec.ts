@@ -743,8 +743,15 @@ test.describe("the longest pages on a phone", () => {
   ]) {
     test(`${name}: a save error opens the folded section it comes from, beside the one that was opened`, async ({ page }) => {
       await seedEditors();
-      await page.route(saves, (route) => (route.request().method() === "GET" ? route.fallback()
-        : route.fulfill({ status: 400, json: { error: { code: "INVALID_REQUEST", message: "Synthetic: this count can't be saved.", requestId: randomUUID() } } })));
+      // The refusal waits until the other section is open: its message moves the
+      // page, and a press it comes in the middle of would miss the section.
+      let refuse = () => {};
+      const pressed = new Promise<void>((resolve) => { refuse = resolve; });
+      await page.route(saves, async (route) => {
+        if (route.request().method() === "GET") return route.fallback();
+        await pressed;
+        return route.fulfill({ status: 400, json: { error: { code: "INVALID_REQUEST", message: "Synthetic: this count can't be saved.", requestId: randomUUID() } } });
+      });
       await page.setViewportSize(phone);
       await page.goto(path);
       await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: chip, exact: true }).click();
@@ -753,6 +760,9 @@ test.describe("the longest pages on a phone", () => {
       await guests.fill("75");
       // Opening another section leaves the field, which saves it, and folds its section.
       await openSection(page, other);
+      await expect(editorSection(page, other)).toHaveAttribute("aria-expanded", "true");
+      await expect(editorSection(page, own)).toHaveAttribute("aria-expanded", "false");
+      refuse();
       await expect(page.getByText("Synthetic: this count can't be saved.")).toBeVisible();
       await expect(guests).toBeVisible();
       await expect(editorSection(page, own)).toHaveAttribute("aria-expanded", "true");

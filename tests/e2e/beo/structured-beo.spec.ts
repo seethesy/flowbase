@@ -706,8 +706,10 @@ test("on a phone the BEO editor is one column under section chips; whichever sec
   await expect(phoneBar(page)).toContainText("No unsaved changes");
   await expect(phoneBar(page).getByRole("button")).toHaveText(["Preview", "Save"]);
 
-  // No sideways scroll, and every control at least 44 px, with each section open.
-  for (const name of ["Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections"]) {
+  // No sideways scroll, and every control at least 44 px, with each section
+  // open. This BEO has none of the event's own records to show, so no cleanup,
+  // run of show, layout or pull list.
+  for (const name of ["Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Schedule", "Photos of the Space", "Custom Sections"]) {
     await openSection(page, name);
     expect(await sideways(page), name).toBe(0);
     expect(await shortControls(page), name).toEqual([]);
