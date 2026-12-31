@@ -39,6 +39,7 @@ const GuideOverlay = lazy(() => import("../../features/help/guide-tour").then((m
 import { useGuideOverlay } from "../../features/help/guide-state";
 import { ActionBar } from "../../features/home/action-bar";
 import { PageJump } from "./page-jump";
+import { useFieldInView } from "./field-in-view";
 import { ShortcutActions } from "./shortcut-actions";
 import { shortcutTo, useShortcutTitle } from "../../app/shortcuts";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
@@ -588,6 +589,8 @@ export function AppShell() {
   const guideOverlay = useGuideOverlay();
   // Back returns to a list at the scroll position it was left at.
   useBackScroll();
+  // On a phone a focused field is clear of the keyboard and of the page's bars.
+  useFieldInView();
   const live = useLiveEdit();
   // While editing there is no sidebar at all (the canvas takes its
   // width); the editor's Page menu moves between pages. Ending the edit brings

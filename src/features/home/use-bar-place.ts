@@ -15,14 +15,15 @@ const ARROWS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRigh
 const MENU_WIDTH = 280;
 const PANEL_WIDTH = 380;
 
-// Beside the sidebar and under the top bar. The top bar scrolls away with the
-// page; its room stays free so the bar doesn't move as the page scrolls.
+// Beside the sidebar and under the top bar. On a computer the top bar scrolls
+// away with the page; its room stays free so the bar doesn't move as the page
+// scrolls.
 function pageArea(): Area {
   const main = document.querySelector(".app-main");
-  const header = main?.querySelector(".top-header")?.getBoundingClientRect();
+  const header = main?.querySelector<HTMLElement>(".top-header");
   return {
     left: Math.max(0, main?.getBoundingClientRect().left ?? 0) + EDGE,
-    top: Math.max(0, header ? header.bottom + window.scrollY : 0) + EDGE,
+    top: (header?.offsetHeight ?? 0) + EDGE,
     right: document.documentElement.clientWidth - EDGE,
     bottom: window.innerHeight - EDGE,
   };

@@ -1,8 +1,14 @@
 import { test, expect, signInHere, type Page } from "../auth-fixture";
 import { boxOf } from "../box";
 import { expectNoCrowding } from "../no-crowding";
+import { browserDb, seedInventory, seedLeads, seedRecords } from "../database";
+import { chairs, fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
+import { pageLoaded } from "../loading";
+import { motionEnded } from "../settled";
+import { taskInputSchema } from "../../../shared/tasks";
 import { seedUsers } from "../../../worker/db/seed";
+import { createTask } from "../../../worker/records/tasks/tasks";
 
 // Moving the action bar: dragged by its handle or its closed icon, or with the
 // arrow keys, anywhere in the page area and never out of it; it comes back
@@ -190,5 +196,126 @@ test.describe("by touch", () => {
     // Beside the circle, inside its tap area.
     expect(await page.evaluate(([left, top]) => Boolean(document.elementFromPoint(left, top)?.closest(".action-bar-icon")), [closed.x - 4, closed.y + closed.height / 2])).toBe(true);
     await expectInPageArea(page, icon);
+  });
+});
+
+// On a phone the bar steps aside while it would be in the way, and the page
+// ends above it.
+test.describe("out of the way on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  const search = (page: Page) => page.getByRole("textbox", { name: "Search leads" });
+  const toEnd = (page: Page) => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // The buttons, links, fields and page numbers that lie under the bar.
+  const covered = (page: Page) => page.evaluate(() => {
+    const over = document.querySelector("[data-action-bar] > *")!.getBoundingClientRect();
+    return [...document.querySelectorAll<HTMLElement>("#main-content :is(a, button, input, .pagination span), .app-footer span")]
+      .filter((element) => element.checkVisibility({ visibilityProperty: true }))
+      .filter((element) => {
+        const at = element.getBoundingClientRect();
+        return at.width > 0 && at.left < over.right && at.right > over.left && at.top < over.bottom && at.bottom > over.top;
+      })
+      .map((element) => element.getAttribute("aria-label") ?? element.textContent ?? "");
+  });
+
+  test("at the end of a page no button, link or page number is under the bar", async ({ page }) => {
+    await seedRecords({ clients: [juniper()], events: [fallGala()] });
+    await seedInventory({ items: Array.from({ length: 12 }, (_, n) => ({ ...chairs(), id: `d0000000-0000-4000-8000-0000000009${10 + n}`, name: `Synthetic chair ${n + 1}`, item: `Synthetic chair ${n + 1}`, code: `SYN-${n + 1}` })) });
+    await browserDb(async (db) => {
+      for (let n = 1; n <= 12; n++) await createTask(db, null, taskInputSchema.parse({ title: `Synthetic task ${n}`, managerIds: [seedUsers[0].id] }));
+    });
+    for (const path of ["/tasks/all", "/inventory", "/profile", `/events/${fallGala().id}`]) {
+      await test.step(path, async () => {
+        await page.goto(`/#${path}`);
+        await expect(page.getByRole("heading", { level: 1 }).first()).toBeAttached();
+        await pageLoaded(page);
+        await expect(async () => {
+          await toEnd(page);
+          await expect(bar(page)).toBeVisible({ timeout: 2_000 });
+          await motionEnded(host(page));
+          expect(await covered(page)).toEqual([]);
+        }).toPass({ timeout: 15_000 });
+      });
+    }
+  });
+
+  test("the slide-in menu and a drawer send the bar away until they close", async ({ page }) => {
+    await open(page);
+    await page.getByRole("button", { name: "Open Navigation" }).click();
+    await expect(page.locator(".sidebar")).toHaveClass(/mobile-open/);
+    await expect(bar(page)).toBeHidden();
+    await page.getByRole("button", { name: "Close Mobile Navigation" }).click();
+    await expect(bar(page)).toBeVisible();
+    await page.getByRole("button", { name: "Search Anything" }).click();
+    await expect(page.getByRole("dialog", { name: "Search Your Workspace" })).toBeVisible();
+    await expect(bar(page)).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(bar(page)).toBeVisible();
+  });
+
+  test("a field with the focus sends the bar away, and a minimized bar comes back minimized", async ({ page }) => {
+    await seedLeads([lead()]);
+    await page.goto("/#/leads");
+    await expect(bar(page)).toBeVisible();
+    await search(page).focus();
+    await expect(bar(page)).toBeHidden();
+    await search(page).blur();
+    await expect(bar(page)).toBeVisible();
+    await minimize(page).click();
+    await expect(icon(page)).toBeVisible();
+    await search(page).focus();
+    await expect(icon(page)).toBeHidden();
+    await search(page).blur();
+    await expect(icon(page)).toBeVisible();
+    await expect(bar(page)).toHaveCount(0);
+  });
+
+  test("scrolling down sends the bar away and scrolling up brings it back", async ({ page }) => {
+    await open(page);
+    // A page four screens long, whatever the list holds, and a clock that is
+    // still, so the page never comes to rest between two steps.
+    await page.evaluate(() => { document.getElementById("main-content")!.style.minHeight = "400vh"; });
+    await page.clock.install();
+    await page.clock.pauseAt(Date.now() + 1_000);
+    await page.evaluate(() => window.scrollTo(0, 600));
+    await expect(host(page)).toHaveAttribute("data-away", "scroll");
+    await page.evaluate(() => window.scrollTo(0, 500));
+    await expect(host(page)).not.toHaveAttribute("data-away", "scroll");
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(host(page)).toHaveAttribute("data-away", "scroll");
+    await page.clock.resume();
+    await expect(host(page)).not.toHaveAttribute("data-away", "scroll");
+    await expect(bar(page)).toBeVisible();
+  });
+
+  test("the buttons that scroll the page rise above a bar moved under them", async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => { document.getElementById("main-content")!.style.minHeight = "400vh"; });
+    const down = page.getByRole("button", { name: "Jump to Bottom" });
+    await expect(down).toBeVisible();
+    await drag(page, handle, { x: 380, y: 740 });
+    await expect(async () => {
+      const [button, at] = [await boxOf(down), await box(page)];
+      expect(at.x + at.width).toBeGreaterThan(button.x);
+      expect(button.y + button.height).toBeLessThanOrEqual(at.y);
+    }).toPass({ timeout: 5_000 });
+  });
+
+  test.describe("with reduced motion", () => {
+    test.use({ reducedMotion: "reduce" });
+
+    test("the bar goes and comes back without sliding", async ({ page }) => {
+      await seedLeads([lead()]);
+      await page.goto("/#/leads");
+      await expect(bar(page)).toBeVisible();
+      const moving = () => host(page).evaluate((element) => element.getAnimations({ subtree: true }).length);
+      await search(page).focus();
+      await expect(bar(page)).toBeHidden();
+      expect(await moving()).toBe(0);
+      await search(page).blur();
+      await expect(bar(page)).toBeVisible();
+      expect(await moving()).toBe(0);
+    });
   });
 });

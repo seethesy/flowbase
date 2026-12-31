@@ -3,6 +3,7 @@ import {
   keysText, shortcutIds, shortcutKeys, shortcuts,
   type ShortcutChanges, type ShortcutDevice, type ShortcutId, type ShortcutKeys,
 } from "../../shared/shortcuts";
+import { textEditorAt, typedInput } from "./text-field";
 
 // The signed-in person's keyboard shortcuts: their keys, the tooltips that show
 // them, and the one key handler (useShortcutHandler, mounted by the app shell).
@@ -63,12 +64,10 @@ export function pressOf(event: KeyPress, device = shortcutDevice()): string | nu
 
 // Where a plain key is typed, or picks an option.
 const TYPED_IN = "textarea, select, [role='textbox'], [role='combobox'], [role='listbox'], [role='searchbox']";
-const NOT_TYPED = new Set(["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"]);
-const editorOf = (target: Element) => target.closest("[contenteditable]:not([contenteditable='false'])");
 export function typingIn(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
-  if (target instanceof HTMLInputElement) return !NOT_TYPED.has(target.type);
-  return Boolean(target.closest(TYPED_IN) ?? editorOf(target));
+  if (target instanceof HTMLInputElement) return typedInput(target);
+  return Boolean(target.closest(TYPED_IN) ?? textEditorAt(target));
 }
 // A text editor's own keys, whether or not it has taken them itself.
 const EDITOR_KEYS = new Set(["mod+b", "mod+i", "mod+u"]);
@@ -89,7 +88,7 @@ export function shortcutReader(keysNow: () => ShortcutKeys, now: () => number = 
     if (!press) return null;
     const plain = !press.startsWith("mod+");
     if (plain && typingIn(event.target)) return null;
-    if (EDITOR_KEYS.has(press) && event.target instanceof Element && editorOf(event.target)) return null;
+    if (EDITOR_KEYS.has(press) && event.target instanceof Element && textEditorAt(event.target)) return null;
     const keys = keysNow();
     const having = (wanted: string) => shortcutIds.find((id) => keys[id] === wanted) ?? null;
     const second = before && plain ? having(`${before} ${press}`) : null;

@@ -1,5 +1,5 @@
-/* The action bar's popups (action-popup.tsx). They end above the bar, which
-   stays usable under them. */
+/* The action bar's popups (action-popup.tsx). On a computer they end above the
+   bar, which stays usable under them. */
 .app-dialog.action-popup {
   --dialog-width: 640px;
   max-height: min(85vh, calc(100vh - 160px));
@@ -14,7 +14,7 @@
 .action-popup .pull-warn { position: static; }
 
 /* Phone: the popup fills the screen and its lines scroll inside it. The bar
-   sits just above the popup's foot, with room for it under the last line. */
+   is away while it is open. */
 @media (max-width: 640px) {
   .app-dialog.action-popup {
     width: 100vw;
@@ -23,7 +23,7 @@
     border-radius: 0;
   }
   .action-popup .app-dialog-head { padding: var(--space-4) var(--space-4) var(--space-2); }
-  .action-popup .app-dialog-body { padding: var(--space-2) var(--space-4) calc(var(--space-4) + 64px); }
+  .action-popup .app-dialog-body { padding: var(--space-2) var(--space-4) var(--space-4); }
   .action-popup .app-dialog-actions {
     padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));
     border-top: var(--hairline);
