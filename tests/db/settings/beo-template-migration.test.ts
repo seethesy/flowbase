@@ -15,7 +15,7 @@ const ids = {
   logo: "57000000-0000-4000-8000-000000000005",
 };
 const NAME = "Base default BEO";
-const own = (id: string, name: string) => ({ id, kind: "locked", name, content: rich.doc(rich.p("For {guestCount} guests")) }) as TemplateBlock;
+const own = (id: string, name: string) => ({ id, kind: "locked", name, repeat: false, content: rich.doc(rich.p("For {guestCount} guests")) }) as TemplateBlock;
 
 // A company template an Admin changed: a logo, wider margins, a note above the
 // first section, one after Food with a page break, and one named like a new section.
