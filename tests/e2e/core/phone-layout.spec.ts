@@ -1,18 +1,25 @@
+import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
+import { eq } from "drizzle-orm";
 import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, seedInventory, seedLeads, seedRecords, leadIdOf } from "../database";
 import { consumable, fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
+import { pageLoaded } from "../loading";
 import { expectNoCrowding } from "../no-crowding";
 import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
 import { businessDay } from "../business-day";
+import { openSection } from "../section-folds";
 import * as s from "../../../worker/db/schema";
 import { baseInvoiceContent } from "../../../shared/document-template";
-import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
+import { structuredDocumentSchema } from "../../../shared/structured-document";
+import { dueOf, taskInputSchema, type TaskInput } from "../../../shared/tasks";
+import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { recipeInputSchema } from "../../../shared/recipes";
 import { createRecipe } from "../../../worker/records/kitchen/recipes";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 
 // The phone layout batch, at 390×844 unless a step says
 // otherwise: At a glance as a label/value list, lists as cards, a back arrow
@@ -164,6 +171,9 @@ test("task lists show as cards; an overdue task says Overdue in the warning colo
   await expect(card("Order dry ice")).toContainText("Fall gala");
   await expect(card("Order dry ice")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(card("Order dry ice").getByRole("button", { name: "Pick Up Order dry ice" })).toBeVisible();
+  // A task due later is in Upcoming, folded until it is opened.
+  await expect(card("Fold napkins")).toHaveCount(0);
+  await allTasks.getByRole("button", { name: "Upcoming 1" }).click();
   await expect(card("Fold napkins").locator(".task-card-due")).not.toContainText("Overdue");
   await expectScreenWide(page);
   // The card opens the task.
@@ -475,4 +485,137 @@ test.describe("names, times and notes in lists on a phone", () => {
       await expect(card.getByRole("columnheader", { name: "Guests" })).toBeVisible();
     });
   }
+});
+
+test.describe("the longest pages on a phone", () => {
+  const records = { proposal: "c3000000-0000-4000-8000-0000000009c1", version: "f0000000-0000-4000-8000-0000000009c1", beo: "b0000000-0000-4000-8000-0000000009c1" };
+  const beoEditor = `/#/events/${fallGala().id}/beo/${records.beo}/edit`;
+  const proposalEditor = `/#/proposals/${records.proposal}/edit`;
+  const allTasks = (page: Page) => page.getByRole("region", { name: "All Tasks" });
+  const editorSection = (page: Page, name: string) => page.locator(".doc-card-fold").getByRole("button", { name, exact: true });
+
+  // A week with eight events and 21 tasks, nine of them the signed-in person's.
+  // Gives the last task due later that is someone else's.
+  async function seedBusyWeek() {
+    const day = businessDay();
+    await seedRecords({
+      clients: [juniper()],
+      events: Array.from({ length: 8 }, (_, n) => ({ ...fallGala(), id: `e0000000-0000-4000-8000-0000000009c${n}`, title: `Harbor gathering ${n + 1}`, date: day.date(n) })),
+    });
+    const helper = seedUsers.find((user) => user.role === "kitchen_lead")!.id;
+    let last = "";
+    for (const [person, managers, counts] of [[signedInUser.id, [signedInUser.id], [2, 2, 5]], [helper, [], [2, 2, 8]]] as const)
+      for (const [group, days] of [-2, 0, 4].entries())
+        for (let n = 1; n <= counts[group]; n++)
+          last = await seedTask({ title: `${["Late", "Today", "Later"][group]} errand ${n} ${managers.length ? "of mine" : "of theirs"}`, assigneeIds: [person], managerIds: [...managers], ...dueOf(day.date(days)) });
+    return last;
+  }
+
+  // One event's proposal and BEO, with long lists in both.
+  async function seedEditors() {
+    await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), endTime: "22:00" }] });
+    await browserDb(async (db) => {
+      await ensureBaseTemplates(db);
+      const template = await defaultPublishedTemplate(db, "proposal");
+      const document = structuredDocumentSchema.parse({
+        templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number,
+        catering: {
+          perGuestCents: 4_500, customItems: [],
+          menuItems: Array.from({ length: 24 }, (_, n) => ({ id: `menu-${n}`, recipeId: null, name: `Harbor dish ${n + 1}`, group: ["Appetizers", "Entrées", "Desserts"][n % 3] })),
+        },
+        staffing: Array.from({ length: 10 }, (_, n) => ({ id: `staff-${n}`, position: `Harbor station ${n + 1}`, hourlyRateCents: 3_000, hours: 5, count: 2 })),
+      });
+      await db.insert(s.proposals).values({ id: records.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
+      await db.insert(s.proposalVersions).values({
+        id: records.version, proposalId: records.proposal, number: 1, status: "ready", completedAt: new Date(), document, templateVersionId: template.id,
+        pdf: { key: "proposal/synthetic/long.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 },
+      });
+      await db.update(s.proposals).set({ currentVersionId: records.version }).where(eq(s.proposals.id, records.proposal));
+      await db.insert(s.beos).values({ id: records.beo, eventId: fallGala().id, runOfShowMode: "on" });
+      await db.insert(s.beoRunOfShow).values(Array.from({ length: 12 }, (_, n) => ({ beoId: records.beo, eventId: fallGala().id, time: `${10 + n}:00`, cue: `Harbor cue ${n + 1}`, owner: "Casey", sortOrder: n })));
+      await db.insert(s.beoChecklistItems).values(Array.from({ length: 20 }, (_, n) => ({ beoId: records.beo, eventId: fallGala().id, section: "Load-out", label: `Harbor step ${n + 1}`, sortOrder: n })));
+    });
+  }
+
+  for (const { name, path, seed, shown } of [
+    { name: "the Tasks page", path: "/#/tasks", seed: seedBusyWeek, shown: (page: Page) => allTasks(page).getByRole("button", { name: "Overdue 4" }) },
+    { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, shown: (page: Page) => page.locator('[data-block-id="all-tasks"]').getByRole("link", { name: "View All 12" }) },
+    { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of Show") },
+    { name: "the proposal editor", path: proposalEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "CATERING QUOTE") },
+    { name: "the Navigation settings", path: "/#/company-settings/navigation", seed: async () => undefined, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
+  ]) {
+    test(`${name} opens under 4,000 pixels tall, each fold a finger tall`, async ({ page }) => {
+      await seed();
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      await expect(shown(page)).toBeVisible();
+      await pageLoaded(page);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(4_000);
+      for (const fold of await page.locator(".fold-group__toggle").all()) expect((await boxOf(fold)).height).toBeGreaterThanOrEqual(44);
+      await expectScreenWide(page);
+    });
+  }
+
+  test("a group of tasks, an editor's section and a sidebar heading that were opened are open after a reload", async ({ page }) => {
+    await seedEditors();
+    await seedTask({ title: "Fold napkins", ...dueOf(businessDay().date(3)) });
+    await page.setViewportSize(phone);
+    await page.goto("/#/tasks");
+    const upcoming = allTasks(page).getByRole("button", { name: "Upcoming 1" });
+    await expect(upcoming).toHaveAttribute("aria-expanded", "false");
+    await upcoming.click();
+    await expect(allTasks(page).locator(".table-phone-card").filter({ hasText: "Fold napkins" })).toBeVisible();
+    await page.reload();
+    await expect(upcoming).toHaveAttribute("aria-expanded", "true");
+    await expect(allTasks(page).locator(".table-phone-card").filter({ hasText: "Fold napkins" })).toBeVisible();
+
+    await page.goto(beoEditor);
+    await openSection(page, "Run of Show");
+    await expect(page.getByText("Harbor cue 1", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(editorSection(page, "Run of Show")).toHaveAttribute("aria-expanded", "true");
+    await expect(editorSection(page, "Event Summary")).toHaveAttribute("aria-expanded", "false");
+
+    await page.goto("/#/company-settings/navigation");
+    const heading = page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).nth(1);
+    await heading.click();
+    await expect(heading).toHaveAttribute("aria-expanded", "true");
+    await page.reload();
+    await expect(heading).toHaveAttribute("aria-expanded", "true");
+  });
+
+  for (const { name, path, chip, own, other, saves } of [
+    { name: "the BEO editor", path: beoEditor, chip: "Summary", own: "Event Summary", other: "Run of Show", saves: `**/api/events/${fallGala().id}` },
+    { name: "the proposal editor", path: proposalEditor, chip: "Details", own: "Event details", other: "CATERING QUOTE", saves: `**/api/leads/${leadIdOf(fallGala().id)}` },
+  ]) {
+    test(`${name}: a save error opens the folded section it comes from, beside the one that was opened`, async ({ page }) => {
+      await seedEditors();
+      await page.route(saves, (route) => (route.request().method() === "GET" ? route.fallback()
+        : route.fulfill({ status: 400, json: { error: { code: "INVALID_REQUEST", message: "Synthetic: this count can't be saved.", requestId: randomUUID() } } })));
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: chip, exact: true }).click();
+      const guests = page.getByRole("region", { name: own, exact: true }).getByLabel("# of Guests");
+      await expect(guests).toBeEnabled();
+      await guests.fill("75");
+      // Opening another section leaves the field, which saves it, and folds its section.
+      await openSection(page, other);
+      await expect(page.getByText("Synthetic: this count can't be saved.")).toBeVisible();
+      await expect(guests).toBeVisible();
+      await expect(editorSection(page, own)).toHaveAttribute("aria-expanded", "true");
+      await expect(editorSection(page, other)).toHaveAttribute("aria-expanded", "true");
+    });
+  }
+
+  test("a link to a task opens the folded group it is in, brings the task into view and focuses it", async ({ page }) => {
+    const id = await seedBusyWeek();
+    await page.setViewportSize(phone);
+    await page.goto(`/#/tasks?task=${id}`);
+    const task = allTasks(page).locator(".table-phone-card").filter({ hasText: "Later errand 8 of theirs" });
+    await expect(task).toBeInViewport();
+    await expect(task).toBeFocused();
+    // The person's own choice for the group stays: folded without the link.
+    await page.goto("/#/tasks");
+    await expect(allTasks(page).getByRole("button", { name: "Upcoming 13" })).toHaveAttribute("aria-expanded", "false");
+  });
 });

@@ -26,6 +26,8 @@ import { peopleOptions } from "../../components/ui/people-picker";
 import { tasksApi } from "../../services/tasks";
 import { dateTimeLabel } from "../inventory/inventory-labels";
 import { names } from "./task-form";
+import { usePhone } from "../../components/shared/use-phone";
+import { TaskGroupList } from "./task-group-list";
 import { archiveTasks, restoreTasks, saveTask } from "./task-writes";
 import "./tasks.css";
 
@@ -226,6 +228,7 @@ export function TaskTable({
   paging,
   search,
   loading,
+  groups,
 }: {
   tasks: TaskSummary[];
   // The first load: the table's header with grey rows (a paged list's
@@ -244,7 +247,11 @@ export function TaskTable({
   paging?: TablePaging;
   // All tasks searches on the server.
   search?: TableSearch;
+  // On a phone the tasks fold into groups by due date: the name the card's
+  // folds are kept under, and the task a link points to.
+  groups?: { card: string; target: string | null };
 }) {
+  const grouped = usePhone() && groups;
   const navigate = useNavigate();
   const { actor } = usePermissions();
   // Shown at once in every task list; the lists on view load once
@@ -394,6 +401,8 @@ export function TaskTable({
       label={<T id="task-lists.dashboard-table.tasks">tasks</T>}
       phoneCard={(task) => <TaskCard task={task} overdue={taskRowState(task, now) === "overdue"} action={
         <TaskRowActions task={task} manage={mayManage(actor, task)} extra={actions?.(task)} onDone={onChanged} onError={onError} />} />}
+      allRows={Boolean(grouped)}
+      phoneGroups={grouped ? (rows, searching) => <TaskGroupList rows={rows} searching={searching} now={now} {...grouped} /> : undefined}
       rowClassName={(task) => {
         const state = taskRowState(task, now);
         return state ? `task-row--${state}` : undefined;

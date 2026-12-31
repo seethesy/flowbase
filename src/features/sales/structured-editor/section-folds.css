@@ -1,0 +1,7 @@
+/* The document editors' sections on a phone: the name is a button that opens the
+   section; its chips and actions show with its content. */
+.doc-card-head > .doc-card-fold { flex: 1 1 auto; min-width: 0; }
+.doc-card-fold > .fold-group__toggle { font-weight: inherit; letter-spacing: inherit; overflow-wrap: anywhere; }
+.doc-card-body { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.doc-card-body[hidden], .doc-card-aside[hidden] { display: none; }
+.structured-editor .doc-card.is-folded { padding-block: 0; }

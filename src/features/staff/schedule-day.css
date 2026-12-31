@@ -48,8 +48,8 @@
 .schedule-day__list { min-height: 12rem; touch-action: pan-y; }
 .schedule-day ul { list-style: none; margin: 0; padding: 0; }
 .schedule-day h3,
-.schedule-day h4 { margin: 0 0 var(--space-2); font-size: 0.95rem; }
-.schedule-day h4 { font-size: 0.85rem; }
+.schedule-day__open h4 { margin: 0 0 var(--space-2); font-size: 0.95rem; }
+.schedule-day__open h4 { font-size: 0.85rem; }
 .schedule-day h3 small { color: var(--muted); font-weight: 400; }
 .schedule-day__open {
   margin-bottom: var(--space-3);
@@ -96,29 +96,7 @@
 }
 .schedule-day__role small { color: var(--muted); font-size: 0.75rem; }
 .schedule-day__role.is-open { border-style: dashed; }
-.schedule-day__fold {
-  display: flex;
-  align-items: center;
-  gap: var(--gap-control);
-  width: 100%;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--text);
-  font-size: 0.85rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-.schedule-day__fold svg { flex: none; transition: transform 0.15s; }
-.schedule-day__fold svg.is-open { transform: rotate(90deg); }
-.schedule-day__count { color: var(--muted); font-weight: 400; }
 .schedule-day__rest li > .schedule-day__name { min-height: 44px; border-top: 1px solid var(--table-divider); }
-@media (prefers-reduced-motion: reduce) {
-  .schedule-day__fold svg { transition: none; }
-}
 @media (max-width: 640px) {
   .schedule-grid :is(.sheet-toolbar, .grid-pick) :is(.btn, .fb-select) { min-width: 44px; min-height: 44px; }
   .schedule-day .grid-pick { width: 100%; margin: var(--space-1) 0 var(--space-2); }

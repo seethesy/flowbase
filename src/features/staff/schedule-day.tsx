@@ -1,10 +1,10 @@
-import { ChevronRight } from "lucide-react";
-import { useEffect, useId, useRef, useState, type ReactNode, type TouchEvent } from "react";
+import { useEffect, useRef, type ReactNode, type TouchEvent } from "react";
 import { freeLabel, type AvailabilityData, type DayState } from "../../../shared/availability";
 import { weekDays, type ScheduleWeek, type WeekRole } from "../../../shared/schedule";
 import { addLocalDays, formatBusinessWeekdayDate, wholeTimes } from "../../../shared/time";
 import { Plural, T, useCopy } from "../../app/copy";
 import { LoadingSkeleton, RecordBubble } from "../../components/shared";
+import { FoldGroup } from "../../components/shared/fold-group";
 import { dayPlan, swipeDays, type DayPerson } from "./schedule-day-plan";
 import { UnavailableBadge } from "./staffing-sheet";
 import "./schedule-day.css";
@@ -76,21 +76,6 @@ const PersonLine = ({ each }: { each: DayPerson }) => (
   <div className="schedule-day__name"><RecordBubble kind="person" id={each.person.id}>{each.person.name}</RecordBubble> <DayMark state={each.state} /></div>
 );
 
-function NotScheduled({ people }: { people: DayPerson[] }) {
-  const [open, setOpen] = useState(false);
-  const list = useId();
-  if (!people.length) return null;
-  return (
-    <div className="schedule-day__rest">
-      <button type="button" className="schedule-day__fold" aria-expanded={open} aria-controls={list} onClick={() => setOpen(!open)}>
-        <ChevronRight size={16} aria-hidden="true" className={open ? "is-open" : undefined} />
-        <T id="schedule-day.not-scheduled">Not Scheduled</T> <span className="schedule-day__count">{people.length}</span>
-      </button>
-      <ul id={list} hidden={!open}>{open && people.map((each) => <li key={each.person.id} data-person={each.person.id}><PersonLine each={each} /></li>)}</ul>
-    </div>
-  );
-}
-
 // `week` is null while another week loads; `roles` are its shifts that the Role
 // Filter leaves.
 export function ScheduleDay({ week, roles, from, day, today, onDay, ...pick }: Picking & {
@@ -130,7 +115,9 @@ export function ScheduleDay({ week, roles, from, day, today, onDay, ...pick }: P
             </li>)}
           </ul>}
           {!plan.open.length && !plan.scheduled.length && <p className="muted"><T id="schedule-day.none">No shifts on this day.</T></p>}
-          <NotScheduled people={plan.notScheduled} />
+          {plan.notScheduled.length > 0 && <FoldGroup level={4} title={<T id="schedule-day.not-scheduled">Not Scheduled</T>} count={plan.notScheduled.length}>
+            <ul className="schedule-day__rest">{plan.notScheduled.map((each) => <li key={each.person.id} data-person={each.person.id}><PersonLine each={each} /></li>)}</ul>
+          </FoldGroup>}
         </>}
       </div>
     </div>

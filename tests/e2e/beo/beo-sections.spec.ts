@@ -7,6 +7,7 @@ import { browserDb, seedRecords } from "../database";
 import { startEditing } from "../live-edit";
 import { mockAttachmentsApi } from "../mock-api";
 import { expectNoCrowding } from "../no-crowding";
+import { openSection } from "../section-folds";
 import { setTime } from "../time-input";
 
 // The BEO editor on a BEO that was imported or made from its event: the same
@@ -165,6 +166,7 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
   const bucket = await mockAttachmentsApi(page);
   await page.goto(editorOf(beoId));
   const area = page.getByTestId("beo-setup-area").filter({ hasText: "Cocktail hour" });
+  await openSection(page, "Setup & Decor");
   await area.getByLabel("Add to Actual photos (taken on the day)").setInputFiles({
     name: "setup.png",
     mimeType: "image/png",
@@ -178,9 +180,11 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
     .toHaveText(["Restrictions", "Summary", "Menu", "Drinks", "Staff", "Setup", "Cleanup", "Timeline", "Run of Show", "Layout", "Pull Lists", "Photos", "Notes"]);
   await expect(page.getByRole("region", { name: "Bottom Bar" }).getByRole("button")).toHaveText(["Preview", "Save"]);
 
+  await openSection(page, "Cleanup Checklist");
   const item = page.getByRole("checkbox", { name: "Strip linens" });
   await item.click();
   await expect(item).toBeChecked();
+  // The section is still the open one.
   await page.reload();
   await expect(page.getByRole("checkbox", { name: "Strip linens" })).toBeChecked();
   await expect(page.getByRole("checkbox", { name: "Sweep floor" })).not.toBeChecked();

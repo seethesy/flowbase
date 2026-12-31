@@ -1,11 +1,12 @@
 import { CalendarDays, ClipboardList, UserPlus, Users, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import type { HomeDashboard } from "../../../shared/home-dashboard";
 import { leadPath } from "../../../shared/leads";
 import { taskRowState, type TaskSummary } from "../../../shared/tasks";
 import { formatBusinessDate, formatBusinessInstant } from "../../../shared/time";
 import { T, useCopy } from "../../app/copy";
-import { Button, EmptyState, RecordBubble } from "../../components/shared";
+import { Button, EmptyState, RecordBubble, usePhone } from "../../components/shared";
 import { LineTable } from "../../components/shared/line-table";
 import { RoundCheck } from "../../components/ui/round-check";
 import { StatusPill } from "../../components/ui/status-pill";
@@ -21,6 +22,17 @@ const day = (value: string | null) => value ? formatBusinessDate(value) : "—";
 const Empty = ({ icon, children }: { icon: LucideIcon; children: ReactNode }) => <EmptyState icon={icon} title={children} />;
 // A fact with no value has no place in a line.
 const unless = (value: unknown) => (value === null || value === undefined || value === "" ? "none" : undefined);
+
+// A card's rows. On a phone the first five, then a link to the page that lists
+// all of them.
+const PHONE_LINES = 5;
+export function FirstLines<Row>({ rows, all, children }: { rows: Row[]; all: string; children: (rows: Row[]) => ReactNode }) {
+  const cut = usePhone() && rows.length > PHONE_LINES;
+  return <>
+    <div className="dashboard-card__scroll">{children(cut ? rows.slice(0, PHONE_LINES) : rows)}</div>
+    {cut && <Link className="dashboard-card__all" to={all}><T id="dashboard.home.view-all-count" values={{ count: rows.length }}>{"View All {count}"}</T></Link>}
+  </>;
+}
 
 export function TaskLines({ rows, toggle, to, pickUp, showAssignee = true }: Lines<"myTasks"> & {
   toggle: (task: TaskSummary) => void; pickUp?: (task: TaskSummary) => void; showAssignee?: boolean;

@@ -1285,7 +1285,10 @@ Each page grid registers its `PageTools` (nested grids too).
   name field per row (blank goes back to the default; a built-in's name is its
   wording `nav.<id>`), Hide/Show, "Visible to" role checks, an icon picker
   (about 45 lucide icons from `navIcons`, with search and Default) and a live
-  sidebar preview, with its own Save Navigation / Discard Changes. A built-in
+  sidebar preview, with its own Save Navigation / Discard Changes. On a phone
+  each heading, with its row and its tabs, folds to its name and number of
+  pages, and the preview to its name; what the person opens stays open for them
+  on their device. A built-in
   tab may sit under another heading: stored there with `from: <home heading>`,
   it keeps its address, wording key and "Who sees" key (`homeKey`), and the
   breadcrumb follows. Headings fall back to their built-in icon
@@ -1295,6 +1298,7 @@ Each page grid registers its `PageTools` (nested grids too).
   takes it away and the page stays. An Admin's own tab is a blank grid page at
   `/<heading>/p/<tab>` (`custom.<heading>.<tab>`). Tests:
   `tests/settings/navigation-settings.test.ts`,
+  `tests/settings/navigation-phone.test.tsx`,
   `tests/e2e/settings/navigation-settings.spec.ts`,
   `tests/db/settings/navigation-tabs.test.ts`.
 - **Hidden** means one thing: the "Who Sees This" role lists. Hide

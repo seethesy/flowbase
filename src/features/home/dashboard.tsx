@@ -4,24 +4,25 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { dashboardApprovalsSchema, dashboardEventsSchema, dashboardLeadsSchema, dashboardStaffSchema, dashboardTasksSchema, type DashboardTasks, type HomeDashboard } from "../../../shared/home-dashboard";
-import type { Role } from "../../../shared/access";
 import type { TaskSummary } from "../../../shared/tasks";
 import { useAuth } from "../../app/auth";
 import { optimistic } from "../../app/optimistic";
 import { useResource } from "../../app/useResource";
-import { Button, CardPlaceholder, PageHeader, RoleText, ErrorText, confirmDialog, useLoadingHold } from "../../components/shared";
+import { Button, CardPlaceholder, PageHeader, RoleText, ErrorText, confirmDialog, useLoadingHold, usePhone } from "../../components/shared";
 import { usePermissions } from "../../app/permissions";
 import { leadScope } from "../../../shared/policy";
 import { roleLabel } from "../../services/users";
 import { request } from "../../services/core";
 import { tasksApi } from "../../services/tasks";
 import { T, useLiveEdit } from "../../app/copy";
+import { usePageLayout } from "../../app/live-edit/layout-state";
 import { Block, PageGrid, type GridParts } from "../../app/live-edit/page-grid";
 import { blockVisible } from "../../../shared/block-visibility";
 import { adminDashboardCards, dashboardColumnsOf, isLibraryCard, layoutCards, offeredPart, withUnoffered, type DashboardLayout } from "../../../shared/dashboard-layout";
 import { dashboardLayoutApi } from "../../services/dashboard-layout";
 import { DashboardColumns, DashboardCustomize } from "./dashboard-columns";
-import { EventLines, LeadLines, StaffLines, TaskLines } from "./dashboard-lists";
+import { EventLines, FirstLines, LeadLines, StaffLines, TaskLines } from "./dashboard-lists";
+import { allTasksRows, showsMyTasks } from "./dashboard-tasks";
 import "./dashboard.css";
 
 // The Dashboard before its first answer: the cards this person's role gets,
@@ -50,6 +51,8 @@ function codeColumns(cards: readonly string[], hasLeads: boolean, hasAll: boolea
 export function Dashboard() {
   const role = useAuth()?.user.role;
   const live = useLiveEdit();
+  const phone = usePhone();
+  const admin = usePageLayout(PAGE_KEY, [], null).doc;
   // The person's own arrangement (null: the Admin's layout) and Customize.
   const personal = useResource(["home", "dashboard-layout"], () => dashboardLayoutApi.get());
   const [customizing, setCustomizing] = useState(false);
@@ -118,7 +121,7 @@ export function Dashboard() {
   // A card's body: its error, its placeholder while it loads, then its rows.
   const cardBody = (failed: string | null | undefined, busy: boolean, content: () => ReactNode) =>
     failed ? <ErrorText message={failed} /> : busy ? <CardLoading /> : content();
-  const all = data?.allTasks?.filter((row) => !selectedRole.length || selectedRole.some((value) => row.assigneeRoles.includes(value as Role))) ?? [];
+  const all = allTasksRows(data, selectedRole, showsMyTasks({ admin, own: live.editing ? null : personal.data ?? null, role, phone }));
   const save = async (layout: DashboardLayout) => {
     setSaving(true);
     setCustomizeError("");
@@ -181,17 +184,17 @@ export function Dashboard() {
         {!!data.approvalsWaiting && <Block id="approvals" name="Waiting for Your Approval" w={12} h={4}><section className="dashboard-card dashboard-card--approvals" aria-label="Waiting for Your Approval"><LayoutHeader headerKey="approvals.title" name="Waiting for Your Approval Header"><header><h2><T id="dashboard.home.waiting-for-your-approval">Waiting for Your Approval</T> <span data-testid="approvals-waiting">{data.approvalsWaiting}</span></h2><Link to={to("/inventory/order/approvals")}><T id="dashboard.home.review-approvals">Review</T></Link></header></LayoutHeader>
           <p className="muted"><T id="dashboard.home.approvals-hint">Order lists and profile changes that need your decision.</T></p></section></Block>}
         {data.myLeads !== null && <Block id="my-leads" name="My Leads" w={6} h={12}><section className="dashboard-card dashboard-card--leads"><LayoutHeader headerKey="my-leads.title" name="My Leads Header"><header><h2><T id="dashboard.home.my-leads">My Leads</T> {!leadsLoading && <span>{data.myLeads.length}</span>}</h2><Link to={to("/leads")}><T id="dashboard.home.view-all-leads">View All</T></Link></header></LayoutHeader>
-          {cardBody(leadsPart.error, leadsLoading, () => <div className="dashboard-card__scroll"><LeadLines rows={data.myLeads ?? []} to={to} /></div>)}</section></Block>}
+          {cardBody(leadsPart.error, leadsLoading, () => <FirstLines rows={data.myLeads ?? []} all={to("/leads")}>{(rows) => <LeadLines rows={rows} to={to} />}</FirstLines>)}</section></Block>}
         <Block id="my-tasks" name="My Tasks" w={6} h={12}><section className="dashboard-card dashboard-card--my-tasks"><LayoutHeader headerKey="my-tasks.title" name="My Tasks Header"><header><h2><T id="dashboard.home.my-tasks">My Tasks</T> {!tasksLoading && <span>{data.myTasks.filter((task) => task.status !== "done").length}</span>}</h2><Link to={to("/tasks?mine=true")}><T id="dashboard.home.view-all-tasks">View All</T></Link></header></LayoutHeader>
-          {cardBody(tasksPart.error, tasksLoading, () => <div className="dashboard-card__scroll"><TaskLines rows={data.myTasks} showAssignee={false} toggle={(task) => void toggle(task)} to={to} /></div>)}</section></Block>
+          {cardBody(tasksPart.error, tasksLoading, () => <FirstLines rows={data.myTasks} all={to("/tasks?mine=true")}>{(rows) => <TaskLines rows={rows} showAssignee={false} toggle={(task) => void toggle(task)} to={to} />}</FirstLines>)}</section></Block>
         {data.allTasks !== null && <Block id="all-tasks" name="All Tasks" w={6} h={12}><section className="dashboard-card dashboard-card--all-tasks"><LayoutHeader headerKey="all-tasks.title" name="All Tasks Header"><header><h2><T id="dashboard.home.all-tasks">All Tasks</T> {!tasksLoading && <span>{all.filter((row) => row.task.status !== "done").length}</span>}</h2><Dropdown multiple checkboxes searchable aria-label="Filter All Tasks By Role" value={selectedRole} placeholder={<T id="dashboard.home.all-roles">All Roles</T>} onValueChange={(values) => setParams(values.length ? { role: values.join(",") } : {})}
           options={data.roles.map((value) => ({ value, label: roleLabel(value), text: roleLabel(value) }))} />
-        </header></LayoutHeader>{cardBody(tasksPart.error, tasksLoading, () => <div className="dashboard-card__scroll"><TaskLines rows={all.map((row) => row.task)} toggle={(task) => void toggle(task)} pickUp={(task) => void pickUp(task)} to={to} /></div>)}</section></Block>}
+        </header></LayoutHeader>{cardBody(tasksPart.error, tasksLoading, () => <FirstLines rows={all.map((row) => row.task)} all={to("/tasks/all")}>{(rows) => <TaskLines rows={rows} toggle={(task) => void toggle(task)} pickUp={(task) => void pickUp(task)} to={to} />}</FirstLines>)}</section></Block>}
         <Block id="upcoming-events" name="Upcoming Events" w={6} h={12}><section className="dashboard-card dashboard-card--events"><LayoutHeader headerKey="upcoming-events.title" name="Upcoming Events Header"><header><h2><T id="dashboard.home.upcoming-events">Upcoming Events</T></h2><Link to={to("/events/overview")}><T id="dashboard.home.view-all-events">View All</T></Link></header></LayoutHeader>
 
-          {cardBody(eventsPart.error, eventsLoading, () => <div className="dashboard-card__scroll"><EventLines rows={data.upcomingEvents} to={to} /></div>)}</section></Block>
+          {cardBody(eventsPart.error, eventsLoading, () => <FirstLines rows={data.upcomingEvents} all={to("/events/overview")}>{(rows) => <EventLines rows={rows} to={to} />}</FirstLines>)}</section></Block>
         <Block id="working-staff" name="Working Staff" w={6} h={12}><section className="dashboard-card dashboard-card--staff"><LayoutHeader headerKey="working-staff.title" name="Working Staff Header"><header><h2><T id="dashboard.home.working-staff">Working Staff</T></h2><Link to={to("/staff")}><T id="dashboard.home.view-all-staff">View All</T></Link></header></LayoutHeader>
-          {cardBody(staffPart.error, staffLoading, () => <div className="dashboard-card__scroll"><StaffLines rows={data.workingStaff} to={to} /></div>)}</section></Block>
+          {cardBody(staffPart.error, staffLoading, () => <FirstLines rows={data.workingStaff} all={to("/staff")}>{(rows) => <StaffLines rows={rows} to={to} />}</FirstLines>)}</section></Block>
         </PageGrid>
       </div>
   </>;

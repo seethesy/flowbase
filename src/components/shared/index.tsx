@@ -492,6 +492,9 @@ type DataTableProps<Row extends RowData> = {
   // by this, in place of the table's columns. The card opens its record as
   // the row does; row selection is left to wider screens.
   phoneCard?: (row: Row) => ReactNode;
+  // Lays those cards out itself, in groups (the Tasks page): given each shown
+  // row's card, and whether the Search box holds any text.
+  phoneGroups?: (cards: { row: Row; card: ReactNode }[], searching: boolean) => ReactNode;
   // A Table organizer's table. Its columns and their settings come
   // from the organizer, not from a page layout's table settings, and it has
   // no header bar of its own (the organizer's title names it). In live edit
@@ -696,6 +699,7 @@ function DataTableView<Row extends RowData>({
   filtered = false,
   onClearFilters,
   phoneCard,
+  phoneGroups = (list) => <ul className="table-phone-cards">{list.map((each) => each.card)}</ul>,
   columnHeader,
 }: DataTableProps<Row> & {
   editor?: ReactNode;
@@ -887,19 +891,18 @@ function DataTableView<Row extends RowData>({
       {cards && placeholder ? (
         <PlaceholderRegion kind="table"><PlaceholderPhoneCards rows={placeholderRows} /></PlaceholderRegion>
       ) : cards ? (
-        <ul className="table-phone-cards">
-          {pageRows.map((row) => (
-            <li key={row.id} tabIndex={onRow ? 0 : undefined}
+        phoneGroups(pageRows.map((row) => {
+          const detail = rowDetail?.(row.original);
+          return { row: row.original, card: <Fragment key={row.id}>
+            <li tabIndex={onRow ? 0 : undefined}
               {...(rowHref ? rowLinkProps(rowHref(row.original), () => onRow?.(row.original))
                 : onRow ? rowOpenProps(() => onRow(row.original)) : {})}
               className={["table-phone-card", onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? "", createdClass(row.original)].filter(Boolean).join(" ")}>
               {cards(row.original)}
             </li>
-          )).flatMap((card, index) => {
-            const detail = rowDetail?.(pageRows[index].original);
-            return detail == null ? [card] : [card, <li key={`${pageRows[index].id}-detail`} className="table-phone-card-detail">{detail}</li>];
-          })}
-        </ul>
+            {detail != null && <li className="table-phone-card-detail">{detail}</li>}
+          </Fragment> };
+        }), searching)
       ) : <TableScroll>
         <table ref={tableRef} className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first", fits && "table-fit"].filter(Boolean).join(" ") || undefined}>
           <thead className={headerHidden ? "sr-only" : undefined}>

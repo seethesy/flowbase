@@ -1568,6 +1568,9 @@
     "dashboard.home.unassigned": [],
     "dashboard.home.upcoming-events": [],
     "dashboard.home.venue": [],
+    "dashboard.home.view-all-count": [
+      "count"
+    ],
     "dashboard.home.view-all-events": [],
     "dashboard.home.view-all-leads": [],
     "dashboard.home.view-all-staff": [],
@@ -4511,6 +4514,12 @@
     "nav.website": [],
     "nav.whats-new": [],
     "nav.workspace": [],
+    "navigation-by-role.pages.one": [
+      "count"
+    ],
+    "navigation-by-role.pages.other": [
+      "count"
+    ],
     "new-proposal.proposal-added": [],
     "not-found.page.back": [],
     "not-found.page.message": [
@@ -7178,6 +7187,13 @@
     "structured-editor.team.search.placeholder": [],
     "tab-notes.tab": [],
     "tab-notes.title": [],
+    "task-groups.done": [],
+    "task-groups.overdue": [],
+    "task-groups.show-all": [
+      "count"
+    ],
+    "task-groups.today": [],
+    "task-groups.upcoming": [],
     "task-lists.approval-actions.approve": [],
     "task-lists.approval-actions.send-back": [],
     "task-lists.dashboard-group.view-all": [],

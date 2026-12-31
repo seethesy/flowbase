@@ -319,6 +319,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/home/content-library.tsx`
   - `src/features/home/content-upload.tsx`
   - `src/features/home/dashboard-columns.tsx`
+  - `src/features/home/dashboard-lists.tsx`
+  - `src/features/home/dashboard-tasks.ts`
   - `src/features/home/dashboard.tsx`
   - `src/features/home/design-pictures.ts`
   - `src/features/home/dictate-switch.ts`
@@ -846,7 +848,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/staff/person-picker.tsx`
   - `src/features/staff/picture-crop.tsx`
   - `src/features/staff/profile-header.tsx`
+  - `src/features/staff/schedule-address.ts`
   - `src/features/staff/schedule-availability.tsx`
+  - `src/features/staff/schedule-day-plan.ts`
+  - `src/features/staff/schedule-day.tsx`
   - `src/features/staff/schedule-grid.tsx`
   - `src/features/staff/schedule.tsx`
   - `src/features/staff/sheet-row-folds.ts`
@@ -908,6 +913,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/tasks/task-dialog.tsx`
   - `src/features/tasks/task-due-text.tsx`
   - `src/features/tasks/task-form.tsx`
+  - `src/features/tasks/task-group-list.tsx`
+  - `src/features/tasks/task-groups.ts`
   - `src/features/tasks/task-lists.tsx`
   - `src/features/tasks/task-people.ts`
   - `src/features/tasks/task-review-list.tsx`
@@ -982,6 +989,7 @@ App-wide code every area uses.
   - `src/app/liveUpdates.ts`
   - `src/app/motion.ts`
   - `src/app/nav-icons.ts`
+  - `src/app/navigation-by-role.tsx`
   - `src/app/navigation-settings.tsx`
   - `src/app/navigation-trail.tsx`
   - `src/app/navigation.ts`
@@ -1029,8 +1037,10 @@ App-wide code every area uses.
   - `src/components/shared/email-text.tsx`
   - `src/components/shared/empty-state.tsx`
   - `src/components/shared/error-text.tsx`
+  - `src/components/shared/fold-group.tsx`
   - `src/components/shared/index.tsx`
   - `src/components/shared/jump-links.tsx`
+  - `src/components/shared/line-table.tsx`
   - `src/components/shared/list-limit.tsx`
   - `src/components/shared/loading.tsx`
   - `src/components/shared/no-access.tsx`
@@ -1058,6 +1068,7 @@ App-wide code every area uses.
   - `src/components/shared/table-widths.ts`
   - `src/components/shared/time-input.tsx`
   - `src/components/shared/toast.tsx`
+  - `src/components/shared/unfold-around.ts`
   - `src/components/shared/upload-drop-zone.tsx`
   - `src/components/shared/use-phone.ts`
 - `src/components/ui/`
