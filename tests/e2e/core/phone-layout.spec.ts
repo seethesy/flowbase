@@ -204,10 +204,10 @@ test("the phone top bar is a back arrow and the page name; back arrows are bigge
   await roomy(44);
   await expectScreenWide(page);
 
-  // A heading's first tab is named after its heading.
+  // The Calendar's own title names it in the bar.
   await back.click();
   await expect(page).toHaveURL(/#\/events\/overview$/);
-  await expect(trail.locator('[aria-current="page"]')).toHaveText("Events");
+  await expect(trail.locator('[aria-current="page"]')).toHaveText("Events Calendar");
 
   // The 1280×800 editor-open check on the back arrow's row.
   await page.setViewportSize(desktop);

@@ -82,6 +82,7 @@ import { clearTableFilters, FilterRowEnd, TableActions, useTableFiltering, type 
 import { fieldAvailable } from "../../../shared/field-availability";
 import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
+import { useTabStrip } from "./tab-strip";
 export { usePhone, PHONE_QUERY } from "./use-phone";
 import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, HostPageFoldsContext, SectionFoldContext, useCardFold } from "./card-fold";
 import { InsideRecordLink } from "./record-bubble";
@@ -1367,8 +1368,10 @@ export function Tabs({
   label?: string;
 }) {
   const prefix = sub ? "subtab" : "tab";
+  const row = useRef<HTMLDivElement>(null);
+  useTabStrip(row, value);
   return (
-    <div className={sub ? "tabs tabs--sub" : "tabs"} role="tablist" aria-label={label}>
+    <div ref={row} className={sub ? "tabs tabs--sub" : "tabs"} role="tablist" aria-label={label}>
       {tabs.map((t) => (
         <button
           key={t}

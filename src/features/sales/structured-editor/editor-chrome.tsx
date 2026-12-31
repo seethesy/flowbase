@@ -6,6 +6,7 @@ import { formatCents } from "../../../../shared/proposal-pricing";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import { T } from "../../../app/copy";
 import { scrollMotion } from "../../../app/motion";
+import { usePageTitle } from "../../../app/live-edit/page-title";
 import { Button, ConfirmationDialog, DetailDrawer, ErrorText } from "../../../components/shared";
 import "./editor-chrome.css";
 
@@ -263,12 +264,14 @@ export function SectionsRail({ items, sections, editable, onSections, footer }: 
 // to the bottom with Preview and Save version. The desktop layout is untouched.
 
 // The header: a small label ("Proposal · Editing"), the document's name, then
-// its chips (the version it came from, unsaved changes, the status).
-export function PhoneHeader({ label, title, children }: { label: ReactNode; title: ReactNode; children?: ReactNode }) {
+// its chips (the version it came from, unsaved changes, the status). The name
+// is drawn only when the top bar has no room for all of it.
+export function PhoneHeader({ label, title, children }: { label: ReactNode; title: string; children?: ReactNode }) {
+  const inTopBar = usePageTitle(title.trim());
   return (
     <header className="doc-phone-head">
       <p className="doc-phone-label">{label}</p>
-      <h1 className="doc-phone-title">{title}</h1>
+      <h1 className={inTopBar ? "sr-only" : "doc-phone-title"}>{title}</h1>
       {children && <div className="doc-phone-meta">{children}</div>}
     </header>
   );

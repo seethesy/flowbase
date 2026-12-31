@@ -1,0 +1,6 @@
+{
+  "kind": "Improved",
+  "text": "On a phone the page's name stays in view at the top while you scroll and is no longer repeated under it, and a long row of tabs opens on your tab and fades where there are more.",
+  "area": "Other",
+  "keys": ["FLOW-1197"]
+}

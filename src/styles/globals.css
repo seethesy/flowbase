@@ -7130,7 +7130,7 @@ button.layout-delete.layout-delete--words {
 .nav-settings-unlisted ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .nav-settings-preview {
   position: sticky;
-  top: var(--space-4);
+  top: calc(var(--page-top, 0px) + var(--space-4));
   padding: var(--space-3);
   border-radius: var(--radius);
   background: var(--sidebar);

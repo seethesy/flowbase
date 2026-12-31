@@ -368,7 +368,13 @@ test("on a phone the Drinks chip brings the Drinks tab under the chip row and fi
     const [row, card] = [await boxOf(chips), await boxOf(drinks)];
     return card.y - (row.y + row.height);
   }).toBeLessThanOrEqual(16);
-  expect((await chips.boundingBox())!.y).toBeLessThanOrEqual(1);
+  // The row sticks right under the top bar, which names the proposal.
+  const bar = page.locator(".top-header");
+  await expect(bar.locator('[aria-current="page"]')).toHaveText("Gala proposal");
+  await expect.poll(async () => {
+    const [top, row] = [await boxOf(bar), await boxOf(chips)];
+    return [Math.round(top.y), Math.round(row.y - top.height)];
+  }).toEqual([0, 0]);
   await expect(chips.getByRole("button", { name: "Drinks" })).toHaveAttribute("aria-current", "true");
   await expect(chips.getByRole("button", { name: "Details" })).not.toHaveAttribute("aria-current", "true");
 });

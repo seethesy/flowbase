@@ -4,7 +4,7 @@
    On a phone the row scrolls sideways instead of wrapping. */
 .jump-links {
   position: sticky;
-  top: var(--editor-top, 0px);
+  top: var(--editor-top, var(--page-top, 0px));
   z-index: var(--z-page-sticky);
   margin: 0 0 var(--space-3);
   padding: var(--space-2) 0;
