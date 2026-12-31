@@ -9,12 +9,23 @@ The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a
 - **Moving it** ([below](#moving-the-bar)): by the handle at the bar's left end, or by the round icon.
 - **Sizes:** the open bar is about 40px tall, a tenth smaller than the selection bar and the editor's Quick Actions, which share its styles (`--action-bar-scale`, `src/features/home/action-bar.css`). The round icon is 33px across; on a touch screen its tap area is 44px.
 - Pressing a bar button never takes focus or the text selection from the page (the press's default is prevented), so an action can work on the focused field or the selected text.
-- Layers: the bar sits on `--z-action-bar`, above drawers and dialogs and below menus and toasts. Drawers and dialogs ignore presses and focus on the bar and on a toast (`ignoreActionBar`, `src/components/shared/dialog.tsx`), so using it or a toast's Undo doesn't close them; the bar keeps taking presses while a drawer or dialog is open, and its `aria-live` keeps it reachable by assistive tech then.
-- It never covers a bar the page keeps along the bottom of the screen: the structured editors' phone Save bar (`.doc-phone-bar`), a drawer's or bottom sheet's buttons (`.drawer-foot`), the buttons of the bar's own popups and anything marked `data-bottom-bar`. When one of those is under it, the bar sits just above it (`src/features/home/bottom-bars.ts`; `--action-bar-lift` at the bottom centre), moved or not. The Back to Top and Jump to Bottom buttons stay at the right, clear of the bar's place at the bottom centre.
-- A bottom sheet keeps room under its last line for the bar, which rises above the sheet's buttons.
+- Layers: the bar sits on `--z-action-bar`, above drawers and dialogs and below menus and toasts. Drawers and dialogs ignore presses and focus on the bar and on a toast (`ignoreActionBar`, `src/components/shared/dialog.tsx`), so using it or a toast's Undo doesn't close them; the bar keeps taking presses while a drawer or dialog is open, and its `aria-live` keeps it reachable by assistive tech then. On a phone the bar is away while one is open ([On a phone](#on-a-phone)).
+- It never covers a bar the page keeps along the bottom of the screen: the structured editors' phone Save bar (`.doc-phone-bar`), a drawer's or bottom sheet's buttons (`.drawer-foot`), the buttons of the bar's own popups and anything marked `data-bottom-bar`. When one of those is under it, the bar sits just above it (`src/features/home/bottom-bars.ts`; `--action-bar-lift` at the bottom centre), moved or not. The Back to Top and Jump to Bottom buttons stay at the right, clear of the bar's place at the bottom centre; on a phone they rise above a bar that was moved under them (`riseOver`, `src/components/layout/page-jump.tsx`).
 - Hidden while a select list is open (a list inside a drawer or dialog would otherwise sit under the bar). Not shown in print, while the live editor is open (it has its own Quick Actions button in the same place: [Page layouts](../page-layouts.md)), or on pages without the app shell (sign-in, print and offline pages).
 - On a phone (760px wide or less) the buttons are 44px in a pill about 49px tall, the bar keeps clear of the screen's bottom safe area, and it fits a 360px screen on one line.
 - Keyboard: the bar is a toolbar named "Quick Actions". [Its shortcut](#its-shortcut) opens and closes it; Tab reaches it too, the arrow keys (and Home and End) move between its buttons, and Esc closes a menu it opened. The handle is a Tab stop of its own, before the buttons; there the arrow keys move the bar.
+
+### On a phone
+
+At 640px and under the bar steps aside while it would be in the way, and comes back by itself as it was: open or minimized, where the person put it. It fades and slides a little; with reduced motion it goes and comes at once.
+
+- **A field has the focus** (`src/features/home/use-bar-away.ts`): a text box, a multi-line box or the text editor. Selecting text in the field brings the bar back while the text is selected, so Taskify can take it; a field that selects its own text as it gets the focus doesn't. A check box or a select list's button isn't a field here.
+- **The page scrolls down**: the bar is back once the page rests or goes up.
+- **Something is open over the page**: the slide-in menu, a dialog, a drawer, a bottom sheet or a menu, the bar's own popups included (`action-bar.css`).
+
+The bar stays while it is itself in use: while its menu or the transcript panel is open, while it records, and while the keyboard is on it. While it is away its shortcut does nothing.
+
+The page keeps free space at its end as tall as the bar with the room around it (`--action-bar-room`), so the last button or page number scrolls clear of it. A field that gets the focus is scrolled clear of the keyboard, the top bar and a page's own bottom bar (`useFieldInView`, `src/components/layout/field-in-view.ts`).
 
 ### Its shortcut
 
@@ -54,7 +65,7 @@ Dictate is switched off: the bar shows no Dictate button and no key or menu star
 Dictate (a microphone) speaks a short note or a field's text into the page (`src/features/home/dictate.tsx`). When switched on:
 
 - Pressing it records from the microphone (the browser asks the first time). The bar shows a level meter, the time as "0:07 of 1:00", **Stop** and **Discard** in place of its buttons; recording stops by itself at one minute. A mouse press leaves focus in the field; a keyboard press moves it to Stop, and Space or Enter there ends the recording.
-- After Stop the clip goes to speech to text ("Transcribing…"), then a panel opens above the bar (below one near the top): the transcript in an editable box, a tag "Into: <field name>" naming the field that had focus when Dictate was pressed (its label, accessible name or placeholder), and Discard, Again and **Insert**. With no text field in focus (or the field gone), **Copy** takes Insert's place and copies the text.
+- After Stop the clip goes to speech to text ("Transcribing…"), then a panel opens above the bar (below one near the top): the transcript in an editable box, a tag "Into: <field name>" naming the field that had focus when Dictate was pressed (its label, accessible name or placeholder), and Discard, Again and **Insert**. With no text field in focus (or the field gone), **Copy** takes Insert's place and copies the text. On a phone the bar is away while a field has the focus, so a note dictated there is copied.
 - Insert puts the text at that field's cursor as a typed edit: plain text boxes, multi-line boxes and the rich-text editor (where it takes the formatting at the cursor and leaves the formatting around it alone). Undo works and the form counts it as an unsaved change; nothing is saved by Dictate itself. Nothing is inserted, saved or sent anywhere before Insert or Copy.
 - Again records a new clip and replaces the transcript. Discard and Esc close the panel (or drop the recording) and the text; Esc is taken by the panel first, so it doesn't close a form underneath. Inside an open form the panel keeps the focus it is given.
 - The recording lives in the browser's memory only until it is sent, then is dropped: never saved on the device (no local storage or IndexedDB) or kept for later. The microphone is released when recording ends.
@@ -92,7 +103,7 @@ The Pull Lists and Tasks rows open a dialog over the page, named after the part 
 - **Pull Lists** (`pull-lists-popup.tsx`) holds what the event's Pull List card holds: its tabs with Add and Remove, lines, add row, schedule and Print, with the card's rules for who sees and changes what. Generate Pull Lists is the card's Generate, for whoever has it there. An event with no pull list says so and offers Add.
 - **Tasks** (`tasks-popup.tsx`) holds the checklist of the Tasks card on the event's Operations page ([Tasks](tasks.md)). **Open**, **Done** and **All** beside the name, each with its count, choose the tasks shown; it starts on Open, with finished tasks in the Done fold as on the card. A task's name opens the task over the popup. Generate Tasks is the card's Generate. The card's warnings above the list stay on the card.
 - What is saved in a popup shows on the page under it without a reload: while one is open, the screens a save changes load again (`useOwnSavesShown`, `src/app/own-saves.ts`), as a tab otherwise skips the ping of its own save. On This Event does the same after each change (`refetchOwnSave`).
-- The popups end above the bar, which stays usable. On a phone (640px wide or less) they fill the screen, their lines scroll inside, the bar sits just above the foot, and toasts show at the top.
+- The popups end above the bar, which stays usable. On a phone (640px wide or less) they fill the screen, their lines scroll inside, the bar is away, and toasts show at the top.
 - Both load with the first press, not with the bar.
 
 ## API

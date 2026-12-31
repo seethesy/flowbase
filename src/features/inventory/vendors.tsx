@@ -33,6 +33,7 @@ import {
   type VendorType,
   type Weekday,
 } from "../../../shared/vendors";
+import { counted } from "../../../shared/plural";
 import { HandleChips, HandleRows } from "./vendor-handles";
 import { vendorsApi } from "../../services/vendors";
 import { useResource } from "../../app/useResource";
@@ -68,7 +69,7 @@ import { NotesCard } from "../notes/notes-card";
 import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
 import { MultiFilter, optionsOf, useFilterSet } from "../../components/filter-row";
-import { T, useCopy, LabelT, joined } from "../../app/copy";
+import { Plural, T, useCopy, LabelT, joined } from "../../app/copy";
 
 const daysLabel = (days: Weekday[]) =>
   days.map((day) => weekdayLabels[day]).join(", ") || "—";
@@ -76,7 +77,7 @@ const daysLabel = (days: Weekday[]) =>
 const DaysText = ({ days }: { days: Weekday[] }) =>
   days.length ? <>{joined(days.map((day) => <LabelT id="labels.weekday" value={day}>{weekdayLabels[day]}</LabelT>), ", ")}</> : <>—</>;
 const leadTimeLabel = (days: number | null) =>
-  days === null ? "—" : `${days} day${days === 1 ? "" : "s"}`;
+  days === null ? "—" : counted(days, "day");
 const hiddenNote = "Hidden for your role.";
 
 // Vendor and distributor directory: distributors, rental vendors and
@@ -230,7 +231,7 @@ export function VendorList() {
               </label>
             </FilterItem>
             <span className="result-count">
-              {vendors.hasMore ? <T id="vendors.vendor-list.vendors-2" values={{ dataCount: data.length }}>{"{dataCount}+ vendors"}</T> : <T id="vendors.vendor-list.vendors-3" values={{ dataCount: data.length }}>{"{dataCount} vendors"}</T>}
+              {vendors.hasMore ? <T id="vendors.vendor-list.vendors-2" values={{ dataCount: data.length }}>{"{dataCount}+ vendors"}</T> : <Plural id="vendors.vendor-list.vendors-3" count={data.length} values={{ dataCount: data.length }} one="{dataCount} vendor" other="{dataCount} vendors" />}
             </span>
           </FilterBar>
           {vendors.error ? (
@@ -240,7 +241,7 @@ export function VendorList() {
             data={data}
             columns={columns}
             onRow={(vendor) => navigate(`/vendors/${vendor.id}`)}
-            label={<T id="vendors.vendor-list.vendors-4">vendors</T>}
+            label={<T id="vendors.vendor-list.vendors-4">vendors</T>} labelOne={<T id="vendors.vendor-list.vendors-4-one">vendor</T>}
             exportName="vendors"
             exportAll={vendors.loadAll}
             paging={vendors}

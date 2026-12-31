@@ -8,8 +8,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { productionWindows, type ProductionItem, type ProductionWindow } from "../../../shared/production";
 import { formatBusinessDate, utcToBusinessTime } from "../../../shared/time";
+import { counted } from "../../../shared/plural";
 import { useResource } from "../../app/useResource";
-import { Button, FilterBar, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
+import { Button, Facts, FilterBar, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
 import { productionApi } from "../../services/production";
 import { LabelT, Plural, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
@@ -132,7 +133,7 @@ export function ProductionOverviewPage() {
     <FilterBar state={{ ...filters, also: done }} actionsOf="production.days">
       <FilterItem id="production.days" name="Days" keys={["days"]}><Dropdown variant="filter" aria-label="Days" value={String(days)}
         options={productionWindows.map((value) => ({ value: String(value),
-          label: <T id="production.overview.next-days" values={{ days: value }}>{"Next {days} Days"}</T>, text: `Next ${value} Days` }))}
+          label: <Plural id="production.overview.next-days" count={value} values={{ days: value }} one="Next {days} Day" other="Next {days} Days" />, text: `Next ${counted(value, "Day")}` }))}
         onValueChange={(next) => setDays(Number(next) as ProductionWindow)} /></FilterItem>
       <FilterItem id="production.team" name="Team" keys={["team"]}><MultiFilter label="Team" value={team}
         options={teams.map((value) => ({ value, label: teamLabel(value), text: teamLabel(value) }))} onChange={setTeam} /></FilterItem>
@@ -152,7 +153,7 @@ export function ProductionOverviewPage() {
         <h2>{day.date === today ? <T id="production.overview.today-date" values={{ date: weekday(day.date) }}>{"Today · {date}"}</T> : weekday(day.date)}</h2>
         <small><Plural id="production.overview.items" count={day.items.length} one="{count} item" other="{count} items" /></small>
       </header>
-      {day.overcommitted && <p role="status" className="production-capacity"><T id="production.production-overview-page.all-trucks-are-assigned-assignments" values={{ truckCapacity: day.truckCapacity, trucksAssigned: day.trucksAssigned }}>{"All {truckCapacity} trucks are assigned ({trucksAssigned} assignments)."}</T></p>}
+      {day.overcommitted && <p role="status" className="production-capacity"><Plural id="production.production-overview-page.all-trucks-are-assigned-assignments" count={day.truckCapacity} values={{ truckCapacity: day.truckCapacity, trucksAssigned: day.trucksAssigned }} one="The one truck is assigned ({trucksAssigned} assignments)." other="All {truckCapacity} trucks are assigned ({trucksAssigned} assignments)." /></p>}
       {day.truckConflict && <p role="status" className="production-capacity"><T id="production.production-overview-page.truck-assignments-overlap">Truck assignments overlap.</T></p>}
       {day.staffOvercommitted && <p role="status" className="production-capacity"><T id="production.production-overview-page.staff-shifts-overlap">Staff shifts overlap.</T></p>}
       <ul className="production-work">
@@ -165,7 +166,10 @@ export function ProductionOverviewPage() {
             {item.type !== "readiness" && <LabelT id="labels.production-type" value={item.type}>{typeLabels[item.type]}</LabelT>}
           </span>
           <span className="production-title">{item.title}</span>
-          <span><RecordBubble kind="event" id={item.eventId} className="production-event">{item.eventTitle}</RecordBubble> · <Link to={`/events/${item.eventId}/operations`}><T id="production.operations">Operations</T></Link></span>
+          <Facts className="production-facts">
+            <RecordBubble kind="event" id={item.eventId} className="production-event">{item.eventTitle}</RecordBubble>
+            <Link to={`/events/${item.eventId}/operations`}><T id="production.operations">Operations</T></Link>
+          </Facts>
           <span className="production-team">{teamLabel(item.team)}</span>
           {item.type === "shortage"
             ? <>

@@ -23,7 +23,7 @@ export function countedNote(answer: Answer | undefined): ReactNode {
   // An event with no date isn't one of the row's: it falls in no period.
   const out = answer?.leftOut.reduce((all, { reason, count }) => (reason === "no_date" ? all : all + count), 0) ?? 0;
   if (!answer || !out || answerValue(answer) === null) return null;
-  return <T id="analytics.reports.of-events" values={{ counted: answer.records, all: answer.records + out }}>{"{counted} of {all} events"}</T>;
+  return <Plural id="analytics.reports.of-events" count={answer.records + out} values={{ counted: answer.records, all: answer.records + out }} one="{counted} of {all} event" other="{counted} of {all} events" />;
 }
 export const figureOf = (row: { figures: Partial<Record<FigureKey, Answer>> }, key: FigureKey) => {
   const answer = row.figures[key];
@@ -120,7 +120,7 @@ function RepeatFigure({ repeat, period }: { repeat: RepeatClients; period: strin
       <span className="report-stat__label"><T id="analytics.repeat-clients.title">Repeat Clients</T></span>
       {hasNumber(repeat.answer) ? <>
         <strong className="report-stat__value">{formatFigure(repeat.answer.value, "percent")}</strong>
-        <span><T id="analytics.repeat-clients.counts" values={{ again: repeat.again, of: repeat.of, before, period }}>{"{again} of {of} clients who booked in {before} booked again in {period}."}</T></span>
+        <span><Plural id="analytics.repeat-clients.counts" count={repeat.of} values={{ again: repeat.again, of: repeat.of, before, period }} one="{again} of {of} client who booked in {before} booked again in {period}." other="{again} of {of} clients who booked in {before} booked again in {period}." /></span>
       </> : (
         <span><T id="shared.report-state.not-enough-data">Not enough data to calculate.</T>{" "}
           <T id="analytics.repeat-clients.no-base" values={{ before }}>{"No client is known to have booked in {before}."}</T></span>

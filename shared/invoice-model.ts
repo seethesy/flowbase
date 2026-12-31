@@ -5,6 +5,7 @@ import { formatLongDate } from "./time";
 import { cell, paragraph, rule, text, type DocBlock, type DocCell, type DocImage, type DocModel, type DocParagraph, type DocTable } from "./doc-model";
 import { qrImage } from "./qr-image";
 import { imageFromSrc, tiptapToModel } from "./tiptap-doc";
+import { counted } from "./plural";
 
 // The invoice PDF is a fixed statement, like a payment processor's:
 // company header, the event as title, Customer / Invoice details / Payment
@@ -125,7 +126,7 @@ export function buildInvoiceModel(invoice: Invoice, statement: InvoiceStatement 
   const column = (title: string, values: string[]) => cell([para(title, { bold: true }), ...values.map((value) => para(value))]);
   body.push(grid([[
     column("Customer", lines([customer.name, customer.contact, customer.email, customer.phone])),
-    column("Invoice details", lines([formatLongDate(invoice.eventDate), details.venue, details.guestCount !== null && `${details.guestCount} guests`, details.salesperson && `Salesperson: ${details.salesperson}`])),
+    column("Invoice details", lines([formatLongDate(invoice.eventDate), details.venue, details.guestCount !== null && counted(details.guestCount, "guest"), details.salesperson && `Salesperson: ${details.salesperson}`])),
     column("Payment", lines([statement.acceptedMethods.length > 0 && `Accepted: ${statement.acceptedMethods.join(", ")}`, ...content.paymentText.split("\n")])),
   ]], [1, 1, 1]));
   body.push(rule(DIVIDER, 1, { spaceBefore: 4, spaceAfter: 2 }));

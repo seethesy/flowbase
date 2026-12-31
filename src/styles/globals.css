@@ -791,29 +791,6 @@ strong {
 .fixed-page-header .page-header-right { margin-left: auto; }
 .fixed-page-header.is-hidden { min-height: 0; padding: 4px 12px; }
 .record-heading.record-page-heading { display: block; margin-bottom: 0; }
-/* A record header's line of parts (<li>s) with a dot between
-   two parts on the same line only. Each part carries its dot before it; the
-   line starts one dot's width to the left and that strip is clipped, so the
-   dot of a part that starts a line (the first, or one that wrapped) never
-   shows and no line starts or ends with one. --dot-gap: the part's own gap,
-   taken back so its content starts right after the dot. */
-.record-dot-line {
-  --dot-width: 24px;
-  display: flex;
-  flex-wrap: wrap;
-  margin-left: calc(-1 * var(--dot-width));
-  margin-right: 0;
-  padding: 0;
-  list-style: none;
-  clip-path: inset(-8px -8px -8px var(--dot-width));
-}
-.record-dot-line > li::before {
-  content: "·";
-  flex: 0 0 var(--dot-width);
-  margin-right: calc(-1 * var(--dot-gap, 0px));
-  text-align: center;
-  color: var(--muted);
-}
 .record-page-heading .record-summary:empty { display: none; }
 .record-page-heading .record-summary { display: flex; align-items: center; gap: 12px; }
 .page-header-order { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -1462,11 +1439,10 @@ td[data-actions] > * {
 .table-row-detail > td { background: var(--background); padding: 0 12px 14px 40px; }
 .table-phone-card-detail { padding: 0 8px 8px; list-style: none; }
 .table-phone-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
-/* A card's name on the first line, then its facts in a dotted line (M17). */
+/* A card's name on the first line, then its facts (Facts). */
 .phone-card-main { display: grid; gap: 4px; flex: 1 1 auto; min-width: 0; }
 .phone-card-main > a:first-child, .phone-card-main > :first-child a { font-weight: 600; color: var(--text); }
-.phone-card-meta { display: flex; flex-wrap: wrap; gap: 2px 0; font-size: 12px; color: var(--muted); }
-.phone-card-meta > * + *::before { content: "·"; margin: 0 6px; }
+.phone-card-meta { font-size: 12px; color: var(--muted); }
 .phone-card-meta a { color: inherit; }
 /* List export. */
 .table-toolbar {
@@ -2142,9 +2118,13 @@ tbody tr.table-row-openable {
 }
 .time-input, .date-time-input { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; max-width: 100%; }
 /* Hour box : minute box, then an AM | PM toggle; fits a 320px column
-   (the boxes shrink to 52px). */
+   (the boxes shrink to 52px). The list's own arrow would cover the second
+   digit, so no box has it; typing and the arrow keys still open the list. A
+   place that makes the boxes narrower keeps 16px between their paddings. */
 .time-input { gap: 6px; }
 .time-input > input { width: 64px; min-width: 52px; flex: 0 1 64px; text-align: left; }
+.time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
+.time-input > input::-webkit-list-button { display: none !important; }
 .time-input > input[aria-invalid="true"] { border-color: var(--error); }
 .time-input__colon { color: var(--muted); font-weight: 600; }
 .time-input__period { display: inline-flex; border: 1px solid var(--border-dark); border-radius: var(--radius); overflow: hidden; flex: none; }
@@ -2156,8 +2136,6 @@ tbody tr.table-row-openable {
 /* The compact time (At a glance's Date boxes): narrower boxes
    and a small × to clear it, all in one group no wider than 260px. */
 .time-input--compact > input { width: 52px; min-width: 0; flex: 0 0 52px; }
-/* The list's own arrow would cover the second digit. */
-.time-input--compact > input::-webkit-calendar-picker-indicator { display: none !important; }
 .time-input--compact > .time-input__clear { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; padding: 0; border-radius: 50%; text-decoration: none; }
 .time-input--compact > .time-input__clear:hover { background: var(--hover-tint); color: var(--text); }
 .time-input--compact > .time-input__clear:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
@@ -7130,7 +7108,7 @@ button.layout-delete.layout-delete--words {
 .nav-settings-unlisted ul { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .nav-settings-preview {
   position: sticky;
-  top: var(--space-4);
+  top: calc(var(--page-top, 0px) + var(--space-4));
   padding: var(--space-3);
   border-radius: var(--radius);
   background: var(--sidebar);

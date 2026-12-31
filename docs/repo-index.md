@@ -354,6 +354,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/home/tab-notes.tsx`
   - `src/features/home/taskify.tsx`
   - `src/features/home/tasks-popup.tsx`
+  - `src/features/home/use-bar-away.ts`
   - `src/features/home/use-bar-place.ts`
   - `src/features/home/voice-capture.ts`
   - `src/features/home/voice-panel.tsx`
@@ -1010,6 +1011,7 @@ App-wide code every area uses.
   - `src/app/sound-cues.ts`
   - `src/app/sound-setting.ts`
   - `src/app/sounds.ts`
+  - `src/app/text-field.ts`
   - `src/app/unsavedEdits.ts`
   - `src/app/usage-recorder.ts`
   - `src/app/usage.ts`
@@ -1034,6 +1036,7 @@ App-wide code every area uses.
   - `src/components/shared/email-text.tsx`
   - `src/components/shared/empty-state.tsx`
   - `src/components/shared/error-text.tsx`
+  - `src/components/shared/facts.tsx`
   - `src/components/shared/index.tsx`
   - `src/components/shared/jump-links.tsx`
   - `src/components/shared/list-limit.tsx`
@@ -1055,6 +1058,7 @@ App-wide code every area uses.
   - `src/components/shared/save-on-blur.tsx`
   - `src/components/shared/screen-scale.ts`
   - `src/components/shared/selection-bar.tsx`
+  - `src/components/shared/tab-strip.ts`
   - `src/components/shared/table-features.ts`
   - `src/components/shared/table-pager.tsx`
   - `src/components/shared/table-scroll.tsx`
@@ -1320,6 +1324,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/page-defaults.ts`
   - `shared/page-layout-defaults.ts`
   - `shared/phone.ts`
+  - `shared/plural.ts`
   - `shared/policy-scope.ts`
   - `shared/policy.ts`
   - `shared/proposal-model.ts`

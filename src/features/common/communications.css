@@ -30,7 +30,6 @@
 .communication-form-field > .time-input { flex-wrap: nowrap; gap: 6px; }
 .communication-form-field > .time-input:has(.time-input__error) { flex-wrap: wrap; }
 .communication-form-field > .time-input > input { width: 48px; min-width: 0; flex: 0 0 48px; padding-inline: 10px; }
-.communication-form-field > .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
 .communication-form-field .time-input__period > button { min-width: 36px; padding: 0 6px; font-size: 12px; }
 .communication-form-outcome { color: var(--muted); font-size: 12px; }
 
@@ -92,8 +91,7 @@
 .communication-follow-up[data-state="done"] { background: var(--tone-success-bg); color: var(--success); }
 .communication-follow-up a { font-weight: 600; text-decoration: underline; }
 
-/* A narrow card (a phone, or a column squeezed by the layout editor). The time
-   gives up its list arrow so its digits fit; typing still opens the list. */
+/* A narrow card (a phone, or a column squeezed by the layout editor). */
 @container communication-form (max-width: 440px) {
   .communication-form-when { width: 100%; gap: 8px; }
   .communication-form-label { gap: 6px; }

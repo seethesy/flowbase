@@ -21,7 +21,7 @@ import {
   type StructuredContext,
   type StructuredDocument,
 } from "../../../../shared/structured-document";
-import { T, useCopy } from "../../../app/copy";
+import { Plural, T, useCopy } from "../../../app/copy";
 import { useResource } from "../../../app/useResource";
 import { Button, DetailDrawer, ErrorText } from "../../../components/shared";
 import { usePhone } from "../../../components/shared/use-phone";
@@ -294,7 +294,7 @@ function FoodGroups({ packs, options, editable, locked, guests, onChange }: {
             <option value="per_guest"><T id="kitchen.packages.per-guest">Per Guest</T></option>
             <option value="flat"><T id="kitchen.packages.flat">Flat</T></option>
           </Dropdown>}
-          {pack.mode === "per_guest" ? <T id="structured-editor.food.times" values={{ guests }}>{"× {guests} guests"}</T> : locked && <T id="structured-editor.food.flat">Flat</T>}
+          {pack.mode === "per_guest" ? <Plural id="structured-editor.food.times" count={guests} values={{ guests }} one="× {guests} guest" other="× {guests} guests" /> : locked && <T id="structured-editor.food.flat">Flat</T>}
           <strong>{formatCents(packageCents(pack, guests))}</strong>
         </div>
       </fieldset>;
@@ -374,7 +374,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
         <div className="doc-strip priced-formula">
           <span className="priced-formula-words">
             <Price label="Price Per Guest" cents={catering.perGuestCents} locked={locked} disabled={!editable} allowEmpty onChange={(perGuestCents) => setCatering({ perGuestCents })} />
-            {" × "}<T id="structured-editor.catering.guests" values={{ count: guests }}>{"{count} guests"}</T>
+            {" × "}<Plural id="structured-editor.catering.guests" count={guests} one="{count} guest" other="{count} guests" />
           </span>
           <strong className="doc-strip-end" aria-label="Per Guest Amount">{formatCents(perGuestTotal)}</strong>
         </div>
@@ -468,7 +468,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
         <span className="priced-formula-words">
           <Price label="Price Per Guest" cents={catering.perGuestCents} locked={locked} disabled={!editable} allowEmpty onChange={(perGuestCents) => setCatering({ perGuestCents })} />
           {" "}<T id="structured-editor.catering.per-guest">per guest</T>{" × "}
-          <T id="structured-editor.catering.guests" values={{ count: guests }}>{"{count} guests"}</T>{" = "}
+          <Plural id="structured-editor.catering.guests" count={guests} one="{count} guest" other="{count} guests" />{" = "}
           <strong aria-label="Per Guest Amount">{formatCents(perGuestTotal)}</strong>
           {" + "}<T id="structured-editor.catering.custom-items">custom items</T>{" "}<strong>{formatCents(customTotal)}</strong>
           {!!catering.packages?.length && <T id="structured-editor.food.packages-total" values={{ total: formatCents(catering.packages.reduce((sum, pack) => sum + packageCents(pack, guests), 0)) }}>{" + packages {total}"}</T>}
@@ -615,9 +615,7 @@ export function StaffingEditor({ document, editable, onChange, locked }: PricedP
             <PhoneRow key={line.id} name={line.position || "—"} label={line.position || `staffing line ${index + 1}`}
               under={(
                 <span className="doc-phone-row-under">
-                  <T id="structured-editor.phone.staff-line" values={{ count: line.count, hours: line.hours.toLocaleString("en-US", { maximumFractionDigits: 2 }), rate: formatCents(line.hourlyRateCents) }}>
-                    {"{count} staff × {hours} hours × {rate}"}
-                  </T>
+                  <Plural id="structured-editor.phone.staff-line" count={line.hours} values={{ count: line.count, hours: line.hours.toLocaleString("en-US", { maximumFractionDigits: 2 }), rate: formatCents(line.hourlyRateCents) }} one="{count} staff × {hours} hour × {rate}" other="{count} staff × {hours} hours × {rate}" />
                 </span>
               )}
               end={formatCents(staffingLineCents(line))} onOpen={editable ? () => setSheet(line.id) : undefined} />

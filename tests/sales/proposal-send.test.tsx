@@ -13,6 +13,7 @@ import { ProposalHistoryDialog } from "../../src/features/sales/proposal-history
 import { useProposalMore } from "../../src/features/sales/proposal-more";
 import { SendProposalButton, SendProposalDialog } from "../../src/features/sales/proposal-send";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 // Send Proposal: the proposal page's main button, its dialog, and how a version
 // the app emailed reads in History. A download saves nothing in a test.
@@ -90,7 +91,7 @@ describe("the Send Proposal dialog", () => {
     const { calls } = api(opensWith({ version: { id: versionId, number: 3, savedAt: lastYear, pdfStored: true } }));
     const { onClose } = mount();
     const box = await dialog();
-    expect(await within(box).findByText("Version 3 · saved Dec 12, 2025")).toBeInTheDocument();
+    expect(await within(box).findByText(factLine("Version 3 · saved Dec 12, 2025"))).toBeInTheDocument();
     expect(within(box).getByText("PDF attached")).toBeInTheDocument();
     expect(within(box).getByLabelText("To")).toHaveValue("dana.alder@example.com");
     expect(within(box).getByLabelText("Subject")).toHaveValue("Your proposal for the Sample gala");
@@ -225,7 +226,7 @@ describe("the Send Proposal dialog", () => {
     const { pdf, onSent } = mount();
     const box = await dialog();
     expect(await within(box).findByText(words)).toBeInTheDocument();
-    expect(within(box).getByText(`Version 3 · saved ${short(now)}`)).toBeInTheDocument();
+    expect(within(box).getByText(factLine(`Version 3 · saved ${short(now)}`))).toBeInTheDocument();
     expect(within(box).queryByRole("button", { name: /^Send/ })).not.toBeInTheDocument();
     expect(within(box).queryByLabelText("To")).not.toBeInTheDocument();
     expect(within(box).queryByText("PDF attached")).not.toBeInTheDocument();

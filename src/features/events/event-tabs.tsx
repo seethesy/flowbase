@@ -4,6 +4,7 @@ import { Ellipsis, Plus } from "lucide-react";
 import { eventTabLabels, type EventTab, type EventTabState } from "../../../shared/event-tabs";
 import { T, useCopy } from "../../app/copy";
 import { ErrorText } from "../../components/shared";
+import { useTabStrip } from "../../components/shared/tab-strip";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { eventsApi } from "../../services/core";
 import { confirmRemoveTab, EventTabName, reloadTabRows } from "./event-tab-change";
@@ -52,6 +53,7 @@ export function EventTabsRow({ card, label }: { card: CardTabs; label: string })
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const row = useRef<HTMLDivElement>(null);
+  useTabStrip(row, active ?? "");
   // How many changes saved, and how many of them the keyboard has followed.
   const [changes, setChanges] = useState(0);
   const settled = useRef(0);

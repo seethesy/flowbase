@@ -275,7 +275,7 @@ describe("runs that would otherwise lose work", () => {
     expect(result.runs[0]).toMatchObject({
       status: "ok",
       leadsFound: 2,
-      message: "Time limit reached; 1 leads left for the next run.",
+      message: "Time limit reached; 1 lead left for the next run.",
     });
     // The last successful run stays put, so lead 3 is read next time.
     expect(saved).toHaveBeenCalledWith("fake", expect.objectContaining({

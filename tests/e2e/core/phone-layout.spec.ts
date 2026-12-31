@@ -1,15 +1,20 @@
 import type { Locator, Page } from "@playwright/test";
+import { eq } from "drizzle-orm";
 import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
+import { pageLoaded } from "../loading";
 import { expectNoCrowding } from "../no-crowding";
 import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
 import { businessDay } from "../business-day";
 import * as s from "../../../worker/db/schema";
 import { baseInvoiceContent } from "../../../shared/document-template";
+import { timelineKinds } from "../../../shared/event-timeline";
+import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 import { createTask } from "../../../worker/records/tasks/tasks";
 
 // The phone layout batch, at 390×844 unless a step says
@@ -204,10 +209,10 @@ test("the phone top bar is a back arrow and the page name; back arrows are bigge
   await roomy(44);
   await expectScreenWide(page);
 
-  // A heading's first tab is named after its heading.
+  // The Calendar's own title names it in the bar.
   await back.click();
   await expect(page).toHaveURL(/#\/events\/overview$/);
-  await expect(trail.locator('[aria-current="page"]')).toHaveText("Events");
+  await expect(trail.locator('[aria-current="page"]')).toHaveText("Events Calendar");
 
   // The 1280×800 editor-open check on the back arrow's row.
   await page.setViewportSize(desktop);
@@ -319,4 +324,130 @@ test("the Proposals list fits a phone: its table scrolls inside its own box to t
   await expectHiddenHeading(table, "Actions");
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-block-id="files"]').first());
+});
+
+test.describe("times and the dots between facts", () => {
+  // The dots on the page a person sees: how many, and the ones with no text
+  // beside them on their line, at its start or its end. A dot is seen when it is
+  // what the browser draws at its place; one cut off at a line's start isn't.
+  const dotsOf = (page: Page) => page.locator("#main-content").evaluate((main) => {
+    const part = (node: Node, from: number, to: number) => {
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, to);
+      return range;
+    };
+    const texts = (root: Node) => {
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      const found: Text[] = [];
+      while (walker.nextNode()) found.push(walker.currentNode as Text);
+      return found;
+    };
+    let seen = 0;
+    const stray: string[] = [];
+    for (const node of texts(main)) for (const { index } of node.data.matchAll(/·/g)) {
+      const parent = node.parentElement!;
+      parent.scrollIntoView({ block: "center", behavior: "instant" });
+      const dot = part(node, index, index + 1).getBoundingClientRect();
+      const middle = { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 };
+      const hit = document.elementFromPoint(middle.x, middle.y);
+      if (!dot.width || !hit || !parent.contains(hit)) continue;
+      seen += 1;
+      // The line of facts: the nearest element with text before and after the dot.
+      let line: Element = parent;
+      const sides = () => {
+        const all = texts(line);
+        const at = all.indexOf(node);
+        return [
+          [...all.slice(0, at).map((text) => part(text, 0, text.length)), part(node, 0, index)],
+          [part(node, index + 1, node.length), ...all.slice(at + 1).map((text) => part(text, 0, text.length))],
+        ].map((ranges) => ranges.filter((range) => range.toString().replaceAll("·", "").trim()));
+      };
+      while (line !== main && sides().some((ranges) => !ranges.length)) line = line.parentElement!;
+      const [before, after] = sides().map((ranges) => ranges.flatMap((range) => [...range.getClientRects()])
+        .filter((rect) => rect.width > 0 && rect.top < middle.y && rect.bottom > middle.y));
+      if (!before.some((rect) => rect.left < dot.left) || !after.some((rect) => rect.right > dot.right)) stray.push(line.textContent ?? "");
+    }
+    return { seen, stray };
+  });
+
+  // Names of many lengths, so a line of facts breaks at each of its dots.
+  const names = ["Gala", "Harbor lunch", "Autumn garden party", "Riverside charity dinner", "Winter rooftop cocktail hour", "Annual volunteer thank you luncheon",
+    "Neighborhood association summer picnic day", "Botanical society members evening reception", "Synthetic foundation fiftieth anniversary garden dinner with friends"];
+
+  async function expectNoStrayDots(page: Page, path: string, row: Locator) {
+    await page.goto(`/#${path}`);
+    await expect(row.first()).toBeVisible();
+    await pageLoaded(page);
+    await expect.poll(async () => (await dotsOf(page)).stray, { message: `dots at a line's edge on ${path}` }).toEqual([]);
+    expect((await dotsOf(page)).seen, `dots on ${path}`).toBeGreaterThan(0);
+  }
+
+  test("no line of facts starts or ends with a dot on Tasks and Production, whatever the names' length", async ({ page }) => {
+    test.setTimeout(60_000);
+    const day = businessDay();
+    const events = names.map((title, index) => ({ ...fallGala(), id: `e0000000-0000-4000-8000-00000000091${index}`, title, date: day.date(2) }));
+    await seedRecords({ clients: [juniper()], events });
+    for (const [index, event] of events.entries())
+      await seedTask({ title: `Pack crates ${index + 1}`, type: "production", eventId: event.id, dueAt: day.at("09:00", index % 2 ? 1 : -1).toISOString() });
+    await page.setViewportSize(phone);
+    const main = page.locator("#main-content");
+    for (const path of ["/tasks", "/tasks/all"])
+      await expectNoStrayDots(page, path, main.locator(".table-phone-card").filter({ hasText: "Pack crates" }));
+    await expectNoStrayDots(page, "/production", main.locator(".production-work > li").filter({ hasText: "Pack crates" }));
+  });
+
+  test("no line of facts starts or ends with a dot on Leads and Pipeline, whatever the names' length", async ({ page }) => {
+    test.setTimeout(60_000);
+    await seedLeads((["pitching", "negotiation"] as const).flatMap((status) => names.map((eventName, index) => (
+      lead({ name: `Casey Example ${index + 1}`, eventName, status, assignedSalespersonId: index % 2 ? signedInUser.id : null })))));
+    await page.setViewportSize(phone);
+    for (const path of ["/leads", "/sales/pipeline"])
+      await expectNoStrayDots(page, path, page.locator("#main-content .table-phone-card").filter({ hasText: "Casey Example" }));
+  });
+
+  // Every box of every time: its digits fit in it, and nothing covers them.
+  async function expectWholeTimes(page: Page, minutes: string[]) {
+    const editor = page.locator(".structured-editor");
+    for (const label of minutes) await expect(editor.getByRole("combobox", { name: `${label} Minute`, exact: true })).toHaveValue("00");
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      await expect.poll(() => editor.locator(".time-input").evaluateAll((times) => times.flatMap((time) => [
+        ...[...time.querySelectorAll("input")].filter((input) => input.scrollWidth > input.clientWidth).map((input) => `${input.getAttribute("aria-label")} is cut`),
+        ...[...time.querySelectorAll(".time-input__period")].filter((period) => period.getBoundingClientRect().right > document.documentElement.clientWidth)
+          .map((period) => `${period.getAttribute("aria-label")} is off the screen`),
+      ])), { message: `times at ${width}px` }).toEqual([]);
+    }
+  }
+
+  test("the proposal editor's times show hour, minutes and AM or PM in full", async ({ page }) => {
+    const gala = { ...fallGala(), endTime: "22:00" };
+    const version = "a0000000-0000-4000-8000-000000000713";
+    await seedRecords({ clients: [juniper()], events: [gala] });
+    await browserDb(async (db) => {
+      await ensureBaseTemplates(db);
+      const template = await defaultPublishedTemplate(db, "proposal");
+      const document = structuredDocumentSchema.parse({ templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number });
+      await db.insert(s.proposals).values({ id: proposalId, leadId: leadIdOf(gala.id), clientId: juniper().id, title: "Gala proposal" });
+      await db.insert(s.proposalVersions).values({ id: version, proposalId, number: 1, status: "ready", completedAt: new Date(), document, templateVersionId: template.id,
+        pdf: { key: "proposal/synthetic/phone.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 } });
+      await db.update(s.proposals).set({ currentVersionId: version }).where(eq(s.proposals.id, proposalId));
+    });
+    await page.setViewportSize(phone);
+    await page.goto(`/#/proposals/${proposalId}/edit`);
+    await expectWholeTimes(page, ["Start Time", "End Time"]);
+  });
+
+  test("the BEO editor's times show hour, minutes and AM or PM in full", async ({ page }) => {
+    const gala = { ...fallGala(), endTime: "22:00" };
+    await seedRecords({ clients: [juniper()], events: [gala] });
+    await browserDb(async (db) => {
+      await db.insert(s.beos).values({ id: beoId, eventId: gala.id, runOfShowMode: "on", setupStart: "15:00", setupEnd: "17:00" });
+      await db.insert(s.eventTimelineEntries).values({ eventId: gala.id, kind: timelineKinds[0], activity: "Guests arrive",
+        startsAt: new Date("2026-11-14T23:00:00.000Z"), endsAt: new Date("2026-11-14T23:30:00.000Z") });
+    });
+    await page.setViewportSize(phone);
+    await page.goto(`/#/events/${gala.id}/beo/${beoId}/edit`);
+    await expectWholeTimes(page, ["Start Time", "End Time", "Set Up From", "Set Up to", "Time for Timeline Row 1"]);
+  });
 });

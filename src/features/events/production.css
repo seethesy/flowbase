@@ -110,4 +110,10 @@
   .production-work li:has(button) {
     grid-template-columns: 20px auto minmax(0, 1fr);
   }
+  /* The event and its link on a line of their own, then the team and the due
+     time, then a shortage's button: all beside the check, never under it. */
+  .production-facts,
+  .production-work li > .btn { grid-column: 2 / -1; justify-self: start; }
+  .production-event { white-space: normal; }
+  .production-team { grid-column: 2; }
 }

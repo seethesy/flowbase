@@ -10,7 +10,7 @@ import type { FlowEvent } from "../../../shared/core-records";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { useDebounced } from "../../app/paging";
-import { AddField, created, ErrorText, FormDrawer, HintTip, MissingBanner, RecordBubble, RequiredStatus, useRequiredFields } from "../../components/shared";
+import { AddField, created, ErrorText, FactDot, FactText, FormDrawer, HintTip, MissingBanner, RecordBubble, RequiredStatus, useRequiredFields } from "../../components/shared";
 import { eventsApi } from "../../services/core";
 import { tasksApi } from "../../services/tasks";
 import { useBusinessSettings } from "../../services/settings";
@@ -122,7 +122,7 @@ export function NewTaskDrawer({
     : due.kind === "tomorrow" ? <T id="task-lists.new-task-drawer.due-tomorrow">Tomorrow</T>
       : due.kind === "none" ? <T id="task-lists.new-task-drawer.due-none">None</T>
         : dueDate ? formatBusinessDate(dueDate) : "-";
-  const dueValue = due.kind !== "none" && time ? <>{dueName} · {formatBusinessTime(time)}</> : dueName;
+  const dueValue = due.kind !== "none" && time ? <FactText>{dueName}<FactDot />{formatBusinessTime(time)}</FactText> : dueName;
   const tomorrow = dueDateOf({ kind: "tomorrow" }, now)!;
   const listedEvents: Pick<FlowEvent, "id" | "title" | "date">[] = [
     ...(event && !events.data?.some((each) => each.id === event.id) ? [{ id: event.id, title: event.title, date: event.date ?? "" }] : []),

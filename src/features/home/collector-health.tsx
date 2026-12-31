@@ -8,7 +8,7 @@ import { useResource } from "../../app/useResource";
 import { Button, Section, EmptyState } from "../../components/shared";
 import { request } from "../../services/core";
 import { usePermissions } from "../../app/permissions";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 
 const runSchema = z.object({ at: z.string(), leadsFound: z.number(), status: z.string() });
 const healthSchema = z.object({ site: z.string(), lastSuccessfulAt: z.string().nullable(),
@@ -62,7 +62,7 @@ export function CollectorHealthPage() {
         <label><T id="collector-health.collector-health-page.failures-before-alert">{"Failures Before Alert "}</T><input name="failures" type="number" min="1" max="20" defaultValue={site.failureThreshold} /></label>{" "}
         <Button shortcut="save" type="submit"><T id="collector-health.collector-health-page.save">Save</T></Button>
       </form>}
-      <ul>{site.recentRuns.map((run) => <li key={run.at}><T id="collector-health.collector-health-page.leads" values={{ at: run.at, status: run.status, leadsFound: run.leadsFound }}>{"{at}: {status}, {leadsFound} leads"}</T></li>)}</ul>
+      <ul>{site.recentRuns.map((run) => <li key={run.at}><Plural id="collector-health.collector-health-page.leads" count={run.leadsFound} values={{ at: run.at, status: run.status, leadsFound: run.leadsFound }} one="{at}: {status}, {leadsFound} lead" other="{at}: {status}, {leadsFound} leads" /></li>)}</ul>
     </Section>)}
     </Block>
   </PageGrid>;

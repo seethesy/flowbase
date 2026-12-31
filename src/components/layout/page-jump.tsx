@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { useCopy } from "../../app/copy";
 import { scrollMotion } from "../../app/motion";
-import { useBottomBarLift } from "../../features/home/bottom-bars";
+import { liftAbove, watchBottomBars } from "../../features/home/bottom-bars";
+import { usePhone } from "../shared/use-phone";
 import "./page-jump.css";
 
 // Back to top and Jump to bottom: two round buttons at the bottom right of
@@ -49,12 +50,42 @@ function usePageJumpShown() {
   return shown;
 }
 
+// How far the buttons rise to end above a bar that lies over them.
+type Sides = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+const APART = 8;
+export function riseOver(buttons: Sides, bar: Sides): number {
+  const apart = bar.right + APART <= buttons.left || bar.left - APART >= buttons.right
+    || bar.bottom + APART <= buttons.top || bar.top - APART >= buttons.bottom;
+  return apart ? 0 : Math.ceil(buttons.bottom - bar.top + APART);
+}
+
+// Above a bar the page keeps along the bottom of the screen, and on a phone
+// above the action bar where a person moved it under the buttons.
+function useJumpLift(host: RefObject<HTMLDivElement | null>) {
+  const phone = usePhone();
+  const [lift, setLift] = useState(0);
+  const now = useRef(0);
+  useEffect(() => watchBottomBars(() => {
+    const at = host.current?.getBoundingClientRect();
+    if (!at?.height) return;
+    let next = liftAbove(at);
+    const bar = phone && document.querySelector(".action-bar-host[data-placed]")?.getBoundingClientRect();
+    if (bar) {
+      const down = now.current - next;
+      next += riseOver({ left: at.left, right: at.right, top: at.top + down, bottom: at.bottom + down }, bar);
+    }
+    now.current = next;
+    setLift(next);
+  }), [host, phone]);
+  return lift;
+}
+
 export function PageJump() {
   const shown = usePageJumpShown();
   const host = useRef<HTMLDivElement>(null);
   const topButton = useRef<HTMLButtonElement>(null);
   const bottomButton = useRef<HTMLButtonElement>(null);
-  const lift = useBottomBarLift(host);
+  const lift = useJumpLift(host);
   const topLabel = useCopy("app-shell.page-jump.back-to-top", "Back to Top");
   const bottomLabel = useCopy("app-shell.page-jump.jump-to-bottom", "Jump to Bottom");
   // A pressed button that hides once the page gets there hands its focus to

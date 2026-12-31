@@ -685,7 +685,7 @@ function PullPrintSheet({ event, data }: { event: FlowEvent; data: PullList }) {
     date(event.date),
     event.startTime ? time(event.startTime) : null,
     event.venue?.name ?? null,
-    event.guestCount === null ? null : <T id="event-preparation.pull-print-sheet.guests" values={{ count: event.guestCount }}>{"{count} guests"}</T>,
+    event.guestCount === null ? null : <Plural id="event-preparation.pull-print-sheet.guests" count={event.guestCount} one="{count} guest" other="{count} guests" />,
     <T id="event-preparation.pull-print-sheet.printed" values={{ at: printedAt }}>{"Printed {at}"}</T>,
   ].filter((fact) => fact !== null && fact !== "");
   return (

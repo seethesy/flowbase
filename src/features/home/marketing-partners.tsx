@@ -117,7 +117,7 @@ export function MarketingPartnersTable() {
         : (
           <DataTable loading={!partners.data} search={false} copyKey="marketing.partners-table" data={data} columns={columns}
             rowHref={(vendor) => `/vendors/${vendor.id}`}
-            label={<T id="marketing-partners.label">partners</T>}
+            label={<T id="marketing-partners.label">partners</T>} labelOne={<T id="marketing-partners.label-one">partner</T>}
             paging={partners}
             empty={{ title: <T id="marketing-partners.empty">No partners yet.</T>, icon: Handshake }} />
         )}

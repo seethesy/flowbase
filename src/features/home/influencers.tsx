@@ -48,6 +48,7 @@ import {
   type InfluencerPlatform,
   type SocialLead,
 } from "../../../shared/influencers";
+import { plural } from "../../../shared/plural";
 import { influencersApi } from "../../services/influencers";
 import { channelInputsOf, newChannel, type ChannelRow } from "./influencer-draft";
 import { centsLabel } from "../inventory/inventory-labels";
@@ -86,7 +87,7 @@ export function ChannelChip({ channel, largest = false, followers = true }: { ch
     <span>{handleLabel(channel.handle)}</span>
     {followers && channel.followers !== null && <small>{formatFollowers(channel.followers)}</small>}
   </>;
-  const title = `${influencerPlatformLabels[channel.platform]}${channel.followers !== null ? ` · ${channel.followers.toLocaleString()} followers` : ""}`;
+  const title = `${influencerPlatformLabels[channel.platform]}${channel.followers !== null ? ` · ${channel.followers.toLocaleString()} ${plural(channel.followers, "follower")}` : ""}`;
   return url
     ? <a className={className} href={url} target="_blank" rel="noopener noreferrer" title={title} onClick={(event) => event.stopPropagation()}>{body}</a>
     : <span className={className} title={title}>{body}</span>;
@@ -130,10 +131,13 @@ export function FavoriteStar({ influencer, onChanged, large = false }: { influen
 // followers". No icon or network name in the cell, which
 // Handles already shows, so it stays one line.
 export function FollowersText({ largest }: { largest: InfluencerChannel | null }) {
-  const title = useCopy("marketing.influencers.followers.title", "{platform} · {count} followers", {
+  const values = {
     platform: largest ? influencerPlatformLabels[largest.platform] : "",
     count: (largest?.followers ?? 0).toLocaleString("en-US"),
-  });
+  };
+  const one = useCopy("marketing.influencers.followers.title.one", "{platform} · {count} follower", values);
+  const other = useCopy("marketing.influencers.followers.title.other", "{platform} · {count} followers", values);
+  const title = largest?.followers === 1 ? one : other;
   if (!largest || largest.followers === null) return <span className="muted">—</span>;
   return <span className="followers-text" title={title}>{formatFollowers(largest.followers)}</span>;
 }
@@ -280,7 +284,7 @@ function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: 
         : (
           <DataTable loading={!list.data} search={false} copyKey="marketing.influencers" data={rows} columns={columns}
             rowHref={(row) => `/marketing/influencers/${row.id}`}
-            label={<T id="marketing.influencers.label">influencers</T>}
+            label={<T id="marketing.influencers.label">influencers</T>} labelOne={<T id="marketing.influencers.label-one">influencer</T>}
             tip={<T id="marketing.influencers.empty.description">Add the local influencers Marketing works with, with their handles and follower counts.</T>}
             empty={{ title: <T id="marketing.influencers.empty.title">No influencers yet.</T>, icon: Users }} />
         )}
@@ -368,7 +372,7 @@ function SocialLeadsTable({ adding, onAdding }: { adding: boolean; onAdding: (ad
         <DataTable loading={!list.data} paging={{ ...list, listKey: `${list.listKey}|${term}` }} search={false} copyKey="marketing.social-leads"
           data={rows} columns={columns}
           rowHref={(row) => `/events/${row.id}`}
-          label={<T id="marketing.social-leads.label">social leads</T>}
+          label={<T id="marketing.social-leads.label">social leads</T>} labelOne={<T id="marketing.social-leads.label-one">social lead</T>}
           tip={<T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>}
           empty={{ title: <T id="marketing.social-leads.empty.title">No social leads yet.</T>, icon: UserPlus }} />
       )}

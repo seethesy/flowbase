@@ -1,0 +1,9 @@
+/* A phone's row of tabs that scrolls sideways fades at the edge with more tabs
+   (tab-strip.ts). */
+[data-more-tabs] {
+  --fade-start: 0px;
+  --fade-end: 0px;
+  mask-image: linear-gradient(to right, transparent, var(--mask-opaque) var(--fade-start), var(--mask-opaque) calc(100% - var(--fade-end)), transparent);
+}
+[data-more-tabs="start"], [data-more-tabs="both"] { --fade-start: 40px; }
+[data-more-tabs="end"], [data-more-tabs="both"] { --fade-end: 40px; }

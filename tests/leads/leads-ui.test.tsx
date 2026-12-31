@@ -178,6 +178,17 @@ it("shows each lead's event with its status pill, and nothing before the lead ha
     .toEqual(["Lead", "Client", "Time & Date", "Source", "Salespeople", "Proposal Total", "Status", "Event"]);
 });
 
+it.each([
+  ["no leads", [], "0 leads", "0–0 of 0 items"],
+  ["one lead", [negotiating], "1 lead", "1–1 of 1 item"],
+  ["two leads", [closedLead, negotiating], "2 leads", "1–2 of 2 items"],
+])("counts %s in words that fit the number", async (_name, leads, count, rows) => {
+  mockApi({ "GET /api/leads/owners": () => Response.json([]), "GET /api/leads": () => Response.json(leads) });
+  const { container } = mount(<SalesPipeline />);
+  await waitFor(() => expect(container.querySelector(".result-count")).toHaveTextContent(new RegExp(`^${count}$`)));
+  expect(await screen.findByText(rows)).toBeInTheDocument();
+});
+
 it("lists Lost leads only when the filter asks, with Canceled for the event they had", async () => {
   const requested: string[] = [];
   mockApi({
@@ -394,12 +405,12 @@ describe("the Communication Log card", () => {
     mount(<CommunicationLog target={{ leadId }} salesperson={sam} />);
     const row = async (summary: string) => within((await screen.findByText(summary)).closest("li")!);
     const due = await row("Due one");
-    expect(due.getByText(/Fri, Jun 14, 2030 · 3:30 PM · Sam Rivera/)).toHaveTextContent("Follow-Up Due");
+    expect(due.getByText("Follow-Up Due").parentElement).toHaveTextContent(/Fri, Jun 14, 2030 · 3:30 PM · Sam Rivera/);
     expect(due.queryByText("Overdue")).not.toBeInTheDocument();
     expect(due.getByRole("link", { name: "View Task" })).toHaveAttribute("href", expect.stringContaining(`/tasks/${taskId}`));
     expect((await row("Late one")).getByText("Overdue")).toBeInTheDocument();
     const done = await row("Done one");
-    expect(done.getByText(/Wed, Jun 12, 2030 · Priya/)).toHaveTextContent("Follow-Up Done");
+    expect(done.getByText("Follow-Up Done").parentElement).toHaveTextContent(/Wed, Jun 12, 2030 · Priya/);
     expect(done.queryByText("Overdue")).not.toBeInTheDocument();
     expect((await row("Plain one")).queryByText(/Follow-Up/)).not.toBeInTheDocument();
   });

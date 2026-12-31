@@ -208,7 +208,12 @@
       "count",
       "stage"
     ],
-    "analytics.forecast.weight": [
+    "analytics.forecast.weight.one": [
+      "chance",
+      "count",
+      "stage"
+    ],
+    "analytics.forecast.weight.other": [
       "chance",
       "count",
       "stage"
@@ -516,7 +521,13 @@
     "analytics.pricing-simulator.whole-guests": [],
     "analytics.profitability.coming": [],
     "analytics.profitability.title": [],
-    "analytics.repeat-clients.counts": [
+    "analytics.repeat-clients.counts.one": [
+      "again",
+      "before",
+      "of",
+      "period"
+    ],
+    "analytics.repeat-clients.counts.other": [
       "again",
       "before",
       "of",
@@ -580,7 +591,11 @@
     "analytics.reply-times.title": [],
     "analytics.reply-times.too-few": [],
     "analytics.reply-times.under-1-hour": [],
-    "analytics.reports.of-events": [
+    "analytics.reports.of-events.one": [
+      "all",
+      "counted"
+    ],
+    "analytics.reports.of-events.other": [
       "all",
       "counted"
     ],
@@ -930,7 +945,10 @@
     "associated-items.none": [],
     "associated-items.per-event": [],
     "associated-items.per-guest": [],
-    "associated-items.per-guests": [
+    "associated-items.per-guests.one": [
+      "count"
+    ],
+    "associated-items.per-guests.other": [
       "count"
     ],
     "associated-items.per-serving": [],
@@ -1041,6 +1059,7 @@
     "beo-list.new-beo.save": [],
     "beo-list.new-beo.title": [],
     "beo-list.table.beos": [],
+    "beo-list.table.beos-one": [],
     "beo-list.table.none": [],
     "beo-page.delete.body": [
       "event"
@@ -1067,7 +1086,10 @@
       "event"
     ],
     "beo-schedule.beo-schedule.add-cue": [],
-    "beo-schedule.beo-schedule.automatic-turns-it-on-at": [
+    "beo-schedule.beo-schedule.automatic-turns-it-on-at.one": [
+      "threshold"
+    ],
+    "beo-schedule.beo-schedule.automatic-turns-it-on-at.other": [
       "threshold"
     ],
     "beo-schedule.beo-schedule.cancel": [],
@@ -1250,10 +1272,14 @@
     "clients.client-list.clients-2": [
       "dataCount"
     ],
-    "clients.client-list.clients-3": [
+    "clients.client-list.clients-3.one": [
+      "dataCount"
+    ],
+    "clients.client-list.clients-3.other": [
       "dataCount"
     ],
     "clients.client-list.clients-4": [],
+    "clients.client-list.clients-4-one": [],
     "clients.client-list.empty": [],
     "clients.client-list.good-relationships-start-with-the": [],
     "clients.client-list.new-client": [],
@@ -1276,7 +1302,12 @@
     "collector-health.collector-health-page.latest-leads": [
       "value"
     ],
-    "collector-health.collector-health-page.leads": [
+    "collector-health.collector-health-page.leads.one": [
+      "at",
+      "leadsFound",
+      "status"
+    ],
+    "collector-health.collector-health-page.leads.other": [
       "at",
       "leadsFound",
       "status"
@@ -1642,7 +1673,10 @@
     "documents.page.back": [],
     "documents.page.delete": [],
     "documents.page.download": [],
-    "documents.page.history": [
+    "documents.page.history.one": [
+      "count"
+    ],
+    "documents.page.history.other": [
       "count"
     ],
     "documents.page.loading": [],
@@ -1659,7 +1693,10 @@
     "documents.picker.selected": [
       "name"
     ],
-    "documents.preview.pages": [
+    "documents.preview.pages.one": [
+      "count"
+    ],
+    "documents.preview.pages.other": [
       "count"
     ],
     "documents.templates.settings-link": [],
@@ -2010,10 +2047,16 @@
     "event-history.yesterday": [],
     "event-influencers.add-post": [],
     "event-influencers.cancel": [],
-    "event-influencers.clicks": [
+    "event-influencers.clicks.one": [
       "count"
     ],
-    "event-influencers.comments": [
+    "event-influencers.clicks.other": [
+      "count"
+    ],
+    "event-influencers.comments.one": [
+      "count"
+    ],
+    "event-influencers.comments.other": [
       "count"
     ],
     "event-influencers.edit": [],
@@ -2022,7 +2065,10 @@
     "event-influencers.form-description": [],
     "event-influencers.influencer": [],
     "event-influencers.influencer-required": [],
-    "event-influencers.likes": [
+    "event-influencers.likes.one": [
+      "count"
+    ],
+    "event-influencers.likes.other": [
       "count"
     ],
     "event-influencers.none-left": [],
@@ -2051,10 +2097,16 @@
     "event-influencers.tag": [],
     "event-influencers.tag-title": [],
     "event-influencers.title": [],
-    "event-influencers.totals": [
+    "event-influencers.totals.one": [
       "count"
     ],
-    "event-influencers.views": [
+    "event-influencers.totals.other": [
+      "count"
+    ],
+    "event-influencers.views.one": [
+      "count"
+    ],
+    "event-influencers.views.other": [
       "count"
     ],
     "event-payments.event-payments-section.add": [],
@@ -2206,7 +2258,10 @@
       "title"
     ],
     "event-preparation.event-kitchen-menu-section.kitchen-tasks": [],
-    "event-preparation.event-kitchen-menu-section.method-and-ingredients-for-servings": [
+    "event-preparation.event-kitchen-menu-section.method-and-ingredients-for-servings.one": [
+      "plannedQuantity"
+    ],
+    "event-preparation.event-kitchen-menu-section.method-and-ingredients-for-servings.other": [
       "plannedQuantity"
     ],
     "event-preparation.event-kitchen-menu-section.no-kitchen-menu-yet-start": [],
@@ -2219,11 +2274,14 @@
     "event-preparation.event-kitchen-menu-section.service-style": [
       "style"
     ],
-    "event-preparation.event-kitchen-menu-section.servings": [
-      "servings"
-    ],
     "event-preparation.event-kitchen-menu-section.servings-not-set": [],
     "event-preparation.event-kitchen-menu-section.servings-tbd": [],
+    "event-preparation.event-kitchen-menu-section.servings.one": [
+      "servings"
+    ],
+    "event-preparation.event-kitchen-menu-section.servings.other": [
+      "servings"
+    ],
     "event-preparation.event-kitchen-menu-section.tbd": [],
     "event-preparation.event-kitchen-menu-section.tbd.placeholder": [],
     "event-preparation.event-kitchen-menu-section.unassigned": [],
@@ -2293,7 +2351,10 @@
     "event-preparation.pull-line-row.not-linked-to-an-inventory": [],
     "event-preparation.pull-line-row.notes.placeholder": [],
     "event-preparation.pull-line-row.pick-a-subitem": [],
-    "event-preparation.pull-print-sheet.guests": [
+    "event-preparation.pull-print-sheet.guests.one": [
+      "count"
+    ],
+    "event-preparation.pull-print-sheet.guests.other": [
       "count"
     ],
     "event-preparation.pull-print-sheet.item": [],
@@ -2501,7 +2562,10 @@
     "events.confirm-lost.title": [
       "name"
     ],
-    "events.confirm-lost.title-many": [
+    "events.confirm-lost.title-many.one": [
+      "count"
+    ],
+    "events.confirm-lost.title-many.other": [
       "count"
     ],
     "events.content.added-by": [
@@ -2598,12 +2662,16 @@
     "events.event-status.canceled-note": [],
     "events.event-table.archive": [],
     "events.event-table.events": [],
+    "events.event-table.events-one": [],
     "events.event-type.not-set": [],
     "events.glance.create-beo": [],
     "events.glance.lead-hint": [],
     "events.glance.none": [],
     "events.glance.proposal-hint": [],
-    "events.glance.readiness": [
+    "events.glance.readiness.one": [
+      "count"
+    ],
+    "events.glance.readiness.other": [
       "count"
     ],
     "events.glance.staff": [
@@ -3125,26 +3193,44 @@
       "file"
     ],
     "imports.files.skip": [],
-    "imports.files.status-read": [
+    "imports.files.status-read.one": [
+      "expected",
+      "found"
+    ],
+    "imports.files.status-read.other": [
       "expected",
       "found"
     ],
     "imports.files.status-reading": [],
     "imports.files.status-unreadable": [],
     "imports.files.summary": [],
-    "imports.files.summary-counts": [
+    "imports.files.summary-counts.one": [
       "created",
       "failed",
       "replaced",
       "skipped",
       "versions"
     ],
-    "imports.files.summary-leads": [
+    "imports.files.summary-counts.other": [
+      "created",
+      "failed",
+      "replaced",
+      "skipped",
+      "versions"
+    ],
+    "imports.files.summary-leads.one": [
+      "leads"
+    ],
+    "imports.files.summary-leads.other": [
       "leads"
     ],
     "imports.import-flow.check-rows": [],
     "imports.import-flow.choose-a-column-for": [],
-    "imports.import-flow.choose-sheet": [
+    "imports.import-flow.choose-sheet.one": [
+      "count",
+      "name"
+    ],
+    "imports.import-flow.choose-sheet.other": [
       "count",
       "name"
     ],
@@ -3200,6 +3286,7 @@
     "imports.import-log-table.no-imports-yet": [],
     "imports.import-log-table.not-finished": [],
     "imports.import-log-table.recent-imports": [],
+    "imports.import-log-table.recent-imports-one": [],
     "imports.import-log-table.updated": [],
     "imports.import-page.all-imports": [],
     "imports.import-page.choose-a-csv-or-excel": [],
@@ -3249,6 +3336,7 @@
     "influencer-page.events": [],
     "influencer-page.events-count": [],
     "influencer-page.events-label": [],
+    "influencer-page.events-label-one": [],
     "influencer-page.events.from": [],
     "influencer-page.events.to": [],
     "influencer-page.facts": [],
@@ -3281,6 +3369,7 @@
     "inventory-categories.add-type": [],
     "inventory-categories.archive": [],
     "inventory-categories.categories-and-types": [],
+    "inventory-categories.categories-and-types-one": [],
     "inventory-categories.create": [],
     "inventory-categories.forbidden": [],
     "inventory-categories.move-down": [],
@@ -3530,7 +3619,10 @@
     "inventory-lists.bar-list.bar-items": [
       "dataCount"
     ],
-    "inventory-lists.bar-list.bar-items-2": [
+    "inventory-lists.bar-list.bar-items-2.one": [
+      "dataCount"
+    ],
+    "inventory-lists.bar-list.bar-items-2.other": [
       "dataCount"
     ],
     "inventory-lists.bar-list.bar-items-3": [],
@@ -3591,6 +3683,7 @@
     "inventory-lists.inventory-list.click-a-cell-to-edit": [],
     "inventory-lists.inventory-list.empty": [],
     "inventory-lists.inventory-list.items-3": [],
+    "inventory-lists.inventory-list.items-3-one": [],
     "inventory-lists.inventory-list.new-item": [],
     "inventory-lists.inventory-list.rental": [],
     "inventory-lists.inventory-list.show-archived": [],
@@ -3617,6 +3710,7 @@
     "inventory-order.reorder.bar-inventory": [],
     "inventory-order.reorder.inventory": [],
     "inventory-order.reorder.items-to-reorder": [],
+    "inventory-order.reorder.items-to-reorder-one": [],
     "inventory-order.reorder.kitchen-ingredients": [],
     "inventory-order.reorder.nothing-needs-reordering": [],
     "inventory-order.reorder.open-list": [],
@@ -3679,6 +3773,7 @@
     ],
     "inventory-sections.locations-page.list": [],
     "inventory-sections.locations-page.locations": [],
+    "inventory-sections.locations-page.locations-one": [],
     "inventory-sections.locations-page.new-location-name": [],
     "inventory-sections.locations-page.rename": [
       "name"
@@ -3798,6 +3893,7 @@
     "invoices.history.square-withdrawn": [],
     "invoices.label": [],
     "invoices.label-column": [],
+    "invoices.label-one": [],
     "invoices.line-items": [],
     "invoices.mark-paid": [],
     "invoices.method": [],
@@ -3899,10 +3995,12 @@
     "kitchen-event-menu.print-preview.back": [],
     "kitchen-overview.search.placeholder": [],
     "kitchen-overview.table.events": [],
+    "kitchen-overview.table.events-one": [],
     "kitchen-overview.table.no-events": [],
     "kitchen-overview.table.today": [],
     "kitchen-screen.event-menus.empty.title": [],
     "kitchen-screen.event-menus.table": [],
+    "kitchen-screen.event-menus.table-one": [],
     "kitchen-screen.event-menus.title": [],
     "kitchen-screen.ingredients.kitchen-ingredients-what-is": [],
     "kitchen-screen.ingredients.title": [],
@@ -3980,6 +4078,7 @@
     "lead-dashboard.lead-dashboard-page.by-source": [],
     "lead-dashboard.lead-dashboard-page.by-status": [],
     "lead-dashboard.lead-dashboard-page.channels": [],
+    "lead-dashboard.lead-dashboard-page.channels-one": [],
     "lead-dashboard.lead-dashboard-page.closed-value": [],
     "lead-dashboard.lead-dashboard-page.closed-value-is-proposal-totals": [],
     "lead-dashboard.lead-dashboard-page.conversion-rate": [],
@@ -3995,9 +4094,12 @@
     "lead-dashboard.lead-dashboard-page.no-salesperson": [],
     "lead-dashboard.lead-dashboard-page.received-to-first-contact": [],
     "lead-dashboard.lead-dashboard-page.salespeople": [],
+    "lead-dashboard.lead-dashboard-page.salespeople-one": [],
     "lead-dashboard.lead-dashboard-page.shared-note": [],
     "lead-dashboard.lead-dashboard-page.sources": [],
+    "lead-dashboard.lead-dashboard-page.sources-one": [],
     "lead-dashboard.lead-dashboard-page.statuses": [],
+    "lead-dashboard.lead-dashboard-page.statuses-one": [],
     "lead-dashboard.lead-dashboard-page.to": [],
     "lead-dashboard.lead-dashboard-page.unknown-source": [],
     "lead-dashboard.lead-dashboard-page.unknown-user": [],
@@ -4141,7 +4243,10 @@
     "leads.inbox.deselect-all": [],
     "leads.inbox.eyebrow": [],
     "leads.inbox.inquiry": [],
-    "leads.inbox.lead-count": [
+    "leads.inbox.lead-count.one": [
+      "count"
+    ],
+    "leads.inbox.lead-count.other": [
       "count"
     ],
     "leads.inbox.lead-dashboard": [],
@@ -4185,7 +4290,10 @@
     "leads.selection.search-salespeople": [],
     "leads.selection.status": [],
     "leads.status-change.event-created": [],
-    "leads.status-change.events-created": [
+    "leads.status-change.events-created.one": [
+      "count"
+    ],
+    "leads.status-change.events-created.other": [
       "count"
     ],
     "leads.status-change.leads.one": [
@@ -4214,14 +4322,21 @@
     ],
     "marketing-events.empty": [],
     "marketing-events.label": [],
+    "marketing-events.label-one": [],
     "marketing-events.menu.add": [],
-    "marketing-events.menu.dishes": [
+    "marketing-events.menu.dishes.one": [
+      "count"
+    ],
+    "marketing-events.menu.dishes.other": [
       "count"
     ],
     "marketing-events.new-event": [],
     "marketing-events.poster.alt": [],
     "marketing-events.schedule.add": [],
-    "marketing-events.schedule.entries": [
+    "marketing-events.schedule.entries.one": [
+      "count"
+    ],
+    "marketing-events.schedule.entries.other": [
       "count"
     ],
     "marketing-events.search.placeholder": [],
@@ -4255,6 +4370,7 @@
     "marketing-orders.form.what": [],
     "marketing-orders.form.what-missing": [],
     "marketing-orders.label": [],
+    "marketing-orders.label-one": [],
     "marketing-orders.placed": [],
     "marketing-orders.search.placeholder": [],
     "marketing-orders.view.close": [],
@@ -4285,6 +4401,7 @@
     "marketing-partners.add": [],
     "marketing-partners.empty": [],
     "marketing-partners.label": [],
+    "marketing-partners.label-one": [],
     "marketing-partners.search.placeholder": [],
     "marketing-socials.add-link": [],
     "marketing-socials.custom-name.placeholder": [],
@@ -4304,12 +4421,17 @@
     "marketing.influencers.add": [],
     "marketing.influencers.empty.description": [],
     "marketing.influencers.empty.title": [],
-    "marketing.influencers.followers.title": [
+    "marketing.influencers.followers.title.one": [
+      "count",
+      "platform"
+    ],
+    "marketing.influencers.followers.title.other": [
       "count",
       "platform"
     ],
     "marketing.influencers.hidden": [],
     "marketing.influencers.label": [],
+    "marketing.influencers.label-one": [],
     "marketing.influencers.new-social-lead": [],
     "marketing.influencers.search.placeholder": [],
     "marketing.influencers.view.influencers": [],
@@ -4317,18 +4439,25 @@
     "marketing.social-leads.empty.description": [],
     "marketing.social-leads.empty.title": [],
     "marketing.social-leads.label": [],
+    "marketing.social-leads.label-one": [],
     "marketing.social-leads.search.placeholder": [],
     "messages.composer.left": [],
     "messages.composer.only-admins": [],
     "messages.composer.pin": [],
     "messages.composer.post": [],
     "messages.composer.send": [],
-    "messages.conversation.everyone": [
+    "messages.conversation.everyone.one": [
+      "count"
+    ],
+    "messages.conversation.everyone.other": [
       "count"
     ],
     "messages.conversation.load-earlier": [],
     "messages.conversation.members": [],
-    "messages.conversation.members-count": [
+    "messages.conversation.members-count.one": [
+      "count"
+    ],
+    "messages.conversation.members-count.other": [
       "count"
     ],
     "messages.conversation.no-announcements": [],
@@ -4351,7 +4480,10 @@
     "messages.members.add-note": [],
     "messages.members.add-picked": [],
     "messages.members.cancel": [],
-    "messages.members.description": [
+    "messages.members.description.one": [
+      "count"
+    ],
+    "messages.members.description.other": [
       "count"
     ],
     "messages.members.leave": [],
@@ -4675,24 +4807,32 @@
     "notifications.settings.title": [],
     "notifications.settings.unselect-all-email": [],
     "notifications.settings.unselect-all-text": [],
-    "operational-reports.operational-reports.events-proposals": [
-      "count",
-      "count2"
-    ],
     "operational-reports.operational-reports.explore-lead-dashboard": [],
     "operational-reports.operational-reports.export-csv": [],
     "operational-reports.operational-reports.from": [],
     "operational-reports.operational-reports.lead-source-and-channel": [],
-    "operational-reports.operational-reports.leads-converted-estimated-closed-value": [
+    "operational-reports.operational-reports.leads-converted-estimated-closed-value-2.one": [
+      "channel",
+      "converted",
+      "leads",
+      "toFixed"
+    ],
+    "operational-reports.operational-reports.leads-converted-estimated-closed-value-2.other": [
+      "channel",
+      "converted",
+      "leads",
+      "toFixed"
+    ],
+    "operational-reports.operational-reports.leads-converted-estimated-closed-value.one": [
       "converted",
       "leads",
       "source",
       "toFixed"
     ],
-    "operational-reports.operational-reports.leads-converted-estimated-closed-value-2": [
-      "channel",
+    "operational-reports.operational-reports.leads-converted-estimated-closed-value.other": [
       "converted",
       "leads",
+      "source",
       "toFixed"
     ],
     "operational-reports.operational-reports.min": [
@@ -4705,20 +4845,46 @@
     ],
     "operational-reports.operational-reports.operational-reports": [],
     "operational-reports.operational-reports.order-spend-by-vendor-and": [],
-    "operational-reports.operational-reports.orders": [
+    "operational-reports.operational-reports.orders.one": [
+      "month",
+      "orders",
+      "toFixed",
+      "vendor"
+    ],
+    "operational-reports.operational-reports.orders.other": [
       "month",
       "orders",
       "toFixed",
       "vendor"
     ],
     "operational-reports.operational-reports.rental-utilization": [],
-    "operational-reports.operational-reports.reservations-units": [
-      "quantity",
-      "reservations"
+    "operational-reports.operational-reports.reservations.one": [
+      "count"
+    ],
+    "operational-reports.operational-reports.reservations.other": [
+      "count"
     ],
     "operational-reports.operational-reports.time-leads-rental-use-and": [],
     "operational-reports.operational-reports.time-per-event-and-proposal": [],
+    "operational-reports.operational-reports.timed-events.one": [
+      "count"
+    ],
+    "operational-reports.operational-reports.timed-events.other": [
+      "count"
+    ],
+    "operational-reports.operational-reports.timed-proposals.one": [
+      "count"
+    ],
+    "operational-reports.operational-reports.timed-proposals.other": [
+      "count"
+    ],
     "operational-reports.operational-reports.to": [],
+    "operational-reports.operational-reports.units.one": [
+      "count"
+    ],
+    "operational-reports.operational-reports.units.other": [
+      "count"
+    ],
     "operational-reports.operational-reports.workload-by-person-and-activity": [],
     "operational-reports.operational-reports.you-do-not-have-access": [],
     "operations.operations-page.failed-ingest-receipts": [],
@@ -4759,7 +4925,11 @@
     "order-lists.order-list-detail.edits-are-locked-until-admin": [],
     "order-lists.order-list-detail.events": [],
     "order-lists.order-list-detail.item": [],
-    "order-lists.order-list-detail.lines": [
+    "order-lists.order-list-detail.lines.one": [
+      "linesCount",
+      "statusLabel"
+    ],
+    "order-lists.order-list-detail.lines.other": [
       "linesCount",
       "statusLabel"
     ],
@@ -4780,7 +4950,13 @@
     "order-lists.order-lists.build-a-shopping-list-from": [],
     "order-lists.order-lists.build-list": [],
     "order-lists.order-lists.from": [],
-    "order-lists.order-lists.lines": [
+    "order-lists.order-lists.lines.one": [
+      "count",
+      "from",
+      "statusLabel",
+      "to"
+    ],
+    "order-lists.order-lists.lines.other": [
       "count",
       "from",
       "statusLabel",
@@ -4843,6 +5019,7 @@
     "payroll.exception-form.save": [],
     "payroll.pay-exceptions.add-exception": [],
     "payroll.pay-exceptions.exceptions": [],
+    "payroll.pay-exceptions.exceptions-one": [],
     "payroll.pay-exceptions.none": [],
     "payroll.pay-exceptions.pay-exceptions": [],
     "payroll.pay-exceptions.remove": [],
@@ -4853,6 +5030,7 @@
     "payroll.payroll-page.pay-rates-hours": [],
     "payroll.payroll-page.payroll": [],
     "payroll.payroll-page.staff": [],
+    "payroll.payroll-page.staff-one": [],
     "payroll.payroll-page.staffing": [],
     "payroll.payroll-page.to": [],
     "person-picker.clear": [],
@@ -4916,7 +5094,10 @@
     "production.overview.items.other": [
       "count"
     ],
-    "production.overview.next-days": [
+    "production.overview.next-days.one": [
+      "days"
+    ],
+    "production.overview.next-days.other": [
       "days"
     ],
     "production.overview.show-done": [
@@ -4925,7 +5106,10 @@
     "production.overview.today-date": [
       "date"
     ],
-    "production.production-overview-page.all-trucks-are-assigned-assignments": [
+    "production.production-overview-page.all-trucks-are-assigned-assignments.one": [
+      "trucksAssigned"
+    ],
+    "production.production-overview-page.all-trucks-are-assigned-assignments.other": [
       "truckCapacity",
       "trucksAssigned"
     ],
@@ -5158,6 +5342,7 @@
     "purchasing.page.new-order-list": [],
     "purchasing.page.order-lists": [],
     "purchasing.table.order-lists": [],
+    "purchasing.table.order-lists-one": [],
     "readiness.all": [],
     "readiness.ask": [],
     "readiness.asked-by": [
@@ -5166,15 +5351,31 @@
     ],
     "readiness.assign": [],
     "readiness.cancel": [],
-    "readiness.counts": [
+    "readiness.counts.one": [
       "open",
       "overdue"
+    ],
+    "readiness.counts.other": [
+      "open",
+      "overdue"
+    ],
+    "readiness.days-ago.one": [
+      "days"
+    ],
+    "readiness.days-ago.other": [
+      "days"
     ],
     "readiness.dismiss": [],
     "readiness.due": [
       "date"
     ],
     "readiness.due-date": [],
+    "readiness.in-days.one": [
+      "days"
+    ],
+    "readiness.in-days.other": [
+      "days"
+    ],
     "readiness.open-slots-here.one": [
       "count"
     ],
@@ -5204,7 +5405,10 @@
     "recipe-books.client-dish.none-listed": [],
     "recipe-books.client-recipe-book.choose-dishes-to-show-your": [],
     "recipe-books.client-recipe-book.client-recipe-book": [],
-    "recipe-books.client-recipe-book.dishes": [
+    "recipe-books.client-recipe-book.dishes.one": [
+      "dishesCount"
+    ],
+    "recipe-books.client-recipe-book.dishes.other": [
       "dishesCount"
     ],
     "recipe-books.client-recipe-book.no-dishes-in-this-category": [],
@@ -5313,7 +5517,10 @@
     "recipes.recipe-detail.portion-size": [],
     "recipes.recipe-detail.recipe-book": [],
     "recipes.recipe-detail.restore": [],
-    "recipes.recipe-detail.servings": [
+    "recipes.recipe-detail.servings.one": [
+      "Number"
+    ],
+    "recipes.recipe-detail.servings.other": [
       "Number"
     ],
     "recipes.recipe-detail.will-be-hidden-from-the": [
@@ -5379,6 +5586,7 @@
       "dataCount"
     ],
     "recipes.recipe-list.recipes-2": [],
+    "recipes.recipe-list.recipes-2-one": [],
     "recipes.recipe-list.search-recipes.placeholder": [],
     "recipes.recipe-list.show-archived": [],
     "recipes.scale-section.ingredient": [],
@@ -5459,7 +5667,11 @@
       "day"
     ],
     "sales.client-sales-tracker.client-proposal-tracker": [],
-    "sales.client-sales-tracker.events-lifetime-booked-total": [
+    "sales.client-sales-tracker.events-lifetime-booked-total.one": [
+      "dollars",
+      "eventCount"
+    ],
+    "sales.client-sales-tracker.events-lifetime-booked-total.other": [
       "dollars",
       "eventCount"
     ],
@@ -5481,7 +5693,11 @@
     "sales.overview.booked-value-unknown": [],
     "sales.overview.contract-not-signed": [],
     "sales.overview.conversion": [],
-    "sales.overview.conversion-detail": [
+    "sales.overview.conversion-detail.one": [
+      "converted",
+      "leads"
+    ],
+    "sales.overview.conversion-detail.other": [
       "converted",
       "leads"
     ],
@@ -5557,10 +5773,14 @@
     "sales.sales-tracker.export-csv": [],
     "sales.sales-tracker.include-finished-and-lost-events": [],
     "sales.sales-tracker.open-leads-clients-events-and": [],
-    "sales.sales-tracker.rows": [
+    "sales.sales-tracker.rows-label": [],
+    "sales.sales-tracker.rows-label-one": [],
+    "sales.sales-tracker.rows.one": [
       "rowsCount"
     ],
-    "sales.sales-tracker.rows-label": [],
+    "sales.sales-tracker.rows.other": [
+      "rowsCount"
+    ],
     "sales.sales-tracker.sales-tracker": [],
     "sales.sales-tracker.search": [],
     "sales.sales-tracker.sort-activity": [],
@@ -5612,6 +5832,7 @@
     "schedule.edit.label": [],
     "schedule.my-schedule.title": [],
     "schedule.my-shifts.label": [],
+    "schedule.my-shifts.label-one": [],
     "schedule.my-shifts.no-past": [],
     "schedule.my-shifts.none": [],
     "schedule.my-shifts.show-past": [],
@@ -5689,7 +5910,11 @@
       "direction"
     ],
     "settings.analytics.tile.clicks": [],
-    "settings.analytics.tile.clicks-change": [
+    "settings.analytics.tile.clicks-change.one": [
+      "amount",
+      "direction"
+    ],
+    "settings.analytics.tile.clicks-change.other": [
       "amount",
       "direction"
     ],
@@ -5946,6 +6171,7 @@
     "settings.deleted-records.empty": [],
     "settings.deleted-records.hint": [],
     "settings.deleted-records.label": [],
+    "settings.deleted-records.label-one": [],
     "settings.deleted-records.limit": [],
     "settings.deleted-records.no-access": [],
     "settings.deleted-records.purge": [],
@@ -6084,6 +6310,7 @@
     "settings.records.pull-list-buffer-percent": [],
     "settings.records.save-pull-list-buffer": [],
     "settings.settings-history.label": [],
+    "settings.settings-history.label-one": [],
     "settings.settings-history.no-changes-yet": [],
     "settings.settings-history.recent-changes": [],
     "settings.settings-history.search.placeholder": [],
@@ -6156,7 +6383,11 @@
       "count"
     ],
     "settings.system.backup": [],
-    "settings.system.backup-detail": [
+    "settings.system.backup-detail.one": [
+      "bytes",
+      "files"
+    ],
+    "settings.system.backup-detail.other": [
       "bytes",
       "files"
     ],
@@ -6201,7 +6432,11 @@
     "settings.system.show": [],
     "settings.system.stalled": [],
     "settings.system.storage": [],
-    "settings.system.storage-detail": [
+    "settings.system.storage-detail.one": [
+      "bytes",
+      "provider"
+    ],
+    "settings.system.storage-detail.other": [
       "bytes",
       "provider"
     ],
@@ -6251,6 +6486,7 @@
     "shared.data-table.exporting-rows.other": [
       "count"
     ],
+    "shared.data-table.item": [],
     "shared.data-table.items": [],
     "shared.data-table.no-match": [
       "label"
@@ -6276,6 +6512,7 @@
       "page",
       "pages"
     ],
+    "shared.data-table.record": [],
     "shared.data-table.records": [],
     "shared.data-table.rows-per-page": [],
     "shared.data-table.save": [],
@@ -6679,6 +6916,7 @@
       "dataCount"
     ],
     "staff.staff-directory.staff-3": [],
+    "staff.staff-directory.staff-3-one": [],
     "staff.staff-directory.team": [],
     "staff.staff-directory.who-works-for-the-business": [],
     "staff.staff-form.cancel-email": [],
@@ -6760,7 +6998,11 @@
     "staffing-sheet.role.note.placeholder": [],
     "staffing-sheet.role.remove": [],
     "staffing-sheet.role.time.placeholder": [],
-    "staffing-sheet.roles.filled": [
+    "staffing-sheet.roles.filled.one": [
+      "filled",
+      "total"
+    ],
+    "staffing-sheet.roles.filled.other": [
       "filled",
       "total"
     ],
@@ -6792,7 +7034,10 @@
     "stock-counts.count-mode.every-item-has-been-counted": [],
     "stock-counts.count-mode.finish": [],
     "stock-counts.count-mode.finish-this-count": [],
-    "stock-counts.count-mode.items-weren-t-counted-their": [
+    "stock-counts.count-mode.items-weren-t-counted-their.one": [
+      "value"
+    ],
+    "stock-counts.count-mode.items-weren-t-counted-their.other": [
       "value"
     ],
     "stock-counts.count-mode.no-access": [],
@@ -6846,7 +7091,10 @@
     ],
     "structured-beo.locked.label": [],
     "structured-beo.menu.add": [],
-    "structured-beo.menu.for-guests": [
+    "structured-beo.menu.for-guests.one": [
+      "guests"
+    ],
+    "structured-beo.menu.for-guests.other": [
       "guests"
     ],
     "structured-beo.menu.kitchen-note": [
@@ -6985,7 +7233,10 @@
     "structured-editor.catering.custom.details": [],
     "structured-editor.catering.custom.name": [],
     "structured-editor.catering.custom.price": [],
-    "structured-editor.catering.guests": [
+    "structured-editor.catering.guests.one": [
+      "count"
+    ],
+    "structured-editor.catering.guests.other": [
       "count"
     ],
     "structured-editor.catering.menu-items": [],
@@ -7006,15 +7257,24 @@
     "structured-editor.drinks.create-custom": [],
     "structured-editor.drinks.custom-label": [],
     "structured-editor.drinks.custom-title": [],
-    "structured-editor.drinks.formula.hourly": [
-      "guests",
-      "hours"
+    "structured-editor.drinks.formula.hours.one": [
+      "count"
     ],
-    "structured-editor.drinks.formula.per-guest": [
+    "structured-editor.drinks.formula.hours.other": [
+      "count"
+    ],
+    "structured-editor.drinks.formula.per-guest.one": [
+      "guests"
+    ],
+    "structured-editor.drinks.formula.per-guest.other": [
       "guests"
     ],
     "structured-editor.drinks.formula.per-serving": [],
-    "structured-editor.drinks.formula.servings": [
+    "structured-editor.drinks.formula.servings-hour": [],
+    "structured-editor.drinks.formula.servings.one": [
+      "guests"
+    ],
+    "structured-editor.drinks.formula.servings.other": [
       "guests"
     ],
     "structured-editor.drinks.formula.single": [],
@@ -7046,7 +7306,10 @@
     "structured-editor.food.packages-total": [
       "total"
     ],
-    "structured-editor.food.times": [
+    "structured-editor.food.times.one": [
+      "guests"
+    ],
+    "structured-editor.food.times.other": [
       "guests"
     ],
     "structured-editor.food.undo": [
@@ -7120,7 +7383,12 @@
     "structured-editor.phone.save": [],
     "structured-editor.phone.servings": [],
     "structured-editor.phone.servings-hourly": [],
-    "structured-editor.phone.staff-line": [
+    "structured-editor.phone.staff-line.one": [
+      "count",
+      "hours",
+      "rate"
+    ],
+    "structured-editor.phone.staff-line.other": [
       "count",
       "hours",
       "rate"
@@ -7200,6 +7468,7 @@
     "task-lists.dashboard-group.view-all": [],
     "task-lists.dashboard-table.no-due-date": [],
     "task-lists.dashboard-table.tasks": [],
+    "task-lists.dashboard-table.tasks-one": [],
     "task-lists.dashboard-table.unassigned": [],
     "task-lists.event-tasks-section.add-task": [],
     "task-lists.event-tasks-section.generate": [],
@@ -7578,7 +7847,10 @@
       "number"
     ],
     "templates.versions.title": [],
-    "templates.versions.used": [
+    "templates.versions.used.one": [
+      "count"
+    ],
+    "templates.versions.used.other": [
       "count"
     ],
     "time-tracking.time-reports.active-time-in-flowbase-per": [
@@ -7636,6 +7908,7 @@
     "time-tracking.time-reports.people-count.other": [
       "count"
     ],
+    "time-tracking.time-reports.people-one": [],
     "time-tracking.time-reports.people-view": [],
     "time-tracking.time-reports.reports": [],
     "time-tracking.time-reports.select-all": [],
@@ -7753,10 +8026,14 @@
     "vendors.vendor-list.vendors-2": [
       "dataCount"
     ],
-    "vendors.vendor-list.vendors-3": [
+    "vendors.vendor-list.vendors-3.one": [
+      "dataCount"
+    ],
+    "vendors.vendor-list.vendors-3.other": [
       "dataCount"
     ],
     "vendors.vendor-list.vendors-4": [],
+    "vendors.vendor-list.vendors-4-one": [],
     "venues.glance.none-booked": [],
     "venues.new-venue.banner": [],
     "venues.new-venue.create": [],
@@ -7812,10 +8089,14 @@
     "venues.venue-list.venues-2": [
       "dataCount"
     ],
-    "venues.venue-list.venues-3": [
+    "venues.venue-list.venues-3.one": [
       "dataCount"
     ],
-    "venues.venue-list.venues-4": []
+    "venues.venue-list.venues-3.other": [
+      "dataCount"
+    ],
+    "venues.venue-list.venues-4": [],
+    "venues.venue-list.venues-4-one": []
   },
   "copyPrefixes": [
     "attachments.title.",

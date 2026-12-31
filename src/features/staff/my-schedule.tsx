@@ -70,7 +70,7 @@ function MyShifts() {
       action={<label className="checkbox-filter"><RoundCheck checked={past} onChange={(event) => setPast(event.target.checked)} /><T id="schedule.my-shifts.show-past">Show Past</T></label>}>
       {shifts.error ? <ErrorText message={shifts.error} /> : !shifts.data || shifts.data.length ? (
         <DataTable loading={!shifts.data} copyKey="staffing.schedule.my-shifts" exportName="my-shifts" data={shifts.data ?? []} columns={shiftColumns()}
-          onRow={open} label={<T id="schedule.my-shifts.label">shifts</T>}
+          onRow={open} label={<T id="schedule.my-shifts.label">shifts</T>} labelOne={<T id="schedule.my-shifts.label-one">shift</T>}
           rowClassName={(shift) => { const state = rowState(shift, now); return state ? `task-row--${state}` : undefined; }} />
       ) : (
         <EmptyState icon={CalendarDays} title={past

@@ -325,7 +325,7 @@ export function PageEditActions({ edit, save = <T id="shared.record-edit.save-ch
 
 // After the page name in the header's eyebrow while editing ("Client · Editing").
 export function EditingMark({ edit }: { edit: Pick<PageEdit<unknown>, "editing"> }) {
-  return edit.editing ? <T id="shared.record-edit.editing">{" · Editing"}</T> : null;
+  return edit.editing ? <span className="editing-mark"><T id="shared.record-edit.editing">{" · Editing"}</T></span> : null;
 }
 
 // "Notes, Menu and Staffing", with a comma before the last where it has an

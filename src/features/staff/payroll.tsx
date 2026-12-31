@@ -172,7 +172,7 @@ export function PayrollPage() {
                     <T id="payroll.payroll-page.no-rates">Set pay rates on each staff page.</T> <Link to="/staff"><T id="payroll.payroll-page.no-rates-link">Open Staff</T></Link></p>
                 )}
                 <DataTable copyKey="payroll.pay" data={payroll.data.rows} columns={columns}
-                  label={<T id="payroll.payroll-page.staff">staff</T>} exportName="payroll" />
+                  label={<T id="payroll.payroll-page.staff">staff</T>} labelOne={<T id="payroll.payroll-page.staff-one">staff member</T>} exportName="payroll" />
               </>
             )}
           </Section>
@@ -230,7 +230,7 @@ function PayExceptions({ exceptions, names, from, to, edit, onChanged }: {
         onSaved={() => { setAdding(false); onChanged(); }} />}
       {exceptions.length
         ? <DataTable copyKey="payroll.exceptions" data={exceptions} columns={columns}
-            label={<T id="payroll.pay-exceptions.exceptions">exceptions</T>} exportName="pay-exceptions" />
+            label={<T id="payroll.pay-exceptions.exceptions">exceptions</T>} labelOne={<T id="payroll.pay-exceptions.exceptions-one">exception</T>} exportName="pay-exceptions" />
         : <p><T id="payroll.pay-exceptions.none">No pay exceptions. Add one when someone is paid differently for an event or a project.</T></p>}
     </Section>
   );

@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Check, X } from "lucide-react";
 import { T } from "../../app/copy";
 import { playSound } from "../../app/sounds";
+import { FactDot } from "./facts";
 import "./toast.css";
 
 // The app's one toast, at the bottom of the screen: bold first words, the
@@ -67,7 +68,7 @@ export function ToastHost() {
       {toast.check && <span className="app-toast__check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>}
       <span className="app-toast__text">
         {toast.lead && <strong>{toast.lead}</strong>}
-        {toast.lead && toast.text != null && toast.text !== "" && <span aria-hidden="true">{" · "}</span>}
+        {toast.lead && toast.text != null && toast.text !== "" && <span aria-hidden="true"><FactDot /></span>}
         {toast.text}
       </span>
       {toast.href && (

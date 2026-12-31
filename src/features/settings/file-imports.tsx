@@ -18,9 +18,10 @@ import {
   type FileOutcome,
   type NewLeadDraft,
 } from "../../../shared/import-file-match";
+import { counted, plural } from "../../../shared/plural";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
-import { LabelT, T } from "../../app/copy";
+import { LabelT, Plural, T } from "../../app/copy";
 import { Button, ErrorText, FormDrawer, LoadingSkeleton, PageHeader, Section, UploadDropZone } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { StatusPill } from "../../components/ui/status-pill";
@@ -108,7 +109,7 @@ type ReadStatus = "reading" | "read" | "unreadable";
 function ReadNote({ status, found, expected }: { status: ReadStatus; found: number; expected: number }) {
   if (status === "reading") return <small role="status" className="muted"><T id="imports.files.status-reading">Reading…</T></small>;
   if (status === "unreadable") return <small className="muted"><T id="imports.files.status-unreadable">{"Couldn't read (no text layer)"}</T></small>;
-  return <small className="muted"><T id="imports.files.status-read" values={{ found, expected }}>{"Read ({found} of {expected} fields found)"}</T></small>;
+  return <small className="muted"><Plural id="imports.files.status-read" count={expected} values={{ found, expected }} one="Read ({found} of {expected} field found)" other="Read ({found} of {expected} fields found)" /></small>;
 }
 
 // A new lead's details, read from the file and editable before Confirm.
@@ -184,8 +185,8 @@ function OutcomeSummary({ outcomes, name }: { outcomes: FileOutcome[]; name: str
   return (
     <Section title={<T id="imports.files.summary">Import Summary</T>}>
       <p role="status">
-        {counts.leads > 0 && <><T id="imports.files.summary-leads" values={{ leads: counts.leads }}>{"{leads} leads created, "}</T></>}
-        <T id="imports.files.summary-counts" values={counts}>{"{created} created, {versions} versions added, {replaced} replaced, {skipped} skipped, {failed} failed."}</T>
+        {counts.leads > 0 && <><Plural id="imports.files.summary-leads" count={counts.leads} values={{ leads: counts.leads }} one="{leads} lead created, " other="{leads} leads created, " /></>}
+        <Plural id="imports.files.summary-counts" count={counts.versions} values={counts} one="{created} created, {versions} version added, {replaced} replaced, {skipped} skipped, {failed} failed." other="{created} created, {versions} versions added, {replaced} replaced, {skipped} skipped, {failed} failed." />
       </p>
       <Button variant="outline" onClick={download}><T id="imports.files.download-csv">Download Summary (CSV)</T></Button>
       <div className="table-scroll">
@@ -380,7 +381,7 @@ function ProposalFileImportPage() {
     try {
       await proposalsApi.saveMapping(proposalId, { ...row.mapping, versionId, lines, unextractedBlockIds: row.blocks.filter((block) => !pointed.has(block.id)).map((block) => block.id) });
       const untracked = lines.filter((line, index) => line.notTracked && !row.mapping!.lines[index].notTracked).length;
-      return untracked ? `${untracked} lines with no catalog match were saved as not tracked.` : "";
+      return untracked ? `${counted(untracked, "line")} with no catalog match ${plural(untracked, "was", "were")} saved as not tracked.` : "";
     } catch (cause) {
       return `The proposal was imported, but its review wasn't saved: ${(cause as Error).message}`;
     }

@@ -67,7 +67,7 @@ it("shows every row and no pager on a record page's table", () => {
 
 it("shares the same range and icon navigation with lead tables", async () => {
   const click = { previous: 0, next: 0, size: 0 };
-  render(<TestAuth><TablePager pageIndex={1} pageSize={25} total={40} label="items"
+  render(<TestAuth><TablePager pageIndex={1} pageSize={25} total={40} label="items" labelOne="item"
     onPageSize={(size) => { click.size = size; }}
     onPrevious={() => { click.previous += 1; }} onNext={() => { click.next += 1; }} /></TestAuth>);
   expect(range()).toContain("26–40 of 40 items");
@@ -79,4 +79,15 @@ it("shares the same range and icon navigation with lead tables", async () => {
   await userEvent.click(screen.getByRole("combobox", { name: "Rows Per Page" }));
   await userEvent.click(screen.getByRole("option", { name: "50" }));
   expect(click.size).toBe(50);
+});
+
+it("names the rows by how many there are", () => {
+  const pager = (total: number) => <TestAuth><TablePager pageIndex={0} pageSize={25} total={total} label="leads" labelOne="lead"
+    onPageSize={() => {}} onPrevious={() => {}} onNext={() => {}} /></TestAuth>;
+  const { rerender } = render(pager(1));
+  expect(range()).toMatch(/1–1 of 1 lead(?!s)/);
+  rerender(pager(0));
+  expect(range()).toContain("0–0 of 0 leads");
+  rerender(pager(2));
+  expect(range()).toContain("1–2 of 2 leads");
 });

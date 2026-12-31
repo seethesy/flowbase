@@ -20,7 +20,7 @@ import {
 import { beoPartsSchema, type BeoParts, type BeoProposalPart, type BeoTimelineRow, type CustomSection, type DrinkPackageCopy, type StructuredDocument } from "../../../shared/structured-document";
 import { formatBusinessDate, formatBusinessDateTime, formatBusinessTime, parseTimeText } from "../../../shared/time";
 import { useCancelEditing } from "../../app/cancel-editing";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useNavigate } from "../../app/use-navigate";
 import { Button, ConfirmationDialog, ErrorText, LoadingSkeleton } from "../../components/shared";
@@ -869,7 +869,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes }: {
     );
     return (
       <div className="structured-beo-part">
-        {guests && <p className="doc-card-hint"><T id="structured-beo.menu.for-guests" values={{ guests }}>{"For {guests} guests"}</T></p>}
+        {guests && <p className="doc-card-hint"><Plural id="structured-beo.menu.for-guests" count={Number(guests)} values={{ guests }} one="For {guests} guest" other="For {guests} guests" /></p>}
         {groups.length === 0 && catering.customItems.length === 0 && <p className="doc-card-hint"><T id="structured-beo.menu.none">No menu items.</T></p>}
         {groups.map((group) => (
           <div key={group || "none"} className="structured-beo-group">
@@ -1147,7 +1147,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes }: 
     const customGroup = "Custom Items";
     body = (
       <>
-        {guests && <p className="doc-card-hint"><T id="structured-beo.menu.for-guests" values={{ guests }}>{"For {guests} guests"}</T></p>}
+        {guests && <p className="doc-card-hint"><Plural id="structured-beo.menu.for-guests" count={Number(guests)} values={{ guests }} one="For {guests} guest" other="For {guests} guests" /></p>}
         {groups.length === 0 && catering.customItems.length === 0 && <p className="doc-card-hint"><T id="structured-beo.menu.none">No menu items.</T></p>}
         {groups.map((group) => {
           const course = group || "Other";

@@ -42,7 +42,7 @@ const show = ({ doc, onRow = vi.fn(), selects = true, data = rows }: { doc?: Lay
 };
 const cards = () => screen.getAllByRole("listitem");
 const names = () => cards().map((card) => within(card).getByRole("link").textContent);
-const facts = (card: HTMLElement) => [...card.querySelectorAll(".phone-card-meta > *")].map((fact) => fact.textContent);
+const facts = (card: HTMLElement) => [...card.querySelectorAll(".phone-card-meta .facts-text")].map((fact) => fact.textContent);
 
 beforeEach(() => {
   localStorage.clear();

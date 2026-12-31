@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Trash2 } from "lucide-react";
 import { useAuth } from "../app/auth";
 import { T, useCopy } from "../app/copy";
+import { FactDot, FactText } from "./shared/facts";
 import { filterValueActive, tableFilterValueSchema, type TableFilterValue } from "../../shared/table-filters";
 import { formatBusinessDate } from "../../shared/time";
 import { plainWords, useFilterWords } from "./filter-words";
@@ -332,7 +333,7 @@ export function DateFilter({ label, ...input }: { label: ReactNode } & Omit<Inpu
 // ---- A multi-select filter ----------------------------------------------------------
 // "Status · 2": a multi-select filter's trigger once it has choices.
 export const filterCount = (label: ReactNode, value: readonly unknown[]) =>
-  value.length ? <>{label} · <b>{value.length}</b></> : undefined;
+  value.length ? <FactText>{label}<FactDot /><b>{value.length}</b></FactText> : undefined;
 // "Status" when nothing is chosen, "Status · 2" once it has choices; the list
 // has a checkbox per option and a search box.
 export function MultiFilter({

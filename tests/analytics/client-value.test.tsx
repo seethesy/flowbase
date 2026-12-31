@@ -9,6 +9,7 @@ import type { FigureKey } from "../../shared/analytics";
 import { ClientValueReport } from "../../src/features/analytics/client-value";
 import { clientReportsApi } from "../../src/services/analytics-clients";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 const april = { from: "2026-04-01", to: "2026-04-30" };
 const event = (client: string, values: Partial<BookedEvent> = {}): BookedEvent => ({
@@ -48,7 +49,7 @@ it("shows all time first, the best client on top, and the period's activity by i
   ]);
   expect(screen.getByText("All time, as of December 23, 2026")).toBeVisible();
   await user.click(screen.getByRole("radio", { name: "Selected Period" }));
-  expect(screen.getByText("Activity in April 2026, not lifetime · By Event Date")).toBeVisible();
+  expect(screen.getByText(factLine("Activity in April 2026, not lifetime · By Event Date"))).toBeVisible();
   expect(await rows()).toEqual([["Juniper Example", "$2,000", "$2,000", "$1,500", "1", "Mar 5, 2026"]]);
   await user.click(screen.getByRole("radio", { name: "Lifetime" }));
   expect(await rows()).toHaveLength(2);

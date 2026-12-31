@@ -9,6 +9,7 @@ import {
   type ClientEmailStatus,
 } from "../../../shared/client-emails";
 import { email as emailAddress } from "../../../shared/schema-primitives";
+import { counted } from "../../../shared/plural";
 import { writeAudit } from "../../audit/log";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
@@ -100,17 +101,17 @@ async function stopReason(tx: DbLike, env: Env, to: string, now: Date): Promise<
     .where(and(address, eq(clientEmails.blocksAddress, true))).limit(1);
   if (blocked) return "This address bounced or reported an email as spam, so nothing more is sent to it. Correct the address first.";
   // Emails that went out or are about to; one stopped before any try doesn't count.
-  const counted = and(
+  const lastDay = and(
     gte(clientEmails.createdAt, new Date(now.getTime() - DAY_MS)),
     or(inArray(clientEmails.status, ["queued", "sent", "delivered", "bounced", "complained"]), sql`${clientEmails.attempts} > 0`),
   );
   const [count] = await tx.select({
     all: sql<number>`count(*)::int`,
     recipient: sql<number>`count(*) filter (where ${address})::int`,
-  }).from(clientEmails).where(counted);
+  }).from(clientEmails).where(lastDay);
   const caps = emailCaps(env);
-  if (count.recipient >= caps.perRecipient) return `This address already got ${caps.perRecipient} emails in the last 24 hours, which is the limit.`;
-  if (count.all >= caps.perDay) return `The app already sent ${caps.perDay} client emails in the last 24 hours, which is the limit.`;
+  if (count.recipient >= caps.perRecipient) return `This address already got ${counted(caps.perRecipient, "email")} in the last 24 hours, which is the limit.`;
+  if (count.all >= caps.perDay) return `The app already sent ${counted(caps.perDay, "client email")} in the last 24 hours, which is the limit.`;
   return null;
 }
 

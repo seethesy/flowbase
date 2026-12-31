@@ -1,0 +1,26 @@
+/* A phone's top bar: the back arrow and the page's name (phone-page-name.tsx),
+   in view while the page scrolls. --page-top is its height; what sticks to the
+   top of a page sticks under it. While an Admin edits, the editor's bar takes
+   its place (--editor-top). */
+@media (max-width: 640px) {
+  .app-shell:not(.shell-editing) { --page-top: 62px; }
+  .app-main > .top-header {
+    position: sticky;
+    top: 0;
+    z-index: var(--z-page-top);
+    flex: none;
+    height: var(--page-top, 62px);
+    /* The bar's own look over the page, but nothing shows through it. */
+    background: color-mix(in srgb, var(--surface) 80%, var(--background));
+  }
+  /* What a link, a key or the browser scrolls to stops under the bar. */
+  html { scroll-padding-top: 66px; }
+  .breadcrumbs-phone > .phone-page-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.25;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

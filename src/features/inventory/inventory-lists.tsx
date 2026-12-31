@@ -48,7 +48,7 @@ import { StartCount } from "./stock-counts";
 import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
-import { T, useCopy, LabelT, joined } from "../../app/copy";
+import { Plural, T, useCopy, LabelT, joined } from "../../app/copy";
 import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 
 // Unit cost in a CSV file: dollars without formatting, blank when unknown.
@@ -439,7 +439,7 @@ export function InventoryList() {
                 onRow={(item) => navigate(`/inventory/${item.id}`)}
                 phoneCard={(item, shows) => <StockCard item={item} shows={shows} icon={Package} onHand="quantity"
                   category={cardCategory(item, catalog.data, shows)} location={locationOf(item)} />}
-                label={<T id="inventory-lists.inventory-list.items-3">items</T>}
+                label={<T id="inventory-lists.inventory-list.items-3">items</T>} labelOne={<T id="inventory-lists.inventory-list.items-3-one">item</T>}
                 exportName="inventory"
                 exportAll={items.loadAll}
                 paging={items}
@@ -946,7 +946,7 @@ export function BarList() {
               </label>
             </FilterItem>
             <span className="result-count">
-              {items.hasMore ? <T id="inventory-lists.bar-list.bar-items" values={{ dataCount: data.length }}>{"{dataCount}+ bar items"}</T> : <T id="inventory-lists.bar-list.bar-items-2" values={{ dataCount: data.length }}>{"{dataCount} bar items"}</T>}
+              {items.hasMore ? <T id="inventory-lists.bar-list.bar-items" values={{ dataCount: data.length }}>{"{dataCount}+ bar items"}</T> : <Plural id="inventory-lists.bar-list.bar-items-2" count={data.length} values={{ dataCount: data.length }} one="{dataCount} bar item" other="{dataCount} bar items" />}
             </span>
           </FilterBar>
           {items.error ? (

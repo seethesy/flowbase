@@ -2,7 +2,7 @@ import { useDeletable } from "../../app/live-edit/deletable";
 import { formatPhone } from "../../../shared/phone";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { Allowed, usePermissions } from "../../app/permissions";
-import { Fragment, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { CircleDot, UserRoundPlus } from "lucide-react";
 import { formatBusinessDate } from "../../../shared/time";
 import { formatCents } from "../../../shared/payments";
@@ -42,6 +42,7 @@ import {
   fromRowControl,
   ErrorText,
   EmptyState,
+  Facts,
   TableRefreshBar,
   TableScroll,
   cellContent,
@@ -63,7 +64,7 @@ import {
 } from "./lead-shared";
 import { SelectedSalespeople } from "./lead-selection";
 import { leadClientName, leadHasWarnings, leadLabel } from "./lead-client";
-import { T, useCopy, LabelT } from "../../app/copy";
+import { Plural, T, useCopy, LabelT, joined } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TableLayout } from "../../app/live-edit/table-layout";
@@ -83,12 +84,12 @@ const LEAD_TABLE = "leads.inbox.table";
 export function SummaryLine({ lead }: { lead: LeadSummary }) {
   return (
     <>
-      {[
+      {joined([
         lead.source,
         businessDate(lead.receivedAt),
         <LabelT id="labels.pipeline-status" value={lead.status}>{leadStatusLabels[lead.status]}</LabelT>,
         salespeopleText(lead.salespeople) || <T id="lead-inbox.summary-line.unassigned">Unassigned</T>,
-      ].map((part, index) => <Fragment key={index}>{index > 0 && " · "}{part}</Fragment>)}
+      ])}
     </>
   );
 }
@@ -296,7 +297,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
           options={[{ value: "__all__", label: sourceValues.length === sources.length ? <T id="leads.inbox.deselect-all">Deselect All</T> : <T id="leads.inbox.select-all">Select All</T> }, ...sources.map((value) => ({ value, label: value }))]}
           onValueChange={(values) => changeMulti("sources", values, sources)} />
         </FilterItem>
-        <span className="result-count"><T id="leads.inbox.lead-count" values={{ count: data.length }}>{"{count} leads"}</T></span>
+        <span className="result-count"><Plural id="leads.inbox.lead-count" count={data.length} one="{count} lead" other="{count} leads" /></span>
       </FilterBar>
       <ErrorText message={error} />
       {statusChange.dialog}
@@ -355,7 +356,7 @@ export function useLeadTable({ heading, statuses, shownByDefault = statuses }: L
           }}
         </TableLayout>}
       <TablePager pageIndex={pageNumber - 1} pageSize={pageSize} total={data.length}
-        label={<T id="shared.data-table.items">items</T>}
+        label={<T id="shared.data-table.items">items</T>} labelOne={<T id="shared.data-table.item">item</T>}
         onPageSize={(size) => { setPageSize(size); setPageNumber(1); }}
         onPrevious={() => setPageNumber((page) => page - 1)}
         onNext={() => setPageNumber((page) => page + 1)} />
@@ -373,11 +374,11 @@ function LeadCard({ lead, open }: { lead: Lead; open: () => void }) {
   return <li className="table-phone-card table-row-openable lead-phone-card" tabIndex={0} {...rowLinkProps(leadOpens(lead), open)}>
     <span className="phone-card-main">
       <RecordBubble kind="lead" to={leadOpens(lead)} className="lead-client-link" draggable={false}>{leadTitle(lead)}</RecordBubble>
-      <span className="phone-card-meta">
-        {lead.eventName && <span>{lead.eventName}</span>}
-        {lead.eventDate && <span>{formatBusinessDate(lead.eventDate)}</span>}
-        <span><SalespeopleNames people={lead.salespeople} empty={<T id="leads.inbox.owner.unassigned">Unassigned</T>} /></span>
-      </span>
+      <Facts className="phone-card-meta">
+        {lead.eventName}
+        {lead.eventDate && formatBusinessDate(lead.eventDate)}
+        <SalespeopleNames people={lead.salespeople} empty={<T id="leads.inbox.owner.unassigned">Unassigned</T>} />
+      </Facts>
       {lead.event && <span className="lead-phone-event"><T id="leads.inbox.card.event">Event</T> <LeadEventLink event={lead.event} /></span>}
     </span>
     <LeadStatusBadge status={lead.status} />

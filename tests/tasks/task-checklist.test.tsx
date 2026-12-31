@@ -123,13 +123,13 @@ const again = () => fireEvent.click(screen.getByRole("button", { name: "Read aga
 it("ticks a task into the Done fold, which starts closed, and unticks it back", async () => {
   show([task(1, "Pack linens"), task(2, "Load truck")]);
   expect(screen.getByText("0 of 2 Done")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: /^Done · / })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Done ?·/ })).toBeNull();
   fireEvent.click(screen.getByRole("checkbox", { name: "Done: Pack linens" }));
   await waitFor(() => expect(server[0].status).toBe("done"));
   again();
   expect(screen.getByText("1 of 2 Done")).toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "Pack linens" })).toBeNull();
-  fireEvent.click(screen.getByRole("button", { name: "Done · 1" }));
+  fireEvent.click(screen.getByRole("button", { name: /^Done ?· ?1$/ }));
   expect(screen.getByRole("list", { name: "Done Tasks" })).toContainElement(row("Pack linens"));
   fireEvent.click(screen.getByRole("checkbox", { name: "Done: Pack linens" }));
   await waitFor(() => expect(server[0].status).toBe("todo"));

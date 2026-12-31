@@ -48,7 +48,7 @@ const cards = () => [...document.querySelectorAll(".page-grid .grid-line > [data
 
 it("lays the BEO page's cards out on its grid", async () => {
   mount("/events/:id/beo/:beoId", `/events/${BEO_IDS.event}/beo/${BEO_IDS.beo}`, <BeoPage />);
-  expect(await screen.findByRole("heading", { name: "Sample Harbor Reunion · BEO", level: 1 })).toBeInTheDocument();
+  expect(await screen.findByRole("heading", { name: /^Sample Harbor Reunion/, level: 1 })).toHaveTextContent("Sample Harbor Reunion · BEO");
   await waitFor(() => expect(cards()).toEqual(["at-a-glance", "document", "change-log"]));
 });
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CalendarClock, CircleCheck, Mail, MessageSquare, Phone, StickyNote, Users, X } from "lucide-react";
 import {
@@ -23,7 +23,7 @@ import { usePermissions } from "../../app/permissions";
 import { Button, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
 import { TimeInput } from "../../components/shared/time-input";
 import { SegmentedControl } from "../../components/ui/segmented-control";
-import { T, LabelT, useCopy } from "../../app/copy";
+import { T, LabelT, joined, useCopy } from "../../app/copy";
 import "./communications.css";
 
 const kindIcons = { call: Phone, email: Mail, text: MessageSquare, meeting: Users, note: StickyNote } as const;
@@ -206,8 +206,7 @@ function LogEntry({ entry, now }: { entry: Communication; now: Date }) {
         <p className="communication-log-head">
           <strong><LabelT id="labels.communication-kind" value={entry.kind}>{communicationKindLabels[entry.kind]}</LabelT></strong>
           <small>
-            {formatBusinessDateTime(entry.occurredAt)}
-            {entry.loggedByName ? ` · ${entry.loggedByName}` : ""}
+            {joined([formatBusinessDateTime(entry.occurredAt), entry.loggedByName])}
           </small>
         </p>
         <p className="communication-log-summary">{entry.summary}</p>
@@ -223,7 +222,6 @@ function FollowUpLine({ entry, now }: { entry: Communication; now: Date }) {
   const { followUp } = entry;
   if (!followUp) return null;
   const overdue = followUpOverdue(followUp, now);
-  const facts = (...parts: ReactNode[]) => parts.filter(Boolean).join(" · ");
   return (
     <div className="communication-follow-up" data-state={followUp.state}>
       {followUp.state === "done" ? <CircleCheck size={15} aria-hidden /> : <CalendarClock size={15} aria-hidden />}
@@ -233,8 +231,8 @@ function FollowUpLine({ entry, now }: { entry: Communication; now: Date }) {
             ? <T id="communications.communication-log.follow-up.done">Follow-Up Done</T>
             : <T id="communications.communication-log.follow-up.due">Follow-Up Due</T>}</strong>{" "}
           {followUp.state === "done"
-            ? facts(formatBusinessWeekdayDate(followUp.doneAt), followUp.doneBy)
-            : facts(formatBusinessWeekdayDate(followUp.dueAt), followUp.dueHasTime && formatBusinessInstant(followUp.dueAt), followUp.people.join(", "))}
+            ? joined([formatBusinessWeekdayDate(followUp.doneAt), followUp.doneBy])
+            : joined([formatBusinessWeekdayDate(followUp.dueAt), followUp.dueHasTime && formatBusinessInstant(followUp.dueAt), followUp.people.join(", ")])}
         </span>
         {overdue && <span className="badge error"><T id="communications.communication-log.overdue">Overdue</T></span>}
         {followUp.taskId && <Link to={`/tasks/${followUp.taskId}`}><T id="communications.communication-log.view-task">View Task</T></Link>}

@@ -240,7 +240,7 @@ export function StaffDirectory() {
           columns={columns}
           onRow={(member) => navigate(`/staff/${member.id}`)}
           phoneCard={(member, shows) => <StaffCard member={member} shows={shows} />}
-          label={<T id="staff.staff-directory.staff-3">staff</T>}
+          label={<T id="staff.staff-directory.staff-3">staff</T>} labelOne={<T id="staff.staff-directory.staff-3-one">staff member</T>}
           exportName="staff"
           selection={manage || roles || writesSkills ? {
             rowId: (row) => row.id,

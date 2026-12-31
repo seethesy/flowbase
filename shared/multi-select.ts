@@ -3,7 +3,9 @@
 // Pure: the page grid editor applies a result as one change, so one Undo takes
 // it all back. Locked elements are skipped and counted.
 
-export const lockedText = (count: number) => `${count} locked item${count === 1 ? "" : "s"} skipped`;
+import { counted } from "./plural";
+
+export const lockedText = (count: number) => `${counted(count, "locked item")} skipped`;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 

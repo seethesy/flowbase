@@ -36,7 +36,7 @@ const show = async (list: ReactNode, name: string, role: Role = "admin") => {
   render(<TestAuth role={role}><MemoryRouter>{list}</MemoryRouter></TestAuth>);
   return (await screen.findByRole("link", { name })).closest("li")!;
 };
-const facts = (card: HTMLElement) => [...card.querySelectorAll(".phone-card-meta > *")].map((fact) => fact.textContent);
+const facts = (card: HTMLElement) => [...card.querySelectorAll(".phone-card-meta .facts-text")].map((fact) => fact.textContent);
 
 beforeEach(() => {
   localStorage.clear();

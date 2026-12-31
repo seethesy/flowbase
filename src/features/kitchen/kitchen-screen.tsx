@@ -130,7 +130,7 @@ export function MenusPage() {
                   data={eventMenus.data.rows}
                   columns={eventMenuColumns}
                   rowHref={(row) => `/kitchen/events/${row.eventId}`}
-                  label={<T id="kitchen-screen.event-menus.table">Event Menus</T>}
+                  label={<T id="kitchen-screen.event-menus.table">Event Menus</T>} labelOne={<T id="kitchen-screen.event-menus.table-one">Event Menu</T>}
                   exportName="event-menus"
                 />
               )}

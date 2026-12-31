@@ -7,6 +7,7 @@ import { ReportCard } from "../../src/components/reports/report-card";
 import { reportStatus, type ReportStatus, type ReportWords } from "../../src/components/reports/report-state";
 import { colorSeries, type ReportData } from "../../src/components/reports/series";
 import { StatTile } from "../../src/components/reports/stat-tile";
+import { factLine } from "../fact-line";
 
 const series = colorSeries([{ key: "weddings", name: "Weddings" }, { key: "corporate", name: "Corporate" }, { key: "social", name: "Social" }]);
 const data: ReportData = {
@@ -32,7 +33,7 @@ const cells = (row: HTMLElement) => [...row.querySelectorAll("th, td")].map((cel
 describe("a report card", () => {
   it("shows what it covers, its sentence, its chart and its record count", async () => {
     render(card(value));
-    expect(screen.getByText("January to February 2026 · Weddings · By Event Date")).toBeVisible();
+    expect(screen.getByText(factLine("January to February 2026 · Weddings · By Event Date"))).toBeVisible();
     expect(screen.getByText("Revenue is $20,001.")).toBeVisible();
     expect(await screen.findByRole("application", { name: /^Revenue by month: chart/ })).toBeVisible();
     expect(screen.getByText(/Based on 5 finished events\./)).toHaveTextContent("Based on 5 finished events. 1 left out.");

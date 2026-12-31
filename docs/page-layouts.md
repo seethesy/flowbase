@@ -901,6 +901,20 @@ their type in the page-name line. A page name that only repeats the title starts
 hidden; the Content tab's **Show Page Name** (`pageNameShown`) shows
 or hides it. Section tabs always sit above the title, Settings' too.
 
+On a phone (640 px and narrower) the top bar shows the header's title, with the
+Admin's wording, on two lines at most, and stays in view while the page scrolls
+(`src/components/layout/phone-page-name.tsx`, `phone-chrome.css`). While the page
+loads, or its title is being typed, the bar shows the page's place in the
+navigation. The header then draws its buttons first and keeps the title and its
+page name for screen readers only (`usePageTitle` in
+`src/app/live-edit/page-title.ts`, `page-title.css`), so the page still has its
+one h1. The title is drawn when it holds more than the name (a status or badge
+beside it, a picture before it, the "Editing" mark, a page name an Admin turned
+on), and when the name is too long for the top bar. A line under the title (a
+subheading, an event's facts) always shows. The BEO and proposal editors' phone
+header follows the same rule. While an Admin edits, the editor's top bar takes
+the top bar's place and the header is drawn in full.
+
 **Record page header rule** (`src/components/shared/record-header.tsx`). Every
 record page's header shows, beside the title and its status (`titleAside`, not
 counted as a button), at most these buttons, left to right: the page's one main
@@ -927,7 +941,7 @@ one layout item per button (Email is `record-header.email`, Documents
 `LayoutItem`), so the Admin can still move and style each one. The layout
 editor's own controls (Edit Page in the top bar, Collapse or Expand All) are
 not record actions and stay where they are. On a phone the buttons wrap under
-the title.
+the title, or start the page where only the top bar shows it.
 
 ## Row items
 

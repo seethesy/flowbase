@@ -6,6 +6,7 @@ import type { RowData, Table } from "./table-features";
 import { Dropdown } from "../ui/Dropdown";
 import { RoundCheck } from "../ui/round-check";
 import { T, useCopy } from "../../app/copy";
+import { Facts } from "./facts";
 import { InsideRecordLink } from "./record-bubble";
 import { rowLinkProps } from "./row-link";
 import { rowOpenProps } from "./row-open";
@@ -53,7 +54,7 @@ export function PhoneCard({ picture, title, href, badge, facts, links, actions }
           <span className="phone-card-title">{href ? <Link to={href}><InsideRecordLink>{title}</InsideRecordLink></Link> : title}</span>
           {badge}
         </span>
-        {shown.length > 0 && <span className="phone-card-meta">{shown.map((fact, index) => <span key={index}>{fact}</span>)}</span>}
+        {shown.length > 0 && <Facts className="phone-card-meta">{shown}</Facts>}
         {links && <span className="phone-card-links">{links}</span>}
       </span>
       {actions && <span className="phone-card-actions">{actions}</span>}

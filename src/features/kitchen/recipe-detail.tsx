@@ -391,7 +391,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
           labels={{ category: <T id="recipes.glance.course">Course</T> }}
           values={{
             category: <CategoryBadge category={r.category} />,
-            yield: r.yield ? <T id="recipes.recipe-detail.servings" values={{ Number: Number(r.yield.servings) }}>{"{Number} servings"}</T> : <T id="recipes.recipe-detail.not-set">Not set</T>,
+            yield: r.yield ? <Plural id="recipes.recipe-detail.servings" count={Number(r.yield.servings)} values={{ Number: Number(r.yield.servings) }} one="{Number} serving" other="{Number} servings" /> : <T id="recipes.recipe-detail.not-set">Not set</T>,
             // Costs are full-time staff only: no tile without one.
             costPerServing: r.costHidden || !r.cost ? null
               : recipeNotCosted(r) ? <T id="recipes.ingredients-section.not-costed">Not costed</T>
@@ -418,7 +418,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
             <T id="recipes.recipe-detail.also-listed-under" values={{ categories: r.otherCategories.map(menuCategoryLabel).join(", ") }}>{"Also listed under {categories}"}</T>
           </p>}
           <small><T id="recipes.recipe-detail.yield">Yield</T></small>
-          <p>{r.yield ? <T id="recipes.recipe-detail.servings" values={{ Number: Number(r.yield.servings) }}>{"{Number} servings"}</T> : <T id="recipes.recipe-detail.not-set">Not set</T>}</p>
+          <p>{r.yield ? <Plural id="recipes.recipe-detail.servings" count={Number(r.yield.servings)} values={{ Number: Number(r.yield.servings) }} one="{Number} serving" other="{Number} servings" /> : <T id="recipes.recipe-detail.not-set">Not set</T>}</p>
           <small><T id="recipes.recipe-detail.portion-size">Portion Size</T></small>
           <p>{r.yield?.portionSize || "—"}</p>
           </>}

@@ -10,6 +10,7 @@ import { recipeNotCosted, type Recipe, type RecipeInput, type RecipeKind } from 
 import { type Unit } from "../../../shared/units";
 import { canSeeField } from "../../../shared/visibility";
 import { utcToBusinessTime } from "../../../shared/time";
+import { counted } from "../../../shared/plural";
 import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
@@ -42,7 +43,7 @@ const uniqueLabels = (labels: string[]) => [...new Set(labels)];
 
 export const yieldLabel = (recipe: Recipe) =>
   recipe.yield
-    ? `${Number(recipe.yield.servings)} servings${recipe.yield.portionSize && ` · ${recipe.yield.portionSize}`}`
+    ? `${counted(Number(recipe.yield.servings), "serving")}${recipe.yield.portionSize && ` · ${recipe.yield.portionSize}`}`
     : "No Yield";
 
 export const lineQuantity = (quantity: number | null, unit: Unit | null) =>
@@ -264,7 +265,7 @@ export function RecipeList() {
           rowHref={(recipe) => `/recipes/${recipe.id}`}
           phoneCard={(recipe, shows) => <RecipeCard recipe={recipe} shows={shows} category={markCategory(recipe.category)}
             dietaryTags={markedList(recipe.dietaryTags, markDietaryTag)} />}
-          label={<T id="recipes.recipe-list.recipes-2">recipes</T>}
+          label={<T id="recipes.recipe-list.recipes-2">recipes</T>} labelOne={<T id="recipes.recipe-list.recipes-2-one">recipe</T>}
           tip={<><T id="recipes.recipe-list.click-a-cell-to-edit">{"Click a cell to edit it; ingredients, allergens and cost are edited on the recipe (cost is calculated). Drag or Shift+click to select; Delete or Ctrl+Z."}</T> {rowLinkTip}</>}
         />
       )}
