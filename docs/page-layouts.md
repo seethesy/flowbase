@@ -496,7 +496,7 @@ Applies to page blocks and to boxes in cards.
   `builtin-title.tsx`): **Title** edits the wording key of the heading the card
   draws (staged and saved with the page like any wording) and **Show Header**
   saves `style.titleHidden`, which hides that heading on the page and in the
-  editor (no longer a Deleted panel entry). A card with no heading shows no
+  editor. A card with no heading shows no
   Title. A `<Block titleHidden>` (Settings' General) starts with its header off:
   the code default carries `style.titleHidden`, so its page needs `columns`,
   which draws the grid before anything is saved. A built-in card's block heading (`BlockHeading`, key

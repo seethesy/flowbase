@@ -11,7 +11,8 @@ Things to know about where the backups live:
 ## What a backup contains
 
 - `scripts/backup.sh` runs `pg_dump` in custom format (compressed) against `DATABASE_URL`, encrypts the file with `age` and uploads it as `production/flowbase-<UTC time>.dump.age` to both buckets, for example `production/flowbase-2026-12-08T071503Z.dump.age`. Older, unencrypted dumps are plain `production/flowbase-<UTC time>.dump`.
-- It dumps the `public` schema (application tables) and the `drizzle` schema (migration history). Supabase-managed schemas (`auth`, `storage`, extensions) are not included; the target Supabase project provides them. Once Google sign-in stores users in Supabase Auth, revisit whether `auth` data must be backed up too.
+- It dumps the `public` schema (application tables) and the `drizzle` schema (migration history). Supabase-managed schemas (`auth`, `storage`, extensions) are not included; the target Supabase project provides them, empty.
+- **Sign-in accounts are therefore not in the backup.** Each person's row in `users` is linked to their Supabase Auth user (`users.auth_id`), and a new project has no Auth users. With the Worker's `SUPABASE_URL` on the new project, nobody who had signed in before can sign in: the sign-up hook accepts only pending invitations, and the Worker refuses an active account whose Auth user is a different one (`resolveUser` in `worker/records/settings/users.ts`). The restore steps below don't solve this.
 - Without `BACKUP_AGE_RECIPIENT` the script refuses to start, so it can never upload a plain dump. If `pg_dump` fails or writes an empty file, or encryption fails, it exits non-zero and uploads nothing.
 - Both uploads are always tried. If either fails, the run is red; a copy that did upload stays.
 - After a successful upload to `backups`, it deletes only its own dumps there (`flowbase-<time>.dump` and `flowbase-<time>.dump.age` keys under the prefix) whose name time is more than 30 days old. Other objects in the bucket are never touched. The date logic is in `scripts/backup-retention.mjs`. In `flowbase-backups` the script deletes nothing: the bucket lock keeps every object for 30 days and a lifecycle rule deletes it after 35.
@@ -68,8 +69,6 @@ The ops workflows (`backup.yml` and `collector.yml`) check out Flowbase at a ful
 2. Get the reviewed commit's full SHA (`git rev-parse origin/main`, 40 characters). In the ops repo, put it after `ref:` in both `.github/workflows/backup.yml` and `.github/workflows/collector.yml`, and commit. If a template in `ops-templates/` itself changed, copy it to the ops repo again first, then put the SHA in.
 3. Start each workflow once with **Run workflow** in the ops repo and check it passes.
 
-The old `ops-v1` tag is no longer used once both name a SHA; delete it then (`git push origin :refs/tags/ops-v1`).
-
 ## Restore into a Supabase project
 
 Always restore into a new Supabase project (or one with no Flowbase tables yet), for drills and for real recovery alike. To recover production, restore into a new project and then point Flowbase at it (step 7). The damaged project stays untouched, so you can still copy data out of it.
@@ -98,7 +97,7 @@ Always restore into a new Supabase project (or one with no Flowbase tables yet),
    - `psql "$TARGET_URL" -c 'select count(*) from drizzle.__drizzle_migrations'` equals the number of entries in `drizzle/meta/_journal.json` on `main`.
    - Spot-check row counts of the main tables against what you expect.
    - Every restored table still has RLS on: `select relname from pg_class join pg_namespace n on n.oid = relnamespace where nspname = 'public' and relkind = 'r' and not relrowsecurity;` returns no rows.
-7. **Point the Worker at it** (only when the restored project replaces production): update the production Hyperdrive config with the new connection string (`npx wrangler hyperdrive update d6486e8ab1314d8ca1dbf5addf1036d0 --connection-string "<string>"`), update the `DATABASE_URL` build variable in Workers Builds and `FLOWBASE_PROD_DATABASE_URL` in the ops repo, then check `/api/health` reports `database: "reachable"`. Files: [Restore all files](#restore-all-files) into the new project's `files` bucket.
+7. **Point the Worker at it** (only when the restored project replaces production): update the production Hyperdrive config with the new connection string (`npx wrangler hyperdrive update d6486e8ab1314d8ca1dbf5addf1036d0 --connection-string "<string>"`), update the `DATABASE_URL` build variable in Workers Builds and `FLOWBASE_PROD_DATABASE_URL` in the ops repo, then check `/api/health` reports `database: "reachable"`. Files: [Restore all files](#restore-all-files) into the new project's `files` bucket. Sign-in: existing accounts don't carry over to a new project ([What a backup contains](#what-a-backup-contains)).
 
 The restore drill before go-live is a manual task for the developer.
 
