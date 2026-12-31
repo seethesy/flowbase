@@ -148,10 +148,10 @@ test("at 390 px wide the two cards share a carousel, each as wide as it, with no
   const shifts = card(page, "My Shifts");
   const availability = card(page, "My Availability");
   await expect(shifts).toContainText("Level event 2");
-  await expect(availability.getByRole("table", { name: "Unavailable" }).locator("tbody tr")).toHaveCount(5);
   const first = await boxOf(shifts);
   await expectScreenWide(page);
   await openCard(page, "time-off");
+  await expect(availability.getByRole("table", { name: "Unavailable" }).locator("tbody tr")).toHaveCount(5);
   const second = await boxOf(availability);
   expect(Math.abs(second.x - first.x)).toBeLessThanOrEqual(1);
   expect(Math.abs(second.width - first.width)).toBeLessThanOrEqual(1);

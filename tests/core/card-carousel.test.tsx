@@ -187,6 +187,19 @@ describe("a record page's cards on a phone", () => {
     expect(carousels().map(drawn)).toEqual(["notes [emails] details"]);
   });
 
+  it("stay on the card a link opened, also when it was the only one yet", async () => {
+    let show: (drawn: string[]) => void = () => {};
+    const Live = () => {
+      const [ids, setIds] = useState(["details", "proposal"]);
+      show = setIds;
+      return <Lead drawn={ids} />;
+    };
+    await open(<Live />);
+    act(() => openCardOf(screen.getByLabelText("Details field")));
+    act(() => show(["emails", "details", "proposal"]));
+    expect(carousels().map(drawn)).toEqual(["emails [details]"]);
+  });
+
   it("leave out what is hidden on a phone, and follow a saved arrangement's columns", async () => {
     const { grid, blocks } = codeColumnsGrid(cards.map(([id]) => ({ id, h: 5 })), { above: ["at-a-glance"], columns: [["emails", "notes"], ["proposal", "details"], ["history", "payload"]] });
     layouts["leads.detail"] = { pageKey: "leads.detail", updatedAt: "2026-11-01T12:00:00Z", updatedBy: null, layout: { version: 7, grid, blocks: blocks.map((block) => ({ ...block, ...(block.id === "payload" && { hidePhone: true }) })), tables: {}, fieldBoxes: {} } };
@@ -278,6 +291,22 @@ describe("the open card", () => {
     await act(() => router.navigate("/other"));
     await act(() => router.navigate(-1));
     await waitFor(() => expect(drawn(carousels()[0])).toBe("notes emails [details]"));
+  });
+
+  it("is the one a link names also when it loads after the page, before the cards around it", async () => {
+    let show: (drawn: string[]) => void = () => {};
+    const Page = () => {
+      const [ids, setIds] = useState(["notes", "proposal"]);
+      show = setIds;
+      const tab = useSearchParams()[0].get("tab");
+      useLanding(tab, true, () => document.querySelector(`[data-block-id="${tab}"]`));
+      return <Lead drawn={ids} />;
+    };
+    await open(<Page />, "/lead?tab=details");
+    act(() => show(["notes", "details", "proposal"]));
+    await waitFor(() => expect(carousels().map(drawn)).toEqual(["notes [details]"]));
+    act(() => show(["notes", "emails", "details", "proposal"]));
+    expect(carousels().map(drawn)).toEqual(["notes emails [details]"]);
   });
 
   it("is the one with the field that takes the focus, already before it does", async () => {

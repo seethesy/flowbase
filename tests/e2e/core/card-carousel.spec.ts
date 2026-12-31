@@ -219,15 +219,18 @@ test.describe("by touch", () => {
 });
 
 test.describe("a carousel for each column", () => {
-  // The cards as a wide screen has them, line by line: the columns of a line,
-  // and the cards that stand in a line themselves.
-  const linesOf = (page: Page, pageKey: string) => page.locator(`.page-grid[data-page-layout="${pageKey}"]`).first().evaluate((grid) => {
-    const ids = (part: Element, cards: string) => [...part.querySelectorAll<HTMLElement>(cards)].map((card) => card.dataset.blockId!);
-    return [...grid.querySelectorAll(":scope > .grid-line")].map((line) => ({
-      columns: [...line.querySelectorAll(":scope > .grid-stack")].map((stack) => ids(stack, ":scope > .grid-subrow > [data-block-id]")).filter((column) => column.length),
-      cards: ids(line, ":scope > [data-block-id]"),
+  // The cards as a wide screen has them, line by line and from left to right. A
+  // line with a column of several cards is made of columns, one of them maybe a
+  // card alone; the cards of any other line stand in the line themselves.
+  const linesOf = (page: Page, pageKey: string) => page.locator(`.page-grid[data-page-layout="${pageKey}"]`).first().evaluate((grid) =>
+    [...grid.querySelectorAll(":scope > .grid-line")].map((line) => {
+      const parts = [...line.querySelectorAll<HTMLElement>(":scope > :is(.grid-stack, [data-block-id])")];
+      return {
+        inColumns: parts.some((part) => !part.dataset.blockId),
+        parts: parts.map((part) => (part.dataset.blockId ? [part.dataset.blockId]
+          : [...part.querySelectorAll<HTMLElement>(":scope > .grid-subrow > [data-block-id]")].map((card) => card.dataset.blockId!))).filter((part) => part.length),
+      };
     }));
-  });
 
   for (const names of [["client", "lead", "event", "recipe", "menu item"], ["inventory item", "vendor", "venue", "order list", "staff"]])
     test(`the ${names.join(", ")} pages have one for each column in the columns' order, each with its own open card, and a card alone in its column has none`, async ({ page }) => {
@@ -240,12 +243,12 @@ test.describe("a carousel for each column", () => {
           await expect(page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > .grid-stack`).first()).toBeVisible();
           await pageLoaded(page);
           const lines = await linesOf(page, pageKey);
-          const columns = lines.flatMap((line) => line.columns);
+          const columns = lines.flatMap((line) => (line.inColumns ? line.parts : []));
 
           await page.setViewportSize(phone);
           await expect(async () => {
             const drawn = await cardsOnPhone(page);
-            expect(drawn.flat()).toEqual(lines.flatMap((line) => [...line.columns.flat(), ...line.cards]));
+            expect(drawn.flat()).toEqual(lines.flatMap((line) => line.parts.flat()));
             for (const column of columns) expect(drawn).toContainEqual(column.length > 1 ? column : column[0]);
           }).toPass({ timeout: 10_000 });
           await expectScreenWide(page);

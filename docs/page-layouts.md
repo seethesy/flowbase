@@ -488,7 +488,8 @@ edit always shows the grid.
   screen. Links to a part of a page do it for you: `#<id>` (an element's id or a
   block's) works on every page, `?tab=` through `useLanding`, `JumpLinks` and a
   save that stops at a field (`usePageEdit`, which also unfolds the card) too. A
-  link lands once per visit: a page that follows one itself asks `hasLanded` and
+  part that loads after the page is still found for a few seconds, and stays
+  open when a card before it loads later. A link lands once per visit: a page that follows one itself asks `hasLanded` and
   tells `setLanded`, so Back leaves the page where the person left it. What is
   brought into view stops below the top bar, the section links and the
   carousel's dots (`--stuck` in `card-carousel.css`).

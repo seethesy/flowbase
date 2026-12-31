@@ -104,12 +104,13 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
 
   await page.getByLabel("Servings", { exact: true }).fill("120");
   await page.getByRole("button", { name: "Scale", exact: true }).click();
+  // The card's column is narrow, so each ingredient is a line that names its number.
   const scaled = page.getByRole("table", { name: "Scaled Ingredients" });
   await expect(
-    scaled.getByRole("row", { name: "Chicken Breast 12 each 6 lb" }),
+    scaled.getByRole("row", { name: "Chicken Breast 12 each Purchase Units 6 lb" }),
   ).toBeVisible();
   await expect(
-    scaled.getByRole("row", { name: "Heavy Cream 1.2 cup 0.05 case" }),
+    scaled.getByRole("row", { name: "Heavy Cream 1.2 cup Purchase Units 0.05 case" }),
   ).toBeVisible();
 
   // The header's one Edit turns every card into inputs at once, with

@@ -3904,6 +3904,7 @@
       "dataCount"
     ],
     "inventory-lists.bar-list.bar-items-3": [],
+    "inventory-lists.bar-list.bar-items-3-one": [],
     "inventory-lists.bar-list.below-par": [],
     "inventory-lists.bar-list.below-par-only": [],
     "inventory-lists.bar-list.distributor.placeholder": [],
@@ -3950,12 +3951,22 @@
     "inventory-lists.ingredient-list.below-par-only": [],
     "inventory-lists.ingredient-list.empty": [],
     "inventory-lists.ingredient-list.ingredients-2": [],
+    "inventory-lists.ingredient-list.ingredients-2-one": [],
     "inventory-lists.ingredient-list.new-ingredient": [],
     "inventory-lists.ingredient-list.not-changed": [
       "names"
     ],
     "inventory-lists.ingredient-list.order": [],
     "inventory-lists.ingredient-list.search-ingredients.placeholder": [],
+    "inventory-lists.ingredient-list.shown-more": [
+      "dataCount"
+    ],
+    "inventory-lists.ingredient-list.shown.one": [
+      "dataCount"
+    ],
+    "inventory-lists.ingredient-list.shown.other": [
+      "dataCount"
+    ],
     "inventory-lists.ingredient-list.vendor.placeholder": [],
     "inventory-lists.inventory-list.below-par-only": [],
     "inventory-lists.inventory-list.click-a-cell-to-edit": [],

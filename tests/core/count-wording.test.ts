@@ -47,6 +47,8 @@ export function fixedPlurals(file: string, code: string): Hit[] {
     if (ts.isJsxExpression(node)) return node.expression ? textOf(node.expression) ?? value(node.expression.getText()) : "";
     if (ts.isJsxElement(node) && ["b", "strong", "span", "em"].includes(node.openingElement.tagName.getText()))
       return node.children.map((child) => textOf(child) ?? "\n").join("");
+    // A text of its own right after a number: {count} <T id="…">leads</T>.
+    if (ts.isJsxElement(node) && node.openingElement.tagName.getText() === "T") return copyText(node);
     return null;
   };
 
@@ -60,6 +62,12 @@ export function fixedPlurals(file: string, code: string): Hit[] {
   };
   const filled = (text: string, values: Map<string, string>) =>
     text.replace(/\{(\w+)\}/g, (whole, name: string) => (parts[Number(name)] !== undefined && /^\d+$/.test(name) ? whole : value(values.get(name) ?? name)));
+
+  const valuesOf = (tag: ts.JsxOpeningElement) => {
+    const given = tag.attributes.properties.find((each) => ts.isJsxAttribute(each) && each.name.getText() === "values") as ts.JsxAttribute | undefined;
+    return given?.initializer && ts.isJsxExpression(given.initializer) ? given.initializer.expression : undefined;
+  };
+  const copyText = (node: ts.JsxElement) => filled(node.children.map((child) => textOf(child) ?? "").join(""), named(valuesOf(node.openingElement)));
 
   const check = (node: ts.Node, text: string) => {
     for (const match of text.replace(/\s+/g, " ").matchAll(COUNTED)) {
@@ -80,9 +88,8 @@ export function fixedPlurals(file: string, code: string): Hit[] {
     // <Plural> holds both forms.
     if (tag?.tagName.getText() === "Plural") return;
     if (tag && ts.isJsxElement(node) && tag.tagName.getText() === "T") {
-      const given = tag.attributes.properties.find((each) => ts.isJsxAttribute(each) && each.name.getText() === "values") as ts.JsxAttribute | undefined;
-      const values = given?.initializer && ts.isJsxExpression(given.initializer) ? given.initializer.expression : undefined;
-      check(node, filled(node.children.map((child) => textOf(child) ?? "").join(""), named(values)));
+      const values = valuesOf(node.openingElement);
+      check(node, copyText(node));
       if (values) visit(values);
       for (const child of node.children) if (ts.isJsxExpression(child) && child.expression && textOf(child.expression) === null) visit(child.expression);
       return;
@@ -100,12 +107,12 @@ export function fixedPlurals(file: string, code: string): Hit[] {
 const literal = (node: ts.Node | undefined) => (node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : "");
 
 // A limit (MAX_ROWS) is never one, "1.0 hours" and "1.00 Hrs" (hoursText) are
-// right, and a name, a place or a word chosen in the code isn't a count.
+// right, and a name, a place, an element or a word chosen in the code isn't a count.
 function isCount(written: string) {
   const code = written.replace(/\.toLocaleString\([^)]*\)$/, "").trim();
   if (/\.length$/.test(code)) return true;
   const last = code.split(/[.(]/).at(-1) ?? "";
-  return !/^([A-Z][A-Z0-9_]+|max[A-Z]?\w*|\w*Limit)$/.test(last) && !/toFixed\(|hoursText\(|(names|labels)\[/i.test(code) && !/["'`]\w/.test(code)
+  return !/^([A-Z][A-Z0-9_]+|max[A-Z]?\w*|\w*Limit)$/.test(last) && !/toFixed\(|hoursText\(|(names|labels)\[/i.test(code) && !/["'`]\w|<[\w>]/.test(code)
     && !/(^by|name|names|title|label|type|kind|course|category|where|[xy] \+ 1|index \+ 1)$/i.test(code);
 }
 
@@ -143,6 +150,7 @@ describe("the app's count texts", () => {
     expect(found('const a = useCopy("a.b", "Found {count} events", { count });')).toBe(1);
     expect(found("const a = <p><b>{count}</b> guests</p>;")).toBe(1);
     expect(found("const a = <p>{count} guests</p>;")).toBe(1);
+    expect(found('const a = <p>{rows.length} <T id="a.b">guests</T></p>;')).toBe(1);
   });
 
   it("leaves both forms, a limit, a name and another number's plural alone", () => {

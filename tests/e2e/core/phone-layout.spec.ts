@@ -159,31 +159,35 @@ test("Leads show as cards with the lead's name, event, date, owner and status on
 const seedTask = (input: TaskInput) =>
   browserDb((db) => createTask(db, null, taskInputSchema.parse({ managerIds: [signedInUser.id], ...input })));
 
-test("task lists show as cards; an overdue task says Overdue in the warning colour, with no red row", async ({ page }) => {
-  const day = businessDay();
-  await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await seedTask({ title: "Order dry ice", eventId: fallGala().id, dueAt: day.at("09:00", -2).toISOString() });
-  await seedTask({ title: "Fold napkins", dueAt: day.at("12:00", 3).toISOString() });
-  await page.setViewportSize(phone);
-  await page.goto("/#/tasks");
-  const allTasks = page.getByRole("region", { name: "All Tasks" });
-  const card = (title: string) => allTasks.locator(".table-phone-card").filter({ hasText: title });
-  await expect(card("Order dry ice")).toBeVisible();
-  await expect(allTasks.getByRole("table")).toHaveCount(0);
-  const overdue = card("Order dry ice").locator(".task-card-due");
-  await expect(overdue).toContainText("Overdue");
-  await expect(overdue).toHaveCSS("color", "rgb(146, 64, 14)");
-  await expect(card("Order dry ice")).toContainText("Fall gala");
-  await expect(card("Order dry ice")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect(card("Order dry ice").getByRole("button", { name: "Pick Up Order dry ice" })).toBeVisible();
-  // A task due later is in Upcoming, folded until it is opened.
-  await expect(card("Fold napkins")).toHaveCount(0);
-  await allTasks.getByRole("button", { name: "Upcoming 1" }).click();
-  await expect(card("Fold napkins").locator(".task-card-due")).not.toContainText("Overdue");
-  await expectScreenWide(page);
-  // The card opens the task.
-  await card("Fold napkins").locator(".task-card-due").click();
-  await expect(page).toHaveURL(/#\/tasks\/[0-9a-f-]{36}$/);
+test.describe("the Tasks page as a person first sees it", () => {
+  test.use({ openCards: false });
+
+  test("task lists show as cards; an overdue task says Overdue in the warning colour, with no red row", async ({ page }) => {
+    const day = businessDay();
+    await seedRecords({ clients: [juniper()], events: [fallGala()] });
+    await seedTask({ title: "Order dry ice", eventId: fallGala().id, dueAt: day.at("09:00", -2).toISOString() });
+    await seedTask({ title: "Fold napkins", dueAt: day.at("12:00", 3).toISOString() });
+    await page.setViewportSize(phone);
+    await page.goto("/#/tasks");
+    const allTasks = page.getByRole("region", { name: "All Tasks" });
+    const card = (title: string) => allTasks.locator(".table-phone-card").filter({ hasText: title });
+    await expect(card("Order dry ice")).toBeVisible();
+    await expect(allTasks.getByRole("table")).toHaveCount(0);
+    const overdue = card("Order dry ice").locator(".task-card-due");
+    await expect(overdue).toContainText("Overdue");
+    await expect(overdue).toHaveCSS("color", "rgb(146, 64, 14)");
+    await expect(card("Order dry ice")).toContainText("Fall gala");
+    await expect(card("Order dry ice")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(card("Order dry ice").getByRole("button", { name: "Pick Up Order dry ice" })).toBeVisible();
+    // A task due later is in Upcoming, folded until it is opened.
+    await expect(card("Fold napkins")).toHaveCount(0);
+    await allTasks.getByRole("button", { name: "Upcoming 1" }).click();
+    await expect(card("Fold napkins").locator(".task-card-due")).not.toContainText("Overdue");
+    await expectScreenWide(page);
+    // The card opens the task.
+    await card("Fold napkins").locator(".task-card-due").click();
+    await expect(page).toHaveURL(/#\/tasks\/[0-9a-f-]{36}$/);
+  });
 });
 
 test("the phone top bar is a back arrow and the page name; back arrows are bigger with room around them", async ({ page }) => {
@@ -341,7 +345,8 @@ test("the Proposals list fits a phone: its table scrolls inside its own box to t
 test.describe("times and the dots between facts", () => {
   // The dots on the page a person sees: how many, and the ones with no text
   // beside them on their line, at its start or its end. A dot is seen when it is
-  // what the browser draws at its place; one cut off at a line's start isn't.
+  // drawn at its place, also under the room a finger has around a link; one cut
+  // off at a line's start isn't.
   const dotsOf = (page: Page) => page.locator("#main-content").evaluate((main) => {
     const part = (node: Node, from: number, to: number) => {
       const range = document.createRange();
@@ -364,8 +369,7 @@ test.describe("times and the dots between facts", () => {
       parent.scrollIntoView({ block: "center", behavior: "instant" });
       const dot = part(node, index, index + 1).getBoundingClientRect();
       const middle = { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 };
-      const hit = document.elementFromPoint(middle.x, middle.y);
-      if (!dot.width || !hit || !parent.contains(hit)) continue;
+      if (!dot.width || !document.elementsFromPoint(middle.x, middle.y).some((drawn) => parent.contains(drawn))) continue;
       seen += 1;
       // The line of facts: the nearest element with text before and after the dot.
       let line: Element = parent;
@@ -462,7 +466,10 @@ test.describe("times and the dots between facts", () => {
     });
     await page.setViewportSize(phone);
     await page.goto(`/#/events/${gala.id}/beo/${beoId}/edit`);
-    await expectWholeTimes(page, ["Start Time", "End Time", "Set Up From", "Set Up to", "Time for Timeline Row 1"]);
+    await openSection(page, "Event Summary");
+    await expectWholeTimes(page, ["Start Time", "End Time", "Set Up From", "Set Up to"]);
+    await openSection(page, "Timeline");
+    await expectWholeTimes(page, ["Time for Timeline Row 1"]);
   });
 });
 
@@ -552,7 +559,7 @@ test.describe("names, times and notes in lists on a phone", () => {
     await page.setViewportSize(phone);
     await page.goto("/#/staffing/schedule");
     const sheet = page.getByRole("table", { name: "Staffing Sheet" });
-    const roles = sheet.locator(".sheet-view-role");
+    const roles = sheet.locator("li.sheet-view-role");
     await expect(roles).toHaveCount(2);
     await expectReadableNames(sheet.locator(".sheet-event .record-bubble"), 2);
     await expectReadableNames(roles.locator(".sheet-view-person"), 2);
@@ -628,6 +635,9 @@ test.describe("names, times and notes in lists on a phone", () => {
 });
 
 test.describe("the longest pages on a phone", () => {
+  // As a person first sees them, before folding or opening anything.
+  test.use({ openCards: false });
+
   const records = { proposal: "c3000000-0000-4000-8000-0000000009c1", version: "f0000000-0000-4000-8000-0000000009c1", beo: "b0000000-0000-4000-8000-0000000009c1" };
   const beoEditor = `/#/events/${fallGala().id}/beo/${records.beo}/edit`;
   const proposalEditor = `/#/proposals/${records.proposal}/edit`;
@@ -773,6 +783,10 @@ test.describe("a record page's columns", () => {
     } },
     { name: "venue", key: "venues.detail", first: "venue-facts", seed: seedVenue },
   ];
+  // The two columns, in the line of the page that holds the card `first`. A
+  // column with one card is that card.
+  const columnsOf = (page: Page, key: string, first: string) => page.locator(`.page-grid[data-page-layout="${key}"] > .grid-line`)
+    .filter({ has: page.locator(`[data-block-id="${first}"]`) }).locator("> :is(.grid-stack, [data-block-id])");
   // The page's parts from the top (a carousel, or a card alone), each with its
   // place and the widths of the cards in it.
   const parts = (page: Page) => page.locator(".page-cards").first().evaluate((cards) => ({
@@ -789,8 +803,9 @@ test.describe("a record page's columns", () => {
       await page.setViewportSize(desktop);
       await page.goto(path);
       await expect(page.locator(`[data-block-id="${first}"]`)).toBeVisible();
-      const columns = await page.locator(`.page-grid[data-page-layout="${key}"] > .grid-line > .grid-stack`).evaluateAll((stacks) =>
-        stacks.map((stack) => [...stack.querySelectorAll<HTMLElement>(":scope > .grid-subrow > [data-block-id]")].map((card) => card.dataset.blockId!)));
+      await pageLoaded(page);
+      const columns = await columnsOf(page, key, first).evaluateAll((all) => (all as HTMLElement[]).map((column) => (column.dataset.blockId ? [column.dataset.blockId]
+        : [...column.querySelectorAll<HTMLElement>(":scope > .grid-subrow > [data-block-id]")].map((card) => card.dataset.blockId!))));
       expect(columns).toHaveLength(2);
 
       await page.setViewportSize(phone);
@@ -810,13 +825,14 @@ test.describe("a record page's columns", () => {
       const path = await seed();
       await page.setViewportSize(desktop);
       await page.goto(path);
-      const stacks = page.locator(`.page-grid[data-page-layout="${key}"] > .grid-line > .grid-stack`);
-      await expect(stacks).toHaveCount(2);
-      const [wide, side] = [await box(stacks.first()), await box(stacks.last())];
+      const columns = columnsOf(page, key, first);
+      await expect(columns).toHaveCount(2);
+      await pageLoaded(page);
+      const [wide, side] = [await box(columns.first()), await box(columns.last())];
       expect(side.x).toBeGreaterThanOrEqual(wide.x + wide.width);
       expect(Math.abs(side.y - wide.y)).toBeLessThanOrEqual(1);
-      expect(Math.abs(side.width - 320)).toBeLessThanOrEqual(1);
-      expect(wide.width).toBeGreaterThan(side.width);
+      // Two thirds and one third.
+      expect(Math.abs(wide.width - 2 * side.width)).toBeLessThanOrEqual(2);
       await startEditing(page);
       await expectNoCrowding(page.locator(`[data-block-id="${first}"]`).first());
       await cancelEditing(page);

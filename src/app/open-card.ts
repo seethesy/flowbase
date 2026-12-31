@@ -23,10 +23,10 @@ const LOADING_MS = 4000;
 const onPhone = () => typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches;
 
 // A link to a part of a page (`target`, what the address says): opens the card
-// `find` is in and scrolls to it. `find` runs once `ready` is set and again
-// when it changes. On a phone the page is held there while the cards above it
-// load, until the person moves. Back and a reload of a page that was already
-// landed on leave it where the person left it.
+// `find` is in and scrolls to it. `find` runs once `ready` is set, until the part
+// has loaded too, and again when `ready` changes. On a phone the page is held
+// there while the cards above it load, until the person moves. Back and a reload
+// of a page that was already landed on leave it where the person left it.
 export function useLanding(target: string | null, ready: unknown, find: () => Element | null) {
   const { key } = useLocation();
   const navigation = useNavigationType();
@@ -41,15 +41,19 @@ export function useLanding(target: string | null, ready: unknown, find: () => El
       visit.current = { key, target, done: same || hasLanded(target), since: 0 };
     }
     // Once it has been there a while, a change to the page leaves it alone.
-    if (visit.current.done || (visit.current.since && Date.now() - visit.current.since > LOADING_MS)) return;
-    const section = latest.current();
-    if (!section) return;
-    visit.current.since ||= Date.now();
-    setLanded(target);
-    openCardOf(section);
-    const land = () => section.scrollIntoView?.({ block: "start" });
-    if (onPhone()) return holdScroll(land);
-    land();
+    const here = visit.current;
+    if (here.done || (here.since && Date.now() - here.since > LOADING_MS)) return;
+    let section: Element | null = null;
+    return holdScroll(() => {
+      if (!section) {
+        section = latest.current();
+        if (!section) return;
+        here.since ||= Date.now();
+        setLanded(target);
+        openCardOf(section);
+      } else if (!onPhone()) return;
+      section.scrollIntoView?.({ block: "start" });
+    });
   }, [target, ready, key, navigation]);
 }
 

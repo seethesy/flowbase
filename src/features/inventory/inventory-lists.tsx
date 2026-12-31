@@ -666,8 +666,7 @@ export function IngredientList() {
               </label>
             </FilterItem>
             <span className="result-count">
-              {data.length}
-              {items.hasMore ? "+" : ""} <T id="inventory-lists.ingredient-list.ingredients-2">ingredients</T>
+              {items.hasMore ? <T id="inventory-lists.ingredient-list.shown-more" values={{ dataCount: data.length }}>{"{dataCount}+ ingredients"}</T> : <Plural id="inventory-lists.ingredient-list.shown" count={data.length} values={{ dataCount: data.length }} one="{dataCount} ingredient" other="{dataCount} ingredients" />}
             </span>
           </FilterBar>
           {items.error ? (
@@ -694,7 +693,7 @@ export function IngredientList() {
             columns={columns}
             onRow={(item) => navigate(`/inventory/${item.id}`)}
             phoneCard={(item, shows) => <IngredientCard item={item} shows={shows} category={cardCategory(item, catalog.data, shows)} />}
-            label={<T id="inventory-lists.ingredient-list.ingredients-2">ingredients</T>}
+            label={<T id="inventory-lists.ingredient-list.ingredients-2">ingredients</T>} labelOne={<T id="inventory-lists.ingredient-list.ingredients-2-one">ingredient</T>}
             exportName="ingredients"
             exportAll={items.loadAll}
             paging={items}
@@ -976,7 +975,7 @@ export function BarList() {
             onRow={(item) => navigate(`/inventory/${item.id}`)}
             phoneCard={(item, shows) => <StockCard item={item} shows={shows} icon={Wine} onHand="onHand"
               category={cardCategory(item, catalog.data, shows, "category")} location={locationOf(item)} />}
-            label={<T id="inventory-lists.bar-list.bar-items-3">bar items</T>}
+            label={<T id="inventory-lists.bar-list.bar-items-3">bar items</T>} labelOne={<T id="inventory-lists.bar-list.bar-items-3-one">bar item</T>}
             exportName="bar"
             exportAll={items.loadAll}
             paging={items}

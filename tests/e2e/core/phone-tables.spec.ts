@@ -199,10 +199,10 @@ test.describe("lists shown as cards", () => {
 // A list's filters behind one button on a phone.
 test.describe("filters in a sheet", () => {
   const cards = (page: Page) => page.locator(".table-phone-card");
-  // Three ingredients; only the lemons are Produce, and lemons and basil are below par.
+  // Three ingredients; only the lemons are Produce, and lemons and butter are below par.
   const seedIngredients = () => seedInventory({ items: [
     consumable("Synthetic lemons", { unit: "lb", category: "Produce", onHand: 1, details: { parLevel: 10 } }),
-    consumable("Synthetic basil", { unit: "oz", category: "Herbs", onHand: 2, details: { parLevel: 10 } }),
+    consumable("Synthetic butter", { unit: "oz", category: "Dairy", onHand: 2, details: { parLevel: 10 } }),
     consumable("Synthetic flour", { unit: "lb", category: "Dry Goods", onHand: 40, details: { parLevel: 10 } }),
   ] });
   // Opens Ingredients and puts two filters on it in the sheet.

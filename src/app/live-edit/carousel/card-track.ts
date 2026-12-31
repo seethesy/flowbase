@@ -85,7 +85,12 @@ export class CardTrack {
     on(track, "touchstart", () => { this.touching = true; this.heading = null; });
     for (const name of ["touchend", "touchcancel"]) on<TouchEvent>(track, name, (event) => { this.touching = event.touches.length > 0; this.restSoon(); });
     on(track, "wheel", () => { this.heading = null; });
-    on(track, OPEN_CARD_EVENT, (event) => this.reveal(event.target as Element));
+    on(track, OPEN_CARD_EVENT, (event) => {
+      // Also when the card is open already: one that loads before it later
+      // doesn't take its place then.
+      const id = this.reveal(event.target as Element);
+      if (id) this.options.onOpen(id, "person");
+    });
     // Focus that lands in a card out of view (the phone keyboard's next arrow)
     // opens that card.
     on(track, "focusin", (event) => this.reveal(event.target as Element));
@@ -145,10 +150,13 @@ export class CardTrack {
   jump(id: string, by: OpenedBy) {
     this.go(id, this.stepsTo(id), false, by);
   }
-  reveal(element: Element) {
+  // Opens the card an element is in and gives its id.
+  reveal(element: Element): string | undefined {
     for (let slide = element.closest(`[${CARD_ATTRIBUTE}]`); slide; slide = slide.parentElement?.closest(`[${CARD_ATTRIBUTE}]`) ?? null) {
       const id = slide.getAttribute(CARD_ATTRIBUTE)!;
-      if (this.slides.get(id) === slide) return this.jump(id, "person");
+      if (this.slides.get(id) !== slide) continue;
+      this.jump(id, "person");
+      return id;
     }
   }
 
