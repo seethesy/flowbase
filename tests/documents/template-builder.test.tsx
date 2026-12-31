@@ -83,7 +83,7 @@ it("names a BEO template's priced blocks Section from the event, by the part the
   allowed = new Set(["settings.manage", "proposals.write"]);
   mount(template({ name: "Base default BEO", documentType: "beo", draft: baseBeoContent() }));
   await screen.findByRole("button", { name: "Publish" });
-  for (const part of ["Menu", "Drinks", "Staff", "Setup / decor"])
+  for (const part of ["Food", "Drinks", "Staff", "Setup and Decor List", "Pull List", "Layout"])
     expect(screen.getByRole("listitem", { name: new RegExp(`^${part.replace("/", "\\/")}, Section from the event, block`) })).toBeTruthy();
   expect(screen.queryByText("Priced section")).toBeNull();
   expect(screen.queryByRole("listitem", { name: /Priced section/ })).toBeNull();

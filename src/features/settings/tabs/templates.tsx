@@ -9,6 +9,8 @@ import {
   documentTypeLabels,
   documentTypes,
   eventPartLabels,
+  eventPartNames,
+  eventParts,
   fieldLabels,
   fieldsBlockFields,
   menuLayoutLabels,
@@ -23,11 +25,15 @@ import {
   type BlockKind,
   type DocumentTemplate,
   type DocumentType,
+  type EventPart,
+  type PricedSection,
   type TemplateBlock,
+  type TemplateColors,
   type TemplateContent,
   type TemplateStyle,
   type TemplateSummary,
 } from "../../../../shared/document-template";
+import { besideOf, inPairsOf, moveRow, moveRowTo, withoutSection } from "../../../../shared/section-layout";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import { T, useCopy } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
@@ -44,6 +50,7 @@ import { uploadAttachment } from "../../../services/attachments";
 import { documentTemplatesApi } from "../../../services/document-templates";
 import { DocumentPreview } from "../../documents/render/document-preview";
 import { buildProposalModel } from "../../../../shared/proposal-model";
+import { sampleBeo } from "../../documents/render/sample-beo";
 import { SAMPLE_EVENT_VALUES, SAMPLE_SALESPERSON, sampleDocument, sampleInvoice } from "../../documents/render/sample";
 import { loadPictures } from "../../documents/render/structured-files";
 import type { DocImage } from "../../../../shared/doc-model";
@@ -74,20 +81,14 @@ import "./templates.css";
 // client will receive it.
 
 const newId = (kind: string) => `${kind}-${crypto.randomUUID().slice(0, 8)}`;
-const move = <Item,>(list: Item[], index: number, to: number) => {
-  const next = [...list];
-  const [item] = next.splice(index, 1);
-  next.splice(Math.max(0, Math.min(next.length, to)), 0, item);
-  return next;
-};
-
 
 // The Blocks list names each block in sentence case ("Setup /
 // decor"); the printed heading keeps the template's own capitals. A
-// BEO's or an invoice's priced block is named for the part of the event it
-// shows (Menu, Drinks, Staff, Setup / decor).
+// BEO's or an invoice's section from the event is named for the part it shows
+// (Food, Drinks, Staff, Pull List).
 const listName = (block: TemplateBlock, documentType: DocumentType) => {
   if (block.kind === "priced" && documentType !== "proposal") return eventPartLabels[block.section];
+  if (block.kind === "event") return eventPartNames[block.part];
   const title = blockTitle(block);
   return title === title.toUpperCase() ? title.charAt(0) + title.slice(1).toLowerCase() : title;
 };
@@ -324,16 +325,31 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
   };
   const setBlocks = (next: TemplateBlock[]) => edit({ ...content, blocks: next });
   const updateBlock = (changed: TemplateBlock) => setBlocks(blocks.map((one) => (one.id === changed.id ? changed : one)));
-  const reorder = (index: number, to: number) => {
-    if (to < 0 || to >= blocks.length) return;
-    setBlocks(move(blocks, index, to));
+  // Two sections side by side are listed one after the other and move together.
+  const layout = content.layout;
+  const pairs = inPairsOf(blocks, layout);
+  const reorder = (id: string, next: TemplateBlock[]) => {
+    if (next.every((one, at) => one.id === blocks[at].id)) return;
+    setBlocks(next);
     // Keep the moved block focused, so the keys can keep moving it.
-    requestAnimationFrame(() => rows.current[to]?.focus());
+    requestAnimationFrame(() => rows.current[next.findIndex((one) => one.id === id)]?.focus());
+  };
+  const step = (id: string, by: -1 | 1) => reorder(id, moveRow(blocks, layout, id, by));
+  const inPair = (at: number, id: string) => [pairs.at(at)?.left.id, pairs.at(at)?.right?.id].includes(id);
+  // A copy goes after its row, at full width; without one of a row, the other has the full width.
+  const duplicate = (one: TemplateBlock) => {
+    const row = pairs.find(({ left, right }) => left.id === one.id || right?.id === one.id)!;
+    const after = blocks.findIndex(({ id }) => id === (row.right ?? row.left).id) + 1;
+    setBlocks([...blocks.slice(0, after), { ...structuredClone(one), id: newId(one.kind) }, ...blocks.slice(after)]);
+  };
+  const removeBlock = (one: TemplateBlock) => {
+    edit({ ...content, blocks: blocks.filter(({ id }) => id !== one.id), ...(layout && { layout: withoutSection(blocks, layout, one.id) }) });
+    if (selectedBlock === one.id) setSelectedBlock(null);
   };
   const onRowKey = (event: KeyboardEvent<HTMLLIElement>, index: number) => {
     if (event.target !== event.currentTarget) return;
-    if (event.altKey && event.key === "ArrowUp") { event.preventDefault(); reorder(index, index - 1); }
-    else if (event.altKey && event.key === "ArrowDown") { event.preventDefault(); reorder(index, index + 1); }
+    if (event.altKey && event.key === "ArrowUp") { event.preventDefault(); step(blocks[index].id, -1); }
+    else if (event.altKey && event.key === "ArrowDown") { event.preventDefault(); step(blocks[index].id, 1); }
     else if (event.key === "ArrowUp") { event.preventDefault(); rows.current[index - 1]?.focus(); }
     else if (event.key === "ArrowDown") { event.preventDefault(); rows.current[index + 1]?.focus(); }
     else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedBlock(blocks[index].id); }
@@ -371,6 +387,9 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
   const showPanel = roomy && panel;
   const kindLabel = (kind: BlockKind) => blockKindLabelFor(kind, template.documentType);
   const nameOf = (one: TemplateBlock) => listName(one, template.documentType);
+  const besideName = (one: TemplateBlock) => { const other = besideOf(blocks, layout, one.id); return other && nameOf(other); };
+  // A proposal's and an invoice's sections are priced; a BEO's are whatever its event has.
+  const addable = blockKinds.filter((kind) => kind !== (template.documentType === "beo" ? "priced" : "event") && (kind !== "custom" || !blocks.some((one) => one.kind === "custom")));
 
   return (
     <div ref={setRoot} className="template-builder">
@@ -425,25 +444,27 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
                 <ol>
                   {blocks.map((one, index) => (
                     <li key={one.id} ref={(element) => { rows.current[index] = element; }} tabIndex={0} draggable={mine}
-                      className={`template-block-row structured-kind-${one.kind}${one.id === selectedBlock ? " is-selected" : ""}`}
-                      aria-label={`${nameOf(one)}, ${kindLabel(one.kind)}, block ${index + 1} of ${blocks.length}`}
+                      className={`template-block-row structured-kind-${one.kind === "event" ? "priced" : one.kind}${one.id === selectedBlock ? " is-selected" : ""}`}
+                      aria-label={`${nameOf(one)}, ${kindLabel(one.kind)}, block ${index + 1} of ${blocks.length}${besideName(one) ? `, beside ${besideName(one)}` : ""}`}
                       aria-current={one.id === selectedBlock || undefined}
                       onClick={() => setSelectedBlock(one.id)} onKeyDown={(event) => onRowKey(event, index)}
                       onDragStart={() => { dragFrom.current = index; }}
                       onDragOver={(event) => event.preventDefault()}
-                      onDrop={(event) => { event.preventDefault(); if (dragFrom.current !== null && dragFrom.current !== index) reorder(dragFrom.current, index); dragFrom.current = null; }}>
+                      onDrop={(event) => { event.preventDefault(); if (dragFrom.current !== null && dragFrom.current !== index) reorder(blocks[dragFrom.current].id, moveRowTo(blocks, layout, blocks[dragFrom.current].id, one.id)); dragFrom.current = null; }}>
                       <GripVertical size={14} aria-hidden className="muted" />
                       <span className="template-block-text">
                         <span className="template-block-name">{nameOf(one)}</span>
-                        <small className="muted template-block-kind">{kindLabel(one.kind)}</small>
+                        <small className="muted template-block-kind">
+                          {besideName(one) ? <T id="templates.blocks.beside" values={{ name: besideName(one)! }}>{"Prints beside {name}"}</T> : kindLabel(one.kind)}
+                        </small>
                       </span>
                       {mine && <span className="template-block-tools">
-                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} Up`} disabled={index === 0} onClick={(event) => { event.stopPropagation(); reorder(index, index - 1); }}><ArrowUp size={14} aria-hidden /></Button>
-                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} Down`} disabled={index === blocks.length - 1} onClick={(event) => { event.stopPropagation(); reorder(index, index + 1); }}><ArrowDown size={14} aria-hidden /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} Up`} disabled={inPair(0, one.id)} onClick={(event) => { event.stopPropagation(); step(one.id, -1); }}><ArrowUp size={14} aria-hidden /></Button>
+                        <Button variant="ghost" size="icon" aria-label={`Move ${nameOf(one)} Down`} disabled={inPair(-1, one.id)} onClick={(event) => { event.stopPropagation(); step(one.id, 1); }}><ArrowDown size={14} aria-hidden /></Button>
                         <Button variant="ghost" size="icon" aria-label={`Duplicate ${nameOf(one)}`} disabled={one.kind === "custom"}
-                          onClick={(event) => { event.stopPropagation(); setBlocks([...blocks.slice(0, index + 1), { ...structuredClone(one), id: newId(one.kind) }, ...blocks.slice(index + 1)]); }}><Copy size={14} aria-hidden /></Button>
+                          onClick={(event) => { event.stopPropagation(); duplicate(one); }}><Copy size={14} aria-hidden /></Button>
                         <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${nameOf(one)}`} disabled={blocks.length === 1}
-                          onClick={(event) => { event.stopPropagation(); setBlocks(blocks.filter((_, at) => at !== index)); if (selectedBlock === one.id) setSelectedBlock(null); }}><Trash2 size={14} aria-hidden /></Button>
+                          onClick={(event) => { event.stopPropagation(); removeBlock(one); }}><Trash2 size={14} aria-hidden /></Button>
                       </span>}
                     </li>
                   ))}
@@ -456,11 +477,11 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
                   setSelectedBlock(made.id);
                 }}>
                   <option value="">Add Block…</option>
-                  {blockKinds.filter((kind) => kind !== "custom" || !blocks.some((one) => one.kind === "custom")).map((kind) => <option key={kind} value={kind}>{kindLabel(kind)}</option>)}
+                  {addable.map((kind) => <option key={kind} value={kind}>{kindLabel(kind)}</option>)}
                 </Dropdown>}
               </section>
               <section className="template-settings" aria-label="Block Settings">
-                {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
+                {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} inColor={Boolean(content.style.colors)} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
                 <Versions template={template} />
               </section>
             </div>
@@ -488,7 +509,19 @@ function Labelled({ label, children }: { label: ReactNode; children: ReactNode }
   return <label className="template-setting"><span>{label}</span>{children}</label>;
 }
 
-function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock; documentType: DocumentType; onChange: (block: TemplateBlock) => void }) {
+// A BEO's section from the event, priced on a proposal or not: another part gives the
+// block that part's own name, unless it was renamed.
+const isPriced = (part: string): part is PricedSection => (pricedSections as readonly string[]).includes(part);
+function withPart(block: TemplateBlock, part: PricedSection | EventPart): TemplateBlock {
+  if (block.kind !== "priced" && block.kind !== "event") return block;
+  const before = block.kind === "priced" ? eventPartLabels[block.section] : eventPartNames[block.part];
+  const heading = block.heading.toLowerCase() === before.toLowerCase() ? (isPriced(part) ? eventPartLabels[part] : eventPartNames[part]) : block.heading;
+  return isPriced(part)
+    ? { id: block.id, kind: "priced", section: part, heading, optional: false, aliases: block.kind === "priced" ? block.aliases : [] }
+    : { id: block.id, kind: "event", part, heading };
+}
+
+function BlockSettings({ block, documentType, inColor, onChange }: { block: TemplateBlock; documentType: DocumentType; inColor: boolean; onChange: (block: TemplateBlock) => void }) {
   const heading = (value: string) => (
     <Labelled label={<T id="templates.settings.heading">Heading</T>}>
       <input aria-label="Heading" value={value} maxLength={120} onChange={(event) => onChange({ ...block, heading: event.target.value } as TemplateBlock)} />
@@ -505,10 +538,15 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
       {block.kind === "locked" && (
         <>
           {nameInput(block.name)}
-          {/* a BEO's header prints on page 1 only, so BEO templates
+          {/* Where a BEO's header prints follows its look, so BEO templates
               say so instead of offering the every-page header. */}
           {documentType === "beo"
-            ? <p className="muted template-header-note"><T id="templates.settings.beo-header-note">On BEOs the header prints on the first page only</T></p>
+            ? (!inColor || block.repeat) && (
+              <p className="muted template-header-note">
+                {inColor ? <T id="templates.settings.beo-band-note">Prints at the right of the band at the top of every page</T>
+                  : <T id="templates.settings.beo-header-note">On BEOs the header prints on the first page only</T>}
+              </p>
+            )
             : <label className="template-check"><RoundCheck checked={block.repeat} onChange={(event) => onChange({ ...block, repeat: event.target.checked })} /> <T id="templates.settings.repeat">Print At the Top of Every Page (Page Header)</T></label>}
           {/* The contract ends with the client's and the company's signature and date lines. */}
           {documentType === "proposal" && !block.repeat && (
@@ -537,17 +575,36 @@ function BlockSettings({ block, documentType, onChange }: { block: TemplateBlock
           <label className="template-check"><RoundCheck checked={block.schedule} onChange={(event) => onChange({ ...block, schedule: event.target.checked })} /> <T id="templates.settings.schedule">Schedule Rows</T></label>
         </>
       )}
-      {block.kind === "priced" && (
+      {(block.kind === "priced" || block.kind === "event") && (
         <>
           <Labelled label={<T id="templates.settings.section">Section</T>}>
-            <Dropdown aria-label="Section" value={block.section} onChange={(event) => onChange({ ...block, section: event.target.value as (typeof pricedSections)[number] })}>
-              {pricedSections.map((section) => <option key={section} value={section}>{pricedSectionLabelsFor(documentType)[section]}</option>)}
-            </Dropdown>
+            {documentType === "beo"
+              ? (
+                <Dropdown aria-label="Section" value={block.kind === "event" ? block.part : block.section} onChange={(event) => onChange(withPart(block, event.target.value as PricedSection | EventPart))}>
+                  {pricedSections.map((section) => <option key={section} value={section}>{eventPartLabels[section]}</option>)}
+                  {eventParts.map((part) => <option key={part} value={part}>{eventPartNames[part]}</option>)}
+                </Dropdown>
+              )
+              : block.kind === "priced" && (
+                <Dropdown aria-label="Section" value={block.section} onChange={(event) => onChange({ ...block, section: event.target.value as PricedSection })}>
+                  {pricedSections.map((section) => <option key={section} value={section}>{pricedSectionLabelsFor(documentType)[section]}</option>)}
+                </Dropdown>
+              )}
           </Labelled>
           {heading(block.heading)}
+        </>
+      )}
+      {block.kind === "event" && <p className="muted template-header-note"><T id="templates.settings.beo-empty-note">On BEOs a section with nothing in it isn't printed</T></p>}
+      {block.kind === "priced" && (
+        <>
           {/* A BEO never prints an empty section, so there is nothing to choose. */}
           {documentType === "beo"
-            ? <p className="muted template-header-note"><T id="templates.settings.beo-empty-note">On BEOs a section with nothing in it isn't printed</T></p>
+            ? (
+              <p className="muted template-header-note">
+                {inColor && block.section === "drinks" ? <T id="templates.settings.beo-drinks-note">With no drinks it prints "No Drinks Added"</T>
+                  : <T id="templates.settings.beo-empty-note">On BEOs a section with nothing in it isn't printed</T>}
+              </p>
+            )
             : <label className="template-check"><RoundCheck checked={block.optional} onChange={(event) => onChange({ ...block, optional: event.target.checked })} /> <T id="templates.settings.optional">Optional (Printed Only When It Has Lines)</T></label>}
           <Labelled label={<T id="templates.settings.aliases">Headings the Import Also Recognises (Comma Separated)</T>}>
             <input aria-label="Also Recognised Headings" value={block.aliases.join(", ")}
@@ -652,6 +709,11 @@ function StyleSettings({ templateId, documentType, style, pictureUrls, onPicture
   const colour = (key: "accent" | "highlight" | "categoryFill" | "totalFill", label: string) => (
     <input aria-label={label} type="color" value={style[key]} onChange={(event) => onChange({ ...style, [key]: event.target.value })} />
   );
+  // The colors of a BEO printed in color.
+  const inColor = style.colors;
+  const band = (key: keyof TemplateColors, label: string) => inColor && (
+    <input aria-label={label} type="color" value={inColor[key]} onChange={(event) => onChange({ ...style, colors: { ...inColor, [key]: event.target.value } })} />
+  );
   const picture = (which: "logo" | "watermark") => {
     const current = style[which];
     return (
@@ -680,10 +742,22 @@ function StyleSettings({ templateId, documentType, style, pictureUrls, onPicture
         </Labelled>
       )}
       <Labelled label={<T id="templates.style.accent">Text and Heading Colour</T>}>{colour("accent", "Text and Heading Colour")}</Labelled>
-      <Labelled label={<T id="templates.style.highlight">Sub-Heading Highlight</T>}>{colour("highlight", "Sub-Heading Highlight")}</Labelled>
-      <Labelled label={<T id="templates.style.category">Category Rows</T>}>{colour("categoryFill", "Category Row Colour")}</Labelled>
-      <Labelled label={<T id="templates.style.total">Total Rows</T>}>{colour("totalFill", "Total Row Colour")}</Labelled>
-      <Labelled label={<T id="templates.style.logo">Logo (Banner on Page 1)</T>}>{picture("logo")}</Labelled>
+      {inColor ? (
+        <>
+          <Labelled label={<T id="templates.style.band">Header Band and Pull List Sections</T>}>{band("header", "Header Band Colour")}</Labelled>
+          <Labelled label={<T id="templates.style.headings">Section Headings</T>}>{band("heading", "Section Heading Colour")}</Labelled>
+          <Labelled label={<T id="templates.style.tint">Table Heads and Tags</T>}>{band("tint", "Table Head and Tag Colour")}</Labelled>
+          <Labelled label={<T id="templates.style.alert">Open Positions and Allergies</T>}>{band("alert", "Open Position and Allergy Colour")}</Labelled>
+          <Labelled label={<T id="templates.style.band-logo">Logo (In the Header Band)</T>}>{picture("logo")}</Labelled>
+        </>
+      ) : (
+        <>
+          <Labelled label={<T id="templates.style.highlight">Sub-Heading Highlight</T>}>{colour("highlight", "Sub-Heading Highlight")}</Labelled>
+          <Labelled label={<T id="templates.style.category">Category Rows</T>}>{colour("categoryFill", "Category Row Colour")}</Labelled>
+          <Labelled label={<T id="templates.style.total">Total Rows</T>}>{colour("totalFill", "Total Row Colour")}</Labelled>
+          <Labelled label={<T id="templates.style.logo">Logo (Banner on Page 1)</T>}>{picture("logo")}</Labelled>
+        </>
+      )}
       <Labelled label={<T id="templates.style.watermark">Watermark (Every Page)</T>}>{picture("watermark")}</Labelled>
       <Labelled label={<T id="templates.style.opacity">Watermark Opacity (%)</T>}>
         <input aria-label="Watermark Opacity" type="number" min={2} max={100} value={Math.round(style.watermarkOpacity * 100)}
@@ -730,8 +804,13 @@ function SamplePreview({ template, content, pictureUrls }: { template: DocumentT
     if (!checked.success) return undefined;
     const parsed = checked.data;
     if (template.documentType === "invoice") return buildInvoiceModel(sampleInvoice(parsed));
-    const document = sampleDocument({ id: "00000000-0000-4000-8000-000000000000", templateId: template.id, number: template.liveVersion?.number ?? 1 });
+    const version = { id: "00000000-0000-4000-8000-000000000000", templateId: template.id, number: template.liveVersion?.number ?? 1 };
     const picture = (one: TemplateStyle["logo"]) => (one ? pictures.get(one.attachmentId) ?? null : null);
+    if (template.documentType === "beo") {
+      const sample = sampleBeo({ ...version, content: parsed });
+      return buildProposalModel({ ...sample, salesperson: SAMPLE_SALESPERSON, you: SAMPLE_SALESPERSON, images: { ...sample.images, logo: picture(parsed.style.logo), watermark: picture(parsed.style.watermark) } });
+    }
+    const document = sampleDocument(version);
     return buildProposalModel({
       template: { content: parsed },
       document,
