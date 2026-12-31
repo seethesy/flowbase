@@ -16,7 +16,7 @@ const auditPages = [
   "/#/inventory", "/#/kitchen/ingredients", "/#/inventory/bar", "/#/inventory/order", "/#/vendors",
   "/#/recipes", "/#/recipes/client", "/#/kitchen/menus", "/#/proposals", "/#/sales/pricing",
   "/#/leads", "/#/sales/pipeline", "/#/leads/dashboard", "/#/sales/network", "/#/sales/network?view=venues",
-  "/#/beos", "/#/events/beos", "/#/production", "/#/sales/time-tracking", "/#/staffing/payroll",
+  "/#/beos", "/#/events/beos", "/#/production", "/#/sales/time-tracking", "/#/compensation/staff-hours", "/#/compensation/payroll",
   "/#/events/overview", "/#/documents", "/#/documents/templates", "/#/tasks/all", "/#/staff",
 ];
 

@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Actor, Role } from "../../shared/access";
 import {
@@ -67,6 +67,8 @@ describe("help guides", () => {
       "proposals.new-proposal": "src/features/sales/new-proposal.tsx",
       "events.new-event": "src/features/events/new-event.tsx",
       "beos.new-beo": "src/features/beo/new-beo.tsx",
+      "compensation.add-time": "src/features/staff/compensation/time-card.tsx",
+      "compensation.submit-hours": "src/features/staff/compensation/hours.tsx",
       "inventory.start-count": "src/features/inventory/stock-counts.tsx",
       "inventory.new-order-list": "src/features/inventory/purchasing.tsx",
       "kitchen.events": "src/features/kitchen/kitchen-overview.tsx",
@@ -86,5 +88,11 @@ describe("help guides", () => {
       expect(sql).toContain(`'${title}'`);
     for (const key of ["leads.new-lead", "beos.new-beo", "inventory.new-order-list", "kitchen.events", "staff.availability"])
       expect(sql).toContain(`"key": "${key}"`);
+  });
+
+  it("the hours guide's steps point at keys the Hours page has", () => {
+    const file = readdirSync("drizzle").find((name) => name.endsWith("_hours_guide.sql"))!;
+    const keys = [...readFileSync(`drizzle/${file}`, "utf8").matchAll(/"key": "([^"]+)", "path": "([^"]+)"/g)].map((match) => [match[1], match[2]]);
+    expect(keys).toEqual([["compensation.add-time", "/compensation/hours"], ["compensation.submit-hours", "/compensation/hours"]]);
   });
 });

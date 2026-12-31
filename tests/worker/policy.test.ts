@@ -110,9 +110,9 @@ const expected: Record<Action, string> = {
   "beos.read": "11111111",
   "vendors.read": "11111111",
   "vendors.write": "11101000",
-  // Staff pay: Admin and Technical read and edit it.
-  "staff.pay.read": "11000000",
-  "staff.pay.write": "11000000",
+  // Staff pay: an Admin reads and edits it.
+  "staff.pay.read": "10000000",
+  "staff.pay.write": "10000000",
   // Changing staff roles from the directory: Admin and Technical.
   "staff.roles": "11000000",
   "staff.skills.write": "10000000",
