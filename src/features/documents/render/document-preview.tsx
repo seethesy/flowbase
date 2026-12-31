@@ -35,14 +35,14 @@ function Item({ item, fonts, sources }: { item: LayoutItem; fonts: Layout["fonts
       return (
         <text x={item.x} y={item.y} fontSize={item.size} fill={`#${item.color}`} fontFamily={family(fonts[face])}
           fontWeight={style.startsWith("bold") ? 700 : 400} fontStyle={style.toLowerCase().includes("italic") ? "italic" : "normal"}
-          textLength={item.width > 0 ? item.width : undefined} lengthAdjust="spacingAndGlyphs" xmlSpace="preserve">{item.text}</text>
+          textLength={item.width > 0 && !item.spacing ? item.width : undefined} lengthAdjust="spacingAndGlyphs" letterSpacing={item.spacing} xmlSpace="preserve">{item.text}</text>
       );
     }
     case "rect": return <rect x={item.x} y={item.y} width={item.w} height={item.h} fill={`#${item.fill}`} />;
     case "line": return <line x1={item.x1} y1={item.y1} x2={item.x2} y2={item.y2} stroke={`#${item.color}`} strokeWidth={item.width} />;
     case "dot": return <circle cx={item.x} cy={item.y} r={item.r} fill={`#${item.color}`} />;
     case "box": return (
-      <path d={boxPath(item)} fill={`#${item.fill}`} stroke={`#${item.color}`} strokeWidth={item.width} strokeDasharray={item.dashed ? BOX_DASH.join(" ") : undefined} />
+      <path d={boxPath(item)} fill={`#${item.fill}`} stroke={item.width > 0 ? `#${item.color}` : "none"} strokeWidth={item.width} strokeDasharray={item.dashed ? BOX_DASH.join(" ") : undefined} />
     );
     case "icon": return (
       <g transform={`translate(${item.x} ${item.y}) scale(${item.size / TAG_ICON_SIZE})`} fill="none" stroke={`#${item.color}`} strokeWidth={ICON_STROKE} strokeLinecap="round" data-icon={item.icon}>

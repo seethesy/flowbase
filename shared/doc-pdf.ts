@@ -1,4 +1,4 @@
-import { LineCapStyle, PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import { LineCapStyle, PDFDocument, PDFString, StandardFonts, rgb, setCharacterSpacing, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocImage, type DocModel, type DocPage } from "./doc-model";
 import { BOX_DASH, boxPath, fallbackFace, ICON_STROKE, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./doc-layout";
 import { TAG_ICON_SIZE, tagIconPaths } from "./restriction-icons";
@@ -98,7 +98,9 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
     for (const item of laid.items) {
       switch (item.kind) {
         case "text":
+          if (item.spacing) page.pushOperators(setCharacterSpacing(item.spacing));
           page.drawText(fonts.metrics.clean?.(item.text, item.face) ?? item.text, { x: item.x, y: flip(item.y), size: item.size, font: fonts.faces[item.face], color: color(item.color) });
+          if (item.spacing) page.pushOperators(setCharacterSpacing(0));
           if (item.link) linkTo(pdf, page, item.link, [item.x, flip(item.y) - item.size * 0.25, item.x + item.width, flip(item.y) + item.size]);
           break;
         case "rect":
@@ -112,7 +114,7 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
           break;
         case "box":
           page.drawSvgPath(boxPath(item), {
-            x: 0, y: LETTER.height, color: color(item.fill), borderColor: color(item.color), borderWidth: item.width, ...(item.dashed && { borderDashArray: BOX_DASH }),
+            x: 0, y: LETTER.height, color: color(item.fill), ...(item.width > 0 && { borderColor: color(item.color), borderWidth: item.width }), ...(item.dashed && { borderDashArray: BOX_DASH }),
           });
           break;
         case "icon":
