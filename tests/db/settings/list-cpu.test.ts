@@ -7,6 +7,10 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
+import { marketing } from "./list-cpu/marketing";
+import type { Portion } from "./list-cpu/portion";
+import { sales } from "./list-cpu/sales";
+import { salesTracker } from "./list-cpu/sales-tracker";
 
 // With 2,000 items and 600 events seeded, the median CPU of one
 // list call (one page, through the HTTP handler so JSON encoding counts) stays
@@ -28,6 +32,10 @@ const admin: Actor = {
 };
 const app = createApp({ withDb, resolveActor: async () => admin });
 const BUDGET_MS = 30;
+// The lists screens load whole, in portions.
+const portionSets = [sales, marketing, salesTracker];
+const portions = portionSets.flatMap((set) => set.portions);
+const withLimit = (path: string, limit: number) => `${path}${path.includes("?") ? "&" : "?"}limit=${limit}`;
 
 // A Worker isolate serves many requests, so only warm calls are measured: the
 // first ones pay for compiling the handler, as they do once per isolate.
@@ -93,6 +101,7 @@ beforeAll(async () => {
       now() - interval '365 days' + n * interval '29 hours'
     from generate_series(1, 600) as n
   `);
+  for (const { seed } of portionSets) await seed(db);
 }, 120_000);
 // Leave no generated rows behind: other files count rows by id prefix
 // (tests/db/core/seed.test.ts), and random ids can match it.
@@ -113,9 +122,9 @@ const lists: [string, string][] = [
 // Shared code (routing, the query builder, the driver) compiles on whichever
 // list runs first; warm every list before measuring so the order doesn't matter.
 beforeAll(async () => {
-  for (const [, path] of lists)
+  for (const path of [...lists.map(([, path]) => path), ...portions.map(({ path, largest }) => withLimit(path, largest))])
     for (let i = 0; i < 5; i += 1) await (await app.request(path, {}, env)).text();
-}, 60_000);
+}, 120_000);
 
 it.each(lists)("lists %s within the CPU budget", async (_name, path) => {
   const { median, samples } = await medianCpuMs(path);
@@ -124,3 +133,27 @@ it.each(lists)("lists %s within the CPU budget", async (_name, path) => {
   // The report names the list and its spread, so a CI annotation shows which one is slow.
   expect(median, report).toBeLessThan(BUDGET_MS);
 });
+
+// A full portion of each long list, at its largest size. One that no longer fits
+// says what a smaller one takes, so its size in shared/list-pages.ts can follow.
+const largestFitting = async ({ path, largest }: Portion, limit: number) => {
+  const taken: string[] = [];
+  for (const size of [400, 300, 200, 100].filter((each) => each < largest)) {
+    const { median } = await medianCpuMs(withLimit(path, size));
+    taken.push(`${size} rows take ${median.toFixed(2)} ms`);
+    if (median < limit) return `${taken.join(", ")}: ${size} fits.`;
+  }
+  return `${taken.join(", ")}: none fits, so it has to read less for each row.`;
+};
+
+it.each(portions)("answers a full portion of $name with room in the CPU budget", async (portion) => {
+  const { name, path, largest, share = 2 / 3, counted = (rows) => rows.length } = portion;
+  const rows = await (await app.request(withLimit(path, largest), {}, env)).json() as Record<string, unknown>[];
+  expect(counted(rows), `${name}: the rows seeded must fill a portion`).toBe(largest);
+  const { median } = await medianCpuMs(withLimit(path, largest));
+  const limit = BUDGET_MS * share;
+  const report = `${largest} rows of ${name} take ${median.toFixed(2)} ms, and ${limit} ms is the most a full portion may take.`;
+  console.log(report);
+  const smaller = median < limit ? "" : await largestFitting(portion, limit);
+  expect(median, `${report} ${smaller}`).toBeLessThan(limit);
+}, 120_000);

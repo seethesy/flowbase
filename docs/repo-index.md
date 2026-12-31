@@ -1302,6 +1302,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/file-history.ts`
   - `shared/image-size.ts`
   - `shared/lead-journey.ts`
+  - `shared/list-pages.ts`
   - `shared/nav-icon-names.ts`
   - `shared/offline-beos.ts`
   - `shared/organizers.ts`
