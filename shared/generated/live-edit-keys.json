@@ -1204,6 +1204,25 @@
     "canva-designs.remove.confirm": [],
     "canva-designs.remove.title": [],
     "canva-designs.title": [],
+    "card-carousel.card": [
+      "place",
+      "places",
+      "title"
+    ],
+    "card-carousel.cards": [],
+    "card-carousel.dot": [
+      "place",
+      "places",
+      "title"
+    ],
+    "card-carousel.dots": [],
+    "card-carousel.group": [
+      "place",
+      "places"
+    ],
+    "card-carousel.next": [],
+    "card-carousel.previous": [],
+    "card-carousel.strip": [],
     "clients.client-detail.account-info": [],
     "clients.client-detail.all-clients": [],
     "clients.client-detail.archive": [],

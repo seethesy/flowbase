@@ -14,7 +14,7 @@ Anyone who can see the Dashboard can arrange it for themselves with **Customize*
 - On read, cards no longer on the Admin's layout drop out, and cards on it that the person has neither placed nor hidden (added since they saved) join the bottom of their first column (`cleanDashboardLayout`). A card the Admin hid or deleted is not on the Admin's layout. A card from another page drops out once that page no longer has it or the person can't open the page, and never joins by itself: a card the Admin adds to another page is on nobody's Dashboard until they add it.
 - With a layout, the Dashboard draws their columns (`DashboardColumns` in `src/features/home/dashboard-columns.tsx`, through `PageGrid`'s `arrange`). Each card is as wide as its column and keeps at least the height the Admin gave it. Without one, the Dashboard is the Admin's layout.
 - Role visibility still applies: a card the person's role can't see, or that has nothing to show this time (Waiting for Your Approval), is neither drawn nor offered in Customize, and keeps its place in the saved layout for when it shows again.
-- On a phone (760px wide or less) the columns stack: the first column's cards, then the second's, then the third's.
+- On a phone (640px wide or less) the cards are one carousel ([Page layouts › Cards on a phone](../page-layouts.md#cards-on-a-phone)): the first column's cards, then the second's, then the third's. Up to 760px the columns stack in the same order.
 
 ## Cards from other pages
 

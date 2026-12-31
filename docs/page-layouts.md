@@ -24,6 +24,7 @@ layout a page renders exactly as its code does.
 | `fields=` projection and card queries | `worker/fields.ts`, `worker/card-sql.ts` |
 | `GET/PUT/DELETE /api/layout/:pageKey` (`layout.edit`, Admin), audit-logged | `worker/routes/settings/layout.ts`, `worker/records/settings/layout.ts` |
 | Page grid in view mode (`PageGrid`, `Block`, `useGridFrame`) | `src/app/live-edit/page-grid.tsx`, `grid-layout.tsx` |
+| A phone's card carousels | `src/app/live-edit/carousel/` (`card-groups.ts` which cards share one, `card-carousel.tsx`, `card-track.ts` the moving strip, `open-cards.ts` which card is open); `src/app/open-card.ts` (`openCardOf`, `useLanding`); `stackedOnPhone` in `shared/layout.ts` |
 | A page whose layout hides every card: its message and Show All Cards | `src/app/live-edit/all-cards-hidden.tsx`; `allCardsHidden` in `shared/page-grid.ts`, `showAllCards` and `lastCardProblem` in `shared/page-grid-edit.ts` |
 | Page grid editor and its `PageTools` for the editor panel's tabs | `src/app/live-edit/page-grid-editor.tsx` |
 | Canvas guides, dividers and row actions (page and card grids) | `src/app/live-edit/grid-canvas.tsx` |
@@ -393,7 +394,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   one before it, in reading order, so the wide column's cards come first and
   the side column's follow, one card or several. The code's own columns do at
   680 px of content width and narrower, a saved arrangement at phone width
-  (640 px); a merged-down cell then stands in its own place.
+  (640 px); a merged-down cell then stands in its own place. At phone width a
+  column of two or more cards is a carousel ([Cards on a phone](#cards-on-a-phone)).
   With or without one, the columns start level and each card in them is as
   tall as its own content, at least its line's height (its code height, or
   the height an Admin set), and is not stretched to the other column: a
@@ -432,6 +434,60 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   proposal pages each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
   label/value list, one fact per line, each label above its value under 360px
   (`glance.css`).
+
+### Cards on a phone
+
+At phone width (640px and narrower, `PHONE_QUERY`) a page with two or more cards
+shows them one at a time in a **carousel**; wider screens keep the grid. Live
+edit always shows the grid.
+
+- **Which pages**: the Dashboard, the record pages, the Overview and report
+  pages, Help, a person's own pages and an Admin's own pages. Pages of one list,
+  forms, the Calendar, Schedule, Timeline and Messages, and the document pages
+  and editors keep their cards one under another. They are named once, with the
+  reason, in `stackedOnPhone` in `shared/layout.ts` (every `settings.*` and
+  `imports.*` page too); a new page of that kind adds its key there. A grid
+  inside a card has no carousel.
+- **Which cards share one** (`cardGroups`): a record page has a carousel for each
+  column, in the columns' order, and one for full-width cards that follow each
+  other. Rows with the same columns count as those columns going on; single cards
+  side by side under a page's stacked columns (an event's marketing cards) count
+  as full-width cards. A saved arrangement with three columns has three. Any
+  other page has one carousel, its cards row by row, left to right (a person's
+  own Dashboard: column after column). At a Glance, a loose heading, text, line
+  or button and a report's toolbar are never in one: each keeps its place, and
+  the cards after it start the next carousel. A card alone in its group is drawn
+  plainly.
+- **What isn't there isn't in it**: a card the viewer can't see, one hidden on
+  phones, one switched off on this record and one with nothing to draw. A folded
+  card stays, as its title bar. Collapse and Expand act on every card, also the
+  ones out of view.
+- **Moving**: swipe sideways, press the arrow buttons or a dot, tap the edge of
+  the card before or after, or press Left or Right while the carousel has the
+  focus. After the last card comes the first. More than eight cards show eight
+  dots, smaller towards an end that has more. A table or chart in a card that
+  scrolls sideways takes the swipe until its end. Moving never changes data and
+  keeps what is typed in every card.
+- **Height**: the carousel is as tall as its open card, which is as tall as its
+  content or, when an Admin set its height, at least that.
+- **Screen readers and keyboard**: a group announced as "carousel", each card as
+  "Card 2 of 6: Staffing". Cards out of view are `aria-hidden`, and `inert` once
+  a keyboard is used, so Tab goes only through the open card. With reduced motion
+  cards change without sliding.
+- **Which card is open** is kept with the page's history entry (`open-cards.ts`),
+  never in the address: Back, the page's own Back link, a reload and the record's
+  other tabs bring it back, with the scroll position. A new visit opens the first
+  card. Another card arriving or going never changes the open one; when the open
+  one goes, the next opens.
+- **Reaching a card out of view**: call `openCardOf(element)` before scrolling to
+  or focusing an element; it opens the element's card and does nothing on a wider
+  screen. Links to a part of a page do it for you: `#<id>` (an element's id or a
+  block's) works on every page, `?tab=` through `useLanding`, `JumpLinks` and a
+  save that stops at a field (`usePageEdit`) too.
+- **Turning the phone** past 640px draws the page anew, so while a field someone
+  typed in still holds its text, or a card has unsaved changes or a dialog open,
+  the page waits (`useSteadyPhone`).
+- **On paper** every card prints, one under another.
 
 ### Who sees an element
 
@@ -1518,6 +1574,12 @@ Each page grid registers its `PageTools` (nested grids too).
   `filter-bar-editing.test.tsx`,
   `navigation-layout.test.ts`, `edit-history.test.ts`,
   `all-cards-hidden.test.tsx` (the two messages, Show All Cards, the last card).
+- Cards on a phone: `tests/core/card-groups.test.ts` (which cards share a
+  carousel, the pages that have one), `tests/core/card-carousel.test.tsx`, and in
+  a browser `tests/e2e/core/card-carousel.spec.ts`. A spec at phone width opens a
+  card with `openCard` (`tests/e2e/cards.ts`) before it uses what is in it;
+  `tests/e2e/record-pages.ts` seeds a page of each kind of record. The gap under
+  a card: `tests/e2e/settings/record-pages-audit.spec.ts`.
 - Controls and looks: `row-actions.test.tsx`, `edit-actions.test.tsx`, `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
   `color-palette.test.tsx`, `card-presets.test.tsx`, `button-colors.test.ts`,
   `layout-blocks.test.ts`, `spacing-presets.test.tsx`, `layout-spacing.test.tsx`,

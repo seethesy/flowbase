@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { test, databaseTest, expect, mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
+import { cardsOnPhone } from "../cards";
 import { browserDb } from "../database";
 import { answerDialog } from "../dialog";
 import { startEditing } from "../live-edit";
@@ -183,21 +184,11 @@ databaseTest("a card the person's role can't see is neither shown nor offered, a
   expect((await savedFor(staff.id))?.hidden.sort()).toEqual(["all-tasks", "approvals", "my-leads", "my-tasks"]);
 });
 
-test("at phone width a 3-column layout shows as one column in column order, and Customize moves cards up and down", async ({ page }) => {
+test("at phone width a 3-column layout is one carousel in column order, and Customize moves cards up and down", async ({ page }) => {
   await saveFor(signedInUser.id, { columns: [["my-leads"], ["my-tasks", "all-tasks"], ["upcoming-events", "working-staff"]], hidden: [] });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/");
-  const order = ["my-leads", "my-tasks", "all-tasks", "upcoming-events", "working-staff"];
-  const boxes = [];
-  for (const id of order) {
-    const box = await page.locator(`.dashboard-columns [data-block-id='${id}']`).boundingBox();
-    expect(box, id).not.toBeNull();
-    boxes.push(box!);
-  }
-  for (let index = 1; index < boxes.length; index++) {
-    expect(boxes[index].y, order[index]).toBeGreaterThan(boxes[index - 1].y + boxes[index - 1].height - 1);
-    expect(Math.abs(boxes[index].x - boxes[0].x), order[index]).toBeLessThan(2);
-  }
+  await expect.poll(() => cardsOnPhone(page)).toEqual([["my-leads", "my-tasks", "all-tasks", "upcoming-events", "working-staff"]]);
 
   await customize(page).click();
   await expect(columnChoice(page, "3")).toBeHidden();

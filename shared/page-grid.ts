@@ -951,6 +951,14 @@ function withoutLoneLines(rows: GridRow[], blocks: LayoutBlock[]): Pick<LayoutDo
 
 // A line's minimum height on screen: its px.
 export const linePixels = (line: GridLine) => line.height;
+// The height set for an element: its line's, or its merged-down cell's rows'.
+export function setHeight(grid: PageGridSpec, item: GridItem): number | undefined {
+  const slot = slotOf(item);
+  const rows = slotRows(grid, slot);
+  if (rows > 1) return grid.rows.slice(slot.y, slot.y + rows).reduce((total, row) => total + linePixels(row), 0);
+  const line = getLine(grid, slot);
+  return line && linePixels(line);
+}
 // View mode: a line collapses when every element in it, and every
 // element of its stacks, is folded. A line with nothing in it keeps its space.
 export function lineFolded(items: (GridItem & { id: string })[], ref: LineRef, folded: ReadonlySet<string>): boolean {

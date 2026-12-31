@@ -1,0 +1,105 @@
+/* A phone's cards (page-cards.tsx) and their carousels (card-carousel.tsx,
+   card-track.ts). */
+.page-cards { min-width: 0; grid-column: 1 / -1; }
+
+.card-carousel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  /* Opened from below, it stops under the header row. */
+  scroll-margin-top: 72px;
+}
+/* A link to a card, or to a part of one, stops with the dots in view. */
+.card-carousel:not([data-single]) :is([data-block-id], [data-hub-section]) { scroll-margin-top: 72px; }
+.card-carousel__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 0;
+  padding-bottom: var(--space-1);
+}
+.card-carousel__step.card-carousel__step {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+}
+
+/* Each dot's tap area is 24px wide at least, more where there is room, so eight
+   fit beside the buttons on the narrowest phone. */
+.card-carousel__dots { display: flex; flex: 1 1 auto; justify-content: center; min-width: 0; }
+.card-dot {
+  display: grid;
+  place-items: center;
+  flex: 0 1 32px;
+  min-width: 24px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius);
+  background: none;
+  cursor: pointer;
+}
+.card-dot::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--muted);
+  transition: width 160ms ease, background-color 160ms ease;
+}
+.card-dot[data-size="small"]::before { width: 6px; height: 6px; }
+.card-dot[data-size="tiny"]::before { width: 4px; height: 4px; }
+.card-dot[aria-current]::before { width: 16px; background: var(--primary); }
+
+/* The strip runs to the edges of the screen (--page-side is the page's side
+   padding there), so an edge of the card before and after shows. The cards are
+   the page's full width less those edges. Its padding keeps shadows and focus
+   rings whole; --card-room is for a hint over the card's lower edge. */
+.card-track {
+  --card-glimpse: 20px;
+  --card-gap: 12px;
+  box-sizing: border-box;
+  margin: -6px calc(-1 * var(--page-side, 17px)) -14px;
+  padding: 6px 0 calc(14px + var(--card-room, 0px));
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.card-track::-webkit-scrollbar { display: none; }
+.card-track:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.card-rail { position: relative; margin: 0 calc(var(--card-glimpse) + var(--card-gap)); }
+/* The far end of the strip, so it can always scroll on. */
+.card-rail::after { content: ""; position: absolute; top: 0; left: calc(1000 * (100% + var(--card-gap))); width: 1px; height: 1px; }
+
+.card-slide,
+.card-edge {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--card-at, 0) * (100% + var(--card-gap)));
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  overflow: clip;
+  opacity: 0.5;
+  pointer-events: none;
+}
+.card-slide { scroll-snap-align: center; scroll-snap-stop: always; transition: opacity 160ms ease; }
+.card-slide[data-open] { position: relative; inset-block: auto; overflow: visible; opacity: 1; pointer-events: auto; }
+.card-edge { border: var(--hairline); border-radius: var(--radius); background: var(--surface); }
+.card-edge[hidden] { display: none; }
+
+/* A card alone in its column: the card, full width, with nothing around it. */
+.card-carousel[data-single] > .card-track { margin: 0; padding: 0; overflow: visible; }
+.card-carousel[data-single] > .card-track > .card-rail { margin: 0; }
+.card-carousel[data-single] > .card-track > .card-rail::after { content: none; }
+
+/* On paper every card, one under another. */
+@media print {
+  .card-carousel__bar, .card-edge, .card-rail::after { display: none; }
+  .card-track, .card-rail { margin: 0; padding: 0; overflow: visible; }
+  .card-slide, .card-slide[data-open] { position: static; margin-bottom: var(--space-3); overflow: visible; opacity: 1; }
+}

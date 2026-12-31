@@ -11,7 +11,7 @@ const PREFIX = "flowbase.back.";
 // React Router's key for an entry it did not make (a typed address, or the
 // first page of a tab), which every such entry shares: nothing is kept for it.
 const NO_KEY = "default";
-const entryKey = () => {
+export const entryKey = () => {
   const state = typeof window === "undefined" ? null : (window.history.state as { key?: unknown } | null);
   return typeof state?.key === "string" ? state.key : NO_KEY;
 };
@@ -25,6 +25,10 @@ export function keyHistoryEntry() {
   window.history.replaceState({ usr: null, idx: 0, ...state, key }, "");
 }
 export const backStateKey = (entry: string, name: string) => `${PREFIX}${entry}.${name}`;
+// What a history entry keeps under a name, for code that isn't one component's
+// state (useBackState).
+export const readBackState = <T,>(entry: string, name: string) => (entry === NO_KEY ? undefined : read<T>(backStateKey(entry, name)));
+export const writeBackState = (entry: string, name: string, value: unknown) => { if (entry !== NO_KEY) write(backStateKey(entry, name), value); };
 
 function read<T>(key: string): T | undefined {
   try {
@@ -91,7 +95,9 @@ export function holdScroll(place: () => void): () => void {
 
 // The window's scroll position per history entry: saved while scrolling, and
 // put back when Back or Forward returns to the entry (once the page is tall
-// enough, as its rows load). Other navigations keep today's behaviour.
+// enough, as its rows load), or the app's own back link does on a phone to a
+// page with card carousels (`returnTo`, the entry it left). Any other
+// navigation starts at the top.
 export function useBackScroll() {
   const location = useLocation();
   const navigation = useNavigationType();
@@ -115,14 +121,16 @@ export function useBackScroll() {
       cancelAnimationFrame(frame);
     };
   }, []);
+  const returned = (location.state as { returnTo?: string } | null)?.returnTo;
+  const from = navigation === "POP" ? location.key : navigation === "PUSH" ? returned : undefined;
   useLayoutEffect(() => {
-    if (navigation !== "POP") return;
-    const target = read<Record<string, number>>(SCROLL)?.[location.key];
+    if (!from) return;
+    const target = read<Record<string, number>>(SCROLL)?.[from];
     if (!target) return;
     // Held for the whole time: the page can shrink while the list reloads
     // (clamping the scroll) and grow again once its rows arrive.
     return holdScroll(() => {
       if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target);
     });
-  }, [location.key, navigation]);
+  }, [location.key, from]);
 }
