@@ -271,9 +271,10 @@ export async function saveAppearance(db: Db, actor: Actor, appearance: Appearanc
   return { appearance };
 }
 
-// The signed-in person's two sound switches (Sound effects off and Message
-// sounds on by default), kept on their user so they are the same on every device.
-const soundColumns = { soundEffects: users.soundEffects, messageSounds: users.messageSounds };
+// The signed-in person's three sound switches (Sound effects off, First-load
+// sound and Message sounds on by default), kept on their user so they are the
+// same on every device.
+const soundColumns = { soundEffects: users.soundEffects, firstLoadSound: users.firstLoadSound, messageSounds: users.messageSounds };
 export async function userSounds(db: Db, actor: Actor): Promise<SoundsSetting> {
   const [row] = await db.select(soundColumns).from(users).where(eq(users.id, actor.userId));
   return row ?? DEFAULT_SOUNDS;

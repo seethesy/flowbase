@@ -202,7 +202,7 @@ export function authRoutes(options: { withDb?: RunWithDb }) {
     const { appearance } = await parseBody(c, appearanceSchema);
     return c.json(await record(c, (db, actor) => saveAppearance(db, actor, appearance)));
   });
-  // The person's Sound effects and Message sounds switches.
+  // The person's Sound effects, First-load sound and Message sounds switches.
   routes.get("/sounds", requirePermission("auth.read"), async (c) => {
     c.header("Cache-Control", "no-store");
     return c.json(await record(c, (db, actor) => userSounds(db, actor)));

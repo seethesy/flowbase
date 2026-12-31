@@ -5,7 +5,7 @@ import { startSoundCues, watchArrivals } from "../../src/app/sound-cues";
 import { soundsChangeSchema, storedSound, toSound } from "../../shared/sounds";
 
 // The sound player: one sound per action (a press's own sound wins over Pop,
-// a second sound within DROP_MS is dropped), the two sound switches, the quiet
+// a second sound within DROP_MS is dropped), the three sound switches, the quiet
 // cases, the autoplay rule before any press and the recipes.
 
 // A stand-in AudioContext that records each oscillator's frequency and each
@@ -70,7 +70,7 @@ beforeEach(() => {
   state = "running";
   allowed = true;
   resetSounds();
-  setSoundsOn({ soundEffects: true, messageSounds: true });
+  setSoundsOn({ soundEffects: true, firstLoadSound: true, messageSounds: true });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -189,13 +189,21 @@ describe("one sound per action", () => {
 });
 
 describe("when sounds stay quiet", () => {
-  it("Message sounds governs the message sound and Sound effects every other", () => {
+  it("Message sounds governs the message sound, First-load sound the first load's and Sound effects every other", () => {
     const names = Object.keys(recipes) as (keyof typeof recipes)[];
     expect(names.filter((name) => switchFor(name) === "messageSounds")).toEqual(["message"]);
+    expect(names.filter((name) => switchFor(name) === "firstLoadSound")).toEqual(["entrance"]);
+  });
+
+  it("the first-load sound plays with sound effects off, and never with its own switch off", () => {
+    setSoundsOn({ soundEffects: false, firstLoadSound: true, messageSounds: false });
+    expect(playSound("entrance")).toBe(true);
+    setSoundsOn({ soundEffects: true, firstLoadSound: false, messageSounds: true });
+    expect(playSound("entrance")).toBe(false);
   });
 
   it("with only message sounds on, presses, saves and page changes are silent", () => {
-    setSoundsOn({ soundEffects: false, messageSounds: true });
+    setSoundsOn({ soundEffects: false, firstLoadSound: false, messageSounds: true });
     expect(playSound("save")).toBe(false);
     expect(playSound("page")).toBe(false);
     pressed(button("<button type='button'>Filters</button>"));
@@ -205,7 +213,7 @@ describe("when sounds stay quiet", () => {
   });
 
   it("with only sound effects on, a new message is silent and doesn't take a press's Pop", () => {
-    setSoundsOn({ soundEffects: true, messageSounds: false });
+    setSoundsOn({ soundEffects: true, firstLoadSound: true, messageSounds: false });
     pressed(button("<button type='button'>Filters</button>"));
     expect(playSound("message")).toBe(false);
     vi.runAllTimers();
@@ -218,18 +226,18 @@ describe("when sounds stay quiet", () => {
     expect(played).toHaveLength(0);
   });
 
-  it("plays the first-load sound once a browser that allows it has started audio", async () => {
+  it("plays a sound that comes before any press once a browser that allows it has started audio", async () => {
     state = "suspended";
-    playSound("entrance");
+    playSound("message");
     expect(played).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(WAKE_MS);
-    expect(firstTones()).toEqual([523.25, 783.99]);
+    expect(firstTones()).toEqual([500, 650]);
   });
 
   it("skips it in a browser that blocks audio, and never plays it late", async () => {
     state = "suspended";
     allowed = false;
-    playSound("entrance");
+    playSound("message");
     await vi.advanceTimersByTimeAsync(WAKE_MS);
     // The first press starts audio: only its own sound plays.
     allowed = true;
@@ -239,13 +247,32 @@ describe("when sounds stay quiet", () => {
     expect(firstTones()).toEqual([320]);
   });
 
-  it("a press while the first-load sound still waits gives it up", async () => {
+  it("a press while a sound still waits gives it up", async () => {
     state = "suspended";
-    playSound("entrance");
+    playSound("message");
     unlockAudio();
     await vi.advanceTimersByTimeAsync(WAKE_MS);
     expect(played).toHaveLength(0);
     expect(playSound("save")).toBe(true);
+  });
+
+  it("the press that starts the first-load sound drops its own Pop, page change and save; the next press has its own", () => {
+    const now = vi.spyOn(performance, "now");
+    now.mockReturnValue(1000);
+    unlockAudio(true);
+    expect(playSound("entrance")).toBe(true);
+    pressed(button("<button>Filters</button>"));
+    vi.runAllTimers();
+    now.mockReturnValue(2000);
+    expect(playSound("page")).toBe(false);
+    expect(playSound("save")).toBe(false);
+    // A message isn't the press's sound.
+    expect(playSound("message")).toBe(true);
+    now.mockReturnValue(3000);
+    unlockAudio();
+    pressed(button("<button>Filters</button>"));
+    vi.runAllTimers();
+    expect(firstTones()).toEqual([523.25, 783.99, 500, 650, 320]);
   });
 });
 
@@ -285,10 +312,11 @@ describe("the recipes", () => {
 });
 
 describe("the sound switches' stored values", () => {
-  it("with nothing stored, sound effects are off and message sounds on", () => {
+  it("with nothing stored, sound effects are off, first-load sound and message sounds on", () => {
     expect(toSound("soundEffects", null)).toBe(false);
+    expect(toSound("firstLoadSound", null)).toBe(true);
     expect(toSound("messageSounds", null)).toBe(true);
-    for (const which of ["soundEffects", "messageSounds"] as const) {
+    for (const which of ["soundEffects", "firstLoadSound", "messageSounds"] as const) {
       expect(toSound(which, storedSound(true))).toBe(true);
       expect(toSound(which, storedSound(false))).toBe(false);
     }

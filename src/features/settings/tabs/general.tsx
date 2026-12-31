@@ -26,6 +26,7 @@ export function GeneralCard() {
     <Section title={<T id="settings.general.title">General</T>}>
       <LayoutItem id="general.appearance" name="Appearance"><AppearanceRow /></LayoutItem>
       <LayoutItem id="general.sound-effects" name="Sound Effects"><SoundEffectsRow /></LayoutItem>
+      <LayoutItem id="general.first-load-sound" name="First-Load Sound"><FirstLoadSoundRow /></LayoutItem>
       <LayoutItem id="general.message-sounds" name="Message Sounds"><MessageSoundsRow /></LayoutItem>
       <LayoutItem id="general.animations" name="Animations"><AnimationsRow /></LayoutItem>
       <LayoutItem id="general.profile-pictures" name="Show Profile Pictures"><ProfilePicturesRow /></LayoutItem>
@@ -69,15 +70,29 @@ function AppearanceRow() {
   );
 }
 
-// Presses, saves, deletes, errors, page changes and the first load; off to start.
+// Presses, saves, deletes, errors and page changes; off to start.
 function SoundEffectsRow() {
   const { soundEffects } = useSounds();
   const { error, save } = useSaving();
   return (
     <SettingRow name={<T id="settings.general.sound-effects">Sound Effects</T>}
-      hint={<T id="settings.general.sound-effects-hint">Play when you press a button, save, delete, change page, get an error or open the app.</T>}
+      hint={<T id="settings.general.sound-effects-hint">Play when you press a button, save, delete, change page or get an error.</T>}
       control={(ids) => <RoundCheck role="switch" {...ids} checked={soundEffects}
         onChange={(event) => { const on = event.target.checked; void save(() => chooseSound("soundEffects", on)); }} />}>
+      <ErrorText message={error} />
+    </SettingRow>
+  );
+}
+
+// The first-load animation; on to start.
+function FirstLoadSoundRow() {
+  const { firstLoadSound } = useSounds();
+  const { error, save } = useSaving();
+  return (
+    <SettingRow name={<T id="settings.general.first-load-sound">First-Load Sound</T>}
+      hint={<T id="settings.general.first-load-sound-hint">{"Plays with the opening screen of {crmName}, or at your first click when your browser blocks sound until then."}</T>}
+      control={(ids) => <RoundCheck role="switch" {...ids} checked={firstLoadSound}
+        onChange={(event) => { const on = event.target.checked; void save(() => chooseSound("firstLoadSound", on)); }} />}>
       <ErrorText message={error} />
     </SettingRow>
   );
