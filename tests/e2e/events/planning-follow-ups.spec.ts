@@ -89,5 +89,9 @@ databaseTest("kitchen dishes open their method and scaled ingredients and prep c
   await page.evaluate(() => document.body.classList.remove("printing-kitchen-sheet"));
   await page.getByRole("link", { name: "Method and ingredients for 120 servings" }).click();
   await expect(page.getByText("Roast the chicken.")).toBeVisible();
-  await expect(page.getByRole("table", { name: "Scaled Ingredients" })).toContainText("Chicken breast");
+  // The page opens at Ingredients, worked out for the event's servings.
+  const ingredients = page.locator('[data-block-id="ingredients"]');
+  await expect(ingredients.getByRole("spinbutton", { name: "Servings", exact: true })).toHaveValue("120");
+  await expect(ingredients.getByRole("row").filter({ hasText: "Chicken breast" })).toContainText("12 each");
+  await expect(ingredients.getByRole("button", { name: "Back to 10", exact: true })).toBeInViewport();
 });

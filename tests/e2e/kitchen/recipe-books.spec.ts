@@ -70,7 +70,9 @@ test("part-time Kitchen Staff reads the method with no recipe costs", async ({ p
   await page.goto(`/#/recipes/${dish.id}`);
   await expect(page.getByText("Sear until golden.", { exact: true })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Cost", exact: true })).toHaveCount(0);
-  await expect(page.getByText("$40.00", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("Your role can't see costs.")).toBeVisible();
+  await expect(page.locator("#main-content")).not.toContainText("$");
+  await expect(page.locator('[data-glance="costPerServing"]')).toHaveCount(0);
   await page.getByRole("link", { name: "← Recipe Book" }).click();
   await expect(page.getByRole("columnheader", { name: "Cost Per Serving" })).toHaveCount(0);
 });

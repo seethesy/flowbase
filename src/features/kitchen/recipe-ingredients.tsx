@@ -67,7 +67,7 @@ function ServingsControl({ value }: { value: ReturnType<typeof useServings> }) {
         <T id="recipes.servings.back" values={{ servings: value.yields }}>{"Back to {servings}"}</T>
       </Button>}
       <span className="muted" aria-hidden>{label}</span>
-      <span className="servings__stepper">
+      <span className="servings__stepper" data-joined>
         <button type="button" aria-label={fewer} disabled={(value.servings ?? 0) <= 1} onClick={() => value.step(-1)}><Minus size={14} aria-hidden /></button>
         <input type="number" inputMode="decimal" min="1" step="any" aria-label={label} value={value.text} aria-invalid={value.problem ? true : undefined}
           onChange={(event) => value.type(event.target.value)} />

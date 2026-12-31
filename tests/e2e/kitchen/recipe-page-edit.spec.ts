@@ -14,13 +14,12 @@ import { createRecipe } from "../../../worker/records/kitchen/recipes";
 import { block, cancelRecord, editRecord, expectEditing, expectNoCardEdit, recordHeader, saveRecord } from "../record-page";
 
 // The recipe page's one Edit (page-wide, as on the client page): the header's
-// Edit turns Dish, Ingredients, Directions, Notes, Allergens and dietary tags
-// and Associated items into inputs at once, and one Save changes saves them;
-// Scale is a calculator outside Edit, so its Servings never count as a change.
+// Edit turns the summary card's text, Ingredients, Directions, Notes and
+// Associated items into inputs at once, and one Save changes saves them.
 // A role without Recipes write sees no Edit. Invented data only.
 const pageKey = "recipes.detail";
 const header = (page: Page) => recordHeader(page, pageKey);
-const recipeCards = ["dish", "tags", "ingredients", "method", "notes", "associated-items"];
+const recipeCards = ["at-a-glance", "ingredients", "method", "notes", "associated-items"];
 const admin = seedUsers[0];
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 const sidebarLink = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Dashboard" });
@@ -56,21 +55,21 @@ test("Edit makes every card editable at once; one Save changes saves a new ingre
 
   await editRecord(page, pageKey);
   await expectEditing(page, pageKey);
-  await expect(page.locator(".eyebrow").first()).toHaveText("Recipe · Editing");
+  await expect(page.locator(".eyebrow").first()).toHaveText("Editing");
   await expect(header(page).getByRole("textbox", { name: "Recipe Name" })).toHaveValue("Synthetic pesto");
   // Every part at once.
-  const dish = block(page, "dish");
-  await expect(dish.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Basil and pine nuts");
+  const summary = block(page, "at-a-glance");
+  await expect(summary.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Basil and pine nuts");
   await expect(block(page, "notes").getByRole("textbox", { name: "BEO Note" })).toBeVisible();
   await expect(block(page, "ingredients").getByRole("group", { name: "Ingredient Line 1" })).toBeVisible();
   await expect(block(page, "method").getByLabel(/^Steps/)).toHaveValue("Blend the basil.");
-  await expect(block(page, "tags").getByRole("group", { name: "Allergens" })).toBeVisible();
+  await expect(block(page, "at-a-glance").getByRole("group", { name: "Allergens" })).toBeVisible();
   await expect(block(page, "associated-items").getByRole("button", { name: "Add Associated Item", exact: true })).toBeVisible();
   // The card has no Save of its own.
   await expect(page.getByRole("button", { name: "Save associated items" })).toHaveCount(0);
   await expectNoCardEdit(page, recipeCards);
 
-  await dish.getByRole("textbox", { name: "Description", exact: true }).fill("Basil, garlic and pine nuts");
+  await summary.getByRole("textbox", { name: "Description", exact: true }).fill("Basil, garlic and pine nuts");
   const ingredients = block(page, "ingredients");
   await ingredients.getByRole("button", { name: "Add Ingredient" }).click();
   const line = ingredients.getByRole("group", { name: "Ingredient Line 2" });
@@ -81,7 +80,7 @@ test("Edit makes every card editable at once; one Save changes saves a new ingre
   await choose(associated.getByRole("combobox", { name: "Item 1" }), { label: "Synthetic heat lamp" });
   await saveRecord(page, pageKey);
 
-  await expect(dish).toContainText("Basil, garlic and pine nuts");
+  await expect(summary).toContainText("Basil, garlic and pine nuts");
   await expect(ingredients).toContainText("Synthetic garlic");
   await expect(associated).toContainText("Synthetic heat lamp");
   expect((await recipeRow(recipe.id)).description).toBe("Basil, garlic and pine nuts");
@@ -157,37 +156,16 @@ test("Save changes names the first problem and keeps every typed value", async (
   const recipe = await seedRecipe();
   await page.goto(`/#/recipes/${recipe.id}`);
   await editRecord(page, pageKey);
-  const dish = block(page, "dish");
-  await dish.getByRole("textbox", { name: "Description", exact: true }).fill("Kept as typed");
+  const summary = block(page, "at-a-glance");
+  await summary.getByRole("textbox", { name: "Description", exact: true }).fill("Kept as typed");
   await block(page, "ingredients").getByRole("button", { name: "Add Ingredient" }).click();
   await header(page).getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Ingredients › Ingredient 2: pick an ingredient." })).toBeVisible();
   await expectEditing(page, pageKey);
-  await expect(dish.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Kept as typed");
+  await expect(summary.getByRole("textbox", { name: "Description", exact: true })).toHaveValue("Kept as typed");
   await block(page, "ingredients").getByRole("group", { name: "Ingredient Line 2" }).getByRole("button", { name: "Remove Ingredient" }).click();
   await saveRecord(page, pageKey);
   await expect.poll(async () => (await recipeRow(recipe.id)).description).toBe("Kept as typed");
-});
-
-test("changing Servings in Scale never marks the page as changed", async ({ page }) => {
-  const recipe = await seedRecipe();
-  await page.goto(`/#/recipes/${recipe.id}`);
-  const scale = block(page, "scale");
-  await editRecord(page, pageKey);
-  await scale.getByLabel("Servings", { exact: true }).fill("40");
-  await scale.getByRole("button", { name: "Scale", exact: true }).click();
-  await expect(scale.getByLabel("Servings", { exact: true })).toHaveValue("40");
-  // Cancel asks nothing: there is nothing to discard.
-  await cancelRecord(page, pageKey);
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect(header(page).getByRole("button", { name: "Edit", exact: true })).toBeVisible();
-  // Nor does leaving the page.
-  await editRecord(page, pageKey);
-  await scale.getByLabel("Servings", { exact: true }).fill("80");
-  await scale.getByRole("button", { name: "Scale", exact: true }).click();
-  await sidebarLink(page).click();
-  await expect(page.getByRole("alertdialog")).toHaveCount(0);
-  await expect(page).not.toHaveURL(/#\/recipes\//);
 });
 
 test("with unsaved changes, leaving the recipe page or Cancel asks first", async ({ page }) => {

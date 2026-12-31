@@ -156,8 +156,8 @@ const pageEdit: (RecordCase & { pageKey: string })[] = [
       return `/#/recipes/${dish.id}`;
     },
     title: "Synthetic herb chicken",
-    glance: ["category", "yield", "costPerServing"],
-    card: "dish",
+    glance: ["yield", "portionSize", "piecesPerGuest", "costPerServing"],
+    card: "at-a-glance",
     input: (card) => card.getByRole("textbox", { name: "Description", exact: true }),
     value: "Roasted with a synthetic herb crust",
   },
