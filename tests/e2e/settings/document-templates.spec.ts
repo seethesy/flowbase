@@ -347,13 +347,13 @@ test("a BEO template's priced blocks are Sections from the event named for their
   // In the BEO template, none is.
   await list.getByRole("button", { name: /Base default BEO/ }).click();
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Base default BEO");
-  for (const part of ["Menu", "Drinks", "Staff", "Setup / decor"])
+  for (const part of ["Food", "Drinks", "Staff", "Setup and Decor List"])
     await expect(page.getByRole("listitem", { name: new RegExp(`^${part.replace("/", "\\/")}, Section from the event, block`) })).toBeVisible();
   await expect(builder.getByText("Priced section")).toHaveCount(0);
-  await page.getByRole("listitem", { name: /^Menu, Section from the event, block/ }).locator(".template-block-name").click();
+  await page.getByRole("listitem", { name: /^Food, Section from the event, block/ }).locator(".template-block-name").click();
   const settings = page.getByRole("region", { name: "Block Settings" });
   await expect(settings.getByRole("heading", { name: "Section from the event" })).toBeVisible();
-  await expect(settings.getByRole("combobox", { name: "Section" })).toContainText("Menu");
+  await expect(settings.getByRole("combobox", { name: "Section" })).toContainText("Food");
   const add = page.getByRole("combobox", { name: "Add Block" });
   await add.click();
   const options = page.getByRole("listbox").last();

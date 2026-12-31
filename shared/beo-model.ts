@@ -142,14 +142,14 @@ const toneColors: Record<TagTone, { color: string; fill: string }> = {
 const NOT_REVIEWED = "92400e";
 const PANEL = "fffbeb";
 const TAG_SIZE = 12;
-export function restrictionBlocks(value: GuestRestrictions): DocBlock[] {
+export function restrictionBlocks(value: GuestRestrictions, size = TAG_SIZE): DocBlock[] {
   const state = restrictionState(value);
   const detail = value.detail ? [paragraph(value.detail)] : [];
   if (state === "restrictions") {
     const column = (tone: TagTone, title: string, labels: string[]) => cell([
-      paragraph([{ kind: "tag", text: title.toUpperCase(), icon: columnIcons[tone], color: toneColors[tone].color, size: 10 }]),
+      paragraph([{ kind: "tag", text: title.toUpperCase(), icon: columnIcons[tone], color: toneColors[tone].color, size: Math.min(10, size) }]),
       paragraph(labels.length
-        ? labels.flatMap((label, index): DocInline[] => [...(index ? [text("  ")] : []), { kind: "tag", text: label, icon: tagIcon(tone, label), size: TAG_SIZE, ...toneColors[tone] }])
+        ? labels.flatMap((label, index): DocInline[] => [...(index ? [text("  ")] : []), { kind: "tag", text: label, icon: tagIcon(tone, label), size, ...toneColors[tone] }])
         : restrictionText.none),
     ]);
     return [{
@@ -166,7 +166,7 @@ export function restrictionBlocks(value: GuestRestrictions): DocBlock[] {
     kind: "table", borders: false,
     frame: none ? toneColors.dietary : { color: NOT_REVIEWED, fill: PANEL, dashed: true },
     rows: [{ cells: [cell([
-      paragraph([{ kind: "tag", text: none ? restrictionText.noneReported : restrictionText.notReviewed, icon: none ? "circle-check" : "info", color: none ? toneColors.dietary.color : NOT_REVIEWED, size: TAG_SIZE }]),
+      paragraph([{ kind: "tag", text: none ? restrictionText.noneReported : restrictionText.notReviewed, icon: none ? "circle-check" : "info", color: none ? toneColors.dietary.color : NOT_REVIEWED, size }]),
       ...(line ? [paragraph(line)] : []),
       ...detail,
     ])] }],

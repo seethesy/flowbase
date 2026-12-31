@@ -21,6 +21,8 @@ import type { Db } from "../../db/client";
 import type { DbLike } from "../../db/client";
 import { barInventoryItems, events, inventoryRentalDetails, masterInventoryItems, proposalVersions, recipes, users } from "../../db/schema";
 import { ApiError } from "../../hono";
+import { insertPictures } from "../../../shared/section-layout";
+import { getCachedSettings } from "../settings/settings";
 import { choosablePublishedTemplate, defaultPublishedTemplate, proposalTemplateChoices, publishedTemplateVersion } from "../settings/document-templates";
 import { draftValuesFor } from "./proposal-drafts";
 import { linkedInventoryLines, previewAssociatedRentals, rentalItems } from "../events/linked-inventory";
@@ -58,6 +60,7 @@ export async function leadFacts(db: Db, actor: Actor, leadId: string) {
     guestCount: lead?.guestCount ?? null,
     salesperson: person ?? null,
     you: you ?? null,
+    company: (await getCachedSettings(db)).company.name,
   };
 }
 export type LeadFacts = Awaited<ReturnType<typeof leadFacts>>;
@@ -72,6 +75,7 @@ const pictures = (db: Db, actor: Actor, env: Partial<Bindings>, template: Publis
   pictureUrls(db, actor, env, [
     ...[template.content.style.logo, template.content.style.watermark].flatMap((one) => (one ? [one.attachmentId] : [])),
     ...document.photos.map((photo) => photo.attachmentId),
+    ...insertPictures(document.layout),
   ]);
 
 export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<Bindings>, id: string): Promise<StructuredContext> {

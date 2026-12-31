@@ -74,8 +74,8 @@ test("a BEO that no proposal gave opens in the same editor with everything it ho
   await expect(page.locator(".structured-editor-head").getByRole("button", { name: "Preview" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Colour Key" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link")).toHaveText([
-    "Guest Restrictions", "Event Summary", "Menu", "Drinks", "Staff", "Setup & Decor", "Cleanup Checklist", "Timeline", "Run of Show", "Layout", "Inventory Pull Lists",
-    "Photos", "Custom Sections", "Additional Notes",
+    "Guest Restrictions", "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Run of Show", "Layout", "Pull List",
+    "Photos of the Space", "Custom Sections", "Additional Notes",
   ]);
   // No version, status or approval.
   await expect(page.locator(".structured-editor-head .badge")).toHaveCount(0);
@@ -85,12 +85,12 @@ test("a BEO that no proposal gave opens in the same editor with everything it ho
   await expect(summary.getByLabel("Set Up From Hour")).toHaveValue("3");
   await expect(summary.getByLabel("Components")).toHaveValue("food, drinks");
   await expect(summary.getByLabel("Transportation notes")).toHaveValue("Synthetic: load Friday");
-  await expect(section(page, "Setup & Decor").getByLabel("Setup details")).toHaveValue("Synthetic: linens on all tables");
-  await expect(section(page, "Setup & Decor")).toContainText("Cocktail hour");
+  await expect(section(page, "Setup and Decor List").getByLabel("Setup details")).toHaveValue("Synthetic: linens on all tables");
+  await expect(section(page, "Setup and Decor List")).toContainText("Cocktail hour");
   await expect(section(page, "Layout")).toContainText("Ballroom");
   await expect(section(page, "Additional Notes").getByRole("textbox")).toHaveValue("Synthetic: bring extra ice");
   await expect(section(page, "Cleanup Checklist")).toContainText("Strip linens");
-  const timeline = section(page, "Timeline");
+  const timeline = section(page, "Schedule");
   await expect(timeline.getByLabel("What Happens in Timeline Row 1")).toHaveValue("Guests arrive");
   await expect(timeline.getByLabel("Who or Notes for Timeline Row 1")).toHaveValue("Synthetic greeters at the gate");
   await expect(timeline).toContainText("until 6:00 PM");
@@ -155,7 +155,7 @@ test("the editor's cards on this BEO are not crowded at 1280×800 with the page 
   await expect(section(page, "Additional Notes").getByRole("textbox")).toBeEnabled();
   await startEditing(page);
   await expectNoCrowding(page.locator(".structured-editor-head"));
-  for (const name of ["Event Summary", "Setup & Decor", "Cleanup Checklist", "Timeline", "Run of Show", "Layout", "Additional Notes"])
+  for (const name of ["Event Summary", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Run of Show", "Layout", "Additional Notes"])
     await expectNoCrowding(section(page, name));
 });
 
@@ -175,7 +175,7 @@ test("on a phone, setup photos can be added and the cleanup checklist checked of
 
   // The phone layout: section chips on top, Preview and Save in the bar.
   await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("button"))
-    .toHaveText(["Restrictions", "Summary", "Menu", "Drinks", "Staff", "Setup", "Cleanup", "Timeline", "Run of Show", "Layout", "Pull Lists", "Photos", "Notes"]);
+    .toHaveText(["Restrictions", "Summary", "Food", "Drinks", "Staff", "Setup", "Cleanup", "Schedule", "Run of Show", "Layout", "Pull List", "Photos", "Notes"]);
   await expect(page.getByRole("region", { name: "Bottom Bar" }).getByRole("button")).toHaveText(["Preview", "Save"]);
 
   const item = page.getByRole("checkbox", { name: "Strip linens" });

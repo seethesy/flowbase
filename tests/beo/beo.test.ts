@@ -50,7 +50,7 @@ const content: BeoContent = {
     courses: [
       {
         course: "Mains",
-        lines: [{ name: "Short rib", quantity: null, tbd: true, allergens: ["dairy"], dietaryTags: [], notes: "" }],
+        lines: [{ id: "00000000-0000-4000-8000-000000000301", recipeId: null, name: "Short rib", quantity: null, tbd: true, allergens: ["dairy"], dietaryTags: [], notes: "" }],
       },
     ],
     allergens: ["dairy"],
@@ -68,7 +68,7 @@ const content: BeoContent = {
         startTime: "16:00",
         endTime: "23:30",
         activities: "",
-        slots: [{ label: "Server", department: "service", assignee: null, open: true }],
+        slots: [{ id: "00000000-0000-4000-8000-000000000302", label: "Server", department: "service", assignee: null, open: true }],
       },
     ],
     openSlots: 1,

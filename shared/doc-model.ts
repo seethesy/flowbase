@@ -104,6 +104,8 @@ export type DocTable = {
   // Starts where it is and goes on over the page; otherwise a table that fits on
   // a page is never split.
   flows?: boolean;
+  // No word of its heading is cut: a column too narrow for one takes from the widest.
+  wholeHeads?: boolean;
 };
 // `id` names a break someone set, so the editor can show it and take it away.
 // `soft`: not needed under sections that a full page has just moved here.

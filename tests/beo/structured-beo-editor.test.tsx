@@ -85,18 +85,18 @@ it("holds every section, line and note of an older BEO, with no version, status 
   expect(summary.getByLabelText("Breakdown to Hour")).toHaveValue("11");
   expect(summary.getByLabelText("Components")).toHaveValue("food, drinks");
   expect(summary.getByLabelText("Transportation Notes")).toHaveValue("Load Friday");
-  await holds("Menu", "Sample chicken", "64", "Sauce on the side", "nut", "GF");
+  await holds("Food", "Sample chicken", "64", "Sauce on the side", "nut", "GF");
   await holds("Drinks", "Mock lemonade");
   await holds("Staff", "Robin Sample", "Alex Sample", "Serve dinner", "Server 1", "Jo Sample");
-  expect((await holds("Setup & Decor", "Loading dock", "Ramp down")).getByLabelText("Setup Details")).toHaveValue("Linens on all tables");
+  expect((await holds("Setup and Decor List", "Loading dock", "Ramp down")).getByLabelText("Setup Details")).toHaveValue("Linens on all tables");
   await holds("Cleanup Checklist", "Kitchen", "Wipe counters");
-  const timeline = await holds("Timeline", "until 6:00 PM", "at Patio", "Bar");
+  const timeline = await holds("Schedule", "until 6:00 PM", "at Patio", "Bar");
   for (const value of ["Cocktail hour", "Ice first"]) expect(timeline.getByDisplayValue(value)).toBeInTheDocument();
   await holds("Run of Show", "Toast", "Host", "Mic ready");
   await holds("Layout", "Patio", "Tables in rows", "Back door", "Lot B");
-  await holds("Inventory Pull Lists", "Rentals", "Chafing dish", "4", "Kitchen");
+  await holds("Pull List", "Rentals", "Chafing dish", "4", "Kitchen");
   expect((await holds("Additional Notes")).getByRole("textbox", { name: "Additional Notes" })).toHaveValue("Bring extra ice");
-  expect(within(page).getByRole("region", { name: "Photos" })).toBeInTheDocument();
+  expect(within(page).getByRole("region", { name: "Photos of the Space" })).toBeInTheDocument();
   expect(within(page).getByRole("region", { name: "Custom Sections" })).toBeInTheDocument();
 
   expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -153,7 +153,7 @@ it("says who is editing, and lets a second person take over", async () => {
 });
 
 const everySection = [
-  "Event Summary", "Menu", "Drinks", "Staff", "Setup & Decor", "Cleanup Checklist", "Timeline", "Run of Show", "Layout", "Inventory Pull Lists", "Photos", "Custom Sections", "Additional Notes",
+  "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes",
 ];
 it("shows every section of a BEO with almost nothing in it, each marked as not printing", async () => {
   mount(emptyBeoView());
@@ -195,5 +195,5 @@ it("marks each custom section and locked text with nothing in it, and none that 
   expect(custom.getAllByText("Not Printing")).toHaveLength(1);
   expect(within(container.querySelector<HTMLElement>("#custom-c2")!).getByText("Not Printing")).toBeInTheDocument();
   expect(within(await section("Locked Text")).getAllByText("Not Printing")).toHaveLength(1);
-  expect(within(await section("Menu")).queryByText("Not Printing")).not.toBeInTheDocument();
+  expect(within(await section("Food")).queryByText("Not Printing")).not.toBeInTheDocument();
 });

@@ -3,7 +3,7 @@ import { DOCX_MIME, writeDocx } from "../export/docx-writer";
 import type { DocImage, DocModel } from "../../../../shared/doc-model";
 import { imageFromUrl } from "../export/images";
 import { browserFonts } from "./fonts";
-import { renderPdf } from "../../../../shared/doc-pdf";
+import { forWord, renderPdf } from "../../../../shared/doc-pdf";
 import { buildProposalModel, type RenderInput } from "../../../../shared/proposal-model";
 import { currentCrmName } from "../../../app/crm-name";
 
@@ -32,6 +32,7 @@ export function renderInputOf(context: StructuredContext, document: StructuredDo
     guestCount: values.guestCount && /^\d+$/.test(values.guestCount) ? Number(values.guestCount) : context.guestCount,
     salesperson: context.salesperson,
     you: context.you,
+    company: context.company,
     images: {
       logo: picture(style.logo?.attachmentId),
       watermark: picture(style.watermark?.attachmentId),
@@ -40,6 +41,7 @@ export function renderInputOf(context: StructuredContext, document: StructuredDo
         const image = pictures.get(photo.attachmentId);
         return image ? [[photo.id, image] as const] : [];
       })),
+      inserts: pictures,
     },
   };
 }
@@ -69,7 +71,8 @@ async function redraw(image: DocImage, opacity: number): Promise<DocImage | null
 export async function wordFile(model: DocModel) {
   const mark = model.page?.watermark;
   const faded = mark ? await redraw(mark.image, mark.opacity) : null;
-  const blob = await writeDocx(mark && model.page ? { ...model, page: { ...model.page, watermark: faded ? { image: faded, opacity: 1 } : null } } : model);
+  const placed = await forWord(model, browserFonts);
+  const blob = await writeDocx(mark && placed.page ? { ...placed, page: { ...placed.page, watermark: faded ? { image: faded, opacity: 1 } : null } } : placed);
   return blob.type === DOCX_MIME ? blob : new Blob([blob], { type: DOCX_MIME });
 }
 

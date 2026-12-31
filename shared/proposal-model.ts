@@ -1,5 +1,6 @@
 import { packageCents, packageLabel } from "./food-packages";
 import {
+  eventPartNames,
   fillTokens,
   pricedSectionLabels,
   type BlockOf,
@@ -10,11 +11,17 @@ import {
   type TemplateStyle,
 } from "./document-template";
 import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type DrinkPackageCopy, type StructuredDocument } from "./structured-document";
-import { beoCustomEmpty, beoKitchenNotes, beoPrintedSections, beoWhen, type BeoSectionEntry, type BeoSectionKey } from "./beo-document";
+import {
+  beoCustomEmpty, beoKitchenNotes, beoPrintedSections, beoSectionId, beoSectionList, beoSectionPrints, beoWhen, onlyLabels, restrictionsInFood, type BeoSectionEntry, type BeoSectionKey,
+} from "./beo-document";
+import { BeoLook, LOOK, paletteOf } from "./beo-look";
+import { recordsOf } from "./beo-servings";
 import { beoContentBlocks, restrictionBlocks } from "./beo-model";
 import { restrictionText } from "./guest-restrictions";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
 import { formatCents } from "./proposal-pricing";
+import { flowSections, marksLines, type DrawnSection, type LineLook } from "./section-flow";
+import { placesSections, type DocumentLayout } from "./section-layout";
 import { tiptapToModel } from "./tiptap-doc";
 import {
   cell,
@@ -28,7 +35,9 @@ import {
   type DocParagraph,
   type DocRun,
   type DocTable,
+  plainText,
 } from "./doc-model";
+import { formatBusinessWeekdayDate } from "./time";
 
 // The client output of a structured proposal. One pure function turns
 // a template version and a filled document into the shared document model,
@@ -41,6 +50,8 @@ export type RenderImages = {
   watermark?: DocImage | null;
   // By the document photo's id (a BEO's area photo by its own).
   photos?: ReadonlyMap<string, DocImage>;
+  // The pictures put between lines that come from the event, by their attachment.
+  inserts?: ReadonlyMap<string, DocImage>;
 };
 export type RenderInput = {
   template: Pick<PublishedTemplate, "content">;
@@ -60,6 +71,10 @@ export type RenderInput = {
   // When this copy is made, at the foot of every page: a printout that is out of
   // date can be told from the BEO as it is now.
   printedAt?: string;
+  // The company's name, on a BEO's band.
+  company?: string;
+  // For the editor's pages: every section and every line under its name.
+  marks?: boolean;
 };
 
 // Category names in the breakdown (Food, Drinks, …).
@@ -75,6 +90,11 @@ export const breakdownLabels: Record<PricedSection, string> = {
 export const beoSectionTitles: Partial<Record<BeoSectionKey, string>> = {
   restrictions: restrictionText.title, summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", timeline: "Timeline", run_of_show: "Run of show", layout: "Layout",
   setup: "Setup / decor", cleanup: "Cleanup checklist", pull_lists: "Inventory pull lists", photos: "Photos", custom: "Custom sections", notes: "Additional notes",
+};
+
+// The same in color.
+const colorTitles: Partial<Record<BeoSectionKey, string>> = {
+  ...eventPartNames, restrictions: "Guest Restrictions", summary: "Event Summary", menu: "Food", drinks: "Drinks", staff: "Staff", timeline: "Schedule", setup: "Setup and Decor List", photos: "Photos of the Space",
 };
 
 const pricedSectionOf: Partial<Record<BeoSectionKey, PricedSection>> = { menu: "catering_quote", drinks: "drinks", staff: "staffing", setup: "rentals" };
@@ -130,13 +150,37 @@ function fieldValue(key: FieldKey, values: Partial<Record<string, string>>) {
 }
 
 class Builder {
-  readonly body: DocBlock[] = [];
+  body: DocBlock[] = [];
   readonly header: DocParagraph[] = [];
-  constructor(private readonly input: RenderInput, private readonly style: TemplateStyle, private readonly values: Partial<Record<string, string>>) {}
+  // The width there is to draw in, in points.
+  private width: number;
+  constructor(private readonly input: RenderInput, private readonly style: TemplateStyle, private readonly values: Partial<Record<string, string>>) {
+    this.width = contentWidthPt(style);
+  }
+  // What a part draws, by itself, at a width.
+  drawn(width: number, draw: () => void): DocBlock[] {
+    const [body, before] = [this.body, this.width];
+    this.body = [];
+    this.width = width;
+    draw();
+    const own = this.body;
+    this.body = body;
+    this.width = before;
+    return own;
+  }
+  // The look of a BEO whose template has colors, for the width at hand.
+  get look() {
+    if (!this.beo || !this.style.colors) return null;
+    return new BeoLook({
+      document: this.input.document, values: this.values, palette: paletteOf(this.style.colors, this.style.accent), width: this.width,
+      photo: (photo) => this.input.images?.photos?.get(photo.id),
+    });
+  }
 
-  // Section headings: centered, bold capitals.
-  section(title: string) {
+  // Section headings: centered, bold capitals; in color, in a band.
+  section(title: string, end?: string) {
     if (!title.trim()) return;
+    if (this.look) return void this.body.push(this.look.band(title.trim(), end));
     this.body.push(paragraph([text(title.toUpperCase(), { bold: true })], { heading: 2, align: "center", spaceBefore: 10 }));
   }
   get beo() {
@@ -203,20 +247,41 @@ class Builder {
     };
   }
 
+  // One of a proposal's blocks.
+  block(block: TemplateBlock) {
+    switch (block.kind) {
+      case "locked": return this.locked(block);
+      case "fields": return this.fields(block);
+      case "team": return this.team(block);
+      case "priced": return this.priced(block);
+      case "custom": return this.custom();
+      case "photos": return this.photos(block);
+      case "breakdown": return this.breakdown(block);
+      case "page_break": return this.pageBreak();
+      // A part of a BEO's event.
+      case "event": return;
+    }
+  }
+
   // Locked text: the template's rich text with field tokens filled in.
   locked(block: BlockOf<"locked">) {
     const filled = fillRuns(tiptapToModel(block.content), this.values);
     // A line whose tokens all came out empty prints nothing.
     const kept = filled.filter((one) => one.kind !== "paragraph" || one.content.some((part) => part.kind !== "text" || part.text.trim()));
     if (block.repeat) {
+      if (this.look && onlyLabels(block.content, this.values)) return;
+      const size = this.look ? 7.8 : 9;
       for (const one of kept)
         if (one.kind === "paragraph")
-          this.header.push({ ...one, heading: undefined, align: one.align ?? "right", content: one.content.map((part) => (part.kind === "text" ? { ...part, size: 9 } : part)) });
+          this.header.push({
+            ...one, heading: undefined, align: one.align ?? "right", content: one.content.map((part) => (part.kind === "text" ? { ...part, size } : part)), ...(this.look && { spaceAfter: 1.5 }),
+          });
       return;
     }
     // Headings in locked text use the section style.
     for (const one of kept)
-      this.body.push(one.kind === "paragraph" && one.heading && one.heading <= 2
+      if (this.look && one.kind === "paragraph" && one.heading && one.heading <= 2) this.section(plainText([one]));
+      else this.body.push(one.kind === "paragraph" && one.heading && one.heading <= 2
         ? { ...one, heading: 2, align: one.align ?? "center", spaceBefore: 10, content: one.content.map((part) => (part.kind === "text" ? { ...part, bold: true } : part)) }
         : one);
     if (block.signatureLines && !this.beo) this.signatures();
@@ -280,10 +345,47 @@ class Builder {
       case "custom": return this.custom();
       case "photos": return this.photos(block);
       case "page_break": return this.pageBreak();
+      case "event":
+        this.section(block.heading || eventPartNames[block.part]);
+        return this.fromEvent(key, beo);
       case undefined:
       case "breakdown":
       case "team":
       default: return this.beoSection(key, beo);
+    }
+  }
+
+  // The same section in color. Its name, where the template has none, is the look's.
+  inColor(entry: BeoSectionEntry, beo: NonNullable<StructuredDocument["beo"]>, look: BeoLook) {
+    const { key, block, details } = entry;
+    const heading = (block && "heading" in block ? block.heading : block?.kind === "fields" ? block.name : "") || colorTitles[key] || "";
+    const under = (blocks: DocBlock[]) => {
+      this.section(heading, blocks.some((one) => one.kind === "paragraph" && one.end) ? "Servings" : undefined);
+      this.body.push(...blocks);
+    };
+    const { content } = beo;
+    switch (key) {
+      case "locked": return this.beoEntry(entry, beo);
+      case "custom": return this.custom();
+      case "restrictions": return under(beo.restrictions ? restrictionBlocks(beo.restrictions, LOOK.tag) : []);
+      case "summary": {
+        const fields = block?.kind === "fields" ? block : null;
+        under(details ? look.summary(this.width >= contentWidthPt(this.style) - 1, fields?.fields) : look.fields(fields?.fields ?? []));
+        if (fields?.schedule) this.body.push(...look.schedule());
+        return;
+      }
+      case "menu": return under(look.food(beoKitchenNotes(this.input.document)));
+      case "drinks": return under(look.drinks());
+      case "staff": return under(look.staff());
+      case "timeline": return under(look.schedule());
+      case "setup": return under(look.setup());
+      case "photos": {
+        const photos = block?.kind === "photos" ? this.input.document.photos.slice(0, block.maxPhotos) : this.input.document.photos;
+        const blocks = look.photos(photos, block?.kind === "photos" ? block.perRow : 3);
+        return blocks.length ? under(blocks) : undefined;
+      }
+      case "pull_lists": case "layout": case "notes": case "run_of_show": case "cleanup": return content ? under(look.part(key, content)) : undefined;
+      case "page_break": return;
     }
   }
 
@@ -298,7 +400,7 @@ class Builder {
       sub: (title) => paragraph([text(title, { underline: true, highlight: this.highlight })], { heading: 3, spaceBefore: 4 }),
       table: (head, rows, widths) => this.tableOf(head, rows, widths),
       photo: (photo) => this.input.images?.photos?.get(photo.id),
-      width: contentWidthPt(this.style),
+      width: this.width,
       fields,
     }));
   }
@@ -583,8 +685,8 @@ class Builder {
     ]);
   }
 
-  custom() {
-    for (const section of this.input.document.customSections) {
+  custom(sections = this.input.document.customSections) {
+    for (const section of sections) {
       if (this.beo && beoCustomEmpty(section, this.values)) continue;
       this.section(section.title);
       this.body.push(...fillRuns(tiptapToModel(section.content), this.values));
@@ -609,7 +711,7 @@ class Builder {
     if (!photos.length) return;
     this.section(block.heading);
     const perRow = block.perRow;
-    const cellPx = (contentWidthPt(this.style) / perRow - 8) * PX_PER_PT;
+    const cellPx = (this.width / perRow - 8) * PX_PER_PT;
     const rows: { cells: DocCell[] }[] = [];
     for (let at = 0; at < photos.length; at += perRow) {
       const cells: DocCell[] = photos.slice(at, at + perRow).map(({ photo, image }) => {
@@ -674,9 +776,61 @@ export function renderValues(input: Pick<RenderInput, "values" | "salesperson" |
   };
 }
 
+// A document's own layout, else its template's.
+export const layoutOf = (input: Pick<RenderInput, "template" | "document">): DocumentLayout | null => input.document.layout ?? input.template.content.layout ?? null;
+
+// The sections of a document, each to be drawn by itself: a custom section is one
+// of its own, and takes what the template says of the slot.
+function drawnSections(builder: Builder, input: RenderInput, values: Partial<Record<string, string>>): { sections: DrawnSection[]; layout: DocumentLayout | null } {
+  const blocks = input.template.content.blocks as TemplateBlock[];
+  const beo = builder.beo;
+  const own = layoutOf(input);
+  const places = { ...own?.sections };
+  const customs = (slot: string): DrawnSection[] => input.document.customSections.map((section, index) => {
+    const id = `custom:${section.id}`;
+    if (!places[id] && places[slot]) places[id] = { ...places[slot], width: "full", ...(index && { newPage: "off" as const }) };
+    return { id, draw: (width) => builder.drawn(width, () => builder.custom([section])) };
+  });
+  const sections = beo
+    ? beoSectionList(blocks, input.document, { inColor: Boolean(builder.look) }).flatMap((entry): DrawnSection[] => {
+      const id = beoSectionId(entry);
+      const look = { inColor: Boolean(builder.look) };
+      if (entry.block?.kind === "locked" && entry.block.repeat) {
+        builder.locked(entry.block);
+        return [];
+      }
+      if (entry.key === "page_break") return [{ id, pageBreak: true, draw: () => [] }];
+      if (entry.key === "custom") return customs(id);
+      if (look.inColor && entry.key === "restrictions" && restrictionsInFood(blocks, input.document, values)) return [];
+      return [{
+        id,
+        draw: (width) => (beoSectionPrints(entry, input.document, values, look)
+          ? builder.drawn(width, () => (builder.look ? builder.inColor(entry, beo, builder.look) : builder.beoEntry(entry, beo))) : []),
+      }];
+    })
+    : blocks.flatMap((block): DrawnSection[] => {
+      if (block.kind === "locked" && block.repeat) {
+        builder.locked(block);
+        return [];
+      }
+      if (block.kind === "page_break") return [{ id: block.id, pageBreak: true, draw: () => [] }];
+      if (block.kind === "custom") return customs(block.id);
+      return [{ id: block.id, draw: (width) => builder.drawn(width, () => builder.block(block)) }];
+    });
+  return { sections, layout: own && { ...own, sections: places } };
+}
+
+// The sizes someone can give a line, beside the document's own.
+const lineLook = (input: RenderInput, colored: boolean): LineLook => {
+  const sizes = colored ? { base: LOOK.fontSize, heading: 13, subheading: 10, small: LOOK.small, indent: 12 } : { base: BASE_SIZE, heading: 16, subheading: 13, small: 9, indent: 20 };
+  return { ...sizes, quiet: CUSTOM_ITEM_NOTES_COLOR, picture: (id) => input.images?.inserts?.get(id) ?? null };
+};
+export const lineSizes = (input: RenderInput) => lineLook(input, Boolean(input.document.documentType === "beo" && input.template.content.style.colors));
+export const BASE_SIZE = 11;
+
 export function buildProposalModel(input: RenderInput): DocModel {
   const style = input.template.content.style;
-  const values = renderValues(input);
+  const values: Partial<Record<string, string>> = renderValues(input);
   const builder = new Builder(input, style, values);
   let opened = false;
   // Page 1 opens with the logo banner and the event title (and a BEO's date and
@@ -684,6 +838,7 @@ export function buildProposalModel(input: RenderInput): DocModel {
   const open = () => {
     if (opened) return;
     opened = true;
+    if (builder.look) return void builder.body.push(...builder.look.title(input.title.trim()));
     const logo = input.images?.logo;
     if (logo) {
       const width = Math.round(contentWidthPt(style) * PX_PER_PT);
@@ -695,43 +850,47 @@ export function buildProposalModel(input: RenderInput): DocModel {
     if (when) builder.para([text(when)], { align: "center" });
   };
   const blocks = input.template.content.blocks as TemplateBlock[];
-  const draw = (block: TemplateBlock) => {
-    if (block.kind === "locked" && block.repeat) return builder.locked(block);
-    open();
-    switch (block.kind) {
-      case "locked": builder.locked(block); break;
-      case "fields": builder.fields(block); break;
-      case "team": builder.team(block); break;
-      case "priced": builder.priced(block); break;
-      case "custom": builder.custom(); break;
-      case "photos": builder.photos(block); break;
-      case "breakdown": builder.breakdown(block); break;
-      case "page_break": builder.pageBreak(); break;
-    }
-  };
   const beo = builder.beo;
-  if (beo) {
+  const own = layoutOf(input);
+  const colors = beo && style.colors ? paletteOf(style.colors, style.accent) : null;
+  if (colors || input.marks || placesSections(own) || marksLines(own)) {
+    open();
+    builder.body = flowSections({
+      ...drawnSections(builder, input, values), opening: builder.body, width: contentWidthPt(style), gap: colors ? LOOK.gap : 18, dropsBreaks: Boolean(beo), named: Boolean(input.marks), look: lineSizes(input),
+    });
+  } else if (beo) {
     open();
     for (const entry of beoPrintedSections(blocks, input.document, values)) builder.beoEntry(entry, beo);
-  } else blocks.forEach(draw);
+  } else
+    for (const block of blocks) {
+      if (!(block.kind === "locked" && block.repeat)) open();
+      builder.block(block);
+    }
   open();
   // No page break at the end (nothing follows it).
   while (builder.body.at(-1)?.kind === "pageBreak") builder.body.pop();
   const inch = (value: number) => Math.round(value * PT_PER_IN * 10) / 10;
+  const day = beo && recordsOf(input.document)?.summary.date;
+  const date = day ? formatBusinessWeekdayDate(day) : values.date?.trim();
+  const footer = colors ? ["BEO", input.title.trim(), date, input.printedAt && `Printed at ${input.printedAt}`].filter(Boolean).join(" · ") : "";
   return {
     header: builder.header,
-    // A BEO's page header prints on page 1 only; a proposal's repeats.
-    ...(builder.beo && { headerFirstPageOnly: true }),
-    footer: input.printedAt ? [paragraph([text(`Printed at ${input.printedAt}`, { size: 9 })], { align: "right" })] : [],
+    // A BEO's page header prints on page 1 only, but on every page in its band; a
+    // proposal's repeats.
+    ...(beo && !colors && { headerFirstPageOnly: true }),
+    ...(builder.look && { banner: builder.look.banner(input.company?.trim() ?? "", input.images?.logo) }),
+    footer: colors ? [paragraph([text(footer, { size: 7, color: colors.quiet })])]
+      : input.printedAt ? [paragraph([text(`Printed at ${input.printedAt}`, { size: 9 })], { align: "right" })] : [],
     body: builder.body,
     page: {
       margins: { top: inch(style.margins.top), bottom: inch(style.margins.bottom), left: inch(style.margins.side), right: inch(style.margins.side) },
       font: style.bodyFont,
       headingFont: style.headingFont,
-      fontSize: 11,
+      fontSize: colors ? LOOK.fontSize : BASE_SIZE,
       color: hex(style.accent),
       watermark: input.images?.watermark ? { image: input.images.watermark, opacity: style.watermarkOpacity } : null,
-      pageNumbers: true,
+      pageNumbers: colors ? "of" : true,
+      ...(colors && { footerLine: colors.line, listIndent: LOOK.listIndent }),
     },
   };
 }

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { localTime } from "./core-records";
+import { packageServingsSchema } from "./drinks";
 import { guestRestrictionsSchema, restrictionsLine, restrictionState, restrictionText, type GuestRestrictions } from "./guest-restrictions";
 import { pullListKeySchema } from "./pull-list";
 import { id, text, timestamp } from "./schema-primitives";
@@ -164,6 +165,7 @@ const contactSchema = z.object({
 export type BeoContact = z.infer<typeof contactSchema>;
 
 const slotSchema = z.object({
+  id: z.string().default(""),
   label: z.string(),
   department: z.string(),
   assignee: z.string().nullable(),
@@ -180,6 +182,9 @@ const shiftSchema = z.object({
   slots: z.array(slotSchema),
 });
 const foodLineSchema = z.object({
+  // Empty on a copy saved before lines had them.
+  id: z.string().default(""),
+  recipeId: z.string().nullable().default(null),
   name: z.string(),
   quantity: z.number().nullable(),
   // The quantity is not planned yet; the BEO shows "TBD".
@@ -317,11 +322,17 @@ export const beoContentSchema = z.object({
   drinks: z.object({
     shown: z.boolean(),
     packages: z.array(z.object({
+      id: z.string().default(""),
       name: z.string(),
-      // Drink menu items and custom drink names have no quantity.
-      items: z.array(z.object({ name: z.string(), quantity: z.number().nullable(), unit: z.string(), backupFor: z.string().nullable() })),
+      // What its servings are worked out from (packageServings in shared/drinks.ts).
+      servings: packageServingsSchema.nullable().default(null),
+      // Drink menu items and custom drink names have no quantity. `ref` says what an
+      // item is, as a proposal's drinks do; `note` is its recipe's note for the team.
+      items: z.array(z.object({
+        ref: z.string().default(""), name: z.string(), note: z.string().default(""), quantity: z.number().nullable(), unit: z.string(), backupFor: z.string().nullable(),
+      })),
     })),
-    others: z.array(z.object({ name: z.string(), quantity: z.number(), unit: z.string() })),
+    others: z.array(z.object({ id: z.string().default(""), name: z.string(), quantity: z.number(), unit: z.string() })),
   }).nullable().default(null),
   // The pull list by storage location, as the team's sample BEO
   // prints it (Left / Arrived / Qty / Item / Unload). Left is ticked once the

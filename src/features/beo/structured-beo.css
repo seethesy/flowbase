@@ -37,6 +37,9 @@
 .structured-beo-line-note { grid-area: note; }
 .structured-beo-line-body { grid-area: body; padding: 0 0 2px 14px; min-width: 0; }
 .structured-beo-line .priced-row-tools { grid-area: tools; }
+.structured-beo-lines > .structured-beo-line.has-servings { grid-template-columns: minmax(0, 1fr) auto 168px auto; grid-template-areas: "main note servings tools" "body body servings tools"; align-items: start; padding: 6px 0; border-bottom: 1px solid var(--table-divider); }
+.structured-beo-lines > .structured-beo-line.has-servings.doc-row { padding: 6px var(--space-2); }
+.structured-beo-line > .beo-servings { grid-area: servings; }
 .structured-beo-add-note { color: var(--muted); font-weight: 500; }
 .structured-beo-note-text { font-style: italic; white-space: pre-wrap; overflow-wrap: anywhere; }
 .structured-beo-note { display: block; margin: 0; padding: 1px 6px; font-size: 0.8125rem; color: var(--muted); text-align: left; background: none; border: 1px solid transparent; border-radius: 4px; }
@@ -57,10 +60,25 @@ td.structured-beo-row-end > * + * { margin-left: 6px; }
 .structured-beo .drink-card-head > input { flex: 1 1 auto; min-width: 0; }
 .structured-beo .drink-card-head .priced-row-tools { flex: none; }
 
+/* Servings: a box at the right end of a dish's or a drink's line, and under it
+   where its number is from. */
+.beo-servings { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; width: 168px; text-align: right; overflow-wrap: anywhere; }
+.beo-servings > input { width: 100%; min-width: 0; text-align: right; font-weight: 600; }
+.beo-servings > small { font-size: 0.6875rem; }
+.beo-servings-head { margin: 0; text-align: right; }
+.structured-beo .drink-card-head.has-servings { align-items: flex-start; }
+.beo-list > li.has-servings, .beo-list-head.has-servings { display: grid; grid-template-columns: minmax(0, 1fr) 168px; gap: var(--space-2); align-items: start; padding: 6px 0; }
+.beo-list > li.has-servings { border-bottom: 1px solid var(--table-divider); }
+.beo-list-text { display: flex; flex-wrap: wrap; gap: 2px var(--space-2); min-width: 0; overflow-wrap: anywhere; }
+.beo-list-head h4 { margin: 0; }
+
 /* Timeline: the event's timeline, a table with column headings. */
 .structured-beo-timeline { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
 .structured-beo-timeline-table td:first-child { width: 120px; }
 .structured-beo-timeline-table td:last-child { width: 36px; }
+.structured-beo-timeline-table.has-key-moments td:last-child { width: 88px; white-space: nowrap; }
+.structured-beo-key-moment[aria-pressed="true"] { color: var(--primary-text); background: var(--soft); }
+.structured-beo-key-moment[aria-pressed="true"] svg { fill: currentColor; }
 .structured-beo-timeline-table input { width: 100%; min-width: 0; }
 .structured-beo-timeline-date { display: block; font-size: 0.6875rem; }
 .structured-beo-timeline-who { display: flex; align-items: center; gap: var(--space-1); }
@@ -81,12 +99,18 @@ td.structured-beo-row-end > * + * { margin-left: 6px; }
   .structured-beo-kitchen { margin: var(--space-1) 0 var(--space-2); padding: var(--space-2) 10px; border-radius: 6px; background: color-mix(in srgb, var(--doc-proposal) 8%, var(--surface)); }
   .structured-beo-kitchen > span { color: var(--doc-proposal); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
   .structured-beo-kitchen textarea { font-size: 0.9375rem; }
+  .beo-list > li.has-servings, .beo-list-head.has-servings { grid-template-columns: minmax(0, 1fr) 132px; }
+  .beo-list .beo-servings, .beo-list-head .beo-servings { width: 132px; }
+  .structured-beo-servings-field .beo-servings { width: 100%; }
+  .beo-servings-end { flex: none; letter-spacing: 0; text-transform: none; }
   .structured-beo-timeline { align-items: stretch; }
   .structured-beo-timeline > .btn { width: 100%; justify-content: center; }
   .structured-beo-timeline-table, .structured-beo-timeline-table tbody { display: block; }
   .structured-beo-timeline-table thead { display: none; }
   .structured-beo-timeline-table tr { display: grid; grid-template-columns: 124px minmax(0, 1fr) 44px; gap: var(--space-2); align-items: start; padding: var(--space-2) 0; }
   .structured-beo-timeline-table td, .structured-beo-timeline-table td:is(:first-child, :last-child) { display: block; width: auto; min-width: 0; padding: 0; }
+  .structured-beo-timeline-table.has-key-moments tr { grid-template-columns: 124px minmax(0, 1fr) 96px; }
+  .structured-beo-timeline-table.has-key-moments td:last-child { width: auto; }
   .structured-beo-timeline-table td:nth-child(2) { grid-column: 2 / 4; }
   .structured-beo-timeline-table td:nth-child(3) { grid-column: 1 / 3; }
   .structured-beo-timeline-table td:nth-child(4) { grid-column: 3; }

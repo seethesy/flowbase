@@ -228,6 +228,8 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
       courses: menu.courses.map((course) => ({
         course: course.course,
         lines: course.lines.map((line) => ({
+          id: line.id,
+          recipeId: line.recipeId,
           name: line.name,
           quantity: line.plannedQuantity,
           tbd: line.plannedQuantity === null,
@@ -251,6 +253,7 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
         endTime: shift.endTime,
         activities: shift.activities,
         slots: shift.slots.map((slot) => ({
+          id: slot.id,
           label: slotLabel(slot),
           department: slot.department,
           assignee: slot.assignee?.name ?? null,

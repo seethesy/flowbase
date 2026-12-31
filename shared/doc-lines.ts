@@ -55,18 +55,19 @@ export type Line = {
 
 export type LineSettings = { metrics: Metrics; settings: DocPage };
 
-export function breakLines(block: Pick<DocParagraph, "heading" | "content">, width: number, { metrics, settings }: LineSettings): Line[] {
+export function breakLines(block: Pick<DocParagraph, "heading" | "band" | "content">, width: number, { metrics, settings }: LineSettings): Line[] {
   const base = settings.fontSize;
-  const own = block.heading ? headingSize(block.heading, base) : base;
+  // A name in a band is as large as it says, not as a heading.
+  const own = block.heading && !block.band ? headingSize(block.heading, base) : base;
   const family: FaceFamily = block.heading ? "heading" : "body";
   const lines: Line[] = [];
   let current: Segment[] = [];
   let used = 0;
   const finish = (full = false) => {
     // Trailing spaces don't count toward the width.
-    while (current.length && !current[current.length - 1].check && !current[current.length - 1].text.trim()) used -= current.pop()!.width;
+    while (current.length && current[current.length - 1].check === undefined && !current[current.length - 1].text.trim()) used -= current.pop()!.width;
     const last = current[current.length - 1];
-    if (last && !last.tag && !last.check && last.text !== last.text.trimEnd()) {
+    if (last && !last.tag && last.check === undefined && last.text !== last.text.trimEnd()) {
       const trimmed = last.text.trimEnd();
       const trimmedWidth = textWidth(metrics, trimmed, last);
       used -= last.width - trimmedWidth;
@@ -126,7 +127,7 @@ export function breakLines(block: Pick<DocParagraph, "heading" | "content">, wid
       const from = at;
       at += word.length;
       const wordWidth = textWidth(metrics, word.trimEnd(), style);
-      if (used + wordWidth > width && current.some((segment) => segment.check || segment.text.trim())) finish(true);
+      if (used + wordWidth > width && current.some((segment) => segment.check !== undefined || segment.text.trim())) finish(true);
       if (!current.length && !word.trim()) continue;
       if (wordWidth > width) {
         // A word longer than the line is cut where it must.

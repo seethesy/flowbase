@@ -352,6 +352,9 @@ class Flow {
       this.push({ kind: "box", x: this.s.frame.left, y: this.s.y, w: this.width, h: height, r: BAND_RADIUS, fill: block.band.fill, color: block.band.fill, width: 0 });
       this.s.y += around;
     }
+    // The capitals of a band are in its middle.
+    const level = block.band ? lines[0].height / 2 - lines[0].ascent + 0.36 * (lines[0].segments[0]?.size ?? 0) : 0;
+    this.s.y += level;
     this.drawLines(lines, block, 0, inner, (line) => {
       const index = lines.indexOf(line);
       if ((index > 0 && index === split) || !this.fits(line.height)) this.newPage(true);
@@ -366,7 +369,7 @@ class Flow {
       }
       return { x };
     });
-    this.s.y += around + gapAfter(block);
+    this.s.y += around - level + gapAfter(block);
   }
 
   // How many of a paragraph's lines go on this page before it turns: all of
@@ -395,8 +398,8 @@ class Flow {
     const shares = block.widths?.length === columns ? block.widths : Array.from({ length: columns }, () => 1);
     const total = shares.reduce((sum, share) => sum + share, 0);
     const rail = block.rail ? RAIL.width : 0;
-    const widths = shares.map((share) => (share / total) * (this.width - rail));
     const pad = padOf(block);
+    const widths = this.headWidths(block, grid, shares.map((share) => (share / total) * (this.width - rail)), pad.x);
     const least = block.pad ? 0 : this.settings.fontSize * LINE + 2 * CELL_PAD;
     const spans: { from: number; to: number; height: number }[] = [];
     const rows = grid.map((entries, index): PlacedRow => {
@@ -418,6 +421,25 @@ class Flow {
       for (let index = from + 1; index <= to; index += 1) rows[index].joined = true;
     }
     return rows;
+  }
+  // The columns a table's shares give it, each at least as wide as the longest word
+  // of its heading when the table asks for that; the widest column gives the space.
+  private headWidths(block: DocTable, grid: ReturnType<typeof columnsOf>, widths: number[], pad: number) {
+    if (!block.wholeHeads) return widths;
+    const next = [...widths];
+    for (const { one, column } of grid.slice(0, headingRows(block)).flat()) {
+      if ((one.colSpan ?? 1) > 1) continue;
+      const words = one.blocks.flatMap((inside) => {
+        const { content, ...rest } = this.cellParagraph(inside, one);
+        return content.flatMap((part) => (part.kind === "text" ? part.text.split(/\s+/).filter(Boolean).map((text) => breakLines({ ...rest, content: [{ ...part, text }] }, Infinity, this.kit)[0].width) : []));
+      });
+      const short = Math.max(0, ...words) + 2 * pad + 0.01 - next[column];
+      if (short <= 0) continue;
+      const widest = next.indexOf(Math.max(...next));
+      next[column] += short;
+      next[widest] -= short;
+    }
+    return next;
   }
   private cellLines(one: DocCell, width: number): CellLine[] {
     const number = listNumbers();

@@ -23,7 +23,7 @@ async function seedBeo(): Promise<string> {
     return beo.id;
   });
 }
-const lists = (page: Page) => page.getByRole("region", { name: "Inventory Pull Lists", exact: true });
+const lists = (page: Page) => page.getByRole("region", { name: "Pull List", exact: true });
 const rental = (page: Page) => lists(page).getByRole("region", { name: "Rental Pull List" });
 const nameOf = (section: string) => ({ name: `Name of the ${section} Section` });
 const openEditor = async (page: Page, beoId: string) => {

@@ -1,7 +1,9 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { beoOwnTextSchema } from "../../../shared/beo";
-import { beoOwnText, beoValues, ownBeoDocument } from "../../../shared/beo-document";
+import { beoOwnText, beoValues, ownBeoDocument, withEventRecords } from "../../../shared/beo-document";
+import { beoLineChanges, pruneServings } from "../../../shared/beo-servings";
+import { insertPictures } from "../../../shared/section-layout";
 import {
   beoRecipeIds,
   beoSectionChanges,
@@ -21,6 +23,7 @@ import { fingerprint } from "../../google/crypto";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
+import { getCachedSettings } from "../settings/settings";
 import { eventDocumentValuesFor } from "../sales/proposal-drafts";
 import { profileOf, rentalsFromLinked, savedDrinks } from "../sales/proposal-structured";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
@@ -119,7 +122,7 @@ async function findDocument(db: DbLike, eventId: string) {
 export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindings>, eventId: string): Promise<StructuredBeo> {
   await findVisibleEvent(db, actor, eventId);
   const beo = await findDocument(db, eventId);
-  const [event] = await db.select({ title: events.title, guestCount: events.guestCount, leadId: events.leadId }).from(events).where(eq(events.id, eventId));
+  const [event] = await db.select({ title: events.title, guestCount: events.guestCount, leadId: events.leadId, assignedSalespersonId: events.assignedSalespersonId }).from(events).where(eq(events.id, eventId));
   const { template, document, values } = await composeBeo(db, actor, beo);
   const builtFrom = document.beo?.builtFrom ?? null;
   const [proposal] = beo.sourceProposalId
@@ -154,13 +157,15 @@ export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindin
       document,
       values,
       guestCount: event?.guestCount ?? null,
-      salesperson: null,
+      salesperson: event?.assignedSalespersonId ? (await profileOf(db, event.assignedSalespersonId))[0] ?? null : null,
       you: (await profileOf(db, actor.userId))[0] ?? null,
       pictures: await pictureUrls(db, actor, env, [
         ...[template.content.style.logo, template.content.style.watermark].flatMap((one) => (one ? [one.attachmentId] : [])),
         ...document.photos.map((photo) => photo.attachmentId),
         ...(document.beo?.areaPhotos ?? []).map((photo) => photo.attachmentId),
+        ...insertPictures(document.layout),
       ]),
+      company: (await getCachedSettings(db)).company.name,
     },
     proposalChanged,
     canEdit: can(actor, "events.write"),
@@ -210,10 +215,12 @@ export async function saveStructuredBeo(db: Db, actor: Actor, env: Partial<Bindi
     // An import, a proposal's Generate BEO or someone else's Save came first.
     if (revision !== await revisionOf(beo) || (builtFrom?.proposalId ?? null) !== (storedBeoDocument(beo)?.beo?.builtFrom?.proposalId ?? null))
       throw new ApiError(409, "BEO_CHANGED", "This event's BEO was changed or replaced while you were editing. Reload the editor to see it as it is now.");
-    const before = ownBeoDocument((await composeBeo(tx, actor, beo)).document);
+    const { document: before } = await composeBeo(tx, actor, beo);
     const fromEvent = before.beo!.fromEvent;
-    const own = ownBeoDocument({ ...document, beo: { ...document.beo!, fromEvent } });
-    await logBeoChanges(tx, actor, beo, beoSectionChanges(before, own));
+    // Servings and key moments go with the lines the event has now.
+    const after = pruneServings(withEventRecords({ ...document, beo: { ...document.beo!, fromEvent } }, before));
+    const own = ownBeoDocument({ ...document, beo: { ...document.beo!, fromEvent, servings: after.beo!.servings, keyMoments: after.beo!.keyMoments.filter((id) => after.beo!.timeline.some((row) => row.id === id)) } });
+    await logBeoChanges(tx, actor, beo, [...beoSectionChanges(ownBeoDocument(before), own), ...beoLineChanges(before, { ...after, beo: { ...after.beo!, keyMoments: own.beo!.keyMoments } })]);
     await tx.update(beos).set({
       document: own,
       ...(builtFrom && { sourceVersionId: builtFrom.versionId }),

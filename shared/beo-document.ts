@@ -1,6 +1,6 @@
 import { ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, displayTimeRange, isDrinkCourse, type BeoAreaKind, type BeoContent, type BeoOwnText } from "./beo";
 import { beoContacts, beoDetails } from "./beo-model";
-import { blockTitle, fillTokens, type BlockOf, type PublishedTemplate, type RichDoc, type TemplateBlock } from "./document-template";
+import { blockTitle, fillTokens, tokensIn, type BlockOf, type PublishedTemplate, type RichDoc, type TemplateBlock } from "./document-template";
 import { timelineWhoLabel, type EventTimeline } from "./event-timeline";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
 import { beoPartsSchema, structuredDocumentSchema, type BeoAreaPhoto, type BeoParts, type BeoTimelineRow, type CustomSection, type StructuredDocument } from "./structured-document";
@@ -34,7 +34,7 @@ export type BeoDocumentInput = {
 export function beoDocument({ template, stored, content, areaPhotos, values, timeline, leftOut = [] }: BeoDocumentInput): StructuredDocument {
   if (stored?.beo && !stored.beo.fromEvent) {
     const rows = beoTimelineRows(timeline);
-    return { ...stored, values, beo: { ...stored.beo, ...(rows.length && { timeline: rows }), content: null, areaPhotos: [], leftOut, restrictions: content.guestRestrictions } };
+    return { ...stored, values, beo: { ...stored.beo, ...(rows.length && { timeline: rows }), content: null, facts: content, areaPhotos: [], leftOut, restrictions: content.guestRestrictions } };
   }
   const base = stored ?? structuredDocumentSchema.parse({
     documentType: "beo", templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number,
@@ -47,6 +47,7 @@ export function beoDocument({ template, stored, content, areaPhotos, values, tim
       ...(base.beo ?? beoPartsSchema.parse({})),
       fromEvent: true,
       content,
+      facts: null,
       areaPhotos,
       restrictions: content.guestRestrictions,
       timeline: rows.length ? rows : base.beo?.timeline ?? [],
@@ -62,8 +63,8 @@ export function beoDocument({ template, stored, content, areaPhotos, values, tim
 export function ownBeoDocument(document: StructuredDocument): StructuredDocument {
   const beo = document.beo ?? beoPartsSchema.parse({});
   const own = beo.fromEvent
-    ? { ...beo, timeline: beo.builtFrom ? beo.timeline : [], components: "", transportation: "", content: null, areaPhotos: [], leftOut: [], restrictions: null }
-    : { ...beo, content: null, areaPhotos: [], leftOut: [], restrictions: null };
+    ? { ...beo, timeline: beo.builtFrom ? beo.timeline : [], components: "", transportation: "", content: null, facts: null, areaPhotos: [], leftOut: [], restrictions: null }
+    : { ...beo, content: null, facts: null, areaPhotos: [], leftOut: [], restrictions: null };
   // Menu, Drinks, Staff and Setup are the event's unless a proposal gave them.
   const fromEvent = beo.fromEvent && !beo.builtFrom;
   return {
@@ -111,6 +112,11 @@ export type BeoSectionKey = (typeof beoSectionKeys)[number];
 // `details`: the section also has what the event and the BEO hold for it. Of the
 // template's blocks of fields only the first one does; another has its fields alone.
 export type BeoSectionEntry = { key: BeoSectionKey; block: TemplateBlock | null; details?: boolean };
+// What the document's layout calls a section: its block's id, or what it is.
+export const beoSectionId = ({ key, block }: Pick<BeoSectionEntry, "key" | "block">) => block?.id ?? key;
+// A BEO in color (the template has colors) reads the guest restrictions at the top of
+// its Food, and always has its Event Summary and its Drinks, with or without any.
+export type BeoLookOption = { inColor?: boolean };
 
 const pricedKeys = { catering_quote: "menu", drinks: "drinks", staffing: "staff", rentals: "setup", fees: null } as const;
 function keyOfBlock(block: TemplateBlock): BeoSectionKey | null {
@@ -118,6 +124,7 @@ function keyOfBlock(block: TemplateBlock): BeoSectionKey | null {
     case "locked": case "custom": case "photos": case "page_break": return block.kind;
     case "fields": return block.fields.length ? "summary" : "timeline";
     case "priced": return pricedKeys[block.section];
+    case "event": return block.part;
     case "breakdown":
     case "team":
     default: return null;
@@ -133,9 +140,9 @@ const tabRemoved = (key: BeoSectionKey, document: StructuredDocument) =>
 // blocks, and for a BEO that shows its event's records the parts no template
 // block stands for, each after the section it belongs with. A section with
 // something in it that the template leaves out still has its place.
-export function beoSectionList(blocks: readonly TemplateBlock[], document: StructuredDocument): BeoSectionEntry[] {
+export function beoSectionList(blocks: readonly TemplateBlock[], document: StructuredDocument, { inColor = false }: BeoLookOption = {}): BeoSectionEntry[] {
   const content = document.beo?.content ?? null;
-  const kept = (entry: BeoSectionEntry) => !tabRemoved(entry.key, document);
+  const kept = (entry: BeoSectionEntry) => (inColor && entry.key === "drinks") || !tabRemoved(entry.key, document);
   const main = blocks.find((block) => keyOfBlock(block) === "summary");
   const list = blocks.flatMap((block): BeoSectionEntry[] => {
     const key = keyOfBlock(block);
@@ -146,7 +153,8 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
   const has = (key: BeoSectionKey) => list.some((entry) => entry.key === key) || (key === "timeline" && scheduled);
   const addAfter = (key: BeoSectionKey, ...after: BeoSectionKey[]) => {
     if (has(key)) return;
-    const at = after.map((one) => list.map((entry) => entry.key).lastIndexOf(one)).find((index) => index >= 0);
+    // A template with these as blocks of its own has the others after them.
+    const at = blocks.some((block) => block.kind === "event") ? undefined : after.map((one) => list.map((entry) => entry.key).lastIndexOf(one)).find((index) => index >= 0);
     list.splice(at === undefined ? list.length : at + 1, 0, { key, block: null });
   };
   const addFilled = (...keys: BeoSectionKey[]) => { for (const key of keys) if (!beoSectionEmpty(key, document)) addAfter(key); };
@@ -169,7 +177,7 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
   addFilled("photos", "custom");
   addAfter("notes");
   // Food or Drinks removed from the event stay off its BEO, and so does a run of show that is off.
-  return list.filter((entry) => kept(entry) && !(entry.key === "drinks" && !document.beo?.builtFrom && content.drinks && !content.drinks.shown)
+  return list.filter((entry) => kept(entry) && !(entry.key === "drinks" && !inColor && !document.beo?.builtFrom && content.drinks && !content.drinks.shown)
     && !(entry.key === "run_of_show" && !content.runOfShow.enabled));
 }
 
@@ -270,7 +278,8 @@ export function beoSectionEmpty(key: BeoSectionKey, document: StructuredDocument
     case "setup": return !(content && (hasContent(content.setupCleanup.setupDetails) || areas("setup", content.setupCleanup.areas)))
       && !document.rentals.some((line) => line.quantity > 0 && hasContent(line.item, line.details, note(beoLineKey.setup(line))));
     case "cleanup": return !content?.setupCleanup.cleanup.some((group) => group.items.some((item) => hasContent(item.label)));
-    case "pull_lists": return !content?.pullLists.some((list) => list.lines.some((line) => hasContent(line.name)));
+    case "pull_lists": return !content?.pullLists.some((list) => list.lines.some((line) => hasContent(line.name)))
+      && !content?.pullTables.some((table) => table.sections.some((part) => part.lines.some((line) => hasContent(line.name))));
     case "photos": return !document.photos.length;
     case "custom": return document.customSections.every((section) => beoCustomEmpty(section, values));
     case "notes": return !hasContent(content?.notes.additionalNotes);
@@ -280,12 +289,30 @@ export function beoSectionEmpty(key: BeoSectionKey, document: StructuredDocument
 
 // Whether one place in the list prints. The page header (locked text at the top
 // of page 1) always does.
-export function beoSectionPrints({ key, block, details }: BeoSectionEntry, document: StructuredDocument, values: Values = document.values): boolean {
+export function beoSectionPrints({ key, block, details }: BeoSectionEntry, document: StructuredDocument, values: Values = document.values, { inColor = false }: BeoLookOption = {}): boolean {
+  if (inColor && (key === "drinks" || (key === "summary" && details))) return true;
+  if (inColor && key === "menu" && !tabRemoved(key, document)) return foodPrints(document, values);
   if (block?.kind === "locked") return block.repeat || !lockedEmpty(block, values);
   if (block?.kind !== "fields") return !beoSectionEmpty(key, document, values);
   if (block.schedule && !beoSectionEmpty("timeline", document, values)) return true;
   return details ? !summaryEmpty(document, block.fields, values) : hasContent(...block.fields.map((field) => values[field]));
 }
+
+// Food in color: its dishes, and the guest restrictions over them. The time it is
+// ready by is in the Event Summary.
+const foodPrints = (document: StructuredDocument, values: Values) => {
+  const event = document.beo?.content && !document.beo.builtFrom ? document.beo.content : null;
+  return event ? event.foodSetup.courses.some((course) => !isDrinkCourse(course.course) && course.lines.some((line) => hasContent(line.name, line.notes)))
+    : !beoSectionEmpty("menu", document, values);
+};
+// Whether the restrictions are in the Food section, not in one of their own.
+export const restrictionsInFood = (blocks: readonly TemplateBlock[], document: StructuredDocument, values: Values = document.values) =>
+  !tabRemoved("menu", document) && foodPrints(document, values) && beoSectionList(blocks, document, { inColor: true }).some((entry) => entry.key === "menu");
+// A text whose fields all came to nothing: a booking manager nobody is yet.
+export const onlyLabels = (content: RichDoc, values: Values) => {
+  const all = tokensIn(JSON.stringify(content));
+  return all.length > 0 && !all.some((token) => fillTokens(`{${token}}`, values).trim());
+};
 
 // The sections that print, in their order: what every output is drawn from. A
 // page break goes with the sections before it when none of them prints, so
@@ -320,18 +347,18 @@ const editorOrder = [
 ] as const satisfies readonly BeoSectionKey[];
 export type BeoEditorKey = (typeof editorOrder)[number];
 export type BeoEditorSection = { key: BeoEditorKey; blocks: TemplateBlock[]; prints: boolean; leftOut: string[] };
-export function beoEditorSections(blocks: readonly TemplateBlock[], document: StructuredDocument, values: Values = document.values): BeoEditorSection[] {
-  const list = beoSectionList(blocks, document);
+export function beoEditorSections(blocks: readonly TemplateBlock[], document: StructuredDocument, values: Values = document.values, look: BeoLookOption = {}): BeoEditorSection[] {
+  const list = beoSectionList(blocks, document, look);
   const always: BeoEditorKey[] = ["summary", "timeline", "custom", ...(document.beo?.content ? ["run_of_show" as const] : [])];
   return editorOrder.flatMap((key) => {
     const entries = list.filter((entry) => entry.key === key);
     if (!entries.length && !always.includes(key)) return [];
     // The timeline can be under the template's fields.
-    const prints = key === "timeline" ? !beoSectionEmpty(key, document, values) : entries.some((entry) => beoSectionPrints(entry, document, values));
+    const prints = key === "timeline" ? !beoSectionEmpty(key, document, values) : entries.some((entry) => beoSectionPrints(entry, document, values, look));
     return [{
       key, prints,
       blocks: entries.flatMap((entry) => (entry.block ? [entry.block] : [])),
-      leftOut: prints ? entries.flatMap((entry) => (entry.block && !beoSectionPrints(entry, document, values) ? [blockTitle(entry.block)] : [])) : [],
+      leftOut: prints ? entries.flatMap((entry) => (entry.block && !beoSectionPrints(entry, document, values, look) ? [blockTitle(entry.block)] : [])) : [],
     }];
   });
 }
@@ -369,7 +396,7 @@ const transportationOf = (content: BeoContent) => content.summary.transportation
 // taken from the latest read, and what was typed here stays.
 export function withEventRecords(document: StructuredDocument, latest: StructuredDocument): StructuredDocument {
   if (!document.beo || !latest.beo) return document;
-  const { timeline, content, areaPhotos, leftOut, restrictions } = latest.beo;
-  const next = { ...document, values: latest.values, beo: { ...document.beo, timeline, content, areaPhotos, leftOut, restrictions } };
+  const { timeline, content, facts, areaPhotos, leftOut, restrictions } = latest.beo;
+  const next = { ...document, values: latest.values, beo: { ...document.beo, timeline, content, facts, areaPhotos, leftOut, restrictions } };
   return document.beo.content && content ? withOwnText(next, beoOwnText(document.beo.content)) : next;
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import { baseBeoContent, baseProposalContent, templateContentSchema, type PublishedTemplate } from "../../shared/document-template";
+import { plainBeoContent, baseProposalContent, templateContentSchema, type PublishedTemplate } from "../../shared/document-template";
 import {
   beoLineKey,
   beoLines,
@@ -34,7 +34,7 @@ const BEO_TEMPLATE: PublishedTemplate = {
   name: "Base default BEO",
   documentType: "beo",
   number: 1,
-  content: baseBeoContent(),
+  content: plainBeoContent(),
 };
 const ids = { proposal: "5c5c0000-0000-4000-8000-000000000001", v1: "5c5c0000-0000-4000-8000-0000000000a1", v2: "5c5c0000-0000-4000-8000-0000000000a2" };
 const groups = ["Appetizers", "Appetizers", "Appetizers", "Entrées", "Entrées", "Entrées", "Desserts", "Desserts"];
@@ -502,12 +502,12 @@ describe("BEO header on the first page only", () => {
     id: "page-header", kind: "locked", name: "Header", repeat: true,
     content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Synthetic header line" }] }] },
   };
-  const [first, ...rest] = baseBeoContent().blocks;
+  const [first, ...rest] = plainBeoContent().blocks;
   // Two page breaks make the BEO at least three pages long.
   const longBeo: PublishedTemplate = {
     ...BEO_TEMPLATE,
     content: templateContentSchema.parse({
-      ...baseBeoContent(),
+      ...plainBeoContent(),
       blocks: [headerBlock, first, { id: "break-1", kind: "page_break" }, ...rest.slice(0, 3), { id: "break-2", kind: "page_break" }, ...rest.slice(3)],
     }),
   };

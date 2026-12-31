@@ -32,7 +32,7 @@ export type SavedFile = { key: string; blob: Blob };
 
 // Goes up when the app draws the same BEO differently, so the PDFs kept on
 // devices are made again and match their pages.
-export const PDF_DRAWING = 2;
+export const PDF_DRAWING = 3;
 
 export const savedPdfKey = (eventId: string) => `beo-pdf:${eventId}`;
 export const pictureKey = (attachmentId: string) => `beo-picture:${attachmentId}`;

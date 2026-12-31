@@ -26,7 +26,7 @@ async function seedBeo(text: Partial<typeof s.beos.$inferInsert> = {}) {
 const beoPage = (beoId: string) => `/#/events/${fallGala().id}/beo/${beoId}`;
 const documentCard = (page: Page) => page.locator('[data-block-id="document"]');
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
-const empty = ["Menu", "Drinks", "Staff", "Setup & Decor", "Timeline", "Run of Show", "Layout", "Inventory Pull Lists", "Photos", "Custom Sections", "Additional Notes"];
+const empty = ["Food", "Drinks", "Staff", "Setup and Decor List", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes"];
 // The guest restrictions print whatever they hold: not reviewed is something to read.
 const filled = ["Event Summary", "Cleanup Checklist"];
 const mark = (page: Page, name: string) => section(page, name).getByText("Not Printing", { exact: true });
@@ -95,8 +95,8 @@ test("the BEO editor shows every section, the empty ones marked as not printing 
   await notes.fill("Not set.");
   await expect(mark(page, "Additional Notes")).toBeVisible();
   await notes.fill("Synthetic: bring extra ice");
-  await section(page, "Setup & Decor").getByLabel("Setup details").fill("Synthetic: linens on all tables");
-  await expect(mark(page, "Setup & Decor")).toHaveCount(0);
+  await section(page, "Setup and Decor List").getByLabel("Setup details").fill("Synthetic: linens on all tables");
+  await expect(mark(page, "Setup and Decor List")).toHaveCount(0);
   await page.locator(".structured-editor").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
 

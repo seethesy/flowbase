@@ -146,6 +146,12 @@ export async function prepare(model: DocModel, load: FontLoader) {
   return { pdf, fonts, layout: layoutDocument(model, fonts.metrics) };
 }
 
+// The model a Word file is written from. Sections side by side stand as the pages
+// have them, so the file and the PDF move the same ones to the next page.
+export async function forWord(model: DocModel, load: FontLoader): Promise<DocModel> {
+  return model.body.some((block) => block.kind === "rows" || block.kind === "section") ? { ...model, body: (await prepare(model, load)).layout.flow } : model;
+}
+
 // `crmName` is what made the file, in its metadata; the company's name is on its
 // pages.
 export async function renderPdf(model: DocModel, load: FontLoader, crmName: string, title = "Proposal") {
