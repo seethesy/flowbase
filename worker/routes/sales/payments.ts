@@ -6,8 +6,10 @@ import {
 import { requirePermission } from "../../auth";
 import {
   idParam,
+  pageRequest,
   parseBody,
   recordRunner,
+  sendPage,
   type AppEnv,
   type RunWithDb,
 } from "../../hono";
@@ -29,7 +31,7 @@ export function paymentRoutes(options: { withDb?: RunWithDb }) {
   const record = recordRunner(options.withDb);
 
   routes.get("/payments/all", requirePermission("events.read"), async (c) =>
-    c.json(await record(c, (db, actor) => listPaymentsAcrossEvents(db, actor))),
+    sendPage(c, await record(c, (db, actor) => listPaymentsAcrossEvents(db, actor, pageRequest(c)))),
   );
 
   routes.get("/:id/payments", requirePermission("events.read"), async (c) => {

@@ -6,6 +6,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { EmptyState, FilterBar, PageHeader, SearchInput, ErrorText, rowOpenProps, TablePlaceholder, useJustCreated, useLoadingHold, usePhone } from "../../components/shared";
 import { useFilterSet } from "../../components/filter-row";
+import { LoadMore, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
 import { LabelT, T, useCopy } from "../../app/copy";
@@ -88,7 +89,9 @@ export function ProposalLibrary() {
   const listLabel = useCopy("proposals.library.list-view", "List");
   const gridLabel = useCopy("proposals.library.grid-view", "Grid");
   const { actor } = usePermissions();
-  const files = useResource(["proposals", "files"], proposalsApi.files);
+  // The search and filters work on the rows that are in, and cover every
+  // proposal once the last portion is.
+  const files = useWholeList(["proposals", "files"], proposalsApi.files);
   const firstLoad = useLoadingHold(!files.data && !files.error);
   const phone = usePhone();
   // The proposal just added glows in the list.
@@ -104,7 +107,6 @@ export function ProposalLibrary() {
   const [status, setStatus] = useState("");
   const filters = useFilterSet({ search: [search, setSearch, ""], status: [status, setStatus, ""], uploaded: [uploaded, setUploaded, ""] });
   const choose = (next: View) => { setView(next); writeView(actor?.userId, next); };
-  if (files.error) return <ErrorText message={files.error} />;
   const all = files.data ?? [];
   const term = search.trim().toLowerCase();
   const rows = all.filter((row) =>
@@ -141,11 +143,12 @@ export function ProposalLibrary() {
         <Link to={companySettingsLink("templates")}><T id="proposals.library.set-up-template">Set one up in Company Settings › Templates</T></Link>
       </span>
     </p>}
+    <ErrorText message={files.error} />
     {firstLoad ? <TablePlaceholder tableClassName="proposal-file-table" rowsKey="proposals.library" phone={phone || view !== "list"} columns={[
         <T key="name" id="proposals.library.name">Name</T>, <T key="file" id="proposals.library.file">File</T>,
         <T key="uploaded" id="proposals.library.uploaded">Uploaded</T>, <T key="event" id="proposals.library.event">Event</T>,
         <span key="actions" className="sr-only"><T id="proposals.library.actions">Actions</T></span>]} />
-      : !rows.length ? <EmptyState icon={FileText} title={<T id="proposals.library.no-proposals">No proposals</T>} />
+      : !rows.length ? files.complete && <EmptyState icon={FileText} title={<T id="proposals.library.no-proposals">No proposals</T>} />
       : view === "list"
         ? <div className="table-scroll"><table className="proposal-file-table" aria-label="Proposal Files">
           <thead><tr>
@@ -180,6 +183,7 @@ export function ProposalLibrary() {
           <GenerateBeo row={row} onChanged={() => files.reload()} />
           <DeleteProposal row={row} onDeleted={() => files.reload()} />
         </li>)}</ul>}
+    <LoadMore list={files} />
     </Block>
     </PageGrid>
   </>;

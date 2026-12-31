@@ -94,6 +94,7 @@ export const paymentListRowSchema = z.object({
   dueDate: z.string().nullable(), amountCents: z.number().int(), paidCents: z.number().int(),
   balanceCents: z.number().int(),
 });
+export type PaymentListRow = z.infer<typeof paymentListRowSchema>;
 export type ScheduleItem = z.infer<typeof scheduleItemSchema>;
 
 const person = z.object({ id, name: z.string() });
@@ -207,7 +208,9 @@ export function paymentHistory({ schedule, payments }: Pick<EventPayments, "sche
   };
 }
 
-export const byDueDate = <T extends { dueDate: string }>(a: T, b: T) =>
+// Items due on the same day keep the order they came in, which is the order they
+// were added wherever a schedule is read.
+const byDueDate = <T extends { dueDate: string }>(a: T, b: T) =>
   a.dueDate.localeCompare(b.dueDate);
 
 export function paymentTotals(

@@ -39,6 +39,9 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "collector-health": ["leads", "communications", "settings"],
   communications: ["communications"],
   "cost-history": ["inventory", "vendors"],
+  // Sales › Contracts: each with its event, client and proposal by name, and how
+  // many addendums are out.
+  contracts: ["proposals", "events", "clients"],
   counts: ["inventory"],
   "day-of-log": ["events"],
   "document-link-search": ["documents"],
@@ -94,6 +97,9 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "inventory-items": ["inventory", "vendors", "record-notes"],
   "inventory-pending": ["inventory"],
   "inventory-sections": ["inventory"],
+  // Sales › Invoices, and one event's own. An invoice keeps the names it was made
+  // with, and a payment on it is a change to its event.
+  invoices: ["events"],
   "kitchen-event-menu": ["kitchen", "events", "inventory", "record-notes"],
   "kitchen-overview": ["kitchen", "events", "inventory", "tasks"],
   "lead-beos": ["leads", "events"],
@@ -112,6 +118,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "offline-beos": eventPaperwork,
   "order-list": ["inventory", "vendors"],
   "order-lists": ["inventory", "vendors"],
+  // Sales › Payment: scheduled and received payments by event and client name.
+  payments: ["events", "clients"],
   permissions: ["settings"],
   "photo-upload-events": ["documents", "events"],
   photos: ["documents", "events"],

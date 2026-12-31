@@ -38,10 +38,12 @@ export const contractSchema = z.object({
   cardLast4: z.string().nullable(), attachmentId: id.nullable(),
 });
 export const contractListSchema = contractSchema.extend({
-  // The contract's file is the lead's (an older one's, the event's).
-  leadId: id, proposalTitle: z.string(),
+  proposalTitle: z.string(),
   eventTitle: z.string(), clientName: z.string().nullable(), openAddendums: z.number().int(),
+  // The document the file is a version of (attachmentId is the version signed).
+  documentId: id.nullable(),
 });
+export type ContractListRow = z.infer<typeof contractListSchema>;
 
 export const recordAddendumSchema = z.object({
   proposalVersionId: id, changeIds: z.array(id).min(1), sentAt: timestamp,
