@@ -16,6 +16,7 @@ import { dismissToast, ToastHost } from "../../src/components/shared/toast";
 import { ActionBar } from "../../src/features/home/action-bar";
 import { tasksApi } from "../../src/services/tasks";
 import { TestAuth } from "../auth-provider";
+import { readList } from "../fixtures/pull-list-server";
 
 // The pinned event's Tasks and Pull Lists popups, opened from the action bar
 // over another page. Invented data only.
@@ -48,11 +49,13 @@ let tabs: EventTabState[];
 let tasks: TaskSummary[];
 let lines: PullLine[];
 let can: PullList["can"];
+let groups: { id: string; name: string }[];
 let suggested: { count: number; templates: number };
 const pulls = (): PullList => ({
   eventId, exists: true, scheduledAt: null, scheduledDate: null, scheduledTime: null, missingSchedule: false, tbdCount: 0, generatedAt: null, can,
   lists: (["rental", "bar", "misc"] as const).map((list) => ({
-    list, label: `${list} list`, hidden: !tabs.find((tab) => tab.tab === list)!.on, pullers: [], lines: lines.filter((each) => each.list === list),
+    list, label: `${list} list`, hidden: !tabs.find((tab) => tab.tab === list)!.on, pullers: [], groups: list === "rental" ? groups : [],
+    lines: lines.filter((each) => each.list === list),
   })),
 }) as unknown as PullList;
 beforeEach(() => {
@@ -61,6 +64,7 @@ beforeEach(() => {
   tabs = (["food", "drinks", "rental", "bar", "misc"] as const).map((tab) => ({ tab, on: true, rows: 0, canEdit: true }));
   can = { manage: false, edit: true, add: true, check: true };
   lines = [line(1, "rental", "Synthetic chair", 40), line(2, "bar", "Synthetic ice", 3)];
+  groups = [];
   tasks = [
     task(1, "Load truck", { dueAt: "2099-11-13T15:00:00.000Z" }),
     task(2, "Pack linens", { dueAt: "2099-11-12T15:00:00.000Z" }),
@@ -234,6 +238,16 @@ describe("the Pull Lists popup", () => {
     await user.click(within(popup).getByRole("button", { name: "Done" }));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() => expect(pinButton()).toHaveFocus());
+  });
+
+  it("shows a list's sections, with the same menu to add one", async () => {
+    groups = [{ id: id(50), name: "Decor" }];
+    lines = [...lines, { ...line(3, "rental", "Synthetic linen", 12), groupId: id(50) }];
+    const { user, popup } = await open(/^Pull Lists/);
+    expect(await within(popup).findByRole("textbox", { name: "Name of the Decor Section" })).toHaveValue("Decor");
+    expect(readList(popup.querySelector(".pull-lines"))).toEqual(["Synthetic chair", "[Decor]", "Synthetic linen"]);
+    await user.click(within(popup).getByRole("combobox", { name: "Add Section to Rental Pull List" }));
+    expect(within(popup).getByRole("option", { name: "Decor" })).toHaveAttribute("aria-disabled", "true");
   });
 
   it("generates every list after asking, and says which", async () => {
