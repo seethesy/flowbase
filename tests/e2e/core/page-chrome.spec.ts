@@ -141,11 +141,10 @@ test("Contracts, Payment and Payroll say what belongs there", async ({ page }) =
     await expect(page.locator(".empty-state").getByText("Signed proposals appear here")).toBeVisible();
     await expect(page.getByRole("link", { name: "Go to Proposals" })).toHaveAttribute("href", "#/proposals");
   }
-  await page.goto("/#/staffing/payroll");
-  await expect(page.locator(".filter-date-pill").first()).toBeVisible();
-  // No uppercase FROM/TO form labels.
-  await expect(page.locator("#main-content").getByText(/^(FROM|TO)$/)).toHaveCount(0);
-  await editorOpenFits(page, page.locator(".filter-date-pill").first().locator(".."));
+  await page.goto("/#/compensation/payroll");
+  await expect(page.locator(".empty-state").getByText("Pay periods aren't set up yet.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Set the Pay Schedule" })).toHaveAttribute("href", "#/company-settings/compensation");
+  await editorOpenFits(page, header(page));
 });
 
 test("the notifications panel with nothing in it has no date & time toggle", async ({ page }) => {

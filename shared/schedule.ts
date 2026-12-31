@@ -320,6 +320,28 @@ export function roleTimes(time: string): { start: string; end: string } {
   };
 }
 
+// The start and end a role's typed time says were worked, past midnight too
+// ("7PM–2" → 19:00 and 02:00). A side without AM or PM is the nearest such time
+// to the other one: the first after the start, the last before the end. "" for a
+// side it doesn't say, and for both when neither says AM or PM ("7–3").
+export function clockSpan(time: string): { start: string; end: string } {
+  const times = readTimes(time);
+  if (!times.length) return { start: "", end: "" };
+  const [first, last] = [times[0], times[times.length - 1]];
+  const known = (value: ReadTime) => Boolean(value.meridiem) || value.hour > 12 || value.hour === 0;
+  if (times.length === 1) return { start: known(first) ? clockOf(first) : "", end: "" };
+  if (!known(first) && !known(last)) return { start: "", end: "" };
+  const minutes = (value: ReadTime) => Number(clockOf(value).slice(0, 2)) * 60 + value.minute;
+  const nearest = (value: ReadTime, away: (minute: number) => number): ReadTime =>
+    (["AM", "PM"] as const).map((meridiem) => ({ ...value, meridiem }))
+      .sort((a, b) => away(minutes(a)) - away(minutes(b)))[0];
+  // How long after another time one comes, a whole day when they are the same.
+  const after = (from: number, to: number) => ((to - from + DAY - 1) % DAY) + 1;
+  const start = known(first) ? first : nearest(first, (minute) => after(minute, minutes(last)));
+  const end = known(last) ? last : nearest(last, (minute) => after(minutes(start), minute));
+  return clockOf(start) === clockOf(end) ? { start: clockOf(start), end: "" } : { start: clockOf(start), end: clockOf(end) };
+}
+
 // The other way round: a start and an end (HH:mm) as a role's time.
 export function roleTimeText(start: string, end: string) {
   const read = (value: string) => formatReadTime({ hour: Number(value.slice(0, 2)) % 12 || 12, minute: Number(value.slice(3, 5)), meridiem: Number(value.slice(0, 2)) < 12 ? "AM" : "PM" });

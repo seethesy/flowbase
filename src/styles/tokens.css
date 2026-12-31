@@ -40,6 +40,19 @@
   --skill-chip-add-border: #c9d1cc;
   --skill-chip-archived-bg: #f0f2f1;
   --skill-chip-archived-fg: #8a918d;
+  /* A pay rate's color, wherever that rate shows (rate-chip). */
+  --rate-green-bg: #d9efe0;
+  --rate-green-fg: #1d5a3c;
+  --rate-purple-bg: #e6dbf8;
+  --rate-purple-fg: #54248f;
+  --rate-orange-bg: #fbdcd0;
+  --rate-orange-fg: #8a3312;
+  --rate-yellow-bg: #fbeab3;
+  --rate-yellow-fg: #664a00;
+  --rate-blue-bg: #d8e6fa;
+  --rate-blue-fg: #1d4791;
+  --rate-teal-bg: #cdeceb;
+  --rate-teal-fg: #0f5257;
   /* Lead source bubble: a link back to the source site, or grey
      when the lead has none. Thumbtack and The Knot get their own tint. */
   --lead-source-bg: #e8f3fd;
@@ -534,6 +547,18 @@
     --skill-chip-add-border: #3f4541;
     --skill-chip-archived-bg: #262827;
     --skill-chip-archived-fg: #b8c0bc;
+    --rate-green-bg: #17382a;
+    --rate-green-fg: #9fe0bb;
+    --rate-purple-bg: #35274d;
+    --rate-purple-fg: #d3bcf8;
+    --rate-orange-bg: #45281c;
+    --rate-orange-fg: #f9b99d;
+    --rate-yellow-bg: #3b3010;
+    --rate-yellow-fg: #f2d274;
+    --rate-blue-bg: #1f3150;
+    --rate-blue-fg: #aecbfb;
+    --rate-teal-bg: #143a3c;
+    --rate-teal-fg: #94dcdc;
     --lead-source-bg: #202930;
     --lead-source-border: #27445a;
     --lead-source-fg: #99c9fc;

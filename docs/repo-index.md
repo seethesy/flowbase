@@ -843,11 +843,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 
 - `src/features/staff/`
   - `src/features/staff/availability.tsx`
+  - `src/features/staff/compensation/`
   - `src/features/staff/completed-tasks.tsx`
   - `src/features/staff/crop-square.ts`
   - `src/features/staff/my-schedule.tsx`
   - `src/features/staff/own-profile-header.tsx`
-  - `src/features/staff/payroll.tsx`
   - `src/features/staff/person-picker.tsx`
   - `src/features/staff/picture-crop.tsx`
   - `src/features/staff/profile-header.tsx`
@@ -866,6 +866,9 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/staff/staffing-sheet.tsx`
   - `src/features/staff/time-tracking.tsx`
 - `worker/routes/staff/`
+  - `worker/routes/staff/hours.ts`
+  - `worker/routes/staff/pay-settings.ts`
+  - `worker/routes/staff/payroll.ts`
   - `worker/routes/staff/schedule.ts`
   - `worker/routes/staff/skills.ts`
   - `worker/routes/staff/staff-pay.ts`
@@ -874,17 +877,36 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/staff/`
   - `worker/records/staff/availability.ts`
   - `worker/records/staff/completed-tasks.ts`
+  - `worker/records/staff/earnings.ts`
+  - `worker/records/staff/event-hours.ts`
+  - `worker/records/staff/hours-approvals.ts`
+  - `worker/records/staff/hours-changes.ts`
+  - `worker/records/staff/hours-notices.ts`
+  - `worker/records/staff/hours-rows.ts`
+  - `worker/records/staff/hours.ts`
+  - `worker/records/staff/pay-rates.ts`
+  - `worker/records/staff/pay-run.ts`
+  - `worker/records/staff/pay-schedule.ts`
+  - `worker/records/staff/payroll.ts`
+  - `worker/records/staff/position-names.ts`
   - `worker/records/staff/profile-pictures.ts`
   - `worker/records/staff/proposal-bio.ts`
   - `worker/records/staff/schedule.ts`
   - `worker/records/staff/skills.ts`
+  - `worker/records/staff/staff-hours.ts`
   - `worker/records/staff/staff-pay.ts`
   - `worker/records/staff/staff.ts`
   - `worker/records/staff/time-tracking.ts`
 - Tables: `worker/db/schema/staff.ts`
 - Also owns
   - `shared/availability.ts`
+  - `shared/compensation.ts`
   - `shared/completed-tasks.ts`
+  - `shared/event-hours.ts`
+  - `shared/hours-approvals.ts`
+  - `shared/pay-periods.ts`
+  - `shared/pay-rates.ts`
+  - `shared/pay-run.ts`
   - `shared/picture-file.ts`
   - `shared/profile-pictures.ts`
   - `shared/schedule.ts`
@@ -893,6 +915,9 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `shared/staff.ts`
   - `shared/time-reports.ts`
   - `shared/time-tracking.ts`
+  - `shared/work-hours.ts`
+  - `src/services/compensation.ts`
+  - `src/services/pay-settings.ts`
   - `src/services/profile-pictures.ts`
   - `src/services/schedule.ts`
   - `src/services/skills.ts`
@@ -1032,6 +1057,7 @@ App-wide code every area uses.
   - `src/app/useUsageRecording.ts`
 - `src/components/shared/`
   - `src/components/shared/add-form.tsx`
+  - `src/components/shared/amount-box.tsx`
   - `src/components/shared/auto-grow-textarea.tsx`
   - `src/components/shared/bar-shortcut.ts`
   - `src/components/shared/card-edit.tsx`
@@ -1103,6 +1129,7 @@ App-wide code every area uses.
   - `worker/db/schema/access.ts`
   - `worker/db/schema/associated-items.ts`
   - `worker/db/schema/common.ts`
+  - `worker/db/schema/compensation.ts`
   - `worker/db/schema/marketing.ts`
   - `worker/db/schema/messages.ts`
   - `worker/db/schema/notes.ts`
@@ -1138,6 +1165,11 @@ Routers mounted in `worker/app.ts`, in mount order (the first match wins). Each 
 | `/api/staff` | `staffRoutes` | `worker/routes/staff/staff.ts` | staff |
 | `/api/skills` | `skillRoutes` | `worker/routes/staff/skills.ts` | staff |
 | `/api/staff-pay` | `staffPayRoutes` | `worker/routes/staff/staff-pay.ts` | staff |
+| `/api/pay-settings` | `paySettingsRoutes` | `worker/routes/staff/pay-settings.ts` | staff |
+| `/api/hours` | `hoursRoutes` | `worker/routes/staff/hours.ts` | staff |
+| `/api/earnings` | `earningsRoutes` | `worker/routes/staff/payroll.ts` | staff |
+| `/api/staff-hours` | `staffHoursRoutes` | `worker/routes/staff/payroll.ts` | staff |
+| `/api/payroll` | `payrollRoutes` | `worker/routes/staff/payroll.ts` | staff |
 | `/api/schedule` | `scheduleRoutes` | `worker/routes/staff/schedule.ts` | staff |
 | `/api/places` | `placesRoutes` | `worker/routes/events/places.ts` | events |
 | `/api/transcribe` | `transcribeRoutes` | `worker/routes/home/transcribe.ts` | home |
@@ -1266,7 +1298,11 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/marketing/notes` | `NotesListPage` | `src/features/notes/notes-pages.tsx` | documents |
 | `/documents/notes` | `NotesListPage` | `src/features/notes/notes-pages.tsx` | documents |
 | `/notes/:id` | `NoteDocPage` | `src/features/notes/notes-pages.tsx` | documents |
-| `/staffing/payroll` | `PayrollPage` | `src/features/staff/payroll.tsx` | staff |
+| `/compensation/hours` | `HoursPage` | `src/features/staff/compensation/hours.tsx` | staff |
+| `/compensation/earnings` | `EarningsPage` | `src/features/staff/compensation/earnings.tsx` | staff |
+| `/compensation/staff-hours` | `StaffHoursPage` | `src/features/staff/compensation/staff-hours.tsx` | staff |
+| `/compensation/payroll` | `PayrollPage` | `src/features/staff/compensation/payroll.tsx` | staff |
+| `/staffing/payroll` | `PayrollRedirect` | `src/app/router.tsx` | core |
 | `/marketing` | `ContentLibraryPage` | `src/features/home/content-library.tsx` | home |
 | `/kitchen/photos` | `KitchenPhotosPage` | `src/features/documents/photos.tsx` | documents |
 | `/inventory/photos` | `InventoryPhotosPage` | `src/features/documents/photos.tsx` | documents |

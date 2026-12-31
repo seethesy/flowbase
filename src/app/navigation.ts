@@ -154,11 +154,21 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "schedule", name: "Schedule", to: "/staffing/schedule", visible: (actor) => can(actor, "staff.read") && editsSchedule(actor) },
       { copyId: "staff-directory", name: "Staff Directory", to: "/staff", visible: "staff.read" },
       { copyId: "sops", name: "SOPs", to: "/sops", visible: "sops.read" },
-      // Pay: Admin and Technical by default (the Staff pay area).
-      { copyId: "payroll", name: "Payroll", to: "/staffing/payroll", visible: "staff.pay.read" },
       // Notes docs: the same list on Staffing, Marketing and Documents.
       { copyId: "notes", name: "Notes", to: "/staffing/notes", also: ["/notes"],
         visible: (actor) => can(actor, "staff.read") || can(actor, "sops.read") },
+    ],
+  },
+  {
+    copyId: "compensation",
+    name: "Compensation",
+    tabs: [
+      // Everyone's own hours and pay.
+      { copyId: "hours", name: "Hours", to: "/compensation/hours", visible: "auth.read" },
+      { copyId: "earnings", name: "Earnings", to: "/compensation/earnings", visible: "auth.read" },
+      // Everyone else's: Admin and Software Engineer by default (the Staff pay area).
+      { copyId: "staff-hours", name: "Staff Hours", to: "/compensation/staff-hours", visible: "staff.pay.read" },
+      { copyId: "payroll", name: "Payroll", to: "/compensation/payroll", visible: "staff.pay.read" },
     ],
   },
   {
@@ -270,6 +280,8 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "company", name: "Company", to: companySettingsLink("company"), visible: "settings.manage" },
       // People (users.manage), and roles and access for the Admin.
       { copyId: "staff", name: "Staff", to: companySettingsLink("staff"), visible: "users.manage" },
+      // The pay schedule and pay rates (the Staff Pay area).
+      { copyId: "compensation", name: "Compensation", to: companySettingsLink("compensation"), visible: "staff.pay.read" },
       { copyId: "lists", name: "Lists", to: companySettingsLink("lists"), visible: "settings.manage" },
       { copyId: "events", name: "Events", to: companySettingsLink("events"), visible: "settings.manage" },
       { copyId: "inventory", name: "Inventory", to: companySettingsLink("inventory"), visible: "settings.manage" },

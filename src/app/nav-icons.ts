@@ -17,6 +17,7 @@ import {
   FileText,
   Folder,
   Gift,
+  HandCoins,
   Handshake,
   Heart,
   Image,
@@ -99,6 +100,7 @@ export const navIcons: Record<NavIconName, { icon: LucideIcon; label: string }> 
   settings: { icon: Settings, label: "Settings" },
   help: { icon: CircleHelp, label: "Help" },
   "message-circle": { icon: MessageCircle, label: "Message" },
+  "hand-coins": { icon: HandCoins, label: "Pay" },
 };
 export const navIconList = navIconNames.map((name) => ({ name, ...navIcons[name] }));
 
@@ -108,6 +110,7 @@ const defaultGroupIcons: Record<string, NavIconName> = {
   sales: "trending-up",
   events: "calendar",
   staffing: "contact",
+  compensation: "hand-coins",
   inventory: "package",
   kitchen: "chef-hat",
   marketing: "image",

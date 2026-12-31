@@ -31,7 +31,7 @@ type Place = { tab: string; name: string; nameId?: string; path: string; needs?:
 export type LibraryPage = { pageKey: string; places: Place[]; cards: Card[] };
 
 const headings: Record<string, string> = {
-  dashboard: "Dashboard", sales: "Sales", events: "Events", staffing: "Staffing", inventory: "Inventory",
+  dashboard: "Dashboard", sales: "Sales", events: "Events", staffing: "Staffing", compensation: "Compensation", inventory: "Inventory",
   kitchen: "Kitchen", marketing: "Marketing", documents: "Documents",
 };
 
@@ -158,8 +158,25 @@ export const libraryPages: readonly LibraryPage[] = [
   page("sops.library", { tab: "staffing.sops", name: "SOPs", path: "/sops", allowed: "sops.read" }, [
     card("procedures", "SOPs", "list", "The standard operating procedures."),
   ]),
-  page("staff.payroll", { tab: "staffing.payroll", name: "Payroll", path: "/staffing/payroll", allowed: "staff.pay.read" }, [
-    card("pay", "Pay", "table", "Hours and pay for the chosen dates."),
+  page("compensation.hours", { tab: "compensation.hours", name: "Hours", path: "/compensation/hours", allowed: "auth.read" }, [
+    card("confirm", "Confirm Your Event Hours", "list", "The events that wait for the hours you worked."),
+    card("approve-team", "Your Team's Hours", "table", "The hours of the events you are captain of."),
+    card("approve", "Hours to Approve", "table", "The hours that wait for your approval."),
+    card("totals", "Your Hours", "tiles", "Your hours for the pay period, at each pay rate."),
+    card("time", "Time", "table", "Your hours for the pay period."),
+  ]),
+  page("compensation.earnings", { tab: "compensation.earnings", name: "Earnings", path: "/compensation/earnings", allowed: "auth.read" }, [
+    card("totals", "Earnings", "tiles", "What you earn this pay period and when it is paid."),
+    card("this-period", "This Pay Period", "table", "Your pay by rate, before taxes."),
+    card("past-paychecks", "Past Paychecks", "table", "What you were paid before."),
+  ]),
+  page("compensation.staff-hours", { tab: "compensation.staff-hours", name: "Staff Hours", path: "/compensation/staff-hours", allowed: "staff.pay.read" }, [
+    card("totals", "Staff Hours Totals", "tiles", "The team's hours for the pay period and who has sent them."),
+    card("staff-hours", "Staff Hours", "table", "Everyone's hours for the pay period."),
+  ]),
+  page("staff.payroll", { tab: "compensation.payroll", name: "Payroll", path: "/compensation/payroll", allowed: "staff.pay.read" }, [
+    card("totals", "Payroll Totals", "tiles", "The pay period's total and who isn't approved yet."),
+    card("pay", "Staff Pay", "table", "What each person is owed at each pay rate."),
     card("exceptions", "Pay Exceptions", "table", "Changes to the usual pay."),
   ]),
   page("notes.list", [

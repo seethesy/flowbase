@@ -40,6 +40,7 @@ export const usageScreens = [
   "/venues/:id", "/vendors", "/vendors/:id",
   "/analytics", "/analytics/:tab",
   "/staff", "/staff/:id", "/staffing/my-schedule", "/staffing/schedule", "/staffing/notes", "/staffing/payroll",
+  "/compensation/hours", "/compensation/earnings", "/compensation/staff-hours", "/compensation/payroll",
   "/notes/:id", "/profile",
   "/tasks", "/tasks/all", "/tasks/templates", "/tasks/:id", "/sops", "/sops/:id",
   "/settings", "/settings/imports/files/proposals", "/settings/imports/files/beos", "/settings/imports/log/:id",

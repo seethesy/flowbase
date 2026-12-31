@@ -7,12 +7,13 @@ import {
   type CostLine,
   type EventFinancials,
 } from "../../../shared/event-financials";
-import { dollarsToCents, formatCents } from "../../../shared/payments";
+import { formatCents } from "../../../shared/payments";
 import { listOptions } from "../../../shared/settings";
 import { LabelT, Plural, T, useCopy } from "../../app/copy";
 import { optimistic } from "../../app/optimistic";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, SaveOnBlur } from "../../components/shared";
+import { AmountBox, BAD_AMOUNT } from "../../components/shared/amount-box";
 import { Dropdown, type DropdownOption } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 import { eventFinancialsApi } from "../../services/event-financials";
@@ -24,30 +25,7 @@ import "./event-financials.css";
 // one; the cost is its lines added up; the profit is worked out. Every change
 // saves on its own. The server decides who sees them and who edits them.
 
-const BAD_AMOUNT = "Enter an amount in dollars, like 1,250.00.";
 const revenueSources = { invoice: "From the invoice", proposal: "From the proposal" } as const;
-
-// A dollar box that saves when it loses focus. Clearing it saves null; text
-// that isn't an amount is refused and stays for the person to fix.
-function AmountBox({ cents, onSave, onInvalid, ...props }: {
-  cents: number | null;
-  onSave: (cents: number | null) => void;
-  onInvalid: () => void;
-  "aria-label": string;
-  placeholder?: string;
-  "data-copy-id"?: string;
-}) {
-  // A save that leaves the amount as it was draws the box again, so it shows
-  // the amount and not what was typed ("250" for "$250.00").
-  const [round, setRound] = useState(0);
-  return <SaveOnBlur key={round} {...props} className="financials-amount" value={cents === null ? "" : formatCents(cents)}
-    onSave={(text) => {
-      const next = text ? dollarsToCents(text) : null;
-      if (text && (next === null || next < 0)) return onInvalid();
-      setRound((count) => count + 1);
-      onSave(next);
-    }} />;
-}
 
 const NEW = "new:";
 // The category, picked from the Cost categories list. Text that is on no

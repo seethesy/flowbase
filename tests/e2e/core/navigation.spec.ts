@@ -16,7 +16,7 @@ import { expectNoCrowding } from "../no-crowding";
 const salesperson = seedUsers.find((u) => u.role === "salesperson")!;
 const partTimeStaff = seedUsers.find((u) => u.role === "part_time_staff")!;
 
-const allHeadings = ["Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents"];
+const allHeadings = ["Dashboard", "Sales", "Events", "Staffing", "Compensation", "Inventory", "Kitchen", "Marketing", "Messages", "Documents"];
 // Analytics, then Company settings, for those with a tab under them.
 const withCompanySettings = [...allHeadings, "Analytics", "Company Settings"];
 async function headings(page: Page, isMobile: boolean) {
@@ -43,7 +43,7 @@ test("a heading opens its first tab", async ({ page, isMobile }) => {
   // Staffing opens on My schedule; Schedule holds the pinned Notes card.
   await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
   await expect(page.getByRole("heading", { name: "My Schedule", level: 1 })).toBeVisible();
-  await expect(tabs(page, "Staffing")).toHaveText(["My Schedule", "Schedule", "Staff Directory", "SOPs", "Payroll", "Notes"]);
+  await expect(tabs(page, "Staffing")).toHaveText(["My Schedule", "Schedule", "Staff Directory", "SOPs", "Notes"]);
   await tabs(page, "Staffing").filter({ hasText: /^Schedule$/ }).click();
   await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
   await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();

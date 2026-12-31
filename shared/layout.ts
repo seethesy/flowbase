@@ -467,7 +467,7 @@ export const stackedOnPhone = {
   // One list people search and filter is the page; what is beside it (filters,
   // a note, a builder) belongs to it.
   list: [
-    "approvals.queue", "beos.library", "beos.list", "clients.list", "documents.library", "documents.templates", "help-changelog.page", "help.guides",
+    "approvals.queue", "beos.library", "beos.list", "clients.list", "compensation.staff-hours", "documents.library", "documents.templates", "help-changelog.page", "help.guides",
     "inventory.bar", "inventory.consumables", "inventory.list", "inventory.order", "inventory.order-lists", "inventory.photos",
     "kitchen.menus", "kitchen.overview", "kitchen.packages", "kitchen.photos", "leads.contracts", "leads.inbox", "leads.payment",
     "marketing.events", "marketing.influencers", "marketing.orders", "marketing.partners", "marketing.photos", "notes.list", "production.overview",
@@ -477,7 +477,7 @@ export const stackedOnPhone = {
   ],
   // Filled in from top to bottom and sent as one. Every Settings, Company
   // Settings and import page is one too (formPages).
-  form: ["events.closeout", "events.trucks", "help.guide-editor", "inventory.count"],
+  form: ["compensation.hours", "events.closeout", "events.trucks", "help.guide-editor", "inventory.count"],
   // A board or calendar with its own sideways swipe, and the chat.
   board: ["calendar.page", "events.timeline", "messages.page", "staffing.schedule"],
   // The document is the page: the BEO and proposal editors and what opens them.
@@ -758,6 +758,8 @@ export const layoutTables: Record<string, LayoutTable> = {
   "vendors.vendor-list": { title: "Vendors", source: "vendors", locked: [], code: ["leadTime"], deletable: "vendor" },
   "staff.staff-directory": { title: "Staff", source: "staff", locked: [], code: [], deletable: "staff_member" },
   "settings.staff-access": { title: "Staff Access", source: "staff", locked: [], code: ["actions"] },
+  "settings.compensation.position-rates": { title: "Position Pay Rates", source: null, locked: [], code: [] },
+  "settings.compensation.staff-rates": { title: "Staff Pay Rates", source: null, locked: [], code: [] },
   "settings.deleted-records": { title: "Deleted Records", source: "settings-deleted", locked: [], code: ["type", "actions"] },
   "settings.settings-history": { title: "Settings History", source: "settings-history", locked: [], code: ["who"] },
   "settings.locations": { title: "Locations", source: "settings-locations", locked: [], code: ["actions"] },
@@ -839,8 +841,10 @@ export const layoutTables: Record<string, LayoutTable> = {
   "marketing.orders-table": { title: "Orders", source: null, locked: ["title"], code: [], codePicker: true },
   // Kitchen › Menus' Event menus.
   "kitchen-screen.event-menus": { title: "Event Menus", source: null, locked: [], code: [] },
-  "payroll.pay": { title: "Pay", source: null, locked: [], code: [] },
-  "payroll.exceptions": { title: "Exceptions", source: null, locked: [], code: [] },
+  "payroll.pay": { title: "Staff Pay", source: null, locked: [], code: [] },
+  "payroll.exceptions": { title: "Pay Exceptions", source: null, locked: [], code: [] },
+  "compensation.past-paychecks": { title: "Past Paychecks", source: null, locked: [], code: [] },
+  "compensation.staff-hours": { title: "Staff Hours", source: null, locked: [], code: [] },
 };
 
 // ---- A table several blocks hold -----------------------------------

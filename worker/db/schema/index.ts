@@ -11,6 +11,7 @@ export * from "./kitchen";
 export * from "./associated-items";
 export * from "./tasks";
 export * from "./staff";
+export * from "./compensation";
 export * from "./messages";
 export * from "./marketing";
 export * from "./notes";

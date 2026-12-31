@@ -34,7 +34,7 @@ test.describe("for a Software Engineer", () => {
     await page.goto("/#/company-settings/company");
     await expect(page.getByRole("heading", { name: "Business Settings", level: 1 })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Company Settings Pages" }).getByRole("link"))
-      .toHaveText(["Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation"]);
+      .toHaveText(["Company", "Staff", "Compensation", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation"]);
     await expect(sidebar(page).last()).toHaveText("Developer");
     await sidebar(page).last().click();
     await expect(page).toHaveURL(/#\/developer\/analytics$/);

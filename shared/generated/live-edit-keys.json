@@ -1371,6 +1371,262 @@
     "communications.communication-log.time": [],
     "communications.communication-log.time-field": [],
     "communications.communication-log.view-task": [],
+    "compensation.add": [],
+    "compensation.add-time": [],
+    "compensation.added-by": [
+      "name"
+    ],
+    "compensation.amount": [],
+    "compensation.approve-all": [],
+    "compensation.approve.actions": [],
+    "compensation.approve.approve": [],
+    "compensation.approve.approve-row": [
+      "day",
+      "name"
+    ],
+    "compensation.approve.confirmed": [
+      "confirmed",
+      "team"
+    ],
+    "compensation.approve.differs": [],
+    "compensation.approve.edit": [
+      "name"
+    ],
+    "compensation.approve.edit-button": [],
+    "compensation.approve.edit-note": [],
+    "compensation.approve.edit-row": [
+      "day",
+      "name"
+    ],
+    "compensation.approve.enter": [],
+    "compensation.approve.name": [],
+    "compensation.approve.no-account": [],
+    "compensation.approve.not-confirmed": [
+      "names"
+    ],
+    "compensation.approve.not-worked": [
+      "names"
+    ],
+    "compensation.approve.save": [],
+    "compensation.approve.scheduled": [],
+    "compensation.approve.send-back-row": [
+      "day",
+      "name"
+    ],
+    "compensation.approve.team": [],
+    "compensation.approve.title": [],
+    "compensation.approved-so-far": [],
+    "compensation.cancel": [],
+    "compensation.changed-by": [
+      "name",
+      "what"
+    ],
+    "compensation.confirm.add-position": [],
+    "compensation.confirm.confirm": [],
+    "compensation.confirm.remove": [],
+    "compensation.confirm.title": [],
+    "compensation.delete-time": [],
+    "compensation.delete-time.confirm": [],
+    "compensation.delete-time.title": [],
+    "compensation.due": [
+      "date"
+    ],
+    "compensation.earlier-hours": [],
+    "compensation.earnings.confirm-link": [],
+    "compensation.earnings.empty": [],
+    "compensation.earnings.title": [],
+    "compensation.earnings.waiting": [
+      "events"
+    ],
+    "compensation.edit-row": [
+      "day",
+      "times"
+    ],
+    "compensation.edit-time": [],
+    "compensation.edit-time.again": [],
+    "compensation.enter.note": [],
+    "compensation.enter.skip": [],
+    "compensation.enter.skip-title": [
+      "name"
+    ],
+    "compensation.enter.title": [
+      "name"
+    ],
+    "compensation.exception-form.added": [],
+    "compensation.exception-form.amount": [],
+    "compensation.exception-form.amount-missing": [],
+    "compensation.exception-form.choose-event": [],
+    "compensation.exception-form.choose-name": [],
+    "compensation.exception-form.date": [],
+    "compensation.exception-form.date-hint": [],
+    "compensation.exception-form.event": [],
+    "compensation.exception-form.event-missing": [],
+    "compensation.exception-form.for": [],
+    "compensation.exception-form.hint": [],
+    "compensation.exception-form.name": [],
+    "compensation.exception-form.name-missing": [],
+    "compensation.exception-form.note": [],
+    "compensation.exception-form.project": [],
+    "compensation.exception-form.project-missing": [],
+    "compensation.exception-form.title": [],
+    "compensation.exceptions.add": [],
+    "compensation.exceptions.all": [],
+    "compensation.exceptions.amount-of": [
+      "name"
+    ],
+    "compensation.exceptions.delete": [],
+    "compensation.exceptions.delete-of": [
+      "name"
+    ],
+    "compensation.exceptions.delete-title": [
+      "name"
+    ],
+    "compensation.exceptions.exceptions": [],
+    "compensation.exceptions.exceptions-one": [],
+    "compensation.exceptions.none": [],
+    "compensation.exceptions.this-period": [],
+    "compensation.export": [],
+    "compensation.eyebrow": [],
+    "compensation.hours-short": [
+      "hours"
+    ],
+    "compensation.hours.title": [],
+    "compensation.new-time": [],
+    "compensation.next-day": [],
+    "compensation.next-period": [],
+    "compensation.no-event": [],
+    "compensation.no-rate": [],
+    "compensation.no-schedule": [],
+    "compensation.not-worked": [],
+    "compensation.not-worked.body": [],
+    "compensation.not-worked.title": [
+      "event"
+    ],
+    "compensation.of-people": [
+      "count",
+      "people"
+    ],
+    "compensation.other-events": [],
+    "compensation.over-40": [],
+    "compensation.paid-by-exception": [],
+    "compensation.past-paychecks": [],
+    "compensation.past-paychecks.empty": [],
+    "compensation.pay-exception": [],
+    "compensation.pay-exceptions": [],
+    "compensation.paycheck-date": [],
+    "compensation.paychecks": [],
+    "compensation.paychecks-one": [],
+    "compensation.payroll.approve": [],
+    "compensation.payroll.approve-without": [],
+    "compensation.payroll.approved": [],
+    "compensation.payroll.approved-by": [
+      "name",
+      "when"
+    ],
+    "compensation.payroll.denied": [],
+    "compensation.payroll.early": [
+      "date"
+    ],
+    "compensation.payroll.empty": [],
+    "compensation.payroll.go-back": [],
+    "compensation.payroll.left-not-approved": [],
+    "compensation.payroll.left-not-confirmed": [],
+    "compensation.payroll.left-not-submitted": [],
+    "compensation.payroll.left-out": [],
+    "compensation.payroll.left-out-body": [],
+    "compensation.payroll.locked": [],
+    "compensation.payroll.missing-rates": [],
+    "compensation.payroll.not-approved": [],
+    "compensation.payroll.open-rates": [],
+    "compensation.payroll.pays": [
+      "date",
+      "total"
+    ],
+    "compensation.payroll.people-count.one": [
+      "count"
+    ],
+    "compensation.payroll.people-count.other": [
+      "count"
+    ],
+    "compensation.payroll.reason": [],
+    "compensation.payroll.reopen": [],
+    "compensation.payroll.reopen-body": [],
+    "compensation.payroll.reopen-title": [],
+    "compensation.payroll.staff-pay": [],
+    "compensation.payroll.title": [],
+    "compensation.period": [],
+    "compensation.previous-period": [],
+    "compensation.salary": [],
+    "compensation.save": [],
+    "compensation.scheduled-times": [
+      "times"
+    ],
+    "compensation.send-back": [],
+    "compensation.send-back.note": [],
+    "compensation.send-back.title": [
+      "name"
+    ],
+    "compensation.set-schedule": [],
+    "compensation.staff-hours.apply": [],
+    "compensation.staff-hours.approve-person": [
+      "name"
+    ],
+    "compensation.staff-hours.approve-row": [
+      "day",
+      "times"
+    ],
+    "compensation.staff-hours.approved": [],
+    "compensation.staff-hours.delete-row": [
+      "day",
+      "times"
+    ],
+    "compensation.staff-hours.denied": [],
+    "compensation.staff-hours.empty": [],
+    "compensation.staff-hours.keep-row": [
+      "day",
+      "times"
+    ],
+    "compensation.staff-hours.locked": [],
+    "compensation.staff-hours.new": [],
+    "compensation.staff-hours.not-saved": [],
+    "compensation.staff-hours.open": [
+      "name"
+    ],
+    "compensation.staff-hours.over": [],
+    "compensation.staff-hours.people": [],
+    "compensation.staff-hours.people-one": [],
+    "compensation.staff-hours.position-event": [],
+    "compensation.staff-hours.removed": [],
+    "compensation.staff-hours.search": [],
+    "compensation.staff-hours.staff": [],
+    "compensation.staff-hours.submitted": [],
+    "compensation.staff-hours.title": [],
+    "compensation.submit-hours": [],
+    "compensation.submit.anyway": [],
+    "compensation.submit.waiting-body": [],
+    "compensation.submit.waiting-title": [],
+    "compensation.this-period": [],
+    "compensation.time-added": [],
+    "compensation.time.approved": [],
+    "compensation.time.choose-position": [],
+    "compensation.time.date": [],
+    "compensation.time.edit": [],
+    "compensation.time.empty": [],
+    "compensation.time.event": [],
+    "compensation.time.hours": [],
+    "compensation.time.in": [],
+    "compensation.time.out": [],
+    "compensation.time.position": [],
+    "compensation.time.rate": [],
+    "compensation.time.status": [],
+    "compensation.time.title": [],
+    "compensation.total": [],
+    "compensation.total-before-taxes": [],
+    "compensation.total-hours": [],
+    "compensation.week": [
+      "number"
+    ],
+    "compensation.your-events": [],
     "content.album.count-of.one": [
       "count",
       "matching"
@@ -4591,6 +4847,7 @@
     "nav.collector-health": [],
     "nav.company": [],
     "nav.company-settings": [],
+    "nav.compensation": [],
     "nav.connections": [],
     "nav.content": [],
     "nav.contracts": [],
@@ -4598,6 +4855,7 @@
     "nav.developer": [],
     "nav.document": [],
     "nav.documents": [],
+    "nav.earnings": [],
     "nav.edit": [],
     "nav.event": [],
     "nav.event-menu": [],
@@ -4605,6 +4863,7 @@
     "nav.guide": [],
     "nav.help-resources": [],
     "nav.history": [],
+    "nav.hours": [],
     "nav.import": [],
     "nav.import-beos": [],
     "nav.import-proposals": [],
@@ -4663,6 +4922,7 @@
     "nav.sops": [],
     "nav.staff": [],
     "nav.staff-directory": [],
+    "nav.staff-hours": [],
     "nav.staff-member": [],
     "nav.staffing": [],
     "nav.stock-count": [],
@@ -4826,6 +5086,7 @@
     "notifications.settings.section.developer": [],
     "notifications.settings.section.messages": [],
     "notifications.settings.section.operations": [],
+    "notifications.settings.section.pay": [],
     "notifications.settings.section.sales": [],
     "notifications.settings.section.schedule": [],
     "notifications.settings.section.tasks": [],
@@ -5043,24 +5304,6 @@
     ],
     "paging.load-more.load-more": [],
     "paging.load-more.loading": [],
-    "payroll.exception-form.cancel": [],
-    "payroll.exception-form.save": [],
-    "payroll.pay-exceptions.add-exception": [],
-    "payroll.pay-exceptions.exceptions": [],
-    "payroll.pay-exceptions.exceptions-one": [],
-    "payroll.pay-exceptions.none": [],
-    "payroll.pay-exceptions.pay-exceptions": [],
-    "payroll.pay-exceptions.remove": [],
-    "payroll.payroll-page.from": [],
-    "payroll.payroll-page.no-rates": [],
-    "payroll.payroll-page.no-rates-link": [],
-    "payroll.payroll-page.pay": [],
-    "payroll.payroll-page.pay-rates-hours": [],
-    "payroll.payroll-page.payroll": [],
-    "payroll.payroll-page.staff": [],
-    "payroll.payroll-page.staff-one": [],
-    "payroll.payroll-page.staffing": [],
-    "payroll.payroll-page.to": [],
     "person-picker.clear": [],
     "person-picker.keys": [],
     "person-picker.none": [],
@@ -6081,6 +6324,76 @@
     "settings.company-settings.save-company-profile": [],
     "settings.company-settings.shown-at-the-top-of": [],
     "settings.company-settings.website": [],
+    "settings.compensation.add-rate": [],
+    "settings.compensation.all-positions": [],
+    "settings.compensation.approves-hours": [],
+    "settings.compensation.choose-position": [],
+    "settings.compensation.company-rate": [],
+    "settings.compensation.counts-from": [
+      "date"
+    ],
+    "settings.compensation.first-day": [],
+    "settings.compensation.hours-due": [],
+    "settings.compensation.length": [],
+    "settings.compensation.longer-period": [
+      "days",
+      "period"
+    ],
+    "settings.compensation.next-paychecks": [],
+    "settings.compensation.no-positions": [],
+    "settings.compensation.no-staff-rates": [],
+    "settings.compensation.pay-schedule": [],
+    "settings.compensation.paycheck-date": [],
+    "settings.compensation.position-approves": [
+      "position"
+    ],
+    "settings.compensation.position-color": [
+      "position"
+    ],
+    "settings.compensation.position-rate": [
+      "position"
+    ],
+    "settings.compensation.position-rates": [],
+    "settings.compensation.positions": [],
+    "settings.compensation.positions-one": [],
+    "settings.compensation.rate-amount": [
+      "name"
+    ],
+    "settings.compensation.rate-form.added": [],
+    "settings.compensation.rate-form.cancel": [],
+    "settings.compensation.rate-form.choose-name": [],
+    "settings.compensation.rate-form.hint": [],
+    "settings.compensation.rate-form.name": [],
+    "settings.compensation.rate-form.name-missing": [],
+    "settings.compensation.rate-form.pay-type": [],
+    "settings.compensation.rate-form.position": [],
+    "settings.compensation.rate-form.rate": [],
+    "settings.compensation.rate-form.rate-missing": [],
+    "settings.compensation.rate-form.salary": [],
+    "settings.compensation.rate-form.title": [],
+    "settings.compensation.rate-pay-type": [
+      "name"
+    ],
+    "settings.compensation.rate-position": [
+      "name"
+    ],
+    "settings.compensation.rates": [],
+    "settings.compensation.rates-one": [],
+    "settings.compensation.remove-body": [],
+    "settings.compensation.remove-confirm": [],
+    "settings.compensation.remove-rate": [
+      "name"
+    ],
+    "settings.compensation.remove-title": [
+      "name"
+    ],
+    "settings.compensation.save-schedule": [],
+    "settings.compensation.staff-rates": [],
+    "settings.compensation.title": [],
+    "settings.compensation.two-weeks": [],
+    "settings.compensation.typed-position": [
+      "label"
+    ],
     "settings.connections.bark.about": [],
     "settings.connections.bark.name": [],
     "settings.connections.bark.step-1": [],
@@ -8146,6 +8459,8 @@
     "attachments.title.",
     "beo-list.table.",
     "clients.client-list.",
+    "compensation.past-paychecks.",
+    "compensation.staff-hours.",
     "event-activity.field.",
     "event-financials.revenue-source.",
     "events.event-table.",
@@ -8175,6 +8490,7 @@
     "labels.file-change.",
     "labels.handle-platform.",
     "labels.hold-status.",
+    "labels.hours-status.",
     "labels.import-new-lead.",
     "labels.import-outcome.",
     "labels.item-kind.",
@@ -8247,6 +8563,8 @@
     "settings.analytics.workflows.",
     "settings.categories.",
     "settings.company.",
+    "settings.compensation.position-rates.",
+    "settings.compensation.staff-rates.",
     "settings.connections.",
     "settings.default-settings.readiness-kind.",
     "settings.deleted-records.",
@@ -8373,6 +8691,31 @@
     "clients.list": {
       "blocks": [
         "list"
+      ],
+      "fieldCards": []
+    },
+    "compensation.earnings": {
+      "blocks": [
+        "past-paychecks",
+        "this-period",
+        "totals"
+      ],
+      "fieldCards": []
+    },
+    "compensation.hours": {
+      "blocks": [
+        "approve",
+        "approve-team",
+        "confirm",
+        "time",
+        "totals"
+      ],
+      "fieldCards": []
+    },
+    "compensation.staff-hours": {
+      "blocks": [
+        "staff-hours",
+        "totals"
       ],
       "fieldCards": []
     },
@@ -8942,6 +9285,14 @@
       ],
       "fieldCards": []
     },
+    "settings.compensation": {
+      "blocks": [
+        "pay-schedule",
+        "position-rates",
+        "staff-rates"
+      ],
+      "fieldCards": []
+    },
     "settings.connections": {
       "blocks": [
         "bark",
@@ -9118,7 +9469,8 @@
     "staff.payroll": {
       "blocks": [
         "exceptions",
-        "pay"
+        "pay",
+        "totals"
       ],
       "fieldCards": []
     },
@@ -9212,6 +9564,8 @@
   "tables": [
     "beo-list.table",
     "clients.client-list",
+    "compensation.past-paychecks",
+    "compensation.staff-hours",
     "documents.library",
     "events.event-table",
     "inventory-lists.bar-list",
@@ -9242,6 +9596,8 @@
     "settings.analytics.automation",
     "settings.analytics.workflows",
     "settings.categories",
+    "settings.compensation.position-rates",
+    "settings.compensation.staff-rates",
     "settings.deleted-records",
     "settings.import-log",
     "settings.locations",
@@ -9267,6 +9623,7 @@
     "analytics.sales",
     "company-settings",
     "company-settings.company",
+    "company-settings.compensation",
     "company-settings.events",
     "company-settings.history",
     "company-settings.imports",
@@ -9275,6 +9632,11 @@
     "company-settings.navigation",
     "company-settings.staff",
     "company-settings.templates",
+    "compensation",
+    "compensation.earnings",
+    "compensation.hours",
+    "compensation.payroll",
+    "compensation.staff-hours",
     "dashboard",
     "dashboard.overview",
     "dashboard.tasks",
@@ -9332,7 +9694,6 @@
     "staffing",
     "staffing.my-schedule",
     "staffing.notes",
-    "staffing.payroll",
     "staffing.schedule",
     "staffing.sops",
     "staffing.staff-directory"
