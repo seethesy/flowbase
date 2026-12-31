@@ -3,6 +3,7 @@ import { test, expect } from "../auth-fixture";
 import { choose } from "../dropdown";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { consumable, fallGala, juniper } from "../fixtures";
+import { held } from "../list-pages";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { openAs } from "../notes-card";
@@ -113,6 +114,22 @@ test("New offers Recipe and Menu item; a menu item made from a name and category
   const row = page.getByRole("row", { name: /Synthetic chip bags/ });
   await expect(row).toContainText("Synthetic kettle chips · 96 on hand");
   await expect(row).toContainText("$0.62");
+});
+
+test("the cards' own add buttons show once the page can be edited, so none of them does nothing", async ({ page }) => {
+  const item = await make({ kind: "menu_item", name: "Synthetic chip bags", category: "Sides" });
+  const { free, release } = held();
+  await page.route(`**/api/recipes/${item.id}/associated-items`, async (route) => {
+    await free;
+    await route.continue();
+  });
+  await page.goto(`/#/recipes/${item.id}`);
+  await expect(fact(page, "stock")).toContainText("Not linked");
+  await expect(page.locator(".record-page-heading").getByRole("button", { name: "Edit", exact: true })).toBeDisabled();
+  await expect(summary(page).getByRole("button", { name: "Link Stock Item" })).toHaveCount(0);
+  release();
+  await summary(page).getByRole("button", { name: "Link Stock Item" }).click();
+  await expect(summary(page).getByRole("combobox", { name: "Stock", exact: true })).toBeVisible();
 });
 
 test("a menu item page opens on its summary card, with Associated Items beside Notes, and its stock item opens from there", async ({ page, isMobile }) => {

@@ -110,7 +110,7 @@ export function MenuItemPage({ item, back, onSwitched }: { item: RecipeResource;
   useCardInAddress();
   const m = item.data!;
   const { draft } = edit;
-  const onAdd = edit.canEdit && !edit.editing ? edit.start : undefined;
+  const onAdd = edit.canEdit && edit.ready && !edit.editing ? edit.start : undefined;
   const form = (part: ReactNode) => (draft ? <div className="card-edit-form">{part}</div> : undefined);
   return (
     <>
