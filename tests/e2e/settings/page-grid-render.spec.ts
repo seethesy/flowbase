@@ -1,5 +1,6 @@
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
+import { cardsOnPhone } from "../cards";
 import { fallGala, juniper, lead } from "../fixtures";
 import { browserDb, seedLeads, seedRecords } from "../database";
 import { createTask } from "../../../worker/records/tasks/tasks";
@@ -37,7 +38,7 @@ import {
 // each row has its own columns, shares of the content width at
 // every viewport; each row is its height in px at least (a saved
 // version 5 row converts at a 900 px reference screen); a stack holds short cards beside a tall one; empty
-// cells keep their space and empty rows take none; phones keep the arrangement; absent blocks
+// cells keep their space and empty rows take none; a phone swipes through the cards in their order; absent blocks
 // collapse their tracks; view mode has no editor chrome. Every card fills its
 // whole cell, so a row that grows stretches every card in it.
 // Record pages' grids span the full content width.
@@ -86,28 +87,29 @@ for (const viewport of [
     }
   });
 
-test("rows with different columns save and render exactly: 40/30/30 above 45/55, on a phone too", async ({ page }) => {
+test("rows with different columns save and render exactly: 40/30/30 above 45/55, and a phone shows their cards in that order", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   const doc = rowsDoc([row([4000, 3000, 3000], 4000), row([4500, 5500], 3000)], [
     // Row 2's second cell is left empty; the event's other cards join it
     // (the right column of the lowest row of columns).
     builtin("staff", 0, 0), builtin("event-notes", 1, 0), builtin("kitchen-menu", 2, 0), builtin("pull-list", 0, 1),
   ]);
-  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-    await page.setViewportSize(viewport);
-    await seed(page, doc, `/#/events/${fallGala().id}`, "events.detail");
-    await expect(viewBlock(page, "events.detail", "pull-list")).toBeVisible();
-    const m = await measure(viewGrid(page, "events.detail"));
-    const first = await rowOf(page, "events.detail", "staff");
-    const second = await rowOf(page, "events.detail", "pull-list");
-    const label = `${viewport.width}px`;
-    expect(m.rowCols[first].map((_, k) => share(m.rowCols[first], k)).map((v) => Math.round(v * 100)), label).toEqual([40, 30, 30]);
-    expect(m.rowCols[second].map((_, k) => share(m.rowCols[second], k)).map((v) => Math.round(v * 100)), label).toEqual([45, 55]);
-    // Side by side, as authored, phones included.
-    const [staffing, notes] = [await boxOf(viewBlock(page, "events.detail", "staff")), await boxOf(viewBlock(page, "events.detail", "event-notes"))];
-    expect(Math.abs(staffing.y - notes.y), label).toBeLessThanOrEqual(1);
-    expect(notes.x, label).toBeGreaterThan(staffing.x + staffing.width);
-  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await seed(page, doc, `/#/events/${fallGala().id}`, "events.detail");
+  await expect(viewBlock(page, "events.detail", "pull-list")).toBeVisible();
+  const m = await measure(viewGrid(page, "events.detail"));
+  const first = await rowOf(page, "events.detail", "staff");
+  const second = await rowOf(page, "events.detail", "pull-list");
+  expect(m.rowCols[first].map((_, k) => share(m.rowCols[first], k)).map((v) => Math.round(v * 100))).toEqual([40, 30, 30]);
+  expect(m.rowCols[second].map((_, k) => share(m.rowCols[second], k)).map((v) => Math.round(v * 100))).toEqual([45, 55]);
+  // Side by side, as authored.
+  const [staffing, notes] = [await boxOf(viewBlock(page, "events.detail", "staff")), await boxOf(viewBlock(page, "events.detail", "event-notes"))];
+  expect(Math.abs(staffing.y - notes.y)).toBeLessThanOrEqual(1);
+  expect(notes.x).toBeGreaterThan(staffing.x + staffing.width);
+
+  // On a phone the first row's cards share a carousel; Pull List, alone in its column, is plain.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect.poll(async () => (await cardsOnPhone(page)).slice(0, 2)).toEqual([["staff", "event-notes", "kitchen-menu"], "pull-list"]);
 });
 
 test("a v4 block merged across two rows renders beside a stack of the two others, every block in place", async ({ page }) => {

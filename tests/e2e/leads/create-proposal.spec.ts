@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, test, type Page } from "../auth-fixture";
+import { openCard } from "../cards";
 import { juniper, lead } from "../fixtures";
 import { browserDb, seedLeads, seedRecords } from "../database";
 import { openCreateProposal, proposalsCard, startCard, submitProposal } from "../create-proposal";
@@ -184,6 +185,7 @@ test("at 390px the four choices stack and the dialog scrolls inside the screen",
   await page.setViewportSize({ width: 390, height: 700 });
   await seedProposals();
   await page.goto(`/#/leads/${maya.id}`);
+  await openCard(page, "proposal");
   await openCreateProposal(page);
   await startCard(page, "Copy of a Proposal").click();
   await expect(dialog(page).getByRole("list", { name: "Proposals to Copy" })).toBeVisible();

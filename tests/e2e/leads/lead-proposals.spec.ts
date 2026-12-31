@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
+import { openCard } from "../cards";
 import { lead } from "../fixtures";
 import { browserDb, seedLeads } from "../database";
 import { proposalsCard } from "../create-proposal";
@@ -100,6 +101,7 @@ test("at 390px a long title wraps and Budget and the trash can stay on the row",
   await page.setViewportSize({ width: 390, height: 844 });
   await seedProposals(title);
   await page.goto(`/#/leads/${maya.id}`);
+  await openCard(page, "proposal");
   const item = row(page, title);
   await item.scrollIntoViewIfNeeded();
   const [whole, name, budget, trash] = await Promise.all([item, item.locator(".proposal-row-open"), item.locator(".proposal-row-total"), item.getByRole("button", { name: "Delete Proposal" })]

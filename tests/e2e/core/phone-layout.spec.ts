@@ -4,13 +4,16 @@ import { eq } from "drizzle-orm";
 import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, seedInventory, seedLeads, seedRecords, leadIdOf } from "../database";
-import { consumable, fallGala, juniper, lead } from "../fixtures";
-import { startEditing } from "../live-edit";
+import { chairs, consumable, fallGala, juniper, lead } from "../fixtures";
+import { cardsOnPhone } from "../cards";
+import { cancelEditing, startEditing } from "../live-edit";
 import { pageLoaded } from "../loading";
 import { expectNoCrowding } from "../no-crowding";
+import { seedVenue } from "../record-pages";
 import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
 import { businessDay } from "../business-day";
 import { openSection } from "../section-folds";
+import { builtin, putLayout, row, rowsDoc, stacked, stackRow } from "../settings/page-grid-helpers";
 import * as s from "../../../worker/db/schema";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { timelineKinds } from "../../../shared/event-timeline";
@@ -744,5 +747,98 @@ test.describe("the longest pages on a phone", () => {
     // The person's own choice for the group stays: folded without the link.
     await page.goto("/#/tasks");
     await expect(allTasks(page).getByRole("button", { name: "Upcoming 13" })).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+// A record page is one column on a phone: the wide column's cards, then the side
+// column's. Cards of one column share a carousel (card-carousel.spec.ts).
+test.describe("a record page's columns", () => {
+  const pages = [
+    { name: "inventory item", key: "inventory.detail", first: "item-facts", seed: async () => {
+      await seedInventory({ items: [chairs()] });
+      return `/#/inventory/${chairs().id}`;
+    } },
+    { name: "venue", key: "venues.detail", first: "venue-facts", seed: seedVenue },
+  ];
+  // The page's parts from the top (a carousel, or a card alone), each with its
+  // place and the widths of the cards in it.
+  const parts = (page: Page) => page.locator(".page-cards").first().evaluate((cards) => ({
+    page: { x: cards.getBoundingClientRect().x, width: cards.getBoundingClientRect().width },
+    parts: [...cards.children].map((part) => {
+      const { x, y, width, bottom } = part.getBoundingClientRect();
+      return { x, y, width, bottom, cards: [...part.querySelectorAll("[data-carousel-card]")].map((card) => card.getBoundingClientRect().width) };
+    }),
+  }));
+
+  for (const { name, key, first, seed } of pages) {
+    test(`on a phone the ${name} page is one column as wide as the page, the side column's cards after the wide one's`, async ({ page }) => {
+      const path = await seed();
+      await page.setViewportSize(desktop);
+      await page.goto(path);
+      await expect(page.locator(`[data-block-id="${first}"]`)).toBeVisible();
+      const columns = await page.locator(`.page-grid[data-page-layout="${key}"] > .grid-line > .grid-stack`).evaluateAll((stacks) =>
+        stacks.map((stack) => [...stack.querySelectorAll<HTMLElement>(":scope > .grid-subrow > [data-block-id]")].map((card) => card.dataset.blockId!)));
+      expect(columns).toHaveLength(2);
+
+      await page.setViewportSize(phone);
+      await expect.poll(async () => (await cardsOnPhone(page)).flat().slice(-columns.flat().length)).toEqual(columns.flat());
+      const drawn = await parts(page);
+      for (const [index, part] of drawn.parts.entries()) {
+        expect(Math.abs(part.x - drawn.page.x), `part ${index}`).toBeLessThanOrEqual(1);
+        expect(Math.abs(part.width - drawn.page.width), `part ${index}`).toBeLessThanOrEqual(1);
+        // A card in a carousel leaves room for the edges of the ones beside it.
+        for (const width of part.cards) expect(width, `part ${index}`).toBeGreaterThanOrEqual(drawn.page.width - (part.cards.length > 1 ? 32 : 1));
+      }
+      for (const [index, part] of drawn.parts.slice(1).entries()) expect(part.y, `part ${index + 1}`).toBeGreaterThanOrEqual(drawn.parts[index].bottom);
+      await expectScreenWide(page);
+    });
+
+    test(`at 1280×800 the ${name} page keeps its two columns, uncrowded with the page editor open`, async ({ page }) => {
+      const path = await seed();
+      await page.setViewportSize(desktop);
+      await page.goto(path);
+      const stacks = page.locator(`.page-grid[data-page-layout="${key}"] > .grid-line > .grid-stack`);
+      await expect(stacks).toHaveCount(2);
+      const [wide, side] = [await box(stacks.first()), await box(stacks.last())];
+      expect(side.x).toBeGreaterThanOrEqual(wide.x + wide.width);
+      expect(Math.abs(side.y - wide.y)).toBeLessThanOrEqual(1);
+      expect(Math.abs(side.width - 320)).toBeLessThanOrEqual(1);
+      expect(wide.width).toBeGreaterThan(side.width);
+      await startEditing(page);
+      await expectNoCrowding(page.locator(`[data-block-id="${first}"]`).first());
+      await cancelEditing(page);
+    });
+  }
+
+  test("an arrangement saved with cards side by side is one column on a phone, column after column, and keeps its columns at 1280", async ({ page }) => {
+    await page.goto(await seedVenue());
+    const saved = await putLayout(page, "venues.detail", rowsDoc([
+      row([10000], 1000),
+      row([10000], 2000),
+      row([4000, 6000], 4000, { stacks: [
+        { x: 0, w: 1, rows: [stackRow([10000], 2000), stackRow([10000], 2000)] },
+        { x: 1, w: 1, rows: [stackRow([10000], 2000), stackRow([10000], 2000)] },
+      ] }),
+    ], [
+      builtin("at-a-glance", 0, 0), builtin("event-history", 0, 1),
+      stacked("aerial-images", 2, 0, 0), stacked("venue-contacts", 2, 0, 1),
+      stacked("venue-facts", 2, 1, 0), stacked("floor-plans", 2, 1, 1),
+    ]));
+    expect(saved.status).toBe(200);
+    await page.setViewportSize(desktop);
+    await page.reload();
+    const left = page.locator('[data-block-id="aerial-images"]');
+    const right = page.locator('[data-block-id="venue-facts"]');
+    await expect(async () => {
+      const [images, facts] = [await box(left), await box(right)];
+      expect(Math.abs(images.y - facts.y)).toBeLessThanOrEqual(1);
+      expect(facts.x).toBeGreaterThanOrEqual(images.x + images.width);
+    }).toPass({ timeout: 5_000 });
+
+    await page.setViewportSize(phone);
+    await expect.poll(() => cardsOnPhone(page)).toEqual(["at-a-glance", "event-history", ["aerial-images", "venue-contacts"], ["venue-facts", "floor-plans"]]);
+    const drawn = await parts(page);
+    for (const part of drawn.parts) expect(Math.abs(part.width - drawn.page.width)).toBeLessThanOrEqual(1);
+    await expectScreenWide(page);
   });
 });

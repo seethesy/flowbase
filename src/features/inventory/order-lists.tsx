@@ -21,6 +21,7 @@ import { labelFromKey } from "../../../shared/start-case";
 import { isPlaced, mergeOrderLines, outstanding, unassignedVendor, type OrderLine, type OrderList, type VendorOrder } from "../../../shared/order-lists";
 import { canSeeField } from "../../../shared/visibility";
 import { utcToBusinessTime, addLocalDays, formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
+import { contentHeight } from "../../../shared/page-layout-defaults";
 import "./order-lists.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { Plural, T, useCopy } from "../../app/copy";
@@ -211,8 +212,8 @@ export function OrderListDetail() {
     </div>
     <ErrorText message={error || edit.error} />
     {message && <p role="status">{message}</p>}
-    {/* Option A. The glance, one card per vendor in the wide column,
-        Approval and History in the rail. */}
+    {/* Option A. The glance, one card per vendor in the wide column (as far
+        apart as the page's cards), Approval and History in the rail. */}
     <RecordPageLayout pageKey="inventory.order-detail">
     <PageGrid pageKey="inventory.order-detail"
       columns={{ above: ["at-a-glance"], columns: [["vendors"], ["approval", "history"]], weights: [2, 1] }}>
@@ -225,7 +226,8 @@ export function OrderListDetail() {
         ...(data.estTotalCents === null ? [] : [{ key: "estimate", label: <T id="order-lists.glance.estimate">Estimated Total</T>, value: dollars(data.estTotalCents) }]),
       ]} />
     </Block>
-    <Block id="vendors" name="Vendor Orders" h={24}>
+    <Block id="vendors" name="Vendor Orders" h={contentHeight}>
+    <div className="order-vendors">
     {!lines.length ? (
       <Section title={<T id="order-lists.items.title">Items</T>}>
         <EmptyState icon={ShoppingCart} title={<T id="order-lists.items.empty">No items on this list yet</T>} />
@@ -271,8 +273,9 @@ export function OrderListDetail() {
         onChange={(next, note) => { list.replace(next); setMessage(note); setError(""); }}
         onError={(note) => { setError(note); setMessage(""); }} />}
     </Section></div>)}
+    </div>
     </Block>
-    <Block id="approval" name="Approval" h={8}>
+    <Block id="approval" name="Approval" h={contentHeight}>
       <Section title={<T id="order-lists.approval.title">Approval</T>}>
         <p><span className="status-pill">{statusLabel(data.status)}</span></p>
         {data.status === "draft" && <p className="muted"><T id="order-lists.approval.draft">Not submitted yet. Submit for approval when the list is ready.</T></p>}
@@ -281,7 +284,7 @@ export function OrderListDetail() {
         {data.approvalId && can("order_lists.approve") && <p><Link to="/inventory/order/approvals"><T id="order-lists.approval.open-approvals">Open Approvals</T></Link></p>}
       </Section>
     </Block>
-    <Block id="history" name="History" h={8}>
+    <Block id="history" name="History" h={contentHeight}>
       <Section title={<T id="order-lists.history.title">History</T>}>
         <ol className="order-list-history">{history.map((entry, index) => <li key={index}>
           {entry.text}<small className="muted"> · {formatBusinessDateTime(entry.at)}</small>

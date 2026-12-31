@@ -40,8 +40,9 @@
 .dashboard-leads tr.lead-needs-review td { background-color: var(--lead-review-bg); }
 .dashboard-leads .lead-warning-cell { width: 32px; padding-right: 0; }
 /* A person's own Dashboard: 1 to 3 columns of cards, each card as
-   wide as its column. On a phone the columns stack in order: the first
-   column's cards, then the second's, then the third's. */
+   wide as its column. On a narrow screen the columns stack in order: the
+   first column's cards, then the second's, then the third's; on a phone the
+   cards are one carousel in that order. */
 .dashboard-cards:has(> .dashboard-customize, > .dashboard-columns) { display: block; }
 .page-grid.dashboard-columns { display: grid; grid-template-columns: repeat(var(--dashboard-columns, 2), minmax(0, 1fr)); gap: 16px; align-items: start; }
 .dashboard-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }

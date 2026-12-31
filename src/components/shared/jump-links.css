@@ -44,6 +44,18 @@
 /* A section a link lands on starts below the sticky row, not under it. */
 .jump-target { scroll-margin-top: calc(var(--editor-top, 0px) + 64px); }
 .jump-target:focus { outline: none; }
+/* In a page grid's cell the section passes the cell's fill on to its card, so
+   the card ends where the cell does and the next one starts a grid gap below. */
+:is(.page-grid-block, .layout-block-body, .organizer-fold__body, .block-heading-wrap) > .jump-target {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-width: 0;
+}
+:is(.page-grid-block, .layout-block-body, .organizer-fold__body, .block-heading-wrap) > .jump-target > :is(.panel, section):last-child {
+  flex: 1 0 auto;
+  margin-bottom: 0;
+}
 @media print {
   .jump-links { display: none; }
 }

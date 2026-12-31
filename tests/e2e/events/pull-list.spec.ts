@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
+import { openCard } from "../cards";
 import { chairs, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { choose } from "../dropdown";
@@ -219,7 +220,8 @@ test("removing Bar leaves Drinks alone, and Bar can be added to an event with no
 test("on a phone the tabs, columns and add row stay inside the card", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedList([{ itemId: chairs().id, name: "Chiavari Chair", quantity: 40, notes: "Gold, stacked in tens by the loading door" }]);
-  await openPullList(page);
+  await page.goto(`/#/events/${fallGala().id}`);
+  await openCard(page, "pull-list");
   await expect(items(page)).toHaveText(["Chiavari Chair"]);
   await expect.poll(() => card(page).evaluate((element) => {
     const edge = element.getBoundingClientRect();

@@ -1,0 +1,20 @@
+[
+  {
+    "kind": "New",
+    "text": "On a phone, pages show their cards one at a time: swipe sideways, or use the arrows and dots, to go from card to card.",
+    "area": "Other",
+    "keys": ["FLOW-1209"]
+  },
+  {
+    "kind": "New",
+    "text": "On a phone, each column of a client, event, recipe or other record page has its own set of cards to swipe through.",
+    "area": "Other",
+    "keys": ["FLOW-1215"]
+  },
+  {
+    "kind": "Improved",
+    "text": "On a phone, a link to part of a page opens the right card, and going back returns to the card you had open.",
+    "area": "Other",
+    "keys": ["FLOW-1220"]
+  }
+]

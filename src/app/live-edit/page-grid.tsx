@@ -21,8 +21,12 @@ import {
   type ReactNode,
 } from "react";
 import { cardOrganizerKind, organizerTitleBase } from "../../../shared/organizers";
-import { builtinCard, cardTitle, GRID_COLUMNS, layoutItemGone, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
-import { allCardsHidden, blockShown, emptyRows, hideHere, isPageCard, lineFolded, sameLine, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
+import { builtinCard, cardsSwipeOnPhone, cardTitle, GRID_COLUMNS, isPageInBlock, isToolbarBlock, layoutItemGone, type LayoutBlock, type LayoutDoc } from "../../../shared/layout";
+import { allCardsHidden, blockShown, emptyRows, hideHere, isPageCard, lineFolded, sameLine, setHeight, viewGrid, type LineRef, type PageGridSpec } from "../../../shared/page-grid";
+import { cardGroups, type CardGroup } from "./carousel/card-groups";
+import type { CarouselCard } from "./carousel/card-carousel";
+import { PageCards } from "./carousel/page-cards";
+import { useSteadyPhone } from "./carousel/steady-phone";
 import { liftOffsets, lineKey, type LineBox, type PlacedBox } from "../../../shared/fold-placement";
 import { fillStyle, GridLayout } from "./grid-layout";
 import { blockFillDefault, useRecordColumns } from "./record-columns";
@@ -228,6 +232,8 @@ export type GridParts = {
   record: PageLayout["record"];
   role: string | undefined;
   actor: Actor | null;
+  // On a phone: the cards belong in a carousel (carousel/page-cards.tsx).
+  swiped: boolean;
 };
 
 export function PageGrid({
@@ -301,6 +307,9 @@ export function PageGrid({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the ids, not the callback, decide.
   }, [visibleKey]);
   const nested = useContext(GridNesting);
+  // On a phone the page's cards are swiped one at a time.
+  const phone = useSteadyPhone();
+  const swiped = phone && !layout.editing && cardsSwipeOnPhone(pageKey) && (!nested || isPageInBlock(pageKey));
   const doc = layout.doc ? withBuiltins(layout.doc, builtins) : codeDefault(builtins, columns);
   const sole = useSoleCard();
   if (sole) {
@@ -334,25 +343,28 @@ export function PageGrid({
   if (!layout.editing && arrange)
     return (
       <PageLayoutProvider value={layout}>
-        {arrange({ doc, saved: Boolean(layout.doc), builtins, content, record: layout.record, role, actor })}
+        {arrange({ doc, saved: Boolean(layout.doc), builtins, content, record: layout.record, role, actor, swiped })}
       </PageLayoutProvider>
     );
   // No saved layout: the page as its code lays it out, minus the cards this role
   // can't read. Likewise a page with no blocks in its code
   // whose saved layout shows none (only header edits, or only cards the code
   // has since removed): its own content, such as "Nothing yet", not an empty grid.
-  if (!layout.editing && ((!layout.doc && !columns) || (!elements.length && !doc.blocks.some(blockShown))))
+  if (!layout.editing && ((!layout.doc && !columns) || (!elements.length && !doc.blocks.some(blockShown)))) {
+    const shown = Children.toArray(children).filter(
+      (child) =>
+        !isValidElement<BlockProps>(child) ||
+        child.type !== Block ||
+        (!hiddenHere.has(child.props.id) &&
+          blockVisible(pageKey, { kind: "builtin", id: child.props.id, x: 0, y: 0, w: 1, h: 1 }, role)),
+    );
     return (
       <PageLayoutProvider value={layout}>
-        {Children.toArray(children).filter(
-          (child) =>
-            !isValidElement<BlockProps>(child) ||
-            child.type !== Block ||
-            (!hiddenHere.has(child.props.id) &&
-              blockVisible(pageKey, { kind: "builtin", id: child.props.id, x: 0, y: 0, w: 1, h: 1 }, role)),
-        )}
+        {swiped ? <BareCards pageKey={pageKey}>{shown}</BareCards> : shown}
       </PageLayoutProvider>
     );
+  }
+  const Drawn = swiped ? PhoneView : GridView;
   return (
     <PageLayoutProvider value={layout}>
       <UnfoldedBlocks.Provider value={unfolded}>
@@ -361,7 +373,7 @@ export function PageGrid({
           <Suspense fallback={null}><PageGridEditor layout={layout} doc={doc} builtins={builtins} content={content} /></Suspense>
         </HiddenHere.Provider>
       ) : (
-        <GridView pageKey={pageKey} doc={doc} content={content} record={layout.record} role={role} actor={actor} builtins={builtins} hiddenHere={hiddenHere} />
+        <Drawn pageKey={pageKey} doc={doc} content={content} record={layout.record} role={role} actor={actor} builtins={builtins} hiddenHere={hiddenHere} saved={Boolean(layout.doc)} />
       )}
       </UnfoldedBlocks.Provider>
     </PageLayoutProvider>
@@ -412,25 +424,19 @@ function SoleBlock({ sole, pageKey, doc, block, builtins, content, record }: {
 // grows to fit its cards; every card fills its cell, so a row that
 // grows stretches each card in it, except a record page's card in
 // a column, which is sized as RecordColumns says.
-function GridView({
-  pageKey,
-  doc,
-  content,
-  record,
-  role,
-  builtins,
-  actor,
-  hiddenHere,
-}: {
+type ViewProps = {
   pageKey: string;
   hiddenHere: ReadonlySet<string>;
   doc: LayoutDoc;
+  // The Admin saved this layout; else it is the code's own.
+  saved: boolean;
   content: Map<string, ReactNode>;
   record: PageLayout["record"];
   role: string | undefined;
   builtins: BuiltinBlock[];
   actor: Actor | null;
-}) {
+};
+function visibleGrid({ pageKey, doc, content, record, role, actor, hiddenHere }: ViewProps) {
   // A block whose conditions the record doesn't meet is left out and
   // its cell stays empty, like a hidden block. Re-checked whenever the page's
   // record changes (a status change, an Edit save).
@@ -443,7 +449,11 @@ function GridView({
   const view = viewGrid(doc.grid, shown, present, emptyRows(doc.grid, doc.blocks));
   // "Hide on phone" never leaves a phone with no card: it counts only while
   // another card on the page shows there.
-  const phoneHides = view.items.some((block) => isPageCard(block) && !block.hidePhone);
+  return { view, phoneHides: view.items.some((block) => isPageCard(block) && !block.hidePhone) };
+}
+function GridView(props: ViewProps) {
+  const { pageKey, doc, content, record, builtins } = props;
+  const { view, phoneHides } = visibleGrid(props);
   const frame = useGridFrame();
   // A record page's cards in columns keep their own height (its own
   // grid's; a grid inside a card keeps the usual fill).
@@ -561,6 +571,70 @@ function GridView({
     />
     </>
   );
+}
+
+// What is swiped on a phone: a page's cards, and a loose Note. At a glance, a
+// heading, a line, a button and the page's own toolbar stay on the page.
+const isSwiped = (pageKey: string, block: LayoutBlock) =>
+  block.kind === "text" ? block.variant === "note" : !isGlance(block) && !isToolbarBlock(pageKey, block.id);
+
+// The same blocks on a phone: the cards in carousels, a record page's in one for
+// each column, and what is never swiped in its place between them. A
+// card is as tall as its content, at least the height an Admin set for it.
+function PhoneView(props: ViewProps) {
+  const { pageKey, doc, saved, content, record, builtins } = props;
+  const { view, phoneHides } = visibleGrid(props);
+  const items = phoneHides ? view.items.filter((block) => !block.hidePhone) : view.items;
+  const defaults = usePageDefaults(doc.defaults);
+  const folds = useBlockFolds();
+  const short = contentHeightBlocks(items, folds.folded, builtins);
+  const byColumn = useRecordColumns() !== null;
+  const blockIdAttribute = useInPlaceholder() ? "data-placeholder-block" : "data-block-id";
+  const cards = items.map((block): CarouselCard => ({
+    id: block.id,
+    name: blockName(block, builtins),
+    node: (
+      <div
+        key={block.id}
+        className={`page-grid-block ${blockClass({ ...block, hidePhone: undefined }, blockOrganizerKind(pageKey, block), defaults)}`}
+        style={{ minHeight: saved && !short.has(block.id) ? setHeight(view.grid, block) : undefined, ...styleVars(blockLook(block, defaults), blockTextKind(block)) }}
+        {...{ [blockIdAttribute]: block.id }}
+        {...(headingDeleted(pageKey, doc, block) && { role: "region", "aria-label": blockName(block, builtins) })}
+        data-folded={folds.folded.has(block.id) ? "true" : undefined}
+      >
+        <GridNesting.Provider value={true}>
+          <BlockFoldContext.Provider value={folds.reporter(block.id)}>
+            <BlockFoldConfigContext.Provider value={block.fold ?? null}>
+              <BlockContent pageKey={pageKey} block={block} content={content} record={record} builtinName={blockName(block, builtins)} />
+            </BlockFoldConfigContext.Provider>
+          </BlockFoldContext.Provider>
+        </GridNesting.Provider>
+      </div>
+    ),
+  }));
+  return (
+    <>
+      <PageDefaultsStyle pageKey={pageKey} defaults={defaults} />
+      <PageCards pageKey={pageKey} gap={pageGap(defaults)} cards={cards} groups={cardGroups(view.grid, items, { byColumn, isCard: (block) => isSwiped(pageKey, block) })} />
+    </>
+  );
+}
+
+// The same for a page with nothing saved, which its code draws without a grid:
+// its blocks in one carousel, anything else it draws in its place.
+function BareCards({ pageKey, children }: { pageKey: string; children: ReactNode[] }) {
+  const groups: CardGroup[] = [];
+  const cards = children.map((child, index): CarouselCard => {
+    const block = isValidElement<BlockProps>(child) && child.type === Block ? child.props : null;
+    const id = block?.id ?? `part-${index}`;
+    const last = groups.at(-1);
+    if (!block || isToolbarBlock(pageKey, id)) groups.push({ kind: "plain", id });
+    else if (last?.kind === "cards") last.ids.push(id);
+    else groups.push({ kind: "cards", ids: [id] });
+    return { id, name: block?.name ?? id, node: block ? <div key={id} className="page-grid-block" data-block-id={id}>{child}</div> : <Fragment key={id}>{child}</Fragment> };
+  });
+  if (!groups.some((group) => group.kind === "cards" && group.ids.length > 1)) return <>{children}</>;
+  return <PageCards pageKey={pageKey} gap={GRID_GAP} cards={cards} groups={groups} />;
 }
 
 // Measures the grid's rows, stack rows and blocks (screen px back

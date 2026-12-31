@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect, signedInUser } from "../auth-fixture";
+import { openCard } from "../cards";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import { filterChips, filtersButton, filterSheet, openFilters, showResults } from "../filter-sheet";
@@ -51,8 +52,8 @@ test("Sales › Pricing fits a phone: each price table scrolls inside its card a
 
 const invoiceId = "e6100000-0000-4000-8000-000000000731";
 const invoiceTables = (page: Page) => [
-  { table: page.getByRole("table", { name: "Line Items" }), heading: "Remove Line" },
-  { table: page.getByRole("table", { name: "Fees, discounts and taxes" }), heading: "Remove Adjustment" },
+  { card: "document", table: page.getByRole("table", { name: "Line Items" }), heading: "Remove Line" },
+  { card: "adjustments", table: page.getByRole("table", { name: "Fees, discounts and taxes" }), heading: "Remove Adjustment" },
 ];
 
 test("the invoice page fits a phone, read and in Edit: both tables scroll inside their cards and the Remove headings stay headings", async ({ page }) => {
@@ -75,11 +76,15 @@ test("the invoice page fits a phone, read and in Edit: both tables scroll inside
   await page.goto(`/#/sales/invoices/${invoiceId}`);
   await expect(invoiceTables(page)[0]!.table.getByRole("row")).toHaveCount(4);
   await expectScreenWide(page);
-  for (const { table } of invoiceTables(page)) await expectLastColumnInside(page, table);
+  for (const { card, table } of invoiceTables(page)) {
+    await openCard(page, card);
+    await expectLastColumnInside(page, table);
+  }
   // Edit adds a Remove column to both tables, under a heading that isn't drawn.
   await editRecord(page, "sales.invoice");
   await expectScreenWide(page);
-  for (const { table, heading } of invoiceTables(page)) {
+  for (const { card, table, heading } of invoiceTables(page)) {
+    await openCard(page, card);
     await expectLastColumnInside(page, table);
     await expectHiddenHeading(table, heading);
   }

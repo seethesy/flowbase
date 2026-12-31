@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useNavigate } from "../../app/use-navigate";
 import { Link2 } from "lucide-react";
 import { recipeNotCosted, type Recipe } from "../../../shared/recipes";
+import { contentHeight } from "../../../shared/page-layout-defaults";
 import { T } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { GlanceTiles, type GlanceTile } from "../../app/live-edit/glance";
@@ -155,21 +156,21 @@ export function MenuItemPage({ item, back }: { item: RecipeResource; back: React
       <ErrorText message={edit.error} />
       <RecordPageLayout pageKey="recipes.menu-item">
         <PageGrid pageKey="recipes.menu-item" columns={menuItemColumns}>
-          <Block id="facts" name="Facts" h={5}>
+          <Block id="facts" name="Facts" h={contentHeight}>
             {draft
               ? <Section title={<T id="recipes.menu-item.details">Details</T>}>
                   {form(<MenuItemFields edit={{ draft, set: edit.set, field: edit.field }} item={m} showCost={showCost} />)}
                 </Section>
               : <Facts item={m} onLink={onAdd} />}
           </Block>
-          <Block id="notes" name="Notes" h={8}>
+          <Block id="notes" name="Notes" h={contentHeight}>
             <NotesSection recipe={m} onAdd={onAdd} form={draft && form(<NoteFields value={draft} onChange={(change) => {
               if (change.finishingNote !== undefined) edit.set("finishingNote", change.finishingNote);
               if (change.beoNote !== undefined) edit.set("beoNote", change.beoNote);
             }} />)} />
           </Block>
-          <Block id="photos" name="Photos" h={8}><PhotosSection recipe={m} /></Block>
-          <Block id="associated-items" name="Associated Items" h={14}>
+          <Block id="photos" name="Photos" h={contentHeight}><PhotosSection recipe={m} /></Block>
+          <Block id="associated-items" name="Associated Items" h={contentHeight}>
             <JumpTarget id={sectionIds.associated}>
               <AssociatedItemsSection source="recipe" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
                 onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field}

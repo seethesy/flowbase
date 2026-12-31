@@ -998,6 +998,7 @@ App-wide code every area uses.
   - `src/app/navigation-settings.tsx`
   - `src/app/navigation-trail.tsx`
   - `src/app/navigation.ts`
+  - `src/app/open-card.ts`
   - `src/app/optimistic.ts`
   - `src/app/own-saves.ts`
   - `src/app/page-search.ts`

@@ -3,7 +3,8 @@ import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { EventGlance } from "./event-glance";
 import "./event-detail.css";
 import { keepTrailState, TrailBackLink } from "../../app/navigation-trail";
-import { useEffect, useState, type ReactNode } from "react";
+import { useLanding } from "../../app/open-card";
+import { useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import type { FlowEvent } from "../../../shared/core-records";
@@ -103,13 +104,12 @@ export function EventDetail() {
   const ownSaving = useOwnSavingCards("event", visibleIds.filter((block) => !cards.data?.hidden.includes(block)));
   // ?tab=<card> scrolls to that card once the page has loaded.
   const loaded = Boolean(hub.data);
-  useEffect(() => {
-    if (!tab || !loaded) return;
-    const name = tab === "drinks" ? "kitchen_menu" : tab === "payments" ? "financials" : tab.replace(/-/g, "_");
+  useLanding(tab, loaded && (cards.data ?? true), () => {
+    const name = tab === "drinks" ? "kitchen_menu" : tab === "payments" ? "financials" : tab!.replace(/-/g, "_");
     const section = document.querySelector(`[data-hub-section="${CSS.escape(name)}"]`);
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
-    section?.scrollIntoView({ block: "start" });
-  }, [tab, loaded, cards.data]);
+    return section;
+  });
   const back = (
     <TrailBackLink to="/events/overview">
       <T id="events.event-detail.all-events">← All Events</T>

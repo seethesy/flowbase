@@ -11,6 +11,7 @@ import { useParams, useSearchParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { AlertTriangle } from "lucide-react";
 import { lineCostSourceLabels, menuCategoryLabel, recipeNotCosted, type Recipe, type ScaledRecipe } from "../../../shared/recipes";
+import { contentHeight } from "../../../shared/page-layout-defaults";
 import { JumpLinks, JumpTarget } from "../../components/shared/jump-links";
 import { LineTable } from "../../components/shared/line-table";
 import { recipesApi } from "../../services/core";
@@ -204,7 +205,7 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
     void recipesApi.scale(recipe.id, requestedServings).then(setResult, (cause: Error) => setError(cause.message));
   }, [recipe.id, requestedServings]);
   return (
-    <section id="scale"><Section title={<T id="recipes.scale-section.scale">Scale</T>}>
+    <div id="scale"><Section title={<T id="recipes.scale-section.scale">Scale</T>}>
       <form
         className="inline-row"
         noValidate
@@ -258,7 +259,7 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
           </tbody>
         </LineTable>
       )}
-    </Section></section>
+    </Section></div>
   );
 }
 
@@ -405,7 +406,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
             costPerServing: r.cost && !r.costHidden && !recipeNotCosted(r) && <T id="recipes.glance.batch" values={{ cost: centsLabel(r.cost.batchCents) }}>{"Batch {cost}"}</T>,
           }} />
       </Block>
-      <Block id="dish" name="Dish" w={6} h={10}>
+      <Block id="dish" name="Dish" w={6} h={contentHeight}>
         <Section title={<T id="recipes.recipe-detail.dish">Dish</T>}>
           {(parts && form(<RecipeDishFields edit={parts} />)) ?? <>
           <small><T id="recipes.recipe-detail.description">Description</T></small>
@@ -426,27 +427,27 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
           </>}
         </Section>
       </Block>
-      <Block id="tags" name="Allergens and Dietary Tags" w={6} h={10}><TagsSection recipe={r} form={parts && form(<RecipeTagFields edit={parts} />)} /></Block>
-      <Block id="ingredients" name="Ingredients" h={16}>
+      <Block id="tags" name="Allergens and Dietary Tags" w={6} h={contentHeight}><TagsSection recipe={r} form={parts && form(<RecipeTagFields edit={parts} />)} /></Block>
+      <Block id="ingredients" name="Ingredients" h={contentHeight}>
         <IngredientsSection recipe={r} onAdd={onAdd} form={parts && form(<RecipeIngredientFields edit={parts} recipe={r} showCost={!r.costHidden} />)} />
       </Block>
-      <Block id="associated-items" name="Associated Items" h={18}>
+      <Block id="associated-items" name="Associated Items" h={contentHeight}>
         <JumpTarget id={sectionIds.associated}>
         <AssociatedItemsSection source="recipe" saved={associated.data} error={associated.error} draft={draft?.associated ?? null}
           onDraft={(change) => edit.update("associated", (rows) => rows && change(rows))} field={edit.field}
           empty={<T id="recipes.associated.empty">No associated items yet.</T>} onAdd={onAdd} />
         </JumpTarget>
       </Block>
-      <Block id="method" name="Directions" h={12}>
+      <Block id="method" name="Directions" h={contentHeight}>
         <DirectionsSection recipe={r} onAdd={onAdd} form={parts && form(<RecipeMethodFields edit={parts} />)} />
       </Block>
-      <Block id="notes" name="Notes" h={8}>
+      <Block id="notes" name="Notes" h={contentHeight}>
         <NotesSection recipe={r} onAdd={onAdd} form={parts && form(<RecipeNoteFields edit={parts} />)} />
       </Block>
-      <Block id="scale" name="Scale" h={12}>
+      <Block id="scale" name="Scale" h={contentHeight}>
       <ScaleSection key={`${r.updatedAt}:${requestedServings ?? ""}`} recipe={r} requestedServings={requestedServings} />
       </Block>
-      <Block id="photos" name="Photos" h={8}><PhotosSection recipe={r} /></Block>
+      <Block id="photos" name="Photos" h={contentHeight}><PhotosSection recipe={r} /></Block>
       </PageGrid>
       </RecordPageLayout>
       <ConfirmationDialog

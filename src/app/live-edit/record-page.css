@@ -16,20 +16,29 @@
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels > .layout-col-label:nth-child(1) { width: calc(100% - 332px) !important; }
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels > .layout-col-label:nth-child(2) { left: calc(100% - 320px) !important; width: 320px !important; }
 .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels > .layout-divider.is-col { left: calc(100% - 326px) !important; }
+/* A narrow record page draws one column: every cell of a row goes under the
+   one before it, so the wide column's cards come first and the side column's
+   follow, whether it holds one card or several. The code's own columns do at
+   680px of content and narrower; a saved arrangement keeps its columns down to
+   phone width (640px). */
 @container (max-width: 680px) {
-  .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) { grid-template-columns: minmax(0, 1fr) !important; row-gap: 12px; }
-  .record-default-layout .page-grid > .grid-row > .grid-stack { grid-column: 1 !important; }
-  /* One column drawn: no column guides across it. */
-  .record-default-layout .page-grid > .grid-row:has(> .grid-stack:nth-child(2)) > .layout-line-guides > .layout-col-labels { display: none; }
-}
-/* A page whose columns end level draws them at their own shares; on a narrow
-   screen every cell of a row goes under the one before it. */
-@container (max-width: 680px) {
-  .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row { grid-template-columns: minmax(0, 1fr) !important; row-gap: 12px; }
-  .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row > :not(.layout-line-guides) { grid-column: 1 !important; }
+  :is(.record-default-layout, .record-level-layout) .page-grid:not(.page-grid .page-grid) > .grid-row { grid-template-columns: minmax(0, 1fr) !important; row-gap: var(--page-gap, 12px); }
+  :is(.record-default-layout, .record-level-layout) .page-grid:not(.page-grid .page-grid) > .grid-row > :not(.layout-line-guides) { grid-column: 1 !important; }
   /* A fixed row's cells, one under another, don't fit its height: it grows. */
-  .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row[data-fixed] { height: auto !important; grid-template-rows: none !important; }
-  .record-level-layout .page-grid:not(.page-grid .page-grid) > .grid-row > .layout-line-guides > .layout-col-labels { display: none; }
+  :is(.record-default-layout, .record-level-layout) .page-grid:not(.page-grid .page-grid) > .grid-row[data-fixed] { height: auto !important; grid-template-rows: none !important; }
+  /* One column drawn: no column guides across it. */
+  :is(.record-default-layout, .record-level-layout) .page-grid:not(.page-grid .page-grid) > .grid-row > .layout-line-guides > .layout-col-labels { display: none; }
+}
+@media (max-width: 640px) {
+  .record-page-layout .page-grid:not(.page-grid .page-grid) > .grid-row,
+  .record-page-layout .page-grid:not(.page-grid .page-grid) > .grid-row > .grid-stack > .grid-subrow { grid-template-columns: minmax(0, 1fr) !important; row-gap: var(--page-gap, 12px); }
+  .record-page-layout .page-grid:not(.page-grid .page-grid) > .grid-row > *,
+  .record-page-layout .page-grid:not(.page-grid .page-grid) > .grid-row > .grid-stack > .grid-subrow > * { grid-column: 1 !important; }
+  .record-page-layout .page-grid:not(.page-grid .page-grid) > .grid-row[data-fixed] { height: auto !important; grid-template-rows: none !important; }
+  /* A cell merged down stands in its own place, as tall as its content: there
+     are no rows beside it to span. */
+  .record-page-layout .page-grid:not(.page-grid .page-grid) > .grid-row > .grid-covered { display: none; }
+  .record-page-layout .page-grid[data-merged-down]:not(.page-grid .page-grid) > .grid-row > .page-grid-block { position: static !important; height: auto !important; }
 }
 /* A card's own edit form (card edit): Cancel and Save under it. */
 .card-edit-form { display: grid; gap: 12px; }

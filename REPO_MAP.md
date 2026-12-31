@@ -117,6 +117,7 @@ Use these instead of writing a local copy. The building blocks the workflow requ
 | Record bubbles and pickers | `src/components/shared/record-bubble.tsx`, `src/components/record-picker.tsx`, `src/features/staff/person-picker.tsx`, `src/features/events/event-picker.tsx`, `src/features/events/event-salesperson.tsx` | [Staff directory](docs/features/staff-directory.md), [Core records](docs/features/core-records.md), [Page layouts](docs/page-layouts.md) |
 | Uploads | `src/components/shared/upload-drop-zone.tsx` | [Page layouts](docs/page-layouts.md) |
 | Phone layout | `src/components/shared/use-phone.ts` | [Core records](docs/features/core-records.md) |
+| Card carousels on a phone, opening a card out of view (`openCardOf`) | `src/app/live-edit/carousel/`, `src/app/open-card.ts` | [Page layouts › Cards on a phone](docs/page-layouts.md#cards-on-a-phone) |
 | Print and PDF | `src/components/print/print-document.tsx`, `shared/doc-pdf.ts`, `shared/doc-layout.ts`, `shared/doc-model.ts` | [Printable documents](docs/features/printable-documents.md) |
 | Rich text | `src/components/rich-text/` | [README › Architecture](README.md#architecture) |
 | Email templates | `shared/email-templates.ts`, `worker/routes/settings/email-templates.ts` | [Business settings](docs/features/business-settings.md#company-settings--templates--email-templates) |

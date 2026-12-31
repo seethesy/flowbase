@@ -31,12 +31,13 @@ import {
   type Step,
 } from "../../../shared/dashboard-layout";
 import type { DashboardCard } from "../../../shared/dashboard-cards";
-import { getLine, slotRows, slotOf, type PageGridSpec } from "../../../shared/page-grid";
+import { setHeight } from "../../../shared/page-grid";
 import type { LayoutBlock } from "../../../shared/layout";
 import { T } from "../../app/copy";
 import { usePageDefaults } from "../../app/live-edit/app-defaults";
 import { blockOrganizerKind } from "../../app/live-edit/element-kinds";
 import { styleVars } from "../../app/live-edit/layout-style-view";
+import { PageCards } from "../../app/live-edit/carousel/page-cards";
 import {
   blockClass,
   BlockContent,
@@ -45,6 +46,7 @@ import {
   blockTextKind,
   GridNesting,
   PageDefaultsStyle,
+  pageGap,
   useBlockFolds,
   type GridParts,
 } from "../../app/live-edit/page-grid";
@@ -56,24 +58,14 @@ import { LibraryCard, UnknownLibraryCard } from "./library-card";
 // A person's own Dashboard: their columns of cards, and Customize, where
 // they choose 1 to 3 columns, drag cards within and between columns (or move
 // them with the keyboard), and hide or show cards. Only cards their role sees
-// are drawn or offered (`layout` holds only those); on a phone the columns
-// stack in order (dashboard.css). A card added from another page (Add cards)
-// is drawn by its own page (library-card.tsx).
+// are drawn or offered (`layout` holds only those). A card added from another
+// page (Add cards) is drawn by its own page (library-card.tsx).
 
 type ColumnChoice = "1" | "2" | "3";
 const COLUMN_OPTIONS: readonly SegmentedOption<ColumnChoice>[] = dashboardColumnCounts.map((count) => ({ value: String(count) as ColumnChoice, label: String(count) }));
 
 const columnId = (index: number) => `column:${index}`;
 const isColumn = (id: UniqueIdentifier) => String(id).startsWith("column:");
-
-// The height the Admin gave a card on the shared layout: its row's (or
-// its merged cells' rows').
-function adminHeight(grid: PageGridSpec, block: LayoutBlock): number | undefined {
-  const slot = slotOf(block);
-  const rows = slotRows(grid, slot);
-  if (rows === 1) return getLine(grid, slot)?.height;
-  return grid.rows.slice(block.y, block.y + rows).reduce((total, row) => total + row.height, 0);
-}
 
 type CardsProps = {
   pageKey: string;
@@ -85,10 +77,42 @@ type CardsProps = {
 export type Library = { cards: readonly DashboardCard[] | null; error: string | null };
 const libraryCard = (library: Library, id: string) => library.cards?.find((card) => card.id === id);
 
-// The Dashboard as the person arranged it.
+// The Dashboard as the person arranged it: their columns, and on a phone one
+// carousel of all the cards, column after column.
 export function DashboardColumns({ pageKey, parts, layout, library }: CardsProps) {
   const defaults = usePageDefaults(parts.doc.defaults);
   const folds = useBlockFolds();
+  const drawn = (id: string) => {
+    if (isLibraryCard(id))
+      return (
+        <div key={id} className="page-grid-block" data-block-id={id} data-folded={folds.folded.has(id) ? "true" : undefined}>
+          <OtherPageCard id={id} library={library} reporter={folds.reporter(id)} />
+        </div>
+      );
+    const block = parts.doc.blocks.find((each) => each.id === id);
+    if (!block) return null;
+    const height = parts.saved && !folds.folded.has(id) ? setHeight(parts.doc.grid, block) : undefined;
+    return (
+      <div key={id} className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`} data-block-id={id}
+        data-folded={folds.folded.has(id) ? "true" : undefined}
+        style={{ minHeight: height, ...styleVars(blockLook(block, defaults), blockTextKind(block)) }}>
+        <CardBody pageKey={pageKey} parts={parts} block={block} reporter={folds.reporter(id)} />
+      </div>
+    );
+  };
+  if (parts.swiped) {
+    const cards = layout.columns.flat().flatMap((id) => {
+      const node = drawn(id);
+      const block = parts.doc.blocks.find((each) => each.id === id);
+      return node ? [{ id, name: block ? blockName(block, parts.builtins) : libraryCard(library, id)?.title ?? id, node }] : [];
+    });
+    return (
+      <>
+        <PageDefaultsStyle pageKey={pageKey} defaults={defaults} />
+        <PageCards pageKey={pageKey} gap={pageGap(defaults)} cards={cards} groups={[{ kind: "cards", ids: cards.map((card) => card.id) }]} />
+      </>
+    );
+  }
   return (
     <>
       <PageDefaultsStyle pageKey={pageKey} defaults={defaults} />
@@ -96,24 +120,7 @@ export function DashboardColumns({ pageKey, parts, layout, library }: CardsProps
         style={{ ["--dashboard-columns" as string]: layout.columns.length }}>
         {layout.columns.map((ids, index) => (
           <div key={index} className="dashboard-column" data-column={index + 1}>
-            {ids.map((id) => {
-              if (isLibraryCard(id))
-                return (
-                  <div key={id} className="page-grid-block" data-block-id={id} data-folded={folds.folded.has(id) ? "true" : undefined}>
-                    <OtherPageCard id={id} library={library} reporter={folds.reporter(id)} />
-                  </div>
-                );
-              const block = parts.doc.blocks.find((each) => each.id === id);
-              if (!block) return null;
-              const height = parts.saved && !folds.folded.has(id) ? adminHeight(parts.doc.grid, block) : undefined;
-              return (
-                <div key={id} className={`page-grid-block ${blockClass(block, blockOrganizerKind(pageKey, block), defaults)}`} data-block-id={id}
-                  data-folded={folds.folded.has(id) ? "true" : undefined}
-                  style={{ minHeight: height, ...styleVars(blockLook(block, defaults), blockTextKind(block)) }}>
-                  <CardBody pageKey={pageKey} parts={parts} block={block} reporter={folds.reporter(id)} />
-                </div>
-              );
-            })}
+            {ids.map(drawn)}
           </div>
         ))}
       </div>
