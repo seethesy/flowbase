@@ -313,7 +313,11 @@ export function AddMenu({
         {label}
       </Button>
       {open && (
-        <div className="layout-add-menu__list" role="menu" aria-label={menuLabel} onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+        <div className="layout-add-menu__list" role="menu" aria-label={menuLabel} onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          setOpen(false);
+        }}>
           {fields.length > 0 && <span className="layout-add-menu__group">Fields</span>}
           {fields.map((field) => (
             <button key={field.key} type="button" role="menuitem" onClick={() => pick(() => onField(field.key))}>

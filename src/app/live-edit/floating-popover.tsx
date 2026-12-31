@@ -135,7 +135,9 @@ export function FloatingPopover({
     if (!host) return;
     if (host === document.body) {
       const onKeyDown = (event: KeyboardEvent) => {
-        if (event.key === "Escape" && !event.defaultPrevented) close.current();
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        close.current();
       };
       document.addEventListener("keydown", onKeyDown);
       return () => document.removeEventListener("keydown", onKeyDown);

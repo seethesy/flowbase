@@ -4634,6 +4634,7 @@
     "notifications.notification-bell.notifications-couldn-t-load": [
       "message"
     ],
+    "notifications.notification-bell.settings": [],
     "notifications.notification-bell.things-that-need-your-attention": [],
     "notifications.notification-bell.unread": [
       "unread"
@@ -5977,6 +5978,10 @@
     "settings.fields-grid.reset": [],
     "settings.general.animations-hint": [],
     "settings.general.appearance-hint": [
+      "crmName"
+    ],
+    "settings.general.first-load-sound": [],
+    "settings.general.first-load-sound-hint": [
       "crmName"
     ],
     "settings.general.google-calendar-hint": [
@@ -8400,12 +8405,6 @@
       ],
       "fieldCards": []
     },
-    "notifications.settings": {
-      "blocks": [
-        "preferences"
-      ],
-      "fieldCards": []
-    },
     "production.overview": {
       "blocks": [
         "days",
@@ -8748,6 +8747,7 @@
     "staff.detail": {
       "blocks": [
         "completed-tasks",
+        "notification-preferences",
         "staff-availability",
         "staff-facts",
         "staff-notes",

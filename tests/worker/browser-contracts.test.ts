@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { z } from "zod";
 import { placeNotesSchema, tabNoteCountsSchema } from "../../shared/notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
-import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
+import { canvaDesignListSchema, canvaDesignSchema, designCountsSchema, designPictureSchema, socialLinksSchema } from "../../shared/marketing";
 import {
   eventInfluencerListSchema,
   influencerActivityListSchema,
@@ -13,6 +13,8 @@ import {
   unpostedTagsSchema,
 } from "../../shared/influencers";
 import { contentReviewSchema } from "../../shared/content";
+import { marketingEventListSchema, marketingEventRowSchema } from "../../shared/marketing-events";
+import { marketingOrderSchema, openOrdersSchema } from "../../shared/marketing-orders";
 import { responseSchema } from "../e2e/response-contracts";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
@@ -78,6 +80,8 @@ it("maps Marketing's social links and Canva designs to their contracts", () => {
   expect(responseSchema("/api/marketing/socials", "GET", 200)).toBe(socialLinksSchema);
   expect(responseSchema("/api/marketing/socials", "PUT", 200)).toBe(socialLinksSchema);
   expect(responseSchema("/api/marketing/designs", "GET", 200)).toBe(canvaDesignListSchema);
+  expect(responseSchema("/api/marketing/designs/counts", "GET", 200)).toBe(designCountsSchema);
+  expect(responseSchema(`/api/marketing/designs/${id}/preview`, "GET", 200)).toBe(designPictureSchema);
   expect(responseSchema("/api/marketing/designs", "POST", 201)).toBe(canvaDesignSchema);
   expect(responseSchema(`/api/marketing/designs/${id}`, "PATCH", 200)).toBe(canvaDesignSchema);
   expect(responseSchema(`/api/marketing/designs/${id}/archive`, "POST", 200).parse({ id })).toEqual({ id });
@@ -98,6 +102,16 @@ it("maps the influencers, event tags and social leads to their contracts", () =>
   expect(responseSchema(`/api/events/${id}/influencers/${id}`, "PATCH", 200)).toBe(eventInfluencerListSchema);
   expect(responseSchema(`/api/events/${id}/influencers/${id}/posts`, "POST", 201)).toBe(eventInfluencerListSchema);
   expect(responseSchema("/api/marketing/social-leads", "GET", 200)).toBe(socialLeadListSchema);
+});
+
+it("maps Marketing's events and orders to their contracts", () => {
+  const id = "e0000000-0000-4000-8000-000000000001";
+  expect(responseSchema("/api/marketing/events", "GET", 200)).toBe(marketingEventListSchema);
+  expect(responseSchema("/api/marketing/events/past", "GET", 200)).toEqual(marketingEventRowSchema.array());
+  expect(responseSchema("/api/marketing/orders", "GET", 200)).toEqual(marketingOrderSchema.array());
+  expect(responseSchema("/api/marketing/orders/open", "GET", 200)).toBe(openOrdersSchema);
+  expect(responseSchema(`/api/marketing/orders/${id}`, "GET", 200)).toBe(marketingOrderSchema);
+  expect(responseSchema(`/api/marketing/orders/${id}/status`, "POST", 200)).toBe(marketingOrderSchema);
 });
 
 it("maps Marketing › Overview's cards to their contracts", () => {
@@ -149,7 +163,7 @@ it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
 });
 
-// Settings' two sound switches.
+// Settings' three sound switches.
 it("maps the Sounds setting to its shared contract", () => {
   expect(responseSchema("/api/auth/sounds", "GET", 200)).toBe(soundsSchema);
   expect(responseSchema("/api/auth/sounds", "PUT", 200)).toBe(soundsSchema);

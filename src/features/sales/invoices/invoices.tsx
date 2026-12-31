@@ -11,6 +11,7 @@ import { clientFields } from "../../../../shared/fields/clients";
 import { businessToday, formatBusinessDate, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../../shared/time";
 import { daysBetween } from "../../../../shared/sub-rentals";
 import { usePermissions } from "../../../app/permissions";
+import { LoadMore, useWholeList } from "../../../app/paging";
 import { useResource } from "../../../app/useResource";
 import { queryClient } from "../../../app/queryClient";
 import { invoiceDeliverySchema } from "../../../../shared/invoice-email";
@@ -39,7 +40,14 @@ import "./invoices.css";
 
 export function InvoicesPage() {
   const allowed = usePermissions().can("payments.record");
-  const resource = useResource(["invoices"], () => invoicesApi.list(), { enabled: allowed });
+  return <><PageHeader pageKey="sales.invoices" title={<T id="invoices.title">Invoices</T>} /><PageGrid pageKey="sales.invoices"><Block id="invoices" name="Invoices" h={24}>
+    {allowed ? <InvoiceList /> : <p><T id="invoices.no-permission">Payments permission is required.</T></p>}
+  </Block></PageGrid></>;
+}
+// The search, the status filter and the sorting work on the invoices that are
+// in, and cover every one once the last portion is.
+function InvoiceList() {
+  const list = useWholeList(["invoices"], invoicesApi.list);
   const [status, setStatus] = useState("all");
   const [search, setSearch] = useState("");
   const [pay, setPay] = useState<InvoiceListRow | null>(null);
@@ -48,35 +56,34 @@ export function InvoicesPage() {
   const searchPlaceholder = useCopy("invoices.search", "Search client or number");
   const statusLabel = useCopy("invoices.filter", "Status");
   const filters = useFilterSet({ status: [status, setStatus, "all"], search: [search, setSearch, ""] });
-  const rows = (resource.data ?? []).filter((row) => (status === "all" || row.status === status) && `${row.clientName} ${row.number}`.toLowerCase().includes(search.toLowerCase()));
+  const rows = (list.data ?? []).filter((row) => (status === "all" || row.status === status) && `${row.clientName} ${row.number}`.toLowerCase().includes(search.toLowerCase()));
   const viewPdf = async (invoice: InvoiceListRow) => {
     setError("");
     try { await openInvoicePdf(invoice); } catch (cause) { setError((cause as Error).message); }
   };
-  return <><PageHeader pageKey="sales.invoices" title={<T id="invoices.title">Invoices</T>} /><PageGrid pageKey="sales.invoices"><Block id="invoices" name="Invoices" h={24}>
-    {!allowed ? <p><T id="invoices.no-permission">Payments permission is required.</T></p> : <>
-      {/* the pill filter bar every list uses. */}
-      <FilterBar state={filters} actionsOf="invoices.table" views={false}>
-        <FilterItem id="invoices.search" name="Search Box" keys={["search"]}>
-          <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="invoices.search" />
-        </FilterItem>
-        <FilterItem id="invoices.status-filter" name="Status" keys={["status"]}><Dropdown variant="filter" aria-label={statusLabel} value={status} className={status !== "all" ? "is-filtering" : undefined}
-          options={[{ value: "all", label: <T id="invoices.all-statuses">All Statuses</T> },
-            ...invoiceStatuses.map((value) => ({ value, label: value === "pending" ? <T id="invoices.status.pending">Pending</T> : value === "sent" ? <T id="invoices.status.sent">Sent</T> : <T id="invoices.status.paid">Paid</T> }))]}
-          onValueChange={setStatus} /></FilterItem>
-      </FilterBar>
-      <ErrorText message={error || resource.error} />
-      {/* the Data table look, sorting and the pager. the
-          Actions column stays in view at the table's right edge. */}
-      <div className="invoices-table">
-        <DataTable search={false} data={rows} columns={invoiceColumns(viewPdf, setPay, setSend)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
-          tip={<T id="invoices.empty-description">An invoice is made when a proposal is signed.</T>}
-          empty={{ title: <T id="invoices.empty">No invoices yet.</T>, icon: Receipt }} />
-      </div>
-      {pay && <PayInvoice invoice={pay} onClose={() => setPay(null)} onPaid={() => { setPay(null); resource.reload(); void queryClient.invalidateQueries({ queryKey: ["invoices"] }); void queryClient.invalidateQueries({ queryKey: ["event-payments", pay.eventId] }); }} />}
-      {send && <SendInvoice invoice={send} onClose={() => setSend(null)} onSent={() => { setSend(null); resource.reload(); void queryClient.invalidateQueries({ queryKey: ["invoice", send.id] }); }} />}
-    </>}
-  </Block></PageGrid></>;
+  return <>
+    {/* the pill filter bar every list uses. */}
+    <FilterBar state={filters} actionsOf="invoices.table" views={false}>
+      <FilterItem id="invoices.search" name="Search Box" keys={["search"]}>
+        <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="invoices.search" />
+      </FilterItem>
+      <FilterItem id="invoices.status-filter" name="Status" keys={["status"]}><Dropdown variant="filter" aria-label={statusLabel} value={status} className={status !== "all" ? "is-filtering" : undefined}
+        options={[{ value: "all", label: <T id="invoices.all-statuses">All Statuses</T> },
+          ...invoiceStatuses.map((value) => ({ value, label: value === "pending" ? <T id="invoices.status.pending">Pending</T> : value === "sent" ? <T id="invoices.status.sent">Sent</T> : <T id="invoices.status.paid">Paid</T> }))]}
+        onValueChange={setStatus} /></FilterItem>
+    </FilterBar>
+    <ErrorText message={error || list.error} />
+    {/* the Data table look, sorting and the pager. the
+        Actions column stays in view at the table's right edge. */}
+    {(list.data || !list.error) && <div className="invoices-table">
+      <DataTable loading={!list.data} paging={{ ...list, listKey: JSON.stringify([list.listKey, status, search]) }} search={false} data={rows} columns={invoiceColumns(viewPdf, setPay, setSend)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
+        tip={<T id="invoices.empty-description">An invoice is made when a proposal is signed.</T>}
+        empty={{ title: <T id="invoices.empty">No invoices yet.</T>, icon: Receipt }} />
+    </div>}
+    {list.failed && <LoadMore list={list} />}
+    {pay && <PayInvoice invoice={pay} onClose={() => setPay(null)} onPaid={() => { setPay(null); list.reload(); void queryClient.invalidateQueries({ queryKey: ["invoices", pay.eventId] }); void queryClient.invalidateQueries({ queryKey: ["event-payments", pay.eventId] }); }} />}
+    {send && <SendInvoice invoice={send} onClose={() => setSend(null)} onSent={() => { setSend(null); list.reload(); void queryClient.invalidateQueries({ queryKey: ["invoice", send.id] }); }} />}
+  </>;
 }
 function PayInvoice({ invoice, onClose, onPaid }: { invoice: InvoiceListRow; onClose: () => void; onPaid: () => void }) {
   const [amount, setAmount] = useState((invoice.balanceDue / 100).toFixed(2));

@@ -86,10 +86,8 @@ export function StaffDirectory() {
   const [adding, setAdding] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [bulkError, setBulkError] = useState("");
-  const staff = useResource(
-    ["staff"],
-    () => staffApi.list(),
-  );
+  // Its own key: every other staff list comes without the scheduled positions.
+  const staff = useResource(["staff", "scheduled"], staffApi.directory);
   const deletable = useDeletable("staff_member", () => staff.reload());
   const manage = can("users.manage");
   // Role column, Role filter and the selection bar's Change Role: Admin and Technical.

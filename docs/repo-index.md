@@ -320,6 +320,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/home/content-upload.tsx`
   - `src/features/home/dashboard-columns.tsx`
   - `src/features/home/dashboard.tsx`
+  - `src/features/home/design-pictures.ts`
   - `src/features/home/dictate-switch.ts`
   - `src/features/home/dictate.tsx`
   - `src/features/home/emoji-data.ts`
@@ -664,6 +665,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/sales/proposal-structured.ts`
   - `worker/records/sales/proposals.ts`
   - `worker/records/sales/sales-overview.ts`
+  - `worker/records/sales/sales-rows.ts`
   - `worker/records/sales/sales.ts`
   - `worker/records/sales/salespeople.ts`
   - `worker/records/sales/signature-view.ts`
@@ -969,9 +971,11 @@ App-wide code every area uses.
   - `src/app/auth.tsx`
   - `src/app/back-state.ts`
   - `src/app/background-data.ts`
+  - `src/app/cancel-editing.ts`
   - `src/app/copy.tsx`
   - `src/app/crm-name.ts`
   - `src/app/entrance.ts`
+  - `src/app/first-load-sound.ts`
   - `src/app/home-page.ts`
   - `src/app/last-record.ts`
   - `src/app/live-edit/`
@@ -1014,6 +1018,7 @@ App-wide code every area uses.
 - `src/components/shared/`
   - `src/components/shared/add-form.tsx`
   - `src/components/shared/auto-grow-textarea.tsx`
+  - `src/components/shared/bar-shortcut.ts`
   - `src/components/shared/card-edit.tsx`
   - `src/components/shared/card-fold.tsx`
   - `src/components/shared/column-settings.ts`
@@ -1302,6 +1307,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/file-history.ts`
   - `shared/image-size.ts`
   - `shared/lead-journey.ts`
+  - `shared/list-pages.ts`
   - `shared/nav-icon-names.ts`
   - `shared/offline-beos.ts`
   - `shared/organizers.ts`

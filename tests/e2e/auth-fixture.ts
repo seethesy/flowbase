@@ -27,6 +27,14 @@ async function sessionOf(userId: string, allowed = true) {
   );
 }
 
+// Someone's session is in the browser for the page's next load, as on the way
+// back from Google. The open page doesn't notice.
+export async function signInForNextLoad(page: Page, userId: string) {
+  await page.evaluate((session) => {
+    localStorage.setItem("sb-test-auth-token", JSON.stringify({ ...session, expires_at: Math.floor(Date.now() / 1000) + 7200 }));
+  }, await sessionOf(userId));
+}
+
 // Someone signs in while the app is open, as from another tab: no reload.
 export async function signInHere(page: Page, userId: string) {
   await page.evaluate((session) => {

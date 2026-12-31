@@ -36,8 +36,9 @@ export async function salesOverview(db: DbLike, actor: Actor, now = new Date()):
   const ownLeads = and(visibleLeads(actor), isNull(leads.archivedAt));
   const proposalsRead = can(actor, "proposals.read");
 
-  // Booked this month: the shared Bookings and Booked value figures.
-  const booked = await bookingFacts(db, periodOf("month", today).range, visibleLeads(actor));
+  // Booked this month: the shared Bookings and Booked value figures. A booking
+  // whose day isn't known is in no month.
+  const booked = await bookingFacts(db, periodOf("month", today).range, visibleLeads(actor), { undated: false });
   const { booked_value: bookedValue } = figuresOf({ ...noFacts, ...booked }, ["booked_value"]);
 
   // Pipeline value: the current versions of the open leads' proposals.

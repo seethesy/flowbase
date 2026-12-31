@@ -5,7 +5,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { uiLayout, clients, auditLog } from "../../../worker/db/schema";
 import type { LayoutDocV1 } from "../../../shared/layout";
 import { eq } from "drizzle-orm";
-import { editPage, saveAndExit, tool, phoneToggle, openPanel } from "../live-edit";
+import { cancelEditing, editPage, saveAndExit, tool, phoneToggle, openPanel } from "../live-edit";
 const edit = (page: Page) => editPage(page).click();
 const save = async (page: Page) => {
   await saveAndExit(page);
@@ -57,8 +57,7 @@ for (const entry of [
   await (await phoneToggle(page, entry.name)).click(); await save(page);
   const original = (await saved(entry.key)).blocks.find((b) => b.id === entry.id);
   await edit(page); await remove(page, entry.name);
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(editPage(page)).toBeVisible();
+  await cancelEditing(page);
   expect((await saved(entry.key)).blocks.find((b) => b.id === entry.id)?.deleted).toBeUndefined();
   await edit(page);
   for (const name of [entry.name, "Note", "Lifecycle custom"]) await remove(page, name);

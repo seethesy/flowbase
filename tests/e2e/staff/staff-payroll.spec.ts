@@ -95,7 +95,7 @@ test("Technical sees Payroll and the Role column; a Sales Manager sees neither a
   await tech.close();
 
   const manager = await asUser(browser, salesManager.id);
-  const staffResponse = manager.page.waitForResponse((response) => response.url().endsWith("/api/staff") && response.request().method() === "GET");
+  const staffResponse = manager.page.waitForResponse((response) => /\/api\/staff(\?|$)/.test(response.url()) && response.request().method() === "GET");
   await manager.page.goto("/#/staff");
   expect(await (await staffResponse).text()).not.toMatch(/payType|payRate/);
   await expect(manager.page.getByRole("columnheader", { name: "Name" })).toBeVisible();

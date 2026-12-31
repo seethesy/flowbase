@@ -16,11 +16,13 @@ import { DEFAULT_SOUNDS, type SoundsSetting, type SoundSwitch } from "../../shar
 // One sound per action: a press's own sound wins over Pop, and a second sound
 // within DROP_MS of the first is dropped. A press that also changes the page
 // plays its Pop, then the Low whisper. The person's Message sounds switch
-// governs `message` and their Sound effects switch every other sound; nothing
-// plays while the live editor is open, or on print and offline pages. Until
-// the person presses something the browser may keep audio suspended: a sound
-// then waits WAKE_MS at most for it to start, and is otherwise skipped, never
-// played late.
+// governs `message`, their First-load sound switch `entrance` and their Sound
+// effects switch every other sound; nothing plays while the live editor is
+// open, or on print and offline pages. Until the person presses something the
+// browser may keep audio suspended: a sound then waits WAKE_MS at most for it
+// to start, and is otherwise skipped, never played late. Only the first-load
+// sound waits for the first press instead, and that press's own sound gives
+// way to it (first-load-sound.ts).
 
 export type SoundName = "entrance" | "page" | "pop" | "save" | "delete" | "error" | "message";
 
@@ -106,11 +108,11 @@ export const recipes: Record<SoundName, Recipe> = {
 // ---- When sounds may play ---------------------------------------------------
 
 // Which of the person's switches governs a sound.
-export const switchFor = (name: SoundName): SoundSwitch => (name === "message" ? "messageSounds" : "soundEffects");
+export const switchFor = (name: SoundName): SoundSwitch =>
+  name === "message" ? "messageSounds" : name === "entrance" ? "firstLoadSound" : "soundEffects";
 
 let switches: SoundsSetting = DEFAULT_SOUNDS;
-// The person's Sound effects and Message sounds switches (sound-setting.ts
-// keeps them).
+// The person's sound switches (sound-setting.ts keeps them).
 export function setSoundsOn(next: SoundsSetting) {
   switches = next;
   if (!next.soundEffects) cancelPop();
@@ -123,7 +125,7 @@ export function setQuietWhen(check: () => boolean) {
   quiet = check;
 }
 
-const mayPlay = (name: SoundName) => switches[switchFor(name)] && !quiet();
+export const maySound = (name: SoundName) => switches[switchFor(name)] && !quiet();
 
 // ---- The player -------------------------------------------------------------
 
@@ -149,50 +151,69 @@ function audio(): AudioContext | null {
 // Whether the person has pressed anything since the page loaded.
 let interacted = false;
 let stopWaiting = () => {};
+// The last press started the first-load sound, so its own sounds (Pop, a page
+// change, the save it asked for) are dropped until the next press.
+let pressTaken = false;
 
 // A press or key lets the browser start audio: make or wake the context
 // then, so the press's own sound plays. A sound still waiting for the browser
-// is given up, so it never plays because of the press.
-export function unlockAudio() {
+// is given up, so it never plays because of the press. `taken`: the press
+// starts the first-load sound, which plays instead of the press's own.
+export function unlockAudio(taken = false) {
   interacted = true;
+  pressTaken = taken;
   stopWaiting();
-  if (!switches.soundEffects && !switches.messageSounds) return;
+  if (!Object.values(switches).some(Boolean)) return;
   const context = audio();
   if (context?.state === "suspended") void context.resume().catch(() => undefined);
 }
 
-// Plays `name` as soon as the browser starts audio, unless that takes longer
-// than WAKE_MS or the person presses something first. A new context starts
-// suspended even where sound is allowed, and runs a moment later.
-function playOnceAwake(name: SoundName, context: AudioContext) {
-  stopWaiting();
-  const started = () => {
-    if (context.state !== "running") return;
-    stop();
-    playSound(name);
-  };
-  const timer = setTimeout(() => stop(), WAKE_MS);
+// Calls `run` once, as soon as the browser runs audio: now, or when a press
+// lets it. A new context starts suspended even where sound is allowed, and runs
+// a moment later. Returns a way to give up.
+export function whenAudioRuns(run: () => void): () => void {
+  const context = audio();
+  if (!context || context.state === "closed") return () => {};
   let waiting = true;
   const stop = () => {
     waiting = false;
-    clearTimeout(timer);
     context.removeEventListener("statechange", started);
   };
-  stopWaiting = stop;
+  const started = () => {
+    if (!waiting || context.state !== "running") return;
+    stop();
+    run();
+  };
   context.addEventListener("statechange", started);
-  void context.resume().then(() => {
-    if (waiting) started();
-  }).catch(() => undefined);
+  if (context.state === "running") started();
+  else void context.resume().then(started).catch(() => undefined);
+  return stop;
+}
+
+// Plays `name` as soon as the browser starts audio, unless that takes longer
+// than WAKE_MS or the person presses something first.
+function playOnceAwake(name: SoundName) {
+  stopWaiting();
+  const timer = setTimeout(() => stopWaiting(), WAKE_MS);
+  const stop = whenAudioRuns(() => {
+    clearTimeout(timer);
+    playSound(name);
+  });
+  stopWaiting = () => {
+    clearTimeout(timer);
+    stop();
+  };
 }
 
 let last: { name: SoundName; at: number; voices: Voice[] } | null = null;
 
 // Plays `name` now. Returns whether it played. Dropped when its switch is off
 // or the app is quiet, and within DROP_MS of the last sound, unless that was
-// Pop: a page change follows it and any other sound cuts it short. Before any
-// press, a sound the browser still holds back waits (playOnceAwake).
+// Pop: a page change follows it and any other sound cuts it short. Dropped too
+// when the last press went to the first-load sound, unless it is a message.
+// Before any press, a sound the browser still holds back waits (playOnceAwake).
 export function playSound(name: SoundName): boolean {
-  if (!mayPlay(name)) return false;
+  if (!maySound(name) || (pressTaken && name !== "entrance" && name !== "message")) return false;
   if (name === "page") playPendingPop();
   else if (name !== "pop") cancelPop();
   const now = performance.now();
@@ -201,7 +222,7 @@ export function playSound(name: SoundName): boolean {
   if (!context || !master || context.state === "closed") return false;
   if (context.state !== "running") {
     if (!interacted) {
-      playOnceAwake(name, context);
+      playOnceAwake(name);
       return false;
     }
     void context.resume().catch(() => undefined);
@@ -256,7 +277,7 @@ function cancelPop() {
 // Pop waits until the press's own handlers have run: a sound they play in the
 // same press wins and Pop is dropped.
 export function pressed(target: EventTarget | null) {
-  if (!popTarget(target) || !mayPlay("pop")) return;
+  if (!popTarget(target) || !maySound("pop")) return;
   cancelPop();
   pendingPop = setTimeout(playPendingPop, 0);
 }
@@ -292,6 +313,7 @@ export function resetSounds() {
   stopWaiting();
   stopWaiting = () => {};
   interacted = false;
+  pressTaken = false;
   switches = DEFAULT_SOUNDS;
   quiet = () => false;
 }

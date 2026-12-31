@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyShortcuts, pressOf, SEQUENCE_MS, shortcutReader, useShortcutHandler } from "../../src/app/shortcuts";
-import { focusBar, pressSave, pressShortcut, topDialog } from "../../src/app/shortcut-press";
+import { pressSave, pressShortcut, topDialog } from "../../src/app/shortcut-press";
 import { Button } from "../../src/components/ui/button";
 import { keysText, shortcutIds, shortcutKeys, shortcuts, type ShortcutId } from "../../shared/shortcuts";
 import { allowedShortcuts, badShortcut, keyProblem, shortcutsUsing, withShortcut } from "../../shared/shortcut-rules";
@@ -36,8 +36,11 @@ function press(keys: string, target: Element = document.body, mod: "ctrlKey" | "
 
 describe("the list", () => {
   it("has no two actions on the same keys, and only keys a person could choose", () => {
-    for (const id of shortcutIds) expect(shortcutsUsing(shortcuts[id].keys, id, {}), id).toEqual([]);
-    for (const id of shortcutIds.filter((id) => !shortcuts[id].fixed)) expect(keyProblem(shortcuts[id].keys), id).toBeNull();
+    // Esc closes and cancels, one thing at a press, so it is in the list twice.
+    for (const id of shortcutIds.filter((id) => !shortcuts[id].fixed)) {
+      expect(shortcutsUsing(shortcuts[id].keys, id, {}), id).toEqual([]);
+      expect(keyProblem(shortcuts[id].keys), id).toBeNull();
+    }
   });
 
   it("names keys as each device does", () => {
@@ -165,15 +168,6 @@ describe("the buttons they press", () => {
     render(<div role="dialog" data-state="open"><form onSubmit={(event) => { event.preventDefault(); saved.push("dialog"); }}><button type="submit">Add</button></form></div>);
     expect(topDialog()).not.toBeNull();
     expect(save()).toEqual(["dialog"]);
-  });
-
-  it("puts the keyboard on the action bar's button Tab would reach, also before the bar was ever used", () => {
-    document.body.insertAdjacentHTML("beforeend", `<div data-action-bar=""><button data-bar-button="" id="one"></button><button data-bar-button="" id="two"></button></div>`);
-    focusBar();
-    expect(document.activeElement?.id).toBe("one");
-    document.getElementById("one")!.tabIndex = -1;
-    focusBar();
-    expect(document.activeElement?.id).toBe("two");
   });
 
   it("saves with what leaving the field sets", () => {

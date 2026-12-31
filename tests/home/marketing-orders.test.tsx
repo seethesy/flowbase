@@ -35,7 +35,7 @@ const close = (dialog: HTMLElement, name: string) => userEvent.click(within(dial
 
 beforeEach(() => {
   vi.clearAllMocks();
-  api.orders.mockImplementation(async () => [...stored]);
+  api.orders.mockImplementation(async () => ({ rows: [...stored], next: null }));
   api.setOrderStatus.mockImplementation((id, status) => slow(() => {
     stored = stored.map((each) => (each.id === id ? { ...each, status } : each));
     return stored.find((each) => each.id === id)!;

@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import postgres from "postgres";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
@@ -20,11 +20,14 @@ import {
   type ProposalLibraryFile,
   type ProposalUploadTicket,
 } from "../../../shared/proposals";
+import type { ContractListRow } from "../../../shared/contracts";
+import { LIST_PAGE } from "../../../shared/list-pages";
 import { emitAddendumReminders } from "../../../worker/records/sales/contracts";
 import { insertItems } from "../../fixtures/inventory-tables";
 import type { StructuredContext } from "../../../shared/structured-document";
 import { leadOfEvent, proposalsOfRecord } from "../lead-of-event";
 import type { Lead } from "../../../shared/leads";
+import { eventNumber, expectPortions, latestFirst, manyEvents } from "./portions";
 
 // Proposals through the real API and database: the record and its stages
 // and immutable file versions.
@@ -94,7 +97,7 @@ const sam = signedInAs(people.sam, "salesperson");
 const sue = signedInAs(people.sue, "salesperson");
 const kit = signedInAs(people.kit, "kitchen_staff");
 
-const tables = sql`truncate table notes_docs, marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
+const tables = sql`truncate table attachments, notes_docs, marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, ingest_receipts, jobs, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -335,7 +338,7 @@ describe("proposal sending, revision, booking and addendum", () => {
     expect(await jobsOf("event:event.preparation")).toHaveLength(1);
     // Leads › Contracts lists it against the Active proposal.
     const allContracts = await sam.send<{ eventId: string; eventTitle: string; openAddendums: number }[]>("GET", "/api/proposals/contracts/all");
-    expect(allContracts).toMatchObject([{ eventId: event.id, eventTitle: event.title, proposalId: proposal.id, proposalTitle: "Gala dinner", leadId, versionId: first.versions[0].id, clientSigner: "Client", openAddendums: 0 }]);
+    expect(allContracts).toMatchObject([{ eventId: event.id, eventTitle: event.title, proposalId: proposal.id, proposalTitle: "Gala dinner", versionId: first.versions[0].id, clientSigner: "Client", openAddendums: 0 }]);
     expect((await kit.call("GET", "/api/proposals/contracts/all")).status).toBe(403);
     expect(await sue.send<unknown[]>("GET", "/api/proposals/contracts/all")).toEqual([]);
     const booked = await sam.send<FlowEvent>("GET", `/api/events/${event.id}`);
@@ -728,6 +731,84 @@ describe("Proposals library", () => {
     await upload(proposal, { docx: docx() });
     await sam.send("PUT", `/api/proposals/${proposal.id}`, { title: "Gala dinner final" });
     expect((await files())[0].title).toBe("Gala dinner final");
+  });
+});
+
+describe("more contracts and proposals than two portions hold", () => {
+  // Each event's lead with one proposal, seven of them created at one time.
+  const seed = async () => {
+    await manyEvents(db, 1_202, { mine: people.sam, theirs: people.sue });
+    await db.execute(sql`insert into leads (event_name, status, assigned_salesperson_id, event_id) select title, 'closed', assigned_salesperson_id, id from events`);
+    await db.execute(sql`update events e set lead_id = l.id from leads l where l.event_id = e.id`);
+    await db.execute(sql`insert into proposals (lead_id, title, created_at) select e.lead_id, 'Proposal of ' || e.title, e.starts_at - interval '100 days' from events e`);
+  };
+  const addVersion = (number: number, days: number, which = sql`true`) => db.execute(sql`
+    insert into proposal_versions (proposal_id, number, status, completed_at, docx)
+    select p.id, ${number}::int, 'ready', p.created_at + ${days}::int * interval '1 day', jsonb_build_object('key', p.id || '/${sql.raw(String(number))}.docx', 'fileName', e.title || ' v${sql.raw(String(number))}.docx', 'contentType', ${DOCX_TYPE}::text, 'size', 10)
+    from proposals p join events e on e.lead_id = p.lead_id where ${which}
+  `);
+  const idsOf = <Row extends { owner: string | null; at: Date; createdAt: Date; id: string }>(rows: Row[], owner?: string) =>
+    latestFirst(owner ? rows.filter((row) => row.owner === owner) : rows);
+
+  it("answers the contracts in portions, the latest signed first, each with its event's open addendums and its file's document", async () => {
+    await seed();
+    await addVersion(1, 1);
+    await db.execute(sql`
+      insert into contracts (event_id, proposal_id, version_id, signed_at, client_signer, salesperson_signer, created_at)
+      select e.id, p.id, v.id, e.starts_at, 'Client', 'Sam', now() - (${eventNumber} % 3) * interval '1 minute'
+      from events e join proposals p on p.lead_id = e.lead_id join proposal_versions v on v.proposal_id = p.id
+    `);
+    const eventNamed = async (title: string) => (await db.select().from(schema.events).where(eq(schema.events.title, title)))[0].id;
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.title, "Event 10"));
+    await db.update(schema.contracts).set({ archivedAt: new Date() }).where(eq(schema.contracts.eventId, await eventNamed("Event 11")));
+    // Out for signature: two on one of the oldest, one on one of the latest.
+    // One signed and one removed don't count.
+    const [oldest, latest] = [await eventNamed("Event 5"), await eventNamed("Event 1201")];
+    const [contract] = await db.select().from(schema.contracts).where(eq(schema.contracts.eventId, oldest));
+    const addendum = { eventId: oldest, proposalId: contract.proposalId, proposalVersionId: contract.versionId, sentAt: new Date() };
+    await db.insert(schema.addendums).values([addendum, addendum, { ...addendum, signedAt: new Date() }, { ...addendum, archivedAt: new Date() }, { ...addendum, eventId: latest }]);
+    // Its file is the second version of a document.
+    const [documentId, attachmentId] = [crypto.randomUUID(), crypto.randomUUID()];
+    await db.insert(schema.attachments).values({ id: attachmentId, documentId, versionNumber: 2, recordType: "event", recordId: oldest, fileName: "contract.pdf", docType: "contract", status: "ready", variants: [] });
+    await db.update(schema.contracts).set({ attachmentId }).where(eq(schema.contracts.id, contract.id));
+
+    const live = await db.select({ id: schema.contracts.id, at: schema.contracts.signedAt, createdAt: schema.contracts.createdAt, owner: schema.events.assignedSalespersonId })
+      .from(schema.contracts).innerJoin(schema.events, eq(schema.events.id, schema.contracts.eventId))
+      .where(and(isNull(schema.contracts.archivedAt), isNull(schema.events.archivedAt)));
+    expect(live).toHaveLength(1_200);
+    const path = "/api/proposals/contracts/all";
+    const { pages } = await expectPortions<ContractListRow>((asked) => admin.call("GET", asked), path, LIST_PAGE.contracts, (row) => row.id, idsOf(live));
+    await expectPortions<ContractListRow>((asked) => sam.call("GET", asked), path, LIST_PAGE.contracts, (row) => row.id, idsOf(live, people.sam));
+    expect(pages.at(-1)!.find((row) => row.id === contract.id)).toMatchObject({ eventTitle: "Event 5", openAddendums: 2, attachmentId, documentId });
+    expect(pages.flat().filter((row) => row.openAddendums).map((row) => [row.eventTitle, row.openAddendums])).toEqual([["Event 1201", 1], ["Event 5", 2]]);
+    expect(pages.flat().filter((row) => row.documentId)).toHaveLength(1);
+  });
+
+  it("answers the proposals in portions, by the latest upload or by creation, each with its latest version", async () => {
+    await seed();
+    // One in four has no version, one in four a second one, uploaded long after.
+    await addVersion(1, 1, sql`${eventNumber} % 4 <> 1`);
+    await addVersion(2, 90, sql`${eventNumber} % 4 = 0`);
+    // An upload that never finished is no version.
+    await db.execute(sql`insert into proposal_versions (proposal_id, status, docx) select p.id, 'pending', '{"key":"pending.docx","fileName":"pending.docx","contentType":"text/plain","size":1}' from proposals p`);
+    await db.update(schema.proposals).set({ archivedAt: new Date() }).where(eq(schema.proposals.title, "Proposal of Event 10"));
+    await db.update(schema.leads).set({ archivedAt: new Date() }).where(eq(schema.leads.eventName, "Event 11"));
+
+    const versions = await db.select().from(schema.proposalVersions).where(eq(schema.proposalVersions.status, "ready"));
+    const latestOf = new Map<string, (typeof versions)[number]>();
+    for (const version of versions) if (version.number! > (latestOf.get(version.proposalId)?.number ?? 0)) latestOf.set(version.proposalId, version);
+    const live = (await db.select({ id: schema.proposals.id, createdAt: schema.proposals.createdAt, owner: schema.leads.assignedSalespersonId })
+      .from(schema.proposals).innerJoin(schema.leads, eq(schema.leads.id, schema.proposals.leadId))
+      .where(and(isNull(schema.proposals.archivedAt), isNull(schema.leads.archivedAt))))
+      .map((row) => ({ ...row, at: latestOf.get(row.id)?.completedAt ?? row.createdAt }));
+    expect(live).toHaveLength(1_200);
+    const { rows } = await expectPortions<ProposalLibraryFile>((asked) => admin.call("GET", asked), "/api/proposals/files", LIST_PAGE.proposals, (row) => row.proposalId, idsOf(live));
+    await expectPortions<ProposalLibraryFile>((asked) => sam.call("GET", asked), "/api/proposals/files", LIST_PAGE.proposals, (row) => row.proposalId, idsOf(live, people.sam));
+    const shown = (row: ProposalLibraryFile) => [row.proposalId, row.versionId, row.versionNumber, row.uploadedAt, row.docx?.fileName ?? null];
+    expect(rows.map(shown)).toEqual(rows.map(({ proposalId, lead }) => {
+      const version = latestOf.get(proposalId);
+      return [proposalId, version?.id ?? null, version?.number ?? null, version?.completedAt?.toISOString() ?? null, version ? `${lead.name} v${version.number}.docx` : null];
+    }));
   });
 });
 

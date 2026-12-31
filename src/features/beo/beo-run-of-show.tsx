@@ -153,7 +153,7 @@ export function BeoRunOfShow({
                 <T id="beo-schedule.beo-schedule.add-cue">Add Cue</T>
               </Button>
               <Button shortcut="save" type="submit"><T id="beo-schedule.beo-schedule.save-run-of-show">Save Run of Show</T></Button>
-              <Button type="button" variant="ghost" onClick={() => setDraft(null)}>
+              <Button type="button" variant="ghost" shortcut="cancel-editing" data-drops="" onClick={() => setDraft(null)}>
                 <T id="beo-schedule.beo-schedule.cancel">Cancel</T>
               </Button>
               <ErrorText message={error} />

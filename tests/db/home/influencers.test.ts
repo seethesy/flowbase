@@ -10,6 +10,8 @@ import type { Actor, Role } from "../../../shared/access";
 import type { EventInfluencer, Influencer, InfluencerActivity, InfluencerEvent, SocialLead, UnpostedTags } from "../../../shared/influencers";
 import { fillText, type EmailFill, type EmailTemplate } from "../../../shared/email-templates";
 import type { EventCardState } from "../../../shared/event-cards";
+import { LIST_PAGE } from "../../../shared/list-pages";
+import { everyPage } from "../every-page";
 
 // Influencers, their event tags and posts, the Social
 // leads view and the influencer Email button's fill and activity
@@ -63,7 +65,7 @@ const sunny = {
   ],
 };
 
-const tables = "influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, events, communications, audit_log";
+const tables = "influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, events, leads, communications, audit_log";
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
   await db.execute(sql`truncate table ${sql.raw(tables)} cascade`);
@@ -249,6 +251,25 @@ describe("social leads", () => {
     expect(lead).toMatchObject({ source: "Instagram", socialHandle: "@Sunny.Eats" });
     const changed = await admin.send<{ socialHandle: string }>("PUT", `/api/leads/${dinner.id}`, { socialHandle: "@sunny.eats.nyc" });
     expect(changed.socialHandle).toBe("@sunny.eats.nyc");
+  });
+
+  it("answers every social lead once, the newest first, a full page at a time, to a salesperson only their own", async () => {
+    // Two are received at a time, and every other one is the seller's.
+    const values = Array.from({ length: 1_200 }, (_, index): typeof schema.leads.$inferInsert => ({
+      eventName: `Synthetic party ${index}`, name: `Lead ${index}`, source: ["Instagram", "Facebook", "TikTok", "LinkedIn"][index % 4], socialHandle: `@lead.${index}`,
+      receivedAt: new Date(Date.UTC(2026, 3, 1, 12, -Math.floor(index / 2))), assignedSalespersonId: index % 2 ? ids.seller : ids.otherSeller,
+    }));
+    const made = await db.insert(schema.leads).values(values).returning();
+    await db.insert(schema.leads).values([{ ...values[0], source: "Phone" }, { ...values[0], archivedAt: new Date() }]);
+    const newestFirst = made.sort((a, b) => b.receivedAt.getTime() - a.receivedAt.getTime() || (a.id < b.id ? 1 : -1));
+    for (const [who, expected] of [[admin, newestFirst], [seller, newestFirst.filter((lead) => lead.assignedSalespersonId === ids.seller)]] as const) {
+      const walk = () => everyPage<SocialLead>((path) => who.call("GET", path), "/api/marketing/social-leads?limit=5000");
+      const { pages, rows } = await walk();
+      expect(rows.map((lead) => lead.id)).toEqual(expected.map((lead) => lead.id));
+      expect(pages[0]).toHaveLength(LIST_PAGE.socialLeads);
+      expect(pages.slice(0, -1).every((page) => page.length === LIST_PAGE.socialLeads)).toBe(true);
+      expect((await walk()).pages).toEqual(pages);
+    }
   });
 
   it("seeds Instagram, Facebook, TikTok and LinkedIn as lead sources (migration 0185)", async () => {

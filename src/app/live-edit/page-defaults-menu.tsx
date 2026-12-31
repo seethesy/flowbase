@@ -16,7 +16,9 @@ export function PageDefaultsMenu({ grid }: { grid: GridHandle | undefined }) {
       if (target && !root.current?.contains(target) && !target.closest("[role='dialog'], .fb-select-menu, [data-floating-popover]")) setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setOpen(false);
     };
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);

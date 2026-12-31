@@ -88,6 +88,7 @@ test("Page defaults sets the organizer look live, keeps the Page title size for 
   await seed(page);
   await startEditing(page);
   await addCard(page, "Card");
+  await expect(page.locator(".page-zoom [data-selected='true']")).toHaveCount(1);
   await page.keyboard.press("Escape");
   const card = editGrid(page, KEY).locator("[data-block-id^=card-]").first();
   await editorBar(page).getByRole("button", { name: "Page Defaults ⌄" }).click();

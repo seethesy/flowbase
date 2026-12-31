@@ -6,6 +6,7 @@ import { CalendarDays, FileText, ImageOff, Plus } from "lucide-react";
 import type { ColumnDef } from "../../components/shared/table-features";
 import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
+import { LoadMore, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import { Button, DataTable, ErrorText, FilterBar, RecordBubble, SearchInput } from "../../components/shared";
 import { useFilterSet } from "../../components/filter-row";
@@ -14,7 +15,7 @@ import { marketingApi } from "../../services/marketing";
 import { EventForm } from "../events/event-form";
 import { date as dateLabel, time as timeLabel } from "../events/event-format";
 import { eventStatusLabels, internalEventType } from "../../../shared/core-records";
-import { marketingEventMatches, marketingEventsInOrder, type MarketingEventRow } from "../../../shared/marketing-events";
+import { marketingEventMatches, marketingEventsInOrder, posterLinksEnd, type MarketingEventRow } from "../../../shared/marketing-events";
 import "./marketing-lists.css";
 
 // Marketing › Events: the events flagged "Show on
@@ -26,6 +27,10 @@ import "./marketing-lists.css";
 // Marketing flag on; an event is a plain event, so its page, menu and
 // timeline are the usual ones.
 
+// Every event from today on, the soonest first.
+export const useComingEvents = () =>
+  useResource(["marketing", "events", "coming"], async () => (await marketingApi.comingEvents()).rows, { expiresAt: posterLinksEnd });
+
 export function MarketingEventsTable() {
   const { can } = usePermissions();
   const navigate = useNavigate();
@@ -33,15 +38,14 @@ export function MarketingEventsTable() {
   const [create, setCreate] = useState(false);
   const filters = useFilterSet({ search: [search, setSearch, ""] });
   const searchPlaceholder = useCopy("marketing-events.search.placeholder", "Search events, venues or menus");
-  const events = useResource(
-    ["marketing", "events", "tab"],
-    async () => {
-      const [upcoming, past] = await Promise.all([marketingApi.events({ past: false }), marketingApi.events({ past: true })]);
-      return { rows: marketingEventsInOrder(upcoming.rows, past.rows), past: new Set(past.rows.map((row) => row.id)) };
-    },
-    { keepPrevious: true },
-  );
-  const rows = (events.data?.rows ?? []).filter((row) => marketingEventMatches(row, search));
+  // The table waits for the coming events and the first past ones. Later past ones
+  // join at the end.
+  const coming = useComingEvents();
+  const past = useWholeList(["marketing", "events", "past"], marketingApi.pastEvents, { expiresAt: posterLinksEnd });
+  const events = coming.data && past.data && marketingEventsInOrder(coming.data, past.data);
+  const comingIds = new Set(coming.data?.map((row) => row.id));
+  const error = coming.error ?? past.error;
+  const rows = (events ?? []).filter((row) => marketingEventMatches(row, search));
   const columns: ColumnDef<MarketingEventRow, unknown>[] = [
     {
       id: "poster",
@@ -109,18 +113,20 @@ export function MarketingEventsTable() {
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-events.search.placeholder" />
         </FilterItem>
       </FilterBar>
-      {events.error ? <ErrorText message={events.error} />
-        : (
-          <DataTable loading={!events.data} search={false} copyKey="marketing.events-table" data={rows} columns={columns}
-            rowHref={(row) => `/events/${row.id}`}
-            rowClassName={(row) => (events.data?.past.has(row.id) ? "marketing-events__past" : undefined)}
-            phoneCard={(row) => <EventCard row={row} />}
-            label={<T id="marketing-events.label">marketing events</T>}
-            empty={{ title: <T id="marketing-events.empty">No marketing events yet.</T>, icon: CalendarDays }} />
-        )}
+      <ErrorText message={error} />
+      {(events || !error) && (
+        <DataTable loading={!events} paging={{ ...past, listKey: `${past.listKey}|${search}` }} refreshing={coming.refreshing || past.refreshing}
+          search={false} copyKey="marketing.events-table" data={rows} columns={columns}
+          rowHref={(row) => `/events/${row.id}`}
+          rowClassName={(row) => (comingIds.has(row.id) ? undefined : "marketing-events__past")}
+          phoneCard={(row) => <EventCard row={row} />}
+          label={<T id="marketing-events.label">marketing events</T>}
+          empty={{ title: <T id="marketing-events.empty">No marketing events yet.</T>, icon: CalendarDays }} />
+      )}
+      {past.failed && <LoadMore list={past} />}
       {create && (
         <EventForm initial={{ eventType: internalEventType, marketing: true }} onClose={() => setCreate(false)}
-          onSaved={(event) => { events.reload(); navigate(`/events/${event.id}`); }} />
+          onSaved={(event) => { coming.reload(); past.reload(); navigate(`/events/${event.id}`); }} />
       )}
     </>
   );

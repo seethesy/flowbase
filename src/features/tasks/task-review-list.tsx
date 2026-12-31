@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type Ref } from "react";
 import { FileText, Link2, Pencil, Plus, X } from "lucide-react";
 import { taskManagerRoles } from "../../../shared/access";
 import { taskStatusLabels, type TaskCreateManyResult, type TaskStatus } from "../../../shared/tasks";
@@ -86,6 +86,8 @@ export type TaskReviewDialogProps = ReviewListProps & {
   shared: SharedValues;
   onClose: () => void;
   onCreated?: (result: TaskCreateManyResult) => void;
+  // Closes the list from outside it, as Cancel does; false when it stays open.
+  closer?: Ref<() => Promise<boolean>>;
 };
 
 export type TaskReview = ReturnType<typeof useTaskReview>;
@@ -197,11 +199,14 @@ export function ReviewCreateLabel({ review }: { review: TaskReview }) {
     : <Plural id="tasks.review-list.create" count={review.ticked.length} one="Create {count} Task" other="Create {count} Tasks" />;
 }
 
-export function TaskReviewDialog({ mode, title, rows, shared, onClose, onCreated, ...list }: TaskReviewDialogProps) {
+export function TaskReviewDialog({ mode, title, rows, shared, onClose, onCreated, closer, ...list }: TaskReviewDialogProps) {
   const review = useTaskReview({ mode, rows, shared });
   const close = async () => {
-    if (!review.saving && await review.mayDiscard()) onClose();
+    if (review.saving || !(await review.mayDiscard())) return false;
+    onClose();
+    return true;
   };
+  useImperativeHandle(closer, () => close);
   const create = async () => {
     const result = await review.create();
     if (!result) return;

@@ -75,12 +75,13 @@ export const users = pgTable(
     // device), on their user so it follows them to every device.
     appearance: text("appearance", { enum: appearances }).notNull().default("system"),
     // Whether the app plays its sound effects (presses, saves, deletes,
-    // errors, page changes, the first load; off by default) and its new-message
-    // sound (on by default) for this person, on their user so the choices
-    // follow them to every device.
+    // errors, page changes; off by default), its first-load sound and its
+    // new-message sound (both on by default) for this person, on their user so
+    // the choices follow them to every device.
     soundEffects: boolean("sound_effects").notNull().default(false),
+    firstLoadSound: boolean("first_load_sound").notNull().default(true),
     messageSounds: boolean("message_sounds").notNull().default(true),
-    // Unused: the single switch the two above replace. It stays until a later
+    // Unused: the single switch Sound effects and Message sounds replace. It stays until a later
     // release, because the version still serving while migrations run reads it.
     sounds: boolean("sounds").notNull().default(true),
     // Whether the app shows its animations to this person (on by default),

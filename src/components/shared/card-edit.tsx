@@ -61,7 +61,7 @@ export function CardEditActions({ edit, all, name, saved, save = <T id="shared.r
   return (
     <span className="page-actions" ref={buttons}>
       <UnsavedLeaveGuard dirty={edit.dirty} />
-      <Button variant="outline" disabled={edit.saving} onClick={() => void edit.cancel()}>
+      <Button variant="outline" shortcut="cancel-editing" disabled={edit.saving} onClick={() => void edit.cancel()}>
         <T id="shared.record-edit.cancel">Cancel</T>
       </Button>
       <Button shortcut="save" disabled={edit.saving} onClick={() => void edit.submit().then((ok) => { if (ok) showToast({ check: true, lead: saved }); })}>

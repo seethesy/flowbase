@@ -224,18 +224,19 @@ it("shows the reworded tracking notice once more to people who dismissed the ear
   expect(await trackingNoticeSeen(db, actor)).toEqual({ seen: true });
 });
 
-it("Sound effects start off and Message sounds on, each saved per person, not per browser", async () => {
+it("Sound effects start off, First-load sound and Message sounds on, each saved per person, not per browser", async () => {
   const invited = await inviteUser(db, admin, input);
   const actor = (await resolveUser(db, identity))!;
   const other = await inviteUser(db, admin, { ...input, email: "other@gmail.com" });
   const before = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
-  expect(await userSounds(db, actor)).toEqual({ soundEffects: false, messageSounds: true });
-  // Each change leaves the other switch as it was.
-  expect(await saveSounds(db, actor, { soundEffects: true })).toEqual({ soundEffects: true, messageSounds: true });
-  expect(await saveSounds(db, actor, { messageSounds: false })).toEqual({ soundEffects: true, messageSounds: false });
-  expect(await userSounds(db, { ...actor })).toEqual({ soundEffects: true, messageSounds: false });
+  expect(await userSounds(db, actor)).toEqual({ soundEffects: false, firstLoadSound: true, messageSounds: true });
+  // Each change leaves the other switches as they were.
+  expect(await saveSounds(db, actor, { soundEffects: true })).toEqual({ soundEffects: true, firstLoadSound: true, messageSounds: true });
+  expect(await saveSounds(db, actor, { messageSounds: false })).toEqual({ soundEffects: true, firstLoadSound: true, messageSounds: false });
+  expect(await userSounds(db, { ...actor })).toEqual({ soundEffects: true, firstLoadSound: true, messageSounds: false });
+  expect(await saveSounds(db, actor, { firstLoadSound: false })).toEqual({ soundEffects: true, firstLoadSound: false, messageSounds: false });
   // Only their own record.
-  expect(await userSounds(db, { userId: other.id, role: "part_time_staff" })).toEqual({ soundEffects: false, messageSounds: true });
+  expect(await userSounds(db, { userId: other.id, role: "part_time_staff" })).toEqual({ soundEffects: false, firstLoadSound: true, messageSounds: true });
   // It leaves updated_at alone, so an open staff edit doesn't go stale.
   const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
   expect(after.updatedAt).toEqual(before.updatedAt);
@@ -273,7 +274,7 @@ it("Animations start on and are saved per person, not per browser", async () => 
   expect(await userAnimations(db, { ...actor })).toEqual({ animations: false });
   // Only their own record, and only this switch.
   expect(await userAnimations(db, { userId: other.id, role: "part_time_staff" })).toEqual({ animations: true });
-  expect(await userSounds(db, actor)).toEqual({ soundEffects: false, messageSounds: true });
+  expect(await userSounds(db, actor)).toEqual({ soundEffects: false, firstLoadSound: true, messageSounds: true });
   // It leaves updated_at alone, so an open staff edit doesn't go stale.
   const after = (await db.select().from(schema.users).where(eq(schema.users.id, invited.id)))[0];
   expect(after.updatedAt).toEqual(before.updatedAt);

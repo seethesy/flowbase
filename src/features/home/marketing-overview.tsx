@@ -10,9 +10,9 @@ import { influencersApi } from "../../services/influencers";
 import { contentApi } from "../../services/content";
 import { date as dateLabel } from "../events/event-format";
 import { formatBusinessDate } from "../../../shared/time";
-import { isOpenOrder, marketingOrderStatusLabels, marketingOrderStatuses, type MarketingOrder } from "../../../shared/marketing-orders";
+import { marketingOrderStatusLabels } from "../../../shared/marketing-orders";
 import { CONTENT_REVIEW_ITEMS } from "../../../shared/content";
-import { PosterThumb, timeRange } from "./marketing-events";
+import { PosterThumb, timeRange, useComingEvents } from "./marketing-events";
 import { orderStatusTone } from "./marketing-orders";
 import "./marketing-overview.css";
 
@@ -37,7 +37,7 @@ const Empty = ({ children }: { children: ReactNode }) => <EmptyState title={chil
 
 // 1. The next events listed on Marketing › Events, soonest first.
 export function UpcomingEventsCard() {
-  const events = useResource(["marketing", "events", "overview"], async () => (await marketingApi.events({})).rows);
+  const events = useComingEvents();
   const rows = events.data ?? [];
   return (
     <OverviewCard title={<T id="marketing-overview.events.title">Upcoming Marketing Events</T>}
@@ -64,24 +64,19 @@ export function UpcomingEventsCard() {
   );
 }
 
-// 2. Orders not picked up and not canceled, the one needed soonest first.
-const openStatuses = marketingOrderStatuses.filter(isOpenOrder);
-const byNeeded = (a: MarketingOrder, b: MarketingOrder) =>
-  (a.pickupDate ?? "9999-12-31").localeCompare(b.pickupDate ?? "9999-12-31") || a.createdAt.localeCompare(b.createdAt);
-
+// 2. Orders not picked up and not canceled: how many, and the ones needed soonest.
 export function OpenOrdersCard() {
-  const orders = useResource(["marketing", "orders", "overview"], () => marketingApi.orders({ statuses: openStatuses }));
-  const rows = (orders.data ?? []).filter((order) => isOpenOrder(order.status)).sort(byNeeded);
+  const orders = useResource(["marketing", "orders", "open"], marketingApi.openOrders);
   return (
     <OverviewCard title={<T id="marketing-overview.orders.title">Open Orders</T>}
-      count={orders.data ? rows.length : null}
+      count={orders.data ? orders.data.count : null}
       footer={<Link to="/marketing/orders"><T id="marketing-overview.orders.all">All Orders</T></Link>}>
       {orders.error ? <ErrorText message={orders.error} />
         : !orders.data ? <LoadingSkeleton />
-        : !rows.length ? <Empty><T id="marketing-overview.orders.empty">No open orders.</T></Empty>
+        : !orders.data.orders.length ? <Empty><T id="marketing-overview.orders.empty">No open orders.</T></Empty>
         : (
           <ul className="marketing-card__rows" aria-label="Open Orders">
-            {rows.slice(0, ROWS).map((order) => (
+            {orders.data.orders.map((order) => (
               <li key={order.id} className="marketing-card__row">
                 <span className="marketing-card__main">
                   <Link className="marketing-card__name" to={`/marketing/orders?order=${encodeURIComponent(order.id)}`} title={order.title}>{order.title}</Link>

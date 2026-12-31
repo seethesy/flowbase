@@ -11,6 +11,8 @@ import { request } from "./core";
 const path = (id: string) => `/api/staff/${encodeURIComponent(id)}`;
 export const staffApi = {
   list: () => request(staffMemberSchema.array(), "/api/staff"),
+  // The directory's list: with the positions each person is scheduled for.
+  directory: () => request(staffMemberSchema.array(), "/api/staff?scheduled=true"),
   get: (id: string) => request(staffMemberSchema, path(id)),
   // How many tasks they finished, and the newest.
   completedTasks: (id: string) => request(completedTasksSchema, `${path(id)}/completed-tasks`),

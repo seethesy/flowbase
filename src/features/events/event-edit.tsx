@@ -327,7 +327,7 @@ export function EventEditButtons({ edit }: { edit: EventEdit }) {
   const start = useEditFocus(edit.editing);
   return edit.editing ? (
     <span className="page-actions">
-      <Button variant="outline" onClick={() => void edit.cancel()}><T id="events.event-detail.cancel">Cancel</T></Button>
+      <Button variant="outline" shortcut="cancel-editing" onClick={() => void edit.cancel()}><T id="events.event-detail.cancel">Cancel</T></Button>
       <Button shortcut="save" disabled={edit.saving} onClick={() => void edit.save()}><T id="events.event-detail.save-changes">Save Changes</T></Button>
     </span>
   ) : (

@@ -1,4 +1,5 @@
-import { eq, inArray, sql, type SQL } from "drizzle-orm";
+import { eq, sql, type SQL } from "drizzle-orm";
+import { among } from "../../db/among";
 import type { DbLike } from "../../db/client";
 import { eventFinancials, events, invoices, leads, proposalMappings, proposals, proposalVersions } from "../../db/schema";
 import { decidingFirst, leadNotLost } from "./proposal-lead";
@@ -49,6 +50,6 @@ export async function revenueOfEvents(db: DbLike, eventIds: readonly string[]): 
   if (!eventIds.length) return new Map();
   const rows = await db.select({ id: events.id, cents: eventRevenueCents }).from(events)
     .leftJoin(eventFinancials, eq(eventFinancials.eventId, events.id))
-    .where(inArray(events.id, [...eventIds]));
+    .where(among(events.id, eventIds));
   return new Map(rows.map((row) => [row.id, row.cents]));
 }

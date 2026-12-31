@@ -73,6 +73,7 @@ test("Text dragged onto a Fields organizer goes in at the line; Heading dropped 
   await startEditing(page);
   await (await openPanel(page, "Add")).getByRole("button", { name: "Fields", exact: true }).click();
   await emptyCell(page, "row 2, column 1").click();
+  await expect(page.locator(".page-zoom [data-selected='true']")).toHaveCount(1);
   await page.keyboard.press("Escape");
   const fields = editBlock(page, KEY, await cardId(page));
   const add = await openPanel(page, "Add");

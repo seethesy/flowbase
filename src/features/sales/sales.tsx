@@ -10,6 +10,7 @@ import { pipelineLabels, pipelineStatusSchema } from "../../../shared/pipeline";
 import { clientRecord, filterSalesRows, salesCsv, salesFilterSchema, type SalesFilter, type SalesRow } from "../../../shared/sales";
 import { DateFilter, SavedViewsMenu, TableActions, type FilterState } from "../../components/filter-row";
 import { Download } from "lucide-react";
+import { LoadMore, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import { Button, DataTable, EditableCell, FilterBar, LoadingSkeleton, PageHeader, SearchInput, Section, ErrorText, RecordBubble } from "../../components/shared";
 import type { ColumnDef } from "../../components/shared/table-features";
@@ -64,20 +65,26 @@ function useProposalEdits(reload: () => unknown) {
   };
   const people = (staff.data ?? []).filter((member) => member.active)
     .map((member) => ({ value: member.id, label: member.name }));
-  return { canEdit, canAssign, save, people };
+  const nameOf = (id: string) => staff.data?.find((member) => member.id === id)?.name;
+  return { canEdit, canAssign, save, people, nameOf };
 }
 
 export function SalesTracker() {
   const searchPlaceholder = useCopy("sales.sales-tracker.search", "Search");
-  const data = useResource(["sales", "rows"], salesApi.list);
-  const edits = useProposalEdits(() => data.reload());
+  const list = useWholeList(["sales", "rows"], salesApi.list);
+  const edits = useProposalEdits(() => list.reload());
   const views = useResource(["sales", "views"], salesApi.views);
   const [filter, setFilter] = useState<SalesFilter>(salesFilterSchema.parse({}));
   const [error, setError] = useState("");
-  if (data.error) return <ErrorText message={data.error} />;
-  if (!data.data) return <LoadingSkeleton />;
-  const rows = filterSalesRows(data.data.rows, filter);
-  const owners = [...new Map(data.data.rows.filter((row) => row.ownerId).map((row) => [row.ownerId!, row.owner ?? "Unassigned"] as const)).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const all = list.data;
+  if (!all) return list.error ? <ErrorText message={list.error} /> : <LoadingSkeleton />;
+  const rows = filterSalesRows(all, filter);
+  // What is chosen stays an option, by its name, while no loaded row has it.
+  const stages = new Set(all.map((row) => row.stage));
+  if (filter.stage) stages.add(filter.stage);
+  const names = new Map(all.filter((row) => row.ownerId).map((row) => [row.ownerId!, row.owner ?? "Unassigned"] as const));
+  if (filter.owner && !names.has(filter.owner)) names.set(filter.owner, edits.nameOf(filter.owner) ?? "…");
+  const owners = [...names].sort((a, b) => a[1].localeCompare(b[1]));
   const patch = (value: Partial<SalesFilter>) => setFilter({ ...filter, ...value });
   const filters: FilterState = { value: filter, empty: salesFilterSchema.parse({}), apply: (next) => setFilter(salesFilterSchema.parse(next)) };
   return <>
@@ -103,7 +110,7 @@ export function SalesTracker() {
         onValueChange={(kind) => patch({ kind: kind as SalesFilter["kind"] })} /></FilterItem>
       <FilterItem id="sales.sales-tracker.stage-filter" name="Stage" keys={["stage"]}><Dropdown variant="filter" aria-label="Stage" value={filter.stage} className={filter.stage ? "is-filtering" : undefined}
         options={[{ value: "", label: <T id="sales.sales-tracker.all-stages">All Stages</T> },
-          ...[...new Set(data.data.rows.map((row) => row.stage))].sort().map((stage) => ({ value: stage, label: stageLabel(stage) }))]}
+          ...[...stages].sort().map((stage) => ({ value: stage, label: stageLabel(stage) }))]}
         onValueChange={(stage) => patch({ stage })} /></FilterItem>
       <FilterItem id="sales.sales-tracker.salesperson-filter" name="Salesperson" keys={["owner"]}><Dropdown variant="filter" aria-label="Salesperson" value={filter.owner ?? ""} className={filter.owner ? "is-filtering" : undefined}
         options={[{ value: "", label: <T id="sales.sales-tracker.all-salespeople">All Salespeople</T> }, ...owners.map(([id, name]) => ({ value: id, label: name }))]}
@@ -120,12 +127,15 @@ export function SalesTracker() {
     </Block>
     <Block id="table" name="Sales Table" h={24}>
     {/* the Data table look, sorting and the pager. */}
-    <Section title={<T id="sales.sales-tracker.rows" values={{ rowsCount: rows.length }}>{"{rowsCount} rows"}</T>}>
+    <Section title={<T id="sales.sales-tracker.rows" values={{ rowsCount: `${rows.length}${list.hasMore ? "+" : ""}` }}>{"{rowsCount} rows"}</T>}>
       {/* Export CSV in the table's toolbar (the filter row's right end). */}
       <TableActions table="sales.sales-tracker.table">
-        <Button variant="outline" disabled={!rows.length} onClick={() => download("sales-tracker.csv", salesCsv(rows))}><Download size={16} /><T id="sales.sales-tracker.export-csv">Export CSV</T></Button>
+        <Button variant="outline" disabled={!rows.length || !list.complete} onClick={() => download("sales-tracker.csv", salesCsv(rows))}><Download size={16} /><T id="sales.sales-tracker.export-csv">Export CSV</T></Button>
       </TableActions>
-      <DataTable search={false} data={rows} columns={salesColumns(edits)} copyKey="sales.sales-tracker.table" label={<T id="sales.sales-tracker.rows-label">rows</T>} />
+      {/* In this block, so a Dashboard, which shows it alone, has them too. */}
+      <ErrorText message={list.error} />
+      <DataTable search={false} data={rows} paging={{ ...list, listKey: JSON.stringify([list.listKey, filter]) }} columns={salesColumns(edits)} copyKey="sales.sales-tracker.table" label={<T id="sales.sales-tracker.rows-label">rows</T>} />
+      {list.failed && <LoadMore list={list} />}
     </Section>
     </Block>
     </PageGrid>

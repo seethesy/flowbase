@@ -39,6 +39,8 @@ export const WORDING_WAIT_MS = 2000;
 const SWITCH_OFF = "__flowbaseNoEntrance";
 
 type Ready = "shell" | "sign-in" | "plain";
+// What the dark screen fades into.
+export type EntranceScreen = Exclude<Ready, "plain">;
 
 const switchedOff = () => Boolean((window as unknown as Record<string, unknown>)[SWITCH_OFF]);
 
@@ -48,9 +50,9 @@ export function entrancePlays(reduced: boolean, plain: boolean): boolean {
   return !reduced && !plain;
 }
 
-// Called the moment the dark screen starts to fade (a first-load sound).
-const fadeListeners = new Set<() => void>();
-export function onEntranceFade(listener: () => void): () => void {
+// Called the moment the dark screen starts to fade (first-load-sound.ts).
+const fadeListeners = new Set<(screen: EntranceScreen) => void>();
+export function onEntranceFade(listener: (screen: EntranceScreen) => void): () => void {
   fadeListeners.add(listener);
   return () => fadeListeners.delete(listener);
 }
@@ -75,7 +77,7 @@ export function wordingLoaded() {
   go?.();
 }
 
-function play(element: HTMLElement, what: Exclude<Ready, "plain">) {
+function play(element: HTMLElement, what: EntranceScreen) {
   done = true;
   const root = document.documentElement;
   const delay = Math.max(0, Math.round(ENTRANCE_FADE_AT - performance.now()));
@@ -85,7 +87,7 @@ function play(element: HTMLElement, what: Exclude<Ready, "plain">) {
   // The dark screen stops catching clicks now; it fades from `delay` on.
   element.classList.add("splash--out");
   if (what === "shell") root.classList.add("entrance");
-  window.setTimeout(() => fadeListeners.forEach((listener) => listener()), delay);
+  window.setTimeout(() => fadeListeners.forEach((listener) => listener(what)), delay);
   window.setTimeout(() => {
     element.remove();
     root.classList.remove("entrance");

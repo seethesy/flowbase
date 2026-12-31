@@ -1,16 +1,21 @@
 import { Hono } from "hono";
+import { z } from "zod";
 import { isLocalDate } from "../../../shared/schema-primitives";
-import { salesViewInputSchema } from "../../../shared/sales";
+import { salesPortionKinds, salesViewInputSchema } from "../../../shared/sales";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
-import { ApiError, idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
-import { createSalesView, deleteSalesView, listSalesViews, salesClient, salesDataset, salesReport } from "../../records/sales/sales";
+import { ApiError, idParam, pageRequest, parseBody, queryParam, recordRunner, sendPage, type AppEnv, type RunWithDb } from "../../hono";
+import { createSalesView, deleteSalesView, listSalesViews, salesClient, salesPage, salesReport } from "../../records/sales/sales";
 import { salesOverview } from "../../records/sales/sales-overview";
 
 export function salesRoutes(options: { withDb?: RunWithDb; resolveActor?: ResolveActor }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
   routes.use("*", requireActor(options.resolveActor));
-  routes.get("/", requirePermission("proposals.read"), async (c) => c.json({ rows: (await record(c, salesDataset)).rows }));
+  routes.get("/", requirePermission("proposals.read"), async (c) => {
+    const kind = z.enum(salesPortionKinds).optional().safeParse(queryParam(c, "kind"));
+    if (!kind.success) throw new ApiError(400, "INVALID_REQUEST", "Choose leads, clients or events.");
+    return sendPage(c, await record(c, (db, actor) => salesPage(db, actor, { ...pageRequest(c), kind: kind.data })));
+  });
   routes.get("/reports", requirePermission("proposals.read"), async (c) => {
     const from = c.req.query("from"), to = c.req.query("to");
     if ((from && !isLocalDate(from)) || (to && !isLocalDate(to)) || (from && to && from > to))

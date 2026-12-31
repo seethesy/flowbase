@@ -1,11 +1,13 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { onEntranceFade, plainPath } from "./entrance";
+import { plainPath } from "./entrance";
+import { startFirstLoadSound } from "./first-load-sound";
 import { onPageCrossfade, onPlainPageChange } from "./page-transition";
 import { keyPressTarget, playSound, pressed, setQuietWhen, unlockAudio } from "./sounds";
 
 // Where the app's moments meet the sounds (sounds.ts), started once at start-up
 // (main.tsx), before the first-load entrance can fade:
-//   - the dark screen starting to fade plays Whoosh and note;
+//   - the dark screen starting to fade plays Whoosh and note, or the first
+//     press after it where the browser blocks sound (first-load-sound.ts);
 //   - a page change plays Low whisper, as its crossfade starts or, with no
 //     crossfade, as the page changes;
 //   - any press of a button, a link drawn as one or a toggle plays Pop unless
@@ -47,8 +49,13 @@ const onPlainPage = () =>
 
 export function startSoundCues(client: QueryClient): () => void {
   setQuietWhen(() => editorOpen() || onPlainPage());
-  const unlock = () => unlockAudio();
-  const press = (event: MouseEvent) => pressed(event.target);
+  const firstLoad = startFirstLoadSound();
+  const unlock = () => unlockAudio(firstLoad.takesPress());
+  // A finger's press lets audio start only as it ends, with its click.
+  const press = (event: MouseEvent) => {
+    if (firstLoad.takesPress()) unlockAudio(true);
+    pressed(event.target);
+  };
   // Enter and Space on a button click it, so `press` hears them. A control
   // that handles the key itself (a dropdown) cancels that click: its press is
   // read before its handlers run and counted once they have taken the key.
@@ -66,7 +73,7 @@ export function startSoundCues(client: QueryClient): () => void {
   document.addEventListener("keydown", keyTaken);
   document.addEventListener("click", press, true);
   const stops = [
-    onEntranceFade(() => playSound("entrance")),
+    firstLoad.stop,
     onPageCrossfade(() => playSound("page")),
     onPlainPageChange(() => playSound("page")),
     watchArrivals(client),

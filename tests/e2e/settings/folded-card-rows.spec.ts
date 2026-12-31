@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "../auth-fixture";
+import { cancelEditing } from "../live-edit";
 import {
   boxOf,
   builtin,
@@ -101,7 +102,7 @@ test("in live edit folding changes no row or column size and saves nothing", asy
   const folded = await measure(grid);
   expect(folded.rows).toEqual(open.rows);
   expect(folded.cols).toEqual(open.cols);
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await cancelEditing(page);
   await expect(viewGrid(page, KEY)).toBeVisible();
   expect(puts).toEqual([]);
 });

@@ -490,7 +490,9 @@ function TopHeader({ setMobile }: { setMobile: (v: boolean) => void }) {
       if (!menu.current?.contains(event.target as Node)) setProfile(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setProfile(false);
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setProfile(false);
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);

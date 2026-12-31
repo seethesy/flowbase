@@ -11,7 +11,7 @@ import { taskInputSchema } from "../../../shared/tasks";
 // The app's soft sounds on the real Worker and database, heard through a
 // stand-in AudioContext (../sounds.ts) that blocks sound until a press, like
 // most browsers. Sound effects are off to start, so the specs of them turn them
-// on for the Admin first.
+// on for the Admin first. The first-load sound has its own switch, on to start.
 
 const admin = seedUsers[0];
 const staff = seedUsers.find((user) => user.role === "staff")!;
@@ -136,19 +136,22 @@ const soundSwitch = (page: Page, name: string) => page.locator("#record-panel").
 const savedSounds = (page: Page) => page.waitForResponse((response) =>
   response.url().endsWith("/api/auth/sounds") && response.request().method() === "PUT" && response.ok());
 
-// The reader keeps what everyone starts with: message sounds only.
+// The reader keeps what everyone starts with: first-load and message sounds.
 test("a new message plays Bubble with Message sounds on, and is silent with only Sound effects on", async ({ page, browser }) => {
   const reader = await asUser(browser, staff.id);
   const theirs = reader.page;
   try {
     await theirs.goto("/#/tasks");
     await expect(theirs.getByRole("navigation", { name: "Main" })).toBeVisible();
-    // Presses and page changes are silent; the first press lets the browser play.
+    // The first press lets the browser play, so the first-load sound that waited
+    // for it does; presses and page changes are silent.
     await theirs.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Settings" }).click();
     await expect(theirs).not.toHaveURL(/#\/tasks$/);
     await expect(soundSwitch(theirs, "Sound Effects")).not.toBeChecked();
+    await expect(soundSwitch(theirs, "First-Load Sound")).toBeChecked();
     await expect(soundSwitch(theirs, "Message Sounds")).toBeChecked();
-    await expectHeard(theirs, []);
+    await expectHeard(theirs, ["entrance"]);
+    await forget(theirs);
 
     // Admin writes to them from the Messages page.
     await page.goto("/#/messages");
@@ -186,7 +189,7 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
 });
 
 test("each switch on Settings plays its own sound when turned on, and keeps its choice", async ({ page }) => {
-  await setSounds(admin, { soundEffects: false, messageSounds: false });
+  await setSounds(admin, { soundEffects: false, firstLoadSound: false, messageSounds: false });
   await page.goto("/#/settings");
   await expect(soundSwitch(page, "Sound Effects")).not.toBeChecked();
   await expect(soundSwitch(page, "Message Sounds")).not.toBeChecked();
@@ -205,12 +208,19 @@ test("each switch on Settings plays its own sound when turned on, and keeps its 
   await saved;
   await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
   await expectHeard(page, ["message"]);
+  await forget(page);
+  saved = savedSounds(page);
+  await soundSwitch(page, "First-Load Sound").click();
+  await saved;
+  await expect(soundSwitch(page, "First-Load Sound")).toBeChecked();
+  await expectHeard(page, ["entrance"]);
 
   saved = savedSounds(page);
   await soundSwitch(page, "Sound Effects").click();
   await saved;
   await page.reload();
   await expect(soundSwitch(page, "Message Sounds")).toBeChecked();
+  await expect(soundSwitch(page, "First-Load Sound")).toBeChecked();
   await expect(soundSwitch(page, "Sound Effects")).not.toBeChecked();
 });
 
@@ -229,15 +239,17 @@ test("a failed save switches it back and says so", async ({ page }) => {
 test.describe("the first-load sound", () => {
   test.use({ playEntrance: true });
 
-  test("where the browser blocks sound until a press, nothing plays on load and the first press plays only its Pop", async ({ page }) => {
-    // The reload has the switch remembered in this browser, so only the
-    // browser's rule keeps it silent.
+  test("where the browser blocks sound until a press, nothing plays on load and the first press plays only the first-load sound, once", async ({ page }) => {
     await page.goto("/#/tasks/all");
     await expect(page.locator("#splash")).toHaveCount(0, { timeout: 8000 });
-    await page.reload();
-    await expect(page.locator("#splash")).toHaveCount(0, { timeout: 8000 });
     expect(await heard(page)).toEqual([]);
-    await page.getByRole("combobox", { name: "Type", exact: true }).click();
+    const type = page.getByRole("combobox", { name: "Type", exact: true });
+    // Without it this press would play its Pop.
+    await type.click();
+    await expectHeard(page, ["entrance"]);
+    await page.keyboard.press("Escape");
+    await forget(page);
+    await type.click();
     await expectHeard(page, ["pop"]);
   });
 });

@@ -29,7 +29,7 @@ import {
   viewBlock,
   viewGrid,
 } from "./page-grid-helpers";
-import { editorBar, select } from "../live-edit";
+import { cancelEditing, discardQuestion, editorBar, editPage, select } from "../live-edit";
 
 // Against the real Worker and database: canvas editing and the Grid
 // panel on the version 6 grid (rows in px). Over each row
@@ -186,6 +186,34 @@ test("Show grid lines off hides the guides but keeps the selection outline, for 
   const again = await openGridPanel(page);
   await expect(again.getByRole("switch", { name: "Show Grid Lines" })).toBeChecked();
   await expect(page.locator(".layout-line-guides").first()).toBeAttached();
+});
+
+test("Escape clears the selection, then asks before a moved card is dropped, and leaves at once with nothing changed", async ({ page }) => {
+  await seed(page, rowsDoc([row([5000, 5000], 3000), row([10000], 3000)], [builtin("filters", 0, 0), builtin("gallery", 1, 0)]));
+  await edit(page);
+  const selected = page.locator(".page-zoom [data-selected='true']");
+  const filters = namedBlock(page, KEY, "Photo Filters");
+  await filters.focus();
+  await filters.press("Space");
+  await filters.press("ArrowRight");
+  await expect(editBlock(page, KEY, "gallery")).toHaveAttribute("data-drop-target", "ok");
+  await filters.press("Enter");
+  const moved = /^Photo Filters, row 1, column 2/;
+  await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", moved);
+  await expect(selected).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(selected).toHaveCount(0);
+  await expect(discardQuestion(page)).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(discardQuestion(page)).toBeVisible();
+  // In the question it keeps editing, with the card where it was moved to.
+  await page.keyboard.press("Escape");
+  await expect(discardQuestion(page)).toHaveCount(0);
+  await expect(editBlock(page, KEY, "filters")).toHaveAttribute("aria-label", moved);
+  await cancelEditing(page);
+  await edit(page);
+  await page.keyboard.press("Escape");
+  await expect(editPage(page)).toBeVisible();
 });
 
 test("a card moves with the keyboard only: Space picks up, an arrow key moves, Enter drops", async ({ page }) => {

@@ -4,7 +4,7 @@ import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { notFound, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
 import { eventShifts, eventStaffSlots, events, orderLists, kitchenMenus } from "../../db/schema";
 import { visibleEvents } from "../../records/events/events";
-import { dashboardPartLoaders, homeDashboard } from "../../records/home/home-dashboard";
+import { dashboardPartLoaders, dashboardStaff, homeDashboard } from "../../records/home/home-dashboard";
 import { isDashboardPart } from "../../../shared/home-dashboard";
 import { getDashboardLayout, listDashboardCards, resetDashboardLayout, saveDashboardLayout } from "../../records/home/dashboard-layout";
 import { dashboardLayoutSchema } from "../../../shared/dashboard-layout";
@@ -55,7 +55,7 @@ export function homeRoutes(options: { withDb?: RunWithDb; resolveActor?: Resolve
     return c.body(null, 204);
   });
   routes.get("/working-staff", requirePermission("tasks.read"), async (c) =>
-    c.json((await record(c, (db, actor) => homeDashboard(db, actor))).workingStaff));
+    c.json((await record(c, (db, actor) => dashboardStaff(db, actor))).workingStaff));
   routes.get("/my-shifts", requirePermission("events.read"), async (c) => c.json(await record(c, async (db, actor) => {
     const [row] = await db.select({ count: sql<number>`count(distinct ${eventShifts.id})::int` })
       .from(eventStaffSlots).innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))

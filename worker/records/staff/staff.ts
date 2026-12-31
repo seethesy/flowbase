@@ -105,19 +105,21 @@ async function scheduledPositions(db: DbLike) {
   return byUser;
 }
 
-export async function listStaff(db: DbLike, actor: Actor) {
+// `scheduled`: with the positions each person is scheduled for, which only the
+// directory shows and which reads every live staffing slot.
+export async function listStaff(db: DbLike, actor: Actor, { scheduled: withScheduled = false } = {}) {
   const rows = await db
     .select()
     .from(users)
     .where(listed)
     .orderBy(asc(users.name), asc(users.email));
   const ids = staffIds(rows);
-  const scheduled = await scheduledPositions(db);
+  const scheduled = withScheduled ? await scheduledPositions(db) : null;
   const skills = await staffSkillsByUser(db);
   const notes = await notesAbout(db, actor, rows.map((row) => row.id));
   return withPay(db, actor, rows.map((row) => ({
     ...forActor(actor, toStaffMember(row, ids.get(row.id) ?? "", notes(row.id))),
-    scheduledPositions: scheduled.get(row.id) ?? [],
+    ...(scheduled && { scheduledPositions: scheduled.get(row.id) ?? [] }),
     skills: skills.get(row.id) ?? [],
   })));
 }

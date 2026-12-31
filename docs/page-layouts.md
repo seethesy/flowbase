@@ -245,7 +245,9 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `h`: at the foot of the right-most column of the main row of columns, the
   lowest row with two or more cells or merged areas (a new sub-row of that
   column's stack; an empty cell takes it; a cell holding one element becomes
-  a stack with the new one under it). With no such row, when that column is
+  a stack with the new one under it). A block marked `ownRow` (Profile's
+  Notification Preferences) takes a new full-width row at the bottom whatever
+  columns the page has. With no such row of columns, when that column is
   merged across rows or its stack is full, or when the layout shows no card at
   all, it takes a new full-width row at the bottom; at the limit of 40 rows it
   takes the first row that holds nothing, and joins hidden only when every row
@@ -1024,7 +1026,8 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   on hover), and **Preview as…** a role (without edit chrome, until "Back to
   editing"), then the scope on record pages ("Applies to every event"). The
   center is kept for the page's quick buttons; the right
-  has the zoom, **Hide Panels**, **Cancel** (discards everything) and **Save
+  has the zoom, **Hide Panels**, **Cancel** (discards everything, asking first
+  when changes are waiting to be saved) and **Save
   changes ▾** (Save and Keep Editing / Save and Exit). When the three groups
   don't fit on one line (about 1600 px and wider they do), the center group
   takes a second line of its own, centred under the first, and the bar, the
@@ -1090,7 +1093,9 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   the row's quick actions close. Keyboard: focus selects an organizer; **Enter**
   steps into the selected organizer (its first element), **Tab** / Shift+Tab
   move between its elements, **Esc** on an element steps back out to its
-  organizer and Esc on an organizer clears the selection.
+  organizer and Esc on an organizer clears the selection. Esc in a field of the
+  panel goes back to the selected element, and with nothing selected Esc does
+  what Cancel does ([Escape](features/keyboard-shortcuts.md#escape)).
 - A selected element (a page block, a card's box, a heading or text, a button
   or row item, a filter bar, a layout-aware table) gets an indigo outline, a
   **mini toolbar** just above its top-left corner, so it never covers the
@@ -1184,7 +1189,9 @@ the element's wrapper; the look reaches the card inside (`globals.css`).
   of the page, where the action bar sits outside edit mode, drawn with its
   buttons. Open, it has **Grid**, **Add Content**, **Styling**, **Delete
   Selected** and **Close**, icons only: the name shows on hover, on keyboard
-  focus and to screen readers. The first three open a second bar above. Grid:
+  focus and to screen readers. The first three open a second bar above. The
+  quick actions shortcut (Ctrl+J) opens it, and closes it with that second bar.
+  Grid:
   Add Row Above / Below, Add Column Left / Right, Delete Row, Delete Column,
   Merge Cells and Split Cell (a merged cell back into its cells, else a cell
   into a stack of two), on the Grid tab's grid and the selected cells

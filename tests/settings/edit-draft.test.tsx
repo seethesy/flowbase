@@ -5,7 +5,7 @@ import { CopyProvider, draftKey, T, useLiveEdit, type Staged } from "../../src/a
 import { DRAFT_MAX_AGE, draftChanges, readDraft, writeDraft, type LiveEditDraft } from "../../src/app/live-edit/edit-draft";
 import { emptyLayout, type LayoutDoc } from "../../shared/layout";
 import { newRow } from "../../shared/page-grid";
-import { EditorControls, startEditing } from "./editor-controls";
+import { discardChanges, EditorControls, startEditing } from "./editor-controls";
 import { TestAuth } from "../auth-provider";
 
 // Unsaved live-edit changes are kept on this device while the Admin
@@ -131,7 +131,7 @@ describe("the notice on Edit page", () => {
     const kept = readDraft(USER)!;
     expect(kept.staged.pending).toEqual(titleEdit);
     expect(kept.bases.copy).toEqual({ "test.draft.title": null });
-    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    await discardChanges();
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 

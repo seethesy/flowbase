@@ -349,7 +349,6 @@ test.describe("field labels and values", () => {
     await expect(page.locator("main :is(.layout-box > strong, .field-value)").first()).toBeVisible();
     await startEditing(page);
     await expectNoCrowding(page.locator('[data-grid-key="page:events.detail"] .glance-tiles').first());
-    await page.keyboard.press("Escape");
     await page.getByRole("toolbar", { name: "Page Editor" }).getByRole("button", { name: "Page Defaults ⌄" }).click();
     const panel = page.getByRole("region", { name: "Page Defaults" });
     await panel.getByRole("button", { name: "Plain", exact: true }).click();

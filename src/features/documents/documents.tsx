@@ -94,7 +94,7 @@ function LinkedCell({ row, writable, save }: { row: DocumentRow; writable: boole
       <RecordPicker value={link} onChange={setLink} />
       <ErrorText message={error} />
       <Button shortcut="save" disabled={busy} onClick={() => void commit()}><T id="documents.library.save-link">Save Link</T></Button>
-      <Button variant="outline" onClick={() => setEditing(false)}><T id="documents.library.cancel-link">Cancel</T></Button>
+      <Button variant="outline" shortcut="cancel-editing" data-drops="" onClick={() => setEditing(false)}><T id="documents.library.cancel-link">Cancel</T></Button>
     </div>}
   </div>;
 }

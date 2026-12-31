@@ -7,6 +7,10 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
+import { marketing } from "./list-cpu/marketing";
+import type { Portion } from "./list-cpu/portion";
+import { sales } from "./list-cpu/sales";
+import { salesTracker } from "./list-cpu/sales-tracker";
 
 // With 2,000 items and 600 events seeded, the median CPU of one
 // list call (one page, through the HTTP handler so JSON encoding counts) stays
@@ -28,11 +32,15 @@ const admin: Actor = {
 };
 const app = createApp({ withDb, resolveActor: async () => admin });
 const BUDGET_MS = 30;
+// The lists screens load whole, in portions.
+const portionSets = [sales, marketing, salesTracker];
+const portions = portionSets.flatMap((set) => set.portions);
+const withLimit = (path: string, limit: number) => `${path}${path.includes("?") ? "&" : "?"}limit=${limit}`;
 
 // A Worker isolate serves many requests, so only warm calls are measured: the
 // first ones pay for compiling the handler, as they do once per isolate.
-async function medianCpuMs(path: string, runs = 21) {
-  for (let i = 0; i < 10; i += 1) await (await app.request(path, {}, env)).text();
+async function medianCpuMs(path: string, warm = 10, runs = 21) {
+  for (let i = 0; i < warm; i += 1) await (await app.request(path, {}, env)).text();
   const samples: number[] = [];
   for (let i = 0; i < runs; i += 1) {
     const start = process.cpuUsage();
@@ -49,7 +57,7 @@ async function medianCpuMs(path: string, runs = 21) {
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
   await db.execute(
-    sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, ingest_receipts, jobs cascade`,
+    sql`truncate table attachments, communications, marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, ingest_receipts, jobs cascade`,
   );
   const [section] = await db.execute<{ id: string }>(
     sql`select id from inventory_locations where kind = 'storage' and archived_at is null limit 1`,
@@ -93,12 +101,13 @@ beforeAll(async () => {
       now() - interval '365 days' + n * interval '29 hours'
     from generate_series(1, 600) as n
   `);
+  for (const { seed } of portionSets) await seed(db);
 }, 120_000);
 // Leave no generated rows behind: other files count rows by id prefix
 // (tests/db/core/seed.test.ts), and random ids can match it.
 afterAll(async () => {
   await db.execute(
-    sql`truncate table marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, ingest_receipts, jobs cascade`,
+    sql`truncate table attachments, communications, marketing_orders, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, lead_duplicates, lead_status_history, lead_salespeople, leads, audit_log, event_status_history, event_staff_slots, event_shifts, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, event_areas, event_timeline_entries, payment_schedule_items, payments, event_salespeople, events, venue_contacts, venue_areas, venues, client_contacts, clients, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, ingest_receipts, jobs cascade`,
   );
   await client.end();
 });
@@ -113,9 +122,9 @@ const lists: [string, string][] = [
 // Shared code (routing, the query builder, the driver) compiles on whichever
 // list runs first; warm every list before measuring so the order doesn't matter.
 beforeAll(async () => {
-  for (const [, path] of lists)
+  for (const path of [...lists.map(([, path]) => path), ...portions.map(({ path, largest }) => withLimit(path, largest))])
     for (let i = 0; i < 5; i += 1) await (await app.request(path, {}, env)).text();
-}, 60_000);
+}, 120_000);
 
 it.each(lists)("lists %s within the CPU budget", async (_name, path) => {
   const { median, samples } = await medianCpuMs(path);
@@ -124,3 +133,30 @@ it.each(lists)("lists %s within the CPU budget", async (_name, path) => {
   // The report names the list and its spread, so a CI annotation shows which one is slow.
   expect(median, report).toBeLessThan(BUDGET_MS);
 });
+
+// A full portion of each long list, at its largest size. One that no longer fits
+// says what a smaller one takes, so its size in shared/list-pages.ts can follow.
+// Making its rows is code of the list's own, which is still being compiled after
+// ten calls: the list measured first took nearly twice what it took measured last.
+const PORTION_WARM_CALLS = 40;
+const largestFitting = async ({ path, largest }: Portion, limit: number) => {
+  const taken: string[] = [];
+  for (const size of [400, 300, 200, 100].filter((each) => each < largest)) {
+    const { median } = await medianCpuMs(withLimit(path, size), PORTION_WARM_CALLS);
+    taken.push(`${size} rows take ${median.toFixed(2)} ms`);
+    if (median < limit) return `${taken.join(", ")}: ${size} fits.`;
+  }
+  return `${taken.join(", ")}: none fits, so it has to read less for each row.`;
+};
+
+it.each(portions)("answers a full portion of $name with room in the CPU budget", async (portion) => {
+  const { name, path, largest, share = 2 / 3, counted = (rows) => rows.length } = portion;
+  const rows = await (await app.request(withLimit(path, largest), {}, env)).json() as Record<string, unknown>[];
+  expect(counted(rows), `${name}: the rows seeded must fill a portion`).toBe(largest);
+  const { median } = await medianCpuMs(withLimit(path, largest), PORTION_WARM_CALLS);
+  const limit = BUDGET_MS * share;
+  const report = `${largest} rows of ${name} take ${median.toFixed(2)} ms, and ${limit} ms is the most a full portion may take.`;
+  console.log(report);
+  const smaller = median < limit ? "" : await largestFitting(portion, limit);
+  expect(median, `${report} ${smaller}`).toBeLessThan(limit);
+}, 120_000);
