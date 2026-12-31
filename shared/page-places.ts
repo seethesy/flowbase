@@ -94,13 +94,6 @@ export const selectionBoxes = (layout: Layout, metrics: Metrics, src: string, fr
     const right = item.field ? item.x + item.width : across(item, Math.min(to, endOf(item)), metrics);
     return [{ page, x, y: top(item), w: right - x, h: height(item) }];
   });
-export const lineBoxes = (layout: Layout, keys: ReadonlySet<string>): PlaceBox[] =>
-  texts(layout).filter(({ item }) => keys.has(item.src) && item.text).map(({ page, item }) => ({ page, x: item.x, y: top(item), w: item.width, h: height(item) }));
-
-// Every line in reading order, once.
-export const linesInOrder = (layout: Layout): string[] => [...new Set(texts(layout).filter(({ item }) => item.text.trim()).map(({ item }) => item.src))];
-// The words of a line.
-export const wordsOfLine = (layout: Layout, key: string) => texts(layout, key).map(({ item }) => item.text).join("").trim();
 
 type Row = { page: number; y: number; from: number; to: number; items: Found[] };
 // The pieces on one line of the page with a piece: next to each other, at one height.

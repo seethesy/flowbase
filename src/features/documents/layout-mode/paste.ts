@@ -65,7 +65,9 @@ function clean(element: HTMLElement, colors: PasteColors) {
     element.setAttribute("src", src);
   }
   for (const { name } of [...element.attributes]) if (!KEPT.has(name) && !(name === "src" && element.tagName === "IMG")) element.removeAttribute(name);
-  for (const [name, value] of kept) element.style.setProperty(name, value);
+  // Written as text: set through the style, a color would come back in another form
+  // than the palette's.
+  if (kept.length) element.setAttribute("style", kept.map(([name, value]) => `${name}:${value}`).join(";"));
 }
 
 // Word writes a list as paragraphs that say their level and carry their own mark.

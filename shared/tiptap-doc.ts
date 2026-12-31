@@ -42,8 +42,9 @@ function marksOf(run: DocRun): JSONContent["marks"] {
   if (run.bold) marks.push({ type: "bold" });
   if (run.italic) marks.push({ type: "italic" });
   if (run.underline) marks.push({ type: "underline" });
-  if (run.size || run.color)
-    marks.push({ type: "textStyle", attrs: { fontSize: run.size ? `${run.size}pt` : null, color: run.color ? `#${run.color}` : null } });
+  if (run.strike) marks.push({ type: "strike" });
+  if (run.size || run.color || run.highlight)
+    marks.push({ type: "textStyle", attrs: { fontSize: run.size ? `${run.size}pt` : null, color: run.color ? `#${run.color}` : null, ...(run.highlight && { backgroundColor: `#${run.highlight}` }) } });
   return marks.length ? marks : undefined;
 }
 
