@@ -3,5 +3,7 @@
   { "kind": "Fixed", "text": "When two scheduled payments of an event are due on the same day, Payment and the event's page agree on which one is paid first.", "area": "Events", "link": "/leads/payment", "keys": ["FLOW-1157"] },
   { "kind": "Improved", "text": "Open File on Contracts opens the signed version, even when the document has a newer one.", "area": "Leads", "link": "/leads/contracts", "keys": ["FLOW-1157"] },
   { "kind": "Improved", "text": "The Sales Tracker shows its first rows at once and brings in the rest by itself. Its count ends in + and Export CSV waits until every row is there.", "area": "Leads", "link": "/sales/analytics", "keys": ["FLOW-1171", "FLOW-1172"] },
-  { "kind": "Improved", "text": "In the Sales Tracker, Balance Due and the exported Received show only to people who may see that event's payments.", "area": "Leads", "link": "/sales/analytics", "keys": ["FLOW-1172"] }
+  { "kind": "Improved", "text": "In the Sales Tracker, Balance Due and the exported Received show only to people who may see that event's payments.", "area": "Leads", "link": "/sales/analytics", "keys": ["FLOW-1172"] },
+  { "kind": "Improved", "text": "Marketing's Orders, Social Leads and Events show their first rows at once and bring in the rest by themselves.", "area": "Marketing", "link": "/marketing/orders", "keys": ["FLOW-1158"] },
+  { "kind": "Improved", "text": "Marketing tabs and event pages open faster: a Canva design's picture loads only as you scroll to it.", "area": "Marketing", "link": "/marketing/overview", "keys": ["FLOW-1159"] }
 ]

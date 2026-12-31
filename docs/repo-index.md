@@ -320,6 +320,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/home/content-upload.tsx`
   - `src/features/home/dashboard-columns.tsx`
   - `src/features/home/dashboard.tsx`
+  - `src/features/home/design-pictures.ts`
   - `src/features/home/dictate-switch.ts`
   - `src/features/home/dictate.tsx`
   - `src/features/home/emoji-data.ts`

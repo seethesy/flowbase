@@ -5,15 +5,19 @@ import type { PortionSet } from "./portion";
 // The Sales tracker, a portion of each kind of record. To the 600 leads and
 // events of the Sales pages' lists (sales.ts), which have their payments, it adds
 // a second proposal for each lead, a price on every version, salespeople and a
-// line of history and of conversation for each record.
+// line of history and of conversation for each record. The other leads and the
+// added proposals are the oldest, so each list still starts with its fullest rows.
 const ofKind = (kind: string) => (rows: Record<string, unknown>[]) => rows.filter((row) => row.kind === kind).length;
 const salesperson = sql`(select id from users where role = 'salesperson' order by id limit 1)`;
 export const salesTracker: PortionSet = {
   seed: async (db) => {
-    await db.execute(sql`insert into proposals (lead_id, client_id, title) select id, client_id, event_name || ' Second Proposal' from leads`);
+    await db.execute(sql`insert into proposals (lead_id, client_id, title) select id, client_id, event_name || ' Second Proposal' from leads where event_id is not null`);
+    await db.execute(sql`update leads set created_at = now() - interval '5 years' where event_id is null`);
+    // The Marketing pages' lists (marketing.ts) made the events internal ones, which the tracker leaves out.
+    await db.execute(sql`update events set internal = false`);
     await db.execute(sql`
       insert into proposal_versions (proposal_id, number, status, completed_at, docx)
-      select id, 1, 'ready', now(), '{"key":"second.docx","fileName":"second.docx","contentType":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","size":10}'
+      select id, 1, 'ready', now() - interval '5 years', '{"key":"second.docx","fileName":"second.docx","contentType":"application/vnd.openxmlformats-officedocument.wordprocessingml.document","size":10}'
       from proposals p where not exists (select 1 from proposal_versions v where v.proposal_id = p.id)
     `);
     await db.execute(sql`update proposal_versions set pricing = '{"lines":[],"percentRows":[],"subtotalCents":450000,"totalCents":450000}'`);
