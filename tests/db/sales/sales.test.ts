@@ -123,7 +123,7 @@ describe("sales dataset", () => {
     // Leads, events and clients are read by the client's id.
     const { statements } = await read(admin.id, "admin", ids.client);
     for (const [table, condition] of [["clients", '"clients"."id" = $'], ["leads", '"leads"."client_id" = $'], ["events", '"events"."client_id" = $']])
-      expect(statements.filter((statement) => statement.includes(` from "${table}" where `)).every((statement) => statement.includes(condition) || statement.includes(" in ($")), table).toBe(true);
+      expect(statements.filter((statement) => statement.includes(` from "${table}" where `)).every((statement) => statement.includes(condition) || statement.includes('"id" = any($')), table).toBe(true);
   });
   it("reads only a version's number and total, and no lead's message, notes or raw record", async () => {
     const pricing = (totalCents: number) => ({ lines: [], percentRows: [], subtotalCents: totalCents, totalCents });
@@ -261,9 +261,9 @@ describe("the tracker in portions", () => {
       expect((await app.request(`/api/sales?kind=${kind}`, undefined, { ASSETS: { fetch } })).status).toBe(200);
     })).join("\n");
     expect(await read("client")).not.toMatch(/"(leads|events|proposals|proposal_versions|proposal_mappings|contracts|payments|payment_schedule_items)"/);
-    expect(await read("lead")).toContain('from "proposal_versions" where ("proposal_versions"."id" in (');
+    expect(await read("lead")).toContain('from "proposal_versions" where ("proposal_versions"."id" = any($');
     // An event's total is its revenue for whoever may see it, which names the event.
-    expect(await read("event")).not.toContain('from "proposals" where ("proposals"."lead_id" in (');
+    expect(await read("event")).not.toContain(' from "proposals" ');
   });
 
   it("asks for a kind alone, ends at its last record and refuses a cursor that isn't its own", async () => {

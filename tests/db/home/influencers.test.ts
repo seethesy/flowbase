@@ -65,7 +65,7 @@ const sunny = {
   ],
 };
 
-const tables = "influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, events, communications, audit_log";
+const tables = "influencer_posts, event_influencers, influencer_activity, influencer_channels, influencers, events, leads, communications, audit_log";
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
   await db.execute(sql`truncate table ${sql.raw(tables)} cascade`);

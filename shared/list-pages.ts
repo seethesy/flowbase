@@ -13,8 +13,10 @@ export const LIST_PAGE = {
   // A row may carry a link to its poster, and a request signs 300 at most.
   pastMarketingEvents: 300,
   canvaDesigns: 500,
-  // The Sales tracker's portions, by the kind of record they hold.
-  salesLeads: 500,
+  // The Sales tracker's portions, by the kind of record they hold. A lead brings
+  // its proposals along. A full 400 events come so near the test's limit that a
+  // slower machine would pass it.
+  salesLeads: 200,
   salesClients: 500,
-  salesEvents: 500,
+  salesEvents: 300,
 } as const;

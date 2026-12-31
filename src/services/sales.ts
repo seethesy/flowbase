@@ -3,8 +3,8 @@ import { salesClientSchema, salesOverviewSchema, salesReportSchema, salesRowSche
 import { query, request, requestPage } from "./core";
 
 export const salesApi = {
-  // One portion of the tracker's rows: up to 500 leads with their proposals,
-  // clients or events, or fewer where the API gives a kind fewer at a time.
+  // One portion of the tracker's rows: leads with their proposals, clients or
+  // events. The API gives fewer than asked for where a kind's page is smaller.
   list: (cursor?: string) => requestPage(salesRowSchema, `/api/sales${query({ limit: "500", cursor })}`),
   overview: () => request(salesOverviewSchema, "/api/sales/overview"),
   client: (clientId: string) => request(salesClientSchema, `/api/sales/clients/${encodeURIComponent(clientId)}`),

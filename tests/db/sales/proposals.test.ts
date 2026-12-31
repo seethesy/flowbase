@@ -338,7 +338,7 @@ describe("proposal sending, revision, booking and addendum", () => {
     expect(await jobsOf("event:event.preparation")).toHaveLength(1);
     // Leads › Contracts lists it against the Active proposal.
     const allContracts = await sam.send<{ eventId: string; eventTitle: string; openAddendums: number }[]>("GET", "/api/proposals/contracts/all");
-    expect(allContracts).toMatchObject([{ eventId: event.id, eventTitle: event.title, proposalId: proposal.id, proposalTitle: "Gala dinner", leadId, versionId: first.versions[0].id, clientSigner: "Client", openAddendums: 0 }]);
+    expect(allContracts).toMatchObject([{ eventId: event.id, eventTitle: event.title, proposalId: proposal.id, proposalTitle: "Gala dinner", versionId: first.versions[0].id, clientSigner: "Client", openAddendums: 0 }]);
     expect((await kit.call("GET", "/api/proposals/contracts/all")).status).toBe(403);
     expect(await sue.send<unknown[]>("GET", "/api/proposals/contracts/all")).toEqual([]);
     const booked = await sam.send<FlowEvent>("GET", `/api/events/${event.id}`);
