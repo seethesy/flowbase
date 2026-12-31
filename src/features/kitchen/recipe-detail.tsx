@@ -203,7 +203,7 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
     void recipesApi.scale(recipe.id, requestedServings).then(setResult, (cause: Error) => setError(cause.message));
   }, [recipe.id, requestedServings]);
   return (
-    <section id="scale"><Section title={<T id="recipes.scale-section.scale">Scale</T>}>
+    <div id="scale"><Section title={<T id="recipes.scale-section.scale">Scale</T>}>
       <form
         className="inline-row"
         noValidate
@@ -257,7 +257,7 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
           </tbody>
         </table>
       )}
-    </Section></section>
+    </Section></div>
   );
 }
 
