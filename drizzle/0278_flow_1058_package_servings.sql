@@ -1,0 +1,1 @@
+ALTER TABLE "drink_packages" ADD COLUMN "servings_per_guest_per_hour" numeric(14, 4);

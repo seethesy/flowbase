@@ -5,6 +5,7 @@ import {
   drinkPackagePriceCents,
   drinkQuantity,
   eventPackagePricing,
+  servingsRule,
   splitAcrossBackups,
   type EventDrinkRow,
   type EventDrinks,
@@ -63,11 +64,11 @@ export const barHoursOf = (event: DrinksRecord) =>
   event.endsAt ? Math.max(0, Math.round((event.endsAt.getTime() - event.startsAt.getTime()) / 900_000) / 4) : 0;
 
 // Drink menu items (recipes) by id, archived ones included.
-async function recipeNames(db: DbLike, ids: string[]): Promise<Map<string, { name: string; archived: boolean }>> {
+async function recipeNames(db: DbLike, ids: string[]): Promise<Map<string, { name: string; archived: boolean; beoNote: string }>> {
   const wanted = [...new Set(ids)];
   if (!wanted.length) return new Map();
-  const rows = await db.select({ id: recipes.id, name: recipes.name, archivedAt: recipes.archivedAt }).from(recipes).where(inArray(recipes.id, wanted));
-  return new Map(rows.map((row) => [row.id, { name: row.name, archived: row.archivedAt !== null }]));
+  const rows = await db.select({ id: recipes.id, name: recipes.name, beoNote: recipes.beoNote, archivedAt: recipes.archivedAt }).from(recipes).where(inArray(recipes.id, wanted));
+  return new Map(rows.map((row) => [row.id, { name: row.name, archived: row.archivedAt !== null, beoNote: row.beoNote }]));
 }
 
 // Each item's projected stock for an event: on hand, plus orders due by the
@@ -151,12 +152,13 @@ function cardPackages(event: DrinksRecord, value: EventDrinksValue, catalogById:
       const pricing = eventPackagePricing(row.pricing, saved);
       const barHours = saved.barHours ?? hours;
       return [{ id: row.id, custom: false, name: row.name, clientDescription: row.clientDescription, type: row.type, pricing, barHours,
+        servingsPerHour: saved.servingsPerGuestPerHour ?? row.servingsPerGuestPerHour,
         // A drink menu item taken off this event, as a bar line is.
         archived: row.archivedAt !== null, lines: row.lines, menuItems: row.menuItems.filter((recipeId) => !saved.removed.includes(recipeId)),
         customDrinks: [] as string[], saved }];
     }),
     ...value.custom.map((pack) => ({
-      id: pack.id, custom: true, name: pack.name, clientDescription: "", type: pack.type, pricing: pack.pricing, barHours: hours, archived: false,
+      id: pack.id, custom: true, name: pack.name, clientDescription: "", type: pack.type, pricing: pack.pricing, barHours: hours, archived: false, servingsPerHour: null as number | null,
       lines: pack.lines.flatMap((line) => (line.kind === "bar" ? [{ itemId: line.itemId, backups: [] as string[], amount: line.amount }] : [])),
       menuItems: pack.lines.flatMap((line) => (line.kind === "menu" ? [line.recipeId] : [])),
       customDrinks: pack.lines.flatMap((line) => (line.kind === "custom" ? [line.name] : [])),
@@ -235,6 +237,8 @@ function workOutCard(
       type: row.type,
       pricing: row.pricing,
       barHours: row.barHours,
+      // What its servings are worked out from, for the BEO.
+      servings: servingsRule(row.pricing, row.servingsPerHour, { guests: event.guestCount, hours: row.barHours ?? 0 }),
       priceCents: drinkPackagePriceCents(row.pricing, { guests: priceGuests, barHours: row.barHours }),
       archived: row.archived,
       rows,
@@ -250,7 +254,7 @@ function workOutCard(
     quantity: extra.quantity,
     stock: stock.get(extra.itemId) ?? null,
   }));
-  return { guests, eventHours: hours, packages: shownPackages, extras };
+  return { guests, eventHours: hours, packages: shownPackages, extras, noteOf: (recipeId: string) => menu.get(recipeId)?.beoNote ?? "" };
 }
 
 // The drinks that count, worked out as the event saved them, for the pull list,
@@ -273,25 +277,30 @@ export async function beoDrinksOf(db: DbLike, eventIds: string[]): Promise<Map<s
   return new Map(inUse.map(({ eventId, computed }) => [eventId, {
     shown: true,
     packages: computed.packages.map((pack) => ({
+      id: pack.packageId,
       name: pack.name,
+      servings: pack.servings,
       items: [
         ...pack.rows.filter((row) => row.quantity > 0).map((row) => ({
-          name: row.itemName, quantity: row.quantity, unit: row.unit, backupFor: row.backupNumber === null ? null : row.primaryName,
+          ref: `bar:${row.itemId}`, note: "", name: row.itemName, quantity: row.quantity, unit: row.unit, backupFor: row.backupNumber === null ? null : row.primaryName,
         })),
         // Drink menu items and custom drinks, by name.
-        ...[...pack.menuItems.map((each) => each.name), ...pack.customDrinks].map((name) => ({ name, quantity: null, unit: "", backupFor: null })),
+        ...[
+          ...pack.menuItems.map((each) => ({ ref: `menu:${each.recipeId}`, name: each.name, note: computed.noteOf(each.recipeId) })),
+          ...pack.customDrinks.map((name, index) => ({ ref: `custom:${index}`, name, note: "" })),
+        ].map((item) => ({ ...item, quantity: null, unit: "", backupFor: null })),
       ],
     })),
     others: computed.extras.filter((extra) => extra.quantity > 0)
-      .map((extra) => ({ name: extra.itemName, quantity: extra.quantity, unit: extra.unit })),
+      .map((extra) => ({ id: extra.itemId, name: extra.itemName, quantity: extra.quantity, unit: extra.unit })),
   }]));
 }
 
 export async function getEventDrinks(db: DbLike, actor: Actor, eventId: string): Promise<EventDrinks> {
   const event = await findVisibleEvent(db, actor, eventId);
   const value = await savedValue(db, eventId);
-  const computed = await computeDrinks(db, event as unknown as EventRow, value);
-  return { eventId, ...computed, value, canEdit: can(actor, "events.write") };
+  const { guests, eventHours, packages, extras } = await computeDrinks(db, event as unknown as EventRow, value);
+  return { eventId, guests, eventHours, packages, extras, value, canEdit: can(actor, "events.write") };
 }
 
 // The card's items as the event's bar requirements: every row's quantity, by
