@@ -210,7 +210,7 @@ function PullLineRow({
       {handle}
       <button
         type="button"
-        className="pull-check"
+        className="pull-check tap-target"
         aria-pressed={checked}
         aria-label={`Cross Off ${line.name}`}
         title={checkedBy}
