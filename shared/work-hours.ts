@@ -89,9 +89,33 @@ export function changeLines({ before, after }: Pick<HoursChange, "before" | "aft
 export const snapshotText = (row: HoursSnapshot) =>
   `${formatBusinessDate(row.date)}, ${timesText(row)}, ${row.position}${row.event ? ` (${row.event})` : ""}`;
 
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a time.");
+// A change in the words of its notification: "Nov 12, 2026, Server: Out: 5:30 PM → 5:00 PM".
+export function changeText(change: Pick<HoursChange, "kind" | "before" | "after">): string {
+  const { kind, before, after } = change;
+  if (kind === "added" && after) return `Added: ${snapshotText(after)}`;
+  if (kind === "deleted" && before) return `Deleted: ${snapshotText(before)}`;
+  if (kind === "sent_back" && before) return snapshotText(before);
+  return before ? `${formatBusinessDate(before.date)}, ${before.position}: ${changeLines(change).join(", ")}` : "";
+}
+
+// What someone else changed, under the row's status: "Out from 5:30 PM and
+// Position from Server".
+export function changedFrom({ before, after }: Pick<HoursChange, "before" | "after">): string {
+  if (!before || !after) return "";
+  const from = (label: string, was: string, is: string) => (was === is ? [] : [`${label} from ${was}`]);
+  const parts = [
+    ...from("Date", formatBusinessDate(before.date), formatBusinessDate(after.date)),
+    ...from("In", formatBusinessTime(before.start), formatBusinessTime(after.start)),
+    ...from("Out", formatBusinessTime(before.end), formatBusinessTime(after.end)),
+    ...from("Position", before.position, after.position),
+    ...from("Event", before.event ?? "None", after.event ?? "None"),
+  ];
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts.join("");
+}
+
+export const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a time.");
 export const hoursInputSchema = z
-  .object({ date: localDate, start: time, end: time, positionId: id, eventId: id.nullable().default(null) })
+  .object({ date: localDate, start: clockTime, end: clockTime, positionId: id, eventId: id.nullable().default(null) })
   .strict();
 export type HoursInput = z.input<typeof hoursInputSchema>;
 
@@ -141,6 +165,20 @@ export const periodViewSchema = z.object({
   approved: z.boolean(),
 });
 export type PeriodView = z.infer<typeof periodViewSchema>;
+
+// GET /api/hours: one person's own hours for a period.
+export const positionRateSchema = z.object({ positionId: id, from: localDate, rate: shownRateSchema.nullable() });
+export type PositionRate = z.infer<typeof positionRateSchema>;
+export const hoursEventSchema = z.object({ id, title: z.string(), date: localDate, staffed: z.boolean() });
+export type HoursEvent = z.infer<typeof hoursEventSchema>;
+export const hoursPositionSchema = z.object({ id, name: z.string(), color: rateColorSchema });
+export type HoursPosition = z.infer<typeof hoursPositionSchema>;
+// The rate of a position on a day, from a person's rates in the order they start:
+// a day before the first takes the first.
+export function rateOnDay(rates: readonly PositionRate[], positionId: string | null, date: string): ShownRate | null {
+  const own = rates.filter((each) => each.positionId === positionId);
+  return (own.filter((each) => each.from <= date).at(-1) ?? own[0])?.rate ?? null;
+}
 
 // Totals of rows: all of them, each week's and each rate's.
 export type WeekTotal = PayWeek & { hours: number; over: boolean };

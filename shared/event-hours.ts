@@ -55,7 +55,7 @@ export function lineProblems(lines: readonly EventHoursLine[]): LineProblem[] {
   const spans = lines.map((line, index) => {
     if (!line.positionId) problems.push({ line: index, field: "position", message: "Choose a position." });
     if (!line.start || !line.end) {
-      problems.push({ line: index, field: line.start ? "end" : "start", message: line.start ? "Add when you finished." : "Add when you started." });
+      problems.push({ line: index, field: line.start ? "end" : "start", message: line.start ? "Enter a time for Out." : "Enter a time for In." });
       return null;
     }
     const span = spanOf(line.date, line.start, line.end);

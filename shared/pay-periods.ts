@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { localDate } from "./schema-primitives";
-import { addLocalDays, businessToday, formatBusinessDate } from "./time";
+import { addLocalDays, businessToday, formatBusinessDate, withoutYear } from "./time";
 
 // Pay periods: two weeks each, one after another without a gap, counted in both
 // directions from the first day an Admin set. Hours are due and the paycheck
@@ -113,10 +113,11 @@ export function lengthenedPeriod(versions: readonly ScheduleVersion[], changeFro
 
 // "Nov 2 – Nov 15, 2026", with both years when they differ.
 export function periodLabel(period: Pick<PayPeriod, "start" | "end">): string {
-  const end = formatBusinessDate(period.end);
   const start = formatBusinessDate(period.start);
-  return `${period.start.slice(0, 4) === period.end.slice(0, 4) ? start.replace(/, \d{4}$/, "") : start} – ${end}`;
+  return `${period.start.slice(0, 4) === period.end.slice(0, 4) ? withoutYear(start) : start} – ${formatBusinessDate(period.end)}`;
 }
+
+export const weekLabel = (week: Pick<PayPeriod, "start" | "end">) => `${withoutYear(formatBusinessDate(week.start))} – ${withoutYear(formatBusinessDate(week.end))}`;
 
 // The weeks of a period, seven days each from its first day; the last one of a
 // longer period can be shorter.

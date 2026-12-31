@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isAdminRole, type Actor } from "./access";
 import { eventHoursStatusSchema } from "./event-hours";
 import { id, localDate } from "./schema-primitives";
-import { plainHoursRowSchema } from "./work-hours";
+import { clockTime, plainHoursRowSchema } from "./work-hours";
 
 // Who approves hours. An event's captain is whoever holds a position marked
 // Approves Hours on it: they approve everyone else's hours for that event. A
@@ -22,13 +22,23 @@ export type Approver = Pick<Actor, "userId" | "role">;
 // A custom role based on Sales Manager counts as one (an actor's role is its base).
 export const approvesTheRest = (actor: Approver) => isAdminRole(actor.role) || actor.role === "sales_manager";
 
+// What no captain can approve.
+const restOnly = (line: ApprovalLine) =>
+  line.eventId === null || !line.captains.length || (line.userId !== null && line.captains.includes(line.userId));
+
 export function mayApprove(actor: Approver, line: ApprovalLine): boolean {
   if (isAdminRole(actor.role)) return true;
   if (line.userId === actor.userId) return false;
   if (line.eventId !== null && line.captains.includes(actor.userId)) return true;
-  if (actor.role !== "sales_manager") return false;
-  return line.eventId === null || !line.captains.length || (line.userId !== null && line.captains.includes(line.userId));
+  return actor.role === "sales_manager" && restOnly(line);
 }
+
+// Whether a line is on someone's list at the top of Hours: what they may approve,
+// and for an Admin what no captain can, since a captain's own team is the
+// captain's to approve (an Admin corrects anyone's hours in Staff Hours).
+export const onApprovalList = (actor: Approver, line: ApprovalLine): boolean =>
+  mayApprove(isAdminRole(actor.role) ? { userId: actor.userId, role: "sales_manager" } : actor, line)
+  || (isAdminRole(actor.role) && line.userId === actor.userId && restOnly(line));
 
 // What an approver is sent: names, times and positions, and never a rate or an
 // amount. `scheduled` is the time the schedule had for the line's position.
@@ -67,4 +77,7 @@ export type ApprovalGroup = z.infer<typeof approvalGroupSchema>;
 export const approvalsSchema = z.object({ groups: z.array(approvalGroupSchema), more: z.boolean() });
 export type Approvals = z.infer<typeof approvalsSchema>;
 
+// Hours an approver corrects: the line's day, times and position. Its event stays.
+export const lineEditSchema = z.object({ date: localDate, start: clockTime, end: clockTime, positionId: id }).strict();
+export type LineEdit = z.infer<typeof lineEditSchema>;
 export const approveManySchema = z.object({ ids: z.array(id).min(1).max(200) }).strict();

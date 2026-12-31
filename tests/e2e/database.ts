@@ -94,6 +94,8 @@ export async function resetBrowserDatabase(sections: Section[]) {
     // and cards as the screens do.
     await client.unsafe(readFileSync("drizzle/0171_flow_800_starter_guides.sql", "utf8"));
     await client.unsafe(readFileSync("drizzle/0271_flow_1003_starter_guide_labels.sql", "utf8"));
+    const hoursGuide = readdirSync("drizzle").find((name) => name.endsWith("_hours_guide.sql"))!;
+    await client.unsafe(readFileSync(`drizzle/${hoursGuide}`, "utf8"));
     // ...and the skills migration 0178 seeds.
     for (const [sortOrder, group] of defaultSkills.entries()) {
       const [category] = await db.insert(s.skillCategories).values({ name: group.category, sortOrder }).returning();

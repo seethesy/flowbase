@@ -3,6 +3,7 @@ import { historyEntrySchema, isPermanentDelete } from "./audit";
 import { inquirySources } from "./client-emails";
 import type { AttachmentRecordType } from "./attachments";
 import { eventCards } from "./event-cards";
+import { eventHoursStatusLabels } from "./event-hours";
 import { fileKindLabels, fileRecordLabels, type FileKind } from "./file-history";
 import { ratioBasisLabels, type RatioBasis } from "./inventory";
 import { socialChannels } from "./marketing";
@@ -12,11 +13,11 @@ import { formatCents, paymentMethodLabels } from "./payments";
 import { id } from "./schema-primitives";
 import type { BusinessDefaults } from "./settings";
 import { payTypeLabels, type PayType } from "./staff-pay";
-import { formatBusinessDate, formatBusinessDateTime } from "./time";
-import { hoursText } from "./work-hours";
+import { formatBusinessDate, formatBusinessDateTime, formatBusinessTime } from "./time";
+import { hoursStatusLabels, hoursText } from "./work-hours";
 
 // Company settings › History's Recent changes: changes to settings and lists,
-// to people and their accounts, to pay (for people with the Staff Pay area), and
+// to people and their accounts, to hours and pay (for people with the Staff Pay area), and
 // the files deleted or restored outside an event's and a lead's own History, from
 // the audit log, in the words the screens use.
 
@@ -64,7 +65,7 @@ const actions = Object.keys(recentChangeActionLabels) as [RecentChangeAction, ..
 // GET /api/settings/history, newest first, a page at a time.
 export const recentChangeSchema = historyEntrySchema.omit({ action: true, actorName: true }).extend({
   kind: recentChangeKindSchema,
-  entityType: z.enum(["setting", "list_value", "skill", "skill_category", "user", "attachment", "position_pay", "staff_rate", "pay_schedule", "payroll"]),
+  entityType: z.enum(["setting", "list_value", "skill", "skill_category", "user", "attachment", "position_pay", "staff_rate", "pay_schedule", "payroll", "hours_entry", "event_hours", "staff_pay_exception"]),
   entityId: id,
   // What changed, e.g. "Company profile", "Event Types: Wedding", "Staff: Dana Reyes" or "File: Menu.pdf".
   subject: z.string(),
@@ -83,8 +84,8 @@ export function recentChangeAction(entry: Pick<z.infer<typeof historyEntrySchema
   if (entry.entityType === "payroll" && payrollChanges.includes(payroll as PayrollChange)) return payroll as PayrollChange;
   if (entry.action === "restore") return "restored";
   // A person taken off the directory can be restored from Deleted Records, and a
-  // file by Undo; someone's own rate is taken away; a list value is archived on its list.
-  if (entry.action === "archive") return ["user", "attachment", "staff_rate"].includes(entry.entityType) ? "deleted" : "archived";
+  // file by Undo; pay and hours are taken away; a list value is archived on its list.
+  if (entry.action === "archive") return ["user", "attachment", "staff_rate", "hours_entry", "staff_pay_exception"].includes(entry.entityType) ? "deleted" : "archived";
   // A setting is made by its first save, which changes it from what it shipped as.
   return entry.action === "create" && !["setting", "pay_schedule"].includes(entry.entityType) ? "added" : "changed";
 }
@@ -218,6 +219,14 @@ export const recentChangeFields: Record<RecentChange["entityType"], Record<strin
     countsFrom: "Counts From",
   },
   payroll: { payrollChange: null, hours: "Hours", totalCents: "Total Before Taxes", reason: "Reason" },
+  // Whose they are is said by What.
+  hours_entry: { person: null, date: "Date", start: "In", end: "Out", position: "Position", event: "Event", status: "Status", note: "Note" },
+  event_hours: { person: null, event: null, status: "Status", lines: "Hours" },
+  staff_pay_exception: {
+    staffFullName: "Person", eventTitle: "Event", project: "Project", date: "Date", amountCents: "Amount", note: "Note",
+    // Said by the names beside them; a payroll pays it on its own entry.
+    userId: null, eventId: null, paid: null,
+  },
 };
 
 // A field the lists above don't have (an older entry's) still reads as words.
@@ -232,7 +241,9 @@ export const recentChangeFieldLabel = (entityType: RecentChange["entityType"], f
 
 // Fields whose value means nothing on screen (a picture): only that they changed.
 const onlyChanged = new Set(["logo", "picture"]);
-const statusLabels: Record<string, string> = { pending: "Pending", active: "Active", deactivated: "Deactivated", revoked: "Revoked" };
+const statusLabels: Record<string, string> = {
+  pending: "Pending", active: "Active", deactivated: "Deactivated", revoked: "Revoked", ...hoursStatusLabels, ...eventHoursStatusLabels,
+};
 const empty = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length);
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -245,7 +256,8 @@ function valueText(field: string, value: unknown): string {
   if (field === "payType") return payTypeLabels[value as PayType] ?? String(value);
   if (field === "color") return rateColorLabels[value as RateColor] ?? String(value);
   if (field === "hours" && typeof value === "number") return hoursText(value);
-  if ((field === "firstDay" || field === "countsFrom") && typeof value === "string") return formatBusinessDate(value);
+  if (["firstDay", "countsFrom", "date"].includes(field) && typeof value === "string") return formatBusinessDate(value);
+  if ((field === "start" || field === "end") && typeof value === "string") return formatBusinessTime(value);
   if (field === "status") return statusLabels[String(value)] ?? inWords(String(value));
   if (field.endsWith("Bytes") && typeof value === "number") return `${Math.round((value / GB) * 100) / 100} GB`;
   if (field.endsWith("At") && typeof value === "string" && !Number.isNaN(Date.parse(value))) return formatBusinessDateTime(value);

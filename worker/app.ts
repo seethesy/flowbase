@@ -57,6 +57,8 @@ import { staffRoutes } from "./routes/staff/staff";
 import { skillRoutes } from "./routes/staff/skills";
 import { paySettingsRoutes } from "./routes/staff/pay-settings";
 import { staffPayRoutes } from "./routes/staff/staff-pay";
+import { hoursRoutes } from "./routes/staff/hours";
+import { earningsRoutes, payrollRoutes, staffHoursRoutes } from "./routes/staff/payroll";
 import { scheduleRoutes } from "./routes/staff/schedule";
 import { eventStaffRoutes } from "./routes/events/event-staff";
 import { eventTimelineRoutes } from "./routes/events/event-timeline";
@@ -365,6 +367,11 @@ export function createApp(options: Options = {}) {
   app.route("/api/skills", skillRoutes(options));
   app.route("/api/staff-pay", staffPayRoutes(options));
   app.route("/api/pay-settings", paySettingsRoutes(options));
+  // Compensation.
+  app.route("/api/hours", hoursRoutes(options));
+  app.route("/api/earnings", earningsRoutes(options));
+  app.route("/api/staff-hours", staffHoursRoutes(options));
+  app.route("/api/payroll", payrollRoutes(options));
   // Staffing › Schedule.
   app.route("/api/schedule", scheduleRoutes(options));
   app.route("/api/places", placesRoutes(options));

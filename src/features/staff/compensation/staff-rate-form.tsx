@@ -9,7 +9,7 @@ import { BAD_AMOUNT } from "../../../components/shared/amount-box";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { paySettingsApi } from "../../../services/pay-settings";
 import { staffApi } from "../../../services/staff";
-import { ALL_POSITIONS, positionOptions } from "./staff-rates";
+import { ALL_POSITIONS, positionOptions } from "./use-pay-rates";
 
 // Add a Rate: someone of the directory, with or without an account, the way
 // they are paid, the position it is for and the amount.

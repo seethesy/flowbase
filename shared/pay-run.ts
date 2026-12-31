@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { rateColorSchema, type ResolvedRate, type RateColor } from "./pay-rates";
+import { rateColorSchema, type RateColor, type RateScope, type ResolvedRate } from "./pay-rates";
 import { PERIODS_A_YEAR } from "./pay-periods";
 import { id, localDate } from "./schema-primitives";
 import { cents, payTypeSchema } from "./staff-pay";
@@ -76,15 +76,23 @@ export type PaycheckDetail = PayResult;
 export const amountOf = (hundredths: number, rateCents: number) => Math.round((hundredths * rateCents) / 100);
 export const salaryForPeriod = (yearlyCents: number) => Math.round(yearlyCents / PERIODS_A_YEAR);
 
+// What an amount per event is paid once for: the event, and the position too when
+// the amount is that position's own.
+export const eventPayKey = (row: { eventId: string | null; positionId: string | null; position: string; scope: RateScope }) =>
+  `${row.scope === "own_position" ? row.positionId ?? row.position.toLowerCase() : "all"}:${row.eventId}`;
+
 const kindOrder: Record<PayLine["kind"], number> = { salary: 0, hours: 1, event: 2, no_rate: 3, unpaid: 4 };
 
-export function payFor({ rows, exceptions, replacedEvents, salaryCents }: {
+export function payFor({ rows, exceptions, replacedEvents, paidEvents, salaryCents }: {
   rows: readonly PayRow[];
   // The exceptions that fall in this period.
   exceptions: readonly PayExceptionRow[];
   // Every event an exception pays this person for, in this period or another:
   // their hours for it add nothing more.
   replacedEvents: ReadonlySet<string>;
+  // The amounts per event an earlier payroll paid already (eventPayKey): hours of
+  // that event left for this period add nothing more.
+  paidEvents?: ReadonlySet<string>;
   // Their yearly salary on the period's last day, or null.
   salaryCents: number | null;
 }): PayResult {
@@ -103,9 +111,9 @@ export function payFor({ rows, exceptions, replacedEvents, salaryCents }: {
     if (row.eventId && replacedEvents.has(row.eventId)) add(`replaced:${place}`, row, { kind: "unpaid", payType: null, rateCents: null });
     else if (!row.rate) add(`none:${place}`, row, { kind: "no_rate", payType: null, rateCents: null });
     else if (row.rate.payType === "hourly") add(`hours:${place}:${row.rate.rateCents}`, row, { kind: "hours", payType: "hourly", rateCents: row.rate.rateCents });
-    else if (row.rate.payType === "per_event" && row.eventId)
+    else if (row.rate.payType === "per_event" && row.eventId && !paidEvents?.has(eventPayKey({ ...row, scope: row.rate.scope })))
       // One amount an event, however many rows of it that rate covers.
-      add(`event:${row.rate.scope === "own_position" ? place : "all"}:${row.rate.rateCents}:${row.eventId}`, row,
+      add(`event:${eventPayKey({ ...row, scope: row.rate.scope })}:${row.rate.rateCents}`, row,
         { kind: "event", payType: "per_event", rateCents: row.rate.rateCents, eventTitle: row.eventTitle });
     else add(`unpaid:${row.rate.payType}:${place}`, row, { kind: "unpaid", payType: row.rate.payType, rateCents: null });
   }

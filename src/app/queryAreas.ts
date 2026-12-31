@@ -126,6 +126,12 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   payments: ["events", "clients"],
   // Company Settings › Compensation: positions, people and their rates.
   "pay-settings": ["pay", "staff", "users"],
+  // Compensation: worked hours, the events and people on them, and what they pay.
+  hours: ["pay", "events", "staff", "users"],
+  "hours-approvals": ["pay", "events", "staff", "users"],
+  earnings: ["pay", "events"],
+  "staff-hours": ["pay", "events", "staff", "users"],
+  payroll: ["pay", "events", "staff", "users"],
   permissions: ["settings"],
   "photo-upload-events": ["documents", "events"],
   photos: ["documents", "events"],
@@ -151,7 +157,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "sms-outbox": ["leads", "communications", "settings"],
   sops: ["documents"],
   staff: ["staff", "users", "time", "record-notes"],
-  "staff-pay": ["pay", "staff", "events"],
+  "staff-pay": ["pay", "staff", "users", "events"],
   tasks: ["tasks", "events", "record-notes"],
   "time-report": ["time", "staff"],
   "ui-copy": ["copy"],

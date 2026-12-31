@@ -24,6 +24,8 @@ const { sweeps, partial } = vi.hoisted(() => {
     sendScheduleNotices: vi.fn(async () => 0),
     runUsageRollup: vi.fn(async () => ({})),
     finishPastEvents: vi.fn(async () => 0),
+    askForEventHours: vi.fn(async () => 0),
+    sendHoursNotices: vi.fn(async () => 0),
   };
   // Keeps a module's other exports and swaps in the named sweeps.
   const partial = (names: (keyof typeof sweeps)[]) =>
@@ -42,6 +44,8 @@ vi.mock("../../worker/records/home/collector-health", partial(["scanCollectorHea
 vi.mock("../../worker/records/settings/usage", partial(["refreshUsage", "flushUsage", "storeProviderMetrics"]));
 vi.mock("../../worker/records/events/google-calendar", partial(["sweepGoogleCalendars"]));
 vi.mock("../../worker/records/events/finish-past", partial(["finishPastEvents"]));
+vi.mock("../../worker/records/staff/event-hours", partial(["askForEventHours"]));
+vi.mock("../../worker/records/staff/hours-notices", partial(["sendHoursNotices"]));
 vi.mock("../../worker/jobs/queue", partial(["runDueJobs"]));
 vi.mock("../../worker/jobs/cleanup", partial(["cleanupJobs"]));
 vi.mock("../../worker/attachments/cleanup", partial(["cleanupAttachments"]));

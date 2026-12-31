@@ -84,6 +84,15 @@ export function resolveRate(
   return pick((rate) => covers(rate, date)) ?? pick((rate) => rate.from > date);
 }
 
+// Someone's yearly salary for a period, on its last day. Pay by the year needs no
+// hours, so it counts only in periods that end once it was set; `worked` lets
+// hours logged before then have it, as they have any other rate.
+export function salaryFor(own: readonly OwnRate[], person: PayPerson, lastDay: string, worked: boolean): number | null {
+  const rate = resolveRate({ own, company: [] }, person, null, lastDay);
+  if (rate?.payType !== "salary") return null;
+  return worked || own.some((each) => each.id === rate.rateId && each.from <= lastDay) ? rate.rateCents : null;
+}
+
 // The position a name on a schedule or a row means. A position keeps its rate
 // when it is renamed, so its earlier names still find it; a name in use now wins
 // over an archived position's and over an earlier name.

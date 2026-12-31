@@ -8,10 +8,10 @@ import { usePermissions } from "../../../app/permissions";
 import { Button, confirmDialog, DataTable, ErrorText, RecordBubble, Section } from "../../../components/shared";
 import { AmountBox, BAD_AMOUNT } from "../../../components/shared/amount-box";
 import type { ColumnDef } from "../../../components/shared/table-features";
-import { Dropdown, type DropdownOption } from "../../../components/ui/Dropdown";
+import { Dropdown } from "../../../components/ui/Dropdown";
 import { paySettingsApi } from "../../../services/pay-settings";
 import { StaffRateForm } from "./staff-rate-form";
-import { usePayRates } from "./use-pay-rates";
+import { ALL_POSITIONS, positionOptions, usePayRates } from "./use-pay-rates";
 
 // Staff Pay Rates: the people whose pay differs from their position's. A person
 // has one rate for All Positions and one for each position that pays them
@@ -73,9 +73,6 @@ type CellProps = {
   onEmpty: () => void;
 };
 
-export const ALL_POSITIONS = "all";
-export const positionOptions = (positions: readonly PositionPay[], all: string): DropdownOption[] =>
-  [{ value: ALL_POSITIONS, label: all, text: all }, ...positions.map(({ id, name }) => ({ value: id, label: name, text: name }))];
 
 const companyRate = (rate: StaffRate, positions: readonly PositionPay[]) =>
   positions.find((position) => position.id === rate.positionId)?.rateCents ?? null;

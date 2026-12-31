@@ -808,8 +808,10 @@ export const layoutTables: Record<string, LayoutTable> = {
   "marketing.orders-table": { title: "Orders", source: null, locked: ["title"], code: [], codePicker: true },
   // Kitchen › Menus' Event menus.
   "kitchen-screen.event-menus": { title: "Event Menus", source: null, locked: [], code: [] },
-  "payroll.pay": { title: "Pay", source: null, locked: [], code: [] },
-  "payroll.exceptions": { title: "Exceptions", source: null, locked: [], code: [] },
+  "payroll.pay": { title: "Staff Pay", source: null, locked: [], code: [] },
+  "payroll.exceptions": { title: "Pay Exceptions", source: null, locked: [], code: [] },
+  "compensation.past-paychecks": { title: "Past Paychecks", source: null, locked: [], code: [] },
+  "compensation.staff-hours": { title: "Staff Hours", source: null, locked: [], code: [] },
 };
 
 // ---- A table several blocks hold -----------------------------------
