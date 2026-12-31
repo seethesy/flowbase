@@ -64,10 +64,6 @@
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
-.financials-amount {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
 .financials-profit { background: var(--tone-success-bg); }
 .financials-profit .financials-total { color: var(--success); }
 .financials-profit.is-loss { background: var(--tone-error-bg); }
@@ -154,6 +150,5 @@
 @media (max-width: 640px) {
   .financials-lines input,
   .financials-lines .fb-select,
-  .financials-complete label,
-  .financials-amount { min-height: 44px; }
+  .financials-complete label { min-height: 44px; }
 }

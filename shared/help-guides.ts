@@ -23,6 +23,8 @@ export const guideTargets: Record<string, { label: string; path: string }> = {
   "inventory.new-order-list": { label: "New Order List", path: "/inventory/order" },
   "kitchen.events": { label: "Kitchen Menus (Upcoming Events)", path: "/kitchen/overview" },
   "staff.availability": { label: "My Availability", path: "/profile" },
+  "compensation.add-time": { label: "Add Time", path: "/compensation/hours" },
+  "compensation.submit-hours": { label: "Submit Hours", path: "/compensation/hours" },
 };
 export const guideKeyPattern = /^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/;
 export const guideTargetLabel = (key: string) => guideTargets[key]?.label ?? key;
@@ -95,7 +97,10 @@ const pagePermissions: [string, Action][] = [
   ["/recipes", "recipes.read"],
   ["/vendors", "vendors.read"],
   ["/marketing", "marketing.read"],
+  // Payroll's old address, which opens the new one.
   ["/staffing/payroll", "staff.pay.read"],
+  ["/compensation/staff-hours", "staff.pay.read"],
+  ["/compensation/payroll", "staff.pay.read"],
   ["/staff", "staff.read"],
   ["/tasks", "tasks.read"],
   ["/sops", "sops.read"],

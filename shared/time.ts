@@ -99,6 +99,9 @@ export function formatLongDate(value: string): string {
   return date ? `${MONTH_NAMES[date.month - 1]} ${date.day}, ${date.year}` : value;
 }
 
+// A formatted date without its year ("Thu, Nov 12"), where the page says which.
+export const withoutYear = (text: string) => text.replace(/, \d{4}$/, "");
+
 // The calendar date of "now" in New York ("2026-12-11").
 export const businessToday = (now = new Date()) => wallClock(now).date;
 

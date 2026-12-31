@@ -99,7 +99,11 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/production(\/|$)/, ["production", "events"]],
   [/^\/api\/(documents|attachments|photos|sops)(\/|$)/, ["documents"]],
   [/^\/api\/staff(\/|$)/, ["staff", "users"]],
-  [/^\/api\/(staff-pay|time)(\/|$)/, ["time", "staff"]],
+  [/^\/api\/time(\/|$)/, ["time", "staff"]],
+  // Compensation: everyone's hours, what they earn and the payroll.
+  [/^\/api\/(hours|earnings|staff-hours|payroll)(\/|$)/, ["pay"]],
+  // Pay rates show in the directory too.
+  [/^\/api\/(staff-pay|pay-settings)(\/|$)/, ["pay", "staff"]],
   // The skills people and positions have, which the directory and the staff
   // pickers show.
   [/^\/api\/skills(\/|$)/, ["staff"]],

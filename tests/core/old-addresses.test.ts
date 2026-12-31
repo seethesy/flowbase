@@ -24,7 +24,10 @@ describe("removed old addresses", () => {
       "/developer/connections?tab=usage",
       "/developer/connections?tab=status",
     ]);
-    expect(router.match(/<Navigate\b/g)).toHaveLength(7);
+    // The eighth is Payroll's old address under Staffing: it opens Payroll, or Hours
+    // for someone who can't open Payroll.
+    expect(router.match(/<Navigate\b/g)).toHaveLength(8);
+    expect(router).toMatch(/path: "\/staffing\/payroll", element: <PayrollRedirect \/>/);
     for (const path of removedAddresses)
       expect(routePaths, path).not.toContain(path.replace(/\/(cus-1|master_inventory)$/, "/:id"));
   });

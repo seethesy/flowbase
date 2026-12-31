@@ -8,6 +8,7 @@ import { NoAccess } from "../../components/shared/no-access";
 import { companySettingsLink, companySettingsViews, developerAddress, mySettingsLink, type CompanySettingsView } from "../../../shared/settings-tabs";
 import { keepsOwnTemplates } from "../../../shared/visibility";
 import { CompanyTab } from "./tabs/company";
+import { CompensationTab } from "./tabs/compensation";
 import { StaffTab } from "./tabs/staff";
 import { EventsSettingsTab, ImportsTab, InventorySettingsTab, ListsTab } from "./tabs/records";
 import { HistoryTab } from "./tabs/history";
@@ -21,6 +22,7 @@ import "./settings.css";
 const titles: Record<CompanySettingsView, ReactNode> = {
   company: <T id="settings.settings-page.settings">Business Settings</T>,
   staff: <T id="settings.staff.title">Staff and Roles</T>,
+  compensation: <T id="settings.compensation.title">Compensation</T>,
   lists: <T id="settings.lists.title">Lists</T>,
   events: <T id="settings.events.title">Events</T>,
   inventory: <T id="settings.inventory.title">Inventory</T>,
@@ -38,6 +40,7 @@ export function CompanySettingsPage() {
     // Company has sub-tabs, as Staff and Events do.
     company: <CompanyTab />,
     staff: <StaffTab />,
+    compensation: <CompensationTab />,
     lists: <ListsTab />,
     events: <EventsSettingsTab />,
     inventory: <InventorySettingsTab />,

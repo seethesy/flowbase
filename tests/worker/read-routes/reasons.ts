@@ -34,5 +34,5 @@ export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/proposals/:id": { files: ownFiles },
   "/api/sales/reports": { whole: "Adds up the leads, proposals and events of any period a person picks." },
   "/api/staff": { whole: "One row for each person and position they are scheduled for, however many shifts there are." },
-  "/api/staff-pay": { whole: "The pay exceptions a manager wrote by hand, any of which can change a rate." },
+  "/api/staff-pay/exceptions": { whole: "Written by hand, a few in a pay period; the card's All filter lists every one." },
 };

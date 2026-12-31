@@ -11,9 +11,11 @@ export const CHECK_NAMES = {
   inquiry_notices: "New inquiry notices",
   google_calendar: "Google Calendar",
   finish_past_events: "Finishing past events",
+  event_hours: "Asking for event hours",
   production_alerts: "Production alerts",
   addendum_reminders: "Addendum reminders",
   payment_reminders: "Payment reminders",
+  hours_notices: "Hours due and hours to approve",
   collector_health: "Lead collector health",
   provider_usage: "Cloudflare usage",
   usage_flush: "Usage counts",
@@ -25,8 +27,8 @@ export type CheckName = keyof typeof CHECK_NAMES;
 
 // Which checks a tick runs, from the tick's scheduled time, never the
 // clock: every 5 minutes the due-task sweeps, the schedule notices, the job batch, the inquiry
-// notices and the Google Calendar sweep; at :00, :15, :30 and :45 also the full production-alert scan;
-// at :00 also reminders, collector health, usage, cleanup and the App analytics
+// notices and the Google Calendar sweep; at :00, :15, :30 and :45 also the full production-alert scan
+// and the hours cards of finished events; at :00 also reminders, collector health, usage, cleanup and the App analytics
 // roll-up; during the first hour of the New York day also the events whose date
 // has passed. Every sweep is
 // state-based and idempotent, so a slower cadence only delays it. `everything`

@@ -94,7 +94,7 @@ test("Pick on page saves the clicked button as the step's target", async ({ page
   await page.goto("/#/help");
   await page.getByRole("link", { name: "Manage Guides" }).click();
   await expect(page).toHaveURL(/#\/help\/guides$/);
-  await expect(page.getByRole("list", { name: "Guides" }).getByRole("listitem")).toHaveCount(5);
+  await expect(page.getByRole("list", { name: "Guides" }).getByRole("listitem")).toHaveCount(6);
   await page.getByRole("link", { name: leadGuide }).click();
   await expect(page.getByRole("heading", { name: "Edit Guide", level: 1 })).toBeVisible();
   const step = page.getByRole("listitem", { name: "Step 1" });

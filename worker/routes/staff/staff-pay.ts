@@ -1,41 +1,26 @@
 import { Hono } from "hono";
 import { localDate } from "../../../shared/schema-primitives";
-import {
-  payExceptionInputSchema,
-  payExceptionUpdateSchema,
-  staffPayInputSchema,
-} from "../../../shared/staff-pay";
-import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
+import { payExceptionInputSchema, payExceptionUpdateSchema } from "../../../shared/staff-pay";
 import { requirePermission } from "../../auth";
-import { ApiError, idParam, parseBody, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
-import {
-  archivePayException,
-  createPayException,
-  getPayroll,
-  saveStaffPay,
-  updatePayException,
-} from "../../records/staff/staff-pay";
+import { ApiError, idParam, parseBody, queryParam, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
+import { archivePayException, createPayException, listPayExceptions, updatePayException } from "../../records/staff/staff-pay";
 
-// Staff pay and the Payroll tab, mounted at /api/staff-pay. Admin and
-// Technical by default (the Staff pay area); everyone else gets 403.
+// ?period= any day of the pay period to read; none is the one today is in.
+export function periodParam(c: AppContext): string | undefined {
+  const value = queryParam(c, "period");
+  if (value !== undefined && !localDate.safeParse(value).success) throw new ApiError(400, "INVALID_REQUEST", "Choose a pay period.");
+  return value;
+}
 
+// Pay exceptions, mounted at /api/staff-pay. The Staff Pay area (Admin and
+// Software Engineer by default); everyone else gets 403.
 export function staffPayRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
-  // ?from=&to= (New York dates, inclusive); defaults to this month so far.
-  routes.get("/", requirePermission("staff.pay.read"), async (c) => {
-    const today = utcToBusinessTime(new Date()).date;
-    const from = c.req.query("from") ?? `${today.slice(0, 8)}01`;
-    const to = c.req.query("to") ?? today;
-    if (!localDate.safeParse(from).success || !localDate.safeParse(to).success || from > to)
-      throw new ApiError(400, "INVALID_REQUEST", "Choose a valid date range.");
-    if (addLocalDays(from, 400) < to)
-      throw new ApiError(400, "INVALID_REQUEST", "Choose a range of 400 days or less.");
-    return c.json(await record(c, (db, actor) => getPayroll(db, actor, { from, to })));
-  });
-  routes.put("/", requirePermission("staff.pay.write"), async (c) => {
-    const input = await parseBody(c, staffPayInputSchema);
-    return c.json(await record(c, (db, actor) => saveStaffPay(db, actor, input)));
+  // Those of ?period=, or all of them without one.
+  routes.get("/exceptions", requirePermission("staff.pay.read"), async (c) => {
+    const period = periodParam(c);
+    return c.json(await record(c, (db, actor) => listPayExceptions(db, actor, period)));
   });
   routes.post("/exceptions", requirePermission("staff.pay.write"), async (c) => {
     const input = await parseBody(c, payExceptionInputSchema);

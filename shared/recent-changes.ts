@@ -3,26 +3,32 @@ import { historyEntrySchema, isPermanentDelete } from "./audit";
 import { inquirySources } from "./client-emails";
 import type { AttachmentRecordType } from "./attachments";
 import { eventCards } from "./event-cards";
+import { eventHoursStatusLabels } from "./event-hours";
 import { fileKindLabels, fileRecordLabels, type FileKind } from "./file-history";
 import { ratioBasisLabels, type RatioBasis } from "./inventory";
 import { socialChannels } from "./marketing";
 import { notificationCatalog, type NotificationType } from "./notifications";
-import { paymentMethodLabels } from "./payments";
+import { rateColorLabels, type RateColor } from "./pay-rates";
+import { formatCents, paymentMethodLabels } from "./payments";
 import { id } from "./schema-primitives";
 import type { BusinessDefaults } from "./settings";
-import { formatBusinessDateTime } from "./time";
+import { payTypeLabels, type PayType } from "./staff-pay";
+import { formatBusinessDate, formatBusinessDateTime, formatBusinessTime } from "./time";
+import { hoursStatusLabels, hoursText } from "./work-hours";
 
 // Company settings › History's Recent changes: changes to settings and lists,
-// to people and their accounts, and the files deleted or restored outside an
-// event's and a lead's own History, from the audit log, in the words the screens use.
+// to people and their accounts, to hours and pay (for people with the Staff Pay area), and
+// the files deleted or restored outside an event's and a lead's own History, from
+// the audit log, in the words the screens use.
 
-export const recentChangeKinds = ["settings", "lists", "accounts", "files"] as const;
+export const recentChangeKinds = ["settings", "lists", "accounts", "pay", "files"] as const;
 export const recentChangeKindSchema = z.enum(recentChangeKinds);
 export type RecentChangeKind = z.infer<typeof recentChangeKindSchema>;
 export const recentChangeKindLabels: Record<RecentChangeKind, string> = {
   settings: "Settings",
   lists: "Lists",
   accounts: "Accounts",
+  pay: "Pay",
   files: "Files",
 };
 
@@ -32,6 +38,10 @@ export const accountChanges = [
   "invited", "invitation_resent", "invitation_revoked", "deactivated", "reactivated", "signed_in",
 ] as const;
 export type AccountChange = (typeof accountChanges)[number];
+
+// What happened to a pay period's payroll, held the same way as `payrollChange`.
+export const payrollChanges = ["approved", "reopened"] as const;
+export type PayrollChange = (typeof payrollChanges)[number];
 
 export const recentChangeActionLabels = {
   added: "Added",
@@ -46,6 +56,8 @@ export const recentChangeActionLabels = {
   deactivated: "Deactivated",
   reactivated: "Reactivated",
   signed_in: "First Sign-In",
+  approved: "Approved",
+  reopened: "Reopened",
 } satisfies Record<AccountChange | string, string>;
 export type RecentChangeAction = keyof typeof recentChangeActionLabels;
 const actions = Object.keys(recentChangeActionLabels) as [RecentChangeAction, ...RecentChangeAction[]];
@@ -53,7 +65,7 @@ const actions = Object.keys(recentChangeActionLabels) as [RecentChangeAction, ..
 // GET /api/settings/history, newest first, a page at a time.
 export const recentChangeSchema = historyEntrySchema.omit({ action: true, actorName: true }).extend({
   kind: recentChangeKindSchema,
-  entityType: z.enum(["setting", "list_value", "skill", "skill_category", "user", "attachment"]),
+  entityType: z.enum(["setting", "list_value", "skill", "skill_category", "user", "attachment", "position_pay", "staff_rate", "pay_schedule", "payroll", "hours_entry", "event_hours", "staff_pay_exception"]),
   entityId: id,
   // What changed, e.g. "Company profile", "Event Types: Wedding", "Staff: Dana Reyes" or "File: Menu.pdf".
   subject: z.string(),
@@ -68,12 +80,14 @@ export function recentChangeAction(entry: Pick<z.infer<typeof historyEntrySchema
   if (isPermanentDelete(entry)) return "deleted_permanently";
   const account = entry.changes.accountChange?.after;
   if (entry.entityType === "user" && accountChanges.includes(account as AccountChange)) return account as AccountChange;
+  const payroll = entry.changes.payrollChange?.after;
+  if (entry.entityType === "payroll" && payrollChanges.includes(payroll as PayrollChange)) return payroll as PayrollChange;
   if (entry.action === "restore") return "restored";
   // A person taken off the directory can be restored from Deleted Records, and a
-  // file by Undo; a list value is archived on its list.
-  if (entry.action === "archive") return entry.entityType === "user" || entry.entityType === "attachment" ? "deleted" : "archived";
+  // file by Undo; pay and hours are taken away; a list value is archived on its list.
+  if (entry.action === "archive") return ["user", "attachment", "staff_rate", "hours_entry", "staff_pay_exception"].includes(entry.entityType) ? "deleted" : "archived";
   // A setting is made by its first save, which changes it from what it shipped as.
-  return entry.action === "create" && entry.entityType !== "setting" ? "added" : "changed";
+  return entry.action === "create" && !["setting", "pay_schedule"].includes(entry.entityType) ? "added" : "changed";
 }
 
 export const readinessKindLabels: Record<keyof BusinessDefaults["readinessStartDays"], string> = {
@@ -180,6 +194,15 @@ const personFields: Record<string, string | null> = {
   payType: null,
   payRate: null,
 };
+const rateFields: Record<string, string | null> = {
+  rateCents: "Rate",
+  payType: "Pay Type",
+  position: "Position",
+  color: "Color",
+  approvesHours: "Approves Hours",
+  // Said by What.
+  staffName: null,
+};
 export const recentChangeFields: Record<RecentChange["entityType"], Record<string, string | null>> = {
   setting: settingFields,
   list_value: listFields,
@@ -188,6 +211,22 @@ export const recentChangeFields: Record<RecentChange["entityType"], Record<strin
   user: personFields,
   // Says which record it was on (fileLine).
   attachment: { file: null },
+  // Its position is said by What.
+  position_pay: { ...rateFields, position: null },
+  staff_rate: rateFields,
+  pay_schedule: {
+    firstDay: "First Day of a Pay Period", dueDays: "Hours Due (Days After It Ends)", paycheckDays: "Paycheck Date (Days After It Ends)",
+    countsFrom: "Counts From",
+  },
+  payroll: { payrollChange: null, hours: "Hours", totalCents: "Total Before Taxes", reason: "Reason" },
+  // Whose they are is said by What.
+  hours_entry: { person: null, date: "Date", start: "In", end: "Out", position: "Position", event: "Event", status: "Status", note: "Note" },
+  event_hours: { person: null, event: null, status: "Status", lines: "Hours" },
+  staff_pay_exception: {
+    staffFullName: "Person", eventTitle: "Event", project: "Project", date: "Date", amountCents: "Amount", note: "Note",
+    // Said by the names beside them; a payroll pays it on its own entry.
+    userId: null, eventId: null, paid: null,
+  },
 };
 
 // A field the lists above don't have (an older entry's) still reads as words.
@@ -202,7 +241,9 @@ export const recentChangeFieldLabel = (entityType: RecentChange["entityType"], f
 
 // Fields whose value means nothing on screen (a picture): only that they changed.
 const onlyChanged = new Set(["logo", "picture"]);
-const statusLabels: Record<string, string> = { pending: "Pending", active: "Active", deactivated: "Deactivated", revoked: "Revoked" };
+const statusLabels: Record<string, string> = {
+  pending: "Pending", active: "Active", deactivated: "Deactivated", revoked: "Revoked", ...hoursStatusLabels, ...eventHoursStatusLabels,
+};
 const empty = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length);
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 
@@ -211,6 +252,12 @@ function valueText(field: string, value: unknown): string {
     return value.mode === "all_admins" ? "All Admins" : valueText("", value.userIds);
   if (empty(value)) return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
+  if (field.endsWith("Cents") && typeof value === "number") return formatCents(value);
+  if (field === "payType") return payTypeLabels[value as PayType] ?? String(value);
+  if (field === "color") return rateColorLabels[value as RateColor] ?? String(value);
+  if (field === "hours" && typeof value === "number") return hoursText(value);
+  if (["firstDay", "countsFrom", "date"].includes(field) && typeof value === "string") return formatBusinessDate(value);
+  if ((field === "start" || field === "end") && typeof value === "string") return formatBusinessTime(value);
   if (field === "status") return statusLabels[String(value)] ?? inWords(String(value));
   if (field.endsWith("Bytes") && typeof value === "number") return `${Math.round((value / GB) * 100) / 100} GB`;
   if (field.endsWith("At") && typeof value === "string" && !Number.isNaN(Date.parse(value))) return formatBusinessDateTime(value);
@@ -241,7 +288,7 @@ function flat(changes: RecentChange["changes"], entityType: RecentChange["entity
 // Actions that need no list of fields: What says it all.
 const bare = new Set<RecentChangeAction>(["archived", "restored", "deleted", "deleted_permanently"]);
 // Actions that made something, which had no values before.
-const made = new Set<RecentChangeAction>(["added", "invited"]);
+const made = new Set<RecentChangeAction>(["added", "invited", "approved"]);
 
 // "Document on Client: Juniper & Co.", or "Photo in Content" for one linked to nothing.
 function fileLine({ kind, recordType, recordName }: { kind: FileKind; recordType: AttachmentRecordType; recordName: string }) {
@@ -251,7 +298,8 @@ function fileLine({ kind, recordType, recordName }: { kind: FileKind; recordType
 // An entry's Changes, a line per field: "Role: Staff → Sales Manager".
 export function recentChangeLines(entry: Pick<RecentChange, "entityType" | "action" | "changes">): string[] {
   if (entry.entityType === "attachment") return [fileLine(entry.changes.file.after as Parameters<typeof fileLine>[0])];
-  if (bare.has(entry.action)) return [];
+  // A rate taken away says which amount it was.
+  if (bare.has(entry.action) && entry.entityType !== "staff_rate") return [];
   return flat(entry.changes, entry.entityType).flatMap(([field, before, after]) => {
     const label = recentChangeFieldLabel(entry.entityType, field);
     if (!label) return [];

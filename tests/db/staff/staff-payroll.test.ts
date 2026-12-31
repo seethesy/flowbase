@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -11,13 +10,13 @@ import type { Role } from "../../../shared/access";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { EventRoster } from "../../../shared/event-staff";
 import type { StaffMember } from "../../../shared/staff";
-import type { PayException, Payroll, StaffPay } from "../../../shared/staff-pay";
+import type { PayException } from "../../../shared/staff-pay";
 import type { DeleteResult } from "../../../shared/deletions";
 import { deliver } from "../../../worker/notifications/fanout";
 import { invalidatePolicy } from "../../../worker/records/settings/permissions";
 
-// Staff directory, staff without accounts and the Payroll tab through
-// the real API and database.
+// Staff directory, staff without accounts and pay exceptions through the real
+// API and database.
 
 const url = process.env.DATABASE_URL;
 if (!url)
@@ -65,8 +64,9 @@ const admin = signedInAs("admin");
 const tech = signedInAs("tech");
 const manager = signedInAs("manager");
 const casey = signedInAs("casey");
+const exceptions = "/api/staff-pay/exceptions";
 
-const tables = sql`truncate table marketing_orders, staff_pay, staff_pay_exceptions, deletions, notifications, sms_outbox, activity_sessions, event_staff_slots, event_shifts, audit_log, event_salespeople, events, client_contacts, clients, jobs, role_permissions, users cascade`;
+const tables = sql`truncate table marketing_orders, staff_rates, staff_pay, staff_pay_exceptions, deletions, notifications, sms_outbox, activity_sessions, event_staff_slots, event_shifts, audit_log, event_salespeople, events, client_contacts, clients, jobs, role_permissions, users cascade`;
 beforeAll(async () => {
   await migrate(db, { migrationsFolder: "drizzle" });
 });
@@ -154,76 +154,47 @@ describe("staff without accounts", () => {
   });
 });
 
-describe("pay", () => {
-  it("Admin and Technical see and edit pay and exceptions; the changes persist", async () => {
-    const saved = await tech.send<StaffPay>("PUT", "/api/staff-pay", {
-      staffFullName: "Casey Crew", payType: "hourly", rateCents: 2500, secondRateCents: 2800, secondRateLabel: "bartender",
-    });
-    expect(saved).toMatchObject({ payType: "hourly", rateCents: 2500, rateUnit: "hour", secondRateCents: 2800 });
-    await admin.send<StaffPay>("PUT", "/api/staff-pay", {
-      staffFullName: "Casey Crew", payType: "per_event", rateCents: 20000, secondRateCents: null, secondRateLabel: "",
-    });
+describe("pay exceptions", () => {
+  it("name an event or a project, keep what an Admin changes, and are in the history", async () => {
     const { id: clientId } = await admin.send<Client>("POST", "/api/clients", { name: "Juniper & Co.", kind: "organization", contacts: [] });
     const event = await admin.send<FlowEvent>("POST", "/api/events", {
       title: "Fall gala", date: "2027-05-02", startTime: "18:00", endTime: "23:00", clientId,
     });
-    const forEvent = await tech.send<PayException>("POST", "/api/staff-pay/exceptions", {
-      staffFullName: "Casey Crew", eventId: event.id, amountCents: 30000, note: "Lead server",
-    });
-    expect(forEvent).toMatchObject({ eventTitle: "Fall gala", project: null, amountCents: 30000 });
-    const forProject = await admin.send<PayException>("POST", "/api/staff-pay/exceptions", {
-      staffFullName: "Casey Crew", project: "Warehouse move", amountCents: 15000,
-    });
-    // An exception names an event or a project, not both or neither.
-    expect((await admin.call("POST", "/api/staff-pay/exceptions", { staffFullName: "Casey Crew", amountCents: 1 })).status).toBe(400);
-    await tech.send("PATCH", `/api/staff-pay/exceptions/${forProject.id}`, { amountCents: 16000 });
-    await admin.send("DELETE", `/api/staff-pay/exceptions/${forEvent.id}`);
-    // Hours from time tracking.
-    await db.insert(schema.activitySessions).values({
-      userId: people.casey, clientSessionId: "c2700000-0000-4000-8000-0000000000aa",
-      startedAt: new Date("2026-11-03T15:00:00Z"), endedAt: new Date("2026-11-03T17:30:00Z"), activity: "event",
-    });
-    const payroll = await tech.send<Payroll>("GET", "/api/staff-pay?from=2026-11-01&to=2026-11-30");
-    expect(payroll.rows.find((row) => row.staffFullName === "Casey Crew")).toMatchObject({
-      staffId: people.casey, payType: "per_event", rateCents: 20000, rateUnit: "event", workedSeconds: 9000,
-    });
-    expect(payroll.exceptions).toEqual([expect.objectContaining({ project: "Warehouse move", amountCents: 16000 })]);
-    // Every change is audit-logged.
-    const audit = await db.select().from(schema.auditLog).where(sql`${schema.auditLog.entityType} in ('staff_pay', 'staff_pay_exception')`);
-    expect(audit.map((row) => `${row.entityType}:${row.action}`).sort()).toEqual([
-      "staff_pay:create", "staff_pay:update",
-      "staff_pay_exception:archive", "staff_pay_exception:create", "staff_pay_exception:create", "staff_pay_exception:update",
-    ]);
+    const forEvent = await admin.send<PayException>("POST", exceptions, { userId: people.casey, eventId: event.id, amountCents: 30000, note: "Lead server" });
+    expect(forEvent).toMatchObject({ staffFullName: "Casey Crew", eventTitle: "Fall gala", project: null, date: "2027-05-02", amountCents: 30000, paid: false });
+    const forProject = await admin.send<PayException>("POST", exceptions, { userId: people.casey, project: "Warehouse move", payDate: "2026-11-05", amountCents: 15000 });
+    expect(forProject).toMatchObject({ project: "Warehouse move", eventId: null, date: "2026-11-05" });
+    // Not both, and not neither.
+    expect((await admin.call("POST", exceptions, { userId: people.casey, amountCents: 1 })).status).toBe(400);
+    expect((await admin.call("POST", exceptions, { userId: people.casey, eventId: event.id, project: "Warehouse move", amountCents: 1 })).status).toBe(400);
+    await admin.send("PATCH", `${exceptions}/${forProject.id}`, { amountCents: 16000 });
+    await admin.send("DELETE", `${exceptions}/${forEvent.id}`);
+    expect(await admin.send<PayException[]>("GET", exceptions)).toEqual([{ ...forProject, amountCents: 16000 }]);
+    const audit = await db.select().from(schema.auditLog).where(sql`${schema.auditLog.entityType} = 'staff_pay_exception'`);
+    expect(audit.map((row) => row.action).sort()).toEqual(["archive", "create", "create", "update"]);
   });
 
-  it("every other role gets no Payroll and no pay fields", async () => {
-    await admin.send("PUT", "/api/staff-pay", {
-      staffFullName: "Casey Crew", payType: "hourly", rateCents: 2500, secondRateCents: null, secondRateLabel: "",
-    });
-    for (const who of [manager, casey]) {
-      expect((await who.call("GET", "/api/staff-pay")).status).toBe(403);
-      expect((await who.call("PUT", "/api/staff-pay", { staffFullName: "Casey Crew", payType: null, rateCents: null, secondRateCents: null })).status).toBe(403);
-      const response = await who.call("GET", "/api/staff");
-      const text = await response.text();
-      expect(text).not.toMatch(/payType|payRate|rateCents/);
-      const one = await (await who.call("GET", `/api/staff/${people.casey}`)).text();
-      expect(one).not.toMatch(/payType|payRate/);
-    }
-    const seenByTech = await tech.send<StaffMember[]>("GET", "/api/staff");
-    expect(seenByTech.find((member) => member.id === people.casey)).toMatchObject({ payType: "hourly", payRate: "$25.00 / hr" });
-  });
-
-  it("links pay by full name: a rename moves it, and two staff can't share a name", async () => {
-    await admin.send("PUT", "/api/staff-pay", {
-      staffFullName: "Casey Crew", payType: "hourly", rateCents: 2500, secondRateCents: null, secondRateLabel: "",
-    });
-    await admin.send("POST", "/api/staff-pay/exceptions", { staffFullName: "Casey Crew", project: "Inventory day", amountCents: 9000 });
+  it("follow the person when they are renamed, and two staff can't share a name", async () => {
+    const riley = await addNoAccount();
+    await admin.send("POST", exceptions, { userId: people.casey, project: "Inventory day", amountCents: 9000 });
+    await admin.send("POST", exceptions, { userId: riley.id, project: "Inventory day", amountCents: 8000 });
     await admin.send<StaffMember>("PATCH", `/api/staff/${people.casey}`, { name: "Casey Crewe" });
-    const payroll = await admin.send<Payroll>("GET", "/api/staff-pay?from=2026-11-01&to=2026-11-30");
-    expect(payroll.rows.find((row) => row.staffId === people.casey)).toMatchObject({ staffFullName: "Casey Crewe", rateCents: 2500 });
-    expect(payroll.exceptions[0].staffFullName).toBe("Casey Crewe");
+    const listed = await admin.send<PayException[]>("GET", exceptions);
+    expect(listed.map((row) => row.staffFullName).sort()).toEqual(["Casey Crewe", "Riley Runner"]);
     expect((await admin.call("PATCH", `/api/staff/${people.manager}`, { name: "casey crewe" })).status).toBe(409);
     expect((await admin.call("POST", "/api/staff", { name: "Casey Crewe" })).status).toBe(409);
+  });
+
+  it("are for people with the Staff Pay area, as pay is in the directory", async () => {
+    await admin.send("POST", "/api/pay-settings/staff-rates", { userId: people.casey, payType: "hourly", positionId: null, rateCents: 2500 });
+    for (const who of [tech, manager, casey]) {
+      expect((await who.call("GET", exceptions)).status).toBe(403);
+      expect((await who.call("POST", exceptions, { userId: people.casey, project: "Mine", amountCents: 1 })).status).toBe(403);
+      expect(await (await who.call("GET", "/api/staff")).text()).not.toMatch(/payType|payRate|rateCents/);
+      expect(await (await who.call("GET", `/api/staff/${people.casey}`)).text()).not.toMatch(/payType|payRate/);
+    }
+    const listed = await admin.send<StaffMember[]>("GET", "/api/staff");
+    expect(listed.find((member) => member.id === people.casey)).toMatchObject({ payType: "hourly", payRate: "$25.00 / hr" });
   });
 });
 
@@ -236,21 +207,4 @@ describe("roles in the directory", () => {
     expect((await tech.call("PATCH", `/api/staff/${people.casey}`, { name: "Casey Changed" })).status).toBe(403);
     expect((await manager.call("PATCH", `/api/staff/${people.casey}`, { role: "staff" })).status).toBe(403);
   });
-});
-
-it("seeds Technical's Staff pay level at Write", async () => {
-  // The built-in level, with nothing stored.
-  const { matrix } = await admin.send<{ matrix: Record<string, Record<string, string>> }>("GET", "/api/permissions");
-  expect(matrix.technical.staff_pay).toBe("write");
-  // The migration moves a stored None (the old seed) to Write.
-  await db
-    .insert(schema.rolePermissions)
-    .values({ role: "technical", area: "staff_pay", level: "none" })
-    .onConflictDoUpdate({ target: [schema.rolePermissions.role, schema.rolePermissions.area], set: { level: "none" } });
-  const migration = readFileSync("drizzle/0072_flow_270_staff_pay.sql", "utf8");
-  await db.execute(sql.raw(migration.slice(migration.indexOf("UPDATE \"role_permissions\""))));
-  const [row] = await db.select().from(schema.rolePermissions)
-    .where(sql`${schema.rolePermissions.role} = 'technical' and ${schema.rolePermissions.area} = 'staff_pay'`);
-  expect(row?.level).toBe("write");
-  invalidatePolicy();
 });

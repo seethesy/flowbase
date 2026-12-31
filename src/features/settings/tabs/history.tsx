@@ -43,6 +43,9 @@ function SettingsHistory() {
   const searchPlaceholder = useCopy("settings.settings-history.search.placeholder", "Search changes…");
   const settings = useBusinessSettings();
   const [search, setSearch] = useState("");
+  // Pay changes are only for people with the Staff Pay area.
+  const seesPay = usePermissions().can("staff.pay.read");
+  const kinds = recentChangeKinds.filter((each) => each !== "pay" || seesPay);
   const [kind, setKind] = useState<RecentChangeKind | "">("");
   const filters = useFilterSet({ search: [search, setSearch, ""], kind: [kind, setKind, ""] });
   const term = useDebounced(search.trim());
@@ -67,7 +70,7 @@ function SettingsHistory() {
           <FilterItem id="settings-history-search" name="Search" keys={["search"]}><SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="settings.settings-history.search.placeholder" /></FilterItem>
           <FilterItem id="settings-history-kind" name="Show" keys={["kind"]}><Dropdown aria-label="Show" value={kind} onValueChange={(value) => setKind(value as RecentChangeKind | "")}>
             <option value="">All Changes</option>
-            {recentChangeKinds.map((each) => <option key={each} value={each}>{recentChangeKindLabels[each]}</option>)}
+            {kinds.map((each) => <option key={each} value={each}>{recentChangeKindLabels[each]}</option>)}
           </Dropdown></FilterItem>
         </FilterBar>
         <DataTable search={false} copyKey="settings.settings-history" data={rows} columns={columns} label={<T id="settings.settings-history.label">changes</T>} paging={history} />

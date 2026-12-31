@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { eq } from "drizzle-orm";
 import type { JSONContent } from "@tiptap/core";
@@ -86,11 +86,16 @@ export async function resetBrowserDatabase(sections: Section[]) {
         })),
       ),
     );
+    // ...and the positions' pay settings that go with them.
+    const payRates = readdirSync("drizzle").find((name) => name.endsWith("_pay_rates.sql"))!;
+    await client.unsafe(readFileSync(`drizzle/${payRates}`, "utf8").split("--> statement-breakpoint")[0]);
     // The truncate also clears the starter help guides migration 0171 seeds:
     // run that migration's insert again, then the one that names the buttons
     // and cards as the screens do.
     await client.unsafe(readFileSync("drizzle/0171_flow_800_starter_guides.sql", "utf8"));
     await client.unsafe(readFileSync("drizzle/0271_flow_1003_starter_guide_labels.sql", "utf8"));
+    const hoursGuide = readdirSync("drizzle").find((name) => name.endsWith("_hours_guide.sql"))!;
+    await client.unsafe(readFileSync(`drizzle/${hoursGuide}`, "utf8"));
     // ...and the skills migration 0178 seeds.
     for (const [sortOrder, group] of defaultSkills.entries()) {
       const [category] = await db.insert(s.skillCategories).values({ name: group.category, sortOrder }).returning();

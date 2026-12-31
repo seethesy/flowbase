@@ -40,16 +40,17 @@ const trail = (path: string, who: Actor | null = admin, from?: string) =>
 describe("navigation groups", () => {
   it("lists the headings and moved tabs in order", () => {
     expect(navigationGroups.map((group) => group.name)).toEqual([
-      "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company Settings",
+      "Dashboard", "Sales", "Events", "Staffing", "Compensation", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company Settings",
     ]);
-    expect(headings(admin)).toHaveLength(11);
+    expect(headings(admin)).toHaveLength(12);
     // No Approvals tab.
     expect(tabs(admin, "Dashboard")).toEqual(["Overview", "Tasks"]);
     // The leads table past Pitching, then the early stages; its other pages have no tab.
     expect(tabs(admin, "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
     // BEOs on Events and on Documents too.
     expect(tabs(admin, "Events")).toEqual(["Overview", "Production", "BEOs"]);
-    expect(tabs(admin, "Staffing")).toEqual(["My Schedule", "Schedule", "Staff Directory", "SOPs", "Payroll", "Notes"]);
+    expect(tabs(admin, "Staffing")).toEqual(["My Schedule", "Schedule", "Staff Directory", "SOPs", "Notes"]);
+    expect(tabs(admin, "Compensation")).toEqual(["Hours", "Earnings", "Staff Hours", "Payroll"]);
     expect(tabs(admin, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
     expect(tabs(admin, "Kitchen")).toEqual(["Overview", "Recipes", "Ingredients", "Menus", "Packages", "Photos"]);
     // Influencers, Content (was Photos), Partners, Events (was Movies
@@ -61,7 +62,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Analytics")).toEqual(["Overview", "Sales", "Profitability", "Clients & Venues", "Operations"]);
     // How the business works, last.
     expect(tabs(admin, "Company Settings")).toEqual([
-      "Company", "Staff", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation",
+      "Company", "Staff", "Compensation", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation",
     ]);
   });
 
@@ -102,13 +103,20 @@ describe("navigation groups", () => {
     expect(tabs(staff, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     expect(tabs(staff, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
     expect(tabs(staff, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
-    // Payroll is Admin and Technical only; Schedule is for those who edit it.
+    // Schedule is for those who edit it.
     expect(tabs(staff, "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Notes"]);
     expect(tabs(salesperson, "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Notes"]);
-    expect(tabs(actor("technical"), "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Payroll", "Notes"]);
-    expect(headings(staff)).toHaveLength(9);
+    expect(tabs(actor("technical"), "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Notes"]);
+    expect(headings(staff)).toHaveLength(10);
     // Signed out, only pages that need no permission remain.
     expect(visibleGroups(null).map((group) => group.name)).toEqual(["Dashboard", "Documents"]);
+  });
+
+  it("shows everyone their own Hours and Earnings, and the team's hours and Payroll to those with Staff Pay", () => {
+    for (const role of roles) {
+      const pay = role === "admin" || role === "software_engineer";
+      expect(tabs(actor(role), "Compensation"), role).toEqual(pay ? ["Hours", "Earnings", "Staff Hours", "Payroll"] : ["Hours", "Earnings"]);
+    }
   });
 
   it("lists Marketing › Analytics once an Admin has added a card or text to it", () => {

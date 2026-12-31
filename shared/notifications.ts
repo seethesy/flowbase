@@ -38,6 +38,11 @@ export const storedNotificationTypes = [
   "pickup_assigned",
   "pickup_ready",
   "proposal_approved",
+  "hours_confirm",
+  "hours_due",
+  "hours_waiting",
+  "hours_changed",
+  "payroll_approved",
 ] as const;
 // No longer sent or offered; a stored notice of one still shows in the bell and
 // opens its record.
@@ -50,7 +55,7 @@ export const notificationTypeSchema = z.enum(notificationTypes);
 export type NotificationType = z.infer<typeof notificationTypeSchema>;
 
 // The headings a person's notification settings are grouped under, in order.
-export const notificationSections = ["tasks", "schedule", "sales", "operations", "messages", "developer"] as const;
+export const notificationSections = ["tasks", "schedule", "pay", "sales", "operations", "messages", "developer"] as const;
 export type NotificationSection = (typeof notificationSections)[number];
 
 export type NotificationTypeInfo = {
@@ -125,6 +130,36 @@ export const notificationCatalog: Record<NotificationType, NotificationTypeInfo>
     description: "A manager chooses to tell you that you were removed from a shift.",
     event: "event.staff_unassigned",
     section: "schedule",
+  },
+  hours_confirm: {
+    label: "Confirm Your Event Hours",
+    description: "An event you were assigned on has ended and waits for the hours you worked.",
+    event: "hours.confirm",
+    section: "pay",
+  },
+  hours_due: {
+    label: "Hours Due",
+    description: "Hours are due today and you have some you haven't sent or confirmed.",
+    event: "hours.due",
+    section: "pay",
+  },
+  hours_waiting: {
+    label: "Hours to Approve",
+    description: "Hours are waiting for your approval (one notice a day at most).",
+    event: "hours.waiting",
+    section: "pay",
+  },
+  hours_changed: {
+    label: "Your Hours Changed",
+    description: "Someone changes your hours or sends them back.",
+    event: "hours.changed",
+    section: null,
+  },
+  payroll_approved: {
+    label: "Paycheck Approved",
+    description: "Payroll is approved for a period you worked, with the date of your paycheck.",
+    event: "payroll.approved",
+    section: "pay",
   },
   approval_requested: {
     label: "Approval Requested",

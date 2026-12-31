@@ -40,6 +40,8 @@ export const changeAreas = [
   "marketing",
   "staff",
   "time",
+  // Pay rates and the pay schedule, worked hours and payroll.
+  "pay",
   "users",
   "settings",
   "layout",

@@ -1,0 +1,219 @@
+/* Compensation: pay rates, hours, earnings and payroll. */
+.rate-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--rate-bg);
+  color: var(--rate-fg);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.rate-chip--none { --rate-bg: var(--tone-neutral-bg); --rate-fg: var(--tone-neutral-fg); }
+.rate-chip--green { --rate-bg: var(--rate-green-bg); --rate-fg: var(--rate-green-fg); }
+.rate-chip--purple { --rate-bg: var(--rate-purple-bg); --rate-fg: var(--rate-purple-fg); }
+.rate-chip--orange { --rate-bg: var(--rate-orange-bg); --rate-fg: var(--rate-orange-fg); }
+.rate-chip--yellow { --rate-bg: var(--rate-yellow-bg); --rate-fg: var(--rate-yellow-fg); }
+.rate-chip--blue { --rate-bg: var(--rate-blue-bg); --rate-fg: var(--rate-blue-fg); }
+.rate-chip--teal { --rate-bg: var(--rate-teal-bg); --rate-fg: var(--rate-teal-fg); }
+.pay-quiet { color: var(--muted); font-size: 13px; }
+
+/* Company Settings › Compensation. */
+.pay-schedule { display: grid; gap: 14px; }
+.pay-schedule__row {
+  display: grid;
+  grid-template-columns: minmax(110px, 2fr) 3fr;
+  align-items: center;
+  gap: 6px 16px;
+}
+.pay-schedule__row > input,
+.pay-schedule__row > .fb-select { width: 100%; min-width: 0; }
+.pay-schedule__error {
+  grid-column: 2;
+  margin: 0;
+  color: var(--error);
+  font-size: 12px;
+}
+.pay-schedule__preview {
+  display: grid;
+  gap: 4px;
+  padding-top: 14px;
+  border-top: var(--hairline);
+}
+.pay-schedule__preview p { margin: 0; }
+.pay-amount .amount-box { width: 110px; text-align: left; }
+.pay-position { display: grid; gap: 2px; }
+.pay-position small { color: var(--muted); }
+/* A rate as a card on a phone: its name, then each control on its own line. */
+.pay-card { display: grid; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.pay-card__title { font-size: 15px; }
+.pay-card .amount-box,
+.pay-card .fb-select--field { width: 100%; min-height: 44px; }
+.pay-card .fb-select--pill { justify-self: start; min-height: 44px; }
+.pay-card__check,
+.pay-card__row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.pay-card__row { justify-content: space-between; }
+
+/* The pay period beside a page's title. */
+.pay-period { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-left: 14px; }
+.pay-period__choice { gap: 8px; font-size: 15px; font-weight: 600; }
+
+/* The figures across the top of a page. */
+.pay-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-content: start; }
+.pay-tiles > .pay-tile { display: grid; gap: 8px; align-content: start; min-width: 0; margin: 0; padding: 16px; }
+.pay-tile__label { margin: 0; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 24px; }
+.pay-tile__value { font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: anywhere; }
+.pay-summary { display: grid; gap: 10px; }
+.pay-summary p { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin: 0; }
+.pay-summary p + p { padding-top: 10px; border-top: var(--hairline); }
+.pay-summary__total > strong { font-size: 24px; }
+
+.pay-card-note { margin: 0 0 12px; }
+.pay-note { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.35; white-space: normal; }
+.pay-next-day { display: inline-block; margin-left: 6px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.pay-list { margin: 6px 0; padding-left: 20px; }
+
+/* Time as a table: a row per line of time, and a row over each week. */
+.pay-table :is(th, td) { padding: 11px 10px; }
+.pay-table .pay-quiet { font-size: 12px; }
+.pay-table .record-bubble { white-space: nowrap; }
+.pay-table .pay-table__week > :is(th, td) { border-bottom: 1px solid var(--border); background: var(--surface-muted); color: var(--text); font-size: 12px; }
+.pay-table tfoot > tr > :is(th, td) {
+  background: none;
+  border-top: 2px solid var(--border-dark);
+  border-bottom: 0;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pay-table .pay-note { max-width: 220px; }
+/* Every column at once: the position and the schedule wrap before the table scrolls. */
+.pay-table--approve :is(th, td) { padding-inline: 6px; }
+.pay-table--approve td:is([data-position], .pay-quiet) { white-space: normal; }
+.pay-table--approve .pay-next-day { display: block; margin-left: 0; }
+.pay-table--approve .pay-decide { gap: 5px; }
+.pay-differs { padding: 3px 6px; border-radius: 6px; background: var(--tone-warning-bg); color: var(--warning); font-weight: 600; }
+.pay-decide { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
+
+/* One line of time being typed: its fields side by side, wrapping where they must. */
+.pay-line { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 14px; }
+.pay-field { display: grid; gap: 5px; min-width: 0; }
+.pay-field__label { color: var(--muted); font-size: 12px; }
+.pay-field--choice { flex: 1 1 150px; max-width: 240px; }
+.pay-field--choice .fb-select { width: 100%; }
+.pay-field--figure { min-width: 58px; }
+.pay-field--figure > :not(.pay-field__label) { align-self: center; justify-self: start; }
+.pay-field--figure > strong { font-size: 15px; font-variant-numeric: tabular-nums; line-height: 38px; }
+.pay-field--figure > .rate-chip { margin: 7px 0; }
+.pay-field--figure > .pay-next-day { margin: -8px 0 0; }
+.pay-line__end,
+.pay-line__remove { margin-left: auto; }
+.pay-add-time { padding: 14px; border-top: var(--hairline); background: var(--background); }
+/* In a drawer each field has its own line. */
+.pay-form .pay-line { flex-direction: column; align-items: stretch; }
+.pay-form .pay-field--choice { flex: none; max-width: none; }
+.pay-form .pay-line + .pay-line { margin-top: 18px; padding-top: 18px; border-top: var(--hairline); }
+
+/* The events that wait for hours, and those whose hours wait for approval. */
+.pay-events { display: grid; gap: 18px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.pay-event { display: grid; gap: 14px; min-width: 0; }
+.pay-event + .pay-event { padding-top: 18px; border-top: var(--hairline); }
+.pay-event__head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.pay-event__head > .status-pill { margin-left: auto; }
+.pay-event__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.pay-waiting { display: grid; gap: 8px; }
+.pay-waiting p { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+
+/* Time on a phone: a card for each row under its week. */
+.pay-week + .pay-week { margin-top: 18px; }
+.pay-week > h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; padding-bottom: 10px; border-bottom: var(--hairline); font-size: 15px; }
+.pay-rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.pay-rows > li { display: grid; gap: 8px; padding: 14px 0; }
+.pay-rows > li + li { border-top: var(--hairline); }
+.pay-rows > .pay-rows__line,
+.pay-rows__line { display: flex; flex: 1 1 auto; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.pay-rows__line > :is(:last-child, strong) { flex: none; max-width: 100%; }
+.pay-rows > .pay-rows__total { border-top: 2px solid var(--border-dark); }
+.pay-rows__parts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
+
+/* Staff Hours: a person opens in place. */
+.pay-person { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.pay-toggle { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); }
+.pay-toggle:hover { background: var(--hover-tint); color: var(--text); }
+.pay-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.pay-toggle > svg { transition: transform 150ms ease; }
+.pay-toggle[aria-expanded="true"] > svg { transform: rotate(90deg); }
+.pay-week-hours,
+.pay-total-hours { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; }
+/* As wide as the table it opens in, never wider: its own table scrolls if it must. */
+.pay-open { display: grid; gap: 12px; min-width: 0; contain: inline-size; }
+.pay-open__table { border: var(--hairline); border-radius: var(--radius); background: var(--surface); }
+.pay-open__pair { display: grid; justify-items: start; gap: 5px; }
+.pay-open__position { min-width: 160px; white-space: normal; }
+.pay-open__table .time-input { gap: 4px; }
+.pay-open__table .time-input > input { flex-basis: 44px; width: 44px; padding-inline: 10px; }
+.pay-open__table .time-input__period > button { min-width: 36px; padding: 0 7px; font-size: 12px; }
+.pay-open__table .time-input__clear { display: none; }
+.pay-open .is-removed { color: var(--muted); }
+.pay-open .is-removed > td:not([data-actions]):not(:first-child) { text-decoration: line-through; }
+.pay-open__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.pay-open__actions > :first-child { margin-right: auto; }
+.pay-waiting__event { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+.pay-waiting__event > span:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.pay-waiting__event > .btn { margin-left: auto; }
+
+/* Payroll: the pay rates of one person, one under the other in their row. */
+.pay-stack { display: grid; }
+.pay-stack > span { display: flow-root; min-height: 38px; padding: 7px 0; line-height: 24px; }
+.pay-stack > span:first-child { min-height: 31px; padding-top: 0; }
+.pay-stack > span:last-child { min-height: 31px; padding-bottom: 0; }
+.pay-stack > span:only-child { min-height: 24px; }
+.pay-stack > span + span { border-top: 1px solid var(--table-divider); }
+.pay-stack .pay-note { margin-top: 0; }
+.pay-totals p { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0; padding: 12px 7px; }
+.pay-totals strong { display: flex; gap: 24px; font-variant-numeric: tabular-nums; }
+.pay-totals .pay-totals__all { border-top: 2px solid var(--border-dark); font-weight: 600; }
+.pay-ready { display: grid; gap: 6px; margin-bottom: 14px; }
+.pay-ready p { margin: 0; }
+:is(.pay-card-note, .pay-ready) a { color: var(--primary-text); text-decoration: underline; }
+
+@media (max-width: 640px) {
+  /* One card under another. */
+  .page-grid:is([data-page-layout^="compensation."], [data-page-layout="settings.compensation"]) > .grid-row { grid-template-columns: minmax(0, 1fr) !important; row-gap: 12px; }
+  .page-grid:is([data-page-layout^="compensation."], [data-page-layout="settings.compensation"]) > .grid-row > .page-grid-block { grid-column: 1 !important; }
+  .pay-schedule__row { grid-template-columns: 1fr; }
+  .pay-schedule__error { grid-column: 1; }
+  .pay-schedule__row > input,
+  .pay-schedule__row > .fb-select { min-height: 44px; }
+  /* The pay period stands where the page's title would. */
+  .fixed-page-header:has(.pay-period) h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .fixed-page-header:has(.pay-period) .record-title-line { width: 100%; }
+  .pay-period { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 6px 2px; width: calc(100% + 24px); margin-inline: -12px; }
+  .pay-period__choice { justify-content: center; justify-self: center; min-height: 44px; padding-inline: 10px; font-size: 13px; }
+  .pay-period > .pill { grid-column: 1 / -1; justify-self: center; }
+  .pay-period > .btn-icon { width: 44px; min-height: 44px; }
+  .pay-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pay-tile__value { font-size: 18px; }
+  /* Each field on its own line, then the rate and the hours side by side. */
+  .pay-line { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+  .pay-line > * { grid-column: 1 / -1; }
+  .pay-line .pay-field--choice { max-width: none; }
+  .pay-line > .pay-field--figure { grid-column: 1; order: 1; }
+  .pay-line > .pay-field--figure:has(> strong) { display: flex; grid-column: 2; order: 2; align-items: baseline; justify-content: flex-end; }
+  .pay-line > .btn { order: 3; }
+  .pay-field--figure > .pay-field__label { display: none; }
+  .pay-field--figure > strong { font-size: 20px; }
+  .pay-field--figure > .pay-next-day { order: -1; margin: 0; }
+  .pay-line :is(input, .fb-select, .time-input__period > button),
+  .pay-event__actions > .btn,
+  .pay-decide > .btn,
+  .pay-open__actions > .btn { min-height: 44px; }
+  .pay-event__actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .pay-event__actions > :first-child { grid-column: 1 / -1; order: 1; }
+  .pay-rows .pay-decide { justify-content: stretch; }
+  .pay-rows .pay-decide > .btn:not(.btn-icon) { flex: 1 1 0; }
+  .pay-rows .pay-note { max-width: none; }
+  .pay-toggle { width: 44px; height: 44px; margin-left: -12px; }
+}

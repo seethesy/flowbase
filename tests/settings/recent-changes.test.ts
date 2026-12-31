@@ -1,6 +1,10 @@
 import { expect, it } from "vitest";
 import { inquirySources } from "../../shared/client-emails";
 import { socialChannels } from "../../shared/marketing";
+import { payScheduleSchema } from "../../shared/pay-periods";
+import { payExceptionSchema } from "../../shared/staff-pay";
+import { hoursSnapshotSchema } from "../../shared/work-hours";
+import { positionPayUpdateSchema } from "../../shared/pay-rates";
 import { recentChangeAction, recentChangeFieldLabel, recentChangeFields, recentChangeLines, type RecentChange } from "../../shared/recent-changes";
 import { businessDefaultsSchema, companyProfileSchema, defaultBusinessDefaults, defaultCompanyProfile, listValueSchema } from "../../shared/settings";
 import { skillCategorySchema, skillSchema } from "../../shared/skills";
@@ -29,6 +33,13 @@ const recorded: Record<RecentChange["entityType"], string[]> = {
   skill_category: [...Object.keys(skillCategorySchema.shape), "deletedPermanently"],
   user: [...Object.keys(staffMemberSchema.shape), "accountChange", "deletedPermanently"],
   attachment: ["file"],
+  position_pay: ["position", ...Object.keys(positionPayUpdateSchema.shape)],
+  staff_rate: ["staffName", "payType", "position", "rateCents"],
+  pay_schedule: [...Object.keys(payScheduleSchema.shape), "countsFrom"],
+  payroll: ["payrollChange", "hours", "totalCents", "reason"],
+  hours_entry: ["person", ...Object.keys(hoursSnapshotSchema.shape), "status", "note"],
+  event_hours: ["person", "event", "status", "lines"],
+  staff_pay_exception: Object.keys(payExceptionSchema.shape),
 };
 
 it("has a plain name for every field an entry can hold, or leaves it out on purpose", () => {
@@ -55,6 +66,28 @@ it("writes a change with the field's name and its values in words", () => {
   expect(recentChangeFieldLabel("setting", "oldBufferPercent")).toBe("Old Buffer Percent");
 });
 
+it("writes a change to pay with the old and the new amount, also when a rate is taken away", () => {
+  expect(changed({ rateCents: { before: 2000, after: 2250 }, color: { before: "green", after: "teal" }, approvesHours: { before: false, after: true } }, "position_pay"))
+    .toEqual(["Rate: $20.00 → $22.50", "Color: Green → Teal", "Approves Hours: No → Yes"]);
+  expect(changed({ rateCents: { before: 3200, after: null } }, "staff_rate", "deleted")).toEqual(["Rate: $32.00 → —"]);
+  expect(changed({ payType: { before: null, after: "per_event" }, position: { before: null, after: "Bartender" }, rateCents: { before: null, after: 15000 } }, "staff_rate", "added"))
+    .toEqual(["Pay Type: Per Event", "Position: Bartender", "Rate: $150.00"]);
+  expect(changed({ firstDay: { before: "2026-11-02", after: "2026-11-09" }, dueDays: { before: 2, after: 0 } }, "pay_schedule"))
+    .toEqual(["First Day of a Pay Period: Nov 2, 2026 → Nov 9, 2026", "Hours Due (Days After It Ends): 2 → 0"]);
+  expect(changed({ payrollChange: { before: null, after: "approved" }, hours: { before: null, after: 4550 }, totalCents: { before: null, after: 123450 } }, "payroll", "approved"))
+    .toEqual(["Hours: 45.50", "Total Before Taxes: $1,234.50"]);
+});
+
+it("writes a change to someone's hours, its approval and its return in the words of the Hours page", () => {
+  expect(changed({ end: { before: "17:30", after: "17:00" }, status: { before: "submitted", after: "approved" } }, "hours_entry"))
+    .toEqual(["Out: 5:30 PM → 5:00 PM", "Status: Submitted → Approved"]);
+  expect(changed({ status: { before: "submitted", after: "sent_back" }, note: { before: "", after: "Check Out." } }, "hours_entry"))
+    .toEqual(["Status: Submitted → Sent Back", "Note: — → Check Out."]);
+  expect(changed({ status: { before: "open", after: "not_worked" } }, "event_hours")).toEqual(["Status: To Confirm → Didn't Work"]);
+  expect(changed({ date: { before: null, after: "2026-11-14" }, eventTitle: { before: null, after: "Harbor Gala" }, amountCents: { before: null, after: 30000 }, paid: { before: null, after: false } }, "staff_pay_exception", "added"))
+    .toEqual(["Date: Nov 14, 2026", "Event: Harbor Gala", "Amount: $300.00"]);
+});
+
 it("says what happened in a word", () => {
   const action = (entityType: string, of: "create" | "update" | "archive" | "restore", changes: RecentChange["changes"] = {}) =>
     recentChangeAction({ entityType, action: of, changes });
@@ -62,5 +95,10 @@ it("says what happened in a word", () => {
   expect(action("user", "archive")).toBe("deleted");
   expect(action("list_value", "archive")).toBe("archived");
   expect(action("setting", "create")).toBe("changed");
+  expect(action("pay_schedule", "create")).toBe("changed");
+  expect(action("staff_rate", "create")).toBe("added");
+  expect(action("staff_rate", "archive")).toBe("deleted");
+  expect(action("hours_entry", "archive")).toBe("deleted");
+  expect(action("payroll", "update", { payrollChange: { before: "approved", after: "reopened" } })).toBe("reopened");
   expect(action("user", "update", { deletedPermanently: { before: false, after: true } })).toBe("deleted_permanently");
 });

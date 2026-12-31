@@ -136,7 +136,12 @@ import {
 import { recentChangeSchema } from "../../shared/recent-changes";
 import { completedTasksSchema } from "../../shared/completed-tasks";
 import { staffMemberSchema } from "../../shared/staff";
-import { payExceptionSchema, payrollSchema, staffPaySchema } from "../../shared/staff-pay";
+import { payExceptionSchema } from "../../shared/staff-pay";
+import { earningsSchema, myHoursSchema, pastPaycheckSchema, payrollViewSchema, staffHoursSchema } from "../../shared/compensation";
+import { approvalsSchema } from "../../shared/hours-approvals";
+import { hoursRowSchema } from "../../shared/work-hours";
+import { payRatesSchema, positionPaySchema, staffRateSchema } from "../../shared/pay-rates";
+import { paySettingsScheduleSchema } from "../../shared/pay-periods";
 import {
   notificationInboxSchema,
   notificationPreferencesSchema,
@@ -206,6 +211,29 @@ import {
 } from "../../shared/influencers";
 import { marketingEventListSchema, marketingEventRowSchema } from "../../shared/marketing-events";
 import { marketingOrderSchema, openOrdersSchema } from "../../shared/marketing-orders";
+
+// Compensation's routes; null for a path of another area.
+function compensationContract(path: string, method: string): z.ZodType | null {
+  const [, , resource, id] = path.split("/");
+  if (resource === "hours") {
+    if (id === "approvals" && method === "GET") return approvalsSchema;
+    if (id === "submit") return z.object({ submitted: z.number() });
+    // Confirming, approving and sending back answer that it is done.
+    if (id === "cards" || id === "approvals" || method === "DELETE") return z.object({}).loose();
+    return !id && method === "GET" ? myHoursSchema : hoursRowSchema;
+  }
+  if (resource === "earnings") return id === "past" ? pastPaycheckSchema.array() : earningsSchema;
+  if (resource === "staff-hours") {
+    if (id === "save") return z.object({ saved: z.number() });
+    return id === "approve" ? z.object({ approved: z.number() }) : staffHoursSchema;
+  }
+  if (resource === "payroll") return payrollViewSchema;
+  if (resource === "staff-pay") {
+    if (method === "GET") return payExceptionSchema.array();
+    return method === "DELETE" ? z.object({ archived: z.string() }) : payExceptionSchema;
+  }
+  return null;
+}
 
 export function responseSchema(
   path: string,
@@ -578,11 +606,15 @@ export function responseSchema(
     if (id === "order" || (!id && method === "GET")) return skillCatalogSchema;
     return skillSchema;
   }
-  // Staff pay and the Payroll tab.
-  if (resource === "staff-pay") {
-    if (id === "exceptions")
-      return method === "DELETE" ? z.object({ archived: z.string() }) : payExceptionSchema;
-    return method === "GET" ? payrollSchema : staffPaySchema;
+  // Compensation: hours, earnings, everyone's hours and payroll.
+  const compensation = compensationContract(path, method);
+  if (compensation) return compensation;
+  // Company Settings › Compensation.
+  if (resource === "pay-settings") {
+    if (id === "schedule") return paySettingsScheduleSchema;
+    if (id === "positions") return positionPaySchema;
+    if (id === "staff-rates") return method === "DELETE" ? z.object({ removed: z.string() }) : staffRateSchema;
+    return payRatesSchema;
   }
   // Messages.
   if (resource === "messages") {

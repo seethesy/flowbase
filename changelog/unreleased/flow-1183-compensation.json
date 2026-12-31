@@ -1,0 +1,9 @@
+[
+  { "kind": "New", "text": "Compensation is its own heading. Under Hours you log the hours you worked and send them for approval each pay period.", "area": "Staffing", "link": "/compensation/hours", "keys": ["FLOW-1191", "FLOW-1208"] },
+  { "kind": "New", "text": "After an event you worked, Hours has your times filled in from the schedule, ready to confirm or correct.", "area": "Staffing", "link": "/compensation/hours", "keys": ["FLOW-1214"] },
+  { "kind": "New", "text": "An event's captain approves their team's hours. Sales Managers and Admins approve the rest.", "area": "Staffing", "link": "/compensation/hours", "keys": ["FLOW-1219"] },
+  { "kind": "New", "text": "Earnings shows what you are paid for a pay period before taxes, and your past paychecks.", "area": "Staffing", "link": "/compensation/earnings", "keys": ["FLOW-1221"] },
+  { "kind": "New", "text": "Admins see everyone's hours for a pay period in Staff Hours, and correct and approve them there.", "area": "Staffing", "link": "/compensation/staff-hours", "keys": ["FLOW-1222"] },
+  { "kind": "Improved", "text": "Payroll moved to Compensation. It adds up each pay period from approved hours, and an Admin approves it.", "area": "Staffing", "link": "/compensation/payroll", "keys": ["FLOW-1191", "FLOW-1223"] },
+  { "kind": "New", "text": "Admins set an hourly rate for each position, someone's own rate, and the pay schedule in Company Settings › Compensation.", "area": "Settings", "link": "/company-settings/compensation", "keys": ["FLOW-1183", "FLOW-1190"] }
+]

@@ -37,7 +37,7 @@ it("shows the headings, then Collapse, Settings and Help as named icon buttons, 
   window.localStorage.setItem("flowbase.sidebar.collapsed", "false");
   mount();
   expect(within(mainNav()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-    "Dashboard", "Sales", "Events", "Staffing", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company Settings",
+    "Dashboard", "Sales", "Events", "Staffing", "Compensation", "Inventory", "Kitchen", "Marketing", "Messages", "Documents", "Analytics", "Company Settings",
   ]);
   const foot = screen.getByRole("navigation", { name: "Settings and Help" });
   // Three buttons in this order, each an icon with no words, named for hover

@@ -51,7 +51,7 @@ export const myTemplateLink = (id: string) => `${myTemplatesLink}&template=${id}
 // sub-tabs' (?tab=) don't depend on its address.
 export const COMPANY_SETTINGS_PATH = "/company-settings";
 export const companySettingsViews = [
-  "company", "staff", "lists", "events", "inventory", "imports", "templates", "history", "navigation",
+  "company", "staff", "compensation", "lists", "events", "inventory", "imports", "templates", "history", "navigation",
 ] as const;
 export type CompanySettingsView = (typeof companySettingsViews)[number];
 export const companySettingsLink = (view: CompanySettingsView, tab?: string) =>

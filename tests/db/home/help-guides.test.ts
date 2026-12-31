@@ -73,14 +73,15 @@ describe("help guides", () => {
     expect((await requestAs("admin", "PUT", `/api/help-guides/${guide.id}`, { ...input, version: 1 })).status).toBe(409);
   });
 
-  it("Help lists the five starter guides from the migration, in order", async () => {
+  it("Help lists the starter guides from the migrations, in order", async () => {
     const list = await (await requestAs("admin", "GET", "/api/help-guides")).json() as GuideSummary[];
-    expect(titles(list).slice(0, 5)).toEqual([
+    expect(titles(list).slice(0, 6)).toEqual([
       "Add a lead and send a proposal",
       "Build a BEO from an event",
       "Count stock and make an order list",
       "Plan an event's kitchen menu",
       "Set my availability",
+      "Log and send my hours",
     ]);
     const lead = await (await requestAs("salesperson", "GET", `/api/help-guides/${list[0].id}`)).json() as Guide;
     expect(lead.steps).toHaveLength(1);

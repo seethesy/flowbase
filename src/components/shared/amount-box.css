@@ -1,0 +1,8 @@
+/* A box for a dollar amount (./amount-box.tsx). */
+.amount-box {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  .amount-box { min-height: 44px; }
+}
