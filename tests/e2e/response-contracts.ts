@@ -193,7 +193,7 @@ import { kitchenEventMenuSchema, kitchenEventMenusSchema, kitchenLineResultSchem
 import { fieldAvailabilitySchema } from "../../shared/field-availability";
 import { roleHolderSchema, roleInfoSchema } from "../../shared/access";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
-import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
+import { canvaDesignListSchema, canvaDesignSchema, designCountsSchema, designPictureSchema, socialLinksSchema } from "../../shared/marketing";
 import {
   eventInfluencerListSchema,
   influencerActivityListSchema,
@@ -672,7 +672,10 @@ export function responseSchema(
     // Orders: the list, one order, or the Open Orders card's.
     if (id === "orders" && action === "open") return openOrdersSchema;
     if (id === "orders") return !action && method === "GET" ? marketingOrderSchema.array() : marketingOrderSchema;
+    // Designs: the numbers per tab, one's picture, or a list.
     const [, , , , , designAction] = path.split("/");
+    if (action === "counts") return designCountsSchema;
+    if (designAction === "preview") return designPictureSchema;
     if (designAction === "archive" || designAction === "restore") return z.object({ id: z.string().uuid() });
     return method === "GET" ? canvaDesignListSchema : canvaDesignSchema;
   }

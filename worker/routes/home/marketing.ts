@@ -6,7 +6,7 @@ import { eventStatusSchema } from "../../../shared/core-records";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { id as uuid } from "../../../shared/schema-primitives";
 import { ApiError, archiveRoutes, idParam, notFound, pageRequest, parseBody, queryList, queryParam, recordRunner, sendPage, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
-import { createCanvaDesign, listCanvaDesigns, setCanvaDesignArchived, updateCanvaDesign } from "../../records/home/canva-designs";
+import { countCanvaDesigns, createCanvaDesign, getDesignPicture, listCanvaDesigns, listEventDesigns, setCanvaDesignArchived, updateCanvaDesign } from "../../records/home/canva-designs";
 import { listComingMarketingEvents, listPastMarketingEvents } from "../../records/home/marketing-events";
 import {
   changeMarketingOrderStatus,
@@ -54,19 +54,28 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
   routes.get("/social-leads", requirePermission("marketing.read"), async (c) =>
     sendPage(c, await record(c, (db, actor) => listSocialLeads(db, actor, pageRequest(c)))));
 
-  // ?tab=<Marketing tab> or ?eventId=<event>: one of the two;
-  // ?all=true, every design (Marketing › Overview).
+  // One page at a time: ?all=true, every design, or ?tab=<Marketing tab>, one
+  // tab's (Overview's without either); or every design of ?eventId=<event>. No row
+  // carries its picture.
   routes.get("/designs", requirePermission("marketing.read"), async (c) => {
-    if (queryParam(c, "all") === "true") return c.json(await record(c, (db, actor) => listCanvaDesigns(db, actor, { all: true })));
+    if (queryParam(c, "all") === "true") return sendPage(c, await record(c, (db, actor) => listCanvaDesigns(db, actor, { all: true }, pageRequest(c))));
     const eventId = queryParam(c, "eventId");
     if (eventId) {
       const id = uuid.safeParse(eventId);
       if (!id.success) throw notFound("Event");
-      return c.json(await record(c, (db, actor) => listCanvaDesigns(db, actor, { eventId: id.data })));
+      return c.json(await record(c, (db, actor) => listEventDesigns(db, actor, id.data)));
     }
     const tab = designTabSchema.safeParse(queryParam(c, "tab") ?? "overview");
     if (!tab.success) throw new ApiError(400, "INVALID_REQUEST", "Pick a Marketing tab.");
-    return c.json(await record(c, (db, actor) => listCanvaDesigns(db, actor, { tab: tab.data })));
+    return sendPage(c, await record(c, (db, actor) => listCanvaDesigns(db, actor, { tab: tab.data }, pageRequest(c))));
+  });
+  // How many designs each tab has, for its header's link and Overview's chips.
+  routes.get("/designs/counts", requirePermission("marketing.read"), async (c) =>
+    c.json(await record(c, (db) => countCanvaDesigns(db))));
+  // One design's picture, which a tile asks for once it is in view.
+  routes.get("/designs/:id/preview", requirePermission("marketing.read"), async (c) => {
+    const id = idParam(c, "Design");
+    return c.json(await record(c, (db) => getDesignPicture(db, id)));
   });
   routes.post("/designs", requirePermission("marketing.write"), async (c) => {
     const input = await parseBody(c, canvaDesignInputSchema);

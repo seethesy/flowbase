@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import type { z } from "zod";
 import { placeNotesSchema, tabNoteCountsSchema } from "../../shared/notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
-import { canvaDesignListSchema, canvaDesignSchema, socialLinksSchema } from "../../shared/marketing";
+import { canvaDesignListSchema, canvaDesignSchema, designCountsSchema, designPictureSchema, socialLinksSchema } from "../../shared/marketing";
 import {
   eventInfluencerListSchema,
   influencerActivityListSchema,
@@ -80,6 +80,8 @@ it("maps Marketing's social links and Canva designs to their contracts", () => {
   expect(responseSchema("/api/marketing/socials", "GET", 200)).toBe(socialLinksSchema);
   expect(responseSchema("/api/marketing/socials", "PUT", 200)).toBe(socialLinksSchema);
   expect(responseSchema("/api/marketing/designs", "GET", 200)).toBe(canvaDesignListSchema);
+  expect(responseSchema("/api/marketing/designs/counts", "GET", 200)).toBe(designCountsSchema);
+  expect(responseSchema(`/api/marketing/designs/${id}/preview`, "GET", 200)).toBe(designPictureSchema);
   expect(responseSchema("/api/marketing/designs", "POST", 201)).toBe(canvaDesignSchema);
   expect(responseSchema(`/api/marketing/designs/${id}`, "PATCH", 200)).toBe(canvaDesignSchema);
   expect(responseSchema(`/api/marketing/designs/${id}/archive`, "POST", 200).parse({ id })).toEqual({ id });

@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
-import { designInTab, type DesignTab } from "../../../shared/marketing";
-import { useAllCanvaDesigns } from "./marketing-cards";
+import type { DesignTab } from "../../../shared/marketing";
+import { useDesignCounts } from "./marketing-cards";
 import "./marketing-cards.css";
 
 // A Marketing tab's Canva designs live on Overview, so the tab's header
@@ -13,9 +13,9 @@ import "./marketing-cards.css";
 export function MarketingTabLinks({ tab }: { tab: Exclude<DesignTab, "overview"> }) {
   const { can } = usePermissions();
   const marketing = can("marketing.read");
-  const designs = useAllCanvaDesigns(marketing);
+  const counts = useDesignCounts(marketing);
   if (!marketing) return null;
-  const count = (designs.data ?? []).filter((design) => designInTab(design, tab)).length;
+  const count = counts.data?.tabs[tab];
   if (!count) return null;
   return (
     <span className="marketing-tab-links">

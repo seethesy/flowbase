@@ -63,7 +63,7 @@ const pages = {
   "Social Leads": {
     first: "Lead 001",
     async open(list: ReturnType<typeof portionsOf<unknown>>) {
-      serve({ "GET /api/marketing/social-leads": list.answer, "GET /api/influencers": () => Response.json([]), "GET /api/marketing/designs": () => Response.json([]) });
+      serve({ "GET /api/marketing/social-leads": list.answer, "GET /api/influencers": () => Response.json([]), "GET /api/marketing/designs/counts": () => Response.json({ total: 0, tabs: {} }) });
       show(<MarketingInfluencers />);
       fireEvent.click(await screen.findByRole("radio", { name: "Social Leads" }));
     },

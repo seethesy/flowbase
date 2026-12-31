@@ -2,6 +2,8 @@ import { z } from "zod";
 import {
   canvaDesignListSchema,
   canvaDesignSchema,
+  designCountsSchema,
+  designPictureSchema,
   socialLinksSchema,
   type CanvaDesignInput,
   type CanvaDesignPatch,
@@ -19,18 +21,19 @@ import {
 import { at, query, request, requestPage } from "./core";
 
 // A page of a list, in the largest portion the API gives (useWholeList).
-const portion = (path: string, limit: number, cursor?: string) => `/api/marketing/${path}${query({ limit: String(limit), cursor })}`;
+const portion = (path: string, limit: number, cursor?: string, filter: Record<string, string> = {}) =>
+  `/api/marketing/${path}${query({ ...filter, limit: String(limit), cursor })}`;
 
 // Marketing's social links, Canva designs, events and orders.
 export const marketingApi = {
   socials: () => request(socialLinksSchema, "/api/marketing/socials"),
   saveSocials: (input: SocialLinksInput) => request(socialLinksSchema, "/api/marketing/socials", "PUT", input),
-  // `{ all: true }` lists every design (Marketing › Overview).
-  designs: (filter: { tab: DesignTab } | { eventId: string } | { all: true }) =>
-    request(
-      canvaDesignListSchema,
-      `/api/marketing/designs?${"all" in filter ? "all=true" : "tab" in filter ? `tab=${filter.tab}` : `eventId=${encodeURIComponent(filter.eventId)}`}`,
-    ),
+  // One tab's designs, or without a tab every design; and every one of an event.
+  designs: (tab: DesignTab | null, cursor?: string) =>
+    requestPage(canvaDesignSchema, portion("designs", LIST_PAGE.canvaDesigns, cursor, tab ? { tab } : { all: "true" })),
+  eventDesigns: (eventId: string) => request(canvaDesignListSchema, `/api/marketing/designs${query({ eventId })}`),
+  designCounts: () => request(designCountsSchema, "/api/marketing/designs/counts"),
+  designPicture: async (id: string) => (await request(designPictureSchema, at("marketing/designs", id, "preview"))).preview,
   createDesign: (input: CanvaDesignInput) => request(canvaDesignSchema, "/api/marketing/designs", "POST", input),
   updateDesign: (id: string, patch: CanvaDesignPatch) =>
     request(canvaDesignSchema, `/api/marketing/designs/${encodeURIComponent(id)}`, "PATCH", patch),

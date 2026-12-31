@@ -1,10 +1,14 @@
 import { sql } from "drizzle-orm";
 import { LIST_PAGE } from "../../../../shared/list-pages";
+import { designTabs, MAX_PREVIEW_LENGTH } from "../../../../shared/marketing";
 import type { PortionSet } from "./portion";
 
 // The lists of Marketing: 600 orders, each for an event; 600 leads from social
-// media, received before every other lead; and every event on Marketing › Events,
-// with a venue, a poster, a menu and a schedule.
+// media, received before every other lead; every event on Marketing › Events,
+// with a venue, a poster, a menu and a schedule; and 600 Canva designs, every
+// second one for an event, each with a picture of the largest size, which no list
+// may read.
+const picture = "data:image/jpeg;base64,";
 export const marketing: PortionSet = {
   seed: async (db) => {
     await db.execute(sql`
@@ -43,6 +47,13 @@ export const marketing: PortionSet = {
       insert into event_timeline_entries (event_id, kind, starts_at, ends_at, activity)
       select e.id, 'event', e.starts_at + step * interval '1 hour', e.starts_at + (step + 1) * interval '1 hour', 'Part ' || step from events e, generate_series(0, 2) as step
     `);
+    await db.execute(sql`
+      insert into canva_designs (title, url, tab, event_id, preview, created_at)
+      select 'Movie Night Poster ' || n, 'https://www.canva.com/design/DAExample' || n || '/view', (${`{${designTabs.join(",")}}`}::text[])[n % ${designTabs.length}::int + 1],
+        case when n % 2 = 0 then (select event_id from seeded_posters p where p.n = g.n) end,
+        ${picture} || repeat('A', ${MAX_PREVIEW_LENGTH - picture.length}::int), now() - n * interval '1 hour'
+      from generate_series(1, 600) as g(n)
+    `);
     await db.execute(sql`drop table seeded_posters`);
   },
   portions: [
@@ -51,5 +62,6 @@ export const marketing: PortionSet = {
     // Signing the links of a full page takes about half of the time a request has,
     // and this test has no file storage to make any.
     { name: "past Marketing events", path: "/api/marketing/events/past", largest: LIST_PAGE.pastMarketingEvents, share: 1 / 2 },
+    { name: "Canva Designs", path: "/api/marketing/designs?all=true", largest: LIST_PAGE.canvaDesigns },
   ],
 };

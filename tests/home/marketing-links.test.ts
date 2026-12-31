@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   canvaDesignInputSchema,
-  designInTab,
+  canvaDesignPatchSchema,
   isCanvaLink,
   isHttpsLink,
   savedLinkCount,
@@ -45,18 +45,12 @@ describe("Canva design links", () => {
     });
     expect(canvaDesignInputSchema.safeParse({ title: "Poster", url: "https://canva.link/abc", preview: "data:image/svg+xml;base64,PHN2Zz4=" }).success).toBe(false);
   });
-});
 
-// Which chip on Overview (and which tab header's Designs count) a
-// design belongs to.
-describe("a design's tab", () => {
-  it("is its own tab, and Events also has every design tagged with an event", () => {
-    const onOrders = { tab: "orders" as const, eventId: null };
-    const forEvent = { tab: "socials" as const, eventId: "e0000000-0000-4000-8000-000000000853" };
-    expect(designInTab(onOrders, "orders")).toBe(true);
-    expect(designInTab(onOrders, "events")).toBe(false);
-    expect(designInTab(forEvent, "socials")).toBe(true);
-    expect(designInTab(forEvent, "events")).toBe(true);
-    expect(designInTab(forEvent, "overview")).toBe(false);
+  it("changes only what a change holds, and takes a picture, a tab or an event away when told to", () => {
+    expect(canvaDesignPatchSchema.parse({ title: "Poster" })).toEqual({ title: "Poster" });
+    expect(canvaDesignPatchSchema.parse({})).toEqual({});
+    expect(canvaDesignPatchSchema.parse({ tab: "overview", eventId: null, preview: null })).toEqual({ tab: "overview", eventId: null, preview: null });
+    for (const change of [{ title: "" }, { url: "https://example.com/design" }, { tab: "notes" }, { preview: "data:image/svg+xml;base64,PHN2Zz4=" }, { createdBy: "me" }])
+      expect(canvaDesignPatchSchema.safeParse(change).success, JSON.stringify(change)).toBe(false);
   });
 });

@@ -1,17 +1,31 @@
-import { and, desc, eq, isNotNull, isNull, or } from "drizzle-orm";
+import { and, count, desc, eq, isNotNull, isNull, or, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import type { CanvaDesign, CanvaDesignInput, CanvaDesignPatch, DesignTab } from "../../../shared/marketing";
+import { LIST_PAGE } from "../../../shared/list-pages";
+import { designTabs, type CanvaDesign, type CanvaDesignInput, type CanvaDesignPatch, type DesignCounts, type DesignTab } from "../../../shared/marketing";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { canvaDesigns, events } from "../../db/schema";
 import { notFound } from "../../hono";
+import { keyset, type Page, type PageRequest } from "../core/paging";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 
 // Canva designs: saved Canva links shown as preview tiles on a
 // Marketing tab, and on the page of the event they are tagged with. Read with
 // marketing.read, changed with marketing.write (the routes check).
 
-type Row = typeof canvaDesigns.$inferSelect;
+// A design without its preview picture, which can be 150,000 characters: only
+// getDesignPicture reads one.
+const designColumns = {
+  id: canvaDesigns.id,
+  title: canvaDesigns.title,
+  url: canvaDesigns.url,
+  tab: canvaDesigns.tab,
+  eventId: canvaDesigns.eventId,
+  hasPreview: sql<boolean>`${canvaDesigns.preview} is not null`,
+  createdAt: canvaDesigns.createdAt,
+  updatedAt: canvaDesigns.updatedAt,
+};
+type Row = Pick<typeof canvaDesigns.$inferSelect, Exclude<keyof typeof designColumns, "hasPreview">> & { hasPreview: boolean };
 
 // The audit snapshot leaves the preview picture out, like the company logo.
 const snapshot = (row: Row) => ({
@@ -19,33 +33,71 @@ const snapshot = (row: Row) => ({
   url: row.url,
   tab: row.tab,
   eventId: row.eventId,
-  preview: row.preview ? "picture" : null,
+  preview: row.hasPreview ? "picture" : null,
 });
 
-// A tab's designs, one event's, or every design (Marketing ›
-// Overview's one Canva designs card, with a chip per tab). The Events tab also
-// lists every design tagged with an event. An event the viewer can't open
-// keeps its design but not its name.
+// Designs with the name of their event. An event the viewer
+// can't open keeps its design but not its name.
+const designRows = (db: DbLike, actor: Actor) =>
+  db
+    .select({ design: designColumns, eventTitle: events.title })
+    .from(canvaDesigns)
+    .leftJoin(events, and(eq(events.id, canvaDesigns.eventId), isNull(events.archivedAt), visibleEvents(actor)));
+type DesignRow = Awaited<ReturnType<typeof designRows>>[number];
+
+// A page of a tab's designs, or of every design (Marketing › Overview's one Canva
+// designs card, with a chip per tab), the newest first. The Events tab also lists
+// every design tagged with an event.
 export async function listCanvaDesigns(
   db: DbLike,
   actor: Actor,
-  filter: { tab: DesignTab } | { eventId: string } | { all: true },
-): Promise<CanvaDesign[]> {
-  if ("eventId" in filter) await findVisibleEvent(db, actor, filter.eventId);
-  const which = "all" in filter
+  filter: { tab: DesignTab } | { all: true },
+  request: PageRequest = {},
+): Promise<Page<CanvaDesign>> {
+  const list = keyset<DesignRow>([
+    { column: canvaDesigns.createdAt, type: "timestamp", desc: true, of: ({ design }) => design.createdAt },
+    { column: canvaDesigns.id, type: "uuid", desc: true, of: ({ design }) => design.id },
+  ], request, LIST_PAGE.canvaDesigns);
+  const inTab = "all" in filter
     ? undefined
-    : "eventId" in filter
-      ? eq(canvaDesigns.eventId, filter.eventId)
-      : filter.tab === "events"
-        ? or(eq(canvaDesigns.tab, "events"), isNotNull(canvaDesigns.eventId))
-        : eq(canvaDesigns.tab, filter.tab);
-  const rows = await db
-    .select({ design: canvaDesigns, eventTitle: events.title })
-    .from(canvaDesigns)
-    .leftJoin(events, and(eq(events.id, canvaDesigns.eventId), isNull(events.archivedAt), visibleEvents(actor)))
-    .where(and(isNull(canvaDesigns.archivedAt), which))
+    : filter.tab === "events"
+      ? or(eq(canvaDesigns.tab, "events"), isNotNull(canvaDesigns.eventId))
+      : eq(canvaDesigns.tab, filter.tab);
+  const rows = await designRows(db, actor).where(and(isNull(canvaDesigns.archivedAt), inTab, list.where)).orderBy(...list.orderBy).limit(list.limit);
+  return list.page(rows, (kept) => kept.map(({ design, eventTitle }) => toDesign(design, eventTitle)));
+}
+
+// Every design tagged with an event, the newest first.
+export async function listEventDesigns(db: DbLike, actor: Actor, eventId: string): Promise<CanvaDesign[]> {
+  await findVisibleEvent(db, actor, eventId);
+  const rows = await designRows(db, actor)
+    .where(and(isNull(canvaDesigns.archivedAt), eq(canvaDesigns.eventId, eventId)))
     .orderBy(desc(canvaDesigns.createdAt), desc(canvaDesigns.id));
   return rows.map(({ design, eventTitle }) => toDesign(design, eventTitle));
+}
+
+// How many designs each tab lists, and how many there are.
+export async function countCanvaDesigns(db: DbLike): Promise<DesignCounts> {
+  const rows = await db
+    .select({ tab: canvaDesigns.tab, designs: count(), tagged: count(canvaDesigns.eventId) })
+    .from(canvaDesigns)
+    .where(isNull(canvaDesigns.archivedAt))
+    .groupBy(canvaDesigns.tab);
+  const tabs = Object.fromEntries(designTabs.map((tab) => [tab, 0])) as DesignCounts["tabs"];
+  let total = 0;
+  for (const { tab, designs, tagged } of rows) {
+    tabs[tab] += designs;
+    if (tab !== "events") tabs.events += tagged;
+    total += designs;
+  }
+  return { total, tabs };
+}
+
+// A design's preview picture, or null without one.
+export async function getDesignPicture(db: DbLike, id: string): Promise<{ preview: string | null }> {
+  const [row] = await db.select({ preview: canvaDesigns.preview }).from(canvaDesigns).where(and(eq(canvaDesigns.id, id), isNull(canvaDesigns.archivedAt)));
+  if (!row) throw notFound("Design");
+  return row;
 }
 
 const toDesign = (row: Row, eventTitle: string | null): CanvaDesign => ({
@@ -55,7 +107,7 @@ const toDesign = (row: Row, eventTitle: string | null): CanvaDesign => ({
   tab: row.tab,
   eventId: row.eventId,
   eventTitle,
-  preview: row.preview,
+  hasPreview: row.hasPreview,
   updatedAt: row.updatedAt.toISOString(),
 });
 
@@ -69,7 +121,7 @@ export async function createCanvaDesign(db: Db, actor: Actor, input: CanvaDesign
     const [row] = await tx
       .insert(canvaDesigns)
       .values({ ...input, createdBy: actor.userId, updatedBy: actor.userId })
-      .returning();
+      .returning(designColumns);
     await writeAudit(tx, actor, { entityType: "canva_design", entityId: row.id, action: "create", before: null, after: snapshot(row) });
     return toDesign(row, eventTitle);
   });
@@ -77,7 +129,7 @@ export async function createCanvaDesign(db: Db, actor: Actor, input: CanvaDesign
 
 async function findDesign(db: DbLike, id: string, archived = false) {
   const [row] = await db
-    .select()
+    .select(designColumns)
     .from(canvaDesigns)
     .where(and(eq(canvaDesigns.id, id), archived ? isNotNull(canvaDesigns.archivedAt) : isNull(canvaDesigns.archivedAt)))
     .for("update");
@@ -85,6 +137,7 @@ async function findDesign(db: DbLike, id: string, archived = false) {
   return row;
 }
 
+// A change keeps whatever the patch leaves out: the picture, the tab, the event.
 export async function updateCanvaDesign(db: Db, actor: Actor, id: string, patch: CanvaDesignPatch): Promise<CanvaDesign> {
   return db.transaction(async (tx) => {
     const before = await findDesign(tx, id);
@@ -97,7 +150,7 @@ export async function updateCanvaDesign(db: Db, actor: Actor, id: string, patch:
       .update(canvaDesigns)
       .set({ ...patch, updatedBy: actor.userId })
       .where(eq(canvaDesigns.id, id))
-      .returning();
+      .returning(designColumns);
     await writeAudit(tx, actor, { entityType: "canva_design", entityId: id, action: "update", before: snapshot(before), after: snapshot(row) });
     return toDesign(row, eventTitle);
   });

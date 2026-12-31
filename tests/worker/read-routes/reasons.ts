@@ -32,7 +32,6 @@ export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/home/dashboard/:part": { whole: later },
   "/api/home/working-staff": { whole: later },
   "/api/invoices": { whole: later },
-  "/api/marketing/designs": { whole: later, files: "A design's preview is a small picture kept with it, not a file." },
   "/api/notes/pinned": { whole: "The pages people pinned by hand, a handful in each space." },
   "/api/photos": { files: gallery },
   "/api/proposals/:id": { files: ownFiles },
