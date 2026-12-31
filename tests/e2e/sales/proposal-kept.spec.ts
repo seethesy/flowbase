@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { watchOnceLoaded } from "../loading";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { proposals, proposalVersions } from "../../../worker/db/schema";
-import { ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 import { DOCX_TYPE, PDF_TYPE } from "../../../shared/proposals";
 import { pdfProposal } from "../../fixtures/proposals/synthetic-pdf-proposal";
 import { syntheticProposalTemplate } from "../../fixtures/proposals/synthetic-proposal-template";

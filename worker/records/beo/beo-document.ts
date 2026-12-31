@@ -7,7 +7,7 @@ import { structuredDocumentSchema, type BeoAreaPhoto, type StructuredDocument } 
 import type { Db, DbLike } from "../../db/client";
 import { attachments, type beos } from "../../db/schema";
 import { can, projectBeo } from "../../policy";
-import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
+import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/live-templates";
 import { eventDocumentValuesFor } from "../sales/proposal-drafts";
 import { removedTabsOf } from "../events/event-tabs";
 import { timelinesOf } from "../events/event-timeline";

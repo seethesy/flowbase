@@ -20,7 +20,7 @@ export const settingsFields: SourceDef = {
     ["time-interval", "Time Suggestions Every"], ["addendum-reminder", "Addendum Reminder Days"],
     ["payment-reminder", "Payment Reminder Days"], ["production-escalation", "Production Escalation Hours"],
     ["balance-warning", "Balance Warning Days"],
-    ["run-of-show-threshold", "Run of Show Guest Threshold"], ["readiness", "Readiness Checks Start"],
+    ["readiness", "Readiness Checks Start"],
     ["payment-terms", "Default Payment Terms"],
     ["cleanup-template", "BEO Cleanup Checklist Template"], ["urgent-types", "Urgent Notification Types"],
     ["monthly-sms-cap", "Monthly SMS Cap"], ["ratio-rows", "Per-Guest Ratios"],

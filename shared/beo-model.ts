@@ -1,5 +1,5 @@
 import {
-  ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, beoDrinkItemLine, displayTimeRange, isDrinkCourse, staffLine, type BeoArea, type BeoContact, type BeoContent,
+  ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, beoDrinkItemLine, displayTimeRange, filledRentals, filledRunOfShow, inRunOrder, isDrinkCourse, NOT_DECIDED, rentalDecided, rentalProviderLabels, rentalProviders, staffLine, TIME_TO_BE_SET, type BeoArea, type BeoContact, type BeoContent,
 } from "./beo";
 import type { BeoSectionKey } from "./beo-document";
 import { cell, paragraph, text, type DocBlock, type DocCell, type DocImage, type DocInline, type DocParagraph } from "./doc-model";
@@ -15,7 +15,8 @@ import { formatBusinessDate, formatBusinessTime } from "./time";
 export type BeoDrawing = {
   // A sub-heading, and a table in the document's style.
   sub: (title: string) => DocBlock;
-  table: (head: string[], rows: { cells: string[] }[], widths?: number[]) => DocBlock;
+  // A row of kind "category" is one cell across it; `spans`: how many columns each cell takes.
+  table: (head: string[], rows: { cells: string[]; kind?: "category"; key?: string; spans?: number[] }[], widths?: number[]) => DocBlock;
   photo: (photo: BeoAreaPhoto) => DocImage | undefined;
   // The width of the text, in points.
   width: number;
@@ -115,7 +116,12 @@ export function beoContentBlocks(key: BeoSectionKey, content: BeoContent, areaPh
       ]),
     ];
     case "run_of_show": return [
-      draw.table(["Time", "Cue", "Owner", "Notes"], content.runOfShow.rows.map((row) => ({ cells: [t(row.time), row.cue, row.owner, row.notes] })), [1, 3, 1.5, 2]),
+      draw.table(["Time", "Cue", "Owner", "Notes"], runOfShowLines(content.runOfShow.rows).map((line) => (line.kind === "heading" ? { cells: [line.words], kind: "category", key: line.key } : { cells: line.cells, key: line.key })), [1, 3, 1.5, 2]),
+    ];
+    case "rental_division": return [
+      draw.table(["Item", "Qty", ...rentalProviders.map((one) => rentalProviderLabels[one]), "Notes"], rentalDivisionLines(content.rentalDivision.rows).map((line) => (line.kind === "heading" ? { cells: [line.words], kind: "category", key: line.key }
+        : line.marks ? { cells: [line.item, line.quantity, ...line.marks.map(box), line.notes], key: line.key }
+          : { cells: [line.item, line.quantity, NOT_DECIDED, line.notes], spans: [1, 1, line.columns, 1], key: line.key })), [3, 1, 1.2, 1, 1, 2.4]),
     ];
     case "layout": return [
       ...content.layout.areas.flatMap((area) => areaBlocks(area, areaPhotos, [ANNOTATED_GROUP, ...areaPhotoGroups.layout.map((group) => group.group)], draw)),
@@ -144,6 +150,22 @@ export function beoContentBlocks(key: BeoSectionKey, content: BeoContent, areaPh
     case "timeline":
     default: return [];
   }
+}
+
+// --- The rows of Run of the Show and Rental Division List -----------------------------
+
+type HeadingLine = { kind: "heading"; key: string; words: string };
+// In their order; the ones without a time after the others, under words that say so.
+export function runOfShowLines(rows: BeoContent["runOfShow"]["rows"]): (HeadingLine | { kind: "line"; key: string; cells: [time: string, cue: string, owner: string, notes: string] })[] {
+  const { timed, later } = inRunOrder(filledRunOfShow(rows));
+  // A copy saved before lines had ids: by their place.
+  const line = (row: (typeof rows)[number]) => ({ kind: "line" as const, key: `show:${row.id || rows.indexOf(row)}`, cells: [t(row.time), row.cue, row.owner, row.notes] as [string, string, string, string] });
+  return [...timed.map(line), ...(later.length ? [{ kind: "heading" as const, key: "show:later", words: TIME_TO_BE_SET }, ...later.map(line)] : [])];
+}
+// `marks`: whether the company, the client and the venue bring it; null when nobody is set to.
+export function rentalDivisionLines(rows: BeoContent["rentalDivision"]["rows"]): (HeadingLine | { kind: "line"; key: string; item: string; quantity: string; marks: boolean[] | null; columns: number; notes: string })[] {
+  return filledRentals(rows).map((row) => (row.kind === "heading" ? { kind: "heading", key: `rental:${row.id}`, words: row.item }
+    : { kind: "line", key: `rental:${row.id}`, item: row.item, quantity: row.quantity, marks: rentalDecided(row) ? rentalProviders.map((one) => row[one]) : null, columns: rentalProviders.length, notes: row.notes }));
 }
 
 const foodCourses = (courses: BeoContent["foodSetup"]["courses"], draw: BeoDrawing): DocBlock[] =>

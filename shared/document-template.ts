@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RUN_OF_SHOW_MAX, runOfShowRowSchema } from "./beo";
 import { draftValueKeys, placeholderKey, type DraftValueKey } from "./proposal-drafts";
 import { cleanRich } from "./rich-text";
 import { id } from "./schema-primitives";
@@ -28,14 +29,15 @@ export const pricedSectionLabels: Record<PricedSection, string> = {
 };
 
 // The parts of a BEO's event that are never priced, each a section of its own.
-export const eventParts = ["pull_lists", "layout", "details", "notes", "run_of_show", "cleanup"] as const;
+export const eventParts = ["pull_lists", "layout", "details", "notes", "run_of_show", "rental_division", "cleanup"] as const;
 export type EventPart = (typeof eventParts)[number];
 export const eventPartNames: Record<EventPart, string> = {
   pull_lists: "Pull List",
   layout: "Layout",
   notes: "Additional Notes",
   details: "More Event Details",
-  run_of_show: "Run of Show",
+  run_of_show: "Run of the Show",
+  rental_division: "Rental Division List",
   cleanup: "Cleanup Checklist",
 };
 
@@ -229,7 +231,11 @@ const pricedBlock = z.object({
 });
 
 // A part of a BEO that comes from its event and has no price.
-const eventBlock = z.object({ id: blockId, kind: z.literal("event"), part: z.enum(eventParts), heading });
+const eventBlock = z.object({
+  id: blockId, kind: z.literal("event"), part: z.enum(eventParts), heading,
+  // The lines a new BEO's Run of the Show starts with.
+  rows: z.array(runOfShowRowSchema).max(RUN_OF_SHOW_MAX).optional(),
+});
 
 const teamBlock = z.object({ id: blockId, kind: z.literal("team"), heading: heading.default("THE TEAM") });
 const customBlock = z.object({ id: blockId, kind: z.literal("custom"), name: heading.default("Custom sections") });
@@ -541,7 +547,6 @@ export function baseBeoContent(): TemplateContent {
       { id: "notes", kind: "event", part: "notes", heading: "Additional Notes" },
       { id: "custom", kind: "custom", name: "Custom sections" },
       { id: "cleanup", kind: "event", part: "cleanup", heading: "Cleanup Checklist" },
-      { id: "run-of-show", kind: "event", part: "run_of_show", heading: "Run of Show" },
     ],
   });
 }

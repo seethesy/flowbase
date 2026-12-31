@@ -24,7 +24,7 @@ import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
 import { recipeInputSchema } from "../../../shared/recipes";
 import { createRecipe } from "../../../worker/records/kitchen/recipes";
-import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 
 // The phone layout batch, at 390×844 unless a step says
 // otherwise: At a glance as a label/value list, lists as cards, a back arrow
@@ -692,7 +692,7 @@ test.describe("the longest pages on a phone", () => {
   for (const { name, path, seed, reach = nothing, shown } of [
     { name: "the Tasks page", path: "/#/tasks", seed: seedBusyWeek, shown: (page: Page) => allTasks(page).getByRole("button", { name: "Overdue 4" }) },
     { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, reach: (page: Page) => openCard(page, "all-tasks"), shown: (page: Page) => page.locator(".dashboard-card--all-tasks").getByRole("link", { name: "View All 12" }) },
-    { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of Show") },
+    { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of the Show") },
     { name: "the proposal editor", path: proposalEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "CATERING QUOTE") },
     { name: "the Navigation settings", path: "/#/company-settings/navigation", seed: nothing, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
   ]) {
@@ -723,10 +723,10 @@ test.describe("the longest pages on a phone", () => {
     await expect(allTasks(page).locator(".table-phone-card").filter({ hasText: "Fold napkins" })).toBeVisible();
 
     await page.goto(beoEditor);
-    await openSection(page, "Run of Show");
+    await openSection(page, "Run of the Show");
     await expect(page.getByText("Harbor cue 1", { exact: true })).toBeVisible();
     await page.reload();
-    await expect(editorSection(page, "Run of Show")).toHaveAttribute("aria-expanded", "true");
+    await expect(editorSection(page, "Run of the Show")).toHaveAttribute("aria-expanded", "true");
     await expect(editorSection(page, "Event Summary")).toHaveAttribute("aria-expanded", "false");
 
     await page.goto("/#/company-settings/navigation");
@@ -738,7 +738,7 @@ test.describe("the longest pages on a phone", () => {
   });
 
   for (const { name, path, chip, own, other, saves } of [
-    { name: "the BEO editor", path: beoEditor, chip: "Summary", own: "Event Summary", other: "Run of Show", saves: `**/api/events/${fallGala().id}` },
+    { name: "the BEO editor", path: beoEditor, chip: "Summary", own: "Event Summary", other: "Run of the Show", saves: `**/api/events/${fallGala().id}` },
     { name: "the proposal editor", path: proposalEditor, chip: "Details", own: "Event details", other: "CATERING QUOTE", saves: `**/api/leads/${leadIdOf(fallGala().id)}` },
   ]) {
     test(`${name}: a save error opens the folded section it comes from, beside the one that was opened`, async ({ page }) => {

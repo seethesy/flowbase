@@ -462,6 +462,7 @@ export function projectBeo(
     timeline: content.timeline,
     equipment: content.equipment,
     runOfShow: content.runOfShow,
+    rentalDivision: content.rentalDivision,
     layout: { ...content.layout },
     setupCleanup: { ...content.setupCleanup },
     notes: { ...content.notes },

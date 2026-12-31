@@ -1947,6 +1947,20 @@
       "when": 1798740362255,
       "tag": "0285_flow_1057_beo_template_draft",
       "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1798757718609,
+      "tag": "0286_flow_1206_beo_sections_data",
+      "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1798757719649,
+      "tag": "0287_flow_1206_beo_sections",
+      "breakpoints": true
     }
   ]
 }

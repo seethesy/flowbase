@@ -387,6 +387,7 @@ export const keptJson: Record<string, string> = {
   "proposal_mappings.data": NAMED,
   "proposal_version_mappings.data": NAMED,
   "proposal_versions.document": NAMED,
+  "beos.rental_division": "a line copied from a pull list line that is gone stays as it was copied",
   "pull_lists.subitem_picks": "a pick whose item is gone is asked for again",
   "reservation_conflicts.resolution": NAMED,
   "sales_views.filter": "a saved filter that names a deleted record finds nothing",

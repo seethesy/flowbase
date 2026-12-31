@@ -55,6 +55,9 @@
 .template-setting > span:first-child { font-weight: 600; }
 .template-check { display: inline-flex; gap: 6px; align-items: center; font-size: 0.875rem; }
 .template-checks { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+.template-lines { display: flex; flex-direction: column; gap: 4px; }
+.template-lines h4 { margin: 4px 0; }
+.template-line { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 6px; align-items: center; }
 .template-adjustments { display: flex; flex-direction: column; gap: 4px; }
 .template-adjustments h4 { margin: 4px 0; }
 .template-adjustment { display: grid; grid-template-columns: 1.4fr 0.8fr 1fr 0.7fr 1.3fr auto; gap: 4px; align-items: center; }

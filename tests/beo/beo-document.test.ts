@@ -34,7 +34,7 @@ const everything = [
   "DRINKS", "Bar", "Mock lemonade × TBD",
   "STAFF", "Robin Sample", "Alex Sample", "Serve dinner", "Server 1 - OPEN", "Chef 1 - Jo Sample",
   "TIMELINE", "5:00 PM–6:00 PM", "Cocktail hour", "Bar · Patio · Ice first",
-  "RUN OF SHOW", "7:00 PM", "Toast", "Host", "Mic ready",
+  "RUN OF THE SHOW", "7:00 PM", "Toast", "Host", "Mic ready",
   "LAYOUT", "Patio", "Tables in rows", "Load-in: Back door", "Parking: Lot B", "Patio plan",
   "SETUP / DECOR", "Linens on all tables", "Loading dock", "Ramp down", "Dock with ramp",
   "CLEANUP CHECKLIST", "Kitchen", "Wipe counters",
@@ -105,7 +105,7 @@ describe("a BEO with almost nothing in it", () => {
     const beo = olderBeo(emptyBeoView());
     expect(plainText(drawn(beo).body)).toBe("Sample Harbor Reunion\nSaturday, May 8, 2027 · 5:00 PM – 10:00 PM");
     expect(beoEditorSections(blocks, beo.context.document).map((section) => section.key))
-      .toEqual(expect.arrayContaining(["summary", "timeline", "run_of_show", "layout", "setup", "cleanup", "custom", "notes"]));
+      .toEqual(expect.arrayContaining(["summary", "timeline", "layout", "setup", "cleanup", "custom", "notes"]));
     expect(drawn(olderBeo(emptyBeoView(), { stored: ownBeoDocument(beo.context.document) }))).toEqual(drawn(beo));
   });
 });

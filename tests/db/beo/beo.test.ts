@@ -8,8 +8,8 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { EmploymentType, Role } from "../../../shared/access";
 import type { UploadTicket } from "../../../shared/attachments";
-import type { BeoOwnText, BeoView } from "../../../shared/beo";
-import { withOwnText } from "../../../shared/beo-document";
+import type { BeoOwnText, BeoView, RentalDivisionRow, RentalLine, RunOfShowRow } from "../../../shared/beo";
+import { beoOptional, withBeoOptional, withOwnText, type BeoOptional } from "../../../shared/beo-document";
 import type { OfflineBeos } from "../../../shared/offline-beos";
 import type { BeoImportResult } from "../../../shared/beo-import";
 import type { BeoListRow } from "../../../shared/beo-list";
@@ -247,6 +247,7 @@ describe("generating the BEO", () => {
       "timeline",
       "equipment",
       "runOfShow",
+      "rentalDivision",
       "layout",
       "setupCleanup",
       "notes",
@@ -412,32 +413,55 @@ describe("who sees the BEO and what", () => {
   });
 });
 
-describe("the run of show", () => {
-  const base = `/beo/run-of-show`;
-  it("follows the guest threshold when automatic and the manual setting otherwise", async () => {
+describe("the Run of the Show and the Rental Division List", () => {
+  const cue = (time: string | null, words: string, owner = ""): RunOfShowRow => ({ id: crypto.randomUUID(), time, cue: words, owner, notes: "" });
+  const line = (item: string, change: Partial<RentalLine> = {}): RentalLine =>
+    ({ id: crypto.randomUUID(), kind: "line", item, quantity: "12", company: true, client: false, venue: false, notes: "", pullLineId: null, ...change });
+  const open = (event: FlowEvent) => sam.send<StructuredBeo>("GET", `/api/events/${event.id}/beo/structured`);
+  const save = (event: FlowEvent, opened: StructuredBeo, change: Partial<BeoOptional>) =>
+    sam.call("POST", `/api/events/${event.id}/beo/structured/save`, { revision: opened.revision, document: withBeoOptional(opened.context.document, change) });
+
+  it("are on no new BEO, at 40 guests or at 400, and more guests don't add them", async () => {
     const event = await seed();
-    await sam.send("POST", `/api/events/${event.id}/beo`, {});
-    // 80 guests against the default threshold of 150.
-    expect((await getBeo(sam, event)).content.runOfShow).toMatchObject({ mode: "auto", enabled: false, threshold: 150 });
-    await edit(event, { guestCount: 200 });
-    expect((await getBeo(sam, event)).content.runOfShow.enabled).toBe(true);
-    const off = await sam.send<BeoView>("PUT", `/api/events/${event.id}${base}`, { mode: "off", rows: [] });
-    expect(off.content.runOfShow).toMatchObject({ mode: "off", enabled: false });
-    const on = await sam.send<BeoView>("PUT", `/api/events/${event.id}${base}`, {
-      mode: "on",
-      rows: [
-        { time: "18:00", cue: "Doors open", owner: "Casey" },
-        { time: "18:30", cue: "Salad out" },
-      ],
-    });
-    expect(on.content.runOfShow.enabled).toBe(true);
-    expect(on.content.runOfShow.rows.map((row) => row.cue)).toEqual(["Doors open", "Salad out"]);
+    for (const guestCount of [40, 400]) {
+      const one = await sam.send<FlowEvent>("POST", "/api/events", {
+        title: `Dinner for ${guestCount}`, date: later, startTime: "18:00", endTime: "22:00", clientId: event.client!.id, guestCount, assignedSalespersonId: people.sam,
+      });
+      expect((await created(one)).content, `${guestCount} guests`).toMatchObject({ runOfShow: { enabled: false, rows: [] }, rentalDivision: { enabled: false, rows: [] } });
+    }
+    await created(event);
+    await edit(event, { guestCount: 400 });
+    expect((await getBeo(sam, event)).content.runOfShow.enabled).toBe(false);
   });
 
-  it("is read only for part-time staff", async () => {
+  it("are saved with the BEO, in the order and with the marks they were given, and change nothing on the pull list", async () => {
     const event = await seed();
-    await sam.send("POST", `/api/events/${event.id}/beo`, {});
-    expect((await jamie.call("PUT", `/api/events/${event.id}${base}`, { mode: "on", rows: [] })).status).toBeGreaterThanOrEqual(403);
+    await created(event);
+    const pulls = async () => [await db.select().from(schema.pullLists), await db.select().from(schema.pullListLines)];
+    const before = await pulls();
+    const rows = [cue("18:30", "Doors open", "Casey"), cue(null, "Toasts"), cue("18:00", "Sound check")];
+    const rentals: RentalDivisionRow[] = [{ id: crypto.randomUUID(), kind: "heading", item: "Tables" }, line("Round table", { venue: true }), line("Arch", { company: false, pullLineId: crypto.randomUUID() })];
+    const opened = await open(event);
+    expect((await save(event, opened, { runOfShow: { enabled: true, rows }, rentalDivision: { enabled: true, rows: rentals } })).status).toBe(200);
+    expect(beoOptional((await open(event)).context.document)).toMatchObject({ runOfShow: { enabled: true, rows }, rentalDivision: { enabled: true, rows: rentals } });
+    expect((await getBeo(jamie, event)).content.runOfShow.rows).toEqual(rows);
+    expect(await pulls()).toEqual(before);
+    // Someone who had it open before that save can't write over it.
+    expect((await save(event, opened, { runOfShow: { enabled: false, rows: [] } })).status).toBe(409);
+
+    // Taken off, their lines go with them.
+    expect((await save(event, await open(event), { runOfShow: { enabled: false, rows }, rentalDivision: { enabled: false, rows: rentals } })).status).toBe(200);
+    expect(beoOptional((await open(event)).context.document)).toMatchObject({ runOfShow: { enabled: false, rows: [] }, rentalDivision: { enabled: false, rows: [] } });
+    expect(await db.select().from(schema.beoRunOfShow)).toEqual([]);
+  });
+
+  it("can't be changed by someone who can't edit the event", async () => {
+    const event = await seed();
+    await created(event);
+    const { revision, context } = await open(event);
+    for (const who of [jamie, casey])
+      expect((await who.call("POST", `/api/events/${event.id}/beo/structured/save`, { revision, document: withBeoOptional(context.document, { runOfShow: { enabled: true, rows: [cue(null, "Toasts")] } }) })).status).toBe(403);
+    expect(await db.select().from(schema.beoRunOfShow)).toEqual([]);
   });
 });
 
@@ -915,6 +939,7 @@ describe("importing a BEO from a file", () => {
     expect(result).toMatchObject({ eventId: event.id, replaced: null });
     const beo = await getBeo(sam, event);
     expect(beo.id).toBe(result.beoId);
+    expect(beo.content.runOfShow.enabled).toBe(true);
     expect(beo.content.runOfShow.rows.map((row) => [row.time, row.cue])).toEqual([["17:00", "Guests arrive"], ["18:30", "Toasts"]]);
     expect(beo.content.setupCleanup.setupDetails).toBe(values.setupDetails);
     expect(beo.content.notes.additionalNotes).toContain("Not recognized\nPost event: team unloads the truck");

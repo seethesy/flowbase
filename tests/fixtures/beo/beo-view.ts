@@ -41,7 +41,7 @@ const content = {
   timeline: [{ date: "2027-05-08", isEventDay: true, shifts: [],
     entries: [{ startTime: "17:00", endTime: "18:00", activity: "Cocktail hour", who: "Bar", where: "Patio" }] }],
   equipment: { groups: [], tbdCount: 0 },
-  runOfShow: { mode: "on", enabled: true, threshold: 100, rows: [{ time: "19:00", cue: "Toast", owner: "Host", notes: "Mic ready" }] },
+  runOfShow: { enabled: true, rows: [{ id: "run-1", time: "19:00", cue: "Toast", owner: "Host", notes: "Mic ready" }] },
   layout: { areas: [{ id: BEO_IDS.patio, name: "Patio", notes: "Tables in rows", hasScene: true }], loadInNotes: "Back door", parkingNotes: "Lot B" },
   setupCleanup: {
     transportationNotes: "Load Friday", setupDetails: "Linens on all tables",
@@ -74,7 +74,8 @@ export const emptyBeoView = () => beoView({ content: {
   foodSetup: { leavesKitchenTime: null, courses: [], allergens: [], dietaryTags: [], tbdCount: 0 },
   staff: { productionLead: null, assistantLeads: [], openSlots: 0, shifts: [] },
   timeline: [],
-  runOfShow: { mode: "auto", enabled: false, threshold: 100, rows: [] },
+  runOfShow: { enabled: false, rows: [] },
+  rentalDivision: { enabled: false, rows: [] },
   layout: { areas: [], loadInNotes: "", parkingNotes: "" },
   setupCleanup: { transportationNotes: "", setupDetails: "", areas: [], cleanup: [] },
   notes: { additionalNotes: "" },

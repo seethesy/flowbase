@@ -28,7 +28,7 @@ async function seedBeo(text: Partial<typeof s.beos.$inferInsert> = {}) {
 const beoPage = (beoId: string) => `/#/events/${fallGala().id}/beo/${beoId}`;
 const documentCard = (page: Page) => page.locator('[data-block-id="document"]');
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
-const empty = ["Food", "Staff", "Setup and Decor List", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes"];
+const empty = ["Food", "Staff", "Setup and Decor List", "Schedule", "Run of the Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes"];
 // The guest restrictions print whatever they hold: not reviewed is something to read.
 const filled = ["Event Summary", "Drinks", "Cleanup Checklist"];
 const mark = (page: Page, name: string) => section(page, name).getByText("Not Printing", { exact: true });
@@ -113,7 +113,7 @@ test("the editor's marked cards are not crowded at 1280×800 with the page edito
   await page.goto(`${beoPage(await seedBeo())}/edit`);
   await expect(section(page, "Additional Notes").getByRole("textbox")).toBeEnabled();
   // A custom section has its own mark: its title alone prints nothing.
-  await page.getByRole("button", { name: "Custom Section", exact: true }).click();
+  await choose(page.getByRole("combobox", { name: "Add Section", exact: true }), { label: "Custom Section" });
   await page.getByLabel("Title of Custom Section 1").fill("Synthetic parking");
   await expect(mark(page, "Custom Sections")).toHaveCount(1);
   await startEditing(page);

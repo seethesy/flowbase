@@ -2,18 +2,7 @@ import { Hono } from "hono";
 import { templateCopySchema, templateCreateSchema, templateDraftSchema } from "../../../shared/document-template";
 import { requireAnyPermission, requirePermission } from "../../auth";
 import { idParam, parseBody, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
-import {
-  archiveTemplate,
-  copyTemplate,
-  createPersonalTemplate,
-  createTemplate,
-  getTemplate,
-  listTemplates,
-  promoteTemplate,
-  publishTemplate,
-  saveTemplateDraft,
-  setDefaultTemplate,
-} from "../../records/settings/document-templates";
+import { archiveTemplate, copyTemplate, createPersonalTemplate, createTemplate, getTemplate, listTemplates, promoteTemplate, publishTemplate, saveTemplateDraft, setDefaultTemplate } from "../../records/settings/document-templates";
 
 // /api/document-templates: Company settings › Templates and Settings › My
 // Templates. Company templates are the Admin's (settings.manage); anyone who

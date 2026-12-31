@@ -1,4 +1,6 @@
-import { ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, displayTimeRange, isDrinkCourse, type BeoAreaKind, type BeoContent, type BeoOwnText } from "./beo";
+import {
+  ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, beoOptionalSections, displayTimeRange, filledRentals, filledRunOfShow, isDrinkCourse, type BeoAreaKind, type BeoContent, type BeoOptionalSection, type BeoOwnText,
+} from "./beo";
 import { beoContacts, beoDetails, beoMoreDetails } from "./beo-model";
 import { blockTitle, fillTokens, tokensIn, type BlockOf, type PublishedTemplate, type RichDoc, type RichNode, type TemplateBlock } from "./document-template";
 import { timelineWhoLabel, type EventTimeline } from "./event-timeline";
@@ -107,7 +109,7 @@ export function beoTimelineRows(days: readonly TimelineDayLike[], full = false):
 // --- Its sections -----------------------------------------------------------------
 
 export const beoSectionKeys = [
-  "locked", "restrictions", "summary", "menu", "drinks", "staff", "timeline", "run_of_show", "layout", "setup", "cleanup", "pull_lists", "photos", "custom", "details", "notes", "page_break",
+  "locked", "restrictions", "summary", "menu", "drinks", "staff", "timeline", "run_of_show", "layout", "setup", "cleanup", "pull_lists", "rental_division", "photos", "custom", "details", "notes", "page_break",
 ] as const;
 export type BeoSectionKey = (typeof beoSectionKeys)[number];
 // `details`: the section also has what the event and the BEO hold for it. Of the
@@ -132,6 +134,37 @@ function keyOfBlock(block: TemplateBlock): BeoSectionKey | null {
   }
 }
 
+// --- Sections a BEO can have ------------------------------------------------------
+
+// What a BEO has for its Run of the Show and its Rental Division List, whether it
+// shows its event's records as its own or not.
+export type BeoOptional = Pick<BeoContent, "runOfShow" | "rentalDivision">;
+export const optionalField = { run_of_show: "runOfShow", rental_division: "rentalDivision" } as const satisfies Record<BeoOptionalSection, keyof BeoOptional>;
+export const isOptionalSection = (key: string): key is BeoOptionalSection => (beoOptionalSections as readonly string[]).includes(key);
+export const beoOptional = (document: StructuredDocument): BeoOptional | null => document.beo?.content ?? document.beo?.facts ?? null;
+export const beoSectionOn = (document: StructuredDocument, key: BeoOptionalSection) => Boolean(beoOptional(document)?.[optionalField[key]].enabled);
+export function withBeoOptional(document: StructuredDocument, change: Partial<BeoOptional>): StructuredDocument {
+  const beo = document.beo;
+  if (!beo) return document;
+  if (beo.content) return { ...document, beo: { ...beo, content: { ...beo.content, ...change } } };
+  return beo.facts ? { ...document, beo: { ...beo, facts: { ...beo.facts, ...change } } } : document;
+}
+// The section put on the BEO, or taken off it with its rows kept until the save.
+export const withBeoSection = (document: StructuredDocument, key: BeoOptionalSection, enabled: boolean): StructuredDocument => {
+  const optional = beoOptional(document);
+  return optional ? withBeoOptional(document, { [optionalField[key]]: { ...optional[optionalField[key]], enabled } }) : document;
+};
+
+// What a BEO made from a template starts with: the sections among the template's
+// blocks, and the lines the template gives its Run of the Show.
+export function startingOptional(blocks: readonly TemplateBlock[]): BeoOptional {
+  const of = (part: BeoOptionalSection) => blocks.find((block): block is BlockOf<"event"> => block.kind === "event" && block.part === part);
+  return {
+    runOfShow: { enabled: Boolean(of("run_of_show")), rows: (of("run_of_show")?.rows ?? []).map((row) => ({ ...row, id: crypto.randomUUID() })) },
+    rentalDivision: { enabled: Boolean(of("rental_division")), rows: [] },
+  };
+}
+
 // Its tab was removed from the event. A copy kept on a device from before BEOs
 // said so has no list.
 const tabRemoved = (key: BeoSectionKey, document: StructuredDocument) =>
@@ -143,7 +176,8 @@ const tabRemoved = (key: BeoSectionKey, document: StructuredDocument) =>
 // something in it that the template leaves out still has its place.
 export function beoSectionList(blocks: readonly TemplateBlock[], document: StructuredDocument, { inColor = false }: BeoLookOption = {}): BeoSectionEntry[] {
   const content = document.beo?.content ?? null;
-  const kept = (entry: BeoSectionEntry) => (inColor && entry.key === "drinks") || !tabRemoved(entry.key, document);
+  // A section the BEO doesn't have stays off, whatever its template holds.
+  const kept = ({ key }: BeoSectionEntry) => ((inColor && key === "drinks") || !tabRemoved(key, document)) && (!isOptionalSection(key) || beoSectionOn(document, key));
   const main = blocks.find((block) => keyOfBlock(block) === "summary");
   const list = blocks.flatMap((block): BeoSectionEntry[] => {
     const key = keyOfBlock(block);
@@ -166,6 +200,8 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
   }
   if (!content) {
     addFilled("timeline", "custom");
+    addAfter("run_of_show", "timeline", "staff");
+    addAfter("rental_division", "setup", "staff");
     return list.filter(kept);
   }
   if (!has("summary")) list.splice(list.map((entry) => entry.key === "locked" || entry.key === "restrictions").lastIndexOf(true) + 1, 0, { key: "summary", block: null, details: true });
@@ -175,13 +211,13 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
   addAfter("setup", "layout");
   addAfter("cleanup", "setup");
   addAfter("pull_lists", "cleanup");
+  addAfter("rental_division", "pull_lists");
   addFilled("photos", "custom");
   // What a BEO in color has no row for in its Event Summary; another has it there.
   if (inColor) addFilled("details");
   addAfter("notes");
-  // Food or Drinks removed from the event stay off its BEO, and so does a run of show that is off.
-  return list.filter((entry) => kept(entry) && !(entry.key === "drinks" && !inColor && !document.beo?.builtFrom && content.drinks && !content.drinks.shown)
-    && !(entry.key === "run_of_show" && !content.runOfShow.enabled));
+  // Food or Drinks removed from the event stay off its BEO.
+  return list.filter((entry) => kept(entry) && !(entry.key === "drinks" && !inColor && !document.beo?.builtFrom && content.drinks && !content.drinks.shown));
 }
 
 // --- What prints --------------------------------------------------------------------
@@ -276,7 +312,9 @@ export function beoSectionEmpty(key: BeoSectionKey, document: StructuredDocument
       ? !hasContent(event.staff.productionLead, ...event.staff.assistantLeads) && !event.staff.shifts.length
       : !document.staffing.some((line) => hasContent(line.position, note(beoLineKey.staff(line))));
     case "timeline": return !beo.timeline.some((row) => hasContent(row.time, row.what, row.who));
-    case "run_of_show": return !content?.runOfShow.enabled || !content.runOfShow.rows.some((row) => hasContent(row.time, row.cue, row.owner, row.notes));
+    case "run_of_show": return !beoSectionOn(document, key) || !filledRunOfShow(beoOptional(document)!.runOfShow.rows).length;
+    // Headings with no line under them are nothing yet.
+    case "rental_division": return !beoSectionOn(document, key) || !filledRentals(beoOptional(document)!.rentalDivision.rows).some((row) => row.kind === "line");
     case "layout": return !content || (!areas("layout", content.layout.areas) && !hasContent(content.layout.loadInNotes, content.layout.parkingNotes));
     case "setup": return !(content && (hasContent(content.setupCleanup.setupDetails) || areas("setup", content.setupCleanup.areas)))
       && !document.rentals.some((line) => line.quantity > 0 && hasContent(line.item, line.details, note(beoLineKey.setup(line))));
@@ -348,13 +386,13 @@ export function beoPrintedSections(blocks: readonly TemplateBlock[], document: S
 // among them. `prints` says whether the card is on the BEO as it stands, and
 // `leftOut` names the template's blocks on a card that prints without them.
 const editorOrder = [
-  "restrictions", "summary", "menu", "drinks", "staff", "setup", "cleanup", "timeline", "run_of_show", "layout", "pull_lists", "photos", "custom", "notes",
+  "restrictions", "summary", "menu", "drinks", "staff", "setup", "cleanup", "timeline", "run_of_show", "layout", "pull_lists", "rental_division", "photos", "custom", "notes",
 ] as const satisfies readonly BeoSectionKey[];
 export type BeoEditorKey = (typeof editorOrder)[number];
 export type BeoEditorSection = { key: BeoEditorKey; blocks: TemplateBlock[]; prints: boolean; leftOut: string[] };
 export function beoEditorSections(blocks: readonly TemplateBlock[], document: StructuredDocument, values: Values = document.values, look: BeoLookOption = {}): BeoEditorSection[] {
   const list = beoSectionList(blocks, document, look);
-  const always: BeoEditorKey[] = ["summary", "timeline", "custom", ...(document.beo?.content ? ["run_of_show" as const] : [])];
+  const always: BeoEditorKey[] = ["summary", "timeline", "custom"];
   return editorOrder.flatMap((key) => {
     const entries = list.filter((entry) => entry.key === key);
     if (!entries.length && !always.includes(key)) return [];
@@ -403,5 +441,7 @@ export function withEventRecords(document: StructuredDocument, latest: Structure
   if (!document.beo || !latest.beo) return document;
   const { timeline, content, facts, areaPhotos, leftOut, restrictions } = latest.beo;
   const next = { ...document, values: latest.values, beo: { ...document.beo, timeline, content, facts, areaPhotos, leftOut, restrictions } };
-  return document.beo.content && content ? withOwnText(next, beoOwnText(document.beo.content)) : next;
+  const own = document.beo.content && content ? withOwnText(next, beoOwnText(document.beo.content)) : next;
+  const optional = beoOptional(document);
+  return optional ? withBeoOptional(own, { runOfShow: optional.runOfShow, rentalDivision: optional.rentalDivision }) : own;
 }

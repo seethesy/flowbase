@@ -5,7 +5,7 @@ import { test, expect } from "../auth-fixture";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { drinkPackages, eventDrinks, leads, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
-import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 import { DOCX_TYPE } from "../../../shared/proposals";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { syntheticProposalTemplate, TEMPLATE_MENU_LINE } from "../../fixtures/proposals/synthetic-proposal-template";

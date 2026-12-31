@@ -8,7 +8,7 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { mockAttachmentsApi } from "../mock-api";
 import { documentTemplateVersions, drinkPackages, eventDrinks, events, proposalEditLocks, proposals, proposalVersions, recipes } from "../../../worker/db/schema";
-import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
 
 // As the seeded Admin: New from template opens the structured editor

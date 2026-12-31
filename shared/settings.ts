@@ -258,9 +258,6 @@ export const businessDefaultsSchema = z.object({
   timeIntervalMinutes: z.number().int()
     .refine((value) => (timeIntervalChoices as readonly number[]).includes(value), "Pick 5, 10, 15, 30 or 60 minutes.")
     .default(15),
-  // Events with at least this many guests get a run-of-show section on their BEO
-  // unless it is turned on or off by hand.
-  runOfShowGuestThreshold: z.number().int().min(1).max(10_000).default(150),
   // The cleanup checklist every new BEO starts from.
   cleanupTemplate: z.array(cleanupSectionSchema).max(20).default(defaultCleanupTemplate),
   // Event cards an event hides until someone shows them there

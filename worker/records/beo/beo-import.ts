@@ -45,11 +45,14 @@ export async function importBeo(db: Db, actor: Actor, input: Input): Promise<Beo
       ...(input.runOfShow.length > 0 && { runOfShowMode: "on" as const }),
       updatedBy: actor.userId,
     }).where(eq(beos.id, beo.id));
-    if (input.runOfShow.length)
+    if (input.runOfShow.length) {
+      // In place of the lines its template starts with.
+      await tx.delete(beoRunOfShow).where(eq(beoRunOfShow.beoId, beo.id));
       await tx.insert(beoRunOfShow).values(input.runOfShow.map((row, index) => ({
         beoId: beo.id, eventId, time: row.time, cue: row.cue, owner: row.owner, notes: row.notes,
         sortOrder: index, createdBy: actor.userId, updatedBy: actor.userId,
       })));
+    }
     // What was imported is how this BEO starts, not a change to it.
     await startBeoLog(tx, actor, eventId);
     await writeAudit(tx, actor, {

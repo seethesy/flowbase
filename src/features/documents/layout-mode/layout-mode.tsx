@@ -20,7 +20,7 @@ import { usePhone } from "../../../components/shared/use-phone";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import { SegmentedControl } from "../../../components/ui/segmented-control";
 import { useLiveLayout } from "../render/document-preview";
-import { FormatBar, ObjectBar, ResetLayout, SectionBar, TableBar, type FormatActions, type ImageSize } from "./bars";
+import { FormatBar, ObjectBar, RemoveSection, ResetLayout, SectionBar, TableBar, type FormatActions, type ImageSize } from "./bars";
 import { ImagePicker, TableSize, type AddedPicture } from "./dialogs";
 import { typedTexts, withoutBreaks, type LayoutHost } from "./host";
 import { linesOfSections, pageLines, runsByLine, stateOfLines, type LineState, type PageLine } from "./page-lines";
@@ -121,16 +121,25 @@ function ChosenBars({ table, object, full, disabled, change, onSize, onRemove }:
 }
 
 // What to know about what is chosen.
-function Note({ fixed, longer, fromEvent, nothing }: { fixed: boolean; longer: boolean; fromEvent: boolean; nothing: boolean }) {
+function Note({ fixed, longer, fromEvent, empty, nothing }: { fixed: boolean; longer: boolean; fromEvent: boolean; empty: boolean; nothing: boolean }) {
   return (
     <p className="doc-layout-note muted" role="status">
       {fixed ? <T id="layout-mode.note.fixed">What the client signs stays where the template has it.</T>
         : longer ? <T id="layout-mode.note.longer">This section is longer than a page, so it goes on to the next one.</T>
           : fromEvent ? <T id="layout-mode.note.from-event">This line comes from each event, so a template can&apos;t style it.</T>
-            : nothing ? <T id="layout-mode.note.start">Choose text or a section on the page to change how it looks.</T> : null}
+            : empty ? <T id="layout-mode.note.empty">This section prints once there is something in it. Fill it in under Content.</T>
+              : nothing ? <T id="layout-mode.note.start">Choose text or a section on the page to change how it looks.</T> : null}
     </p>
   );
 }
+
+// For a section that can go.
+function Removal({ host, chosen, onRemoved }: { host: LayoutHost; chosen: ListedSection | null; onRemoved: () => void }) {
+  const { removal } = host;
+  return host.editable && chosen && removal?.can(chosen) ? <RemoveSection onRemove={() => { onRemoved(); removal.remove(chosen.id); }} /> : null;
+}
+const footerOf = (host: LayoutHost, section: string | null, choose: (id: string) => void) => (typeof host.footer === "function" ? host.footer({ section, choose }) : host.footer);
+const printsNothing = (chosen: ListedSection | null, of: PageMarks["of"]) => of === "document" && chosen !== null && chosen.page === null;
 
 export function LayoutMode({ host }: { host: LayoutHost }) {
   const { input, of, editable, onChange, history } = host;
@@ -359,6 +368,7 @@ export function LayoutMode({ host }: { host: LayoutHost }) {
 
   if (error) return <ErrorText message={error} />;
   if (!layout || !metrics) return <LoadingSkeleton />;
+  const footer = footerOf(host, section, chooseSection);
   const nameOf = (line: PageLine) => (isTyped(line.src) ? texts.find(({ src }) => src === line.src)?.label ?? "Text" : line.kind === "image" ? "Image" : line.kind === "divider" ? "Divider" : line.words.replace(/\s+/g, " ").trim().slice(0, 200));
 
   return (
@@ -377,17 +387,18 @@ export function LayoutMode({ host }: { host: LayoutHost }) {
         {/* Always there, so the pages stay where they are when it changes. */}
         <div className="doc-layout-bar">
           <ChosenBars table={table} object={object} full={full} disabled={!editable} change={text.change} onSize={resize} onRemove={removeObject} />
-          <Note fixed={stuck || Boolean(chosen?.fixed)} longer={Boolean(place && !place.split) && new Set(layout.sections.filter(({ id }) => id === section).map((one) => one.page)).size > 1} fromEvent={linesOn.length > 0 && !linesOn.every(lasting)} nothing={!section && !active && !keys.length} />
+          <Note fixed={stuck || Boolean(chosen?.fixed)} longer={Boolean(place && !place.split) && new Set(layout.sections.filter(({ id }) => id === section).map((one) => one.page)).size > 1} fromEvent={linesOn.length > 0 && !linesOn.every(lasting)} empty={printsNothing(chosen, of)} nothing={!section && !active && !keys.length} />
+          <Removal host={host} chosen={chosen} onRemoved={() => chooseSection(null)} />
           {of === "document" && <ResetLayout disabled={!canReset} onReset={reset} />}
         </div>
       </div>
       <div className="doc-layout-body">
-        {!phone && <SectionList sections={sections} chosen={section} editable={editable} onChoose={chooseSection} onOrder={reorder} footer={host.footer} />}
+        {!phone && <SectionList sections={sections} chosen={section} editable={editable} onChoose={chooseSection} onOrder={reorder} footer={footer} />}
         <Pages layout={layout} metrics={metrics} lines={onPages} text={text} editable={editable} nameOf={nameOf} wantsLines={wantsLines}
           chosen={{ lines: new Set(keys), last: lines?.last ?? null, section }} onPress={press} onDrag={drag} onEnter={(line) => { if (line) chooseLines(line); }} onLineKey={onLineKey}
           onRemoveBreak={dropBreak} onColumns={(id, widths) => { const cut = id.lastIndexOf("@"); if (openText(id.slice(0, cut))) text.change((one) => setColumns(one, Number(id.slice(cut + 1)), widths)); }} />
       </div>
-      {phone && host.footer}
+      {phone && footer}
       {dialog === "table" && <TableSize onClose={() => setDialog(null)} onInsert={(columns, rows) => { setDialog(null); text.change((one) => insertTable(one, columns, rows)); back(); }} />}
       {dialog === "image" && (
         <ImagePicker eventId={host.eventId} upload={host.upload} onClose={() => setDialog(null)} onPick={(picture) => {

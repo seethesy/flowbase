@@ -6,7 +6,6 @@ import {
   checkItemInputSchema,
   cleanupInputSchema,
   layoutCopyInputSchema,
-  runOfShowInputSchema,
 } from "../../../shared/beo";
 import { beoListQuerySchema } from "../../../shared/beo-list";
 import { beoImportInputSchema } from "../../../shared/beo-import";
@@ -31,15 +30,13 @@ import {
   getAreaScene,
   saveAreaScene,
   saveCleanup,
-  saveRunOfShow,
   updateArea,
 } from "../../records/beo/beo-edit";
 
 // The banquet event order (144, 148), mounted at /api/events. Anyone who
 // can open the event reads the BEO, as projectBeo allows their role; an event they
 // can't open answers 404. The records check who may generate and edit.
-// The run of show, areas, layouts and cleanup checklist (146, 147) are
-// edited through the routes below.
+// Areas, layouts and the cleanup checklist are edited through the routes below.
 export function beoRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
@@ -79,13 +76,6 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/:id/beo", read, async (c) => {
     const id = eventId(c);
     return c.json(await record(c, (db, actor) => createBeo(db, actor, id)), 201);
-  });
-
-  // Run of show.
-  routes.put("/:id/beo/run-of-show", read, async (c) => {
-    const id = eventId(c);
-    const input = await parseBody(c, runOfShowInputSchema);
-    return c.json(await record(c, (db, actor) => saveRunOfShow(db, actor, id, input)));
   });
 
   // Setup and layout areas (147).

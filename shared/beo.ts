@@ -46,8 +46,7 @@ export const beoSectionLabels: Record<BeoSection, string> = {
 };
 
 // The text and times a BEO keeps for itself, written with the BEO editor's Save.
-// The cleanup checklist, setup areas, layouts and run of show have their own
-// routes below (146, 147).
+// The cleanup checklist, setup areas and layouts have their own routes below.
 export const beoOwnTextSchema = z.object({
   // Room for a whole imported BEO's notes.
   setupDetails: text(20_000),
@@ -61,30 +60,73 @@ export const beoOwnTextSchema = z.object({
 });
 export type BeoOwnText = z.infer<typeof beoOwnTextSchema>;
 
-// --- Run of show -----------------------------------------------------
+// --- Sections a BEO can have ---------------------------------------------
 
-// auto: on once the guest count reaches the settings threshold; on/off: by hand.
-export const runOfShowModes = ["auto", "on", "off"] as const;
-export const runOfShowModeSchema = z.enum(runOfShowModes);
-export type RunOfShowMode = z.infer<typeof runOfShowModeSchema>;
-export const runOfShowModeLabels: Record<RunOfShowMode, string> = {
-  auto: "Automatic (By Guest Count)",
-  on: "Always On",
-  off: "Always Off",
-};
+// Run of the Show and Rental Division List: on a BEO once its template or someone
+// in the editor puts them there, written with the editor's Save. A section that is
+// off keeps its rows until the BEO is saved.
+export const beoOptionalSections = ["run_of_show", "rental_division"] as const;
+export type BeoOptionalSection = (typeof beoOptionalSections)[number];
+export const RUN_OF_SHOW_MAX = 200;
+export const RENTAL_DIVISION_MAX = 500;
 
-// A minute-by-minute line: when, what happens, who owns it, and notes.
-export const runOfShowRowInputSchema = z.object({
-  time: localTime,
-  cue: text(300).min(1, "Describe the cue."),
+// A line of the Run of the Show: when, what happens, who owns it, and notes. One
+// without a time prints after the others, under "Time to Be Set".
+export const runOfShowRowSchema = z.object({
+  // Empty on a copy saved before lines had them.
+  id: z.string().max(100).default(""),
+  time: localTime.nullable().default(null),
+  cue: text(300).default(""),
   owner: text(200).default(""),
   notes: text(1000).default(""),
 });
-// PUT /api/events/<id>/beo/run-of-show replaces the mode and every row.
-export const runOfShowInputSchema = z
-  .object({ mode: runOfShowModeSchema, rows: z.array(runOfShowRowInputSchema).max(200) })
-  .strict();
-export type RunOfShowInput = z.input<typeof runOfShowInputSchema>;
+export type RunOfShowRow = z.infer<typeof runOfShowRowSchema>;
+export const TIME_TO_BE_SET = "Time to Be Set";
+export const inRunOrder = <Row extends Pick<RunOfShowRow, "time">>(rows: readonly Row[]) =>
+  ({ timed: rows.filter((row) => row.time), later: rows.filter((row) => !row.time) });
+
+// Who brings what: an item's line, or a heading over the lines after it.
+export const rentalProviders = ["company", "client", "venue"] as const;
+export type RentalProvider = (typeof rentalProviders)[number];
+export const rentalProviderLabels: Record<RentalProvider, string> = { company: "Company", client: "Client", venue: "Venue" };
+export const NOT_DECIDED = "Not Decided";
+export const rentalLineSchema = z.object({
+  id: z.string().min(1).max(100),
+  kind: z.literal("line"),
+  item: text(300).default(""),
+  quantity: text(60).default(""),
+  company: z.boolean().default(false),
+  client: z.boolean().default(false),
+  venue: z.boolean().default(false),
+  notes: text(1000).default(""),
+  // The pull list line it was filled from.
+  pullLineId: id.nullable().default(null),
+});
+export type RentalLine = z.infer<typeof rentalLineSchema>;
+export const rentalDivisionRowSchema = z.discriminatedUnion("kind", [
+  rentalLineSchema,
+  z.object({ id: z.string().min(1).max(100), kind: z.literal("heading"), item: text(300).default("") }),
+]);
+export type RentalDivisionRow = z.infer<typeof rentalDivisionRowSchema>;
+export const rentalDecided = (line: Pick<RentalLine, RentalProvider>) => rentalProviders.some((one) => line[one]);
+// Their rows with something typed in them: what is saved and printed.
+export const filledRunOfShow = (rows: readonly RunOfShowRow[]) => rows.filter((row) => row.time || [row.cue, row.owner, row.notes].some((value) => value.trim()));
+export const filledRentals = (rows: readonly RentalDivisionRow[]) =>
+  rows.filter((row) => (row.kind === "heading" ? [row.item] : [row.item, row.quantity, row.notes]).some((value) => value.trim()));
+
+// The list with the event's rentals added at its end, each once: a line that was
+// added before is known by its pull list line, and one typed by hand by its name.
+export function addFromPullList(rows: readonly RentalDivisionRow[], pullTables: BeoContent["pullTables"]): RentalDivisionRow[] {
+  const name = (value: string) => value.trim().toLowerCase();
+  const lines = rows.filter((row) => row.kind === "line");
+  const added = new Set(lines.map((row) => row.pullLineId));
+  const typed = new Set(lines.filter((row) => !row.pullLineId).map((row) => name(row.item)));
+  const rentals = pullTables.filter(({ list }) => list === "rental").flatMap(({ sections }) => sections.flatMap((section) => section.lines));
+  return [...rows, ...rentals.filter((line) => !added.has(line.id) && !typed.has(name(line.name))).map((line): RentalLine => ({
+    id: crypto.randomUUID(), kind: "line", item: line.name.slice(0, 300), quantity: line.quantity === null ? "" : String(line.quantity),
+    company: true, client: false, venue: false, notes: "", pullLineId: line.id,
+  }))].slice(0, RENTAL_DIVISION_MAX);
+}
 
 // --- Setup and layout areas (147) -------------------------------------
 
@@ -281,13 +323,9 @@ export const beoContentSchema = z.object({
     ),
     tbdCount: z.number().int(),
   }),
-  runOfShow: z.object({
-    mode: runOfShowModeSchema,
-    // Shown on the BEO: turned on by hand, or automatic and over the threshold.
-    enabled: z.boolean(),
-    threshold: z.number().int(),
-    rows: z.array(z.object({ time: z.string(), cue: z.string(), owner: z.string(), notes: z.string() })),
-  }),
+  // enabled: the section is on the BEO.
+  runOfShow: z.object({ enabled: z.boolean(), rows: z.array(runOfShowRowSchema).max(RUN_OF_SHOW_MAX) }),
+  rentalDivision: z.object({ enabled: z.boolean(), rows: z.array(rentalDivisionRowSchema).max(RENTAL_DIVISION_MAX) }).default({ enabled: false, rows: [] }),
   layout: z.object({
     areas: z.array(areaSchema),
     loadInNotes: z.string(),
@@ -399,7 +437,7 @@ const qty = (quantity: number | null) => (quantity === null ? "TBD" : String(qua
 const list = (values: string[]) => values.join("; ");
 
 export function beoFields(content: BeoContent): BeoField[] {
-  const { event, summary, foodSetup, staff, equipment, layout, setupCleanup, notes, runOfShow } = content;
+  const { event, summary, foodSetup, staff, equipment, layout, setupCleanup, notes, runOfShow, rentalDivision } = content;
   const field = (key: string, label: string, section: BeoSection, value: string): BeoField => ({
     key,
     label,
@@ -476,10 +514,12 @@ export function beoFields(content: BeoContent): BeoField[] {
     ),
     field(
       "run_of_show",
-      "Run of show",
+      "Run of the Show",
       "timeline",
-      runOfShow.enabled ? list(runOfShow.rows.map((r) => `${r.time} ${r.cue}${r.owner ? ` (${r.owner})` : ""}${r.notes ? ` – ${r.notes}` : ""}`)) : "",
+      runOfShow.enabled ? list(runOfShow.rows.map((r) => `${r.time ? `${r.time} ` : ""}${r.cue}${r.owner ? ` (${r.owner})` : ""}${r.notes ? ` – ${r.notes}` : ""}`)) : "",
     ),
+    // Empty while it isn't on the BEO, so BEOs from before it show no change.
+    field("rental_division", "Rental Division List", "equipment", rentalDivision.enabled ? list(rentalDivision.rows.map(rentalDivisionText)) : ""),
     field("areas", "Layout areas", "layout", list(layout.areas.map((a) => (a.notes ? `${a.name}: ${a.notes}` : a.name)))),
     field("load_in_notes", "Load-in notes", "layout", layout.loadInNotes),
     field("parking_notes", "Parking notes", "layout", layout.parkingNotes),
@@ -505,6 +545,10 @@ export function beoFields(content: BeoContent): BeoField[] {
     field("additional_notes", "Additional notes", "notes", notes.additionalNotes),
   ];
 }
+
+// "Charger plates × 120 (Client, Venue) – gold rim"; a heading is its words.
+const rentalDivisionText = (row: RentalDivisionRow) => (row.kind === "heading" ? `${row.item}:`
+  : `${row.item}${row.quantity ? ` × ${row.quantity}` : ""} (${rentalProviders.filter((one) => row[one]).map((one) => rentalProviderLabels[one]).join(", ") || NOT_DECIDED})${row.notes ? ` – ${row.notes}` : ""}`);
 
 // "Allergies: Peanuts · Dietary: Vegan · Fryer is shared"; empty while nobody has reviewed them.
 const restrictionsField = (value: GuestRestrictions | null | undefined) =>

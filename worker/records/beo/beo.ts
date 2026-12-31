@@ -12,6 +12,7 @@ import {
   type BeoView,
 } from "../../../shared/beo";
 import { shiftKindLabels, slotLabel, type EventRoster } from "../../../shared/event-staff";
+import { startingOptional } from "../../../shared/beo-document";
 import { timelineWhoLabel, type EventTimeline } from "../../../shared/event-timeline";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
@@ -34,7 +35,7 @@ import {
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can, projectBeo } from "../../policy";
 import { writeAudit } from "../../audit/log";
-import { businessDefaults, loadParts, noParts, partsContent, seedParts, type BeoParts } from "./beo-parts";
+import { loadParts, noParts, partsContent, saveOptional, seedParts, type BeoParts } from "./beo-parts";
 import { groupBy, indexBy } from "../core/paging";
 import { rostersOf } from "../events/event-staff";
 import { timelinesOf } from "../events/event-timeline";
@@ -42,6 +43,7 @@ import { findVisibleEvent, getEvent, getEvents, lockVisibleEvent } from "../even
 import { kitchenMenusOf } from "../kitchen/kitchen-menu";
 import { pullListsOf } from "../events/pull-list";
 import { beoDrinksOf } from "../events/drinks";
+import { findDefaultTemplate } from "../settings/live-templates";
 import { requestBeoPdf, setBeoPdfArchived } from "./beo-documents";
 
 // The banquet event order (144, 148): one per event, always current. The
@@ -73,7 +75,7 @@ export async function findBeo(tx: DbLike, eventId: string, lock = false) {
   return row as BeoRow | undefined;
 }
 
-type StoredBeo = Pick<BeoRow, "id" | "setupDetails" | "transportationNotes" | "additionalNotes" | "runOfShowMode" | "components" | "setupStart" | "setupEnd" | "breakdownStart" | "breakdownEnd">;
+type StoredBeo = Pick<BeoRow, "id" | "setupDetails" | "transportationNotes" | "additionalNotes" | "runOfShowMode" | "rentalDivision" | "components" | "setupStart" | "setupEnd" | "breakdownStart" | "breakdownEnd">;
 
 // The ten sections with every contact filled in. Never read this
 // to a person: pass it through projectBeo first.
@@ -105,7 +107,7 @@ async function assembleBeos(tx: DbLike, actor: Actor, entries: { eventId: string
     pullListsOf(tx, all, eventIds),
     beoDrinksOf(tx, eventIds),
   ]);
-  const [truckRows, clientContactRows, venueContactRows, venueRowsFound, salespeople, partsByBeo, defaults] = await Promise.all([
+  const [truckRows, clientContactRows, venueContactRows, venueRowsFound, salespeople, partsByBeo] = await Promise.all([
     // The Event summary's Transportation is the event's trucks.
     tx.select({ eventId: truckAssignments.eventId, name: trucks.name }).from(truckAssignments)
       .innerJoin(trucks, eq(trucks.id, truckAssignments.truckId))
@@ -124,7 +126,6 @@ async function assembleBeos(tx: DbLike, actor: Actor, entries: { eventId: string
     venueIds.length ? tx.select().from(venues).where(inArray(venues.id, venueIds)) : [],
     personNames(tx, list.map((event) => event.assignedSalespersonId)),
     loadParts(tx, entries.flatMap(({ stored }) => (stored ? [stored.id] : []))),
-    businessDefaults(tx),
   ]);
   const trucksByEvent = groupBy(truckRows, (row) => row.eventId);
   const contactsByClient = groupBy(clientContactRows, (row) => row.clientId);
@@ -147,13 +148,12 @@ async function assembleBeos(tx: DbLike, actor: Actor, entries: { eventId: string
       venue: event.venue ? venueById.get(event.venue.id) : undefined,
       salesperson: event.assignedSalespersonId ? salespeople.get(event.assignedSalespersonId) ?? null : null,
       parts: (stored && partsByBeo.get(stored.id)) || noParts,
-      runOfShowGuestThreshold: defaults.runOfShowGuestThreshold,
     })]];
   }));
 }
 
 // One event's BEO from the records read for it.
-function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckNames, clientRows, venueRows, venue, salesperson, parts, runOfShowGuestThreshold }: {
+function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckNames, clientRows, venueRows, venue, salesperson, parts }: {
   event: FlowEvent;
   found: StoredBeo | null;
   roster: EventRoster;
@@ -167,14 +167,8 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
   venue: typeof venues.$inferSelect | undefined;
   salesperson: string | null;
   parts: BeoParts;
-  runOfShowGuestThreshold: number;
 }): BeoContent {
-  const extra = partsContent(
-    parts,
-    found?.runOfShowMode ?? "auto",
-    event.guestCount,
-    runOfShowGuestThreshold,
-  );
+  const extra = partsContent(parts, found);
   const poc = clientRows.find((row) => row.id === event.pocContactId);
   const lines = menu.courses.flatMap((course) => course.lines);
   const unique = (values: string[]) => [...new Set(values)].sort((a, b) => a.localeCompare(b));
@@ -284,6 +278,7 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
       })),
     })),
     runOfShow: extra.runOfShow,
+    rentalDivision: extra.rentalDivision,
     equipment: {
       groups: equipmentGroups,
       tbdCount: equipmentGroups.flatMap((group) => group.lines).filter((line) => line.tbd).length,
@@ -510,6 +505,8 @@ export async function ensureBeoDraft(tx: DbLike, userId: string | null, eventId:
     .returning();
   const event = await getEvent(asDb(tx), actor, eventId);
   await seedParts(tx, { userId }, row, event.areas.map((area) => area.name));
+  const template = await findDefaultTemplate(asDb(tx), "beo");
+  if (template) await saveOptional(tx, { userId }, row, { runOfShow: { enabled: false, rows: [] }, rentalDivision: { enabled: false, rows: [] } }, startingOptional(template.content.blocks));
   await startBeoLog(tx, actor, eventId);
   return true;
 }

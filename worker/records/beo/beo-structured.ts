@@ -1,7 +1,7 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { beoOwnTextSchema } from "../../../shared/beo";
-import { beoOwnText, beoValues, ownBeoDocument, withEventRecords } from "../../../shared/beo-document";
+import { beoOptional, beoOwnText, beoValues, ownBeoDocument, withEventRecords } from "../../../shared/beo-document";
 import { beoLineChanges, pruneServings } from "../../../shared/beo-servings";
 import { placedPictures } from "../../../shared/rich-text";
 import {
@@ -22,7 +22,7 @@ import { beos, events, proposals, proposalVersions, recipes, truckAssignments, t
 import { fingerprint } from "../../google/crypto";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
-import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
+import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/live-templates";
 import { getCachedSettings } from "../settings/settings";
 import { eventDocumentValuesFor } from "../sales/proposal-drafts";
 import { rentalsFromLinked, savedDrinks } from "../sales/proposal-structured";
@@ -30,6 +30,7 @@ import { profileOf } from "../staff/printed-profile";
 import { findVisibleEvent, lockVisibleEvent } from "../events/events";
 import { ensureBeoDraft, findBeo, logBeoChanges, startBeoLog, syncBeo } from "./beo";
 import { composeBeo, storedBeoDocument } from "./beo-document";
+import { saveOptional } from "./beo-parts";
 import { requestBeoPdf } from "./beo-documents";
 import { refuseWhileOthersEdit } from "./beo-edit-locks";
 
@@ -110,8 +111,9 @@ export async function generateStructuredBeo(tx: DbLike, actor: Actor, eventId: s
 }
 
 // The BEO row and everything the editor's Save writes on it, as one short name.
-const revisionOf = (beo: NonNullable<Awaited<ReturnType<typeof findBeo>>>) => fingerprint([
+const revisionOf = (beo: NonNullable<Awaited<ReturnType<typeof findBeo>>>, document: StructuredDocument) => fingerprint([
   beo.id, beo.document, beo.components, beo.setupDetails, beo.transportationNotes, beo.additionalNotes, beo.setupStart, beo.setupEnd, beo.breakdownStart, beo.breakdownEnd,
+  beo.runOfShowMode, beoOptional(document)?.runOfShow.rows, beo.rentalDivision,
 ]);
 
 async function findDocument(db: DbLike, eventId: string) {
@@ -145,7 +147,7 @@ export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindin
   }
   return {
     beoId: beo.id,
-    revision: await revisionOf(beo),
+    revision: await revisionOf(beo, document),
     context: {
       proposalId: proposal?.id ?? builtFrom?.proposalId ?? beo.id,
       proposalTitle: proposal?.title ?? "",
@@ -213,10 +215,10 @@ export async function saveStructuredBeo(db: Db, actor: Actor, env: Partial<Bindi
     if (!beo) throw notFound("Banquet event order");
     await refuseWhileOthersEdit(tx, actor, beo.id);
     const builtFrom = document.beo?.builtFrom ?? null;
-    // An import, a proposal's Generate BEO or someone else's Save came first.
-    if (revision !== await revisionOf(beo) || (builtFrom?.proposalId ?? null) !== (storedBeoDocument(beo)?.beo?.builtFrom?.proposalId ?? null))
-      throw new ApiError(409, "BEO_CHANGED", "This event's BEO was changed or replaced while you were editing. Reload the editor to see it as it is now.");
     const { document: before } = await composeBeo(tx, actor, beo);
+    // An import, a proposal's Generate BEO or someone else's Save came first.
+    if (revision !== await revisionOf(beo, before) || (builtFrom?.proposalId ?? null) !== (storedBeoDocument(beo)?.beo?.builtFrom?.proposalId ?? null))
+      throw new ApiError(409, "BEO_CHANGED", "This event's BEO was changed or replaced while you were editing. Reload the editor to see it as it is now.");
     const fromEvent = before.beo!.fromEvent;
     // Servings and key moments go with the lines the event has now.
     const after = pruneServings(withEventRecords({ ...document, beo: { ...document.beo!, fromEvent } }, before));
@@ -229,6 +231,8 @@ export async function saveStructuredBeo(db: Db, actor: Actor, env: Partial<Bindi
       ...(fromEvent && typed?.data),
       updatedBy: actor.userId,
     }).where(eq(beos.id, beo.id));
+    const optional = beoOptional(document);
+    if (optional) await saveOptional(tx, actor, beo, beoOptional(before)!, optional);
     await syncBeo(tx, actor, eventId);
     await requestBeoPdf(tx, beo.id);
     await writeAudit(tx, actor, { entityType: "beo", entityId: beo.id, action: "update", before: null, after: { document: true } });

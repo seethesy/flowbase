@@ -15,7 +15,7 @@ import {
   type StructuredBeo,
 } from "../../../shared/structured-beo";
 import {
-  beoCustomEmpty, beoEditorSections, beoOwnText, beoSectionPrints, withEventRecords, withOwnText, type BeoEditorKey, type BeoEditorSection,
+  beoCustomEmpty, beoEditorSections, beoOptional, beoOwnText, beoSectionPrints, isOptionalSection, withBeoOptional, withEventRecords, withOwnText, type BeoEditorKey, type BeoEditorSection,
 } from "../../../shared/beo-document";
 import { dishKey, packageKey, recordsOf } from "../../../shared/beo-servings";
 import { mayEditKitchenMenu } from "../../../shared/policy";
@@ -44,7 +44,7 @@ import { LayoutMode, ModeSwitch, useEditorMode } from "../documents/layout-mode/
 import { DocumentPreview } from "../documents/render/document-preview";
 import { buildProposalModel, renderValues } from "../../../shared/proposal-model";
 import { loadPictures, renderInputOf } from "../documents/render/structured-files";
-import { blankCustomSection, CustomSections, FieldsEditor, PhotosEditor, type BlockProps } from "../sales/structured-editor/structured-editor";
+import { CustomSections, FieldsEditor, PhotosEditor, type BlockProps } from "../sales/structured-editor/structured-editor";
 import {
   Chip, ColorKey, EditLockNotice, EditorCard, EditorToolbar, PhoneAdd, PhoneBar, PhoneChips, PhoneHeader, PhoneRow, PhoneRowsHead, RowSheet, SectionsRail,
   SheetActions, SheetField, useEditLock, type ColorKeyEntry, type PhoneChip, type RailItem,
@@ -52,13 +52,15 @@ import {
 import { SectionFolds, useSectionError } from "../sales/structured-editor/section-folds";
 import { NumberInput } from "../sales/structured-editor/priced-sections";
 import { RichView } from "../sales/structured-editor/rich-view";
+import { AddSection } from "./add-section";
 import { BeoAreaList, BeoCleanup } from "./beo-areas";
 import { downloadBeo } from "./beo-document";
 import { GuestRestrictionsBlock } from "../common/guest-restrictions";
 import { EventContacts, EventDrinks, EventMenu, EventStaff, Tbd } from "./beo-event-parts";
 import { BeoPullSections } from "./beo-pull-sections";
+import { RentalDivisionRows, RunOfShowRows } from "./beo-row-lists";
+import { canRemove, sectionOfCard, withAdded, withRemoved, type AddedSection } from "./section-places";
 import { ServingsBox, servingsFor, ServingsHead, servingsNow, ServingsRate, type Servings } from "./beo-servings";
-import { BeoRunOfShow } from "./beo-run-of-show";
 import "../sales/structured-editor/structured-editor.css";
 import "./event-beo.css";
 import "./structured-beo.css";
@@ -74,8 +76,9 @@ import "./structured-beo.css";
 //   read-only until Override. A newer proposal version shows "Proposal changed"
 //   and Review changes applies it (overrides kept).
 // - The BEO's own: custom sections, photos, notes, servings, key moments and
-//   times, kept with Save; and
-//   its areas, run of show and checklist, saved as they are changed.
+//   times, Run of the Show and the Rental Division List, kept with Save; and
+//   its areas and checklist, saved as they are changed. Run of the Show, the
+//   Rental Division List and custom sections are on a BEO once someone adds them.
 // Every section is here to be filled in; one with nothing in it reads "Not
 // printing" until it has something (beoSectionPrints).
 
@@ -158,7 +161,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const setParts = (next: Partial<BeoParts>) => document && change({ ...document, beo: { ...partsOf(document), ...next } });
   const setOwn = (next: Partial<BeoOwnText>) => document && change(withOwnText(document, next));
   // The BEO as it is now. With unsaved work here, only the event's records and
-  // what saves as it is changed (areas, run of show, checklist) are taken from it.
+  // what saves as it is changed (areas, checklist) are taken from it.
   const refresh = useCallback(async () => {
     const at = (turn.current += 1);
     const latest = await beoApi.structured(eventId);
@@ -170,6 +173,8 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     setPictureUrls((current) => ({ ...current, ...pictures }));
   }, [eventId, load]);
   const refreshNow = useCallback(() => void refresh().catch((cause: Error) => setError(cause.message)), [refresh]);
+  // The card last worked in, which a new section goes after.
+  const workedIn = useRef<string | null>(null);
   const seen = useRef(view);
   useEffect(() => {
     if (seen.current === view) return;
@@ -304,24 +309,31 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     </>
   );
   const canvas = (
-    <div className="structured-editor-blocks structured-beo-page" role="region" aria-label="BEO Document">
+    <div className="structured-editor-blocks structured-beo-page" role="region" aria-label="BEO Document"
+      onFocusCapture={({ target }) => { workedIn.current = target.closest("[id^='custom-'], [id^='beo-']")?.id ?? null; }}>
       <LockedHeader blocks={data.context.template.content.blocks} document={document} values={values} pictures={pictureUrls} hint={lockedHint} />
       {sections.map((section) => (
         <BeoSectionView key={section.key} section={section} values={values} props={props} parts={parts} setParts={setParts} setOwn={setOwn} event={event}
-          onTimeline={refreshNow} recipeNotes={recipeNotes} live={{ canCheckOff: view.canCheckOff, onView, onPhotos: refreshNow }} />
+          onTimeline={refreshNow} onRemove={() => { const id = input && sectionOfCard(input, `beo-${section.key}`); if (id) removeSection(id); }} recipeNotes={recipeNotes} live={{ canCheckOff: view.canCheckOff, onView, onPhotos: refreshNow }} />
       ))}
     </div>
   );
-  const addCustom = data.canEdit && (
-    <Button variant="ghost" className="structured-rail-add" disabled={!editable || document.customSections.length >= 30}
-      onClick={() => change({ ...document, customSections: [...document.customSections, blankCustomSection()] })}>
-      <Plus size={14} aria-hidden /><T id="structured-beo.rail.add-custom">Custom Section</T>
-    </Button>
+  // A section added after `after`, and the ids of the section and of its card.
+  const add = (section: AddedSection, after: string | null) => {
+    const made = withAdded(input!, section, after);
+    change(made.document, "sections");
+    return { id: made.id, card: section === "custom" ? made.id.replace(":", "-") : `beo-${section}` };
+  };
+  const removeSection = (id: string) => change(withRemoved(input!, id), "sections");
+  const addSection = data.canEdit && input && (
+    <AddSection document={document} editable={editable} onAdd={(section) => add(section, sectionOfCard(input, workedIn.current)).card} />
   );
   const modeSwitch = <ModeSwitch mode={mode} onChange={setMode} />;
   const pages = mode === "layout" && input && (
     <LayoutMode host={{
-      input, of: "document", editable, history: history.controls, eventId, footer: addCustom,
+      input, of: "document", editable, history: history.controls, eventId,
+      footer: ({ section, choose }) => data.canEdit && <AddSection document={document} editable={editable} onAdd={(added) => { const { id, card } = add(added, section); choose(id); return card; }} />,
+      removal: { can: canRemove, remove: removeSection },
       onChange: (made, step) => { if (history.now.current) history.change(changedDocument(history.now.current, made), step); },
       upload: async (file) => { const { id, urls } = await uploadPhoto(file, { area: "marketing", eventId, label: "" }); return { id, url: urls.display ?? urls.thumb }; },
       onPictures: (more) => setPictureUrls((current) => ({ ...current, ...more })),
@@ -390,6 +402,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
               <SectionFolds page="beo.structured" sections={["beo-locked", ...sections.map(({ key }) => `beo-${key}`)]} chips={chips}>
                 <PhoneChips chips={chips} />
                 {canvas}
+                {addSection}
               </SectionFolds>
             )}
           </Block>
@@ -450,7 +463,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
             <ColorKey entries={beoKey} />
             <div className="structured-editor-body">
               <SectionsRail items={rail} sections={document.customSections} editable={editable}
-                onSections={(customSections) => change({ ...document, customSections })} footer={addCustom} />
+                onSections={(customSections) => change({ ...document, customSections })} footer={addSection} />
               {canvas}
             </div>
           </>}
@@ -490,16 +503,17 @@ const sectionLabels: Record<BeoEditorKey, ReactNode> = {
   setup: <T id="structured-beo.section.setup">Setup and Decor List</T>,
   cleanup: <T id="structured-beo.section.cleanup">Cleanup Checklist</T>,
   timeline: <T id="structured-beo.section.timeline">Schedule</T>,
-  run_of_show: <T id="structured-beo.section.run-of-show">Run of Show</T>,
+  run_of_show: <T id="structured-beo.section.run-of-show">Run of the Show</T>,
   layout: <T id="structured-beo.section.layout">Layout</T>,
   pull_lists: <T id="structured-beo.section.pull-lists">Pull List</T>,
+  rental_division: <T id="structured-beo.section.rental-division">Rental Division List</T>,
   photos: <T id="structured-beo.section.photos">Photos of the Space</T>,
   custom: <T id="structured-beo.section.custom">Custom Sections</T>,
   notes: <T id="structured-beo.section.notes">Additional Notes</T>,
 };
 const sectionNames: Record<BeoEditorKey, string> = {
   restrictions: "Guest Restrictions", summary: "Event Summary", menu: "Food", drinks: "Drinks", staff: "Staff", setup: "Setup and Decor List", cleanup: "Cleanup Checklist",
-  timeline: "Schedule", run_of_show: "Run of Show", layout: "Layout", pull_lists: "Pull List", photos: "Photos of the Space",
+  timeline: "Schedule", run_of_show: "Run of the Show", layout: "Layout", pull_lists: "Pull List", rental_division: "Rental Division List", photos: "Photos of the Space",
   custom: "Custom Sections", notes: "Additional Notes",
 };
 
@@ -520,6 +534,7 @@ function originOf(key: BeoEditorKey, parts: BeoParts): { kind: string; chip: Rea
     case "cleanup":
     case "layout":
     case "notes":
+    case "rental_division":
     case "run_of_show":
     case "setup":
     case "summary":
@@ -550,7 +565,7 @@ function NotPrinting() {
   return <Chip tone="neutral" icon={<EyeOff size={11} aria-hidden />} title={hint}><T id="structured-beo.not-printing.label">Not Printing</T></Chip>;
 }
 
-function BeoSectionView({ section, values, props: given, parts, setParts, setOwn, event, onTimeline, recipeNotes, live }: {
+function BeoSectionView({ section, values, props: given, parts, setParts, setOwn, event, onTimeline, onRemove, recipeNotes, live }: {
   section: BeoEditorSection;
   values: Partial<Record<string, string>>;
   props: Omit<BlockProps, "block">;
@@ -560,6 +575,8 @@ function BeoSectionView({ section, values, props: given, parts, setParts, setOwn
   event: FlowEvent;
   // The event's timeline or its pull lists' sections were changed here.
   onTimeline: () => void;
+  // Takes the section off the BEO, for one that can go.
+  onRemove: () => void;
   // Each recipe's BEO note, for "Use recipe note".
   recipeNotes: Record<string, string>;
   // What saves as it is changed answers with the BEO as it is now.
@@ -616,6 +633,10 @@ function BeoSectionView({ section, values, props: given, parts, setParts, setOwn
         </button>),
     );
   }
+  const optional = beoOptional(document);
+  const removeButton = editable && isOptionalSection(key) && (
+    <Button variant="destructive-ghost" size="icon" aria-label={`Remove ${sectionNames[key]}`} onClick={onRemove}><Trash2 size={14} aria-hidden /></Button>
+  );
   switch (key) {
     // Entered on the event page; read here.
     case "restrictions": return card(parts.restrictions && <GuestRestrictionsBlock value={parts.restrictions} />);
@@ -634,6 +655,15 @@ function BeoSectionView({ section, values, props: given, parts, setParts, setOwn
       const block = section.blocks.find((one) => one.kind === "photos");
       return card(<PhotosEditor {...props} block={block ?? { id: "photos", kind: "photos", heading: "", maxPhotos: 60, perRow: 3 }} />);
     }
+    case "run_of_show": return optional && card(
+      <RunOfShowRows rows={optional.runOfShow.rows} editable={editable} onChange={(rows) => props.onChange(withBeoOptional(document, { runOfShow: { enabled: true, rows } }))} />,
+      removeButton,
+    );
+    case "rental_division": return optional && card(
+      <RentalDivisionRows rows={optional.rentalDivision.rows} editable={editable} pullTables={(content ?? parts.facts)?.pullTables ?? []}
+        onChange={(rows) => props.onChange(withBeoOptional(document, { rentalDivision: { enabled: true, rows } }))} />,
+      removeButton,
+    );
     case "custom": return card(<CustomSections {...props} priced={false}
       mark={(one) => beoCustomEmpty(one, values) && <NotPrinting />} />);
     case "menu":
@@ -641,7 +671,6 @@ function BeoSectionView({ section, values, props: given, parts, setParts, setOwn
     case "staff":
     case "setup":
     case "layout":
-    case "run_of_show":
     case "pull_lists":
     case "cleanup":
     case "notes":
@@ -656,7 +685,6 @@ function BeoSectionView({ section, values, props: given, parts, setParts, setOwn
     case "pull_lists": return card(<BeoPullSections eventId={event.id} content={content} editable={editable} onSaved={onTimeline} />);
     case "setup": return card(setup);
     case "cleanup": return card(<BeoCleanup eventId={event.id} sections={content.setupCleanup.cleanup} canEdit={editable} canCheckOff={live.canCheckOff} onChange={live.onView} />);
-    case "run_of_show": return card(<BeoRunOfShow eventId={event.id} runOfShow={content.runOfShow} canEdit={editable} onChange={live.onView} />);
     case "layout": return card(
       <>
         {areas("layout", content.layout.areas)}

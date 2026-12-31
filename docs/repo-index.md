@@ -68,6 +68,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### beo
 
 - `src/features/beo/`
+  - `src/features/beo/add-section.tsx`
   - `src/features/beo/beo-areas.tsx`
   - `src/features/beo/beo-document.ts`
   - `src/features/beo/beo-event-parts.tsx`
@@ -79,7 +80,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/beo-print-menu.tsx`
   - `src/features/beo/beo-print.tsx`
   - `src/features/beo/beo-pull-sections.tsx`
-  - `src/features/beo/beo-run-of-show.tsx`
+  - `src/features/beo/beo-row-lists.tsx`
   - `src/features/beo/beo-servings.tsx`
   - `src/features/beo/delete-beo.tsx`
   - `src/features/beo/event-beo.tsx`
@@ -90,6 +91,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/offline-copy.tsx`
   - `src/features/beo/older-copy.ts`
   - `src/features/beo/print-sample.tsx`
+  - `src/features/beo/section-places.ts`
   - `src/features/beo/structured-beo-editor.tsx`
 - `worker/routes/beo/`
   - `worker/routes/beo/beo.ts`
@@ -779,6 +781,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/settings/layout-palette.ts`
   - `worker/records/settings/layout-read.ts`
   - `worker/records/settings/layout.ts`
+  - `worker/records/settings/live-templates.ts`
   - `worker/records/settings/nav-visibility.ts`
   - `worker/records/settings/navigation-layout.ts`
   - `worker/records/settings/permissions.ts`

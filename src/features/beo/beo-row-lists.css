@@ -1,0 +1,27 @@
+/* The rows of Run of the Show and the Rental Division List in an editor: one line
+   each, under the names of their columns. */
+.beo-rows { container: beo-rows / inline-size; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.beo-rows-line { display: grid; align-items: center; gap: 2px 6px; padding: 3px 0; }
+.beo-rows--show .beo-rows-line { grid-template-columns: 24px 252px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) 32px; }
+.beo-rows--rentals .beo-rows-line { grid-template-columns: 24px minmax(0, 1.5fr) 72px 64px 48px 52px minmax(0, 1.2fr) 32px; }
+/* A time takes two lines where the columns have less room. */
+@container beo-rows (max-width: 780px) {
+  .beo-rows--show .beo-rows-line { grid-template-columns: 24px 132px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.4fr) 32px; }
+}
+.beo-rows .reorder-list > .beo-rows-line { border-bottom: 1px solid var(--border); }
+.beo-rows-head { padding: 4px 0; font-size: 0.75rem; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); }
+.beo-rows-line > input { width: 100%; min-width: 0; }
+.beo-rows-handle > .reorder-list__handle { width: 24px; height: 30px; }
+.beo-rows-check { display: grid; place-items: center; min-height: 30px; }
+.beo-rows-undecided { grid-row: 2; grid-column: 4 / 7; text-align: center; font-size: 0.6875rem; }
+/* The words under the checks leave the row's fields where they are. */
+.beo-rows--rentals .beo-rows-line > input:last-of-type { grid-row: 1; grid-column: 7; }
+.beo-rows--rentals .beo-rows-line > .btn { grid-row: 1; grid-column: 8; }
+.beo-rows--rentals .beo-rows-line--heading > input:last-of-type { grid-column: 2 / 8; font-weight: 600; }
+.beo-rows-line--heading { background: var(--soft); }
+.beo-rows-adds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.beo-rows-hint { font-size: 0.8125rem; }
+.beo-rows-group { padding-block: 0; min-height: 44px; }
+.beo-rows-phone-adds { display: flex; flex-direction: column; gap: var(--space-2); }
+.beo-rows-providers { margin: 0 0 var(--space-3); padding: 0; border: 0; color: var(--muted); font-size: 0.875rem; }
+.beo-rows-providers > label { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; color: var(--text); font-size: 1rem; }
