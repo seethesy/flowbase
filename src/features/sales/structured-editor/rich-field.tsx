@@ -53,7 +53,10 @@ export function RichField({ value, onChange, label, style, pictures, tokens = fa
     if (other) editor?.commands.setContent(value as JSONContent, { emitUpdate: false });
   }, [editor, value]);
   useEffect(() => { editor?.setEditable(!disabled, false); }, [editor, disabled]);
-  useEffect(() => { if (editor && pictures) showPictures(editor.view.dom, pictures); });
+  // An editor made for a page that takes long to draw is thrown away and made again,
+  // and has no element until then: the pictures are looked for in the field.
+  const field = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (field.current && pictures) showPictures(field.current, pictures); });
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -65,7 +68,7 @@ export function RichField({ value, onChange, label, style, pictures, tokens = fa
   });
   const chain = () => editor?.chain().focus();
   return (
-    <div className="rich-field">
+    <div className="rich-field" ref={field}>
       <div className="rich-field-tools" role="toolbar" aria-label={`${label} Formatting`}>
         <Button type="button" size="icon" variant={state?.bold ? "outline" : "ghost"} aria-label="Bold" aria-pressed={state?.bold} disabled={disabled} onClick={() => chain()?.toggleBold().run()}><Bold size={14} aria-hidden /></Button>
         <Button type="button" size="icon" variant={state?.italic ? "outline" : "ghost"} aria-label="Italic" aria-pressed={state?.italic} disabled={disabled} onClick={() => chain()?.toggleItalic().run()}><Italic size={14} aria-hidden /></Button>
