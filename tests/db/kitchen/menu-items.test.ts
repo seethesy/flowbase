@@ -13,6 +13,7 @@ import type { InventoryItem, ItemInput } from "../../../shared/inventory";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
 import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
 import { piecesText } from "../../../shared/pieces";
+import type { ReadinessCheck } from "../../../shared/readiness";
 import type { ClientRecipe, Recipe, RecipeCounts, RecipeInput, RecipeKind } from "../../../shared/recipes";
 import { tuscanChicken, tuscanIngredients, type TuscanIds } from "../../fixtures/tuscan-chicken";
 
@@ -376,11 +377,12 @@ describe("switching the type", () => {
     expect(await facts(upcoming)).toEqual(before);
     expect([await needs(past), await needs(finished)]).toEqual([cooked, cooked]);
     // Nobody is asked for a menu item's yield.
-    const questions = JSON.stringify(await admin.send("GET", `/api/events/${upcoming}/readiness`));
-    expect(questions).not.toContain("What is the yield");
-    // Back to a recipe, the events wait for its ingredients.
+    const questions = async () => (await admin.send<ReadinessCheck[]>("GET", `/api/production/events/${upcoming}/readiness`)).map((check) => check.question);
+    expect(await questions()).not.toContain("What is the yield for Synthetic roast?");
+    // Back to a recipe, the events wait for its ingredients and its yield.
     await switched(item, "recipe");
     expect(await needs(upcoming)).toEqual([]);
+    expect(await questions()).toContain("What is the yield for Synthetic roast?");
   });
 
   it("is refused to people who can't edit recipes and for a version nobody was warned about", async () => {
@@ -389,7 +391,7 @@ describe("switching the type", () => {
     const edited = await admin.send<Recipe>("PUT", `/api/recipes/${recipe.id}`, tuscanChicken(ids, { steps: ["Roast", "Rest"] }));
     const stale = await switchTo(recipe, "menu_item");
     expect(stale.status).toBe(409);
-    expect(await stale.json()).toMatchObject({ code: "STALE" });
+    expect(await stale.json()).toMatchObject({ error: { code: "STALE" } });
     expect(await read(recipe.id)).toEqual(edited);
   });
 
