@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
+import { openCard } from "../cards";
 import { browserDb, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import { eventCard, openEventTab } from "../event-page";
@@ -97,6 +98,7 @@ test("on a phone the tabs and Add stay inside the card", async ({ page }) => {
   await seed();
   await browserDb((db) => db.update(s.events).set({ cardTabs: { drinks: false } }));
   await page.goto(`/#/events/${fallGala().id}`);
+  await openCard(page, "kitchen-menu");
   await expect(tabs(page)).toHaveText(["Food"]);
   const edge = (await menu(page).boundingBox())!;
   for (const control of [tabs(page).first(), menu(page).getByRole("combobox", { name: "Add a Tab to Menu" })]) {

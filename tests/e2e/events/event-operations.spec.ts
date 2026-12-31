@@ -1,4 +1,5 @@
 import { test, expect, databaseTest, mockBrowserAuth, type Page } from "../auth-fixture";
+import { cardsOnPhone } from "../cards";
 import { browserDb, insertNote, seedRecords } from "../database";
 import { editEvent, eventBasics, glanceTile, operationsHeader, saveEvent } from "../event-page";
 import { fallGala, juniper } from "../fixtures";
@@ -129,13 +130,17 @@ test("a layout saved with cards the page doesn't have opens at the page's defaul
   expect(await grid(page).locator(":scope > .grid-line").evaluateAll((rows) => rows.filter((row) => !row.querySelector("[data-block-id]")).length)).toBe(0);
 });
 
-test("on a phone the cards stack in order with no sideways scroll", async ({ page }) => {
+test("on a phone At a glance comes first, then a carousel for each column and the files, with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  const tops = [(await page.locator(".at-a-glance").boundingBox())!.y];
-  for (const id of ["event_notes", "communication_log", "tasks", "timeline", "files"]) tops.push((await boxOf(page, id)).y);
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  for (const name of names) await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(1);
+  await expect(async () => {
+    expect(await cardsOnPhone(page)).toEqual(["at-a-glance", ["event-notes", "communication-log"], ["tasks", "timeline"], "files"]);
+    const tops = [(await page.locator(".at-a-glance").boundingBox())!.y];
+    for (const id of ["event_notes", "tasks", "files"]) tops.push((await boxOf(page, id)).y);
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  }).toPass({ timeout: 10_000 });
+  // A card out of view is out of the accessibility tree too.
+  for (const name of names) await expect(grid(page).getByRole("heading", { name, exact: true, includeHidden: true })).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 

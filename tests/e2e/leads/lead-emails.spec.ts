@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
+import { openCard } from "../cards";
 import { lead } from "../fixtures";
 import { browserDb, seedLeads } from "../database";
 import { block } from "../record-page";
@@ -181,6 +182,7 @@ test("at 390px each email has what it was and its tag on the first line and the 
   await page.setViewportSize({ width: 390, height: 844 });
   await seedEmails([inquiry, bounced, { ...delivered, toEmail: "maya.ortiz-events.planning@example.com" }]);
   await page.goto(`/#/leads/${maya.id}`);
+  await openCard(page, "emails");
   await expect(rows(page)).toHaveCount(3);
   await rows(page).first().scrollIntoViewIfNeeded();
   const card = (await emailsCard(page).boundingBox())!;

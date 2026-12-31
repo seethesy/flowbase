@@ -1,3 +1,4 @@
+import { openCard } from "../cards";
 import { choose } from "../dropdown";
 import { eq } from "drizzle-orm";
 import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
@@ -43,6 +44,7 @@ test("pull lines can be checked off and given a section on a phone", async ({ pa
     ]);
   });
   await page.goto(`/#/events/${fallGala().id}`);
+  await openCard(page, "pull-list");
   await expect(eventCard(page, "pull-list").getByText("Readiness check: Missing schedule — set the pull date, time and pullers.")).toBeVisible();
   // The line's section and status are in its ⋯ menu.
   await page.getByRole("button", { name: "More for Lantern" }).click();

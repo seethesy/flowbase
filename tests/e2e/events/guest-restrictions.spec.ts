@@ -1,4 +1,5 @@
 import { test, expect } from "../auth-fixture";
+import { openCard } from "../cards";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { answerDialog } from "../dialog";
@@ -86,6 +87,7 @@ test("the card being edited fits a phone, where Add opens a sheet, and is uncrow
   await saveRestrictions(fallGala().id);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(path);
+  await openCard(page, "guest-restrictions");
   const card = restrictionsCard(page);
   await card.getByRole("button", { name: "Edit Guest Restrictions" }).click();
   await card.getByRole("button", { name: "Add an Allergy" }).click();

@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { expect, signedInUser, test, type Page } from "../auth-fixture";
+import { openCard } from "../cards";
 import { fallGala, juniper, lead } from "../fixtures";
 import { browserDb, seedLeads, seedRecords } from "../database";
 import { openLeadPage } from "../event-page";
@@ -114,7 +115,8 @@ test("each entry shows its kind's icon, when, who and what was said, with its fo
 test("on a phone the kinds stay inside the card, with the date and the time on one row", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedLeads([maya]);
-  await openLead(page);
+  await page.goto(`/#/leads/${maya.id}`);
+  await openCard(page, "communication-log");
   await expectNoCrowding(form(page));
   const box = async (at: ReturnType<typeof form>) => (await at.boundingBox())!;
   const date = await box(form(page).getByLabel("Next Follow-Up", { exact: true }));
