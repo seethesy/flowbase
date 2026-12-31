@@ -35,7 +35,7 @@ async function expectMovesAndSaves(
 
 for (const entry of [
   { path: "/#/documents", key: "documents.library", block: "documents-table", name: "Documents" },
-  { path: "/#/settings?tab=profile", key: "notifications.settings", block: "preferences", name: "Notification Preferences" },
+  { path: "/#/settings?tab=profile", key: "staff.detail", block: "notification-preferences", name: "Notification Preferences" },
 ]) {
   test(`${entry.key} moves, saves and keeps its record controls`, async ({ page, browser }) => {
     await page.goto(entry.path);

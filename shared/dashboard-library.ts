@@ -289,7 +289,6 @@ export const pagesNotOffered: Record<string, string> = {
   "kitchen.packages": "Settings of the food and drink packages.",
   "messages.page": "A whole screen of its own.",
   "not-found.page": "No page.",
-  "notifications.settings": "A person's own settings.",
   "recipes.client-book": "A printed book.",
   "sales.time-tracking": "Holds reports.time and reports.operations.",
 };

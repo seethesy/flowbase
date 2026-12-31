@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
-import { codeColumnIds, codeColumnsGrid, newRow } from "../../shared/page-grid";
+import { codeColumnIds, codeColumnsGrid, newRow, withCodeBlocks } from "../../shared/page-grid";
 import { eventPage, operationsPage, staffPage } from "../../shared/page-layout-defaults";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
@@ -220,6 +220,31 @@ describe("a saved profile layout with cards the page doesn't have", () => {
   it("keeps a layout saved on the page as it is now", () => {
     const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), { columns: [["staff-positions", "staff-facts"], standard.filter((id) => id !== "staff-positions" && id !== "staff-facts")] }) };
     expect(layoutAsRead("staff.detail", now)).toEqual(now);
+  });
+});
+
+// The person's own notification settings are a card of the profile's grid; they
+// were a page grid of their own under it.
+describe("saved layouts from before the profile had the Notification Preferences card", () => {
+  const preferences = "notification-preferences";
+  const drawn = Object.entries(staffPage.heights).map(([id, h]) => ({ id, h, ...(id === preferences && { ownRow: true }) }));
+
+  it("adds the card to a saved profile once, across the page under the rest as saved", () => {
+    const before = Object.keys(staffPage.heights).filter((id) => id !== preferences);
+    const saved: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(before), { columns: [before.slice(3), before.slice(0, 3)] }) };
+    const read = layoutAsRead("staff.detail", saved);
+    expect(read).toEqual(saved);
+    const shown = withCodeBlocks(read, drawn);
+    expect(shown.blocks.slice(0, -1)).toEqual(saved.blocks);
+    expect(shown.blocks.at(-1)).toEqual({ kind: "builtin", id: preferences, x: 0, y: saved.grid.rows.length, w: 1, h: 1 });
+    expect(shown.grid.rows.slice(0, -1)).toEqual(saved.grid.rows);
+    expect(shown.grid.rows.at(-1)!.cols).toEqual([10000]);
+    expect(layoutProblems("staff.detail", shown)).toEqual([]);
+  });
+
+  it("leaves the card out of a layout saved for the grid it had", () => {
+    const saved: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(["preferences"]), { above: ["preferences"], columns: [] }) };
+    expect(layoutAsRead("notifications.settings", saved).blocks).toEqual([]);
   });
 });
 

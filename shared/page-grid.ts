@@ -318,7 +318,9 @@ export const place = <B extends GridItem>(block: B, slot: Slot): B => {
 // ---- Code default and new built-ins --------------------------------------------------------
 
 // `titleHidden`: the block starts with its title off, until the Admin shows it.
-export type CodeBlock = { id: string; h: number; titleHidden?: boolean };
+// `ownRow`: it joins a layout that never placed it in a full-width row at the
+// bottom, whatever columns the page has.
+export type CodeBlock = { id: string; h: number; titleHidden?: boolean; ownRow?: boolean };
 
 // A built-in as the code places it, before anyone styles it.
 const codeBlock = ({ id, titleHidden }: CodeBlock, { x, y, ...stacked }: Pick<LayoutBlock, "x" | "y" | "at" | "sub">): Extract<LayoutBlock, { kind: "builtin" }> =>
@@ -458,9 +460,9 @@ function joinOwnRow(doc: LayoutDoc, fresh: LayoutBlock, height: number): LayoutD
 // built-in the document lacks (added since the save, or rendered only after edit
 // mode started) joins at the foot of the right-most column of the main row of
 // columns (joinRightColumn), as tall as its code height, or in a full-width row
-// of its own (joinOwnRow), as every one does when the document shows nothing
-// yet, whatever columns it was left with; several join in code order. Nothing
-// placed moves or changes size. With
+// of its own (joinOwnRow), as one marked `ownRow` always does, and every one
+// when the document shows nothing yet, whatever columns it was left with;
+// several join in code order. Nothing placed moves or changes size. With
 // `codeIds`, built-ins the code dropped leave their cell empty; without it
 // they stay (absent blocks).
 export function withCodeBlocks(doc: LayoutDoc, builtins: CodeBlock[], codeIds?: readonly string[]): LayoutDoc {
@@ -473,7 +475,7 @@ export function withCodeBlocks(doc: LayoutDoc, builtins: CodeBlock[], codeIds?: 
   for (const block of builtins) {
     if (next.blocks.some((b) => b.kind === "builtin" && b.id === block.id)) continue;
     const fresh = codeBlock(block, { x: 0, y: 0 });
-    next = (bare ? null : joinRightColumn(next, fresh, codeRow(block.h))) ?? joinOwnRow(next, fresh, codeRow(block.h));
+    next = (bare || block.ownRow ? null : joinRightColumn(next, fresh, codeRow(block.h))) ?? joinOwnRow(next, fresh, codeRow(block.h));
   }
   return next;
 }

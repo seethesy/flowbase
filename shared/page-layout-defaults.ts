@@ -54,13 +54,18 @@ export const operationsPage = {
 } satisfies PageDefault;
 
 // A person's profile (/staff/<id> and Settings › Profile): what identifies and
-// describes them in the wide column, what is written about them in the rail.
+// describes them in the wide column, what is written about them in the rail,
+// then, on the person's own, how the app reaches them across the page.
 export const staffPage = {
   columns: {
     columns: [["staff-facts", "staff-positions", "staff-availability", "completed-tasks"], ["staff-notes", "staff-proposal"]],
+    below: ["notification-preferences"],
     weights: [2, 1],
   },
-  heights: { "staff-facts": 6, "staff-positions": 6, "staff-availability": 10, "completed-tasks": 8, "staff-notes": 10, "staff-proposal": 6 },
+  heights: {
+    "staff-facts": 6, "staff-positions": 6, "staff-availability": 10, "completed-tasks": 8, "staff-notes": 10, "staff-proposal": 6,
+    "notification-preferences": 18,
+  },
 } satisfies PageDefault;
 
 export const pageDefaults: Record<string, PageDefault> = {
