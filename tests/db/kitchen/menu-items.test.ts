@@ -6,6 +6,7 @@ import { migrate } from "drizzle-orm/postgres-js/migrator";
 import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
+import { getReadiness } from "../../../worker/records/events/readiness";
 import type { Actor, EmploymentType, Role } from "../../../shared/access";
 import type { HistoryEntry } from "../../../shared/audit";
 import type { BeoView } from "../../../shared/beo";
@@ -13,7 +14,6 @@ import type { InventoryItem, ItemInput } from "../../../shared/inventory";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
 import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
 import { piecesText } from "../../../shared/pieces";
-import type { ReadinessCheck } from "../../../shared/readiness";
 import type { ClientRecipe, Recipe, RecipeCounts, RecipeInput, RecipeKind } from "../../../shared/recipes";
 import { tuscanChicken, tuscanIngredients, type TuscanIds } from "../../fixtures/tuscan-chicken";
 
@@ -27,12 +27,14 @@ const db = drizzle(client, { schema });
 const withDb: RunWithDb = (_env, run) => run(db);
 const env = { ASSETS: { fetch } };
 
+const actorFor = (role: Role, employmentType: EmploymentType = "full_time"): Actor => ({
+  userId: "c1380000-0000-4000-8000-000000000001",
+  role: employmentType === "part_time" ? "part_time_staff" : role,
+  employmentType,
+});
+const adminActor = actorFor("admin");
 const signedInAs = (role: Role, employmentType: EmploymentType = "full_time") => {
-  const actor: Actor = {
-    userId: "c1380000-0000-4000-8000-000000000001",
-    role: employmentType === "part_time" ? "part_time_staff" : role,
-    employmentType,
-  };
+  const actor = actorFor(role, employmentType);
   const app = createApp({ withDb, resolveActor: async () => actor });
   const call = (method: string, path: string, body?: unknown) =>
     app.request(path, {
@@ -377,7 +379,8 @@ describe("switching the type", () => {
     expect(await facts(upcoming)).toEqual(before);
     expect([await needs(past), await needs(finished)]).toEqual([cooked, cooked]);
     // Nobody is asked for a menu item's yield.
-    const questions = async () => (await admin.send<ReadinessCheck[]>("GET", `/api/production/events/${upcoming}/readiness`)).map((check) => check.question);
+    // Asked on the day of the event, since questions start only some days before it.
+    const questions = async () => (await getReadiness(db, adminActor, upcoming, new Date("2099-05-15T14:00:00.000Z"))).map((check) => check.question);
     expect(await questions()).not.toContain("What is the yield for Synthetic roast?");
     // Back to a recipe, the events wait for its ingredients and its yield.
     await switched(item, "recipe");
