@@ -59,3 +59,8 @@
 @media print {
   .jump-links { display: none; }
 }
+/* The row that scrolls keeps the room above and below its links that a finger
+   needs, and takes no more of the page for it. */
+@media (max-width: 640px) {
+  .jump-links ul { margin-block: -5px; padding-block: 5px; }
+}

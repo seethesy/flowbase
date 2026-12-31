@@ -21,3 +21,4 @@
 .drink-packages-editor { min-width: 0; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); }
 .drink-packages-editor :is(input, textarea, button, select) { max-width: 100%; }
 .drink-packages-list button { max-width: 100%; overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 640px) { .drink-packages-list li { display: flex; align-items: center; min-height: 44px; } }

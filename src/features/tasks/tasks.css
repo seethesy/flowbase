@@ -104,7 +104,7 @@ button.back-link {
 /* A Tasks card's groups on a phone. */
 .task-groups { padding: 0 8px 4px; }
 .task-groups .fold-group + .fold-group { border-top: 1px solid var(--table-divider); }
-.task-groups .table-phone-cards { padding: 0 0 8px; background: none; }
+.task-groups .table-phone-cards { padding: 5px 0 8px; background: none; }
 .task-group-more { width: 100%; min-height: 44px; margin-bottom: 8px; }
 .task-form {
   display: flex;
@@ -205,6 +205,7 @@ button.back-link {
   cursor: pointer;
 }
 .task-quick__approval { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) { .task-quick__approval { gap: 14px; } }
 .task-quick__you { color: var(--primary-text); }
 .template-items {
   margin: 0;
@@ -261,7 +262,15 @@ button.back-link {
 /* A task card on a phone. No row colour: an overdue task says
    "Overdue" in the warning colour on its meta line. */
 .task-card-due--overdue { color: var(--warning); font-weight: 600; }
-.table-phone-card .task-line-actions { flex: 0 0 auto; }
+/* The icons go under the words where the words would be squeezed. */
+.table-phone-card:has(> .task-line-actions) { flex-wrap: wrap; row-gap: 16px; }
+.table-phone-card:has(> .task-line-actions) > .phone-card-main { flex-basis: 120px; }
+.table-phone-card .task-line-actions { flex: 0 0 auto; margin-left: auto; }
+/* A choice of a person, or Approve and Send Back, on a line of its own under
+   the words and the icons. */
+.table-phone-card > .task-line-actions:has(.task-quick-assign, .task-approval-actions) { display: contents; }
+.table-phone-card :is(.task-quick-assign, .task-approval-actions) { order: 1; flex: 0 0 100%; gap: 8px; }
+.table-phone-card .task-quick-assign > .fb-select { flex: 1; min-width: 0; }
 /* A row's Pick Up, Drop and Delete: bare icons at the end of the row, each
    with its name above it on hover and keyboard focus. */
 td > .task-line-actions { justify-content: flex-end; gap: 6px; }

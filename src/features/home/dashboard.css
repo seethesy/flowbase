@@ -90,3 +90,17 @@
 .dashboard-library-card__slot { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
 .dashboard-library-card__slot > .page-grid-block { flex: 1 0 auto; }
 @media (max-width: 760px) { .dashboard-library-card__source { min-height: 44px; } }
+/* On a phone a task's event is under its name with who has the task after it: the
+   name reaches up and the event down, or no further than they are drawn above a
+   Pick Up. The check has a finger's room up to the card's edge. */
+@media (max-width: 640px) {
+  .dashboard-card__scroll:has(.dashboard-task-list) { margin: -8px -10px 0; padding: 8px 10px 0; }
+  .dashboard-task-list li { column-gap: 14px; }
+  .dashboard-card-tools__phone { gap: 8px; }
+  .dashboard-task-list li > span:has(> small a) { --tap-up: -17px; --tap-down: -5px; }
+  .dashboard-task-list small:has(a) { --tap-up: -5px; --tap-down: -17px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 8px; }
+  .dashboard-task-list small:has(a) > .dashboard-task-who { order: 1; min-width: 0; }
+  .dashboard-task-list small:has(a) > .dashboard-task-dot { display: none; }
+  .dashboard-task-list li:has(> .btn) { row-gap: 12px; padding-bottom: 11px; }
+  .dashboard-task-list li:has(> .btn) > span:has(> small a), .dashboard-task-list li:has(> .btn) small { --tap-up: 0px; --tap-down: 0px; }
+}

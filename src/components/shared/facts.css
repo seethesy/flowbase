@@ -14,7 +14,7 @@
   align-items: baseline;
   gap: 2px 0;
   margin-left: calc(-1 * var(--dot-width));
-  clip-path: inset(-8px -8px -8px calc(var(--dot-width) - 4px));
+  clip-path: inset(-20px -20px -20px calc(var(--dot-width) - 4px));
 }
 .facts-item { display: flex; align-items: baseline; min-width: 0; max-width: 100%; }
 .facts-item:first-child { padding-left: var(--dot-width); }

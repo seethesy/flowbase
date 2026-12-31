@@ -19,7 +19,7 @@ export function MarketingTabLinks({ tab }: { tab: Exclude<DesignTab, "overview">
   if (!count) return null;
   return (
     <span className="marketing-tab-links">
-      <Link className="marketing-tab-link" to={`/marketing/overview?designs=${tab}`}>
+      <Link className="marketing-tab-link tap-target" to={`/marketing/overview?designs=${tab}`}>
         <T id="marketing-tab-links.designs" values={{ count }}>{"Designs ({count})"}</T>
       </Link>
     </span>

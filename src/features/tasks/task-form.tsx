@@ -300,7 +300,7 @@ export function NewTaskDrawer({
             ? <AddField label={<T id="task-lists.new-task-drawer.notes">Notes</T>} htmlFor="new-task-notes">
               <textarea id="new-task-notes" rows={3} maxLength={5000} value={notes} autoFocus onChange={(e) => setNotes(e.target.value)} />
             </AddField>
-            : <button type="button" className="task-quick__add-notes" onClick={() => setNotesOpen(true)}>
+            : <button type="button" className="task-quick__add-notes tap-target" onClick={() => setNotesOpen(true)}>
               <Plus size={14} aria-hidden="true" /><T id="task-lists.new-task-drawer.add-notes">Add Notes</T>
             </button>}
           <span className="task-quick__approval">

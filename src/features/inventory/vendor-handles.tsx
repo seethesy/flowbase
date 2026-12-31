@@ -29,7 +29,7 @@ export function HandleChips({ handles, compact = false }: { handles: VendorHandl
         return (
           <li key={index}>
             {href
-              ? <a className="handle-chip" href={href} target="_blank" rel="noopener noreferrer" title={href}>{label} <ExternalLink aria-hidden size={11} /></a>
+              ? <a className="handle-chip tap-target" href={href} target="_blank" rel="noopener noreferrer" title={href}>{label} <ExternalLink aria-hidden size={11} /></a>
               : <span className="handle-chip">{label}</span>}
           </li>
         );

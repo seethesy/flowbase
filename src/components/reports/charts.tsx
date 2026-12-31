@@ -277,7 +277,7 @@ function StackTotals({ data, pick, x, y, band }: { data: ReportData; pick: RowPi
         const tall = addUp(data.series.map((series) => Math.max(0, valueOf(row, series) ?? 0))) ?? 0;
         const place = { left: x(at), top: y(tall) };
         if (canPick(pick, row))
-          return <button key={row.key} type="button" style={{ ...place, maxWidth: band }} aria-label={`${pick.label(row)}: ${formatFigure(total, data.unit)}`} onClick={() => pick.onPick(row)}>{texts[at]}</button>;
+          return <button key={row.key} type="button" className="tap-target" style={{ ...place, maxWidth: band }} aria-label={`${pick.label(row)}: ${formatFigure(total, data.unit)}`} onClick={() => pick.onPick(row)}>{texts[at]}</button>;
         return at % every ? null : <span key={row.key} style={place} aria-hidden="true">{texts[at]}</span>;
       })}
     </div>

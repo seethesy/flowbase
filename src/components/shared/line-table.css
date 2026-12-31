@@ -30,3 +30,7 @@
   .line-table > table > * > tr > :is(td[data-line="none"], td:empty) { display: none; }
   .line-table > table > * > tr > td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
 }
+/* On a phone a line's link is 8px under the name, each as far as it is drawn. */
+@media (max-width: 640px) {
+  .line-table > table > tbody > tr:has(> td[data-line="name"] a):has(> td:not([data-line="name"]) a) { row-gap: 8px; --tap-y: 0px; }
+}

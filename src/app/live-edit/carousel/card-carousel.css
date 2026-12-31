@@ -32,14 +32,14 @@ body:has(.jump-links) .page-cards { --stuck: 64px; }
   border-radius: 999px;
 }
 
-/* Each dot's tap area is 24px wide at least, more where there is room, so eight
-   fit beside the buttons on the narrowest phone. */
-.card-carousel__dots { display: flex; flex: 1 1 auto; justify-content: center; min-width: 0; }
+/* A dot's target is 24px wide with 8px to the next, so that eight fit beside the
+   buttons; on a phone too narrow for that they stand closer. */
+.card-carousel__dots { display: flex; flex: 1 1 auto; justify-content: center; gap: clamp(0px, (100% - 8 * 24px) / 7, 8px); min-width: 0; }
 .card-dot {
   display: grid;
   place-items: center;
-  flex: 0 1 32px;
-  min-width: 24px;
+  flex: none;
+  width: 24px;
   height: 44px;
   padding: 0;
   border: 0;

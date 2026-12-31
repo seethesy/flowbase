@@ -216,7 +216,7 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
     <section className="messages-conversation" aria-label={conversation ? conversation.name : "Conversation"}>
       <header className="messages-conversation-head">
         {phone && (
-          <Link to="/messages" className="messages-back" aria-label="Back to Conversations"><ArrowLeft size={20} aria-hidden="true" /></Link>
+          <Link to="/messages" className="messages-back tap-target" aria-label="Back to Conversations"><ArrowLeft size={20} aria-hidden="true" /></Link>
         )}
         {conversation && <ConversationAvatar of={conversation} className="messages-avatar--lg" />}
         <div className="messages-conversation-title">
@@ -375,15 +375,15 @@ function MessageItem({ conversationId, message, admin, announcement, grouped = f
         {!editing && (
           <div className="messages-item-meta">
             {message.readBy && (
-              <button type="button" className="messages-read-by" onClick={() => setReaders(true)}>
+              <button type="button" className="messages-read-by tap-target" onClick={() => setReaders(true)}>
                 <T id="messages.message.read-by" values={{ read: message.readBy.read, of: message.readBy.of }}>{"Read by {read} of {of}"}</T>
               </button>
             )}
             {message.canChange && (
               <span className="messages-item-actions">
-                <button type="button" onClick={() => { setDraft(message.body); setEditing(true); }}><T id="messages.message.edit">Edit</T></button>
+                <button type="button" className="tap-target" onClick={() => { setDraft(message.body); setEditing(true); }}><T id="messages.message.edit">Edit</T></button>
                 {announcement && admin && (
-                  <button type="button" onClick={() => void pin()}>
+                  <button type="button" className="tap-target" onClick={() => void pin()}>
                     {message.pinned ? <T id="messages.message.unpin">Unpin</T> : <T id="messages.message.pin">Pin</T>}
                   </button>
                 )}

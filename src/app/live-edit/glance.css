@@ -29,6 +29,11 @@
   }
   .glance-tile > :is(.field-label, .field-value) { line-height: 24px; }
   .glance-tile > :not(.field-label) { grid-column: 2; }
+  /* A phone number, an email and the name over them: 24px lines, 8px apart. */
+  .glance-line { line-height: 24px; }
+  .glance-line:not(:first-child), .glance-tile > span:not([class]) + span > .glance-line, .glance-tile > .field-value + span > .glance-line:first-child { margin-top: 8px; }
+  .glance-tile:has(.glance-line) { row-gap: 0; --tap-y: 0px; }
+  .glance-tile:has(> .field-value > a) + .glance-tile:has(> .field-value > a) { margin-top: 8px; }
 }
 @media (max-width: 359px) {
   .glance-tile { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }

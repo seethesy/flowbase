@@ -154,7 +154,7 @@ function RowFold({ title, collapsed, onToggle }: { title: string; collapsed: boo
   const collapse = useCopy("staffing-sheet.row.collapse", "Collapse {title}", { title });
   const expand = useCopy("staffing-sheet.row.expand", "Expand {title}", { title });
   return (
-    <button type="button" className="sheet-row-fold" aria-expanded={!collapsed} aria-label={collapsed ? expand : collapse} onClick={onToggle}>
+    <button type="button" className="sheet-row-fold tap-target" aria-expanded={!collapsed} aria-label={collapsed ? expand : collapse} onClick={onToggle}>
       <ChevronRight size={14} aria-hidden="true" className={collapsed ? undefined : "is-open"} />
     </button>
   );

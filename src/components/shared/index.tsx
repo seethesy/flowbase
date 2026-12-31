@@ -94,6 +94,7 @@ import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAl
 import { InsideRecordLink } from "./record-bubble";
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { CellBody, InfoTip, TableScroll } from "./table-scroll";
+import "./tap-targets.css";
 export { cellContent, CellBody, InfoTip, TableScroll } from "./table-scroll";
 export { Button };
 

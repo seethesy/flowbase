@@ -235,7 +235,7 @@ function FollowUpLine({ entry, now }: { entry: Communication; now: Date }) {
             : joined([formatBusinessWeekdayDate(followUp.dueAt), followUp.dueHasTime && formatBusinessInstant(followUp.dueAt), followUp.people.join(", ")])}
         </span>
         {overdue && <span className="badge error"><T id="communications.communication-log.overdue">Overdue</T></span>}
-        {followUp.taskId && <Link to={`/tasks/${followUp.taskId}`}><T id="communications.communication-log.view-task">View Task</T></Link>}
+        {followUp.taskId && <Link className="tap-target" to={`/tasks/${followUp.taskId}`}><T id="communications.communication-log.view-task">View Task</T></Link>}
       </div>
     </div>
   );

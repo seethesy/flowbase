@@ -143,3 +143,5 @@
 .salespeople-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
 .salespeople-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .fb-select.salespeople-add { min-height: 22px; padding: 1px 8px; line-height: 18px; }
+/* On a phone names that wrap have room for a finger on each line. */
+@media (max-width: 640px) { .salespeople-names { gap: 20px 8px; } }

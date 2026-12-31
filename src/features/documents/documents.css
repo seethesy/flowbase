@@ -18,3 +18,4 @@
 
 /* Where proposals and BEOs made in Flowbase are listed. */
 .document-made-note { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 8px; color: var(--muted); font-size: 0.875rem; }
+@media (max-width: 640px) { .document-made-note { row-gap: 22px; margin-block: 11px 20px; } }

@@ -168,7 +168,7 @@ export function ProductionOverviewPage() {
           <span className="production-title">{item.title}</span>
           <Facts className="production-facts">
             <RecordBubble kind="event" id={item.eventId} className="production-event">{item.eventTitle}</RecordBubble>
-            <Link to={`/events/${item.eventId}/operations`}><T id="production.operations">Operations</T></Link>
+            <Link to={`/events/${item.eventId}/operations`} className="tap-target production-operations"><T id="production.operations">Operations</T></Link>
           </Facts>
           <span className="production-team">{teamLabel(item.team)}</span>
           {item.type === "shortage"

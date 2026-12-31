@@ -280,7 +280,7 @@
   .action-bar-host .action-bar { padding-block: 1.3px; }
   .action-bar__button.action-bar__grip { min-width: 28px; }
   .pinned-record__name { max-width: 12ch; }
-  .action-bar__button.taskify__more { min-width: 28px; }
+  .action-bar__button.taskify__more { min-width: 44px; }
   /* On a phone the menu is a bottom sheet with 44px rows. */
   .pin-menu {
     position: fixed;

@@ -155,3 +155,4 @@ body:has(.note-sheet, .version-history-sheet) .action-bar-host { visibility: hid
 @media (max-width: 640px) {
   .version-history-sheet .version-history__entry { padding: 12px 0; }
 }
+@media (max-width: 640px) { .note-doc-text .rich-text-toolbar { gap: 8px; } }

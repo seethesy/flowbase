@@ -89,7 +89,7 @@ export function ChannelChip({ channel, largest = false, followers = true }: { ch
   </>;
   const title = `${influencerPlatformLabels[channel.platform]}${channel.followers !== null ? ` · ${channel.followers.toLocaleString()} ${plural(channel.followers, "follower")}` : ""}`;
   return url
-    ? <a className={className} href={url} target="_blank" rel="noopener noreferrer" title={title} onClick={(event) => event.stopPropagation()}>{body}</a>
+    ? <a className={`${className} tap-target`} href={url} target="_blank" rel="noopener noreferrer" title={title} onClick={(event) => event.stopPropagation()}>{body}</a>
     : <span className={className} title={title}>{body}</span>;
 }
 
@@ -119,7 +119,7 @@ export function FavoriteStar({ influencer, onChanged, large = false }: { influen
     }
   };
   return (
-    <button type="button" className={large ? "influencer-star influencer-star--large" : "influencer-star"} aria-label={label} aria-pressed={influencer.favorite}
+    <button type="button" className={large ? "influencer-star influencer-star--large" : "influencer-star tap-target"} aria-label={label} aria-pressed={influencer.favorite}
       title={influencer.favorite ? "Favorite" : "Not a Favorite"} disabled={!influencer.canEdit || busy} onClick={toggle} onKeyDown={(event) => event.stopPropagation()}>
       <Star size={large ? 26 : 24} aria-hidden />
     </button>
@@ -316,7 +316,7 @@ function SocialLeadsTable({ adding, onAdding }: { adding: boolean; onAdding: (ad
         return (
           <span className="influencer-name">
             {lead.url
-              ? <a className="channel-chip" href={lead.url} target="_blank" rel="noopener noreferrer" title={lead.source} onClick={(event) => event.stopPropagation()}>{body}</a>
+              ? <a className="channel-chip tap-target" href={lead.url} target="_blank" rel="noopener noreferrer" title={lead.source} onClick={(event) => event.stopPropagation()}>{body}</a>
               : <span className="channel-chip" title={lead.source}>{body}</span>}
             {/* the saved influencer with this handle. */}
             {lead.influencer && <small><RecordBubble kind="influencer" id={lead.influencer.id} onClick={(event) => event.stopPropagation()}>{lead.influencer.name}</RecordBubble></small>}

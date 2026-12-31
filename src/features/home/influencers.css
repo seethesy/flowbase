@@ -106,3 +106,9 @@
 .btn.event-influencers-tag { min-height: 32px; padding-block: 5px; }
 .influencer-roles { display: flex; flex-wrap: wrap; gap: 6px 14px; }
 .post-form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+/* On a phone each chip and post link has a finger's room. */
+@media (max-width: 640px) {
+  .channel-chips { gap: 16px 8px; }
+  .influencer-roles { row-gap: 0; }
+  .event-influencer__posts li { min-height: 44px; }
+}

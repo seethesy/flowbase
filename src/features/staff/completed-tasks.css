@@ -17,3 +17,7 @@
   .completed-tasks__counts { gap: var(--space-2); }
   .completed-tasks__counts > li { padding: var(--space-2); }
 }
+@media (max-width: 640px) {
+  .completed-tasks__list li { min-height: 45px; }
+  .completed-tasks__all { margin-top: 3px; }
+}

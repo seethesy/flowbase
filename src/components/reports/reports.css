@@ -84,6 +84,8 @@
 .report-chart__totals { position: absolute; inset: 0; pointer-events: none; }
 .report-chart__totals > * { position: absolute; transform: translate(-50%, -100%); color: var(--text); font-size: 11px; line-height: 16px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .report-chart__totals > button { min-width: 24px; min-height: 24px; padding: 0 2px; border: 0; border-radius: 6px; background: none; font-weight: 600; text-decoration: underline; text-decoration-color: var(--border-dark); text-underline-offset: 3px; cursor: pointer; pointer-events: auto; }
+/* On a phone it is pressed over it too, never beside: the next one is there. */
+@media (max-width: 640px) { .report-chart__totals > button { --tap-up: -20px; --tap-down: 0px; --tap-x: 0px; } }
 .report-chart__totals > button:hover, .report-chart__picks > button:hover, .report-table__open:hover { color: var(--primary-text); text-decoration-color: currentColor; }
 /* The names of rows that open something, in the axis' place. */
 .report-chart__picks > button { position: absolute; left: 0; display: flex; align-items: center; justify-content: flex-end; overflow: hidden; padding: 0 4px; border: 0; border-radius: 6px; background: none; color: var(--text); font-size: 11px; text-align: right; text-decoration: underline; text-decoration-color: var(--border-dark); text-underline-offset: 3px; white-space: nowrap; cursor: pointer; }

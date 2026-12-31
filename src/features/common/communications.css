@@ -101,3 +101,13 @@
   .communication-form-field .time-input__period > button { min-width: 32px; padding: 0 5px; font-size: 12px; }
   .communication-form-row > .btn { flex: 1 1 100%; justify-content: center; }
 }
+/* On a phone: a second line of kinds has a finger's room, and AM and PM are two
+   buttons 8px apart, as the date and the time stay side by side. */
+@media (max-width: 640px) {
+  .communication-form-kinds .segmented-control { row-gap: 16px; }
+  .communication-form-label { margin-bottom: 8px; }
+  .communication-form-label .btn { --tap-y: 0px; }
+  .communication-form-field > .time-input { gap: 6px; }
+  .communication-form-field .time-input__period { gap: 8px; margin-left: 2px; border: 0; }
+  .communication-form-field .time-input__period > button { --tap-x: 0px; min-width: 28px; padding: 0 2px; border: 1px solid var(--border-dark); border-radius: var(--radius); }
+}

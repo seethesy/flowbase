@@ -989,7 +989,7 @@ button.kpi-card:hover {
   :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading:has(> .section-heading-actions > .section-fold) {
     position: relative;
     min-height: 40px;
-    padding-right: 36px;
+    padding-right: 40px;
     gap: 0 var(--gap-items);
   }
   :is([data-page-layout="leads.detail"], [data-page-layout="events.detail"], [data-page-layout="events.operations"]) .section-heading:has(> .section-heading-actions > .section-fold) > h2 { line-height: 40px; }
@@ -3804,7 +3804,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   z-index: var(--z-page);
 }
 .organizer-fold:not(.is-folded):has(> .organizer-fold__head) > .organizer-fold__body > :first-child:not(.panel, .dashboard-card, .scorecard) {
-  padding-right: 36px;
+  padding-right: var(--fold-room, 36px);
   box-sizing: border-box;
 }
 .organizer-fold:not(.is-folded):has(> .organizer-fold__body > :is(.panel, .dashboard-card):first-child) > .organizer-fold__head {
@@ -3812,7 +3812,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
   right: 14px;
 }
 .organizer-fold:not(.is-folded):has(> .organizer-fold__head) > .organizer-fold__body > :is(.panel, .dashboard-card):first-child > :first-child {
-  padding-right: 28px;
+  padding-right: calc(var(--fold-room, 36px) - 8px);
   box-sizing: border-box;
 }
 /* A table whose card starts with its head line (name, Search,
@@ -3826,7 +3826,7 @@ tbody tr.is-selected:hover td { background: var(--row-selected-hover-bg); }
 .organizer-fold:not(.is-folded):has(> .organizer-fold__head) > .organizer-fold__body > :first-child > .table-card:first-child > .table-card-head,
 .organizer-fold:not(.is-folded):has(> .organizer-fold__head) > .organizer-fold__body > :first-child > .layout-table-titled:first-child > .table-card:first-child > .table-card-head {
   min-height: 56px;
-  padding-right: 44px;
+  padding-right: calc(var(--fold-room, 36px) + 8px);
 }
 .organizer-fold:not(.is-folded):is(
   :has(> .organizer-fold__body > :first-child > .table-card:first-child > .table-card-head:not(:empty)),
