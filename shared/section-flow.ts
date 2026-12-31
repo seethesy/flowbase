@@ -114,7 +114,13 @@ const keyOf = (block: DocParagraph) => block.content.find((part): part is DocRun
 // place in the section.
 function keyed(blocks: readonly DocBlock[], section: string): DocBlock[] {
   const name = (block: DocParagraph, place: string): DocParagraph => {
-    const beside = (parts: DocInline[], index: number) => [...parts.slice(index), ...parts.slice(0, index).reverse()].find((part): part is DocRun => isText(part) && part.src !== undefined)?.src;
+    // The next text's name, else the one before's, on its own row where there is one.
+    const nameNear = (parts: DocInline[], index: number) => [...parts.slice(index), ...parts.slice(0, index).reverse()].find((part): part is DocRun => isText(part) && part.src !== undefined)?.src;
+    const beside = (parts: DocInline[], index: number) => {
+      const start = parts.slice(0, index).findLastIndex((part) => part.kind === "lineBreak") + 1;
+      const end = parts.findIndex((part, at) => at > index && part.kind === "lineBreak");
+      return nameNear(parts.slice(start, end < 0 ? undefined : end), index - start) ?? nameNear(parts, index);
+    };
     const mark = (parts: DocInline[]) => parts.map((part, index) => (isText(part) && part.src === undefined ? { ...part, src: beside(parts, index) ?? place, at: 0 } : part));
     return { ...block, content: mark(block.content), ...(block.oneLine && { oneLine: mark(block.oneLine) }), ...(block.end && { end: mark(block.end) }) };
   };

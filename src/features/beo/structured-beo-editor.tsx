@@ -40,7 +40,7 @@ import type { ExportFormat } from "../documents/export/file-names";
 import type { DocImage } from "../../../shared/doc-model";
 import { changedDocument, keepingPlaces } from "../documents/layout-mode/host";
 import { useDocumentHistory } from "../documents/layout-mode/history";
-import { LayoutMode, ModeSwitch, type EditorMode } from "../documents/layout-mode/layout-mode";
+import { LayoutMode, ModeSwitch, useEditorMode } from "../documents/layout-mode/layout-mode";
 import { DocumentPreview } from "../documents/render/document-preview";
 import { buildProposalModel, renderValues } from "../../../shared/proposal-model";
 import { loadPictures, renderInputOf } from "../documents/render/structured-files";
@@ -97,7 +97,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
-  const [mode, setMode] = useState<EditorMode>("content");
+  const [mode, setMode] = useEditorMode();
   const [reviewing, setReviewing] = useState(false);
   // Review changes: the BEO as the re-sync makes it, worked out when the review opens.
   const [resynced, setResynced] = useState<StructuredDocument | null>(null);

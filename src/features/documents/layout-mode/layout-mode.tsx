@@ -13,6 +13,7 @@ import {
   type DocumentLayout, type LineStyle, type SectionPlace,
 } from "../../../../shared/section-layout";
 import { PICTURE_WIDTH } from "../../../../shared/tiptap-doc";
+import { useBackState } from "../../../app/back-state";
 import { T, useCopy } from "../../../app/copy";
 import { ErrorText, LoadingSkeleton } from "../../../components/shared";
 import { usePhone } from "../../../components/shared/use-phone";
@@ -38,6 +39,8 @@ import "./layout-mode.css";
 // chosen whole, and its words still follow the event.
 
 export type EditorMode = "content" | "layout";
+// The view an editor is in, which a reload, Back and editing the page's words keep.
+export const useEditorMode = () => useBackState<EditorMode>("document-editor.view", "content");
 export function ModeSwitch({ mode, onChange }: { mode: EditorMode; onChange: (mode: EditorMode) => void }) {
   return <SegmentedControl label="Editor View" quiet value={mode} onChange={onChange} options={[{ value: "content", label: "Content" }, { value: "layout", label: "Layout" }]} />;
 }

@@ -44,7 +44,7 @@ import { saveBlob } from "../../documents/export/download";
 import { proposalFileName, type ExportFormat } from "../../documents/export/file-names";
 import { changedDocument, keepingPlaces } from "../../documents/layout-mode/host";
 import { useDocumentHistory } from "../../documents/layout-mode/history";
-import { LayoutMode, ModeSwitch, type EditorMode } from "../../documents/layout-mode/layout-mode";
+import { LayoutMode, ModeSwitch, useEditorMode } from "../../documents/layout-mode/layout-mode";
 import { DocumentPreview } from "../../documents/render/document-preview";
 import { breakdownLabels, buildProposalModel, renderValues } from "../../../../shared/proposal-model";
 import { loadPictures, renderInputOf, structuredFiles } from "../../documents/render/structured-files";
@@ -133,7 +133,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
-  const [mode, setMode] = useState<EditorMode>("content");
+  const [mode, setMode] = useEditorMode();
   const [offer, setOffer] = useState<StructuredDraft | null>(null);
   const [pictureUrls, setPictureUrls] = useState<Record<string, string>>({});
   const [pictures, setPictures] = useState<Map<string, DocImage>>(new Map());
