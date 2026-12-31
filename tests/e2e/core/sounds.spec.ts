@@ -143,13 +143,15 @@ test("a new message plays Bubble with Message sounds on, and is silent with only
   try {
     await theirs.goto("/#/tasks");
     await expect(theirs.getByRole("navigation", { name: "Main" })).toBeVisible();
-    // Presses and page changes are silent; the first press lets the browser play.
+    // The first press lets the browser play, so the first-load sound that waited
+    // for it does; presses and page changes are silent.
     await theirs.getByRole("navigation", { name: "Settings and Help" }).getByRole("link", { name: "Settings" }).click();
     await expect(theirs).not.toHaveURL(/#\/tasks$/);
     await expect(soundSwitch(theirs, "Sound Effects")).not.toBeChecked();
     await expect(soundSwitch(theirs, "First-Load Sound")).toBeChecked();
     await expect(soundSwitch(theirs, "Message Sounds")).toBeChecked();
-    await expectHeard(theirs, []);
+    await expectHeard(theirs, ["entrance"]);
+    await forget(theirs);
 
     // Admin writes to them from the Messages page.
     await page.goto("/#/messages");
