@@ -425,6 +425,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/inventory/approval-queue.tsx`
   - `src/features/inventory/associated-items-section.tsx`
   - `src/features/inventory/inventory-bulk.tsx`
+  - `src/features/inventory/inventory-cards.tsx`
   - `src/features/inventory/inventory-categories.tsx`
   - `src/features/inventory/inventory-detail.tsx`
   - `src/features/inventory/inventory-glance.tsx`
@@ -515,6 +516,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/kitchen/menu-item-form.tsx`
   - `src/features/kitchen/packages.tsx`
   - `src/features/kitchen/recipe-books.tsx`
+  - `src/features/kitchen/recipe-card.tsx`
   - `src/features/kitchen/recipe-detail.tsx`
   - `src/features/kitchen/recipe-form.tsx`
   - `src/features/kitchen/recipe-kind.tsx`
@@ -851,6 +853,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/staff/schedule.tsx`
   - `src/features/staff/sheet-row-folds.ts`
   - `src/features/staff/skills.tsx`
+  - `src/features/staff/staff-card.tsx`
   - `src/features/staff/staff-labels.ts`
   - `src/features/staff/staff-profile.tsx`
   - `src/features/staff/staff.tsx`
@@ -951,6 +954,7 @@ App-wide code every area uses.
   - `src/features/common/media-viewer.tsx`
   - `src/features/common/record-boxes.tsx`
   - `src/features/common/record-facts.tsx`
+  - `src/features/common/record-photo.tsx`
   - `src/features/common/shared-details.ts`
   - `src/features/common/signed-links.ts`
   - `src/features/common/suggestion-list.tsx`
@@ -1024,6 +1028,7 @@ App-wide code every area uses.
   - `src/components/shared/column-settings.ts`
   - `src/components/shared/created.ts`
   - `src/components/shared/date-time-cell.tsx`
+  - `src/components/shared/detail-drawer.tsx`
   - `src/components/shared/dialog.tsx`
   - `src/components/shared/dropped-files.ts`
   - `src/components/shared/email-text.tsx`
@@ -1037,6 +1042,7 @@ App-wide code every area uses.
   - `src/components/shared/page-edit.tsx`
   - `src/components/shared/page-size.ts`
   - `src/components/shared/person-avatar.tsx`
+  - `src/components/shared/phone-cards.tsx`
   - `src/components/shared/record-bubble.tsx`
   - `src/components/shared/record-edit.tsx`
   - `src/components/shared/record-header.tsx`

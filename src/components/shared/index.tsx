@@ -6,10 +6,8 @@ import { isValidElement } from "react";
 import { Dropdown } from "../ui/Dropdown";
 import { CardPlaceholder, LinesPlaceholder, PlaceholderBody, PlaceholderPhoneCards, PlaceholderRegion, PlaceholderStatus, TableRefreshBar, placeholderRowCount, placeholderRowHeight, rememberRowCount, useLoadingHold, type CardPlaceholderVariant } from "./loading";
 import { EmptyState, type EmptyAction } from "./empty-state";
-import { createContext, Fragment, lazy, Suspense, useContext, useId, useMemo, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createContext, Fragment, lazy, Suspense, useContext, useId, useMemo, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
-import * as Dialog from "@radix-ui/react-dialog";
-import { discardChanges, ignoreActionBar } from "./dialog";
 import { screenScale } from "./screen-scale";
 import {
   Search,
@@ -35,6 +33,7 @@ import { DateTimeCell } from "./date-time-cell";
 import { fromRowControl, rowOpenProps } from "./row-open";
 import { RowNavigator, rowLinkProps } from "./row-link";
 import { useBackState } from "../../app/back-state";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import type { Navigate } from "../../app/use-navigate";
 export { DateTimeCell, DueCell, dateTimeSortKey, instantLabels, instantParts, isOverdue } from "./date-time-cell";
@@ -78,12 +77,16 @@ export { TABLE_SEARCH_MIN_ROWS } from "./table-search";
 import { cardCanFold, layoutTables, tableConfigOf } from "../../../shared/layout";
 import { filterRows } from "../../../shared/table-filters";
 import { LayoutFilterBar, setPickedFor, useFiltersOff, useTableFilterValues } from "../table-filters";
-import { clearTableFilters, FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
+import { clearTableFilters, FilterRowEnd, searchSlotOf, TableActions, useFilterRowSlot, useTableFiltering, type FilterState } from "../filter-row";
+import { PhoneFilterRow } from "../phone-filters";
+import { plainWords, useFilterWords } from "../filter-words";
 import { fieldAvailable } from "../../../shared/field-availability";
 import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
 export { usePhone, PHONE_QUERY } from "./use-phone";
 import { PhoneCards, PhoneSort, type CardShows } from "./phone-cards";
+import { DetailDrawer, type FormCardSize } from "./detail-drawer";
+export { DetailDrawer, type FormCardSize } from "./detail-drawer";
 export { PhoneCard, type CardShows } from "./phone-cards";
 import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, HostPageFoldsContext, SectionFoldContext, useCardFold } from "./card-fold";
 import { InsideRecordLink } from "./record-bubble";
@@ -274,6 +277,7 @@ export function SearchInput({
   className?: string;
 }) {
   const fallback = useCopy("shared.search-input.placeholder", "Search records…");
+  useFilterWords(() => plainWords(value.trim()));
   if (placeholder === undefined) {
     placeholder = fallback;
     copyId = "shared.search-input.placeholder";
@@ -313,9 +317,12 @@ SearchInput.partName = "Search Box";
 // style and delete, keyed by the block it sits in.
 // The bar is a Table organizer's filter row, inside its organizer:
 // the filters, then Clear (greyed when nothing is set; `state` is what it
-// resets; `clear` false: no Clear and no saved views), then the table's actions on the right: Saved views (per table, of
-// `state`), the page's own `actions`, and the Columns editor and Export CSV of
-// the DataTable whose key is `actionsOf` (default `table`).
+// resets; `clear` false: no Clear and no saved views), then the table's actions
+// on the right: Saved views (per table, of `state`, or the page's own
+// `savedViews` menu), the page's own `actions`, and the Columns editor and Export
+// CSV of the DataTable whose key is `actionsOf` (default `table`).
+// On a phone it is the search box and a Filters button that opens the rest in a
+// sheet (../phone-filters.tsx).
 export function FilterBar({
   table,
   children,
@@ -323,6 +330,7 @@ export function FilterBar({
   clear = true,
   actionsOf,
   views = true,
+  savedViews,
   actions,
   twoRows = false,
 }: {
@@ -332,6 +340,10 @@ export function FilterBar({
   clear?: boolean;
   actionsOf?: string;
   views?: boolean;
+  // A Saved Views menu the page keeps itself, in place of the row's own.
+  savedViews?: ReactNode;
+  // The page's own button for the list (New Event); on a phone too it stays on
+  // the page.
   actions?: ReactNode;
   // The filters, the count and Clear (only once a filter is set) on
   // the first row; Saved views, the table's actions and then `actions` (the
@@ -341,15 +353,23 @@ export function FilterBar({
   const blockId = useLayoutBlockId();
   const rowKey = blockId ? `${blockId}.filters` : undefined;
   useFiltersOff(state, children, { table, rowKey });
+  const editing = Boolean(usePageLayoutContext()?.editing);
+  const key = actionsOf ?? table;
+  if (usePhone() && !editing)
+    return (
+      <PhoneFilterRow table={table} rowKey={rowKey} actionsOf={key} blockId={blockId ?? undefined} state={state} clear={clear} views={views}
+        savedViews={savedViews} actions={actions}>
+        {children}
+      </PhoneFilterRow>
+    );
   const bar = table
     ? <LayoutFilterBar table={table}>{children}</LayoutFilterBar>
     : rowKey ? <FilterRow rowKey={rowKey}>{children}</FilterRow> : <div className="filter-bar">{children}</div>;
-  const key = actionsOf ?? table;
   return (
     // data-block: the organizer (page block) it sits in, for the organizer check.
     <div className={twoRows ? "filter-row filter-row--two-rows" : "filter-row"} data-filter-row={key} data-block={blockId ?? undefined}>
       {bar}
-      <FilterRowEnd table={key} picks={table} state={clear ? state : undefined} views={views} actions={actions} twoRows={twoRows} />
+      <FilterRowEnd table={key} picks={table} state={clear ? state : undefined} views={views} savedViews={savedViews} actions={actions} twoRows={twoRows} />
     </div>
   );
 }
@@ -567,7 +587,10 @@ export function DataTable<Row extends RowData>(input: DataTableProps<Row>) {
   // The header bar holds the table's info tip, then its Search box. The tip is
   // about rows and cells, so cards go without it.
   const asCards = usePhone() && input.phoneCard !== undefined;
-  const bar = input.tip && !asCards ? <>{<InfoTip>{input.tip}</InfoTip>}{search.box}</> : search.box;
+  // On a phone the box sits in the table's filter row, when it has one.
+  const searchSlot = useFilterRowSlot(searchSlotOf(tableKey));
+  const searchBox = search.box && searchSlot ? createPortal(search.box, searchSlot) : search.box;
+  const bar = input.tip && !asCards ? <>{<InfoTip>{input.tip}</InfoTip>}{searchBox}</> : searchBox;
   const personal = useTableWidths(tableKey);
   // The Admin's added filters, as this viewer set them. A table that
   // pages from the API also sends them (tableWhere), so this only narrows rows
@@ -1048,147 +1071,6 @@ function DataTableView<Row extends RowData>({
 // The pager keeps its place, unseen, while the first load's grey rows show.
 function PagerPlace({ hidden, children }: { hidden: boolean; children: ReactNode }) {
   return hidden ? <div className="placeholder-pager" aria-hidden="true">{children}</div> : <>{children}</>;
-}
-// A form's centered card sizes. md (560px) for most forms, lg
-// (760px) for forms with two columns or tables, xl (960px) for imports with a
-// drop zone and a review table.
-export type FormCardSize = "md" | "lg" | "xl";
-
-// A side drawer (record previews opened from a table row), or with `card` a
-// form's centered card: the same head, scrolling body and pinned
-// footer, centered over the dimmed page, at most 90% of the window high, and
-// the whole screen on a phone. Esc, the ✕ and a click on the dimmed page close
-// either; a card that was typed in asks first ("Discard your unsaved
-// changes?"). Submitting its form counts as saved; `failed` (the save's error)
-// makes the card ask again. Cancel and a successful save close at once.
-// With `sheet` it is a phone sheet: "bottom" rises from the bottom
-// of the screen with a grip in place of the ✕ (a swipe down on its head closes
-// it, as Esc does); "full" takes the whole screen.
-export function DetailDrawer({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  wide = false,
-  footer,
-  card,
-  failed,
-  sheet,
-  titleHint,
-  unsaved = false,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: ReactNode;
-  description?: ReactNode;
-  // A note behind ⓘ beside the title (an add form has no line under it).
-  titleHint?: ReactNode;
-  children: ReactNode;
-  wide?: boolean;
-  // The drawer's own footer (Cancel, then the primary button on the
-  // right), pinned under the scrolling body.
-  footer?: ReactNode;
-  card?: FormCardSize;
-  failed?: ReactNode;
-  sheet?: "bottom" | "full";
-  // The card holds work typing alone doesn't show (rows made by a paste).
-  unsaved?: boolean;
-}) {
-  const previousFocus = useRef<HTMLElement | null>(
-    document.activeElement as HTMLElement,
-  );
-  const content = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ pointer: number; from: number; by: number } | null>(null);
-  const dirty = useRef(false);
-  const dirtyAtSubmit = useRef(false);
-  const asking = useRef(false);
-  useEffect(() => {
-    if (failed && dirtyAtSubmit.current) dirty.current = true;
-  }, [failed]);
-  const requestClose = () => {
-    if (!card || !(dirty.current || unsaved)) return onClose();
-    if (asking.current) return;
-    asking.current = true;
-    void discardChanges().then((discard) => {
-      asking.current = false;
-      if (discard) onClose();
-    });
-  };
-  const typed = () => { dirty.current = true; };
-  // A bottom sheet follows a finger dragging its head down, and closes when
-  // let go far enough down; otherwise it springs back.
-  const follow = (by: number) => { if (content.current) content.current.style.transform = by ? `translateY(${by}px)` : ""; };
-  const swipeDown = sheet === "bottom" ? {
-    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0) return;
-      swipe.current = { pointer: event.pointerId, from: event.clientY, by: 0 };
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-    },
-    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
-      const drag = swipe.current;
-      if (!drag || drag.pointer !== event.pointerId) return;
-      drag.by = Math.max(0, event.clientY - drag.from);
-      follow(drag.by);
-    },
-    onPointerUp: () => {
-      const by = swipe.current?.by ?? 0;
-      swipe.current = null;
-      follow(0);
-      if (by > 72) requestClose();
-    },
-    onPointerCancel: () => { swipe.current = null; follow(0); },
-  } : {};
-  const kind = sheet ? `drawer drawer-sheet drawer-sheet--${sheet}` : card ? `drawer form-card form-card-${card}` : `drawer ${wide ? "wide" : ""}`;
-  return (
-    <Dialog.Root open={open} onOpenChange={(v) => !v && requestClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={card ? "dialog-overlay form-card-scrim" : "dialog-overlay"} />
-        <Dialog.Content
-          ref={content}
-          onOpenAutoFocus={(event) => {
-            // React autoFocus fields may focus before Radix emits this event.
-            // Retain the render-time opener when focus is already in the drawer.
-            if (
-              !(event.target as HTMLElement).contains(document.activeElement)
-            ) {
-              previousFocus.current = document.activeElement as HTMLElement;
-            }
-          }}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            previousFocus.current?.focus();
-          }}
-          onInteractOutside={ignoreActionBar}
-          className={kind}
-          {...(card ? {
-            onInput: typed,
-            onChange: typed,
-            onSubmit: () => { dirtyAtSubmit.current = dirty.current; dirty.current = false; },
-          } : {})}
-          // A drawer that passes no description shows none.
-          {...(description ? {} : { "aria-describedby": undefined })}
-        >
-          <div className="drawer-head" {...swipeDown}>
-            {sheet === "bottom" && <span className="drawer-sheet-grip" aria-hidden="true" />}
-            <div>
-              {titleHint
-                ? <div className="drawer-title"><Dialog.Title>{title}</Dialog.Title><HintTip field={title}>{titleHint}</HintTip></div>
-                : <Dialog.Title>{title}</Dialog.Title>}
-              {description && <Dialog.Description>{description}</Dialog.Description>}
-            </div>
-            {sheet !== "bottom" && (
-              <Button variant="ghost" size="icon" aria-label="Close Dialog" onClick={requestClose}>
-                <X size={20} />
-              </Button>
-            )}
-          </div>
-          <div className="drawer-body">{children}</div>
-          {footer && <div className="drawer-foot form-actions">{footer}</div>}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
 }
 // A drawer footer's contents: a note on the left, Cancel, then the
 // primary button that submits the form `form` (its id). For DetailDrawer's

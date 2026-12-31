@@ -149,7 +149,7 @@ export function TaskList() {
       <Block id="list" name="Task List" h={24}>
       {/* the filters sit in the task table; its server-kept saved
           views are on the right of the filter row. */}
-      <FilterBar table="tasks.all.table" state={filters} views={false} actions={savedViews}>
+      <FilterBar table="tasks.all.table" state={filters} savedViews={savedViews}>
         <FilterItem id="mine" name="Whose Tasks">
           <Dropdown
             aria-label="Whose Tasks"

@@ -4,6 +4,8 @@ import { Trash2 } from "lucide-react";
 import { useAuth } from "../app/auth";
 import { T, useCopy } from "../app/copy";
 import { filterValueActive, tableFilterValueSchema, type TableFilterValue } from "../../shared/table-filters";
+import { formatBusinessDate } from "../../shared/time";
+import { plainWords, useFilterWords } from "./filter-words";
 import { pickedFor, setPickedFor, usePickedVersion } from "./table-filters";
 import { Button } from "./ui/button";
 import { Dropdown, type DropdownOption } from "./ui/Dropdown";
@@ -56,7 +58,7 @@ export function paramFilters(
     }, { replace: true }),
   };
 }
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+export const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 export const filterStateSet = (state: FilterState | undefined) => Boolean(state && !same(state.value, state.empty));
 
 // ---- Where a table's actions go ----------------------------------------------
@@ -66,11 +68,28 @@ export const filterStateSet = (state: FilterState | undefined) => Boolean(state 
 const slots = new Map<string, HTMLElement>();
 const slotListeners = new Set<() => void>();
 let slotVersion = 0;
+const slotsChanged = () => {
+  slotVersion += 1;
+  for (const listener of slotListeners) listener();
+};
 function setSlot(table: string, element: HTMLElement | null) {
   if (element) slots.set(table, element);
   else slots.delete(table);
-  slotVersion += 1;
-  for (const listener of slotListeners) listener();
+  slotsChanged();
+}
+// The ref of the element a table's actions are drawn in.
+export const useSlotRef = (table: string | undefined) => useCallback((element: HTMLElement | null) => {
+  if (table) setSlot(table, element);
+}, [table]);
+// On a phone the filter row also takes the table's own Search box, beside its
+// Filters button: a slot of the same kind.
+export const searchSlotOf = (table: string) => `${table}#search`;
+// How many of a table's own actions are on the page now, so a phone's filter row
+// with no filters offers its button only when there is something behind it.
+const actionCounts = new Map<string, number>();
+export function useTableHasActions(table: string | undefined): boolean {
+  useFilterRowSlot(table);
+  return table ? (actionCounts.get(table) ?? 0) > 0 : false;
 }
 export function useFilterRowSlot(table: string | undefined): HTMLElement | null {
   useSyncExternalStore(
@@ -119,37 +138,25 @@ export function clearTableFilters(table: string) {
 // in the line it sits in (a table card's head).
 export function TableActions({ table, inline = false, children }: { table?: string; inline?: boolean; children: ReactNode }) {
   const slot = useFilterRowSlot(table);
+  useEffect(() => {
+    if (!table) return;
+    const count = (by: number) => {
+      actionCounts.set(table, (actionCounts.get(table) ?? 0) + by);
+      slotsChanged();
+    };
+    count(1);
+    return () => count(-1);
+  }, [table]);
   return slot ? createPortal(children, slot) : inline ? <>{children}</> : <div className="table-toolbar">{children}</div>;
 }
 
 // ---- Clear, Saved views and the actions slot -----------------------------------
-export function FilterRowEnd({
-  table,
-  picks: picksTable,
-  state,
-  views = true,
-  actions,
-  twoRows = false,
-}: {
-  // The table the row filters: its saved views and actions.
-  table?: string;
-  // The layout table whose added filters the row holds.
-  picks?: string;
-  state?: FilterState;
-  // Saved views, kept per table (false: the page has its own).
-  views?: boolean;
-  // The page's own actions for this table (e.g. Tasks' saved views).
-  actions?: ReactNode;
-  // FilterBar twoRows: Clear only while a filter is set, and the
-  // page's actions last, after Saved views and the table's own.
-  twoRows?: boolean;
-}) {
+// Whether any filter of a row is set, and its Clear, both told to its table too
+// (its own empty look). `picks`: the layout table whose added filters it holds.
+export function useFilterRowState({ table, picks: picksTable, state }: { table?: string; picks?: string; state?: FilterState }) {
   usePickedVersion();
   const picks = picksTable ? pickedFor(picksTable).filter(filterValueActive) : [];
   const active = filterStateSet(state) || picks.length > 0;
-  const slot = useCallback((element: HTMLElement | null) => {
-    if (table) setSlot(table, element);
-  }, [table]);
   useEffect(() => {
     if (!table) return;
     setFiltering(table, active);
@@ -166,8 +173,36 @@ export function FilterRowEnd({
       if (clearers.get(table) === clear) clearers.delete(table);
     };
   });
+  return { active, clear };
+}
+export function FilterRowEnd({
+  table,
+  picks: picksTable,
+  state,
+  views = true,
+  savedViews: ownViews,
+  actions,
+  twoRows = false,
+}: {
+  // The table the row filters: its saved views and actions.
+  table?: string;
+  // The layout table whose added filters the row holds.
+  picks?: string;
+  state?: FilterState;
+  // Saved views, kept per table (false: the page has its own).
+  views?: boolean;
+  // The page's own Saved Views menu, in their place.
+  savedViews?: ReactNode;
+  // The page's own actions for this table (its main button).
+  actions?: ReactNode;
+  // FilterBar twoRows: Clear only while a filter is set, and the
+  // page's actions last, after Saved views and the table's own.
+  twoRows?: boolean;
+}) {
+  const { active, clear } = useFilterRowState({ table, picks: picksTable, state });
+  const slot = useSlotRef(table);
   const clearLabel = useCopy("shared.filter-row.clear-all", "Clear All Filters");
-  const savedViews = views && table && state ? <SavedViews table={table} picks={picksTable} state={state} /> : null;
+  const savedViews = ownViews ?? (views && table && state ? <SavedViews table={table} picks={picksTable} state={state} /> : null);
   return (
     <>
       {(state || picksTable) && (!twoRows || active) && (
@@ -290,6 +325,7 @@ export function SavedViewsMenu({ views, current, onPick, onSave, onDelete }: {
 // A date in a filter bar is a pill like the other filters, its
 // label inside it ("From Dec 1, 2026"), never an uppercase form label.
 export function DateFilter({ label, ...input }: { label: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  useFilterWords(() => plainWords(formatBusinessDate(String(input.value ?? ""))));
   return <label className="filter-date-pill"><span>{label}</span><input type="date" {...input} /></label>;
 }
 

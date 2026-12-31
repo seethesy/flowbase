@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { emptyLayout, type LayoutDoc } from "../../shared/layout";
 import { T } from "../../src/app/copy";
 import { EditorProvider, useEditor } from "../../src/app/live-edit/editor-context";
@@ -10,10 +10,14 @@ import { FilterItem, LayoutItem } from "../../src/app/live-edit/layout-row";
 import { useFilterSet } from "../../src/components/filter-row";
 import { FilterBar } from "../../src/components/shared";
 import { TestAuth } from "../auth-provider";
+import { onAPhone } from "../phone";
 
 // A filter bar in live edit lists every filter it shows; one the Admin hides or
 // deletes leaves the bar and stops filtering, and a deleted one can be put back.
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 const deleted = { at: "2026-12-02T15:00:00.000Z", by: "Admin", name: "Owner" };
 const TABLE = "staff.staff-directory";
@@ -113,5 +117,34 @@ describe("the bar's inspector", () => {
     fireEvent.click(within(list).getByRole("combobox", { name: "Add Filter" }));
     fireEvent.click(await screen.findByRole("option", { name: "Email" }));
     await waitFor(() => expect(shown()).toEqual(["Search", "Owner", "Layers"]));
+  });
+});
+
+describe("on a phone", () => {
+  it("the Filters sheet holds the filters the Admin added, in the saved order, without the hidden ones, and counts them", async () => {
+    onAPhone();
+    mount({ table: TABLE, doc: { ...emptyLayout(), tableFilters: { [TABLE]: [
+      { id: "added-status", field: "status" }, { id: "layers" }, { id: "added-email", field: "email", label: "Work Email" }, { id: "owner", hidden: true }, { id: "find" },
+    ] } } });
+    await waitFor(() => expect(filteringBy()).toBe("gala||kitchen"));
+    // Search stays on the page.
+    expect(screen.getByRole("textbox", { name: "Search" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    const sheet = screen.getByRole("dialog", { name: "Filters" });
+    expect([...sheet.querySelectorAll("[data-filter-id]")].map((filter) => filter.getAttribute("data-filter-id"))).toEqual(["added-status", "layers", "added-email"]);
+    fireEvent.change(within(sheet).getByRole("searchbox", { name: "Work Email" }), { target: { value: "example" } });
+    fireEvent.click(within(sheet).getByRole("button", { name: "Show Results" }));
+    expect(screen.getByRole("button", { name: "Filters 1" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Filters in Use" }).textContent).toBe("Work Email: example");
+    fireEvent.click(screen.getByRole("button", { name: "Remove Work Email Filter" }));
+    expect(screen.queryByRole("list", { name: "Filters in Use" })).toBeNull();
+  });
+
+  it("the sheet follows the saved order of a bar of row items, and what isn't a filter stays on the page", () => {
+    onAPhone();
+    mount({ doc: { ...emptyLayout(), rows: { [ROW]: { order: ["layers", "owner"], items: { find: { hidden: true } } } } } });
+    expect(screen.getByRole("button", { name: "Table" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Filters 1" }));
+    expect(within(screen.getByRole("dialog")).getAllByRole("textbox").map((input) => input.getAttribute("aria-label"))).toEqual(["Layers", "Owner"]);
   });
 });

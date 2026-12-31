@@ -153,7 +153,7 @@ export function useCalendarFilters({ params, set, events, owners, userId }: {
   );
 
   const bar = (
-    <FilterBar table="events.event-table" actionsOf="calendar.page.calendar" state={filters} views={false} actions={viewControls}>
+    <FilterBar table="events.event-table" actionsOf="calendar.page.calendar" state={filters} views={false} savedViews={viewControls}>
       <FilterItem id="status" name="Status">
         <Dropdown
           multiple

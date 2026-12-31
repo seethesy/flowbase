@@ -324,7 +324,7 @@ export function ContentLibraryPage() {
   const statusFilter = useFilterSet({ status: [status, (next: string) => setParam("status", next), ""] });
   const filters = (
     <FilterBar state={statusFilter} clear={false}>
-      <FilterItem id="content.status" name="Status Filters" keys={["status"]}>
+      <FilterItem id="content.status" name="Status Filters" keys={["status"]} view>
         <div className="content-status-filters" role="group" aria-label="Status">
           <button type="button" className={clsx("pill content-filter", !status && "is-on")} aria-pressed={!status} onClick={() => setParam("status", "")}>
             <T id="content.filter.all">All</T>

@@ -6334,6 +6334,13 @@
       "name"
     ],
     "shared.phone-cards.sort-by": [],
+    "shared.phone-filters.filters": [],
+    "shared.phone-filters.in-use": [],
+    "shared.phone-filters.more": [],
+    "shared.phone-filters.remove": [
+      "name"
+    ],
+    "shared.phone-filters.show-results": [],
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
     "shared.record-edit.editing": [],

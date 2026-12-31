@@ -1,4 +1,5 @@
 import type { KeyboardEvent, ReactNode } from "react";
+import { plainWords, useFilterWords } from "../filter-words";
 
 // A small two-or-more option switch: one choice, shown as joined
 // buttons with optional icons. A radio group to assistive tech, so arrow keys
@@ -26,6 +27,7 @@ export function SegmentedControl<V extends string>({
   quiet?: boolean;
 }) {
   const index = options.findIndex((option) => option.value === value);
+  useFilterWords(() => plainWords(options[index]?.label ?? ""));
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const step = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowUp" ? -1 : 0;
     if (!step || disabled) return;

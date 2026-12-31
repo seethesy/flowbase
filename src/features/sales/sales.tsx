@@ -94,8 +94,8 @@ export function SalesTracker() {
     <Block id="filters" name="Filters" h={5}>
     {/* the pill filter bar, Saved views as on Leads (kept on the
         server, per person), and the table's Export CSV at its right. */}
-    <FilterBar state={filters} actionsOf="sales.sales-tracker.table" views={false}
-      actions={<SavedViewsMenu views={views.data ?? []} current={views.data?.find((view) => sameFilter(view.filter, filter))?.id}
+    <FilterBar state={filters} actionsOf="sales.sales-tracker.table"
+      savedViews={<SavedViewsMenu views={views.data ?? []} current={views.data?.find((view) => sameFilter(view.filter, filter))?.id}
         onPick={(id) => { const view = views.data?.find((item) => item.id === id); if (view) setFilter(view.filter); }}
         onSave={async (name) => {
           try { const view = await salesApi.saveView(name.trim().slice(0, 80), filter); views.reload(); return view.id; }

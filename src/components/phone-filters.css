@@ -1,0 +1,99 @@
+/* A filter row on a phone (phone-filters.tsx): the search box with the Filters
+   button beside it, the chips of the filters in use, then the page's own button.
+   Everything in it, and in the sheet it opens, is a finger tall. */
+.filter-row.filter-row--phone { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--space-2); }
+.phone-filters { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+/* A page with no search box puts its view switch in the box's place. */
+.phone-filters__search { order: 1; flex: 1 1 200px; min-width: 0; }
+.phone-filters__search:empty { display: none; }
+.phone-filters__button { order: 2; flex: none; min-width: 44px; min-height: 44px; margin-left: auto; justify-content: center; }
+.phone-filters__views { order: 3; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); min-width: 0; }
+.phone-filters:not(:has(.search-input)) .phone-filters__views { order: 1; flex: 1 1 0; }
+.phone-filters__view { display: inline-flex; min-width: 0; }
+.phone-filters__view :is(.fb-select, .btn) { min-height: 44px; }
+.filter-row--phone .search-input,
+.filter-row--phone .search-input.filter-search-pill { width: 100%; min-width: 0; min-height: 44px; }
+.filter-row--phone .search-input input { flex: 1; min-width: 0; min-height: 42px; font-size: 14px; }
+.filter-row--phone .search-input button { align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -11px; }
+.phone-filters__count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  vertical-align: middle;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--on-fill);
+  font-size: 12px;
+  font-weight: 600;
+}
+.phone-filters__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.phone-filters__actions:empty { display: none; }
+.phone-filters__actions > .btn { flex: 1 1 auto; min-height: 44px; justify-content: center; }
+
+/* One row that scrolls sideways, to the edges of its box. */
+.filter-chips {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+.filter-chips::-webkit-scrollbar { display: none; }
+.filter-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  max-width: 260px;
+  min-height: 44px;
+  padding-left: 14px;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--primary-text-strong);
+  font-size: 13px;
+}
+.filter-chip__words { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+.filter-chip__remove {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+}
+
+/* The sheet: a filter to a line, each as wide as the sheet. */
+.filter-sheet { display: flex; flex-direction: column; gap: var(--space-2); }
+.filter-sheet__filter > *,
+.filter-sheet__filter .filter-slot,
+.filter-sheet__filter .added-filter,
+.filter-sheet__views > * { display: flex; flex-wrap: wrap; width: 100%; }
+.filter-sheet__filter .filter-slot > *,
+.filter-sheet__filter .added-filter > * { flex: 1; min-width: 0; }
+.filter-sheet .fb-select { display: flex; flex: 1; justify-content: space-between; width: 100%; min-height: 44px; border-radius: var(--radius); font-size: 14px; }
+.filter-sheet .search-input,
+.filter-sheet .search-input.filter-search-pill { width: 100%; min-width: 0; min-height: 44px; border-radius: var(--radius); }
+.filter-sheet .search-input input { flex: 1; min-width: 0; min-height: 42px; font-size: 14px; }
+.filter-sheet .search-input button { align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -11px; }
+.filter-sheet .filter-date-pill { display: flex; width: 100%; min-height: 44px; border-radius: var(--radius); font-size: 14px; }
+.filter-sheet .filter-date-pill input { flex: 1; min-width: 0; min-height: 42px; font-size: 14px; }
+.filter-sheet .checkbox-filter { display: flex; width: 100%; min-height: 44px; font-size: 14px; }
+.filter-sheet .segmented-control { width: 100%; }
+.filter-sheet .segmented-control button { flex: 1; min-width: 0; min-height: 44px; }
+.filter-sheet .range-filter { flex-wrap: wrap; font-size: 14px; }
+.filter-sheet .range-filter small { flex-basis: 100%; }
+.filter-sheet .range-filter input { flex: 1; width: auto; min-width: 0; min-height: 44px; font-size: 14px; }
+.filter-sheet .text-filter { width: 100%; min-width: 0; min-height: 44px; font-size: 14px; }
+.filter-sheet .saved-views { display: flex; gap: var(--space-2); }
+.filter-sheet .saved-views__delete { width: 44px; min-height: 44px; }
+.filter-sheet__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.filter-sheet__actions:empty { display: none; }
+.filter-sheet__actions > * { flex: 1 1 auto; justify-content: center; }

@@ -100,9 +100,12 @@ a `Block`: with a saved layout only blocks render.
   in the editor's list, and `keys` are the values it sets in `state` (its id
   when left out), which go back to their defaults when the filter is off the
   bar. A control that isn't a filter (a view toggle) is a `<LayoutItem>`; a
-  result count needs neither. A bar with nothing to Clear passes
+  result count needs neither. A filter that switches the page between lists
+  (Sales' Show, the Content Library's status pills) takes `view`: on a phone it
+  stays on the page. A bar with nothing to Clear passes
   `clear={false}` with its `state`; `state.also` holds filters that Clear and
-  saved views leave alone (the Calendar's layers). The same coverage test
+  saved views leave alone (the Calendar's layers). A page with a saved views
+  menu of its own passes it as `savedViews`. The same coverage test
   fails on a filter the editor can't list.
 
 ## Rules
@@ -839,12 +842,32 @@ Applies to page blocks and to boxes in cards.
   `MultiFilter`s: "Status" with none, "Status · 2" with two (`filterCount`);
   list APIs take repeated params (`?status=a&status=b`, `queryList` in
   `worker/hono.ts`). Saved views are kept per person and table in
-  `localStorage` (`flowbase.saved-views.<user>.<table>`); Tasks and the Events
-  calendar keep their server-side views (`views={false}`, passed as
-  `actions`); Team Tasks and the Sales Tracker show theirs in the same
-  `SavedViewsMenu`. Date windows, Mine/Everyone and free-text inputs
+  `localStorage` (`flowbase.saved-views.<user>.<table>`); Tasks, the Sales
+  Tracker and the Events calendar keep theirs on the server and pass their menu
+  as `savedViews`. Date windows, Mine/Everyone and free-text inputs
   stay single: a date is a `DateFilter` pill ("From" in the pill, never an
   uppercase form label) and a text filter a fixed-width `filter-search-pill`.
+- **Filter row on a phone** (`src/components/phone-filters.tsx`): at phone
+  width `FilterBar` draws the search box with one **Filters** button beside it
+  that says how many filters are in use ("Filters 2"), so no page adds
+  anything to get it. The button opens a bottom sheet (`DetailDrawer
+  sheet="bottom" closeButton`) with the result count under its title, every
+  filter one under the other (the Admin's added ones and their order too),
+  Saved Views, the table's Columns and Export CSV, **Clear** and **Show
+  Results**. The list follows each change while the sheet is open; ✕, Escape, a
+  tap outside, a swipe down, Back and Show Results close it and keep the
+  filters. The filters in use are chips under the search box, in one row that
+  scrolls sideways: "Category: Produce", with an ✕ that removes that filter. A
+  chip's words come from the filter's own control: `Dropdown`,
+  `SegmentedControl`, `SearchInput` and `DateFilter` report what is chosen
+  (`useFilterWords`, `src/components/filter-words.tsx`), and a new kind of
+  control calls it too; a filter that reports nothing (a checkbox) shows its
+  name. The search text and `state.also` filters aren't counted and have no
+  chip; Clear empties the search text as on a wide screen. A table's own Search
+  Box moves beside the button. The page's `actions`, a view
+  toggle and a `view` filter stay on the page. A bar with no filter and no
+  saved views shows a ⋯ **More** button when the table has Columns or Export
+  CSV, else no button.
 - **Tables fit their page** (`src/components/shared/table-scroll.tsx`):
   a plain-text cell stays on one line, cut with an ellipsis (full text on
   hover), and a stored date, instant or 24-hour time shows in the shared
