@@ -14,6 +14,7 @@ import { changeUser, inviteUser, resolveUser } from "../../../worker/records/set
 import { createNote, saveNote } from "../../../worker/records/notes/notes-docs";
 import type { Actor } from "../../../shared/access";
 import { noteFromText } from "../../../shared/notes";
+import { countingDb } from "../counting-db";
 
 if (!process.env.DATABASE_URL)
   throw new Error("DATABASE_URL must point to disposable CI Postgres.");
@@ -284,9 +285,15 @@ it("lists each person's scheduled positions, leaving out archived slots", async 
       { shiftId: shift.id, position: "Bartender", department: "bar", assigneeId: partTime.userId, sortOrder: 3, archivedAt: new Date() },
       { shiftId: shift.id, position: "Runner", department: "service", assigneeId: null, sortOrder: 4 },
     ]);
-    const byId = new Map((await listStaff(db, admin)).map((member) => [member.id, member]));
+    const byId = new Map((await listStaff(db, admin, { scheduled: true })).map((member) => [member.id, member]));
     expect(byId.get(partTime.userId)).toMatchObject({ positions: [], scheduledPositions: ["Captain", "Server"] });
     expect(byId.get(fullTime.userId)?.scheduledPositions).toEqual([]);
+    // A picker's list is the same people without them, and reads no staffing slot.
+    const counted = countingDb(connection);
+    let picker: Awaited<ReturnType<typeof listStaff>> = [];
+    const statements = await counted.during(async () => { picker = await listStaff(counted.db, admin); });
+    expect(picker).toEqual([...byId.values()].map((member) => ({ ...member, scheduledPositions: undefined })));
+    expect(statements.filter((statement) => statement.includes("event_staff_slots"))).toEqual([]);
   } finally {
     const shifts = db.select({ id: schema.eventShifts.id }).from(schema.eventShifts).where(eq(schema.eventShifts.eventId, event.id));
     await db.delete(schema.eventStaffSlots).where(inArray(schema.eventStaffSlots.shiftId, shifts));

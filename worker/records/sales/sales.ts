@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray, isNull, max, or, type SQL } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, max, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { bookedEventStatuses } from "../../../shared/core-records";
 import type { SalesRow } from "../../../shared/sales";
@@ -19,6 +19,26 @@ import { canSeePayments } from "../../../shared/visibility";
 const authorized = (actor: Actor) => {
   if (clientScope(actor) !== "all" && clientScope(actor) !== "own") throw forbidden();
 };
+// What the rows are made of, and no more: a version's document, draft and files,
+// the rest of what was read from a proposal's file and a lead's message, notes
+// and raw record can be long, and no row shows them.
+const centsIn = (json: AnyColumn) => sql<number | null>`(${json} ->> 'totalCents')::float8`.mapWith(Number);
+const clientColumns = { id: clients.id, name: clients.name, assignedSalespersonId: clients.assignedSalespersonId, updatedAt: clients.updatedAt };
+const leadColumns = {
+  id: leads.id, name: leads.name, eventName: leads.eventName, status: leads.status, source: leads.source,
+  clientId: leads.clientId, eventId: leads.eventId, eventDate: leads.eventDate, eventType: leads.eventType,
+  assignedSalespersonId: leads.assignedSalespersonId, updatedAt: leads.updatedAt,
+};
+const eventColumns = {
+  id: events.id, title: events.title, status: events.status, leadId: events.leadId, clientId: events.clientId,
+  startsAt: events.startsAt, dateTbd: events.dateTbd, eventType: events.eventType, bookedAt: events.bookedAt,
+  assignedSalespersonId: events.assignedSalespersonId, updatedAt: events.updatedAt,
+};
+const proposalColumns = {
+  id: proposals.id, leadId: proposals.leadId, title: proposals.title, active: proposals.active,
+  currentVersionId: proposals.currentVersionId, assignedSalespersonId: proposals.assignedSalespersonId, updatedAt: proposals.updatedAt,
+};
+const versionColumns = { id: proposalVersions.id, proposalId: proposalVersions.proposalId, number: proposalVersions.number, totalCents: centsIn(proposalVersions.pricing) };
 const sumBy = <T>(rows: T[], id: (row: T) => string, cents: (row: T) => number) => {
   const totals = new Map<string, number>();
   for (const row of rows) totals.set(id(row), (totals.get(id(row)) ?? 0) + cents(row));
@@ -41,9 +61,9 @@ export async function salesDataset(db: DbLike, actor: Actor, clientId?: string) 
     events: eq(events.clientId, clientId),
   };
   const [clientRows, allLeadRows, eventRows, people] = await Promise.all([
-    db.select().from(clients).where(and(ofClient?.client, visibleClients(actor), isNull(clients.archivedAt))),
-    db.select().from(leads).where(and(ofClient?.leads, visibleLeads(actor), isNull(leads.archivedAt))),
-    db.select().from(events).where(and(ofClient?.events, visibleEvents(actor), isNull(events.archivedAt), eq(events.internal, false))),
+    db.select(clientColumns).from(clients).where(and(ofClient?.client, visibleClients(actor), isNull(clients.archivedAt))),
+    db.select(leadColumns).from(leads).where(and(ofClient?.leads, visibleLeads(actor), isNull(leads.archivedAt))),
+    db.select(eventColumns).from(events).where(and(ofClient?.events, visibleEvents(actor), isNull(events.archivedAt), eq(events.internal, false))),
     db.select({ id: users.id, name: users.name }).from(users),
   ]);
   const leadRows = allLeadRows.filter((row) => row.status !== "lost");
@@ -52,14 +72,14 @@ export async function salesDataset(db: DbLike, actor: Actor, clientId?: string) 
   const leadIds = allLeadRows.map((row) => row.id);
   const [revenues, proposalRows, scheduleRows, paymentRows] = await Promise.all([
     revenueOfEvents(db, eventIds),
-    leadIds.length ? db.select().from(proposals).where(and(inArray(proposals.leadId, leadIds), isNull(proposals.archivedAt), clientScope(actor) === "own" ? eq(proposals.assignedSalespersonId, actor.userId) : undefined)) : [],
-    eventIds.length ? db.select().from(paymentScheduleItems).where(and(inArray(paymentScheduleItems.eventId, eventIds), isNull(paymentScheduleItems.archivedAt))) : [],
-    eventIds.length ? db.select().from(payments).where(and(inArray(payments.eventId, eventIds), isNull(payments.archivedAt))) : [],
+    leadIds.length ? db.select(proposalColumns).from(proposals).where(and(inArray(proposals.leadId, leadIds), isNull(proposals.archivedAt), clientScope(actor) === "own" ? eq(proposals.assignedSalespersonId, actor.userId) : undefined)) : [],
+    eventIds.length ? db.select({ eventId: paymentScheduleItems.eventId, amountCents: paymentScheduleItems.amountCents }).from(paymentScheduleItems).where(and(inArray(paymentScheduleItems.eventId, eventIds), isNull(paymentScheduleItems.archivedAt))) : [],
+    eventIds.length ? db.select({ eventId: payments.eventId, amountCents: payments.amountCents }).from(payments).where(and(inArray(payments.eventId, eventIds), isNull(payments.archivedAt))) : [],
   ]);
   const proposalIds = proposalRows.map((row) => row.id);
   const [mappingRows, versionRows, signedRows] = await Promise.all([
-    proposalIds.length ? db.select().from(proposalMappings).where(inArray(proposalMappings.proposalId, proposalIds)) : [],
-    proposalIds.length ? db.select().from(proposalVersions).where(and(inArray(proposalVersions.proposalId, proposalIds), eq(proposalVersions.status, "ready"))) : [],
+    proposalIds.length ? db.select({ proposalId: proposalMappings.proposalId, versionId: proposalMappings.versionId, totalCents: centsIn(proposalMappings.data) }).from(proposalMappings).where(inArray(proposalMappings.proposalId, proposalIds)) : [],
+    proposalIds.length ? db.select(versionColumns).from(proposalVersions).where(and(inArray(proposalVersions.proposalId, proposalIds), eq(proposalVersions.status, "ready"))) : [],
     proposalIds.length ? db.select({ id: contracts.proposalId }).from(contracts).where(and(inArray(contracts.proposalId, proposalIds), isNull(contracts.archivedAt))) : [],
   ]);
   const signed = new Set(signedRows.map((row) => row.id));
@@ -113,8 +133,8 @@ export async function salesDataset(db: DbLike, actor: Actor, clientId?: string) 
   // its file, as an event's revenue reads it (event-revenue.ts).
   const proposalTotal = (proposal: typeof proposalRows[number]) => {
     const mapping = mappings.get(proposal.id);
-    return currentVersions.get(proposal.currentVersionId ?? "")?.pricing?.totalCents
-      ?? (mapping?.versionId === proposal.currentVersionId ? mapping.data.totalCents ?? null : null);
+    return currentVersions.get(proposal.currentVersionId ?? "")?.totalCents
+      ?? (mapping?.versionId === proposal.currentVersionId ? mapping.totalCents : null);
   };
   // A lead's deciding proposal: the signed one first, then the Active one,
   // then the most recently changed.
@@ -204,8 +224,8 @@ export async function salesClient(db: DbLike, actor: Actor, clientId: string) {
   if (!data.clientRows.length) throw notFound("Client");
   const clientEvents = [...data.eventRows].sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
   const ids = data.versionRows.map((version) => version.id);
-  const snapshots = ids.length ? await db.select().from(proposalVersionMappings).where(inArray(proposalVersionMappings.versionId, ids)) : [];
-  const totals = new Map(snapshots.map((snapshot) => [snapshot.versionId, snapshot.data.totalCents ?? null]));
+  const snapshots = ids.length ? await db.select({ versionId: proposalVersionMappings.versionId, totalCents: centsIn(proposalVersionMappings.data) }).from(proposalVersionMappings).where(inArray(proposalVersionMappings.versionId, ids)) : [];
+  const totals = new Map(snapshots.map((snapshot) => [snapshot.versionId, snapshot.totalCents]));
   const eventList = clientEvents.map((event) => ({
     eventId: event.id, title: event.title, status: event.status,
     eventDate: utcToBusinessTime(event.startsAt).date, bookedAt: event.bookedAt?.toISOString() ?? null,
@@ -213,7 +233,7 @@ export async function salesClient(db: DbLike, actor: Actor, clientId: string) {
     proposals: data.proposalRows.filter((proposal) => event.leadId !== null && proposal.leadId === event.leadId).map((proposal) => ({
       id: proposal.id, title: proposal.title, leadStatus: data.leadStatusOf(proposal.leadId),
       versions: data.versionRows.filter((version) => version.proposalId === proposal.id).map((version) => ({
-        id: version.id, number: version.number!, totalCents: version.pricing?.totalCents ?? totals.get(version.id) ?? null,
+        id: version.id, number: version.number!, totalCents: version.totalCents ?? totals.get(version.id) ?? null,
       })).sort((a, b) => b.number - a.number),
     })),
   }));

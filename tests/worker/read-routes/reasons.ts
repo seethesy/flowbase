@@ -8,6 +8,7 @@
 const later = "Not paged yet.";
 const ownFiles = "A record's own files, opened from its page: each version has a link to show it and one to save it.";
 const gallery = "A gallery: a photo has its small picture in the grid and its large one behind it.";
+const dashboard = "The person's own open leads, and the open tasks they may see: the Dashboard's cards sort and filter all of them.";
 
 export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/admin/system-status": { whole: "The failed jobs alone, which a Software Engineer runs again or clears." },
@@ -28,9 +29,8 @@ export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/content/review": { files: gallery },
   "/api/documents/:id": { files: ownFiles },
   "/api/events/payments/all": { whole: later },
-  "/api/home/dashboard": { whole: later },
-  "/api/home/dashboard/:part": { whole: later },
-  "/api/home/working-staff": { whole: later },
+  "/api/home/dashboard": { whole: dashboard },
+  "/api/home/dashboard/:part": { whole: dashboard },
   "/api/invoices": { whole: later },
   "/api/marketing/designs": { whole: later, files: "A design's preview is a small picture kept with it, not a file." },
   "/api/marketing/events": { whole: later },
@@ -38,12 +38,12 @@ export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/marketing/social-leads": { whole: later },
   "/api/notes/pinned": { whole: "The pages people pinned by hand, a handful in each space." },
   "/api/photos": { files: gallery },
+  "/api/proposals": { whole: "A card on all proposals picks from every one the person may see; a lead's own list reads that lead's alone." },
   "/api/proposals/:id": { files: ownFiles },
   "/api/proposals/contracts/all": { whole: later },
   "/api/proposals/files": { whole: later },
   "/api/sales": { whole: later },
-  "/api/sales/overview": { whole: later },
-  "/api/sales/reports": { whole: later },
-  "/api/staff": { whole: later },
+  "/api/sales/reports": { whole: "Adds up the leads, proposals and events of any period a person picks." },
+  "/api/staff": { whole: "One row for each person and position they are scheduled for, however many shifts there are." },
   "/api/staff-pay": { whole: "The pay exceptions a manager wrote by hand, any of which can change a rate." },
 };

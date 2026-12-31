@@ -8,6 +8,7 @@ import type { Actor, Role } from "../../../shared/access";
 import type { RunWithDb } from "../../../worker/hono";
 import { seedUsers } from "../../../worker/db/seed";
 import { salesClientSchema, salesDataSchema, salesReportSchema } from "../../../shared/sales";
+import { noteFromText } from "../../../shared/notes";
 import { countingDb } from "../counting-db";
 import { leadOfEvent } from "../lead-of-event";
 
@@ -103,6 +104,49 @@ describe("sales dataset", () => {
     const { statements } = await read(admin.id, "admin", ids.client);
     for (const [table, condition] of [["clients", '"clients"."id" = $'], ["leads", '"leads"."client_id" = $'], ["events", '"events"."client_id" = $']])
       expect(statements.filter((statement) => statement.includes(` from "${table}" where `)).every((statement) => statement.includes(condition) || statement.includes(" in ($")), table).toBe(true);
+  });
+  it("reads only a version's number and total, and no lead's message, notes or raw record", async () => {
+    const pricing = (totalCents: number) => ({ lines: [], percentRows: [], subtotalCents: totalCents, totalCents });
+    const docx = { key: "long", fileName: "long.docx", contentType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document", size: 10 };
+    // Made in the structured editor: the total is on the version, and the file's says something else.
+    const written = { document: { sections: ["A long document"] }, draft: { sections: ["A long draft"] } } as unknown as Partial<typeof s.proposalVersions.$inferInsert>;
+    await db.update(s.proposalVersions).set({ ...written, pricing: pricing(123_457), pdf: docx }).where(eq(s.proposalVersions.id, ids.versions[0]));
+    // An earlier version, with no total but the one read from its file.
+    const [earlier] = await db.insert(s.proposalVersions).values({ proposalId: ids.proposals[0], number: 2, status: "ready", completedAt: new Date(), docx, ...written }).returning();
+    await db.insert(s.proposalVersionMappings).values({ versionId: earlier.id, data: { versionId: earlier.id, totalCents: 98_765, fields: {}, lines: [], staffing: [], timeline: [], charges: [], paymentSchedule: [], unextractedBlockIds: [] } });
+    await db.update(s.leads).set({ message: "A long message", notes: noteFromText("Long notes"), rawPayload: { raw: "record" } });
+
+    const card = `/api/proposals?${new URLSearchParams({ fields: "title,leadStatus", take: "10", orderBy: "title:asc" })}`;
+    const paths = ["/api/sales", "/api/sales/reports", `/api/sales/clients/${ids.client}`, `/api/sales/clients/${ids.client}/proposals`, card];
+    const counted = countingDb(client);
+    for (const [id, role, count] of [[admin.id, "admin", 3], [salespeople[0].id, "salesperson", 2]] as const) {
+      const app = createApp({ withDb: (_env, run) => run(counted.db), resolveActor: async () => actor(id, role) });
+      const answers = new Map<string, unknown>();
+      for (const path of paths) {
+        const statements = await counted.during(async () => {
+          const response = await app.request(path, undefined, { ASSETS: { fetch } });
+          expect(response.status, path).toBe(200);
+          answers.set(path, await response.json());
+        });
+        expect(statements.some((statement) => statement.includes('from "proposal_versions"')), path).toBe(true);
+        for (const statement of statements) {
+          expect(statement, path).not.toMatch(/"(document|draft|docx|pdf|message|notes|raw_payload)"/);
+          expect(statement.replace(/"(pricing|data)" ->> 'totalCents'/g, ""), path).not.toMatch(/"(pricing|data)"/);
+        }
+      }
+      const rows = salesDataSchema.parse(answers.get("/api/sales")).rows;
+      const totals = (kind: string) => rows.filter((row) => row.kind === kind).map((row) => row.totalCents).sort();
+      const expected = [123_457, 200_000, 300_000].slice(0, count);
+      for (const kind of ["lead", "proposal", "event"]) expect(totals(kind), kind).toEqual(expected);
+      const report = salesReportSchema.parse(answers.get("/api/sales/reports"));
+      expect(report.pipeline).toEqual([{ status: "closed", count, totalCents: expected.reduce((sum, cents) => sum + cents, 0) }]);
+      expect(report.bookedByMonth[0]).toEqual({ month: "2026-11", count: 2, totalCents: 323_457 });
+      const page = salesClientSchema.parse(answers.get(`/api/sales/clients/${ids.client}`));
+      expect(page.events.find((event) => event.eventId === ids.events[0])).toMatchObject({ totalCents: 123_457, receivedCents: 20_000, balanceCents: 80_000,
+        proposals: [{ id: ids.proposals[0], versions: [{ number: 2, totalCents: 98_765 }, { number: 1, totalCents: 123_457 }] }] });
+      expect(answers.get(`/api/sales/clients/${ids.client}/proposals`)).toHaveLength(count);
+      expect(answers.get(card)).toMatchObject(["Proposal 1", "Proposal 2", "Proposal 3"].slice(0, count).map((title) => ({ title, leadStatus: "closed" })));
+    }
   });
   it("aggregates lead status, booked month and win rate within the owner's scope", async () => {
     const all = salesReportSchema.parse(await (await call(admin.id, "admin", "/api/sales/reports?from=2026-11-01&to=2026-12-31")).json());

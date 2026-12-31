@@ -9,6 +9,7 @@ import type { Actor, Role } from "../../../shared/access";
 import { eventStatusForLead, hasEventAt, type LeadStatus } from "../../../shared/leads";
 import type { RunWithDb } from "../../../worker/hono";
 import { salesOverviewSchema } from "../../../shared/sales";
+import { bookingFacts } from "../../../worker/records/analytics/facts";
 import { salesOverview } from "../../../worker/records/sales/sales-overview";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { leadDashboard } from "../../../worker/records/leads/lead-dashboard";
@@ -118,6 +119,27 @@ describe("Sales overview", () => {
     ]);
     expect(overview.needsAction[2]).toMatchObject({ leadId: sent.lead.id, eventId: null });
     expect(overview.needsAction[1].leadId).toBe(unsigned.lead.id);
+  });
+
+  it("reads only this month's bookings when some have no known booking day", async () => {
+    await record({ status: "closed", startsAt: "2026-12-01", closedOn: "2026-10-05", proposal: { totalCents: 1_000_000 } });
+    await record({ status: "closed", startsAt: "2026-12-02", closedOn: "2026-09-20", proposal: { totalCents: 400_000 } });
+    const before = await salesOverview(db, admin, now);
+    // Closed with no move to Closed and no contract: Analytics counts these as left out.
+    for (let index = 0; index < 3; index += 1) await record({ status: "closed", startsAt: "2026-12-03", proposal: { totalCents: 700_000 } });
+    const month = { from: "2026-10-01", to: "2026-10-31" };
+    const counted = countingDb(client);
+    const bookingReads = async (run: () => Promise<unknown>) => (await counted.during(run)).filter((statement) => statement.includes("min(h.created_at)"));
+    const alsoUndated = '"events"."booked_at") is null';
+    const [everyBooking] = await bookingReads(async () => { expect((await bookingFacts(counted.db, month)).undatedBookings).toHaveLength(3); });
+    expect(everyBooking).toContain(alsoUndated);
+    expect(await bookingFacts(db, month, undefined, { undated: false })).toMatchObject({ bookings: [{ date: "2026-10-05", valueCents: 1_000_000 }], undatedBookings: [] });
+    let after!: typeof before;
+    const reads = await bookingReads(async () => { after = await salesOverview(counted.db, admin, now); });
+    expect(reads).toHaveLength(1);
+    expect(reads[0]).not.toContain(alsoUndated);
+    expect(after.bookedThisMonth).toEqual({ count: 1, cents: 1_000_000 });
+    expect(after).toMatchObject({ bookedThisMonth: before.bookedThisMonth, pipelineCents: before.pipelineCents, eventsNext7Days: before.eventsNext7Days, needsAction: before.needsAction });
   });
 
   it("lists at most 8 and follows a salesperson's own records", async () => {

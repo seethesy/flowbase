@@ -96,9 +96,9 @@ export const stillBooked = and(eq(leads.status, "closed"), isNull(leads.archived
 // The leads booked in the range and still booked: Closed now, each counted once,
 // on the day it was first booked. A lead that reopened and was lost is no
 // booking; one that closed again keeps its first day. The ones whose booking day
-// isn't known fall in no range. `where` narrows the leads (a salesperson's own).
-// With what reports group them by.
-export async function bookedLeads(db: DbLike, range: DateRange, where?: SQL): Promise<BookedLead[]> {
+// isn't known fall in no range and come too, unless `undated` is off. `where`
+// narrows the leads (a salesperson's own). With what reports group them by.
+export async function bookedLeads(db: DbLike, range: DateRange, where?: SQL, { undated = true } = {}): Promise<BookedLead[]> {
   const rows = await db.select({
     id: leads.id,
     name: leads.name,
@@ -113,7 +113,7 @@ export async function bookedLeads(db: DbLike, range: DateRange, where?: SQL): Pr
     .leftJoin(events, eq(events.leadId, leads.id))
     .leftJoin(eventFinancials, eq(eventFinancials.eventId, events.id))
     .leftJoin(venues, eq(venues.id, events.venueId))
-    .where(and(stillBooked, or(sql`${bookedAt} is null`, during(bookedAt, range)), where));
+    .where(and(stillBooked, undated ? or(sql`${bookedAt} is null`, during(bookedAt, range)) : during(bookedAt, range), where));
   return rows.map((row) => ({
     id: row.id,
     name: leadTitle(row.eventName, row.name),
@@ -127,8 +127,8 @@ export async function bookedLeads(db: DbLike, range: DateRange, where?: SQL): Pr
   }));
 }
 
-export async function bookingFacts(db: DbLike, range: DateRange, where?: SQL): Promise<Pick<Facts, "bookings" | "undatedBookings">> {
-  return datedBookings(await bookedLeads(db, range, where));
+export async function bookingFacts(db: DbLike, range: DateRange, where?: SQL, options?: { undated?: boolean }): Promise<Pick<Facts, "bookings" | "undatedBookings">> {
+  return datedBookings(await bookedLeads(db, range, where, options));
 }
 
 // The leads that came in during the range, and where each stands today. A lead
