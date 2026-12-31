@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { test, expect, mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
 import { fallGala, juniper, lead } from "../fixtures";
 import { browserDb, leadIdOf, seedLeads, seedRecords } from "../database";
+import { answerDialog } from "../dialog";
 import { openLeadPage } from "../event-page";
 import { startEditing } from "../live-edit";
 import { actionBarPins, beos } from "../../../worker/db/schema";
@@ -54,10 +55,73 @@ test("the bar is a toolbar the arrow keys move through, and each button names it
   await page.keyboard.press("ArrowRight");
   const minimize = bar(page).getByRole("button", { name: "Minimize" });
   await expect(minimize).toBeFocused();
-  await expect(minimize.locator(".action-bar__label")).toHaveText("Minimize");
+  await expect(minimize.locator(".action-bar__label")).toHaveText("Minimize (Ctrl+J)");
   // From the last button the arrows wrap round to the first.
   await page.keyboard.press("ArrowRight");
   await expect(bar(page).locator("[data-bar-button]").first()).toBeFocused();
+});
+
+test("its shortcut opens the bar from a field and closes it with the cursor back in it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Shortcuts need a keyboard.");
+  await seedLeads([lead()]);
+  await page.goto("/#/leads");
+  const field = page.getByRole("textbox", { name: "Search leads" });
+  await field.fill("Synthetic");
+  await field.press("ArrowLeft");
+  // Open to start with: one press closes it and the person types on.
+  await page.keyboard.press("Control+j");
+  await expect(bar(page)).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await page.keyboard.press("Control+j");
+  await expect(bar(page).locator("[data-bar-button]").first()).toBeFocused();
+  await page.keyboard.press("Control+j");
+  await expect(icon(page)).toBeVisible();
+  await expect(bar(page)).toHaveCount(0);
+  await expect(field).toBeFocused();
+  await page.keyboard.type("al");
+  await expect(field).toHaveValue("Synthetialc");
+});
+
+test("one press closes the bar with the menu or the popup it has open, and asks before task rows are lost", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Shortcuts need a keyboard.");
+  await seedGala();
+  await browserDb((db) => db.insert(actionBarPins).values({ userId: signedInUser.id, eventId: gala.id }));
+  await page.goto("/#/vendors");
+  await pinButton(page).click();
+  await expect(menuRow(page, "tasks")).toBeVisible();
+  await page.keyboard.press("Control+j");
+  await expect(pinMenu(page)).toHaveCount(0);
+  await expect(bar(page)).toHaveCount(0);
+
+  await page.keyboard.press("Control+j");
+  await expect(pinButton(page)).toContainText("Fall gala");
+  await expect(pinMenu(page)).toHaveCount(0);
+  await pinButton(page).click();
+  await menuRow(page, "tasks").click();
+  const popup = page.getByRole("dialog", { name: `Tasks · ${gala.title}`, exact: true });
+  await expect(popup).toBeVisible();
+  await page.keyboard.press("Control+j");
+  await expect(popup).toHaveCount(0);
+  await expect(icon(page)).toBeVisible();
+
+  // Rows of the review list that were changed are asked about.
+  await page.keyboard.press("Control+j");
+  await expect(bar(page)).toBeVisible();
+  await page.getByRole("heading", { level: 1 }).first().selectText();
+  await bar(page).locator("[data-bar-slot='taskify']").click();
+  const review = page.getByRole("dialog", { name: "Review Tasks" });
+  await review.getByRole("checkbox").first().click();
+  await page.keyboard.press("Control+j");
+  await answerDialog(page, "Keep Editing");
+  await expect(review).toBeVisible();
+  await expect(host(page).locator(".action-bar")).toBeVisible();
+  await page.keyboard.press("Control+j");
+  await answerDialog(page, "Discard");
+  await expect(review).toHaveCount(0);
+  await expect(icon(page)).toBeVisible();
+  // The pin is still there.
+  await page.keyboard.press("Control+j");
+  await expect(pinButton(page)).toContainText("Fall gala");
 });
 
 test("with a form open the bar is still there and works, and doesn't cover the form's buttons", async ({ page }) => {

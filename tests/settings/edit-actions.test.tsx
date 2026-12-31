@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { addPlace, EditActions, gridSteps } from "../../src/app/live-edit/edit-actions";
 import { EditorOwner, EditorProvider, useEditor, type AddWhat, type GridHandle, type OrganizerTools, type PageTools, type Selection } from "../../src/app/live-edit/editor-context";
@@ -7,6 +7,7 @@ import { controlTabs } from "../../src/app/live-edit/element-kinds";
 import { GridCanvas } from "../../src/app/live-edit/grid-canvas";
 import { InspectorPortal } from "../../src/app/live-edit/inspector-tabs";
 import { SpacingField } from "../../src/app/live-edit/inspector-controls";
+import { toggleBar } from "../../src/app/shortcut-press";
 import { StylePanel } from "../../src/app/live-edit/layout-style";
 import { newRow, type GridDoc, type GridItem } from "../../shared/page-grid";
 
@@ -98,6 +99,20 @@ describe("the Quick Actions button", () => {
     expect(grid).toHaveFocus();
     fireEvent.keyDown(grid, { key: "Escape" });
     expect(screen.getByRole("button", { name: "Quick Actions" })).toHaveFocus();
+  });
+
+  it("opens and closes with its shortcut, an open menu included, and gives the keyboard back", async () => {
+    const from = page().querySelector<HTMLElement>('[data-item-id="notes"]')!;
+    from.tabIndex = 0;
+    from.focus();
+    await act(async () => toggleBar());
+    expect(action(screen.getByRole("toolbar", { name: "Quick Actions" }), "Grid")).toHaveFocus();
+    press("Grid");
+    expect(screen.getByRole("toolbar", { name: "Grid" })).toBeInTheDocument();
+    await act(async () => toggleBar());
+    expect(screen.queryByRole("toolbar", { name: "Grid" })).toBeNull();
+    expect(screen.queryByRole("toolbar", { name: "Quick Actions" })).toBeNull();
+    expect(from).toHaveFocus();
   });
 
   it("adds a column to the selected organizer's grid, not the page's", () => {

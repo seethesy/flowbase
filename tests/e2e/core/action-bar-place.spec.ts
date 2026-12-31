@@ -70,7 +70,7 @@ test("Minimize turns the bar into a round icon at the same place; dragging the i
   const before = await box(page);
   await minimize(page).hover();
   await expect(minimize(page).locator(".action-bar__label")).toBeVisible();
-  await expect(minimize(page).locator(".action-bar__label")).toHaveText("Minimize");
+  await expect(minimize(page).locator(".action-bar__label")).toHaveText("Minimize (Ctrl+J)");
   await minimize(page).click();
   await expect(bar(page)).toHaveCount(0);
   await expect.poll(async () => Math.round((await box(page, icon)).height)).toBe(33);
