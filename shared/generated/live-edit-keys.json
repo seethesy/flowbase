@@ -1085,6 +1085,13 @@
     "beo-page.title": [
       "event"
     ],
+    "beo-print-menu.black-and-white": [],
+    "beo-print-menu.black-and-white-detail": [],
+    "beo-print-menu.color": [],
+    "beo-print-menu.color-detail": [],
+    "beo-print-menu.label": [],
+    "beo-pull-sections.loaded": [],
+    "beo-pull-sections.pulled": [],
     "beo-schedule.beo-schedule.add-cue": [],
     "beo-schedule.beo-schedule.automatic-turns-it-on-at.one": [
       "threshold"
@@ -2060,7 +2067,6 @@
       "leavesKitchenTime"
     ],
     "event-beo.event-beo-section.item": [],
-    "event-beo.event-beo-section.left": [],
     "event-beo.event-beo-section.load-in": [
       "loadInNotes"
     ],
@@ -2075,7 +2081,6 @@
       "parkingNotes"
     ],
     "event-beo.event-beo-section.phone-numbers-and-emails-are": [],
-    "event-beo.event-beo-section.print": [],
     "event-beo.event-beo-section.production-lead": [],
     "event-beo.event-beo-section.qty": [],
     "event-beo.event-beo-section.unload": [],
@@ -2687,6 +2692,7 @@
     "event-pull-list.generate": [],
     "event-pull-list.generate.title": [],
     "event-pull-list.generated": [],
+    "event-pull-list.line.section": [],
     "event-pull-list.names": [
       "first",
       "last"
@@ -4339,6 +4345,42 @@
     "kitchen.packages.search": [],
     "kitchen.packages.title": [],
     "kitchen.packages.warning": [],
+    "layout-mode.break.ignored": [],
+    "layout-mode.break.name": [],
+    "layout-mode.divider.name": [],
+    "layout-mode.divider.remove": [],
+    "layout-mode.format.size": [],
+    "layout-mode.image-picker.cancel": [],
+    "layout-mode.image-picker.from-event": [],
+    "layout-mode.image-picker.none": [],
+    "layout-mode.image-picker.title": [],
+    "layout-mode.image-picker.upload": [],
+    "layout-mode.image-picker.uploading": [],
+    "layout-mode.image.name": [],
+    "layout-mode.image.remove": [],
+    "layout-mode.note.fixed": [],
+    "layout-mode.note.from-event": [],
+    "layout-mode.note.longer": [],
+    "layout-mode.note.start": [],
+    "layout-mode.section.break-here": [],
+    "layout-mode.section.can-split": [],
+    "layout-mode.section.new-page": [],
+    "layout-mode.section.none": [],
+    "layout-mode.section.reset": [],
+    "layout-mode.section.untitled": [],
+    "layout-mode.sections.not-printing": [],
+    "layout-mode.sections.page": [],
+    "layout-mode.sections.title": [],
+    "layout-mode.table-size.cancel": [],
+    "layout-mode.table-size.columns": [],
+    "layout-mode.table-size.insert": [],
+    "layout-mode.table-size.rows": [],
+    "layout-mode.table-size.title": [],
+    "layout-mode.table.column": [],
+    "layout-mode.table.delete": [],
+    "layout-mode.table.header": [],
+    "layout-mode.table.name": [],
+    "layout-mode.table.row": [],
     "layout.custom-card.editing-example": [],
     "layout.custom-card.no-data": [],
     "layout.custom-card.no-fields": [],
@@ -5612,6 +5654,10 @@
     "proposals.new-proposal.save": [],
     "proposals.new-proposal.title": [],
     "proposals.new-proposal.title-missing": [],
+    "pull-sections.add": [],
+    "pull-sections.custom": [],
+    "pull-sections.remove": [],
+    "pull-sections.used.hint": [],
     "purchasing.new-order-list.build-list": [],
     "purchasing.new-order-list.built-from-the-events": [],
     "purchasing.new-order-list.cancel": [],
@@ -6566,6 +6612,9 @@
     "settings.drink-packages.restore": [],
     "settings.drink-packages.save": [],
     "settings.drink-packages.servings": [],
+    "settings.drink-packages.servings-hint": [],
+    "settings.drink-packages.servings-hint-optional": [],
+    "settings.drink-packages.servings-optional": [],
     "settings.drink-packages.title": [],
     "settings.drink-packages.type": [],
     "settings.event-cards.hint": [],
@@ -6950,6 +6999,12 @@
     ],
     "shared.reorder.moved": [
       "count",
+      "name",
+      "position"
+    ],
+    "shared.reorder.moved-under": [
+      "count",
+      "heading",
       "name",
       "position"
     ],
@@ -7419,7 +7474,7 @@
     "stock-counts.start-count.which-locations": [],
     "structured-beo.chip.cleanup": [],
     "structured-beo.chip.notes": [],
-    "structured-beo.chip.pull-lists": [],
+    "structured-beo.chip.photos": [],
     "structured-beo.chip.restrictions": [],
     "structured-beo.chip.setup": [],
     "structured-beo.chip.summary": [],
@@ -7521,6 +7576,20 @@
     "structured-beo.section.staff": [],
     "structured-beo.section.summary": [],
     "structured-beo.section.timeline": [],
+    "structured-beo.servings.calculated": [
+      "formula"
+    ],
+    "structured-beo.servings.head": [],
+    "structured-beo.servings.planned": [
+      "servings"
+    ],
+    "structured-beo.servings.rate": [
+      "rate"
+    ],
+    "structured-beo.servings.typed": [],
+    "structured-beo.servings.use": [
+      "servings"
+    ],
     "structured-beo.setup.add": [],
     "structured-beo.setup.details": [],
     "structured-beo.setup.instructions": [],
@@ -7548,6 +7617,7 @@
     "structured-beo.summary.contacts": [],
     "structured-beo.summary.crew-arrives": [],
     "structured-beo.summary.dress-code": [],
+    "structured-beo.summary.food-ready-by": [],
     "structured-beo.summary.from-event": [],
     "structured-beo.summary.no-contacts": [],
     "structured-beo.summary.salesperson": [],
@@ -7564,7 +7634,9 @@
     "structured-beo.timeline.add": [],
     "structured-beo.timeline.add-built": [],
     "structured-beo.timeline.from-proposal": [],
+    "structured-beo.timeline.key-moment": [],
     "structured-beo.timeline.none": [],
+    "structured-beo.timeline.post-event": [],
     "structured-beo.timeline.time": [],
     "structured-beo.timeline.until": [
       "time"
@@ -8137,6 +8209,9 @@
     "tasks.task-detail.type": [],
     "tasks.task-detail.undo": [],
     "tasks.task-detail.write-a-comment.placeholder": [],
+    "templates.blocks.beside": [
+      "name"
+    ],
     "templates.blocks.hint": [],
     "templates.blocks.title": [],
     "templates.builder.delete": [],
@@ -8179,6 +8254,8 @@
     "templates.settings.adjustments": [],
     "templates.settings.aliases": [],
     "templates.settings.as-printed": [],
+    "templates.settings.beo-band-note": [],
+    "templates.settings.beo-drinks-note": [],
     "templates.settings.beo-empty-note": [],
     "templates.settings.beo-header-note": [],
     "templates.settings.fields": [],
@@ -8194,17 +8271,22 @@
     "templates.settings.section": [],
     "templates.settings.signature-lines": [],
     "templates.style.accent": [],
+    "templates.style.alert": [],
+    "templates.style.band": [],
+    "templates.style.band-logo": [],
     "templates.style.body-font": [],
     "templates.style.category": [],
     "templates.style.follows": [
       "name"
     ],
     "templates.style.heading-font": [],
+    "templates.style.headings": [],
     "templates.style.highlight": [],
     "templates.style.logo": [],
     "templates.style.menu-layout": [],
     "templates.style.opacity": [],
     "templates.style.remove": [],
+    "templates.style.tint": [],
     "templates.style.total": [],
     "templates.style.upload": [],
     "templates.style.uploading": [],

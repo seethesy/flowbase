@@ -23,7 +23,7 @@ import { id } from "./schema-primitives";
 // version replaces only the parts not overridden and keeps the timeline,
 // kitchen notes, custom sections and photos.
 
-export const beoPartLabels: Record<BeoProposalPart, string> = { menu: "Menu", drinks: "Drinks", staff: "Staff", setup: "Setup / Decor" };
+export const beoPartLabels: Record<BeoProposalPart, string> = { menu: "Food", drinks: "Drinks", staff: "Staff", setup: "Setup and Decor List" };
 
 type ProposalVersion = { proposalId: string; versionId: string; versionNumber: number; document: StructuredDocument };
 export type BeoBuildInput = {
@@ -226,6 +226,7 @@ export function beoSectionChanges(before: StructuredDocument, after: StructuredD
     ["structured.drinks", "Drinks", "food_setup", drinksText],
     ["structured.staff", "Staff", "staff", staffText],
     ["structured.setup", "Setup / decor", "equipment", setupText],
+    ["structured.post-event", "Post Event", "timeline", (doc) => parts(doc).postEvent.trim()],
     ["structured.components", "Components", "summary", (doc) => parts(doc).components],
     ["structured.custom", "Custom sections", "notes", (doc) => doc.customSections.map((section) => [section.title, richText(section.content).trim()].filter(Boolean).join(": ")).join("; ")],
     // A photo put in another's place reads the same, but is a change.

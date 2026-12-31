@@ -23,6 +23,7 @@ import { LayoutPages, useDocumentLayout } from "../documents/render/document-pre
 import { RecordHeaderActions, type MoreItems } from "../../components/shared/record-header";
 import { EventDocsMenu } from "../events/event-docs";
 import { useBeoDocument, useBeoPdf } from "./beo-document";
+import { BeoPrintMenu } from "./beo-print-menu";
 import { DeleteBeoDialog } from "./delete-beo";
 import { ImportBeoDrawer } from "./import-beo";
 import { OfflineCopyButton } from "./offline-copy";
@@ -130,6 +131,7 @@ export function BeoPage() {
         <Block id="at-a-glance" name="At a Glance" h={4}><GlanceTiles tiles={tiles} /></Block>
         <Block id="document" name="Document" h={30}>
           <DocumentCard file={pdf} pages={layout?.pages.length ?? 0} onSeen={show}
+            printMenu={({ busy, print }) => <BeoPrintMenu busy={busy} onPrint={(ink) => print(ink === "color" ? undefined : pdf.blackAndWhite)} />}
             edit={data.id && data.canEdit && <LayoutItem id="beo-page.open-editor" name="Edit">
               <Button shortcut="edit-record" variant="outline" asChild><Link to={beoEditorPath(e.id, data.id)} data-usage="beo.edit"><FilePenLine size={14} aria-hidden /><T id="beo-page.document.edit">Edit</T></Link></Button>
             </LayoutItem>}

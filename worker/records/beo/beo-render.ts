@@ -4,21 +4,24 @@ import { renderPdf } from "../../../shared/doc-pdf";
 import { generatedFileName } from "../../../shared/file-names";
 import { imageSize } from "../../../shared/image-size";
 import { buildProposalModel, type RenderInput } from "../../../shared/proposal-model";
+import { placedPictures } from "../../../shared/rich-text";
 import type { Actor } from "../../../shared/access";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, events, type beos } from "../../db/schema";
 import { pdfFonts } from "../sales/invoice-documents";
+import { profileOf } from "../staff/printed-profile";
 import { loadCrmName } from "../settings/crm-name";
+import { getCachedSettings } from "../settings/settings";
 import { composeBeo } from "./beo-document";
 
 // Assembly reads as an Admin; the document is composed without contact details.
 const reader: Actor = { userId: "00000000-0000-0000-0000-000000000000", role: "admin" };
 
 // What the PDF kept in Documents is drawn from: the BEO as everyone who may open
-// the event sees it, with no phone, email or price.
+// the event sees it, with no phone or email of a client or guest and no price.
 export async function savedBeoInput(db: DbLike, env: Partial<Bindings>, beo: typeof beos.$inferSelect): Promise<RenderInput | null> {
-  const [event] = await db.select({ title: events.title, guestCount: events.guestCount }).from(events)
+  const [event] = await db.select({ title: events.title, guestCount: events.guestCount, assignedSalespersonId: events.assignedSalespersonId }).from(events)
     .where(and(eq(events.id, beo.eventId), isNull(events.archivedAt)));
   if (!event) return null;
   const { template, document, values } = await composeBeo(db, reader, beo, { seesContacts: false });
@@ -28,9 +31,11 @@ export async function savedBeoInput(db: DbLike, env: Partial<Bindings>, beo: typ
     ...[logo, watermark].flatMap((one) => (one ? [one.attachmentId] : [])),
     ...document.photos.map((photo) => photo.attachmentId),
     ...areaPhotos.map((photo) => photo.attachmentId),
+    ...placedPictures(template.content, document),
   ]);
+  const [salesperson] = event.assignedSalespersonId ? await profileOf(db, event.assignedSalespersonId) : [];
   return {
-    template, document, values, title: event.title, guestCount: event.guestCount,
+    template, document, values, title: event.title, guestCount: event.guestCount, salesperson: salesperson ?? null, company: (await getCachedSettings(db)).company.name,
     images: {
       logo: (logo && pictures.get(logo.attachmentId)) || null,
       watermark: (watermark && pictures.get(watermark.attachmentId)) || null,
@@ -38,6 +43,7 @@ export async function savedBeoInput(db: DbLike, env: Partial<Bindings>, beo: typ
         const image = pictures.get(photo.attachmentId);
         return image ? [[photo.id, image] as const] : [];
       })),
+      inserts: pictures,
     },
   };
 }

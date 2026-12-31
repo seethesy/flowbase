@@ -15,7 +15,7 @@ import { shiftKindLabels, slotLabel, type EventRoster } from "../../../shared/ev
 import { timelineWhoLabel, type EventTimeline } from "../../../shared/event-timeline";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
-import type { PullList } from "../../../shared/pull-list";
+import { beoPullLine, isPullLineLoaded, pullSections, type PullLine, type PullList } from "../../../shared/pull-list";
 import type { Db, DbLike } from "../../db/client";
 import {
   beoChanges,
@@ -228,6 +228,8 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
       courses: menu.courses.map((course) => ({
         course: course.course,
         lines: course.lines.map((line) => ({
+          id: line.id,
+          recipeId: line.recipeId,
           name: line.name,
           quantity: line.plannedQuantity,
           tbd: line.plannedQuantity === null,
@@ -251,6 +253,7 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
         endTime: shift.endTime,
         activities: shift.activities,
         slots: shift.slots.map((slot) => ({
+          id: slot.id,
           label: slotLabel(slot),
           department: slot.department,
           assignee: slot.assignee?.name ?? null,
@@ -303,16 +306,22 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
     pullLists: [...byLocation(shownGroups.flatMap((group) => group.lines)).entries()]
       .map(([location, lines]) => ({
         location,
-        lines: lines.map((line) => ({
-          name: line.name,
-          quantity: line.quantity,
-          tbd: line.quantity === null,
-          left: line.status === "loaded" || line.status === "returned",
-          unload: line.unload,
-        })),
+        lines: lines.map((line) => ({ ...pullLine(line), left: isPullLineLoaded(line.status) })),
       })),
+    // The same lines as the card has them: a table for each list, with its sections.
+    pullTables: shownGroups.filter((group) => group.lines.length > 0).map((group) => ({
+      list: group.list,
+      sections: pullSections(group).filter((section) => section.lines.length > 0).map((section) => ({
+        id: section.id,
+        name: section.name,
+        lines: section.lines.map(beoPullLine),
+      })),
+    })),
   };
 }
+
+// How a pull line reads by storage location.
+const pullLine = (line: PullLine) => ({ name: line.name, quantity: line.quantity, tbd: line.quantity === null, unload: line.unload });
 
 // Pull lines by storage location, in first-seen order.
 function byLocation<L extends { sectionName: string | null }>(lines: L[]) {
@@ -346,6 +355,14 @@ export async function syncBeo(tx: DbLike, actor: Actor, eventId: string) {
   await logBeoChanges(tx, actor, beo, changes);
   await requestBeoPdf(tx, beo.id);
   return { ...beo, changed: true };
+}
+
+// Has the event's saved BEO PDF made again, for a change that prints on it and
+// is none of the fields syncBeo compares: a removed menu tab, a pull list's
+// sections.
+export async function redrawBeo(tx: DbLike, eventId: string) {
+  const beo = await findBeo(tx, eventId);
+  if (beo) await requestBeoPdf(tx, beo.id);
 }
 
 // The change log's rows for one edit, one per field or part that changed.

@@ -123,12 +123,47 @@ export function eventHours(startTime: string | null, endTime: string | null): nu
   return Math.round(span / 15) / 4;
 }
 
+// --- Servings -----------------------------------------------------------------
+
+// What a package's servings on an event are worked out from: so many for each guest,
+// for each hour of its bar or for the whole event.
+export const packageServingsSchema = z.object({
+  perGuest: z.number(),
+  // Null: the number is for the whole event, not for an hour.
+  hours: z.number().nullable(),
+  guests: z.number().int(),
+});
+export type PackageServings = z.infer<typeof packageServingsSchema>;
+
+// Null while the number, the guests or the hours are missing. `perHour` is the
+// package's own number beside its pricing; a package priced per serving has one there.
+export function servingsRule(pricing: DrinkPricing, perHour: number | null, event: { guests: number | null; hours: number }): PackageServings | null {
+  if (!event.guests) return null;
+  if (pricing.mode === "per_serving") return { perGuest: pricing.servingsPerGuest, hours: null, guests: event.guests };
+  const number = pricing.mode === "per_serving_hourly" ? pricing.servingsPerGuestPerHour : perHour;
+  return number && event.hours ? { perGuest: number, hours: event.hours, guests: event.guests } : null;
+}
+const plain = (value: number) => String(Math.round(value * 100) / 100);
+const servingsCount = ({ perGuest, hours, guests }: PackageServings) => Math.round(Math.round(perGuest * guests * (hours ?? 1) * 1000) / 1000);
+export const servingsText = (rule: PackageServings) => {
+  const count = servingsCount(rule);
+  return `${count.toLocaleString("en-US")} ${count === 1 ? "serving" : "servings"}`;
+};
+// "2 × 120 guests × 4 hours".
+export const servingsFormula = ({ perGuest, hours, guests }: PackageServings) =>
+  [plain(perGuest), `${guests.toLocaleString("en-US")} ${guests === 1 ? "guest" : "guests"}`, ...(hours === null ? [] : [`${plain(hours)} ${hours === 1 ? "hour" : "hours"}`])].join(" × ");
+// "2 per guest per hour".
+export const servingsRate = ({ perGuest, hours }: PackageServings) => `${plain(perGuest)} per guest${hours === null ? "" : " per hour"}`;
+
 export const drinkPackageInputSchema = z
   .object({
     name: text(120).min(1, "Name the package."),
     clientDescription: text(2000).default(""),
     type: drinkTypeSchema.default("non_alcoholic"),
     pricing: drinkPricingSchema.default({ mode: "per_guest", priceCents: null }),
+    // How many servings a guest has in an hour, for the BEO: never part of the price.
+    // A package priced per serving, hourly has its number in its pricing instead.
+    servingsPerGuestPerHour: servings.nullable().default(null),
     lines: z.array(drinkLineInputSchema).max(MAX_PACKAGE_LINES).default([]),
     // Menu items labeled as a drink (recipes in "Drinks"); no amount or backups.
     menuItems: z.array(id).max(MAX_PACKAGE_LINES).default([]),
@@ -171,6 +206,7 @@ export const drinkPackageSchema = z.object({
   clientDescription: z.string(),
   type: drinkTypeSchema,
   pricing: drinkPricingSchema,
+  servingsPerGuestPerHour: z.number().nullable().default(null),
   lines: z.array(drinkPackageLineSchema),
   menuItems: z.array(drinkMenuItemSchema),
   archived: z.boolean(),

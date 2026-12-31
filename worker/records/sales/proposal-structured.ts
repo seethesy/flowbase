@@ -21,6 +21,8 @@ import type { Db } from "../../db/client";
 import type { DbLike } from "../../db/client";
 import { barInventoryItems, events, inventoryRentalDetails, masterInventoryItems, proposalVersions, recipes, users } from "../../db/schema";
 import { ApiError } from "../../hono";
+import { placedPictures } from "../../../shared/rich-text";
+import { getCachedSettings } from "../settings/settings";
 import { choosablePublishedTemplate, defaultPublishedTemplate, proposalTemplateChoices, publishedTemplateVersion } from "../settings/document-templates";
 import { draftValuesFor } from "./proposal-drafts";
 import { linkedInventoryLines, previewAssociatedRentals, rentalItems } from "../events/linked-inventory";
@@ -28,6 +30,7 @@ import { checkEventDrinks, computeDrinks, emptyValue, savedValue } from "../even
 import { removedTabsOf } from "../events/event-tabs";
 import { drinksRecordOfLead, proposalLead, refuseLostLead } from "./proposal-lead";
 import { livePackageRows } from "../inventory/drink-packages";
+import { profileOf } from "../staff/printed-profile";
 import { findVisibleProposal } from "./proposals";
 
 // The structured editor's data. A proposal whose current version was
@@ -35,11 +38,6 @@ import { findVisibleProposal } from "./proposals";
 // template version; New from template starts a fresh document from the chosen
 // proposal template (the default one unless the person picks another) (nothing is stored until Save as new version, which uploads
 // the document with the files the renderer made).
-
-// A person's details as proposals print them (the proposal title from
-// their staff profile).
-export const profileOf = (db: DbLike, userId: string) =>
-  db.select({ name: users.name, title: users.proposalTitle, email: users.email, phone: users.mobile }).from(users).where(eq(users.id, userId));
 
 // What a document is filled from: the lead, its event, the salesperson, and the
 // Your fields (whoever is signed in generates the version; a saved version uses
@@ -58,6 +56,7 @@ export async function leadFacts(db: Db, actor: Actor, leadId: string) {
     guestCount: lead?.guestCount ?? null,
     salesperson: person ?? null,
     you: you ?? null,
+    company: (await getCachedSettings(db)).company.name,
   };
 }
 export type LeadFacts = Awaited<ReturnType<typeof leadFacts>>;
@@ -72,6 +71,7 @@ const pictures = (db: Db, actor: Actor, env: Partial<Bindings>, template: Publis
   pictureUrls(db, actor, env, [
     ...[template.content.style.logo, template.content.style.watermark].flatMap((one) => (one ? [one.attachmentId] : [])),
     ...document.photos.map((photo) => photo.attachmentId),
+    ...placedPictures(template.content, document),
   ]);
 
 export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<Bindings>, id: string): Promise<StructuredContext> {

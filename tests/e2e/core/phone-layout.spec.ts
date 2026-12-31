@@ -468,7 +468,7 @@ test.describe("times and the dots between facts", () => {
     await page.goto(`/#/events/${gala.id}/beo/${beoId}/edit`);
     await openSection(page, "Event Summary");
     await expectWholeTimes(page, ["Start Time", "End Time", "Set Up From", "Set Up to"]);
-    await openSection(page, "Timeline");
+    await openSection(page, "Schedule");
     await expectWholeTimes(page, ["Time for Timeline Row 1"]);
   });
 });

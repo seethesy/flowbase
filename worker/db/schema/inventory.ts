@@ -592,6 +592,8 @@ export const drinkPackages = pgTable("drink_packages", {
   // price_per_guest_cents, migrated to per-guest pricing).
   type: text("type", { enum: drinkTypes }).notNull().default("non_alcoholic"),
   pricing: jsonb("pricing").$type<DrinkPricing>().notNull().default({ mode: "per_guest", priceCents: null }),
+  // How many servings a guest has in an hour, for the BEO; never part of the price.
+  servingsPerGuestPerHour: quantity("servings_per_guest_per_hour"),
   lines: jsonb("lines").$type<DrinkPackageLines>().notNull().default([]),
   // Menu items labeled as a drink (recipe ids); no amount or backups.
   menuItems: jsonb("menu_items").$type<string[]>().notNull().default([]),

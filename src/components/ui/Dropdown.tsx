@@ -54,6 +54,9 @@ export type DropdownOption = {
   // A thin rule above the option, setting it apart from the ones before it
   // (the built-in Internal at the end of the Event types).
   divider?: boolean;
+  // Shown with a check although it isn't the menu's value: a menu that adds
+  // things checks (and disables) the ones already added.
+  checked?: boolean;
 };
 
 export type DropdownChangeEvent = {
@@ -98,6 +101,8 @@ type Common = {
   onOpenChange?: (open: boolean) => void;
   // An "Add" box at the bottom of the list. Shown only when given.
   creatable?: {
+    // What a typed name is, above the box; it names the box too.
+    heading?: ReactNode;
     label?: ReactNode;
     // The name box's placeholder, in place of "Add…".
     placeholder?: string;
@@ -222,6 +227,7 @@ export function Dropdown(props: DropdownProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const createRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [open, setOpenState] = useState(Boolean(openOnMount));
   const [active, setActive] = useState(-1);
@@ -401,6 +407,10 @@ export function Dropdown(props: DropdownProps) {
       event.preventDefault();
       event.stopPropagation();
       setOpen(false);
+    } else if (key === "Tab" && creatable && !event.shiftKey) {
+      // On to the list's own box; the list is drawn away from its trigger.
+      event.preventDefault();
+      createRef.current?.focus();
     } else if (key === "Tab") {
       setOpen(false);
     } else if (key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
@@ -528,7 +538,7 @@ export function Dropdown(props: DropdownProps) {
               {segments(matching.map(({ option }) => option)).map((segment) => {
                 const rows = segment.items.map(({ option, index }) => {
                   index = matching[index].index;
-                  const isSelected = values.includes(option.value);
+                  const isSelected = option.checked ?? values.includes(option.value);
                   const toneClass = tone(option.value);
                   return (
                     <div
@@ -583,8 +593,11 @@ export function Dropdown(props: DropdownProps) {
                   void create();
                 }}
               >
+                {creatable.heading && <span id={`${listId}-create`} className="fb-select-create__heading">{creatable.heading}</span>}
                 <input
-                  aria-label={creatable.placeholder ?? "Add Option"}
+                  ref={createRef}
+                  aria-label={creatable.heading ? undefined : creatable.placeholder ?? "Add Option"}
+                  aria-labelledby={creatable.heading ? `${listId}-create` : undefined}
                   placeholder={creatable.placeholder ?? addPlaceholder}
                   data-copy-id="shared.dropdown.add.placeholder"
                   value={draft}

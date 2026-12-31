@@ -65,6 +65,21 @@ export function beoDetails(content: BeoContent, fields: ReadonlyMap<string, stri
   return rows.flatMap(([label, value, printed]) => (printed || !value ? [] : [{ label, value }]));
 }
 
+// What a BEO in color has no row for in its Event Summary: how the crew comes and
+// dresses, and whoever else may be called. The client is in the summary.
+export function beoMoreDetails({ event, summary, setupCleanup }: BeoContent): { key: string; label: string; value: string }[] {
+  const contacts = (kind: string, label: string, list: BeoContact[]) => list.filter((one) => one.name !== event.pointOfContact?.name)
+    .map((contact, index) => ({ key: `${kind}-${index}`, label, value: beoContactLine(contact) }));
+  return [
+    { key: "crew", label: "Crew Arrives", value: summary.arrivalTime ? formatBusinessTime(summary.arrivalTime) : "" },
+    { key: "servings", label: "Servings", value: summary.servings === null ? "" : summary.servings.toLocaleString("en-US") },
+    { key: "dress", label: "Dress Code", value: summary.dressCode },
+    // Without vehicles the notes are the summary's Transportation.
+    { key: "transportation", label: "Transportation", value: summary.transportation.length ? setupCleanup.transportationNotes : "" },
+    ...contacts("client", "Client Contact", event.clientContacts), ...contacts("venue", "Venue Contact", event.venueContacts),
+  ].filter((row) => row.value.trim());
+}
+
 export function beoContentBlocks(key: BeoSectionKey, content: BeoContent, areaPhotos: readonly BeoAreaPhoto[], draw: BeoDrawing): DocBlock[] {
   switch (key) {
     case "summary": {
@@ -121,6 +136,7 @@ export function beoContentBlocks(key: BeoSectionKey, content: BeoContent, areaPh
     ]);
     case "notes": return content.notes.additionalNotes ? lines(content.notes.additionalNotes) : [];
     case "custom":
+    case "details":
     case "locked":
     case "page_break":
     case "photos":
@@ -142,14 +158,14 @@ const toneColors: Record<TagTone, { color: string; fill: string }> = {
 const NOT_REVIEWED = "92400e";
 const PANEL = "fffbeb";
 const TAG_SIZE = 12;
-export function restrictionBlocks(value: GuestRestrictions): DocBlock[] {
+export function restrictionBlocks(value: GuestRestrictions, size = TAG_SIZE): DocBlock[] {
   const state = restrictionState(value);
   const detail = value.detail ? [paragraph(value.detail)] : [];
   if (state === "restrictions") {
     const column = (tone: TagTone, title: string, labels: string[]) => cell([
-      paragraph([{ kind: "tag", text: title.toUpperCase(), icon: columnIcons[tone], color: toneColors[tone].color, size: 10 }]),
+      paragraph([{ kind: "tag", text: title.toUpperCase(), icon: columnIcons[tone], color: toneColors[tone].color, size: Math.min(10, size) }]),
       paragraph(labels.length
-        ? labels.flatMap((label, index): DocInline[] => [...(index ? [text("  ")] : []), { kind: "tag", text: label, icon: tagIcon(tone, label), size: TAG_SIZE, ...toneColors[tone] }])
+        ? labels.flatMap((label, index): DocInline[] => [...(index ? [text("  ")] : []), { kind: "tag", text: label, icon: tagIcon(tone, label), size, ...toneColors[tone], ...(tone === "allergy" && { warns: true }) }])
         : restrictionText.none),
     ]);
     return [{
@@ -166,7 +182,7 @@ export function restrictionBlocks(value: GuestRestrictions): DocBlock[] {
     kind: "table", borders: false,
     frame: none ? toneColors.dietary : { color: NOT_REVIEWED, fill: PANEL, dashed: true },
     rows: [{ cells: [cell([
-      paragraph([{ kind: "tag", text: none ? restrictionText.noneReported : restrictionText.notReviewed, icon: none ? "circle-check" : "info", color: none ? toneColors.dietary.color : NOT_REVIEWED, size: TAG_SIZE }]),
+      paragraph([{ kind: "tag", text: none ? restrictionText.noneReported : restrictionText.notReviewed, icon: none ? "circle-check" : "info", color: none ? toneColors.dietary.color : NOT_REVIEWED, size }]),
       ...(line ? [paragraph(line)] : []),
       ...detail,
     ])] }],

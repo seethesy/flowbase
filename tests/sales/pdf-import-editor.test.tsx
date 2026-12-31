@@ -26,7 +26,7 @@ const readLines = (await vi.importActual<typeof proposalPdf>("../../src/features
 const ids = { proposal: "5a5a0000-0000-4000-8000-000000000010", version: "5a5a0000-0000-4000-8000-000000000012" };
 const context: StructuredContext = {
   proposalId: ids.proposal, proposalTitle: "Juniper Winter Gala", leadId: null, eventId: null, eventTitle: "Juniper Winter Gala",
-  versionId: null, versionNumber: null, template: SAMPLE_TEMPLATE, values: SAMPLE_VALUES, guestCount: 45, salesperson: null, you: null, pictures: {},
+  versionId: null, versionNumber: null, template: SAMPLE_TEMPLATE, values: SAMPLE_VALUES, guestCount: 45, company: "", salesperson: null, you: null, pictures: {},
   document: structuredDocumentSchema.parse({ templateId: SAMPLE_TEMPLATE.templateId, templateVersionId: SAMPLE_TEMPLATE.id, templateVersion: 1, values: SAMPLE_VALUES }),
 };
 const version = { id: ids.version, number: 1, current: true, structured: false, docx: null, pdf: { fileName: "Juniper.pdf", url: "https://files.example/juniper.pdf" } } as ProposalVersion;

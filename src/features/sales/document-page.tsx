@@ -19,12 +19,14 @@ import "./document-page.css";
 // Print and the page's own buttons in its title bar. Edit sits here, not in the
 // page header (record-header.tsx names the exception). `onSeen` says when the card
 // is first in view, so the page loads the document only then.
-export function DocumentCard({ edit, file, pages, actions, onSeen, children }: {
+export function DocumentCard({ edit, file, printMenu, pages, actions, onSeen, children }: {
   // The page's Edit, a <LayoutItem>; left out for whoever can't edit.
   edit?: ReactNode;
   // Its PDF: the link once it is made, and the file itself, waited for. Null
   // while there is no document yet, which has nothing to open or print.
   file: { url: string | null; ready: () => Promise<PdfFile> } | null;
+  // The BEO's Print, a menu that may print another file than the card's own.
+  printMenu?: (pdf: { busy: boolean; print: (file?: () => Promise<{ blob: Blob }>) => void }) => ReactNode;
   pages: number;
   // Buttons after Print, each a <LayoutItem>.
   actions?: ReactNode;
@@ -45,9 +47,9 @@ export function DocumentCard({ edit, file, pages, actions, onSeen, children }: {
           : <Button variant="outline" aria-busy={pdf.opening || undefined} onClick={() => void pdf.open()}>{openPdf}</Button>}
       </LayoutItem>}
       {file && <LayoutItem id="document-page.document.print" name="Print">
-        <Button variant="outline" aria-busy={pdf.printing || undefined} onClick={() => void pdf.print()}>
+        {printMenu ? printMenu({ busy: pdf.printing, print: (other) => void pdf.print(other) }) : <Button variant="outline" aria-busy={pdf.printing || undefined} onClick={() => void pdf.print()}>
           {pdf.printing ? <PrintBusy /> : <Printer size={14} aria-hidden />}<T id="document-page.document.print">Print</T>
-        </Button>
+        </Button>}
       </LayoutItem>}
       {actions}
     </>}>

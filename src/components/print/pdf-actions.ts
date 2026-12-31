@@ -71,13 +71,14 @@ export function usePdfActions(ready: () => Promise<PdfFile>) {
       if (here.current) setOpening(false);
     }
   };
-  const print = async () => {
+  // Prints the PDF, or another version of it.
+  const print = async (file: () => Promise<Pick<PdfFile, "blob">> = ready) => {
     if (preparing || printer.busy) return;
     setError("");
     printer.setError("");
     setPreparing(true);
     try {
-      const { blob } = await ready();
+      const { blob } = await file();
       if (here.current) await printer.print(blob);
     } catch (cause) {
       if (here.current) setError((cause as Error).message);

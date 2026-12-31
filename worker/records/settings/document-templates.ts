@@ -21,6 +21,7 @@ import {
   type TemplateVersion,
 } from "../../../shared/document-template";
 import { writeAudit } from "../../audit/log";
+import { placedPictures } from "../../../shared/rich-text";
 import { pictureUrls } from "../../attachments/records";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
@@ -169,7 +170,7 @@ async function present(db: DbLike, actor: Actor, row: Row, env: Partial<Bindings
     liveVersion: live && { id: live.id, number: live.number, publishedAt: live.publishedAt, publishedBy: live.publishedBy, usedBy: live.usedBy },
     versions: versions.map(({ id, number, publishedAt, publishedBy, usedBy }) => ({ id, number, publishedAt, publishedBy, usedBy })),
     updatedAt: row.updatedAt.toISOString(),
-    pictures: await pictureUrls(db, actor, env, [draft.style.logo, draft.style.watermark].flatMap((one) => (one ? [one.attachmentId] : []))),
+    pictures: await pictureUrls(db, actor, env, [...[draft.style.logo, draft.style.watermark].flatMap((one) => (one ? [one.attachmentId] : [])), ...placedPictures(draft)]),
   };
 }
 

@@ -1,0 +1,4 @@
+/* A choice in the BEO's Print menu: its picture, its name and what it does. */
+.print-choice { display: flex; align-items: flex-start; gap: 10px; padding: 2px 0; }
+.print-choice > svg { flex: none; margin-top: 2px; color: var(--muted); }
+.print-choice small { display: block; color: var(--muted); font-weight: 400; }

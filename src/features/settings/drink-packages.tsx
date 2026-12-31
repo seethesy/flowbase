@@ -25,7 +25,8 @@ import { SaveMessages, useSaveState } from "./tabs/common";
 
 // Kitchen › Packages (Admin). The packages on the
 // left, the chosen one's editor on the right. A package has a name, an optional
-// client description and price per guest, and lines: a Bar Inventory item, its
+// client description and price per guest, the servings per guest per hour a BEO's
+// servings are worked out from, and lines: a Bar Inventory item, its
 // backups in order and an amount rule. Every change is audited by the API.
 type DraftLine = { itemId: string; backups: string[]; type: DrinkAmountType; value: string };
 // A type, a pricing mode (per guest, per serving hourly with the
@@ -35,14 +36,14 @@ type Draft = {
   lines: DraftLine[]; menuItems: string[];
 };
 
-const blank: Draft = { name: "", clientDescription: "", type: "non_alcoholic", mode: "per_guest", price: "", servings: "1.5", lines: [], menuItems: [] };
+const blank: Draft = { name: "", clientDescription: "", type: "non_alcoholic", mode: "per_guest", price: "", servings: "", lines: [], menuItems: [] };
 const draftOf = (pkg: DrinkPackage): Draft => ({
   name: pkg.name,
   clientDescription: pkg.clientDescription,
   type: pkg.type,
   mode: pkg.pricing.mode,
   price: pkg.pricing.priceCents === null ? "" : (pkg.pricing.priceCents / 100).toFixed(2),
-  servings: pkg.pricing.mode === "per_serving_hourly" ? String(pkg.pricing.servingsPerGuestPerHour) : "1.5",
+  servings: String((pkg.pricing.mode === "per_serving_hourly" ? pkg.pricing.servingsPerGuestPerHour : pkg.servingsPerGuestPerHour) ?? ""),
   menuItems: pkg.menuItems.map((each) => each.recipeId),
   lines: pkg.lines.map((line) => ({ itemId: line.itemId, backups: line.backups.map((b) => b.itemId), type: line.amount.type, value: String(line.amount.value) })),
 });
@@ -96,6 +97,7 @@ export function DrinkPackagesCard() {
           priceCents: draft.price.trim() === "" ? null : Math.round(Number(draft.price) * 100),
           ...(draft.mode === "per_serving_hourly" && { servingsPerGuestPerHour: Number(draft.servings) }),
         },
+        servingsPerGuestPerHour: draft.mode === "per_serving_hourly" || draft.servings.trim() === "" ? null : Number(draft.servings),
         menuItems: draft.menuItems,
         lines: draft.lines.map((line) => ({ itemId: line.itemId, backups: line.backups, amount: { type: line.type, value: Number(line.value) } })),
       });
@@ -153,7 +155,7 @@ export function DrinkPackagesCard() {
               </Dropdown>
             </FormField>
             <FormField label={<T id="settings.drink-packages.pricing">Pricing</T>}>
-              <Dropdown aria-label="Pricing" value={draft.mode} onValueChange={(mode) => setDraft({ ...draft, mode: mode as DrinkPricingMode })}>
+              <Dropdown aria-label="Pricing" value={draft.mode} onValueChange={(mode) => setDraft({ ...draft, mode: mode as DrinkPricingMode, ...(mode === "per_serving_hourly" && !draft.servings.trim() && { servings: "1.5" }) })}>
                 {catalogPricingModes[draft.type].map((mode) => <option key={mode} value={mode}>{drinkPricingLabels[mode]}</option>)}
               </Dropdown>
             </FormField>
@@ -162,12 +164,16 @@ export function DrinkPackagesCard() {
                 : <T id="settings.drink-packages.price-serving">Price Per Serving (Optional)</T>}>
               <input aria-label="Price" inputMode="decimal" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
             </FormField>
-            {draft.mode === "per_serving_hourly" && (
-              <FormField label={<T id="settings.drink-packages.servings">Servings Per Guest Per Hour</T>}>
-                <input aria-label="Servings Per Guest Per Hour" inputMode="decimal" value={draft.servings}
-                  onChange={(e) => setDraft({ ...draft, servings: e.target.value })} />
-              </FormField>
-            )}
+            {/* It is part of an hourly package's price; on any other it is for the BEO alone. */}
+            <FormField label={draft.mode === "per_serving_hourly" ? <T id="settings.drink-packages.servings">Servings Per Guest Per Hour</T>
+              : <T id="settings.drink-packages.servings-optional">Servings Per Guest Per Hour (Optional)</T>}>
+              <input aria-label="Servings Per Guest Per Hour" aria-describedby="drink-package-servings-hint" inputMode="decimal" value={draft.servings}
+                onChange={(e) => setDraft({ ...draft, servings: e.target.value })} />
+              <small id="drink-package-servings-hint" className="muted">
+                {draft.mode === "per_serving_hourly" ? <T id="settings.drink-packages.servings-hint">Sets the price and the servings on the BEO.</T>
+                  : <T id="settings.drink-packages.servings-hint-optional">For the servings on the BEO only. The price stays the same.</T>}
+              </small>
+            </FormField>
             <ol className="drink-package-lines" aria-label="Package Lines">
               {draft.lines.map((line, index) => (
                 <li key={`${index}:${line.itemId}`} className="drink-package-line">

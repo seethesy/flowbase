@@ -1,10 +1,11 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Link, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BeoView } from "../../shared/beo";
 import type { FlowEvent } from "../../shared/core-records";
+import { baseBeoContent } from "../../shared/document-template";
 import type { StructuredBeo, StructuredBeoSave } from "../../shared/structured-beo";
 import { queryClient } from "../../src/app/queryClient";
 import { PHONE_QUERY } from "../../src/components/shared/use-phone";
@@ -48,6 +49,7 @@ function mount(view: BeoView, { holder = null, structured = olderBeo(view), refu
     }
     if (path === `${base}/beo/structured`) return Response.json(structured);
     if (path === `${base}/beo`) return Response.json(view);
+    if (path === `${base}/kitchen-menu/times`) return Response.json({ canEdit: true, leavesKitchenTime: body!.leavesKitchenTime });
     if (path === `${base}/timeline`) return Response.json({ eventId: BEO_IDS.event, days: timelineOf(view), suggestions: [], areas: [], canEdit: true });
     if (path === base) {
       if (method !== "GET" && refuse) return Response.json({ error: { code: "INVALID_REQUEST", message: refuse, requestId: "a0000000-0000-4000-8000-00000000000d" } }, { status: 400 });
@@ -87,18 +89,18 @@ it("holds every section, line and note of an older BEO, with no version, status 
   expect(summary.getByLabelText("Breakdown to Hour")).toHaveValue("11");
   expect(summary.getByLabelText("Components")).toHaveValue("food, drinks");
   expect(summary.getByLabelText("Transportation Notes")).toHaveValue("Load Friday");
-  await holds("Menu", "Sample chicken", "64", "Sauce on the side", "nut", "GF");
+  await holds("Food", "Sample chicken", "64", "Sauce on the side", "nut", "GF");
   await holds("Drinks", "Mock lemonade");
   await holds("Staff", "Robin Sample", "Alex Sample", "Serve dinner", "Server 1", "Jo Sample");
-  expect((await holds("Setup & Decor", "Loading dock", "Ramp down")).getByLabelText("Setup Details")).toHaveValue("Linens on all tables");
+  expect((await holds("Setup and Decor List", "Loading dock", "Ramp down")).getByLabelText("Setup Details")).toHaveValue("Linens on all tables");
   await holds("Cleanup Checklist", "Kitchen", "Wipe counters");
-  const timeline = await holds("Timeline", "until 6:00 PM", "at Patio", "Bar");
+  const timeline = await holds("Schedule", "until 6:00 PM", "at Patio", "Bar");
   for (const value of ["Cocktail hour", "Ice first"]) expect(timeline.getByDisplayValue(value)).toBeInTheDocument();
   await holds("Run of Show", "Toast", "Host", "Mic ready");
   await holds("Layout", "Patio", "Tables in rows", "Back door", "Lot B");
-  await holds("Inventory Pull Lists", "Warehouse", "Chafing dish", "4");
+  await holds("Pull List", "Rentals", "Chafing dish", "4", "Kitchen");
   expect((await holds("Additional Notes")).getByRole("textbox", { name: "Additional Notes" })).toHaveValue("Bring extra ice");
-  expect(within(page).getByRole("region", { name: "Photos" })).toBeInTheDocument();
+  expect(within(page).getByRole("region", { name: "Photos of the Space" })).toBeInTheDocument();
   expect(within(page).getByRole("region", { name: "Custom Sections" })).toBeInTheDocument();
 
   expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -155,7 +157,7 @@ it("says who is editing, and lets a second person take over", async () => {
 });
 
 const everySection = [
-  "Event Summary", "Menu", "Drinks", "Staff", "Setup & Decor", "Cleanup Checklist", "Timeline", "Run of Show", "Layout", "Inventory Pull Lists", "Photos", "Custom Sections", "Additional Notes",
+  "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes",
 ];
 it("shows every section of a BEO with almost nothing in it, each marked as not printing", async () => {
   mount(emptyBeoView());
@@ -197,7 +199,68 @@ it("marks each custom section and locked text with nothing in it, and none that 
   expect(custom.getAllByText("Not Printing")).toHaveLength(1);
   expect(within(container.querySelector<HTMLElement>("#custom-c2")!).getByText("Not Printing")).toBeInTheDocument();
   expect(within(await section("Locked Text")).getAllByText("Not Printing")).toHaveLength(1);
-  expect(within(await section("Menu")).queryByText("Not Printing")).not.toBeInTheDocument();
+  expect(within(await section("Food")).queryByText("Not Printing")).not.toBeInTheDocument();
+});
+
+// A BEO made from the color template, with drinks that have a number of servings.
+const BAR = "da000000-0000-4000-8000-000000000001";
+const inColor = () => {
+  const view = beoView({ content: { drinks: { shown: true, others: [], packages: [{ id: BAR, name: "Open Bar", servings: { perGuest: 2, hours: 4, guests: 100 }, items: [{ ref: "custom:0", name: "Spritz", note: "", quantity: null, unit: "", backupFor: null }] }] } } });
+  const older = olderBeo(view);
+  return { view, structured: { ...older, context: { ...older.context, template: { ...older.context.template, content: baseBeoContent() } } } };
+};
+const savedBeo = () => (writes().find((call) => call.path.endsWith("/save"))!.body as unknown as StructuredBeoSave).document.beo!;
+
+it("types over the servings of a dish and a drink, and goes back to what was worked out", async () => {
+  const { view, structured } = inColor();
+  const { user } = mount(view, { structured });
+  const bar = await screen.findByLabelText("Servings of Open Bar");
+  await waitFor(() => expect(bar).toBeEnabled());
+  expect(bar).toHaveValue("800 servings");
+  expect(bar).toHaveAccessibleDescription("Calculated: 2 × 100 guests × 4 hours");
+  await user.clear(bar);
+  await user.type(bar, "2 kegs");
+  expect(bar).toHaveAccessibleDescription(/^Typed by hand\. Use 800 servings$/);
+  const dish = screen.getByLabelText("Servings of Sample chicken");
+  expect(dish).toHaveValue("64");
+  await user.clear(dish);
+  await user.type(dish, "70 pieces");
+  await user.click(screen.getByRole("button", { name: "Use 800 servings" }));
+  expect(bar).toHaveValue("800 servings");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  // The one save is the BEO's: no menu, package or pull list is written.
+  expect(writes()[0].path).toBe(`/api/events/${BEO_IDS.event}/beo/structured/save`);
+  const { servings, content } = savedBeo();
+  expect(Object.values(servings)).toEqual(["70 pieces"]);
+  expect(content).toEqual(structured.context.document.beo!.content);
+});
+
+it("stars a key moment, keeps what happens after the event, and says when the food is ready", async () => {
+  const { view, structured } = inColor();
+  const { user } = mount(view, { structured });
+  const schedule = within(await section("Schedule"));
+  const star = await schedule.findByRole("button", { name: /Key Moment/ });
+  await waitFor(() => expect(star).toBeEnabled());
+  await user.click(star);
+  expect(star).toHaveAttribute("aria-pressed", "true");
+  await user.type(schedule.getByLabelText("Post Event"), "Unload the truck");
+  await user.click(screen.getByRole("button", { name: "Save" }));
+  await waitFor(() => expect(writes()).toHaveLength(1));
+  expect(savedBeo()).toMatchObject({ postEvent: "Unload the truck", keyMoments: [structured.context.document.beo!.timeline[0].id] });
+  // The kitchen's own time, saved to the event's menu as it is chosen.
+  fireEvent.change(screen.getByLabelText("Food Ready By Hour"), { target: { value: "2:30 PM" } });
+  await waitFor(() => expect(writes()).toHaveLength(2));
+  expect(writes()[1]).toMatchObject({ method: "PUT", path: `/api/events/${BEO_IDS.event}/kitchen-menu/times`, body: { leavesKitchenTime: "14:30" } });
+});
+
+it("has no servings, stars or Post Event on a BEO whose template prints none", async () => {
+  mount(beoView());
+  const schedule = within(await section("Schedule"));
+  await screen.findByRole("textbox", { name: "Additional Notes" });
+  expect(schedule.queryByLabelText("Post Event")).toBeNull();
+  expect(schedule.queryByRole("button", { name: /Key Moment/ })).toBeNull();
+  expect(screen.queryByLabelText(/^Servings of/)).toBeNull();
 });
 
 describe("on a phone", () => {
@@ -222,8 +285,8 @@ describe("on a phone", () => {
     await waitFor(() => expect(notes).toBeEnabled());
     // What is typed stays while its section is folded.
     await user.type(notes, "!");
-    await user.click(await fold("Menu"));
-    expect(opened()).toEqual(["Menu"]);
+    await user.click(await fold("Food"));
+    expect(opened()).toEqual(["Food"]);
     await user.click(await fold("Additional Notes"));
     expect(screen.getByRole("textbox", { name: "Additional Notes" })).toHaveValue("Bring extra ice!");
 
@@ -235,8 +298,8 @@ describe("on a phone", () => {
 
   it("folds the open section from its name", async () => {
     const { user } = mount(beoView());
-    await user.click(await fold("Menu"));
-    await user.click(screen.getByRole("button", { name: "Menu", expanded: true }));
+    await user.click(await fold("Food"));
+    await user.click(screen.getByRole("button", { name: "Food", expanded: true }));
     expect(opened()).toEqual([]);
   });
 
@@ -245,7 +308,7 @@ describe("on a phone", () => {
     const parking = { id: "c1", title: "Parking", content: { type: "doc" as const, content: [{ type: "paragraph", content: [] }] }, lines: [] };
     const { user } = mount(beoView(), { structured: { ...structured, context: { ...structured.context, document: { ...structured.context.document, customSections: [parking] } } } });
     await user.click(await chip("Setup"));
-    expect(opened()).toEqual(["Setup & Decor"]);
+    expect(opened()).toEqual(["Setup and Decor List"]);
     expect(await chip("Setup")).toHaveAttribute("aria-current", "true");
     await user.click(await chip("Parking"));
     expect(opened()).toEqual(["Custom Sections"]);
@@ -261,8 +324,8 @@ describe("on a phone", () => {
     await user.clear(guests);
     await user.type(guests, "80");
     // Leaving the field for another section saves it, and folds its section.
-    await user.click(await fold("Menu"));
+    await user.click(await fold("Food"));
     expect(await screen.findByText(/Synthetic: the guest count is too high/)).toBeVisible();
-    await waitFor(() => expect(opened()).toEqual(["Event Summary", "Menu"]));
+    await waitFor(() => expect(opened()).toEqual(["Event Summary", "Food"]));
   });
 });

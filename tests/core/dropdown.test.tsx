@@ -336,6 +336,29 @@ describe("Dropdown", () => {
     expect(screen.getByRole("combobox", { name: "Category" })).toHaveTextContent("Furniture");
   });
 
+  it("checks what a menu that adds things has added, and says what a typed name is", async () => {
+    const user = userEvent.setup();
+    const onValueChange = vi.fn();
+    const options = [{ value: "a", label: "Apple", checked: true, disabled: true }, { value: "b", label: "Pear" }];
+    render(<Dropdown aria-label="Add Fruit" value="" options={options} onValueChange={onValueChange}
+      creatable={{ heading: "Another Fruit", onCreate: (name) => { if (name === "Apple") throw new Error("Already here."); return name; } }} />);
+    await user.click(screen.getByRole("combobox", { name: "Add Fruit" }));
+    expect(screen.getByRole("option", { name: "Apple" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("option", { name: "Apple" }).querySelector("svg")).not.toBeNull();
+    expect(screen.getByRole("option", { name: "Pear" })).toHaveAttribute("aria-selected", "false");
+    await user.click(screen.getByRole("option", { name: "Apple" }));
+    expect(onValueChange).not.toHaveBeenCalled();
+    // Tab goes on from the options to the box.
+    await user.keyboard("{Tab}Apple{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Already here.");
+    const box = screen.getByRole("textbox", { name: "Another Fruit" });
+    expect(box).toHaveFocus();
+    await user.clear(box);
+    await user.type(box, "Plum{Enter}");
+    expect(onValueChange.mock.calls).toEqual([["Plum"]]);
+    expect(screen.queryByRole("listbox")).toBeNull();
+  });
+
   it("passes axe checks closed and open", async () => {
     const user = userEvent.setup();
     const { container } = render(<Fruit />);

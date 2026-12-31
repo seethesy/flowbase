@@ -33,7 +33,7 @@ test("moving the event to Confirmed runs the preparation steps and creates a BEO
   expect(steps.length).toBeGreaterThan(0);
 });
 
-test("pull lines can be checked off and given a section on a phone", async ({ page }) => {
+test("pull lines can be checked off and given a storage location on a phone", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await browserDb(async (db) => {
@@ -46,10 +46,10 @@ test("pull lines can be checked off and given a section on a phone", async ({ pa
   await page.goto(`/#/events/${fallGala().id}`);
   await openCard(page, "pull-list");
   await expect(eventCard(page, "pull-list").getByText("Readiness check: Missing schedule — set the pull date, time and pullers.")).toBeVisible();
-  // The line's section and status are in its ⋯ menu.
+  // The line's storage location and status are in its ⋯ menu.
   await page.getByRole("button", { name: "More for Lantern" }).click();
-  await choose(page.getByRole("combobox", { name: "Section of Lantern" }), defaultSections[0].id);
-  await expect(page.getByRole("combobox", { name: "Section of Lantern" })).toHaveAttribute("data-value", defaultSections[0].id);
+  await choose(page.getByRole("combobox", { name: "Storage Location of Lantern" }), defaultSections[0].id);
+  await expect(page.getByRole("combobox", { name: "Storage Location of Lantern" })).toHaveAttribute("data-value", defaultSections[0].id);
   await choose(page.getByRole("combobox", { name: "Status of Lantern" }), "pulled");
   await expect(page.getByRole("combobox", { name: "Status of Lantern" })).toHaveAttribute("data-value", "pulled");
   await expect(page.getByRole("button", { name: "Cross Off Lantern" })).toHaveAttribute("aria-pressed", "true");

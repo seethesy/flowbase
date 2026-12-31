@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { baseBeoContent, baseProposalContent } from "../../shared/document-template";
+import { baseProposalContent, plainBeoContent } from "../../shared/document-template";
 import { DetailDrawer, ErrorText } from "../../src/components/shared";
 import { EditorCard, PhoneRow, SheetActions } from "../../src/features/sales/structured-editor/editor-chrome";
 import { SectionFolds } from "../../src/features/sales/structured-editor/section-folds";
@@ -32,16 +32,16 @@ describe("the phone's section chips", () => {
 });
 
 describe("the BEO's section chips on a phone", () => {
-  it("are Summary, Menu, Drinks, Staff, Setup, Timeline, Photos, then each custom section by its name", () => {
+  it("are Summary, Food, Drinks, Staff, Setup, Schedule, Photos, then each custom section by its name", () => {
     const parking = { ...blankCustomSection(), id: "parking", title: "Synthetic parking note" };
     const document = structuredDocumentSchema.parse({ documentType: "beo", templateId: ID, templateVersionId: ID, templateVersion: 1, beo: {} });
-    const chips = beoChips(beoEditorSections(baseBeoContent().blocks, document), [parking]);
+    const chips = beoChips(beoEditorSections(plainBeoContent().blocks, document), [parking]);
     expect(chips.map((chip) => chip.id)).toEqual([
       "beo-summary", "beo-menu", "beo-drinks", "beo-staff", "beo-setup", "beo-timeline", "beo-photos", "custom-parking",
     ]);
     render(<ol>{chips.map((chip) => <li key={chip.id}>{chip.label}</li>)}</ol>);
     expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
-      "Summary", "Menu", "Drinks", "Staff", "Setup", "Timeline", "Photos", "Synthetic parking note",
+      "Summary", "Food", "Drinks", "Staff", "Setup", "Schedule", "Photos", "Synthetic parking note",
     ]);
   });
 });

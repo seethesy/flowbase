@@ -395,7 +395,8 @@ export const managesPullList = (actor: Actor) => isAdminRole(actor.role);
 export const mayRetryPreparationStep = (actor: Actor) => isAdminRole(actor.role);
 
 // The Admin, the Sales Manager and the Salesperson add and remove pull
-// list lines and regenerate the lists; everyone else who pulls checks lines off.
+// list lines, change the lists' sections and regenerate the lists; everyone else
+// who pulls checks lines off.
 export const editsPullList = (actor: Actor) =>
   managesPullList(actor) || actor.role === "sales_manager" || actor.role === "salesperson";
 
@@ -466,6 +467,7 @@ export function projectBeo(
     notes: { ...content.notes },
     guestRestrictions: content.guestRestrictions ?? null,
     pullLists: content.pullLists ?? [],
+    pullTables: content.pullTables ?? [],
     // Drink packages and their items (no prices).
     drinks: content.drinks ?? null,
   };

@@ -9,6 +9,7 @@ import type { PricedLine, ProposalPricing } from "./proposal-pricing";
 import { recipeKindSchema } from "./recipes";
 import { id } from "./schema-primitives";
 import { counted } from "./plural";
+import { documentLayoutSchema } from "./section-layout";
 
 // A proposal (or BEO) version made in the structured editor stores
 // its document as JSON on the version (proposal_versions.document): the
@@ -143,6 +144,13 @@ export const beoPartsSchema = z.object({
   // instruction for the team), by the line's key (beoLines in
   // shared/structured-beo.ts). The BEO's own: never on the proposal.
   lineNotes: z.record(z.string().max(300), z.string().max(1000)).default({}),
+  // The servings typed over what the menu or a drink package comes to, by the
+  // line's key (beoServingLines in shared/beo-servings.ts). They belong to the BEO:
+  // no menu, package, price or pull list changes with them.
+  servings: z.record(z.string().max(300), z.string().max(100)).default({}),
+  // The schedule's key moments, by the row's id, and the line under it.
+  keyMoments: z.array(lineId).max(100).default([]),
+  postEvent: text(2000),
   components: text(500),
   transportation: text(5500),
   // The BEO shows its event's own records and the parts only a BEO has: contacts
@@ -153,6 +161,9 @@ export const beoPartsSchema = z.object({
   // the BEO is read (shared/beo-document.ts), never stored with the document.
   content: beoContentSchema.nullable().default(null),
   areaPhotos: z.array(beoAreaPhotoSchema).default([]),
+  // The same records for a BEO that doesn't show them as its own: for the summary's
+  // times and what its servings are worked out from. Filled in like them.
+  facts: beoContentSchema.nullable().default(null),
   // The sections whose tab was removed from the event's Menu card: they are on
   // nothing the BEO is read from, whatever it was built from. Its own copy of
   // them is kept for when the tab is back. Filled in like the records above.
@@ -198,6 +209,9 @@ export const structuredDocumentSchema = z.object({
   // from the document's own; null once someone changes a price or dismisses
   // the notice that says so.
   pdfTotalCents: cents.nullable().default(null),
+  // Where its sections stand and how single lines look, once someone changed that
+  // here; null: as its template has it.
+  layout: documentLayoutSchema.nullable().default(null),
   // A BEO's own parts; null on a proposal.
   beo: beoPartsSchema.nullable().default(null),
 });
@@ -421,8 +435,10 @@ export const structuredContextSchema = z.object({
   salesperson: z.object({ name: z.string(), title: z.string(), email: z.string(), phone: z.string() }).nullable(),
   // The signed-in person, who generates the version: the Your fields.
   you: z.object({ name: z.string(), title: z.string(), email: z.string(), phone: z.string() }).nullable(),
-  // Short-lived links by attachment id: the template's logo and watermark and
-  // the document's photos.
+  // The company's name, for a BEO's band.
+  company: z.string().default(""),
+  // Short-lived links by attachment id: the template's logo and watermark, the
+  // document's photos and the pictures of its layout.
   pictures: z.record(z.string(), z.string()).default({}),
 });
 export type StructuredContext = z.infer<typeof structuredContextSchema>;

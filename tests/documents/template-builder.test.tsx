@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
@@ -83,7 +83,7 @@ it("names a BEO template's priced blocks Section from the event, by the part the
   allowed = new Set(["settings.manage", "proposals.write"]);
   mount(template({ name: "Base default BEO", documentType: "beo", draft: baseBeoContent() }));
   await screen.findByRole("button", { name: "Publish" });
-  for (const part of ["Menu", "Drinks", "Staff", "Setup / decor"])
+  for (const part of ["Food", "Drinks", "Staff", "Setup and Decor List", "Pull List", "Layout"])
     expect(screen.getByRole("listitem", { name: new RegExp(`^${part.replace("/", "\\/")}, Section from the event, block`) })).toBeTruthy();
   expect(screen.queryByText("Priced section")).toBeNull();
   expect(screen.queryByRole("listitem", { name: /Priced section/ })).toBeNull();
@@ -116,4 +116,17 @@ it("names the kinds by document type", () => {
   expect(blockKindLabelFor("priced", "beo")).toBe("Section from the event");
   expect(blockKindLabelFor("priced", "invoice")).toBe("Section from the event");
   expect(blockKindLabelFor("locked", "beo")).toBe("Locked text");
+});
+
+it("moves the two sections of a row together, and leaves one the whole width when the other is removed", async () => {
+  allowed = new Set(["settings.manage", "proposals.write"]);
+  mount(template({ name: "Base default BEO", documentType: "beo", draft: baseBeoContent() }));
+  await screen.findByRole("button", { name: "Publish" });
+  const blocks = () => within(screen.getByRole("region", { name: "Blocks" })).getAllByRole("listitem").map((one) => one.getAttribute("aria-label")!.replace(/, (Section from the event|Fields|Locked text|Photos|Custom slot|Schedule)?,? ?block \d+ of \d+/, "")).slice(0, 6);
+  expect(blocks()).toEqual(["Booking Manager", "Event Summary", "Food, beside Schedule", "Schedule, beside Food", "Drinks, beside Staff", "Staff, beside Drinks"]);
+  fireEvent.click(screen.getByRole("button", { name: "Move Schedule Down" }));
+  const moved = ["Booking Manager", "Event Summary", "Drinks, beside Staff", "Staff, beside Drinks", "Food, beside Schedule", "Schedule, beside Food"];
+  expect(blocks()).toEqual(moved);
+  fireEvent.click(screen.getByRole("button", { name: "Remove Schedule" }));
+  expect(blocks()).toEqual([...moved.slice(0, 4), "Food", "Pull List"]);
 });

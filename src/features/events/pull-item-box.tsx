@@ -28,13 +28,15 @@ export function PullItemBox({ box, inventory, name, item, onType, onPick, onAddT
   const placeholder = useCopy("event-pull-list.add.item.placeholder", "Item Name");
   const listId = useId();
   const [open, setOpen] = useState(false);
-  const [highlight, setHighlight] = useState(-1);
+  // "first" is the best match, also when the Inventory loads after the typing.
+  const [highlight, setHighlight] = useState<number | "first">(-1);
   // A picked item's box lists everything again.
   const typed = item ? "" : name.trim();
   const found = open ? pullItemSuggestions(inventory, typed) : [];
   const addsTyped = typed !== "" && !found.some((each) => each.name.toLowerCase() === typed.toLowerCase());
   const rows = found.length + (open && addsTyped ? 1 : 0);
-  const active = highlight < rows ? highlight : -1;
+  const wanted = highlight !== "first" ? highlight : typed && found.length ? 0 : -1;
+  const active = wanted < rows ? wanted : -1;
   const close = useCallback(() => {
     setOpen(false);
     setHighlight(-1);
@@ -73,10 +75,9 @@ export function PullItemBox({ box, inventory, name, item, onType, onPick, onAddT
         onClick={() => setOpen(true)}
         onBlur={close}
         onChange={(event) => {
-          const text = event.target.value;
-          onType(text);
+          onType(event.target.value);
           setOpen(true);
-          setHighlight(text.trim() && pullItemSuggestions(inventory, text).length ? 0 : -1);
+          setHighlight("first");
         }}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown" || event.key === "ArrowUp") {

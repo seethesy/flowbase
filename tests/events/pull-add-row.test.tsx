@@ -62,6 +62,20 @@ it("moves the highlight with the arrow keys and adds to the open tab's list", as
   expect(onAdd).toHaveBeenCalledWith(expect.objectContaining({ list: "misc", itemId: inventory[1].id, quantity: null }));
 });
 
+it("highlights the first match when the Inventory loads after the typing, so Enter picks it", async () => {
+  const onAdd = vi.fn(async () => true);
+  const row = (loaded: typeof inventory) => <TestAuth><PullAddRow list="rental" inventory={loaded} onAdd={onAdd} /></TestAuth>;
+  const { rerender } = render(row([]));
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("combobox", { name: "Item Name" }));
+  await user.keyboard("chaf");
+  rerender(row(inventory));
+  expect(screen.getAllByRole("option")[0]).toHaveAttribute("aria-selected", "true");
+  await user.keyboard("{Enter}");
+  expect(screen.getByRole("combobox", { name: "Item Name" })).toHaveValue("Chafing dish");
+  expect(onAdd).not.toHaveBeenCalled();
+});
+
 it("has no Category: the line goes on the open tab's list whatever the item", async () => {
   const { onAdd, user } = setup("bar");
   expect(screen.queryByRole("combobox", { name: "Category" })).toBeNull();

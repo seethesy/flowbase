@@ -3,7 +3,8 @@ import { DOCX_MIME, writeDocx } from "../export/docx-writer";
 import type { DocImage, DocModel } from "../../../../shared/doc-model";
 import { imageFromUrl } from "../export/images";
 import { browserFonts } from "./fonts";
-import { renderPdf } from "../../../../shared/doc-pdf";
+import { grayPixels } from "../../../../shared/doc-gray";
+import { forWord, renderPdf } from "../../../../shared/doc-pdf";
 import { buildProposalModel, type RenderInput } from "../../../../shared/proposal-model";
 import { currentCrmName } from "../../../app/crm-name";
 
@@ -32,6 +33,7 @@ export function renderInputOf(context: StructuredContext, document: StructuredDo
     guestCount: values.guestCount && /^\d+$/.test(values.guestCount) ? Number(values.guestCount) : context.guestCount,
     salesperson: context.salesperson,
     you: context.you,
+    company: context.company,
     images: {
       logo: picture(style.logo?.attachmentId),
       watermark: picture(style.watermark?.attachmentId),
@@ -40,41 +42,57 @@ export function renderInputOf(context: StructuredContext, document: StructuredDo
         const image = pictures.get(photo.attachmentId);
         return image ? [[photo.id, image] as const] : [];
       })),
+      inserts: pictures,
     },
   };
 }
 
-// A picture drawn on white at an opacity, as PNG (Word's faded watermark).
-async function redraw(image: DocImage, opacity: number): Promise<DocImage | null> {
+// A picture drawn anew: `draw` puts it on an empty canvas of its size. Null when the
+// browser can't read it.
+async function redrawn(image: DocImage, type: "png" | "jpg", draw: (context: CanvasRenderingContext2D, bitmap: ImageBitmap) => void): Promise<DocImage | null> {
   try {
     const bitmap = await createImageBitmap(new Blob([image.data as BlobPart], { type: image.type === "jpg" ? "image/jpeg" : `image/${image.type}` }));
     const canvas = document.createElement("canvas");
     canvas.width = bitmap.width;
     canvas.height = bitmap.height;
-    const context = canvas.getContext("2d");
+    const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context) return null;
-    context.fillStyle = "#ffffff";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.globalAlpha = opacity;
-    context.drawImage(bitmap, 0, 0);
+    draw(context, bitmap);
     bitmap.close();
-    const png = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
-    if (!png) return null;
-    return { ...image, type: "png", data: new Uint8Array(await png.arrayBuffer()) };
+    const file = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type === "jpg" ? "image/jpeg" : "image/png", 0.92));
+    if (!file) return null;
+    return { ...image, type, data: new Uint8Array(await file.arrayBuffer()) };
   } catch {
     return null;
   }
 }
 
+// On white at an opacity, as PNG (Word's faded watermark).
+const redraw = (image: DocImage, opacity: number) => redrawn(image, "png", (context, bitmap) => {
+  context.fillStyle = "#ffffff";
+  context.fillRect(0, 0, bitmap.width, bitmap.height);
+  context.globalAlpha = opacity;
+  context.drawImage(bitmap, 0, 0);
+});
+
+// In gray, for a black and white print. A photo stays a JPEG, so the file stays small.
+const inGrayscale = (image: DocImage, onBanner: boolean) => redrawn(image, image.type === "jpg" ? "jpg" : "png", (context, bitmap) => {
+  context.drawImage(bitmap, 0, 0);
+  const pixels = context.getImageData(0, 0, bitmap.width, bitmap.height);
+  grayPixels(pixels.data, onBanner);
+  context.putImageData(pixels, 0, 0);
+});
+
 export async function wordFile(model: DocModel) {
   const mark = model.page?.watermark;
   const faded = mark ? await redraw(mark.image, mark.opacity) : null;
-  const blob = await writeDocx(mark && model.page ? { ...model, page: { ...model.page, watermark: faded ? { image: faded, opacity: 1 } : null } } : model);
+  const placed = await forWord(model, browserFonts);
+  const blob = await writeDocx(mark && placed.page ? { ...placed, page: { ...placed.page, watermark: faded ? { image: faded, opacity: 1 } : null } } : placed);
   return blob.type === DOCX_MIME ? blob : new Blob([blob], { type: DOCX_MIME });
 }
 
-export async function pdfFile(model: DocModel, title: string) {
-  const { bytes } = await renderPdf(model, browserFonts, currentCrmName(), title);
+export async function pdfFile(model: DocModel, title: string, blackAndWhite = false) {
+  const { bytes } = await renderPdf(model, browserFonts, currentCrmName(), title, blackAndWhite ? inGrayscale : undefined);
   return new Blob([bytes as BlobPart], { type: "application/pdf" });
 }
 

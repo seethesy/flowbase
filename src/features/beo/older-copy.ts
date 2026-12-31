@@ -1,6 +1,6 @@
 import { beoContentSchema, displayTimeRange } from "../../../shared/beo";
 import { beoDocument } from "../../../shared/beo-document";
-import { baseBeoContent, type PublishedTemplate } from "../../../shared/document-template";
+import { plainBeoContent, type PublishedTemplate } from "../../../shared/document-template";
 import type { DocImage } from "../../../shared/doc-model";
 import type { RenderInput } from "../../../shared/proposal-model";
 import type { BeoAreaPhoto } from "../../../shared/structured-document";
@@ -10,11 +10,11 @@ import { cachedAreaPhotos } from "../../offline/db";
 import { imageFromBlob } from "../documents/export/images";
 
 // A copy saved on this device before people chose which BEOs to keep: the BEO's
-// content and its areas' photos, drawn with the company's base BEO template. It
+// content and its areas' photos, drawn in the plain look BEOs had then. It
 // becomes a full copy the next time Flowbase opens online. One built from a
 // proposal was kept as its PDF alone, so it has no pages here.
 const UNKNOWN = "00000000-0000-4000-8000-000000000000";
-const template: PublishedTemplate = { id: UNKNOWN, templateId: UNKNOWN, name: "BEO", documentType: "beo", number: 1, content: baseBeoContent() };
+const template: PublishedTemplate = { id: UNKNOWN, templateId: UNKNOWN, name: "BEO", documentType: "beo", number: 1, content: plainBeoContent() };
 
 export async function olderCopyInput({ event, beo }: SavedBeo): Promise<RenderInput | null> {
   const parsed = beoContentSchema.safeParse(beo.content);

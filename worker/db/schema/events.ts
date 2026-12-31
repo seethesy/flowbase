@@ -415,6 +415,25 @@ export const pullLists = pgTable("pull_lists", {
   // Kept through regenerations.
   subitemPicks: jsonb("subitem_picks").$type<Record<string, string>>().notNull().default({}),
 }).enableRLS();
+// The sections one of the event's pull lists is split into, named for what the
+// items are for ("Decor"), in order. Each belongs to one list, where its name is
+// used once, whatever the case. Rows go with their pull list.
+export const pullListGroups = pgTable(
+  "pull_list_groups",
+  {
+    ...baseColumns(),
+    pullListId: uuid("pull_list_id")
+      .notNull()
+      .references(() => pullLists.id, { onDelete: "cascade" }),
+    list: text("list").notNull(),
+    name: text("name").notNull(),
+    position: integer("position").notNull().default(0),
+  },
+  (table) => [
+    uniqueIndex("pull_list_groups_name_idx").on(table.pullListId, table.list, sql`lower(${table.name})`),
+    oneOf("pull_list_groups_list_check", table.list, pullListKeys),
+  ],
+).enableRLS();
 // A line is a catalog item or, for something not in the catalog, a name. A null
 // quantity is TBD. source_key ties a generated line to the proposal line it came
 // from; hand-made lines have none. An archived row is a line someone removed: it
@@ -435,7 +454,15 @@ export const pullListLines = pgTable(
     // The Bar Pull List also takes Bar Inventory items.
     barItemId: uuid("bar_item_id").references(() => barInventoryItems.id),
     name: text("name").notNull().default(""),
+    // Where the item is stored.
     sectionId: uuid("section_id").references(() => inventoryLocations.id),
+    // The section of the list it is in (pull_list_groups); null is none, and a
+    // removed section leaves its lines without one.
+    groupId: uuid("group_id").references(() => pullListGroups.id, { onDelete: "set null" }),
+    // Its place among the lines of its section, or of the lines without one.
+    // Lines with the same place are in order of name, so a list nobody has
+    // arranged is alphabetical.
+    position: integer("position").notNull().default(0),
     quantity: quantity("quantity"),
     notes: text("notes").notNull().default(""),
     // Where the line is unloaded on site (buffet, bar, kitchen…).
@@ -450,6 +477,7 @@ export const pullListLines = pgTable(
   },
   (table) => [
     index("pull_list_lines_list_idx").on(table.pullListId),
+    index("pull_list_lines_group_idx").on(table.groupId),
     uniqueIndex("pull_list_lines_source_idx")
       .on(table.pullListId, table.sourceKey)
       .where(sql`${table.sourceKey} is not null`),

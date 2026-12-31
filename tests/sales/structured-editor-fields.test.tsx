@@ -28,7 +28,7 @@ const lead: Lead = {
 };
 const context: StructuredContext = {
   proposalId: "5a5a0000-0000-4000-8000-000000000010", proposalTitle: "Ortiz proposal", leadId, eventId: null, eventTitle: "Ortiz wedding",
-  versionId: null, versionNumber: null, template: SAMPLE_TEMPLATE, values: SAMPLE_VALUES, guestCount: 80, salesperson: null, you: null, pictures: {},
+  versionId: null, versionNumber: null, template: SAMPLE_TEMPLATE, values: SAMPLE_VALUES, guestCount: 80, company: "", salesperson: null, you: null, pictures: {},
   document: structuredDocumentSchema.parse({ templateId: SAMPLE_TEMPLATE.templateId, templateVersionId: SAMPLE_TEMPLATE.id, templateVersion: 1, values: SAMPLE_VALUES }),
 };
 

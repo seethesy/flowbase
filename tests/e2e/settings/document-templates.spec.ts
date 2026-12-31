@@ -82,10 +82,10 @@ const expectNoteClear = async (settings: Locator) => {
   expect(below - (text!.y + text!.height)).toBeGreaterThanOrEqual(4);
 };
 
-// A BEO's page header prints on page 1 only, so a BEO template's
-// Locked text says so instead of offering the every-page header; a proposal
-// template keeps the checkbox.
-test("BEO templates say the header prints on the first page only; proposals keep the checkbox", async ({ page, isMobile }) => {
+// A BEO in color has its page header in the band on every page: the template's
+// header says so, and other Locked text says nothing of it. A proposal template
+// has the checkbox instead.
+test("a BEO template says where its page header prints; proposals keep the checkbox", async ({ page, isMobile }) => {
   test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/templates");
@@ -94,13 +94,17 @@ test("BEO templates say the header prints on the first page only; proposals keep
   await list.getByRole("button", { name: /Base default proposal/ }).click();
   await page.getByRole("listitem", { name: /^Header, Locked text, block 1 of/ }).locator(".template-block-name").click();
   await expect(settings.getByText("Print At the Top of Every Page (Page Header)")).toBeVisible();
-  await expect(settings.getByText("On BEOs the header prints on the first page only")).toHaveCount(0);
+  await expect(settings.getByText("Prints at the right of the band at the top of every page")).toHaveCount(0);
 
   await list.getByRole("button", { name: /Base default BEO/ }).click();
-  await choose(page.getByRole("combobox", { name: "Add Block" }), { label: "Locked text" });
-  await expect(settings.getByText("On BEOs the header prints on the first page only")).toBeVisible();
+  await page.getByRole("listitem", { name: /^Booking Manager, Locked text, block 1 of/ }).locator(".template-block-name").click();
+  await expect(settings.getByText("Prints at the right of the band at the top of every page")).toBeVisible();
   await expect(settings.getByText("Print At the Top of Every Page (Page Header)")).toHaveCount(0);
   await expectNoteClear(settings);
+  await choose(page.getByRole("combobox", { name: "Add Block" }), { label: "Locked text" });
+  await expect(settings.getByRole("textbox", { name: "Block Name" })).toHaveValue("Locked text");
+  await expect(settings.getByText("Prints at the right of the band at the top of every page")).toHaveCount(0);
+  await expect(settings.getByText("Print At the Top of Every Page (Page Header)")).toHaveCount(0);
   // Editor open at 1280×800 (agents workflow §4.3): the block settings stay uncrowded.
   await startEditing(page);
   await expect(settings).toBeVisible();
@@ -347,17 +351,27 @@ test("a BEO template's priced blocks are Sections from the event named for their
   // In the BEO template, none is.
   await list.getByRole("button", { name: /Base default BEO/ }).click();
   await expect(page.getByRole("textbox", { name: "Template name" })).toHaveValue("Base default BEO");
-  for (const part of ["Menu", "Drinks", "Staff", "Setup / decor"])
+  // Sections printed side by side say what they are beside.
+  await expect(page.getByRole("listitem", { name: /^Food, Section from the event, block \d+ of \d+, beside Schedule$/ })).toBeVisible();
+  for (const part of ["Food", "Drinks", "Staff", "Setup and Decor List"])
     await expect(page.getByRole("listitem", { name: new RegExp(`^${part.replace("/", "\\/")}, Section from the event, block`) })).toBeVisible();
   await expect(builder.getByText("Priced section")).toHaveCount(0);
-  await page.getByRole("listitem", { name: /^Menu, Section from the event, block/ }).locator(".template-block-name").click();
+  await page.getByRole("listitem", { name: /^Food, Section from the event, block/ }).locator(".template-block-name").click();
   const settings = page.getByRole("region", { name: "Block Settings" });
   await expect(settings.getByRole("heading", { name: "Section from the event" })).toBeVisible();
-  await expect(settings.getByRole("combobox", { name: "Section" })).toContainText("Menu");
+  await expect(settings.getByRole("combobox", { name: "Section" })).toContainText("Food");
   const add = page.getByRole("combobox", { name: "Add Block" });
   await add.click();
   const options = page.getByRole("listbox").last();
   await expect(options.getByRole("option", { name: "Section from the event" })).toBeVisible();
   await expect(options.getByRole("option", { name: "Priced section" })).toHaveCount(0);
   await page.keyboard.press("Escape");
+
+  // Its Style has a color for each part of the page. Neither tab is crowded with the page editor open.
+  await editTemplates(page);
+  await expectNoCrowding(page.getByRole("region", { name: "Blocks" }));
+  const blocksTab = page.getByRole("tab", { name: "Blocks" });
+  await blocksTab.focus();
+  await page.keyboard.press("ArrowRight");
+  await expectNoCrowding(page.locator(".template-style label.template-setting").filter({ has: page.getByLabel("Section Heading Colour") }));
 });

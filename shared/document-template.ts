@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { draftValueKeys, placeholderKey, type DraftValueKey } from "./proposal-drafts";
+import { cleanRich } from "./rich-text";
 import { id } from "./schema-primitives";
+import { documentLayoutSchema } from "./section-layout";
 
 // Structured document templates. Proposals and BEOs made in Flowbase
 // are built from an ordered list of typed blocks (locked client text, fields
@@ -25,12 +27,25 @@ export const pricedSectionLabels: Record<PricedSection, string> = {
   fees: "Fees",
 };
 
-export const blockKinds = ["locked", "fields", "priced", "team", "custom", "photos", "breakdown", "page_break"] as const;
+// The parts of a BEO's event that are never priced, each a section of its own.
+export const eventParts = ["pull_lists", "layout", "details", "notes", "run_of_show", "cleanup"] as const;
+export type EventPart = (typeof eventParts)[number];
+export const eventPartNames: Record<EventPart, string> = {
+  pull_lists: "Pull List",
+  layout: "Layout",
+  notes: "Additional Notes",
+  details: "More Event Details",
+  run_of_show: "Run of Show",
+  cleanup: "Cleanup Checklist",
+};
+
+export const blockKinds = ["locked", "fields", "priced", "event", "team", "custom", "photos", "breakdown", "page_break"] as const;
 export type BlockKind = (typeof blockKinds)[number];
 export const blockKindLabels: Record<BlockKind, string> = {
   locked: "Locked text",
   fields: "Fields",
   priced: "Priced section",
+  event: "Section from the event",
   team: "The Team",
   custom: "Custom slot",
   photos: "Photos",
@@ -42,12 +57,12 @@ export const blockKindLabels: Record<BlockKind, string> = {
 // priced block is a "Priced section"; a BEO or an invoice has no prices of its
 // own, so there the same block is a "Section from the event", named for the
 // part of the event it shows. Wording only: nothing stored changes.
-export const EVENT_SECTION_LABEL = "Section from the event";
+export const EVENT_SECTION_LABEL = blockKindLabels.event;
 export const eventPartLabels: Record<PricedSection, string> = {
-  catering_quote: "Menu",
+  catering_quote: "Food",
   drinks: "Drinks",
   staffing: "Staff",
-  rentals: "Setup / decor",
+  rentals: "Setup and Decor List",
   fees: "Fees",
 };
 export const blockKindLabelFor = (kind: BlockKind, documentType: DocumentType): string =>
@@ -108,10 +123,23 @@ export const fillTokens = (text: string, values: Partial<Record<FieldKey, string
     return key ? (values[key] ?? "").trim() : whole;
   });
 
+// A text cut into its tokens and what is between them.
+export function tokenPieces(text: string): { text: string; token: boolean }[] {
+  const pieces: { text: string; token: boolean }[] = [];
+  let from = 0;
+  for (const match of text.matchAll(TOKEN)) {
+    if (!tokenKey(match[1])) continue;
+    if (match.index > from) pieces.push({ text: text.slice(from, match.index), token: false });
+    pieces.push({ text: match[0], token: true });
+    from = match.index + match[0].length;
+  }
+  return from < text.length || !pieces.length ? [...pieces, { text: text.slice(from), token: false }] : pieces;
+}
+
 // --- Rich text -------------------------------------------------------------------
 
-// TipTap JSON (the editor's schema): headings, paragraphs, bold, italic,
-// underline, lists. Checked for shape only; the editor's schema is the rule.
+// TipTap JSON (the editor's schema), kept to the blocks and styles the editors
+// offer (rich-text.ts).
 export type RichNode = { type: string; text?: string; attrs?: Record<string, unknown>; marks?: { type: string; attrs?: Record<string, unknown> }[]; content?: RichNode[] };
 const richNode: z.ZodType<RichNode> = z.lazy(() =>
   z.object({
@@ -122,7 +150,7 @@ const richNode: z.ZodType<RichNode> = z.lazy(() =>
     content: z.array(richNode).max(2000).optional(),
   }),
 );
-export const richDocSchema = z.object({ type: z.literal("doc"), content: z.array(richNode).max(2000).default([]) });
+export const richDocSchema = z.object({ type: z.literal("doc"), content: z.array(richNode).max(2000).default([]) }).overwrite(cleanRich);
 export type RichDoc = z.infer<typeof richDocSchema>;
 
 export const richText = (node: { text?: string; content?: RichNode[] }): string =>
@@ -200,6 +228,9 @@ const pricedBlock = z.object({
   aliases: z.array(z.string().trim().min(1).max(60)).max(20).default([]),
 });
 
+// A part of a BEO that comes from its event and has no price.
+const eventBlock = z.object({ id: blockId, kind: z.literal("event"), part: z.enum(eventParts), heading });
+
 const teamBlock = z.object({ id: blockId, kind: z.literal("team"), heading: heading.default("THE TEAM") });
 const customBlock = z.object({ id: blockId, kind: z.literal("custom"), name: heading.default("Custom sections") });
 const photosBlock = z.object({
@@ -231,7 +262,7 @@ const breakdownBlock = z.object({
 const pageBreakBlock = z.object({ id: blockId, kind: z.literal("page_break") });
 
 export const templateBlockSchema = z.discriminatedUnion("kind", [
-  lockedBlock, fieldsBlock, pricedBlock, teamBlock, customBlock, photosBlock, breakdownBlock, pageBreakBlock,
+  lockedBlock, fieldsBlock, pricedBlock, eventBlock, teamBlock, customBlock, photosBlock, breakdownBlock, pageBreakBlock,
 ], { error: (issue) => (issue.code === "invalid_union" ? `A block is one of ${blockKinds.join(", ")}.` : undefined) });
 export type TemplateBlock = z.infer<typeof templateBlockSchema>;
 export type TemplateBlockInput = z.input<typeof templateBlockSchema>;
@@ -251,6 +282,17 @@ export const menuLayoutLabels: Record<MenuLayout, string> = { centred: "Centred 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "A colour is #rrggbb.");
 // Pictures are Documents attachments the Admin uploaded (ADR-27: none in the repo).
 const picture = z.object({ attachmentId: id, fileName: z.string().max(300).default("") });
+// The colors of a document printed with a band across its pages, its section
+// headings in bands, and light tags and table heads. A template saved without them
+// prints in the plain look.
+export const templateColorsSchema = z.object({
+  header: hex.default("#1f3a2e"),
+  heading: hex.default("#2f6f55"),
+  tint: hex.default("#e6f1ea"),
+  // What someone has to act on: an open position, an allergy.
+  alert: hex.default("#9b2c1d"),
+});
+export type TemplateColors = z.infer<typeof templateColorsSchema>;
 export const templateStyleSchema = z.object({
   bodyFont: z.enum(templateFonts).default("Playfair Display"),
   headingFont: z.enum(templateFonts).default("Playfair Display"),
@@ -266,6 +308,8 @@ export const templateStyleSchema = z.object({
   watermarkOpacity: z.number().min(0.02).max(1).default(0.28),
   // Proposals only; unset on templates saved before the choice.
   menuLayout: z.enum(menuLayouts).optional(),
+  // BEOs only; unset, the plain look.
+  colors: templateColorsSchema.optional(),
   // Page margins in inches.
   margins: z.object({
     top: z.number().min(0.2).max(2).default(0.5),
@@ -281,6 +325,8 @@ export const defaultStyle = (): TemplateStyle => templateStyleSchema.parse({});
 export const templateContentSchema = z.object({
   blocks: z.array(templateBlockSchema).min(1, "A template needs at least one block.").max(100),
   style: templateStyleSchema.default(defaultStyle),
+  // Where its sections stand; unset, one under the other.
+  layout: documentLayoutSchema.optional(),
 }).superRefine((content, ctx) => {
   const seen = new Set<string>();
   content.blocks.forEach((block, index) => {
@@ -460,7 +506,49 @@ export function baseProposalContent(): TemplateContent {
   });
 }
 
+// The team reads the whole event on page 1 (Food beside Schedule, Drinks beside
+// Staff), packs from page 2 and sets up from page 3. When page 1 is too full, Staff
+// leaves it first and Schedule second. A migration wrote this to an unedited company
+// template's draft, keeping its pictures, fonts, margins and added blocks.
 export function baseBeoContent(): TemplateContent {
+  return templateContentSchema.parse({
+    style: {
+      bodyFont: "Helvetica", headingFont: "Helvetica", accent: "#1b211e", colors: {},
+      margins: { top: 0.4, side: 0.46, bottom: 0.4 },
+    },
+    layout: {
+      sections: {
+        menu: { width: "half", share: "left" }, timeline: { width: "half" }, drinks: { width: "half", share: "left" }, staff: { width: "half" },
+        "pull-list": { newPage: "soft" }, layout: { split: false }, setup: { newPage: "soft" },
+      },
+      leaving: ["staff", "timeline"],
+    },
+    blocks: [
+      {
+        id: "header", kind: "locked", name: "Booking Manager", repeat: true,
+        content: rich.doc(rich.right({ text: "Booking Manager", bold: true }), rich.right("{salesperson}"), rich.right("{salespersonPhone}"), rich.right("{salespersonEmail}")),
+      },
+      { id: "summary", kind: "fields", name: "Event Summary", fields: ["clientName", "phone", "location", "guestCount", "date", "time"], schedule: false },
+      { id: "menu", kind: "priced", section: "catering_quote", heading: "Food", aliases: ["FOOD", "MENU"] },
+      { id: "timeline", kind: "fields", name: "Schedule", fields: [], schedule: true },
+      { id: "drinks", kind: "priced", section: "drinks", heading: "Drinks" },
+      { id: "staff", kind: "priced", section: "staffing", heading: "Staff" },
+      { id: "pull-list", kind: "event", part: "pull_lists", heading: "Pull List" },
+      { id: "layout", kind: "event", part: "layout", heading: "Layout" },
+      { id: "setup", kind: "priced", section: "rentals", heading: "Setup and Decor List", aliases: ["SET UP", "SETUP / DECOR", "DECOR"] },
+      { id: "photos", kind: "photos", heading: "Photos of the Space", maxPhotos: 12, perRow: 3 },
+      { id: "details", kind: "event", part: "details", heading: "More Event Details" },
+      { id: "notes", kind: "event", part: "notes", heading: "Additional Notes" },
+      { id: "custom", kind: "custom", name: "Custom sections" },
+      { id: "cleanup", kind: "event", part: "cleanup", heading: "Cleanup Checklist" },
+      { id: "run-of-show", kind: "event", part: "run_of_show", heading: "Run of Show" },
+    ],
+  });
+}
+
+// A BEO in plain black text, one section under the other: how a copy kept on a
+// device from before BEOs had their own document is drawn.
+export function plainBeoContent(): TemplateContent {
   return templateContentSchema.parse({
     blocks: [
       { id: "summary", kind: "fields", name: "Event summary", fields: ["eventTitle", "clientName", "phone", "location", "guestCount", "date", "time"], schedule: false },
@@ -496,6 +584,7 @@ export function newBlock(kind: BlockKind, blockIdValue: string): TemplateBlock {
     locked: { id: blockIdValue, kind: "locked", name: "Locked text", content: rich.doc(rich.p("New text")) },
     fields: { id: blockIdValue, kind: "fields", name: "Fields", fields: ["clientName", "date"], schedule: false },
     priced: { id: blockIdValue, kind: "priced", section: "fees", heading: "FEES", optional: true },
+    event: { id: blockIdValue, kind: "event", part: "notes", heading: eventPartNames.notes },
     team: { id: blockIdValue, kind: "team" },
     custom: { id: blockIdValue, kind: "custom" },
     photos: { id: blockIdValue, kind: "photos" },
@@ -510,6 +599,7 @@ export function blockTitle(block: TemplateBlock): string {
   switch (block.kind) {
     case "locked": case "fields": case "custom": return block.name || blockKindLabels[block.kind];
     case "priced": return block.heading || pricedSectionLabels[block.section];
+    case "event": return block.heading || eventPartNames[block.part];
     case "team": case "photos": case "breakdown": return block.heading || blockKindLabels[block.kind];
     case "page_break": return blockKindLabels.page_break;
   }

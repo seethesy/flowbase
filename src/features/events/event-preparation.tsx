@@ -23,21 +23,9 @@ import { RoundCheck } from "../../components/ui/round-check";
 import { Plural, T, useCopy } from "../../app/copy";
 import { recipePickOption } from "../kitchen/recipe-kind";
 import { CardActions } from "./event-tabs";
+import { useAction } from "./use-action";
 
 // The Menu card's Food tab, and what it shares with the pull lists.
-
-export const useAction = () => {
-  const [error, setError] = useState("");
-  const run = async (action: () => Promise<unknown>) => {
-    setError("");
-    try {
-      await action();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-  };
-  return { error, run };
-};
 
 const kinds = { added: "Add", changed: "Change", removed: "Remove", kept: "Keep" } as const;
 

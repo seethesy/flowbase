@@ -483,7 +483,8 @@ export function responseSchema(
     if (action === "planning") return path.includes("/planning/outputs/") ? regeneratePreviewSchema : planningProgressSchema;
     if (action === "trucks") return truckLogSchema;
     if (action === "closeout") return closeoutSchema;
-    // A pull line's edit and check answer with that line.
+    // A pull line's edit and check answer with that line; its move and every
+    // change to the lists' sections with the whole list.
     if (action === "pull-list" && /\/pull-list\/lines\/[^/]+(\/status)?$/.test(path) && ["PATCH", "POST"].includes(method))
       return pullLineSchema;
     if (action === "pull-list" || action === "kitchen-menu")

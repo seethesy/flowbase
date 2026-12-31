@@ -10,7 +10,10 @@ import type { RunWithDb } from "../../../worker/hono";
 import type { Actor } from "../../../shared/access";
 import type { BeoView } from "../../../shared/beo";
 import { beoPrintedSections } from "../../../shared/beo-document";
+import { beoServingLines, packageKey, recordsOf, servingsOf } from "../../../shared/beo-servings";
 import type { Client, FlowEvent } from "../../../shared/core-records";
+import type { DrinkPackage, EventDrinks } from "../../../shared/drinks";
+import type { KitchenMenu } from "../../../shared/kitchen-menu";
 import { DOCX_TYPE, PDF_TYPE, type ProposalDetail, type ProposalUploadTicket } from "../../../shared/proposals";
 import type { StructuredBeo } from "../../../shared/structured-beo";
 import type { RentalLine, StructuredContext, StructuredDocument } from "../../../shared/structured-document";
@@ -108,6 +111,11 @@ async function setUp(edit: (document: StructuredDocument) => StructuredDocument 
   await saveVersion(proposal.id, document);
   return { event, proposal, document };
 }
+// An event with no proposal: its BEO shows its own records.
+const planned = async () => {
+  const juniper = await send<Client>("POST", "/api/clients", { name: "Juniper Example", kind: "organization", contacts: [] }, 201);
+  return send<FlowEvent>("POST", "/api/events", { title: "Winter gala", date: "2026-12-05", startTime: "19:00", endTime: "23:00", guestCount: 45, clientId: juniper.id }, 201);
+};
 const structured = (eventId: string) => send<StructuredBeo>("GET", `/api/events/${eventId}/beo/structured`);
 // Saves the document over the BEO as it was opened.
 const saveBeo = (eventId: string, opened: StructuredBeo, document: StructuredDocument) =>
@@ -143,6 +151,40 @@ describe("structured BEO", () => {
     expect(view.changes.map((change) => [change.fieldLabel, change.to])).toEqual([["Components", "food, drinks"]]);
     const renders = await db.select().from(schema.jobs).where(and(eq(schema.jobs.type, "beo.render"), eq(schema.jobs.status, "pending")));
     expect(renders.map((job) => job.payload)).toEqual([{ beoId: before.beoId }]);
+  });
+
+  it("keeps the servings typed over a drink until its line is gone, and logs them; nothing else of the event changes", async () => {
+    const event = await planned();
+    const pack = await send<DrinkPackage>("POST", "/api/drink-packages", { name: "Synthetic Open Bar", pricing: { mode: "per_guest", priceCents: 2_000 }, servingsPerGuestPerHour: 2, lines: [] }, 201);
+    expect(pack.servingsPerGuestPerHour).toBe(2);
+    const drinks = await send<EventDrinks>("PUT", `/api/events/${event.id}/drinks`, { packages: [{ packageId: pack.id }] });
+    await send<BeoView>("POST", `/api/events/${event.id}/beo`, {}, 201);
+    const servings = (beo: StructuredBeo) => { const { document } = beo.context; const line = beoServingLines(document).find((one) => one.name === pack.name)!; return [line.given, servingsOf(document, line)]; };
+    const opened = await structured(event.id);
+    // 45 guests from 7 PM to 11 PM.
+    expect(servings(opened)).toEqual(["360 servings", "360 servings"]);
+    const typed = await saveBeo(event.id, opened, { ...opened.context.document, beo: { ...opened.context.document.beo!, servings: { [packageKey(pack)]: "2 kegs", "package:gone": "9" } } });
+    expect(typed.context.document.beo?.servings).toEqual({ [packageKey(pack)]: "2 kegs" });
+    const view = await send<BeoView>("GET", `/api/events/${event.id}/beo`);
+    expect(view.changes.map((change) => [change.fieldLabel, change.from, change.to])).toEqual([["Servings", "", "Synthetic Open Bar: 2 kegs"]]);
+    expect((await send<EventDrinks>("GET", `/api/events/${event.id}/drinks`)).packages).toEqual(drinks.packages);
+
+    // The event's hours for this package change what it comes to, not what was typed.
+    await send<EventDrinks>("PUT", `/api/events/${event.id}/drinks`, { packages: [{ packageId: pack.id, barHours: 3 }] });
+    expect(servings(await structured(event.id))).toEqual(["270 servings", "2 kegs"]);
+    await send<EventDrinks>("PUT", `/api/events/${event.id}/drinks`, { packages: [] });
+    const without = await structured(event.id);
+    expect((await saveBeo(event.id, without, without.context.document)).context.document.beo?.servings).toEqual({});
+  });
+
+  it("shows the time the food leaves the kitchen, whoever set it", async () => {
+    const event = await planned();
+    await send<BeoView>("POST", `/api/events/${event.id}/beo`, {}, 201);
+    const ready = async () => recordsOf((await structured(event.id)).context.document)?.foodSetup.leavesKitchenTime;
+    expect(await ready()).toBeNull();
+    await send("PUT", `/api/events/${event.id}/kitchen-menu/times`, { leavesKitchenTime: "14:30" });
+    expect(await ready()).toBe("14:30");
+    expect((await send<KitchenMenu>("GET", `/api/events/${event.id}/kitchen-menu`)).leavesKitchenTime).toBe("14:30");
   });
 
   it("leaves out a removed Food or Drinks tab whatever it was built from, and shows the same again with the tab", async () => {

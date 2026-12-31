@@ -7,6 +7,7 @@ import {
   isPullLineChecked,
   mapPullLine,
   pullListLabels,
+  pullSections,
   pullStatuses,
   pullStatusLabels,
   pullSuggestionLabels,
@@ -36,14 +37,17 @@ import { allPages, inventoryApi, sectionsApi } from "../../services/core";
 import { preparationApi } from "../../services/preparation";
 import { staffApi } from "../../services/staff";
 import { date, time } from "./event-format";
-import { AddedTag, RegenerationChanges, RemoveButton, useAction } from "./event-preparation";
+import { AddedTag, RegenerationChanges, RemoveButton } from "./event-preparation";
 import { EventTabName } from "./event-tab-change";
 import { CardActions, EventTabPanel, EventTabsRow, useCardActions, useCardTabs } from "./event-tabs";
 import { PullItemBox, type PullItemOption } from "./pull-item-box";
+import { AddPullSection, isArranged, PullSections, pullSectionChanges, useEventPullLists, type PullSectionChanges } from "./pull-sections";
+import { useAction } from "./use-action";
 import "./event-preparation.css";
 
 // The Pull List card: the event's one pull list, a tab for each of its lists
-// (Rentals, Bar and Misc). Its tabs (usePullListTabs), their content
+// (Rentals, Bar and Misc), each in the sections it was split into
+// (pull-sections.tsx). Its tabs (usePullListTabs), their content
 // (PullListPanel) and Generate (GeneratePullLists) are also the action bar's
 // Pull Lists popup (src/features/home/pull-lists-popup.tsx).
 
@@ -158,16 +162,23 @@ type LineChange = (line: PullLine, expect: (line: PullLine) => PullLine, save: (
 function PullLineRow({
   eventId,
   line,
+  handle,
   list,
-  sections,
+  storage,
+  sectionChanges,
   change,
   lineChange,
   remove,
 }: {
   eventId: string;
   line: PullLine;
+  // Moves the line, where the list has sections.
+  handle: ReactNode;
   list: PullList;
-  sections: { id: string; name: string; archivedAt: string | null }[];
+  // The storage locations.
+  storage: { id: string; name: string; archivedAt: string | null }[];
+  // Null for someone who can't change the list's sections.
+  sectionChanges: PullSectionChanges | null;
   change: (action: () => Promise<PullList>) => Promise<void>;
   lineChange: LineChange;
   remove: (line: PullLine) => Promise<void>;
@@ -177,6 +188,9 @@ function PullLineRow({
   const notesPlaceholder = useCopy("event-preparation.pull-line-row.notes.placeholder", "Notes");
   const [details, setDetails] = useState(false);
   const manage = list.can.manage;
+  // The list's sections to choose from; the Section choice shows once it has one.
+  const groups = (sectionChanges && list.lists.find((each) => each.list === line.list)?.groups) || [];
+  const hasDetails = manage || groups.length > 0;
   const checked = isPullLineChecked(line.status);
   const stamped = line.statusAt ? utcToBusinessTime(new Date(line.statusAt)) : null;
   const checkedBy = checked && line.statusBy && stamped
@@ -186,13 +200,14 @@ function PullLineRow({
     ...current,
     ...input,
     ...(input.quantity !== undefined && { tbd: input.quantity === null }),
-    ...(input.sectionId !== undefined && { sectionName: sections.find((section) => section.id === input.sectionId)?.name ?? null }),
+    ...(input.sectionId !== undefined && { sectionName: storage.find((section) => section.id === input.sectionId)?.name ?? null }),
   }), () => preparationApi.updatePullLine(eventId, line.id, input));
   const setStatus = (status: PullStatus) => void lineChange(line,
     (current) => ({ ...current, status, statusBy: null, statusAt: new Date().toISOString() }),
     () => preparationApi.setPullStatus(eventId, line.id, status));
   return (
-    <li data-status={line.status} data-checked={checked || undefined} data-tbd={line.tbd || undefined}>
+    <>
+      {handle}
       <button
         type="button"
         className="pull-check"
@@ -254,7 +269,7 @@ function PullLineRow({
         <span className="pull-notes">{line.notes}</span>
       )}
       <span className="pull-line-end">
-        {manage && (
+        {hasDetails && (
           <Button
             variant="ghost"
             size="icon"
@@ -268,78 +283,90 @@ function PullLineRow({
         {/* Generate brings a removed generated line back. */}
         {line.canRemove && <RemoveButton name={line.name} onRemove={() => void remove(line)} />}
       </span>
-      {manage && details && (
+      {hasDetails && details && (
         <div className="pull-line-details" role="group" aria-label={`Details of ${line.name}`}>
-          <Dropdown
-            aria-label={`Section of ${line.name}`}
-            value={line.sectionId ?? ""}
-            onChange={(e) => update({ sectionId: e.target.value || null })}
-          >
-            <option value="">No section</option>
-            {sections.filter((section) => !section.archivedAt || section.id === line.sectionId)
-              .map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}
-          </Dropdown>
-          {/* where it is unloaded on site, the BEO pull list's Unload. */}
-          <SaveOnBlur
-            className="pull-unload"
-            aria-label={`Unload ${line.name} At`}
-            maxLength={100}
-            placeholder={unloadPlaceholder} data-copy-id="event-preparation.event-pull-list-section.unload.placeholder"
-            value={line.unload}
-            onSave={(unload) => update({ unload })}
-          />
-          <label className="pull-setup-day">
-            <RoundCheck
-              aria-label={`Setup Day for ${line.name}`}
-              checked={line.setupDay}
-              onChange={(e) => update({ setupDay: e.target.checked })}
-            />
-            <T id="event-preparation.event-pull-list-section.setup-day">Setup Day</T>
-          </label>
-          <Dropdown
-            aria-label={`Status of ${line.name}`}
-            value={line.status}
-            onChange={(e) => setStatus(e.target.value as PullStatus)}
-          >
-            {pullStatuses.map((status) => (
-              <option key={status} value={status}>
-                {pullStatusLabels[status]}
-              </option>
-            ))}
-          </Dropdown>
-          {/* the Subitem of an "Each event picks" line; kept on Generate. */}
-          {line.subitemChoices && (
+          {sectionChanges && groups.length > 0 && (
+            <label className="pull-line-section">
+              <T id="event-pull-list.line.section">Section</T>
+              <Dropdown
+                aria-label={`Section of ${line.name}`}
+                value={groups.some((group) => group.id === line.groupId) ? line.groupId! : ""}
+                onChange={(e) => void sectionChanges.moveLine(line.id, { groupId: e.target.value || null, before: null })}
+              >
+                <option value="">No Section</option>
+                {groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
+              </Dropdown>
+            </label>
+          )}
+          {manage && <>
             <Dropdown
-              aria-label={`Subitem of ${line.name}`}
-              value={line.itemId ?? ""}
-              onChange={(e) => e.target.value && void change(() => preparationApi.setPullSubitem(eventId, line.id, e.target.value))}
+              aria-label={`Storage Location of ${line.name}`}
+              value={line.sectionId ?? ""}
+              onChange={(e) => update({ sectionId: e.target.value || null })}
             >
-              <option value="">Pick a subitem</option>
-              {line.subitemChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
+              <option value="">No Storage Location</option>
+              {storage.filter((section) => !section.archivedAt || section.id === line.sectionId)
+                .map((section) => <option key={section.id} value={section.id}>{section.name}</option>)}
             </Dropdown>
-          )}
-          {/* move the line to another list. */}
-          <Dropdown
-            aria-label={`Move ${line.name} to List`}
-            value={line.list}
-            onChange={(e) => update({ list: e.target.value as PullListKey })}
-          >
-            {list.lists.filter((each) => !each.hidden).map((each) => <option key={each.list} value={each.list}>{pullListLabels[each.list]}</option>)}
-          </Dropdown>
-          {line.statusBy && line.statusAt && (
-            <small className="muted">
-              <T id="event-preparation.event-pull-list-section.status-by" values={{ status: <LabelT id="labels.pull-status" value={line.status}>{pullStatusLabels[line.status]}</LabelT>, statusBy: line.statusBy }}>{"{status} by {statusBy}"}</T>
-              {stamped && ` · ${date(stamped.date)} ${time(stamped.time)}`}
-            </small>
-          )}
+            {/* where it is unloaded on site, the BEO pull list's Unload. */}
+            <SaveOnBlur
+              className="pull-unload"
+              aria-label={`Unload ${line.name} At`}
+              maxLength={100}
+              placeholder={unloadPlaceholder} data-copy-id="event-preparation.event-pull-list-section.unload.placeholder"
+              value={line.unload}
+              onSave={(unload) => update({ unload })}
+            />
+            <label className="pull-setup-day">
+              <RoundCheck
+                aria-label={`Setup Day for ${line.name}`}
+                checked={line.setupDay}
+                onChange={(e) => update({ setupDay: e.target.checked })}
+              />
+              <T id="event-preparation.event-pull-list-section.setup-day">Setup Day</T>
+            </label>
+            <Dropdown
+              aria-label={`Status of ${line.name}`}
+              value={line.status}
+              onChange={(e) => setStatus(e.target.value as PullStatus)}
+            >
+              {pullStatuses.map((status) => (
+                <option key={status} value={status}>
+                  {pullStatusLabels[status]}
+                </option>
+              ))}
+            </Dropdown>
+            {/* the Subitem of an "Each event picks" line; kept on Generate. */}
+            {line.subitemChoices && (
+              <Dropdown
+                aria-label={`Subitem of ${line.name}`}
+                value={line.itemId ?? ""}
+                onChange={(e) => e.target.value && void change(() => preparationApi.setPullSubitem(eventId, line.id, e.target.value))}
+              >
+                <option value="">Pick a subitem</option>
+                {line.subitemChoices.map((choice) => <option key={choice.id} value={choice.id}>{choice.name}</option>)}
+              </Dropdown>
+            )}
+            {/* move the line to another list. */}
+            <Dropdown
+              aria-label={`Move ${line.name} to List`}
+              value={line.list}
+              onChange={(e) => update({ list: e.target.value as PullListKey })}
+            >
+              {list.lists.filter((each) => !each.hidden).map((each) => <option key={each.list} value={each.list}>{pullListLabels[each.list]}</option>)}
+            </Dropdown>
+            {line.statusBy && line.statusAt && (
+              <small className="muted">
+                <T id="event-preparation.event-pull-list-section.status-by" values={{ status: <LabelT id="labels.pull-status" value={line.status}>{pullStatusLabels[line.status]}</LabelT>, statusBy: line.statusBy }}>{"{status} by {statusBy}"}</T>
+                {stamped && ` · ${date(stamped.date)} ${time(stamped.time)}`}
+              </small>
+            )}
+          </>}
         </div>
       )}
-    </li>
+    </>
   );
 }
-
-export const useEventPullLists = (eventId: string) =>
-  useResource(["event-pull-list", eventId], () => preparationApi.pullList(eventId));
 
 // What a tab needs: the event's lists, and the items, sections and staff to choose from.
 export function usePullListTab(eventId: string, key: PullListKey) {
@@ -363,9 +390,10 @@ export function usePullListTab(eventId: string, key: PullListKey) {
 }
 
 // One list: a checklist (search, one row per line, the check crosses a line
-// off, the add row at the bottom). Only the Admin gets the schedule, the pullers
-// and the ⋯ details. The Admin, Sales Manager and Salesperson add and remove
-// lines and Generate; pullers check lines off. The event has one schedule, and
+// off, the add row and Add Section at the bottom). Only the Admin gets the
+// schedule, the pullers and all the ⋯ details. The Admin, Sales Manager and
+// Salesperson add and remove lines, change the sections and Generate; pullers
+// check lines off. The event has one schedule, and
 // each list its own pullers.
 export function PullListTab({ event, list: key }: { event: FlowEvent; list: PullListKey }) {
   const searchPlaceholder = useCopy("event-preparation.event-pull-list-section.search.placeholder", "Search items or notes");
@@ -409,6 +437,8 @@ export function PullListTab({ event, list: key }: { event: FlowEvent; list: Pull
   const lines = own.lines;
   const shownLines = searchPullLines(lines, search);
   const searching = search.trim() !== "";
+  const sectionChanges = data.can.edit ? pullSectionChanges(event.id, run) : null;
+  const shownSections = pullSections({ groups: own.groups, lines: shownLines });
   const addLine = async (input: PullLineInput) => {
     let added = false;
     await run(async () => {
@@ -512,33 +542,36 @@ export function PullListTab({ event, list: key }: { event: FlowEvent; list: Pull
       {searching && shownLines.length === 0 && (
         <p className="muted"><T id="event-preparation.event-pull-list-section.no-lines-match">No lines match.</T></p>
       )}
-      {!searching && !hasLines ? (
+      {!searching && !hasLines && !own.groups.length ? (
         // The same empty look whether or not the pull list was built yet.
         <EmptyState icon={Package} title={<T id="event-preparation.event-pull-list-section.nothing-to-pull-yet">Nothing to pull yet. Lines appear when the event has a menu, drinks or rentals.</T>} />
       ) : null}
-      <div className="pull-table">
-        {(shownLines.length > 0 || data.can.add) && (
+      <div className="pull-table" data-arranged={isArranged(shownSections, sectionChanges, searching) || undefined}>
+        {(shownLines.length > 0 || own.groups.length > 0 || data.can.add) && (
           <div className="pull-columns">
             <span><T id="event-pull-list.column.item">Item Name</T></span>
             <span className="pull-quantity"><T id="event-pull-list.column.quantity">Quantity</T></span>
             <span className="pull-notes"><T id="event-pull-list.column.notes">Notes</T></span>
           </div>
         )}
-        {shownLines.length > 0 && <ul className="pull-lines" data-list={key}>
-          {shownLines.map((line) => (
+        <PullSections list={key} sections={shownSections} changes={sectionChanges} searching={searching}
+          lineProps={(line) => ({ "data-status": line.status, "data-checked": isPullLineChecked(line.status) || undefined, "data-tbd": line.tbd || undefined })}>
+          {(line, handle) => (
             <PullLineRow
-              key={line.id}
               eventId={event.id}
               line={line}
+              handle={handle}
               list={data}
-              sections={sections.data ?? []}
+              storage={sections.data ?? []}
+              sectionChanges={sectionChanges}
               change={change}
               lineChange={lineChange}
               remove={removeLine}
             />
-          ))}
-        </ul>}
+          )}
+        </PullSections>
         {data.can.add && <PullAddRow list={key} inventory={inventory} onAdd={addLine} />}
+        {sectionChanges && <AddPullSection list={key} groups={own.groups} changes={sectionChanges} />}
       </div>
       {/* The foot says when the pull is and how many lines there are. */}
       {lines.length > 0 && (
@@ -676,7 +709,8 @@ export function EventPullListCard({ event, tabs, onTabs }: {
 // is left off. Big type on Letter (14pt, title 20pt, list headings
 // 16pt), the event's facts at the top, each list a table (box, Qty, Item,
 // Notes) whose heading and column heads repeat when it runs onto the next
-// page; a row never splits; "Page n of m" at the bottom (globals.css @page).
+// page, with a band above each section's lines; a row never splits, and a band
+// stays with the line under it; "Page n of m" at the bottom (globals.css @page).
 function PullPrintSheet({ event, data }: { event: FlowEvent; data: PullList }) {
   // Drawn when Print is pressed, which is when it is printed.
   const [printedAt] = useState(() => formatBusinessDateTime(new Date()));
@@ -720,8 +754,9 @@ function PullPrintSheet({ event, data }: { event: FlowEvent; data: PullList }) {
                     <th><T id="event-preparation.pull-print-sheet.notes">Notes</T></th>
                   </tr>
                 </thead>
-                <tbody>
-                  {each.lines.map((line) => {
+                {pullSections(each).filter((section) => section.lines.length > 0).map((section) => <tbody key={section.id ?? "none"}>
+                  {section.name !== null && <tr className="pull-print-band"><th colSpan={4} scope="rowgroup">{section.name}</th></tr>}
+                  {section.lines.map((line) => {
                     const checked = isPullLineChecked(line.status);
                     return (
                       <tr key={line.id} data-checked={checked || undefined}>
@@ -734,7 +769,7 @@ function PullPrintSheet({ event, data }: { event: FlowEvent; data: PullList }) {
                       </tr>
                     );
                   })}
-                </tbody>
+                </tbody>)}
               </table>
             )}
           </section>

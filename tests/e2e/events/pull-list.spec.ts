@@ -128,11 +128,11 @@ test("flags a line with no quantity with the yellow icon and edits details from 
   await expect(page.getByRole("tooltip")).toHaveText("No quantity yet (TBD).");
   await expect(page.getByText("1 line needs a quantity.")).toBeVisible();
 
-  await expect(page.getByRole("combobox", { name: "Section of Chiavari Chair" })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "Storage Location of Chiavari Chair" })).toHaveCount(0);
   await page.getByRole("button", { name: "More for Chiavari Chair" }).click();
   const details = page.getByRole("group", { name: "Details of Chiavari Chair" });
-  await choose(details.getByRole("combobox", { name: "Section of Chiavari Chair" }), { label: "Warehouse" });
-  await expect(details.getByRole("combobox", { name: "Section of Chiavari Chair" })).toHaveText(/Warehouse/);
+  await choose(details.getByRole("combobox", { name: "Storage Location of Chiavari Chair" }), { label: "Warehouse" });
+  await expect(details.getByRole("combobox", { name: "Storage Location of Chiavari Chair" })).toHaveText(/Warehouse/);
   await details.getByLabel("Unload Chiavari Chair At").fill("Buffet");
   await details.getByLabel("Unload Chiavari Chair At").blur();
   // Not check(), which reads the box before the app has drawn the tick.

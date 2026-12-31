@@ -1,14 +1,15 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 
-// Which of a BEO's sections are on its drawn pages and in its PDF. The Menu's
-// heading can name the guests ("MENU FOR 64 GUESTS"); here it is MENU.
+// Which of a BEO's sections are on its drawn pages and in its PDF, in the order the
+// base template has them. The guest restrictions have a heading of their own on a
+// BEO with no food; otherwise they are the top of its Food.
 
 export const beoHeadings = [
-  "GUEST RESTRICTIONS", "EVENT SUMMARY", "MENU", "DRINKS", "STAFF", "TIMELINE", "RUN OF SHOW", "LAYOUT", "SETUP / DECOR", "CLEANUP CHECKLIST",
-  "INVENTORY PULL LISTS", "PHOTOS", "ADDITIONAL NOTES",
+  "GUEST RESTRICTIONS", "EVENT SUMMARY", "FOOD", "SCHEDULE", "DRINKS", "STAFF", "PULL LIST", "LAYOUT", "SETUP AND DECOR LIST", "PHOTOS OF THE SPACE",
+  "MORE EVENT DETAILS", "ADDITIONAL NOTES", "CLEANUP CHECKLIST", "RUN OF SHOW",
 ];
-const headingOf = (line: string) => beoHeadings.find((heading) => line === heading || (heading === "MENU" && /^MENU FOR \d+ GUESTS$/.test(line)));
+const headingOf = (line: string) => beoHeadings.find((heading) => line === heading);
 
 // The drawn pages in `root`: the BEO page's Document card, the print view or the offline copy.
 export const drawnPages = (root: Page | Locator) => root.locator("svg.document-preview-page");

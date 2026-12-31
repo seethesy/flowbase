@@ -21,10 +21,12 @@ import "./editor-chrome.css";
 // --- Toolbar -------------------------------------------------------------------------
 
 // `badges` sit beside the crumbs (the BEO's "Built from Proposal v2" and
-// status); `stacked` puts the actions on their own line under them.
-export function EditorToolbar({ crumbs, badges, state, actions, stacked = false }: {
+// status); `stacked` puts the actions on their own line under them. `view` is the
+// switch between the editor's two views.
+export function EditorToolbar({ crumbs, badges, view, state, actions, stacked = false }: {
   crumbs: ReactNode;
   badges?: ReactNode;
+  view?: ReactNode;
   state: ReactNode;
   actions: ReactNode;
   stacked?: boolean;
@@ -35,6 +37,7 @@ export function EditorToolbar({ crumbs, badges, state, actions, stacked = false 
       <div className="structured-editor-head structured-editor-head--stacked">
         <div className="structured-editor-head-line">{crumbs}{badges}</div>
         <div className="structured-editor-head-line">
+          {view}
           <div className="structured-editor-actions">{actions}</div>
           {status}
         </div>
@@ -44,6 +47,7 @@ export function EditorToolbar({ crumbs, badges, state, actions, stacked = false 
     <div className="structured-editor-head">
       {crumbs}
       {badges}
+      {view}
       {status}
       <div className="structured-editor-actions">{actions}</div>
     </div>
