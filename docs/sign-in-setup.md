@@ -1,6 +1,6 @@
 # Google sign-in and staff access
 
-use Supabase Auth for Google OAuth (PKCE) and `public.users` as the
+Flowbase uses Supabase Auth for Google OAuth (PKCE) and `public.users` as the
 invite-only allowlist. The browser obtains public Auth configuration from
 `GET /api/auth/config`; no additional Vite build variables are needed. The Worker
 verifies issuer, audience, expiry, signature and Google OAuth authentication,
