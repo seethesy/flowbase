@@ -99,14 +99,14 @@ export function fixedPlurals(file: string, code: string): Hit[] {
 
 const literal = (node: ts.Node | undefined) => (node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) ? node.text : "");
 
-// A limit (MAX_ROWS) is never one, "1.0 hours" is right, and a name, a place or
-// a word chosen in the code isn't a count.
+// A limit (MAX_ROWS) is never one, "1.0 hours" and "1.00 Hrs" (hoursText) are
+// right, and a name, a place or a word chosen in the code isn't a count.
 function isCount(written: string) {
   const code = written.replace(/\.toLocaleString\([^)]*\)$/, "").trim();
   if (/\.length$/.test(code)) return true;
   const last = code.split(/[.(]/).at(-1) ?? "";
-  return !/^([A-Z][A-Z0-9_]+|max[A-Z]?\w*|\w*Limit)$/.test(last) && !/toFixed\(|(names|labels)\[/i.test(code) && !/["'`]\w/.test(code)
-    && !/(name|names|title|label|type|kind|course|category|where|[xy] \+ 1|index \+ 1)$/i.test(code);
+  return !/^([A-Z][A-Z0-9_]+|max[A-Z]?\w*|\w*Limit)$/.test(last) && !/toFixed\(|hoursText\(|(names|labels)\[/i.test(code) && !/["'`]\w/.test(code)
+    && !/(^by|name|names|title|label|type|kind|course|category|where|[xy] \+ 1|index \+ 1)$/i.test(code);
 }
 
 // Shown only for several: `count === 1 ? "1 lead" : …`, or `count > 1 && …`.
@@ -151,6 +151,8 @@ describe("the app's count texts", () => {
     expect(found("const a = count === 1 ? \"1 lead\" : `${count} leads`;")).toEqual([]);
     expect(found("const a = `At most ${MAX_ROWS} rows`;")).toEqual([]);
     expect(found("const a = `${person.name} leads`;")).toEqual([]);
+    expect(found("const a = `${by} changed your hours`;")).toEqual([]);
+    expect(found("const a = `${hoursText(week.hours)} Hrs`;")).toEqual([]);
     expect(found('const a = <T id="a.b" values={{ booked }}>{"{booked} of the leads"}</T>;')).toEqual([]);
   });
 
