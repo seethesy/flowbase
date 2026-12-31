@@ -361,7 +361,7 @@ function MessageItem({ conversationId, message, admin, announcement, grouped = f
           <div className="messages-edit">
             <AutoGrowTextarea value={draft} onChange={(event) => setDraft(event.target.value)} aria-label="Edit Message" maxLength={MAX_MESSAGE_LENGTH} rows={2} />
             <div className="messages-edit-actions">
-              <Button variant="outline" onClick={() => { setEditing(false); setDraft(message.body); }}><T id="messages.message.cancel">Cancel</T></Button>
+              <Button variant="outline" shortcut="cancel-editing" data-drops="" onClick={() => { setEditing(false); setDraft(message.body); }}><T id="messages.message.cancel">Cancel</T></Button>
               <Button shortcut="save" onClick={() => void save()}><T id="messages.message.save">Save</T></Button>
             </div>
           </div>

@@ -129,6 +129,9 @@ type BlockProps = {
   // The block ends right after its content, whatever height its row was given
   // (a list that grows and shrinks with its filter).
   fit?: true;
+  // A layout saved before the page had the block gets it in a full-width row at
+  // the bottom, not under the right-hand column.
+  ownRow?: true;
   children: ReactNode;
 };
 
@@ -276,6 +279,7 @@ export function PageGrid({
     h: element.props.h ?? 8,
     ...(element.props.titleHidden && { titleHidden: true }),
     fit: element.props.fit,
+    ...(element.props.ownRow && { ownRow: true }),
   }));
   const content = new Map(elements.map((element) => [element.props.id, element.props.children]));
   const unfoldedKey = elements.filter((element) => element.props.fold === false).map((element) => element.props.id).join(",");

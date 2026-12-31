@@ -138,7 +138,7 @@ function NewProposalTemplate({ onCreated, onClose }: { onCreated: (id: string) =
       <input aria-label="Name of Your Template" placeholder={placeholder} data-copy-id="my-templates.proposals.name.placeholder" autoFocus
         value={name} maxLength={NAME_MAX} onChange={(event) => setName(event.target.value)} />
       <Button type="submit" disabled={save.busy || !name.trim()}><T id="my-templates.proposals.create">Create</T></Button>
-      <Button type="button" variant="ghost" onClick={onClose}><T id="my-templates.proposals.cancel">Cancel</T></Button>
+      <Button type="button" variant="ghost" shortcut="cancel-editing" data-drops="" onClick={onClose}><T id="my-templates.proposals.cancel">Cancel</T></Button>
       <ErrorText message={save.error} />
     </form>
   );

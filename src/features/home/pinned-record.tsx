@@ -61,6 +61,7 @@ export function PinnedRecordSlot({ onPopup }: { onPopup: (popup: EventPopup) => 
     };
     const escape = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape" || asking.current) return;
+      event.preventDefault();
       setOpen(false);
       wrap.current?.querySelector<HTMLButtonElement>("[data-bar-button]")?.focus();
     };

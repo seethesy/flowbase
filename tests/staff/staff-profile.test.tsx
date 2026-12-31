@@ -17,6 +17,7 @@ vi.mock("../../src/app/auth", async (original) => ({ ...(await original<object>(
 vi.mock("../../src/features/staff/availability", () => ({ AvailabilityCard: () => <p>Usual week</p> }));
 vi.mock("../../src/features/staff/completed-tasks", () => ({ CompletedTasksCard: () => <p>Completed Tasks</p> }));
 vi.mock("../../src/features/notes/notes-card", () => ({ NotesCard: ({ place }: { place: NotePlace }) => <p>{`Notes of ${place.kind} ${place.key}`}</p> }));
+vi.mock("../../src/features/home/notification-settings", () => ({ EmailSettings: () => <p>Email and text choices</p> }));
 const { StaffDetail } = await import("../../src/features/staff/staff-profile");
 
 const dana: StaffMember = {
@@ -148,6 +149,17 @@ describe("a person's profile", () => {
     expect(card("Contact")).toBeInTheDocument();
     expect(card("Work")).toBeInTheDocument();
     expect(pencils()).toEqual([]);
+  });
+
+  it("has the notification settings on a person's own profile only, last on the page", async () => {
+    await open();
+    const last = [...document.querySelectorAll("[data-block-id]")].at(-1)!;
+    expect(last).toHaveAttribute("data-block-id", "notification-preferences");
+    expect(last).toHaveTextContent("Email and text choices");
+    cleanup();
+    await open(admin);
+    expect(card("Contact")).toBeInTheDocument();
+    expect(screen.queryByText("Email and text choices")).toBeNull();
   });
 
   it("marks the field the server refuses on its card, and keeps what was typed", async () => {

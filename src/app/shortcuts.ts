@@ -102,14 +102,18 @@ export function shortcutReader(keysNow: () => ShortcutKeys, now: () => number = 
 
 // The app's one key handler. It listens on the window, after everything on the
 // page, so a key that a control, an editor or the page editor took is theirs.
-// The browser never acts on a shortcut's keys, even where they do nothing.
+// The browser never acts on a shortcut's keys, even where they do nothing or
+// are held down: held, they act once.
 export function useShortcutHandler(run: (id: ShortcutId) => void) {
   const latest = useRef(run);
   latest.current = run;
   useEffect(() => {
     const read = shortcutReader(() => current.keys);
+    let taken = false;
     const onKey = (event: KeyboardEvent) => {
       const id = read(event);
+      if (!event.repeat) taken = Boolean(id);
+      else if (taken) event.preventDefault();
       if (!id) return;
       event.preventDefault();
       latest.current(id);

@@ -503,6 +503,15 @@ describe("a new built-in joins a saved layout at the bottom of the right column"
     expect(gridProblems(next)).toEqual([]);
   });
 
+  it("puts a card with a row of its own at the bottom, whatever columns the page has", () => {
+    const doc = saved();
+    const next = withCodeBlocks(doc, [...code, { id: "own", h: 18, ownRow: true }]);
+    unchanged(doc, next);
+    expect(next.blocks.at(-1)).toEqual(builtin("own", 0, doc.grid.rows.length));
+    expect(next.grid.rows).toEqual([...doc.grid.rows, row([10000], codeRow(18))]);
+    expect(withCodeBlocks(next, [...code, { id: "own", h: 18, ownRow: true }])).toEqual(next);
+  });
+
   it("keeps removed, hidden and absent cards where they are", () => {
     const doc = saved();
     doc.blocks.push(builtin("staff", 0, 1, 1, 1, { at: 1, sub: 1, hidden: true }), builtin("gone", 0, 0, 1, 1, { removed: true }));

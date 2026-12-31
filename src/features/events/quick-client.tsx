@@ -134,7 +134,7 @@ export function QuickClient({ onCreated, link = false }: { onCreated: (client: C
               {added ? <><Check size={16} strokeWidth={3} className="btn-added__check" /><T id="shared.form-drawer.added">Added</T></>
                 : duplicate ? <T id="events.quick-client.add-anyway">Add Anyway</T> : <T id="events.quick-client.add-client">Add Client</T>}
             </Button>
-            <Button type="button" variant="outline" onClick={reset} disabled={added}>
+            <Button type="button" variant="outline" shortcut="cancel-editing" data-drops="" onClick={reset} disabled={added}>
               <T id="events.quick-client.cancel">Cancel</T>
             </Button>
           </span>

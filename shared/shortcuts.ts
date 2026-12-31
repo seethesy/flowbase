@@ -14,7 +14,7 @@ export type ShortcutGroup = (typeof shortcutGroups)[number];
 export const shortcutGroupNames: Record<ShortcutGroup, string> = { general: "General", create: "Create", "go-to": "Go to" };
 
 export const shortcutIds = [
-  "search", "quick-actions", "save", "sidebar", "edit-record", "show-shortcuts", "close",
+  "search", "quick-actions", "save", "sidebar", "edit-record", "cancel-editing", "show-shortcuts", "close",
   "new-task", "new-lead",
   "go-dashboard", "go-leads", "go-events", "go-calendar", "go-tasks",
 ] as const;
@@ -25,7 +25,7 @@ export type Shortcut = {
   name: string;
   // The default keys.
   keys: string;
-  // Can't be changed: drawers and dialogs handle Esc themselves.
+  // Can't be changed: Esc closes and cancels, one thing at a press.
   fixed?: true;
   // The page a Go to shortcut opens.
   to?: string;
@@ -33,10 +33,11 @@ export type Shortcut = {
 
 export const shortcuts: Record<ShortcutId, Shortcut> = {
   search: { group: "general", name: "Search", keys: "mod+k" },
-  "quick-actions": { group: "general", name: "Open Quick Actions", keys: "mod+j" },
+  "quick-actions": { group: "general", name: "Open or Close Quick Actions", keys: "mod+j" },
   save: { group: "general", name: "Save", keys: "mod+s" },
   sidebar: { group: "general", name: "Collapse or Expand Sidebar", keys: "mod+b" },
   "edit-record": { group: "general", name: "Edit This Record", keys: "e" },
+  "cancel-editing": { group: "general", name: "Cancel Editing", keys: "esc", fixed: true },
   "show-shortcuts": { group: "general", name: "Show Shortcuts", keys: "?" },
   close: { group: "general", name: "Close a Drawer or Dialog", keys: "esc", fixed: true },
   "new-task": { group: "create", name: "New Task", keys: "n" },

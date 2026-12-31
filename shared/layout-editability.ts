@@ -235,7 +235,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("notes.list", "notes", ["tab-notes"]),
   // Company settings › Fields: one Available toggle per field.
   ...parts("marketing.photos", "photos", ["gallery"]),
-  ...parts("notifications.settings", "controls", ["preferences"]),
   // Help & resources and Page not found.
   ...parts("help.page", "no-source", ["how-to", "contact", "whats-new", "tracking"]),
   // Every released version, from the changelog file.
@@ -327,6 +326,8 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("staff.detail", "report", ["completed-tasks"]),
   // The person's usual week and Unavailable entries.
   ...parts("staff.detail", "form", ["staff-availability"]),
+  // The person's own email and text choices, one box per notification.
+  ...parts("staff.detail", "controls", ["notification-preferences"]),
   ...parts("tasks.detail", "record", ["assignments", "details"]),
   ...parts("tasks.detail", "files", ["attachments"]),
   ...parts("tasks.detail", "notes", ["comments", "notes"]),

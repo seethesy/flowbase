@@ -172,7 +172,9 @@ export async function halfWidthAndMove(page: Page, pageKey: string, name: string
   const bar = editGrid(page, pageKey).locator(`> .grid-row[data-row="${rowNumber - 1}"] > .layout-line-guides`).getByRole("toolbar", { name: `Row ${rowNumber} Actions`, exact: true });
   await bar.getByRole("button", { name: "Add Column" }).hover();
   await bar.getByRole("menuitem", { name: "Right" }).click();
-  await expect(editGrid(page, pageKey).getByRole("button", { name: `Empty cell, row ${rowNumber}, column 2`, exact: true })).toBeVisible();
+  // The page's own cell: a card's grid in it can have one in the same place.
+  await expect(page.locator(`[data-empty-cell][data-grid-key="page:${pageKey}"]`)
+    .and(page.getByRole("button", { name: `Empty cell, row ${rowNumber}, column 2`, exact: true }))).toBeVisible();
   await item.focus();
   // Space picks an organizer up (Enter steps inside it).
   await page.keyboard.press("Space");

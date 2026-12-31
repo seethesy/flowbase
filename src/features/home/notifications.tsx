@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { useQuery } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
@@ -6,6 +7,7 @@ import type {
   Notification,
   NotificationInbox,
 } from "../../../shared/notifications";
+import { myNotificationsLink } from "../../../shared/settings-tabs";
 import { queryClient } from "../../app/queryClient";
 import { showSaved } from "../../app/saved-value";
 import { Button, DetailDrawer, LoadingSkeleton, ErrorText } from "../../components/shared";
@@ -15,8 +17,8 @@ import "./notifications.css";
 import { T } from "../../app/copy";
 
 // The notification center. The bell shows the unread count; opening a
-// notification marks it read and goes to its record. Each person's email and
-// text choices are in notification-settings.tsx.
+// notification marks it read and goes to its record. Notification Settings goes
+// to the person's email and text choices (notification-settings.tsx).
 
 const INBOX_KEY = ["notifications", "inbox"];
 // Notifications are created by the cron, which sends no "changed" ping, so the
@@ -113,6 +115,11 @@ export function NotificationBell() {
                   ? <T id="notifications.notification-bell.hide-date-time">Hide Date & Time</T>
                   : <T id="notifications.notification-bell.view-date-time">View Date & Time</T>}
               </Button>}
+              <Button asChild variant="ghost">
+                <Link to={myNotificationsLink} onClick={() => setOpen(false)}>
+                  <T id="notifications.notification-bell.settings">Notification Settings</T>
+                </Link>
+              </Button>
             </div>
             {inbox.data.notifications.length ? (
               <ul className="notification-list">

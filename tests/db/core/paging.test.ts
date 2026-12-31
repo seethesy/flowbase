@@ -140,12 +140,14 @@ describe("events", () => {
   });
 
   it("limits to a date window, and reaches any other range", async () => {
-    const today = new Date().toISOString().slice(0, 10);
+    const daysAgo = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().slice(0, 10);
+    // The last of the two years, so events lie on both sides of its first day.
+    const first = daysAgo(365);
     const inWindow = await everyPage<{ startsAt: string }>(
-      `/api/events?from=2025-01-01&to=${today}`,
+      `/api/events?from=${first}&to=${daysAgo(0)}`,
       500,
     );
-    const from = businessTimeToUtc("2025-01-01", "00:00").getTime();
+    const from = businessTimeToUtc(first, "00:00").getTime();
     for (const row of inWindow.flat())
       expect(Date.parse(row.startsAt)).toBeGreaterThanOrEqual(from);
     expect(inWindow.flat().length).toBeGreaterThan(0);

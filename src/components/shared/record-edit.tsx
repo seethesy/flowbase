@@ -157,7 +157,7 @@ export function recordEditActions({
   return (
     <>
       <UnsavedLeaveGuard dirty={dirty} />
-      <Button variant="outline" onClick={onCancel}>
+      <Button variant="outline" shortcut="cancel-editing" onClick={onCancel}>
         <T id="shared.record-edit.cancel">Cancel</T>
       </Button>
       <Button shortcut="save" disabled={saving} onClick={onSave}>

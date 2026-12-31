@@ -214,7 +214,9 @@ export function RichTextEditor({ label, value, onChange, tools, controls }: Prop
               aria-invalid={linkInvalid}
               onChange={(event) => setLinkDraft(event.target.value)}
               onKeyDown={(event) => {
-                if (event.key === "Escape") setLinkDraft(null);
+                if (event.key !== "Escape") return;
+                event.preventDefault();
+                setLinkDraft(null);
               }}
             />
           </label>

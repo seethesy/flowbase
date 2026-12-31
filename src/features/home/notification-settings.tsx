@@ -8,7 +8,6 @@ import {
 } from "../../../shared/notifications";
 import { T } from "../../app/copy";
 import { LayoutRow } from "../../app/live-edit/layout-row";
-import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { optimistic } from "../../app/optimistic";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, Section } from "../../components/shared";
@@ -39,19 +38,9 @@ const textsOffReasons: Record<NonNullable<NotificationPreferences["textsOff"]>, 
   company: <T id="notifications.settings.company-texts-off">Texts are turned off for the company.</T>,
 };
 
-// The Profile tab's card.
-export function NotificationSettings() {
-  return (
-    <PageGrid pageKey="notifications.settings">
-      <Block id="preferences" name="Notification Preferences" h={18}>
-        <EmailSettings title={<T id="notifications.settings.title">Notifications</T>} />
-      </Block>
-    </PageGrid>
-  );
-}
-
-// The same choices as a folding card on Settings. Every press saves at once; one
-// that can't be saved goes back, and the card says so where it was pressed.
+// The choices as a card: on the person's own profile, and a folding one on
+// Settings. Every press saves at once; one that can't be saved goes back, and
+// the card says so where it was pressed.
 export function EmailSettings({ title, collapsible = false }: { title: ReactNode; collapsible?: boolean }) {
   const preferences = useResource(PREFERENCES_KEY, () => notificationsApi.preferences());
   const [failure, setFailure] = useState<{ at: NotificationType | "all"; message: string } | null>(null);

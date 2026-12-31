@@ -5,6 +5,7 @@ import {
   Table, TableCellsMerge, TableCellsSplit, Trash2, Type, X, Zap, type LucideIcon,
 } from "lucide-react";
 import { BarButton } from "../../features/home/action-bar-button";
+import { useBarShortcut } from "../../components/shared/bar-shortcut";
 import { useRovingFocus } from "../../components/shared/roving-focus";
 import { slotRows, type GridDoc, type GridResult, type Slot } from "../../../shared/page-grid";
 import { addRow, areaCells, cellsRun, emptySlots, isMerged, mergeArea, occupants, removeRow, splitIntoStack, splitMerged } from "../../../shared/page-grid-edit";
@@ -22,7 +23,8 @@ import "./edit-actions.css";
 // The first three open a second bar above. Everything works on what is
 // selected and goes through the editor's own tools, so each change is one undo
 // step; an action that can't apply is dimmed and its label says why. Edit
-// chrome: its wording isn't wrapped in <T>.
+// chrome: its wording isn't wrapped in <T>. The quick actions shortcut opens and
+// closes it (bar-shortcut.ts).
 
 type Editor = NonNullable<ReturnType<typeof useEditor>>;
 type Action = { label: string; icon: ReactNode; why?: string; onPress: () => void };
@@ -280,6 +282,16 @@ export function EditActions() {
     host.current?.querySelector<HTMLElement>(focusNext.current)?.focus();
     focusNext.current = null;
   });
+  const { onFocus } = useBarShortcut(host, {
+    open,
+    holding: Boolean(removing),
+    show: () => setOpen(true),
+    hide: () => {
+      setRemoving(null);
+      setMenu(null);
+      setOpen(false);
+    },
+  });
   if (!editor) return null;
 
   const close = (byKeyboard: boolean) => {
@@ -291,7 +303,7 @@ export function EditActions() {
   const current = menus.find((each) => each.name === menu);
   return (
     <>
-      <div ref={host} className={`edit-actions-host${open ? " is-open" : ""}${current ? " has-menu" : ""}`} data-edit-chrome="">
+      <div ref={host} className={`edit-actions-host${open ? " is-open" : ""}${current ? " has-menu" : ""}`} data-edit-chrome="" onFocus={onFocus}>
         {!open ? (
           <div className="action-bar">
             <BarButton label="Quick Actions" shortcut="quick-actions" expanded={false} aria-haspopup={false} onPress={(byKeyboard) => {
@@ -323,7 +335,7 @@ export function EditActions() {
                 <Trash2 {...icon} />
               </BarButton>
               <span className="action-bar__divider" aria-hidden="true" />
-              <BarButton label="Close" onPress={close}>
+              <BarButton label="Close" shortcut="quick-actions" onPress={close}>
                 <X {...icon} />
               </BarButton>
             </Bar>

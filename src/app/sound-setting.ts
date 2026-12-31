@@ -3,16 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import { request } from "../services/core";
 import { optimisticSetting } from "./optimistic";
 import { queryClient } from "./queryClient";
-import { playSound, setSoundsOn } from "./sounds";
+import { playSound, setSoundsOn, type SoundName } from "./sounds";
 import {
   DEFAULT_SOUNDS, SOUND_STORAGE_KEYS, soundsSchema, storedSound, toSound,
   type SoundsChange, type SoundsSetting, type SoundSwitch,
 } from "../../shared/sounds";
 
-// The person's Sound effects and Message sounds switches (Settings), kept like
-// Appearance: remembered in this browser so the first-load sound knows them
-// before anything is fetched, and after sign-in the choices saved on their user
-// win, so they follow them to every device.
+// The person's Sound effects, First-load sound and Message sounds switches
+// (Settings), kept like Appearance: remembered in this browser so the first-load
+// sound knows them before anything is fetched, and after sign-in the choices
+// saved on their user win, so they follow them to every device.
 
 export const soundsApi = {
   get: () => request(soundsSchema, "/api/auth/sounds"),
@@ -22,24 +22,32 @@ export const soundsApi = {
 const soundsKey = ["sounds"];
 const SWITCHES = Object.keys(SOUND_STORAGE_KEYS) as SoundSwitch[];
 
-function remembered(): SoundsSetting {
+const stored = (which: SoundSwitch): string | null => {
   try {
-    return {
-      soundEffects: toSound("soundEffects", window.localStorage.getItem(SOUND_STORAGE_KEYS.soundEffects)),
-      messageSounds: toSound("messageSounds", window.localStorage.getItem(SOUND_STORAGE_KEYS.messageSounds)),
-    };
+    return window.localStorage.getItem(SOUND_STORAGE_KEYS[which]);
   } catch {
-    return DEFAULT_SOUNDS;
+    return null;
   }
-}
+};
+// Whether this browser knows the person's choice of a switch, from storage or
+// from the ones saved on their user.
+let applied = false;
+export const soundRemembered = (which: SoundSwitch) => applied || stored(which) !== null;
+
+const remembered = (): SoundsSetting => ({
+  soundEffects: toSound("soundEffects", stored("soundEffects")),
+  firstLoadSound: toSound("firstLoadSound", stored("firstLoadSound")),
+  messageSounds: toSound("messageSounds", stored("messageSounds")),
+});
 
 let current = typeof window === "undefined" ? DEFAULT_SOUNDS : remembered();
 setSoundsOn(current);
 const listeners = new Set<() => void>();
 
-// Applies both switches now and remembers them in this browser.
+// Applies the switches now and remembers them in this browser.
 export function applySounds(next: SoundsSetting) {
   current = next;
+  applied = true;
   setSoundsOn(next);
   try {
     for (const which of SWITCHES) window.localStorage.setItem(SOUND_STORAGE_KEYS[which], storedSound(next[which]));
@@ -61,15 +69,17 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
+export const onSoundsApplied = subscribe;
 
 // Switches one of them at once and saves it; a failed save switches it back
-// and throws. The two switches save one after the other, so the last answer
-// holds both. Turning one on plays its own sound, so the person hears what
-// they chose.
+// and throws. The switches save one after the other, so the last answer holds
+// them all. Turning one on plays its own sound, so the person hears what they
+// chose.
+const OWN_SOUNDS: Record<SoundSwitch, SoundName> = { soundEffects: "pop", firstLoadSound: "entrance", messageSounds: "message" };
 export async function chooseSound(which: SoundSwitch, on: boolean): Promise<void> {
   const before = current[which];
   applySounds({ ...current, [which]: on });
-  if (on) playSound(which === "messageSounds" ? "message" : "pop");
+  if (on) playSound(OWN_SOUNDS[which]);
   try {
     await optimisticSetting<SoundsSetting>(soundsKey, (now) => ({ ...now, [which]: on }), () => soundsApi.save({ [which]: on }));
   } catch (error) {
@@ -78,5 +88,5 @@ export async function chooseSound(which: SoundSwitch, on: boolean): Promise<void
   }
 }
 
-// The two switches as they are now.
+// The switches as they are now.
 export const useSounds = (): SoundsSetting => useSyncExternalStore(subscribe, () => current);

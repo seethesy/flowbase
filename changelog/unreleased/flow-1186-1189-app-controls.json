@@ -1,0 +1,7 @@
+[
+  { "kind": "Improved", "text": "The opening screen's sound plays with its animation, or at your first click when the browser blocks sound until then. Switch it off with First-Load Sound in Settings.", "area": "Settings", "link": "/settings", "keys": ["FLOW-1186"] },
+  { "kind": "Improved", "text": "The keyboard shortcut that opens the quick actions bar or its windows now closes them too.", "area": "Other", "keys": ["FLOW-1187"] },
+  { "kind": "Improved", "text": "Escape now cancels editing, as the Cancel button does. It asks first when you have changes, and in a table it puts back only the cell you are in.", "area": "Other", "keys": ["FLOW-1188"] },
+  { "kind": "Improved", "text": "Admins can move, hide or delete the Notifications card on Profile in the page editor, like any other card there.", "area": "Settings", "link": "/settings?tab=profile", "keys": ["FLOW-1189"] },
+  { "kind": "New", "text": "The notifications bell has a Notification Settings link to your email and text choices.", "area": "Other", "keys": ["FLOW-1189"] }
+]

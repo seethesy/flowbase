@@ -28,6 +28,7 @@ import { messagesApi } from "../../services/messages";
 import { refreshSkills, skillsApi } from "../../services/skills";
 import { staffApi } from "../../services/staff";
 import { roleLabel } from "../../services/users";
+import { EmailSettings } from "../home/notification-settings";
 import { NotesCard } from "../notes/notes-card";
 import { ListCheckboxes } from "../common/list-fields";
 import { dateTimeLabel } from "../inventory/inventory-labels";
@@ -44,7 +45,8 @@ import "./staff.css";
 // time. Admin changes every card; the person their own phone, secondary email
 // and work texts (Contact) and, through an approval, what proposals say about
 // them; Staff directory write (staff.skills.write) the skills in Work; everyone
-// else reads.
+// else reads. Only their own has how the app reaches them (Notification
+// Preferences), last on the page until an Admin moves it.
 const { columns: staffColumns, heights } = staffPage;
 const placeholderCards = [
   { id: "staff-facts", name: "Contact" },
@@ -67,10 +69,12 @@ export function StaffDetail() {
   );
 }
 
-export function StaffProfile({ id, heading = true }: {
+export function StaffProfile({ id, heading = true, onVisibleCards }: {
   id: string;
   // False on Settings › Profile, whose header has the person's name.
   heading?: boolean;
+  // Told the ids of the cards the page shows this viewer.
+  onVisibleCards?: (ids: string[]) => void;
 }) {
   const permissions = usePermissions();
   const member = useResource(["staff", id], () => staffApi.get(id));
@@ -101,7 +105,7 @@ export function StaffProfile({ id, heading = true }: {
       )}
       <ErrorText message={error} />
       {notice && <p role="status">{notice}</p>}
-      <ProfileCards key={data.id} member={data} manage={manage} own={own} onChanged={member.replace} />
+      <ProfileCards key={data.id} member={data} manage={manage} own={own} onChanged={member.replace} onVisibleCards={onVisibleCards} />
     </>
   );
 }
@@ -257,8 +261,9 @@ async function saveWork(member: StaffMember, draft: WorkDraft, { manage, writesS
 
 // ---- The cards --------------------------------------------------------------
 
-function ProfileCards({ member, manage, own, onChanged }: {
+function ProfileCards({ member, manage, own, onChanged, onVisibleCards }: {
   member: StaffMember; manage: boolean; own: boolean; onChanged: (member: StaffMember) => void;
+  onVisibleCards?: (ids: string[]) => void;
 }) {
   const permissions = usePermissions();
   const writesSkills = permissions.can("staff.skills.write");
@@ -290,7 +295,7 @@ function ProfileCards({ member, manage, own, onChanged }: {
   const row = member as unknown as Record<string, unknown>;
   return (
     <RecordPageLayout pageKey="staff.detail">
-    <PageGrid pageKey="staff.detail" record={{ source: "staff", id: member.id, row }} columns={staffColumns}>
+    <PageGrid pageKey="staff.detail" record={{ source: "staff", id: member.id, row }} columns={staffColumns} onVisibleIds={onVisibleCards}>
       <Block id="staff-facts" name="Contact" h={heights["staff-facts"]}>
         <ContactCard member={member} row={row} manage={manage} edit={contact} onChanged={onChanged}
           action={contact.canEdit && <LayoutItem id="staff.contact.edit" name="Edit">
@@ -324,6 +329,11 @@ function ProfileCards({ member, manage, own, onChanged }: {
               save={manage ? undefined : <T id="staff.proposal-bio.submit">Submit for Approval</T>} />
           </LayoutItem>} />
       </Block>
+      {own && (
+        <Block id="notification-preferences" name="Notification Preferences" h={heights["notification-preferences"]} ownRow>
+          <EmailSettings title={<T id="notifications.settings.title">Notifications</T>} />
+        </Block>
+      )}
     </PageGrid>
     </RecordPageLayout>
   );
@@ -429,7 +439,7 @@ function StaffEmailChange({ member, onChanged }: { member: StaffMember; onChange
         <>
           <input aria-label="Email" type="email" value={email} maxLength={254} onChange={(event) => setEmail(event.target.value)} />
           <Button type="button" variant="outline" disabled={saving} onClick={() => void saveEmail()}><T id="staff.staff-form.save-email">Save Email</T></Button>
-          <Button type="button" variant="ghost" onClick={() => setChanging(false)}><T id="staff.staff-form.cancel-email">Cancel</T></Button>
+          <Button type="button" variant="ghost" shortcut="cancel-editing" data-drops="" onClick={() => setChanging(false)}><T id="staff.staff-form.cancel-email">Cancel</T></Button>
         </>
       ) : (
         <>

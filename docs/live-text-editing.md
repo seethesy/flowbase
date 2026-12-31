@@ -210,7 +210,8 @@ up their unsaved changes on this device.
   Save changes. If another Admin saved one of those pages, wording or the menu
   since, the notice names them, and after Pick Up the top bar says "Check
   before saving: …" until the changes are saved or dropped.
-- Save, Cancel and Throw Them Away clear the draft; undoing every change
+- Save, Cancel and Throw Them Away clear the draft (Cancel asks first, also
+  while the notice is still there); undoing every change
   clears it too. Drafts older than 7 days are dropped. Nothing is sent to the
   server until Save (no new endpoint). Storage errors (private windows) fail
   silently; editing still works.

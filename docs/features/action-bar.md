@@ -14,7 +14,15 @@ The action bar (`src/features/home/action-bar.tsx`, drawn by the app shell) is a
 - A bottom sheet keeps room under its last line for the bar, which rises above the sheet's buttons.
 - Hidden while a select list is open (a list inside a drawer or dialog would otherwise sit under the bar). Not shown in print, while the live editor is open (it has its own Quick Actions button in the same place: [Page layouts](../page-layouts.md)), or on pages without the app shell (sign-in, print and offline pages).
 - On a phone (760px wide or less) the buttons are 44px in a pill about 49px tall, the bar keeps clear of the screen's bottom safe area, and it fits a 360px screen on one line.
-- Keyboard: the bar is a toolbar named "Quick Actions". Ctrl+J (⌘J on a Mac, or the person's own [shortcut](keyboard-shortcuts.md)) opens it if it is minimized and moves to its first button; Tab reaches it too, the arrow keys (and Home and End) move between its buttons, and Esc closes a menu it opened. The handle is a Tab stop of its own, before the buttons; there the arrow keys move the bar.
+- Keyboard: the bar is a toolbar named "Quick Actions". [Its shortcut](#its-shortcut) opens and closes it; Tab reaches it too, the arrow keys (and Home and End) move between its buttons, and Esc closes a menu it opened. The handle is a Tab stop of its own, before the buttons; there the arrow keys move the bar.
+
+### Its shortcut
+
+Ctrl+J (⌘J on a Mac, or the person's own [shortcut](keyboard-shortcuts.md)) opens the bar when it is minimized and minimizes it when it is open, wherever the focus is, in a field too. The labels of Minimize and of the round icon show the keys. Held down, the keys act once.
+
+- Opening moves the focus to the bar's first button. Closing puts it back where it was before it came to the bar, with the cursor at the same place; when that is gone, it goes to the round icon. A focus that never was on the bar stays where it is, so closing the bar from a field leaves the person typing there. Over an open drawer or dialog the focus stays in it.
+- What the bar has open closes with it: a menu, the transcript, the Tasks and Pull Lists popups and Review Tasks. A transcript and changed rows in Review Tasks are asked about first, and the bar stays open when they are kept. The pin stays.
+- In edit mode the shortcut does the same with the editor's own Quick Actions ([Page layouts](../page-layouts.md)). Both follow `useBarShortcut` (`src/components/shared/bar-shortcut.ts`).
 
 ## Moving the bar
 

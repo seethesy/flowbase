@@ -3,8 +3,11 @@ import { useLocation } from "react-router-dom";
 import { GripVertical, Minimize2, Zap } from "lucide-react";
 import { useCopy, useLiveEdit } from "../../app/copy";
 import { useAuth } from "../../app/auth";
+import { topDialog } from "../../app/shortcut-press";
 import { useShortcutTitle } from "../../app/shortcuts";
 import { OWN_SOUND } from "../../app/sounds";
+import { useBarShortcut } from "../../components/shared/bar-shortcut";
+import { discardChanges } from "../../components/shared/dialog";
 import { useRovingFocus } from "../../components/shared/roving-focus";
 import { BarButton } from "./action-bar-button";
 import { useBottomBarLift } from "./bottom-bars";
@@ -24,8 +27,10 @@ import "./action-bar.css";
 // opens beside the bar. A slot whose feature isn't built is not drawn, so the
 // bar never shows a dead button. Minimize turns the bar into a round icon at
 // the same place, which opens it again and drags like the handle; the choice
-// and the place are kept per person on this device. Not drawn while the live
-// editor is open; print, offline and sign-in pages have no app shell, so no bar.
+// and the place are kept per person on this device. The quick actions shortcut
+// does both, and closes what the bar has open with it (bar-shortcut.ts). Not
+// drawn while the live editor is open; print, offline and sign-in pages have no
+// app shell, so no bar.
 //
 // Pressing a bar button never takes focus or the text selection from the page
 // (actions work on the focused field or the selected text), and the bar works
@@ -77,10 +82,13 @@ function Bar({ userId }: { userId: string }) {
   // Focus on the bar or its icon goes to what takes its place: the icon, or the
   // open bar's first button.
   const handOver = useRef(false);
-  const setCollapsed = (value: boolean) => {
-    handOver.current = Boolean(host.current?.contains(document.activeElement));
+  const collapse = (value: boolean) => {
     setCollapsedState(value);
     storeCollapsed(userId, value);
+  };
+  const setCollapsed = (value: boolean) => {
+    handOver.current = Boolean(host.current?.contains(document.activeElement));
+    collapse(value);
   };
   useLayoutEffect(() => {
     if (!handOver.current) return;
@@ -105,6 +113,25 @@ function Bar({ userId }: { userId: string }) {
     refocus.current = false;
     host.current?.querySelector<HTMLElement>("[data-bar-slot='pin'], .action-bar-icon")?.focus({ preventScroll: true });
   }, [popup]);
+  const { onFocus } = useBarShortcut(host, {
+    open: !collapsed,
+    holding: Boolean(popup || taskify.dialog),
+    show: () => collapse(false),
+    hide: async () => {
+      // What would be lost is asked about first. A question already open waits
+      // for its answer.
+      const top = topDialog();
+      const unread = voice.phase === "ready" && Boolean(voice.text.trim());
+      if ((unread || taskify.dialog) && top?.getAttribute("role") === "alertdialog") return false;
+      if (unread && !(await discardChanges())) return false;
+      if (voice.phase !== "idle") voice.discard();
+      if (!(await taskify.close())) return false;
+      // Something opened from the popup stays, and the popup under it.
+      if (top?.matches(".action-popup")) setPopup(null);
+      collapse(true);
+      return true;
+    },
+  });
   const barStyle: Record<string, string> = spot
     ? { "--bar-left": `${spot.left}px`, "--bar-top": `${spot.top}px`, "--bar-height": `${spot.height}px`, "--bar-room": `${spot.room}px`, "--action-bar-lift": `${spot.lift}px` }
     : { "--action-bar-lift": `${lift}px` };
@@ -118,10 +145,10 @@ function Bar({ userId }: { userId: string }) {
         data-placed={spot ? "" : undefined} data-dragging={dragging ? "" : undefined}
         data-opens={spot?.down ? "down" : undefined} data-panel={spot?.panel}
         data-taskify-end={spot?.taskifyEnd ? "" : undefined} data-pin-end={spot?.pinEnd ? "" : undefined}
-        onPointerOver={() => fitLabels(host.current)} onFocus={() => fitLabels(host.current)}
+        onPointerOver={() => fitLabels(host.current)} onFocus={(event) => { onFocus(event); fitLabels(host.current); }}
         style={barStyle as React.CSSProperties}>
         {collapsed ? (
-          <button type="button" className="action-bar__button action-bar-icon" aria-label={iconName} data-shortcut="quick-actions"
+          <button type="button" className="action-bar__button action-bar-icon" aria-label={iconName}
             {...grab} onClick={() => setCollapsed(false)}>
             <Zap aria-hidden="true" />
             <span className="action-bar__label" aria-hidden="true">{iconLabel}</span>
@@ -152,7 +179,7 @@ function Bar({ userId }: { userId: string }) {
                   )}
                   <PinnedRecordSlot onPopup={setPopup} />
                   <span className="action-bar__divider" aria-hidden="true" />
-                  <BarButton label={collapseLabel} onPress={() => setCollapsed(true)} data-bar-slot="collapse">
+                  <BarButton label={collapseLabel} shortcut="quick-actions" onPress={() => setCollapsed(true)} data-bar-slot="collapse">
                     <Minimize2 size={18} aria-hidden="true" />
                   </BarButton>
                 </>

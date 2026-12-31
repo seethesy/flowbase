@@ -251,7 +251,7 @@ function NewTemplate({ onCreated, onClose, templates }: { onCreated: (id: string
         {templates.filter((one) => one.documentType === type).map((one) => <option key={one.id} value={one.id}>{`A Copy of ${one.name}`}</option>)}
       </Dropdown>
       <Button type="submit" disabled={save.busy || !name.trim()}><T id="templates.new.create">Create</T></Button>
-      <Button type="button" variant="ghost" onClick={onClose}><T id="templates.new.cancel">Cancel</T></Button>
+      <Button type="button" variant="ghost" shortcut="cancel-editing" data-drops="" onClick={onClose}><T id="templates.new.cancel">Cancel</T></Button>
       <SaveMessages error={save.error} notice={save.notice} />
     </form>
   );
