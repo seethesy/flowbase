@@ -23,6 +23,7 @@ import { pictureSavedSchema, profilePicturesSchema } from "../../shared/profile-
 import { shortcutsSchema } from "../../shared/shortcuts";
 import { juniper } from "../e2e/fixtures";
 import { productionListSchema, productionOverviewSchema } from "../../shared/production";
+import { pullLineSchema, pullListSchema } from "../../shared/pull-list";
 import { readinessCheckSchema } from "../../shared/readiness";
 import { listDeleteResultSchema } from "../../shared/settings";
 import { deletedSkillsSchema, skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
@@ -51,6 +52,18 @@ it("maps production responses to their shared contracts", () => {
     .toEqual(readinessCheckSchema.array());
   expect(responseSchema(`/api/production/events/${eventId}/readiness/check-key`, "POST", 200))
     .toEqual(readinessCheckSchema.array());
+});
+
+it("maps the pull list responses to their shared contracts: the line for its edit and check, else the whole list", () => {
+  const pull = "/api/events/e0000000-0000-4000-8000-000000000001/pull-list";
+  const row = "e0000000-0000-4000-8000-000000000002";
+  expect(responseSchema(`${pull}/lines/${row}`, "PATCH", 200)).toBe(pullLineSchema);
+  expect(responseSchema(`${pull}/lines/${row}/status`, "POST", 200)).toBe(pullLineSchema);
+  for (const [path, method, status] of [
+    [pull, "GET", 200], [`${pull}/lines`, "POST", 201], [`${pull}/lines/${row}/move`, "POST", 200],
+    [`${pull}/groups`, "POST", 201], [`${pull}/groups/${row}`, "PATCH", 200], [`${pull}/groups/${row}/move`, "POST", 200],
+    [`${pull}/groups/${row}`, "DELETE", 200],
+  ] as const) expect(responseSchema(path, method, status), `${method} ${path}`).toBe(pullListSchema);
 });
 
 it("maps the Google Calendar responses to their shared contracts", () => {

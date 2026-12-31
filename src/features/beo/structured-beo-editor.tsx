@@ -46,7 +46,8 @@ import { RichView } from "../sales/structured-editor/rich-view";
 import { BeoAreaList, BeoCleanup } from "./beo-areas";
 import { downloadBeo } from "./beo-document";
 import { GuestRestrictionsBlock } from "../common/guest-restrictions";
-import { EventContacts, EventDrinks, EventMenu, EventPullLists, EventStaff, Tbd } from "./beo-event-parts";
+import { EventContacts, EventDrinks, EventMenu, EventStaff, Tbd } from "./beo-event-parts";
+import { BeoPullSections } from "./beo-pull-sections";
 import { BeoRunOfShow } from "./beo-run-of-show";
 import "../sales/structured-editor/structured-editor.css";
 import "./event-beo.css";
@@ -56,8 +57,9 @@ import "./structured-beo.css";
 // (editor-chrome.css): one header block, soft section cards with a kind bar and
 // a state chip, compact rows. Never a price. Three kinds of values:
 // - What the event holds. Fields and the timeline save to the event as they are
-//   left. On a BEO that shows its event's records, the menu, drinks, staff,
-//   contacts and pull lists are read-only here.
+//   left, and the pull lists' sections as they are changed. On a BEO that shows
+//   its event's records, the menu, drinks, staff, contacts and pull list lines
+//   are read-only here.
 // - What a proposal gave: Menu, Drinks, Staff and Setup of a BEO built from one,
 //   read-only until Override. A newer proposal version shows "Proposal changed"
 //   and Review changes applies it (overrides kept).
@@ -523,7 +525,7 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
   setParts: (next: Partial<BeoParts>) => void;
   setOwn: (next: Partial<BeoOwnText>) => void;
   event: FlowEvent;
-  // The event's timeline was changed here.
+  // The event's timeline or its pull lists' sections were changed here.
   onTimeline: () => void;
   // Each recipe's BEO note, for "Use recipe note".
   recipeNotes: Record<string, string>;
@@ -605,7 +607,7 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
     case "menu": return card(<EventMenu content={content} />);
     case "drinks": return card(<EventDrinks content={content} />);
     case "staff": return card(<EventStaff content={content} />);
-    case "pull_lists": return card(<EventPullLists content={content} />);
+    case "pull_lists": return card(<BeoPullSections eventId={event.id} content={content} editable={editable} onSaved={onTimeline} />);
     case "setup": return card(setup);
     case "cleanup": return card(<BeoCleanup eventId={event.id} sections={content.setupCleanup.cleanup} canEdit={editable} canCheckOff={live.canCheckOff} onChange={live.onView} />);
     case "run_of_show": return card(<BeoRunOfShow eventId={event.id} runOfShow={content.runOfShow} canEdit={editable} onChange={live.onView} />);

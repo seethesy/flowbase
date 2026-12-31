@@ -1,0 +1,40 @@
+/* A pull list's sections: a shaded row with the section's name and, for the
+   people who change them, a handle and an ×. The rows and their columns are the
+   pull list's (event-preparation.css). */
+.pull-lines > .pull-band { padding: 3px 0; background: var(--soft); }
+.pull-band-body { grid-column: 2 / -1; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 34px; }
+.pull-band-body:first-child { grid-column: 1 / -1; padding-left: 8px; }
+.pull-band-name { flex: 1 1 auto; min-width: 0; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+/* The name reads as a heading until it is pointed at or typed in. */
+.pull-band input.pull-band-name { min-height: 32px; padding: 5px 8px; border-color: transparent; background: transparent; text-overflow: ellipsis; }
+.pull-band input.pull-band-name:hover { border-color: var(--border-dark); }
+.pull-band input.pull-band-name:focus { border-color: var(--primary); background: var(--surface); }
+.pull-band-body > .btn-icon { flex: none; width: 30px; min-height: 32px; padding: 6px; color: var(--muted); }
+.pull-band-body > .btn-icon:hover { color: var(--text); }
+.pull-table .reorder-list__handle { width: 100%; height: 34px; }
+.pull-add-section { grid-column: 1 / -1; justify-self: start; margin-top: 8px; }
+.pull-line-section { display: inline-flex; align-items: center; gap: 6px; }
+
+/* The BEO editor's lists: Pulled | Loaded | Qty | Item | Unload, as the BEO
+   prints them. */
+.pull-table--beo { grid-template-columns: auto auto minmax(32px, auto) [item] minmax(0, 1.4fr) minmax(0, 1fr); font-size: 13px; }
+.pull-table--beo[data-arranged] { grid-template-columns: var(--pull-grip) auto auto minmax(32px, auto) [item] minmax(0, 1.4fr) minmax(0, 1fr); }
+.pull-table--beo .pull-columns > :first-child { grid-column: auto; }
+.pull-table--beo .pull-tick { text-align: center; }
+.pull-table--beo .pull-tick:nth-last-child(5) { padding-left: 8px; }
+.pull-table--beo .pull-count { text-align: right; font-variant-numeric: tabular-nums; }
+.pull-table--beo .pull-item,
+.pull-table--beo .pull-unload { min-width: 0; overflow-wrap: anywhere; }
+
+@media (max-width: 640px) {
+  .pull-table .reorder-list__handle { height: 44px; }
+  .pull-band input.pull-band-name { min-height: 44px; }
+  .pull-band-body > .btn-icon { width: 44px; min-height: 44px; }
+  .pull-add-section .fb-select { min-height: 44px; }
+  /* Unload goes under the item. */
+  .pull-table--beo { grid-template-columns: auto auto minmax(32px, auto) [item] minmax(0, 1fr); }
+  .pull-table--beo[data-arranged] { grid-template-columns: var(--pull-grip) auto auto minmax(32px, auto) [item] minmax(0, 1fr); }
+  .pull-table--beo .pull-columns > .pull-unload { display: none; }
+  .pull-table--beo .pull-lines > li > .pull-unload { grid-row: 2; grid-column: item; color: var(--muted); }
+  .pull-table--beo .pull-lines > li > .pull-unload:empty { display: none; }
+}

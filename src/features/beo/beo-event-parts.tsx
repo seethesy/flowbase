@@ -8,8 +8,8 @@ import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { T } from "../../app/copy";
 
 // The parts of a BEO that are its event's own records, read-only in the BEO
-// editor: contacts, menu, drinks, staff and pull lists, what is still open or to
-// be decided marked. Contacts arrive already limited to what the reader may see.
+// editor: contacts, menu, drinks and staff, what is still open or to be decided
+// marked. Contacts arrive already limited to what the reader may see.
 
 export const Tbd = () => <span className="beo-tbd"><T id="event-beo.tbd.tbd">TBD</T></span>;
 const Open = () => <span className="beo-open"><T id="event-beo.open.open">OPEN</T></span>;
@@ -111,39 +111,6 @@ export function EventStaff({ content }: { content: BeoContent }) {
         </div>
       ))}
       {openSlots > 0 && <p className="beo-open"><T id="event-beo.event-beo-section.open" values={{ openSlots }}>{"{openSlots} open"}</T></p>}
-    </div>
-  );
-}
-
-export function EventPullLists({ content }: { content: BeoContent }) {
-  return (
-    <div className="structured-beo-part">
-      {content.pullLists.length === 0 && <Hint><T id="event-beo.event-beo-section.no-pull-list-yet">No pull list yet. It is built when the event is booked.</T></Hint>}
-      {content.pullLists.map((list) => (
-        <div key={list.location} className="structured-beo-group table-scroll">
-          <h4 className="doc-label">{list.location}</h4>
-          <table className="doc-table" aria-label={`Pull List: ${list.location}`}>
-            <thead>
-              <tr>
-                <th><T id="event-beo.event-beo-section.left">Left</T></th>
-                <th><T id="event-beo.event-beo-section.qty">Qty</T></th>
-                <th><T id="event-beo.event-beo-section.item">Item</T></th>
-                <th><T id="event-beo.event-beo-section.unload">Unload</T></th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.lines.map((line, index) => (
-                <tr key={`${line.name}${index}`}>
-                  <td>{line.left ? "☑" : "☐"}</td>
-                  <td>{line.tbd || line.quantity === null ? <Tbd /> : line.quantity}</td>
-                  <td>{line.name}</td>
-                  <td>{line.unload || "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      ))}
     </div>
   );
 }

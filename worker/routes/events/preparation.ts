@@ -2,8 +2,12 @@ import { Hono } from "hono";
 import { kitchenAddSchema, kitchenLineUpdateSchema, kitchenTimesInputSchema } from "../../../shared/kitchen-menu";
 import { regenerateInputSchema, refreshableOutputSchema, refreshOutputInputSchema } from "../../../shared/planning";
 import {
+  pullGroupInputSchema,
+  pullGroupMoveSchema,
+  pullGroupUpdateSchema,
   pullPullersInputSchema,
   pullLineInputSchema,
+  pullLineMoveSchema,
   pullLineStatusInputSchema,
   pullLineUpdateSchema,
   pullScheduleInputSchema,
@@ -43,6 +47,7 @@ import {
   setPullSubitem,
   updatePullLine,
 } from "../../records/events/pull-list";
+import { addPullGroup, movePullGroup, movePullLine, removePullGroup, renamePullGroup } from "../../records/events/pull-list-sections";
 
 // Preparation steps, the pull list and the kitchen menu, mounted at
 // /api/events. Anyone who can open the event reads; the records check who may edit.
@@ -170,6 +175,36 @@ export function preparationRoutes(options: { withDb?: RunWithDb }) {
     const id = idParam(c, "Event");
     const lineId = idParam(c, "Pull list line", "lineId");
     return c.json(await record(c, (db, actor) => removePullLine(db, actor, id, lineId)));
+  });
+  // A line's place on its list: its section and the line it goes before.
+  routes.post("/:id/pull-list/lines/:lineId/move", read, async (c) => {
+    const id = idParam(c, "Event");
+    const lineId = idParam(c, "Pull list line", "lineId");
+    const input = await parseBody(c, pullLineMoveSchema);
+    return c.json(await record(c, (db, actor) => movePullLine(db, actor, id, lineId, input)));
+  });
+  // The sections of its lists.
+  routes.post("/:id/pull-list/groups", read, async (c) => {
+    const id = idParam(c, "Event");
+    const input = await parseBody(c, pullGroupInputSchema);
+    return c.json(await record(c, (db, actor) => addPullGroup(db, actor, id, input)), 201);
+  });
+  routes.patch("/:id/pull-list/groups/:groupId", read, async (c) => {
+    const id = idParam(c, "Event");
+    const groupId = idParam(c, "Pull list section", "groupId");
+    const input = await parseBody(c, pullGroupUpdateSchema);
+    return c.json(await record(c, (db, actor) => renamePullGroup(db, actor, id, groupId, input.name)));
+  });
+  routes.post("/:id/pull-list/groups/:groupId/move", read, async (c) => {
+    const id = idParam(c, "Event");
+    const groupId = idParam(c, "Pull list section", "groupId");
+    const input = await parseBody(c, pullGroupMoveSchema);
+    return c.json(await record(c, (db, actor) => movePullGroup(db, actor, id, groupId, input.before)));
+  });
+  routes.delete("/:id/pull-list/groups/:groupId", read, async (c) => {
+    const id = idParam(c, "Event");
+    const groupId = idParam(c, "Pull list section", "groupId");
+    return c.json(await record(c, (db, actor) => removePullGroup(db, actor, id, groupId)));
   });
   routes.put("/:id/pull-list/schedule", read, async (c) => {
     const id = idParam(c, "Event");

@@ -1066,6 +1066,8 @@
     "beo-page.title": [
       "event"
     ],
+    "beo-pull-sections.loaded": [],
+    "beo-pull-sections.pulled": [],
     "beo-schedule.beo-schedule.add-cue": [],
     "beo-schedule.beo-schedule.automatic-turns-it-on-at": [
       "threshold"
@@ -1745,7 +1747,6 @@
       "leavesKitchenTime"
     ],
     "event-beo.event-beo-section.item": [],
-    "event-beo.event-beo-section.left": [],
     "event-beo.event-beo-section.load-in": [
       "loadInNotes"
     ],
@@ -2348,6 +2349,7 @@
     "event-pull-list.generate": [],
     "event-pull-list.generate.title": [],
     "event-pull-list.generated": [],
+    "event-pull-list.line.section": [],
     "event-pull-list.names": [
       "first",
       "last"
@@ -5134,6 +5136,10 @@
     "proposals.new-proposal.save": [],
     "proposals.new-proposal.title": [],
     "proposals.new-proposal.title-missing": [],
+    "pull-sections.add": [],
+    "pull-sections.custom": [],
+    "pull-sections.remove": [],
+    "pull-sections.used.hint": [],
     "purchasing.new-order-list.build-list": [],
     "purchasing.new-order-list.built-from-the-events": [],
     "purchasing.new-order-list.cancel": [],
@@ -6326,6 +6332,12 @@
     ],
     "shared.reorder.moved": [
       "count",
+      "name",
+      "position"
+    ],
+    "shared.reorder.moved-under": [
+      "count",
+      "heading",
       "name",
       "position"
     ],

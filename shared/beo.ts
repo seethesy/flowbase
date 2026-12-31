@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { localTime } from "./core-records";
 import { guestRestrictionsSchema, restrictionsLine, restrictionState, restrictionText, type GuestRestrictions } from "./guest-restrictions";
+import { pullListKeySchema } from "./pull-list";
 import { id, text, timestamp } from "./schema-primitives";
 import { cleanupSectionSchema } from "./settings";
 import { formatBusinessTime } from "./time";
@@ -333,6 +334,25 @@ export const beoContentSchema = z.object({
       tbd: z.boolean(),
       left: z.boolean(),
       unload: z.string(),
+    })),
+  })).default([]),
+  // The same lines as the event's card has them: one entry for each of Rentals,
+  // Bar and Misc with lines, and in it the lines without a section, then each
+  // section with lines. pulled is ticked from Pulled on, loaded from Loaded on.
+  pullTables: z.array(z.object({
+    list: pullListKeySchema,
+    sections: z.array(z.object({
+      id: id.nullable(),
+      name: z.string().nullable(),
+      lines: z.array(z.object({
+        id,
+        name: z.string(),
+        quantity: z.number().nullable(),
+        tbd: z.boolean(),
+        unload: z.string(),
+        pulled: z.boolean(),
+        loaded: z.boolean(),
+      })),
     })),
   })).default([]),
 });

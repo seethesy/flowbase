@@ -7,6 +7,7 @@ export const BEO_IDS = {
   patio: "a0000000-0000-4000-8000-000000000402",
   dock: "a0000000-0000-4000-8000-000000000403",
   counters: "c0000000-0000-4000-8000-000000000402",
+  dish: "d0000000-0000-4000-8000-000000000402",
 };
 
 const content = {
@@ -50,6 +51,8 @@ const content = {
   notes: { additionalNotes: "Bring extra ice" },
   drinks: null,
   pullLists: [{ location: "Warehouse", lines: [{ name: "Chafing dish", quantity: 4, tbd: false, left: true, unload: "Kitchen" }] }],
+  pullTables: [{ list: "rental", sections: [{ id: null, name: null,
+    lines: [{ id: BEO_IDS.dish, name: "Chafing dish", quantity: 4, tbd: false, unload: "Kitchen", pulled: true, loaded: true }] }] }],
 };
 
 export function beoView(change: Partial<Omit<BeoView, "content">> & { content?: Partial<BeoContent> } = {}): BeoView {
@@ -76,4 +79,5 @@ export const emptyBeoView = () => beoView({ content: {
   setupCleanup: { transportationNotes: "", setupDetails: "", areas: [], cleanup: [] },
   notes: { additionalNotes: "" },
   pullLists: [],
+  pullTables: [],
 } });

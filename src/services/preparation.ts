@@ -3,7 +3,9 @@ import { planningProgressSchema, regeneratePreviewSchema } from "../../shared/pl
 import {
   pullLineSchema,
   pullListSchema,
+  type PullGroupInput,
   type PullLineInput,
+  type PullLineMove,
   type PullLineUpdate,
   type PullPullersInput,
   type PullScheduleInput,
@@ -51,6 +53,17 @@ export const preparationApi = {
     request(pullLineSchema, pull(eventId, `/lines/${encodeURIComponent(lineId)}/status`), "POST", { status }),
   removePullLine: (eventId: string, lineId: string) =>
     request(pullListSchema, pull(eventId, `/lines/${encodeURIComponent(lineId)}/archive`), "POST", {}),
+  movePullLine: (eventId: string, lineId: string, input: PullLineMove) =>
+    request(pullListSchema, pull(eventId, `/lines/${encodeURIComponent(lineId)}/move`), "POST", input),
+  // The sections of a list. `before` is the section it goes in front of, null for last.
+  addPullGroup: (eventId: string, input: PullGroupInput) =>
+    request(pullListSchema, pull(eventId, "/groups"), "POST", input),
+  renamePullGroup: (eventId: string, groupId: string, name: string) =>
+    request(pullListSchema, pull(eventId, `/groups/${encodeURIComponent(groupId)}`), "PATCH", { name }),
+  movePullGroup: (eventId: string, groupId: string, before: string | null) =>
+    request(pullListSchema, pull(eventId, `/groups/${encodeURIComponent(groupId)}/move`), "POST", { before }),
+  removePullGroup: (eventId: string, groupId: string) =>
+    request(pullListSchema, pull(eventId, `/groups/${encodeURIComponent(groupId)}`), "DELETE"),
   // The Subitem for an "Each event picks" line.
   setPullSubitem: (eventId: string, lineId: string, itemId: string) =>
     request(pullListSchema, pull(eventId, `/lines/${encodeURIComponent(lineId)}/subitem`), "PUT", { itemId }),
