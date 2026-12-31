@@ -14,9 +14,9 @@ export const LIST_PAGE = {
   pastMarketingEvents: 300,
   canvaDesigns: 500,
   // The Sales tracker's portions, by the kind of record they hold. A lead brings
-  // its proposals along. A full 400 events come so near the test's limit that a
-  // slower machine would pass it.
-  salesLeads: 200,
+  // its proposals along. The next larger page of leads and of events comes so
+  // near the test's limit that a slower machine goes over it.
+  salesLeads: 100,
   salesClients: 500,
   salesEvents: 300,
 } as const;
