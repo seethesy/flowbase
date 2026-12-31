@@ -17,8 +17,8 @@
 
 /* The BEO editor's lists: Pulled | Loaded | Qty | Item | Unload, as the BEO
    prints them. */
-.pull-table--beo { grid-template-columns: auto auto minmax(32px, auto) [item] minmax(0, 1.4fr) minmax(0, 1fr); font-size: 13px; }
-.pull-table--beo[data-arranged] { grid-template-columns: var(--pull-grip) auto auto minmax(32px, auto) [item] minmax(0, 1.4fr) minmax(0, 1fr); }
+.pull-table.pull-table--beo { grid-template-columns: auto auto minmax(32px, auto) [item] minmax(0, 1.4fr) minmax(0, 1fr); font-size: 13px; }
+.pull-table.pull-table--beo[data-arranged] { grid-template-columns: var(--pull-grip) auto auto minmax(32px, auto) [item] minmax(0, 1.4fr) minmax(0, 1fr); }
 .pull-table--beo .pull-columns > :first-child { grid-column: auto; }
 .pull-table--beo .pull-tick { text-align: center; }
 .pull-table--beo .pull-tick:nth-last-child(5) { padding-left: 8px; }
@@ -32,8 +32,8 @@
   .pull-band-body > .btn-icon { width: 44px; min-height: 44px; }
   .pull-add-section .fb-select { min-height: 44px; }
   /* Unload goes under the item. */
-  .pull-table--beo { grid-template-columns: auto auto minmax(32px, auto) [item] minmax(0, 1fr); }
-  .pull-table--beo[data-arranged] { grid-template-columns: var(--pull-grip) auto auto minmax(32px, auto) [item] minmax(0, 1fr); }
+  .pull-table.pull-table--beo { grid-template-columns: auto auto minmax(32px, auto) [item] minmax(0, 1fr); }
+  .pull-table.pull-table--beo[data-arranged] { grid-template-columns: var(--pull-grip) auto auto minmax(32px, auto) [item] minmax(0, 1fr); }
   .pull-table--beo .pull-columns > .pull-unload { display: none; }
   .pull-table--beo .pull-lines > li > .pull-unload { grid-row: 2; grid-column: item; color: var(--muted); }
   .pull-table--beo .pull-lines > li > .pull-unload:empty { display: none; }
