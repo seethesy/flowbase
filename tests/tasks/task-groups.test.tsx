@@ -2,6 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, expect, it } from "vitest";
 import type { TaskSummary } from "../../shared/tasks";
+import { keyHistoryEntry } from "../../src/app/back-state";
+import { OPEN_CARD_EVENT } from "../../src/app/live-edit/carousel/card-track";
 import { Section } from "../../src/components/shared";
 import { TaskGroupList } from "../../src/features/tasks/task-group-list";
 import { groupTasks } from "../../src/features/tasks/task-groups";
@@ -29,6 +31,7 @@ const open = (name: string) => group(name).getAttribute("aria-expanded");
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   Element.prototype.scrollIntoView = () => undefined;
 });
 
@@ -71,6 +74,20 @@ it("opens a folded card around the task a link points to", async () => {
   render(<Section title="All Tasks" collapsible defaultOpen={false}>{list([undated], { target: undated.id })}</Section>);
   await waitFor(() => expect(screen.getByText("Task 3")).toHaveFocus());
   expect(screen.getByRole("button", { name: "Fold All Tasks", expanded: true })).toBeVisible();
+});
+
+it("opens the carousel's card around a link's task, and leaves the page as it was left when the person comes back", () => {
+  keyHistoryEntry();
+  const opened: EventTarget[] = [];
+  const note = (event: Event) => opened.push(event.target!);
+  document.addEventListener(OPEN_CARD_EVENT, note);
+  const first = render(list([late, soon], { target: soon.id }));
+  expect(opened).toEqual([screen.getByText("Task 2")]);
+  first.unmount();
+  render(list([late, soon], { target: soon.id }));
+  document.removeEventListener(OPEN_CARD_EVENT, note);
+  expect(opened).toHaveLength(1);
+  expect(screen.getByText("Task 2")).not.toHaveFocus();
 });
 
 it("lists a group's first five tasks, and the rest with Show All", () => {

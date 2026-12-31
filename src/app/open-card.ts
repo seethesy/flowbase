@@ -12,6 +12,12 @@ export function openCardOf(element: Element | null | undefined) {
   element?.dispatchEvent(new CustomEvent(OPEN_CARD_EVENT, { bubbles: true }));
 }
 
+// Whether this visit's link to a part of the page was already followed: Back and
+// a reload leave the page where the person left it.
+const landing = (target: string) => `landed.${target}`;
+export const hasLanded = (target: string) => Boolean(readBackState(entryKey(), landing(target)));
+export const setLanded = (target: string) => writeBackState(entryKey(), landing(target), true);
+
 // How long a page may still be filling in after a link landed on it.
 const LOADING_MS = 4000;
 const onPhone = () => typeof window.matchMedia === "function" && window.matchMedia(PHONE_QUERY).matches;
@@ -29,18 +35,17 @@ export function useLanding(target: string | null, ready: unknown, find: () => El
   const visit = useRef<{ key: string; target: string; done: boolean; since: number } | null>(null);
   useEffect(() => {
     if (!target || !ready) return;
-    const name = `landed.${target}`;
     if (visit.current?.key !== key || visit.current.target !== target) {
       // A filter put in the address is still the same visit.
       const same = visit.current?.target === target && navigation === "REPLACE";
-      visit.current = { key, target, done: same || Boolean(readBackState(entryKey(), name)), since: 0 };
+      visit.current = { key, target, done: same || hasLanded(target), since: 0 };
     }
     // Once it has been there a while, a change to the page leaves it alone.
     if (visit.current.done || (visit.current.since && Date.now() - visit.current.since > LOADING_MS)) return;
     const section = latest.current();
     if (!section) return;
     visit.current.since ||= Date.now();
-    writeBackState(entryKey(), name, true);
+    setLanded(target);
     openCardOf(section);
     const land = () => section.scrollIntoView?.({ block: "start" });
     if (onPhone()) return holdScroll(land);
@@ -53,15 +58,14 @@ export function useHashLanding() {
   const { hash, key, pathname } = useLocation();
   useEffect(() => {
     const id = decodeURIComponent(hash.slice(1));
-    const name = `landed.#${id}`;
-    if (!id || readBackState(entryKey(), name)) return;
+    if (!id || hasLanded(`#${id}`)) return;
     let landed: Element | null = null;
     return holdScroll(() => {
       const section = document.getElementById(id) ?? document.querySelector(`#main-content [data-block-id="${CSS.escape(id)}"]`);
       if (!section) return;
       if (section !== landed) {
         landed = section;
-        writeBackState(entryKey(), name, true);
+        setLanded(`#${id}`);
         openCardOf(section);
       }
       section.scrollIntoView?.({ block: "start" });

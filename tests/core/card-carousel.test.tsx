@@ -14,6 +14,7 @@ import { openCardOf, useLanding } from "../../src/app/open-card";
 import { queryClient } from "../../src/app/queryClient";
 import { PHONE_QUERY } from "../../src/components/shared/use-phone";
 import { Section } from "../../src/components/shared";
+import { focusField } from "../../src/components/shared/page-edit";
 import { JumpLinks, JumpTarget } from "../../src/components/shared/jump-links";
 import { TestAuth } from "../auth-provider";
 
@@ -50,7 +51,7 @@ beforeEach(() => {
 const columns = { above: ["at-a-glance"], columns: [["notes", "emails", "details"], ["proposal"]], below: ["history", "payload"], weights: [2, 1] };
 // A page knows its blocks by the element, so this is no component.
 const card = ([id, title]: [string, string]) => (
-  <Block key={id} id={id} name={title}><Section title={title}><input aria-label={`${title} field`} /></Section></Block>
+  <Block key={id} id={id} name={title}><Section title={title}><input aria-label={`${title} field`} data-edit-field={id} /></Section></Block>
 );
 const cards: [string, string][] = [["at-a-glance", "At a Glance"], ["notes", "Notes"], ["emails", "Emails"], ["details", "Details"], ["proposal", "Proposal"], ["history", "History"], ["payload", "Payload"]];
 // A lead's page with these of its cards.
@@ -137,6 +138,18 @@ describe("a record page's cards on a phone", () => {
     expect(drawn(first)).toBe("[notes] emails details");
     expect(within(first).getByLabelText("Notes field")).toBe(field);
     expect(field).toHaveValue("Call the venue");
+  });
+
+  it("let go of the focus once they are out of view, so the keyboard closes; what was typed stays", async () => {
+    await open(<Lead />);
+    const field = screen.getByLabelText("Notes field");
+    act(() => field.focus());
+    fireEvent.change(field, { target: { value: "Bring ice" } });
+    press(carousels()[1], "Next Card");
+    expect(field, "another carousel's card changing leaves it").toHaveFocus();
+    press(carousels()[0], "Next Card");
+    expect(field).not.toHaveFocus();
+    expect(field).toHaveValue("Bring ice");
   });
 
   it("stay on the open card when another one arrives, and open the next one when it goes", async () => {
@@ -275,6 +288,19 @@ describe("the open card", () => {
     expect(drawn(carousels()[0])).toBe("notes emails [details]");
     act(() => screen.getByLabelText("Emails field").focus());
     expect(drawn(carousels()[0])).toBe("notes [emails] details");
+  });
+
+  it("is unfolded and opened for a field a save was refused for", async () => {
+    await open(<Lead />);
+    const [carousel] = carousels();
+    press(carousel, "Fold Notes");
+    press(carousel, "Next Card");
+    const field = screen.getByLabelText("Notes field");
+    expect(field).not.toBeVisible();
+    act(() => focusField("notes"));
+    await waitFor(() => expect(field).toHaveFocus());
+    expect(field).toBeVisible();
+    expect(drawn(carousel)).toBe("[notes] emails details");
   });
 
   it("marks its section link, and a section link opens it", async () => {

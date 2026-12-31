@@ -470,7 +470,8 @@ edit always shows the grid.
   focus. After the last card comes the first. More than eight cards show eight
   dots, smaller towards an end that has more. A table or chart in a card that
   scrolls sideways takes the swipe until its end. Moving never changes data and
-  keeps what is typed in every card.
+  keeps what is typed in every card; a field that goes out of view gives up the
+  focus, so the phone's keyboard closes and the action bar comes back.
 - **Height**: the carousel is as tall as its open card, which is as tall as its
   content or, when an Admin set its height, at least that.
 - **Screen readers and keyboard**: a group announced as "carousel", each card as
@@ -486,7 +487,11 @@ edit always shows the grid.
   or focusing an element; it opens the element's card and does nothing on a wider
   screen. Links to a part of a page do it for you: `#<id>` (an element's id or a
   block's) works on every page, `?tab=` through `useLanding`, `JumpLinks` and a
-  save that stops at a field (`usePageEdit`) too.
+  save that stops at a field (`usePageEdit`, which also unfolds the card) too. A
+  link lands once per visit: a page that follows one itself asks `hasLanded` and
+  tells `setLanded`, so Back leaves the page where the person left it. What is
+  brought into view stops below the top bar, the section links and the
+  carousel's dots (`--stuck` in `card-carousel.css`).
 - **Turning the phone** past 640px draws the page anew, so while a field someone
   typed in still holds its text, or a card has unsaved changes or a dialog open,
   the page waits (`useSteadyPhone`).

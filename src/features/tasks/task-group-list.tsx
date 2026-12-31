@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { TaskSummary } from "../../../shared/tasks";
 import { T } from "../../app/copy";
+import { hasLanded, openCardOf, setLanded } from "../../app/open-card";
 import { usePermissions } from "../../app/permissions";
 import { Button, useJustCreated } from "../../components/shared";
 import { FoldGroup } from "../../components/shared/fold-group";
@@ -26,11 +27,17 @@ function GroupRows({ rows, target, all }: { rows: Row[]; target: string | null; 
   const [more, setMore] = useState(false);
   const at = target ? rows.findIndex((each) => each.row.id === target) : -1;
   const shown = more || all || at >= GROUP_SHOWS ? rows : rows.slice(0, GROUP_SHOWS);
-  // The task a link points to: in the middle of the screen, with the focus.
+  // The task a link points to: its card open, in the middle of the screen, with
+  // the focus. Back finds the page as it was left.
   useEffect(() => {
     const card = at < 0 ? undefined : list.current?.children[at] as HTMLElement | undefined;
-    if (!card) return;
-    const show = () => { card.scrollIntoView({ block: "center" }); card.focus({ preventScroll: true }); };
+    if (!card || !target || hasLanded(target)) return;
+    const show = () => {
+      setLanded(target);
+      openCardOf(card);
+      card.scrollIntoView({ block: "center" });
+      card.focus({ preventScroll: true });
+    };
     if (!unfoldAround(card)) return show();
     const frame = requestAnimationFrame(show);
     return () => cancelAnimationFrame(frame);
