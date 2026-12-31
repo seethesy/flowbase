@@ -12,6 +12,7 @@ import {
 import { AppShell } from "../components/layout/AppShell";
 import { LoadedEventPages } from "../features/events/loaded-event-pages";
 import { arrangedGroups, useNavigationVersion } from "./navigation";
+import { usePermissions } from "./permissions";
 import { customTabPageKey } from "../../shared/navigation-layout";
 import { RouteError } from "../components/RouteError";
 import { keyHistoryEntry } from "./back-state";
@@ -122,9 +123,10 @@ const StaffDetail = lazy(() =>
 const StaffDirectory = lazy(() =>
   import("../features/staff/staff").then((module) => ({ default: module.StaffDirectory })),
 );
-const PayrollPage = lazy(() =>
-  import("../features/staff/payroll").then((module) => ({ default: module.PayrollPage })),
-);
+const HoursPage = lazy(() => import("../features/staff/compensation/hours").then((module) => ({ default: module.HoursPage })));
+const EarningsPage = lazy(() => import("../features/staff/compensation/earnings").then((module) => ({ default: module.EarningsPage })));
+const StaffHoursPage = lazy(() => import("../features/staff/compensation/staff-hours").then((module) => ({ default: module.StaffHoursPage })));
+const PayrollPage = lazy(() => import("../features/staff/compensation/payroll").then((module) => ({ default: module.PayrollPage })));
 const InventoryList = lazy(() =>
   import("../features/inventory/inventory").then((module) => ({ default: module.InventoryList })),
 );
@@ -210,6 +212,11 @@ function CustomTabPage() {
       <PageGrid pageKey={customTabPageKey(group, tab)}>{null}</PageGrid>
     </>
   );
+}
+// Payroll's address from when it was a Staffing tab.
+function PayrollRedirect() {
+  const { can } = usePermissions();
+  return <Navigate replace to={can("staff.pay.read") ? "/compensation/payroll" : "/compensation/hours"} />;
 }
 // OAuth restores the hash before this is called. Reuse the instance across
 // StrictMode renders so only one browser-history listener is installed. The
@@ -318,8 +325,13 @@ export const getRouter = () =>
         { path: "/marketing/notes", element: <NotesListPage heading="marketing" /> },
         { path: "/documents/notes", element: <NotesListPage heading="documents" /> },
         { path: "/notes/:id", element: <NoteDocPage /> },
-        // Payroll: Admin and Technical; the API refuses everyone else.
-        { path: "/staffing/payroll", element: <PayrollPage /> },
+        // Everyone's own hours and pay, and for the Staff Pay area everyone
+        // else's. Payroll's old address opens what the person may see.
+        { path: "/compensation/hours", element: <HoursPage /> },
+        { path: "/compensation/earnings", element: <EarningsPage /> },
+        { path: "/compensation/staff-hours", element: <StaffHoursPage /> },
+        { path: "/compensation/payroll", element: <PayrollPage /> },
+        { path: "/staffing/payroll", element: <PayrollRedirect /> },
         // The content library is Marketing › Content.
         { path: "/marketing", element: <ContentLibraryPage /> },
         { path: "/kitchen/photos", element: <KitchenPhotosPage /> },

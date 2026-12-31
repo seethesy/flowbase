@@ -7,7 +7,7 @@ export const navIconNames = [
   "wine", "image", "camera", "file-text", "folder", "book", "notebook", "chart", "trending-up", "receipt",
   "dollar", "credit-card", "wallet", "truck", "store", "shopping-cart", "tag", "clipboard", "list-todo", "clock",
   "briefcase", "handshake", "building", "map-pin", "mail", "phone", "megaphone", "star", "heart", "gift",
-  "party", "sparkles", "wrench", "settings", "help", "message-circle",
+  "party", "sparkles", "wrench", "settings", "help", "message-circle", "hand-coins",
 ] as const;
 export type NavIconName = (typeof navIconNames)[number];
 export const isNavIconName = (value: unknown): value is NavIconName =>

@@ -40,6 +40,12 @@ export const notificationAudience: Record<NotificationType, Audience> = {
   payment_due: sellsAndSeesPayments,
   payment_overdue: sellsAndSeesPayments,
   payment_received: sellsAndSeesPayments,
+  hours_confirm: everyone,
+  hours_due: everyone,
+  // An event's captain can be anyone who is staffed on it.
+  hours_waiting: everyone,
+  hours_changed: everyone,
+  payroll_approved: everyone,
   approval_requested: runsTheBusiness,
   approval_decided: everyone,
   inventory_conflict: (actor) => can(actor, "inventory.write"),

@@ -90,6 +90,9 @@ export const events = pgTable(
     // When the client signed the event's first DocuSign contract. Set only
     // by recording that contract, never by a status change.
     bookedAt: timestamptz("booked_at"),
+    // Whether the people assigned on it are asked for their hours once it has
+    // ended. Off for the events that had ended before the app asked anyone.
+    asksHours: boolean("asks_hours").notNull().default(true),
     planningStaleAt: timestamptz("planning_stale_at"),
     rentalRequests: jsonb("rental_requests").$type<RentalRequestSettings[]>().notNull().default([]),
     // How the event started (leadChannels): "app" or "import" for one made

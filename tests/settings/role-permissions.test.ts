@@ -133,19 +133,18 @@ describe("a changed matrix", () => {
     expect(eventScope(actor("kitchen_lead"))).toBe("staffed");
   });
 
-  it("as changed by Staff pay is Admin and Technical until an Admin grants it", () => {
+  it("as changed by Staff pay is an Admin's until they grant it to another role", () => {
     setPolicyMatrix(defaultMatrix);
-    expect(defaultMatrix.technical.staff_pay).toBe("write");
+    expect(defaultMatrix.technical.staff_pay).toBe("none");
     for (const role of roles) {
-      expect(can(actor(role), "staff.pay.read"), role).toBe(isAdminRole(role) || role === "technical");
-      expect(can(actor(role), "staff.pay.write"), role).toBe(isAdminRole(role) || role === "technical");
+      expect(can(actor(role), "staff.pay.read"), role).toBe(isAdminRole(role));
+      expect(can(actor(role), "staff.pay.write"), role).toBe(isAdminRole(role));
     }
     setPolicyMatrix(edited("sales_manager", "staff_pay", "read"));
     expect(can(actor("sales_manager"), "staff.pay.read")).toBe(true);
     expect(can(actor("sales_manager"), "staff.pay.write")).toBe(false);
-    // An Admin can still take pay away from Technical.
-    setPolicyMatrix(edited("technical", "staff_pay", "none"));
-    expect(can(actor("technical"), "staff.pay.read")).toBe(false);
+    setPolicyMatrix(edited("technical", "staff_pay", "write"));
+    expect(can(actor("technical"), "staff.pay.write")).toBe(true);
   });
 
   it("no level gives another role what is a Software Engineer's alone", () => {

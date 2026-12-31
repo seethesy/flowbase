@@ -81,6 +81,8 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "settings.company/company": { fieldCards: ["company"] },
   "settings.defaults/defaults": { fieldCards: ["defaults"] },
   "settings.sms/sms-settings": { fieldCards: ["sms-settings"] },
+  "settings.compensation/position-rates": { tables: ["settings.compensation.position-rates"] },
+  "settings.compensation/staff-rates": { tables: ["settings.compensation.staff-rates"] },
   "settings.staff/invite": { fieldCards: ["invite"] },
   "settings.staff/staff-access": { tables: ["settings.staff-access"] },
   "settings.inventory/ratio-defaults": { fieldCards: ["ratio-defaults"] },
@@ -93,6 +95,8 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "sops.library/procedures": { tables: ["sops.library"] },
   "staff.list/list": { tables: ["staff.staff-directory"] },
   "staffing.my-schedule/my-shifts": { tables: ["staffing.schedule.my-shifts"] },
+  "compensation.earnings/past-paychecks": { tables: ["compensation.past-paychecks"] },
+  "compensation.staff-hours/staff-hours": { tables: ["compensation.staff-hours"] },
   "staff.payroll/exceptions": { tables: ["payroll.exceptions"] },
   "staff.payroll/pay": { tables: ["payroll.pay"] },
   "tasks.all/list": { tables: ["tasks.all.table"] },
@@ -294,6 +298,14 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.notifications", "controls", ["general", "email-settings", "keyboard-shortcuts"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
+  // Compensation: the hours a person enters or approves, and each page's figures.
+  ...parts("compensation.hours", "form", ["confirm", "approve-team", "approve", "time"]),
+  ...parts("compensation.hours", "report", ["totals"]),
+  ...parts("compensation.earnings", "report", ["totals", "this-period"]),
+  ...parts("compensation.staff-hours", "report", ["totals"]),
+  ...parts("staff.payroll", "report", ["totals"]),
+  // Company Settings › Compensation: the pay schedule and its preview.
+  ...parts("settings.compensation", "controls", ["pay-schedule"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),
   // Company Settings › Templates › Automated Emails: how sending is set up,
   // and each email's switches.

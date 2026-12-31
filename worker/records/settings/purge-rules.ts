@@ -45,6 +45,10 @@ export const owns: Record<string, Link[]> = {
     ].map((table) => ({ table, column: "event_id" })),
     // A pay exception someone removed; a live one is a reason to keep the event.
     { table: "staff_pay_exceptions", column: "event_id", when: "archived_at is not null" },
+    // The cards asking for hours on it, and hours someone deleted; live hours are
+    // what people are paid for, a reason to keep the event.
+    { table: "event_hours", column: "event_id" },
+    { table: "hours_entries", column: "event_id", when: "archived_at is not null" },
     // Its notes, everyone's personal ones with them.
     { table: "notes_docs", column: "event_id" },
     // The event's influencer tags, and their posts with them.
@@ -124,6 +128,12 @@ export const owns: Record<string, Link[]> = {
     // Their personal notes, and every note about them.
     { table: "notes_docs", column: "owner_id" },
     { table: "notes_docs", column: "staff_id" },
+    // Their own pay rates and exceptions, the cards asking for their hours, and
+    // hours they deleted. Live hours and paychecks keep the person (references).
+    { table: "staff_rates", column: "user_id" },
+    { table: "staff_pay_exceptions", column: "user_id" },
+    { table: "event_hours", column: "user_id" },
+    { table: "hours_entries", column: "user_id", when: "archived_at is not null" },
   ],
   notifications: [{ table: "sms_outbox", column: "notification_id" }],
   google_calendar_connections: [{ table: "google_calendar_event_links", column: "connection_id" }],
@@ -133,7 +143,10 @@ const reference = (table: string, column: string, label: string, nullable: boole
   ({ table, column, label, nullable });
 // Columns without a foreign key pointing at each table's rows from outside.
 export const references: Record<string, Reference[]> = {
-  events: [reference("staff_pay_exceptions", "event_id", "pay exceptions", false)],
+  events: [
+    reference("staff_pay_exceptions", "event_id", "pay exceptions", false),
+    reference("hours_entries", "event_id", "worked hours", false),
+  ],
   clients: [reference("tasks", "client_id", "tasks", true)],
   venues: [reference("leads", "venue_id", "leads", true)],
   beos: [reference("tasks", "beo_id", "tasks", true)],
@@ -148,6 +161,8 @@ export const references: Record<string, Reference[]> = {
   ]])),
   users: [
     reference("activity_sessions", "user_id", "tracked time", false),
+    reference("hours_entries", "user_id", "worked hours", false),
+    reference("paychecks", "user_id", "paychecks", false),
     reference("task_assignees", "user_id", "tasks", false),
     reference("task_managers", "user_id", "tasks", false),
     reference("kitchen_menu_line_assignees", "user_id", "kitchen menus", false),
@@ -281,8 +296,8 @@ export const attachmentTypes: Record<string, string[]> = {
   kitchen_ingredients: ["inventory_item"],
 };
 
-// staff_pay and staff_pay_exceptions keep a person by full name, so no id names
-// them: purge.ts deletes both with the last person of that name.
+// staff_pay keeps a person by full name, and so does an exception whose name
+// matched no one: purge.ts deletes both with the last person of that name.
 export const payTables = ["staff_pay", "staff_pay_exceptions"];
 
 const WHO = "says who did something; the row stays without a name";
@@ -301,8 +316,12 @@ export const kept: Record<string, string> = {
   "event_planning.started_by": WHO,
   "events.merged_by": WHO,
   "events.no_restrictions_by": WHO,
+  "event_hours.decided_by": WHO,
+  "hours_entries.approved_by": WHO,
   "lead_duplicates.resolved_by": WHO,
   "leads.merged_by": WHO,
+  "payrolls.approved_by": WHO,
+  "payrolls.reopened_by": WHO,
   "pull_list_lines.status_by": WHO,
   "readiness_responses.responded_by": WHO,
   "reservation_conflicts.resolved_by": WHO,
@@ -318,9 +337,16 @@ export const kept: Record<string, string> = {
   "client_emails.template_id": "the email keeps the template's name beside it",
   "collector_runs.run_id": OTHER,
   "document_templates.live_version_id": OTHER,
+  "hours_entries.payroll_id": OTHER,
+  "hours_entries.position_id": OTHER,
   "invoices.document_id": "the invoice's own number for its PDF",
+  "paychecks.payroll_id": OTHER,
+  "position_pay.position_id": OTHER,
+  "position_rates.position_id": OTHER,
   "position_skills.position_id": OTHER,
   "position_skills.skill_id": OTHER,
+  "staff_pay_exceptions.payroll_id": OTHER,
+  "staff_rates.position_id": OTHER,
   "staff_time_off.approval_id": OTHER,
   "stock_movements.transfer_id": "pairs the two halves of one item's transfer, which go together",
   "tasks.template_item_id": OTHER,
@@ -355,6 +381,7 @@ export const keptJson: Record<string, string> = {
   "notes_docs.content": NAMED,
   "note_versions.content": NAMED,
   "order_lists.lines": NAMED,
+  "paychecks.detail": "an approved payroll stays as it was paid",
   "proposal_change_log.new_value": NAMED,
   "proposal_change_log.old_value": NAMED,
   "proposal_mappings.data": NAMED,
@@ -374,13 +401,14 @@ export const jsonWithoutIds: readonly string[] = [
   "associated_items.items", "attachments.tags", "attachments.variants", "bar_inventory_items.flags",
   "beos.cleanup_checklist", "beos.snapshot", "client_emails.attachments", "clients.tags", "dashboard_layouts.layout",
   "document_template_versions.content", "document_templates.draft", "drink_packages.pricing", "email_templates.body",
+  "event_hours.lines",
   "event_influencers.roles", "event_inventory_links.associated_from", "event_planning_outputs.before",
   "event_staff_slots.notified_detail", "events.card_tabs", "events.event_notes", "events.guest_allergies",
   "events.guest_dietary", "events.notes", "events.raw_payload", "events.staffing_phases",
-  "field_availability.unavailable", "help_guides.roles", "help_guides.steps", "inventory_consumable_details.allergens",
+  "field_availability.unavailable", "help_guides.roles", "help_guides.steps", "hours_entries.last_change", "inventory_consumable_details.allergens",
   "inventory_rental_details.colors", "inventory_service_details.addons", "invoices.company", "invoices.template",
   "kitchen_ingredients.flags", "leads.notes", "leads.raw_payload", "master_inventory_items.flags",
-  "notes_docs.edit_roles", "proposal_signatures.fields", "proposal_signatures.file", "proposal_signatures.history",
+  "notes_docs.edit_roles", "position_pay.former_names", "proposal_signatures.fields", "proposal_signatures.file", "proposal_signatures.history",
   "proposal_versions.docx", "proposal_versions.draft", "proposal_versions.pdf", "proposal_versions.pricing",
   "recipes.allergens", "recipes.dietary_tags", "recipes.other_categories", "recipes.steps", "role_nav_hidden.hidden",
   "sop_versions.content", "sops.content", "staff_usual_weeks.days", "task_create_requests.skipped",

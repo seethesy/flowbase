@@ -24,7 +24,7 @@ const screens = [
   "/inventory", "/inventory/order",
   "/inventory/order/approvals", "/kitchen/ingredients", "/inventory/bar",
   "/recipes", "/kitchen/overview", "/kitchen/menus", "/recipes/client", "/events/overview",
-  "/beos", "/production", "/vendors", "/staff", "/staffing/my-schedule", "/staffing/schedule", "/staffing/payroll",
+  "/beos", "/production", "/vendors", "/staff", "/staffing/my-schedule", "/staffing/schedule", "/compensation/hours", "/compensation/earnings", "/compensation/staff-hours", "/compensation/payroll",
   "/marketing", "/kitchen/photos", "/documents", "/settings?tab=profile", "/settings?tab=templates", "/tasks", "/tasks/all", "/tasks/templates", "/sops",
   "/settings", "/company-settings/staff", "/company-settings/lists", "/company-settings/events", "/company-settings/inventory",
   "/company-settings/imports", "/company-settings/history", "/developer/analytics", "/developer/connections",

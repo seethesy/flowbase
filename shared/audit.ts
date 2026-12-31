@@ -42,9 +42,18 @@ export type AuditEntity =
   | "payment"
   | "invoice"
   | "user"
-  // Staff pay and per-event / per-project pay exceptions.
+  // Staff pay as it was kept before rates (old entries only), and per-event /
+  // per-project pay exceptions.
   | "staff_pay"
   | "staff_pay_exception"
+  // Pay rates: a position's (its list value's id) and a person's own; the pay
+  // schedule; worked hours, the cards asking for an event's, and payroll.
+  | "position_pay"
+  | "staff_rate"
+  | "pay_schedule"
+  | "hours_entry"
+  | "event_hours"
+  | "payroll"
   | "sop"
   // A BEO deleted from the BEOs tab and restored.
   | "beo"

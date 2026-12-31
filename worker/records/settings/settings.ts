@@ -18,6 +18,7 @@ import { writeAudit, writePermanentDelete } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { listValues, settings, users } from "../../db/schema";
 import { ApiError, notFound } from "../../hono";
+import { keepPositionName } from "../staff/position-names";
 import { setArchived } from "./archive";
 
 // Business settings and configurable lists. Everyone signed in reads them
@@ -242,7 +243,8 @@ async function insertListValue(tx: DbLike, actor: Actor, key: ListKey, label: st
   return value;
 }
 
-// Renaming changes what new records get; existing records keep the old label.
+// Renaming changes what new records get; existing records keep the old label. A
+// position's pay goes with it (keepPositionName).
 export async function renameListValue(
   db: Db,
   actor: Actor,
@@ -257,6 +259,7 @@ export async function renameListValue(
       .update(listValues)
       .set({ label, updatedBy: actor.userId })
       .where(eq(listValues.id, id));
+    if (before.listKey === "staff_position" && before.label !== label) await keepPositionName(tx, actor, id, before.label);
     const after = await listValueSnapshot(tx, id);
     await writeAudit(tx, actor, {
       entityType: "list_value",

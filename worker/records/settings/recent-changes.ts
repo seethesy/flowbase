@@ -6,6 +6,7 @@ import { redactFieldHistory } from "../../../shared/visibility";
 import type { DbLike } from "../../db/client";
 import { auditLog, listValues, roleRecords, settings, users, type AuditChanges } from "../../db/schema";
 import { keyset, type Page, type PageRequest } from "../core/paging";
+import { can } from "../../policy";
 import { fileFacts, fileVisibility } from "../documents/file-entries";
 
 // Company settings › History's Recent changes, read from the audit log. What an
@@ -30,6 +31,7 @@ const entriesOf: Record<RecentChangeKind, SQL> = {
     and(inArray(auditLog.entityType, ["skill", "skill_category"]), deletedForGood),
   )!,
   accounts: eq(auditLog.entityType, "user"),
+  pay: inArray(auditLog.entityType, ["position_pay", "staff_rate", "pay_schedule", "payroll", "hours_entry", "event_hours", "staff_pay_exception"]),
   // Deleted or restored where no event's or lead's History says so.
   files: and(
     eq(auditLog.entityType, "attachment"), inArray(auditLog.action, ["archive", "restore"]),
@@ -38,7 +40,8 @@ const entriesOf: Record<RecentChangeKind, SQL> = {
 };
 const kindOf: Record<RecentChange["entityType"], RecentChangeKind> = {
   setting: "settings", list_value: "lists", skill: "lists", skill_category: "lists", user: "accounts",
-  attachment: "files",
+  attachment: "files", position_pay: "pay", staff_rate: "pay", pay_schedule: "pay", payroll: "pay",
+  hours_entry: "pay", event_hours: "pay", staff_pay_exception: "pay",
 };
 
 const words = (value: SQL, labels: Record<string, string>) =>
@@ -51,11 +54,27 @@ const personName = (id: SQL | typeof auditLog.entityId | typeof auditLog.created
   (select coalesce(nullif(btrim(person.name), ''), nullif(person.email, '')) from users person where person.id = ${id}),
   (select nullif(gone.name, '') from deletions gone where gone.entity_type = 'staff_member' and gone.entity_id = ${id}
     order by gone.deleted_at desc limit 1))`;
+const rateOf = (field: SQL) => sql`(select ${field} from staff_rates rate where rate.id = ${auditLog.entityId})`;
+const ratePerson = rateOf(sql`rate.user_id`);
+// Whose hours, card or exception an entry is about, and the day or the event.
+const hoursOf = (field: SQL) => sql`(select ${field} from hours_entries hours where hours.id = ${auditLog.entityId})`;
+const cardOf = (field: SQL) => sql`(select ${field} from event_hours card where card.id = ${auditLog.entityId})`;
+const exceptionOf = (field: SQL) => sql`(select ${field} from staff_pay_exceptions exception where exception.id = ${auditLog.entityId})`;
 const subject = sql<string>`case ${auditLog.entityType}
   when 'setting' then coalesce(${words(sql`${settings.key}`, settingSubjects)}, 'Defaults')
   when 'list_value' then coalesce(${words(listValueField("listKey"), listLabels)} || ': ' || ${listValueField("label")}, 'List value')
   when 'skill' then 'Skills: ' || coalesce(${auditLog.changes}->'name'->>'before', '')
   when 'skill_category' then 'Skill Categories: ' || coalesce(${auditLog.changes}->'name'->>'before', '')
+  when 'position_pay' then 'Position Pay Rate: ' || coalesce(${listValues.label}, 'Deleted position')
+  when 'staff_rate' then 'Staff Pay Rate: ' || coalesce(${personName(ratePerson)}, ${rateOf(sql`nullif(rate.staff_name, '')`)}, 'Unknown person')
+  when 'pay_schedule' then 'Pay Schedule'
+  when 'payroll' then 'Payroll: ' || coalesce((select to_char(run.start_date, 'Mon FMDD, YYYY') || ' – ' || to_char(run.end_date, 'Mon FMDD, YYYY')
+    from payrolls run where run.id = ${auditLog.entityId}), 'Deleted period')
+  when 'hours_entry' then 'Hours: ' || coalesce(${personName(hoursOf(sql`hours.user_id`))}, ${hoursOf(sql`nullif(hours.person_name, '')`)}, 'Unknown person')
+    || coalesce(', ' || ${hoursOf(sql`to_char(hours.work_date, 'Mon FMDD, YYYY')`)}, '')
+  when 'event_hours' then 'Event Hours: ' || coalesce(${personName(cardOf(sql`card.user_id`))}, ${cardOf(sql`nullif(card.person_name, '')`)}, 'Unknown person')
+    || coalesce(', ' || (select event.title from events event where event.id = ${cardOf(sql`card.event_id`)}), '')
+  when 'staff_pay_exception' then 'Pay Exception: ' || coalesce(${personName(exceptionOf(sql`exception.user_id`))}, ${exceptionOf(sql`nullif(exception.staff_full_name, '')`)}, 'Unknown person')
   when 'attachment' then 'File: ' || (${auditLog.changes}->'file'->'after'->>'name')
   else 'Staff: ' || coalesce(${personName(auditLog.entityId)}, ${auditLog.changes}->'name'->>'after', ${auditLog.changes}->'name'->>'before', 'Unknown person')
 end`;
@@ -80,13 +99,15 @@ export async function recentChanges(
     { column: auditLog.id, type: "uuid", desc: true, of: (row) => row.entry.id },
   ], request);
   const term = search.trim().toLowerCase();
+  // Pay is only for people with the Staff Pay area; for anyone else it isn't there.
+  const kinds = recentChangeKinds.filter((each) => (!kind || each === kind) && (each !== "pay" || can(actor, "staff.pay.read")));
   const rows = await db
     .select({ entry: auditLog, subject, actorName })
     .from(auditLog)
     .leftJoin(settings, eq(settings.id, auditLog.entityId))
     .leftJoin(listValues, eq(listValues.id, auditLog.entityId))
     .where(and(
-      kind ? entriesOf[kind] : or(...recentChangeKinds.map((each) => entriesOf[each])),
+      kinds.length ? or(...kinds.map((each) => entriesOf[each])) : sql`false`,
       term ? sql`(strpos(lower(${subject}), ${term}) > 0 or strpos(lower(${actorName}), ${term}) > 0)` : undefined,
       paging.where,
     ))

@@ -25,6 +25,8 @@ import { emitAddendumReminders } from "../records/sales/contracts";
 import { scanProductionAlerts } from "../records/events/production-alerts";
 import { sendInquiryNotices } from "../records/leads/inquiry-notices";
 import { sendScheduleNotices } from "../records/staff/schedule";
+import { askForEventHours } from "../records/staff/event-hours";
+import { sendHoursNotices } from "../records/staff/hours-notices";
 import { registerGoogleCalendar, sweepGoogleCalendars } from "../records/events/google-calendar";
 import { registerClientEmailSending } from "../records/sales/client-emails";
 import { JobRegistry, runDueJobs, type RunOptions } from "./queue";
@@ -122,6 +124,8 @@ export async function runScheduledJobs(
     const googleSyncs = await sweep("google_calendar", () => sweepGoogleCalendars(db, now));
     // Booked events dated before today become Finished.
     const eventsFinished = work.nightly ? await sweep("finish_past_events", (failed) => finishPastEvents(db, now, undefined, failed)) : undefined;
+    // Everyone who worked an event that has finished gets its hours to confirm.
+    const hoursAsked = work.productionScan ? await sweep("event_hours", () => askForEventHours(db, now)) : undefined;
     const productionAlerts = work.productionScan
       ? await sweep("production_alerts", () => scanProductionAlerts(db, now)) : undefined;
     let hourly = {};
@@ -129,6 +133,7 @@ export async function runScheduledJobs(
     if (work.hourly) {
       const addendumsDue = await sweep("addendum_reminders", () => emitAddendumReminders(db, now));
       const paymentReminders = await sweep("payment_reminders", () => emitPaymentReminders(db, now));
+      const hoursNotices = await sweep("hours_notices", () => sendHoursNotices(db, now));
       await sweep("collector_health", () => scanCollectorHealth(db, now));
       // Today's requests and queries from Cloudflare, or this isolate's estimate.
       if (provider) await sweep("provider_usage", () => storeProviderMetrics(db, env, now, options.fetch));
@@ -141,7 +146,7 @@ export async function runScheduledJobs(
       }));
       // App analytics: daily totals and retention.
       const usage = await sweep("app_usage_rollup", () => runUsageRollup(db, now));
-      hourly = { addendumsDue, paymentReminders, ...cleaned, ...usage };
+      hourly = { addendumsDue, paymentReminders, hoursNotices, ...cleaned, ...usage };
     }
     // Writes the isolate's pending counts on every run.
     if (!provider) await sweep("usage_flush", () => flushUsage(db));
@@ -152,7 +157,7 @@ export async function runScheduledJobs(
       failedSweeps.push("system_health");
     });
     if (scanned) await recordCronCompletion(db, options.now?.() ?? new Date(), { tick, work });
-    return { tasksDue, tasksDueSoon, scheduleNotices, inquiryNotices, googleSyncs, eventsFinished, productionAlerts, ...hourly, ...ran,
+    return { tasksDue, tasksDueSoon, scheduleNotices, inquiryNotices, googleSyncs, eventsFinished, hoursAsked, productionAlerts, ...hourly, ...ran,
       ...(failedSweeps.length ? { failedSweeps } : {}) };
   });
   console.log(JSON.stringify({ event: "jobs_run", ...work, ...summary }));

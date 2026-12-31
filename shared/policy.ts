@@ -113,8 +113,9 @@ export const engineerOnly = [
 // built-in role but Part Time Staff by default, through the "Contact details"
 // and "Costs" areas, so an Admin can change either for any role.
 const details = ["contacts.read", "costs.read"] as const;
-// Staff pay (area): the Payroll tab and every pay field.
-// Admin and Technical read and edit it; other roles only when an Admin grants it.
+// Staff pay (area): everyone's rates, hours and payroll. Admin and Software
+// Engineer read and edit it; other roles only when an Admin grants it. Everyone
+// reads their own hours and earnings without it.
 const staffPay = ["staff.pay.read", "staff.pay.write"] as const;
 export const actions = [
   ...new Set([
@@ -180,7 +181,7 @@ const grants = (
 export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
   admin: grants(actions.filter((action) => !(engineerOnly as readonly Action[]).includes(action))),
   technical: {
-    ...grants(common, sales, inventory, staffPay, details, [
+    ...grants(common, sales, inventory, details, [
       "staff.roles",
       "recipes.write",
       "attachments.write",
