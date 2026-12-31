@@ -87,16 +87,17 @@ test("the notice is one line, Got it is remembered for the person, and Settings 
   await expectNoCrowding(notice(page));
   await cancelEditing(page);
 
-  // At most two lines on a phone, below the page title rather than above the tabs.
+  // At most two lines on a phone, below the page's heading rather than above the
+  // tabs. The top bar names the page, so the heading holds its buttons.
   const phoneContext = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const phone = await phoneContext.newPage();
   await mockBrowserAuth(phone);
   await phone.goto("/#/");
   await expect(notice(phone)).toBeVisible();
   expect(await lines(phone)).toBeLessThanOrEqual(2);
-  const titleBottom = await phone.locator(".page-heading h1").first().evaluate((h) => h.getBoundingClientRect().bottom);
+  const headingBottom = await phone.locator(".page-heading").first().evaluate((heading) => heading.getBoundingClientRect().bottom);
   const noticeTop = await notice(phone).evaluate((n) => n.getBoundingClientRect().top);
-  expect(noticeTop).toBeGreaterThanOrEqual(titleBottom);
+  expect(noticeTop).toBeGreaterThanOrEqual(headingBottom);
   await phoneContext.close();
 
   // Got it, then a new browser signed in as the same person shows no notice.
