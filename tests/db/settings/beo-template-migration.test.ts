@@ -3,17 +3,16 @@ import { baseBeoContent, plainBeoContent, rich, templateContentSchema, type Temp
 import { insertTemplate, readAll, upgradeFrom } from "../../fixtures/documents/template-upgrade";
 
 // The color BEO reaches an existing workspace as a draft of its Base default BEO
-// only: the live version, a draft with unpublished changes and personal copies
-// are left alone.
+// only: the live version, a draft with unpublished changes and the workspace's
+// other BEO templates are left alone.
 
 const TAG = "_flow_1057_beo_template_draft";
 const ids = {
   base: "57000000-0000-4000-8000-000000000001",
   live: "57000000-0000-4000-8000-000000000002",
-  copy: "57000000-0000-4000-8000-000000000003",
-  copyVersion: "57000000-0000-4000-8000-000000000004",
-  owner: "57000000-0000-4000-8000-000000000005",
-  logo: "57000000-0000-4000-8000-000000000006",
+  other: "57000000-0000-4000-8000-000000000003",
+  otherVersion: "57000000-0000-4000-8000-000000000004",
+  logo: "57000000-0000-4000-8000-000000000005",
 };
 const NAME = "Base default BEO";
 const own = (id: string, name: string) => ({ id, kind: "locked", name, content: rich.doc(rich.p("For {guestCount} guests")) }) as TemplateBlock;
@@ -32,10 +31,10 @@ const live: TemplateContent = templateContentSchema.parse({
   ],
 });
 
-it("the Base default BEO gets the color layout as a draft; the live version and a personal copy are untouched", async () => {
+it("the Base default BEO gets the color layout as a draft; the live version and another BEO template are untouched", async () => {
   const { templates, versions } = await upgradeFrom(TAG, async (client) => {
     await insertTemplate(client, "beo", { id: ids.base, name: NAME, isDefault: true, draft: live }, [{ id: ids.live, number: 1, content: live }]);
-    await insertTemplate(client, "beo", { id: ids.copy, name: NAME, isDefault: false, ownerId: ids.owner, sourceId: ids.base, draft: live }, [{ id: ids.copyVersion, number: 1, content: live }]);
+    await insertTemplate(client, "beo", { id: ids.other, name: "Garden Party BEO", isDefault: false, draft: live }, [{ id: ids.otherVersion, number: 1, content: live }]);
   }, readAll);
 
   // BEOs print from the live version, as before.
@@ -55,8 +54,8 @@ it("the Base default BEO gets the color layout as a draft; the live version and 
     }),
   });
 
-  expect(templates[ids.copy].draft).toEqual(live);
-  expect(versions[ids.copyVersion].content).toEqual(live);
+  expect(templates[ids.other].draft).toEqual(live);
+  expect(versions[ids.otherVersion].content).toEqual(live);
 }, 60_000);
 
 it("a Base default BEO whose draft has unpublished changes keeps that draft", async () => {

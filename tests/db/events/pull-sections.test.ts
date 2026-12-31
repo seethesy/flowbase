@@ -42,6 +42,7 @@ const as = (who: keyof typeof people) => {
   return { call, send };
 };
 const admin = as("admin");
+const shelfName = "synthetic sections shelf";
 const tables = sql`truncate table marketing_orders, event_card_choices, event_drinks, food_packages, drink_packages, jobs, audit_log, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, clients, inventory_stock, stock_movements, inventory_consumable_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
@@ -55,6 +56,7 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   await db.execute(tables);
+  await db.delete(schema.inventoryLocations).where(eq(schema.inventoryLocations.name, shelfName));
   await db.delete(schema.users).where(inArray(schema.users.id, Object.values(people)));
   await client.end();
 });
@@ -179,10 +181,13 @@ describe("a pull list's sections", () => {
 });
 
 describe("Generate", () => {
+  // Drinks come from what is in stock, so each has some.
   async function withDrinks() {
     const event = await newEvent();
+    const [shelf] = await db.insert(schema.inventoryLocations).values({ name: shelfName, kind: "location" }).returning();
     const pack = async (name: string) => {
       const [item] = await insertItems(db, { kind: "consumable", subtype: "bar", name, unit: "each" });
+      await db.insert(schema.inventoryStock).values({ itemId: item.id, sectionId: shelf.id, quantity: 20 });
       return (await admin.send<DrinkPackage>("POST", "/api/drink-packages", { name: `${name} package`, lines: [{ itemId: item.id, amount: { type: "fixed", value: 3 } }] }, 201)).id;
     };
     const [gin, prosecco] = [await pack("Synthetic gin"), await pack("Synthetic prosecco")];
