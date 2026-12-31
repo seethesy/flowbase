@@ -342,7 +342,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   collapse all** and a card's **Can Collapse**. A card someone had left
   collapsed on such a page shows open. A card of such a page pinned to a
   dashboard folds there like the dashboard's other cards. The staffing sheet's
-  own Collapse All and Expand All, which fold its rows, are not part of this.
+  own fold button, Collapse All or Expand All, folds its rows and is not part
+  of this.
 - **Content height**: a block the code marks `<Block fit>` (Marketing › Content's
   albums) ends right after its content: like At a Glance and a folded card, its
   line ignores the height set for its row, in view and while editing.

@@ -250,6 +250,75 @@ it("adds a booked event, internal when asked, and moves its roles with a new dat
   expect(moved.roles[0].date).toBe(addLocalDays(today, 8));
 });
 
+const baseOf = ({ title, date, internal, phases, notes, roles }: SheetEvent) => ({
+  title, date, internal, phases, notes,
+  roles: roles.map(({ id, position, assigneeId, personName, time, note }) => ({ id, position, assigneeId, personName, time, note })),
+});
+const newRoleId = "c4100000-0000-4000-8000-0000000000d1";
+
+it("saves a row's fields and roles together, or none of them when one role is refused", async () => {
+  const admin = as("admin");
+  const path = `/api/schedule/sheet/events/${ids.gala}`;
+  const before = rowOf(await sheetOf(), ids.gala);
+  const [server, bartender] = before.roles;
+  const refused = await admin<{ error: { message: string }; roleId: string }>(path, 400, "PATCH", {
+    notes: "Side door", base: baseOf(before),
+    roles: { remove: [bartender.id], update: [{ id: server.id, person: "Lee" }], add: [{ id: newRoleId, position: "Juggler" }] },
+  });
+  expect(refused.roleId).toBe(newRoleId);
+  expect(rowOf(await sheetOf(), ids.gala)).toEqual(before);
+  const saved = await admin<SheetEvent>(path, 200, "PATCH", {
+    title: "Fall gala night", date: addLocalDays(today, 4), notes: "Side door", phases: ["4PM Setup"], base: baseOf(before),
+    roles: { remove: [bartender.id], update: [{ id: server.id, person: "Lee" }], add: [{ id: newRoleId, position: "Driver", person: "Pat", time: "5PM–6PM", note: "van" }] },
+  });
+  expect(saved).toMatchObject({ title: "Fall gala night", date: addLocalDays(today, 4), notes: "Side door", phases: ["4PM Setup"] });
+  expect(saved.roles.map((role) => [role.position, role.name, role.time, role.note, role.date])).toEqual([
+    ["Server", "Lee", server.time, server.note, addLocalDays(today, 4)], ["Driver", "Pat", "5PM–6PM", "van", addLocalDays(today, 4)],
+  ]);
+});
+
+it("refuses to save over a row someone else changed, and answers with the row as it is now", async () => {
+  const admin = as("admin");
+  const path = `/api/schedule/sheet/events/${ids.gala}`;
+  const before = rowOf(await sheetOf(), ids.gala);
+  await as("manager")(`/api/schedule/sheet/roles/${before.roles[1].id}`, 200, "PATCH", { person: "Lee" });
+  const stale = await admin<{ error: { code: string }; row: SheetEvent }>(path, 409, "PATCH", { notes: "Mine", base: baseOf(before) });
+  expect(stale.error.code).toBe("STALE");
+  expect(stale.row.roles[1].name).toBe("Lee");
+  expect(rowOf(await sheetOf(), ids.gala).notes).toBe(before.notes);
+  await admin(path, 200, "PATCH", { notes: "Mine", base: baseOf(stale.row) });
+  expect(rowOf(await sheetOf(), ids.gala).notes).toBe("Mine");
+});
+
+it("adds an event with its phases, notes and roles in one save, or no event when a role is refused", async () => {
+  const admin = as("admin");
+  const input = { title: "Prep day", date: addLocalDays(today, 4), phases: ["8AM Prep"], notes: "Aprons", roles: [{ id: newRoleId, position: "Driver", person: "Lee", time: "8AM–10AM" }] };
+  await admin("/api/schedule/sheet/events", 400, "POST", { ...input, roles: [{ id: newRoleId, position: "Juggler" }] });
+  expect((await sheetOf()).events.map((event) => event.title)).not.toContain("Prep day");
+  expect(await admin<SheetEvent>("/api/schedule/sheet/events", 201, "POST", input))
+    .toMatchObject({ phases: ["8AM Prep"], notes: "Aprons", roles: [{ position: "Driver", assigneeId: people.lee, time: "8AM–10AM" }] });
+});
+
+it("says who on the rows being edited is already booked, by saved roles and by each other, and saves nothing", async () => {
+  const admin = as("admin");
+  const sheet = await sheetOf();
+  const [server, bartender] = rowOf(sheet, ids.gala).roles;
+  const ask = (rows: unknown[]) => admin<Record<string, { eventId: string }[]>>("/api/schedule/sheet/bookings", 200, "POST", { rows });
+  const added = { id: newRoleId, title: "Prep day", date: addLocalDays(today, 3), roles: [{ id: bartender.id.replace(/.$/, "0"), assigneeId: people.pat, time: "5PM–6PM" }] };
+  const addedRole = added.roles[0].id;
+  // Against the gala's saved Server role; a day later there is nothing.
+  expect((await ask([added]))[addedRole].map((booking) => booking.eventId)).toEqual([ids.gala]);
+  expect(await ask([{ ...added, date: addLocalDays(today, 4) }])).toEqual({});
+  // The gala is being edited too: its row counts as it stands on the screen.
+  const gala = { id: ids.gala, title: "Fall gala", date: addLocalDays(today, 3), roles: [] as unknown[] };
+  expect(await ask([added, gala])).toEqual({});
+  const both = await ask([added, { ...gala, roles: [{ id: server.id, assigneeId: people.pat, time: "4PM–11PM" }] }]);
+  expect(both[addedRole].map((booking) => booking.eventId)).toEqual([ids.gala]);
+  expect(both[server.id].map((booking) => booking.eventId)).toEqual([newRoleId]);
+  expect(await sheetOf()).toEqual(sheet);
+  await as("pat")("/api/schedule/sheet/bookings", 403, "POST", { rows: [added] });
+});
+
 it("the Grid shows a week's roles and assigns them the same as the sheet", async () => {
   const admin = as("admin");
   const week = await admin<ScheduleWeek>(`/api/schedule/week?from=${addLocalDays(today, 3)}`);

@@ -857,6 +857,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/staff/schedule-availability.tsx`
   - `src/features/staff/schedule-grid.tsx`
   - `src/features/staff/schedule.tsx`
+  - `src/features/staff/sheet-draft.ts`
+  - `src/features/staff/sheet-editing.tsx`
   - `src/features/staff/sheet-row-folds.ts`
   - `src/features/staff/skills.tsx`
   - `src/features/staff/staff-labels.ts`

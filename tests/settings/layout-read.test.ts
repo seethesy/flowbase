@@ -10,7 +10,7 @@ import { layoutAsRead } from "../../worker/records/settings/layout-read";
 const ids = (doc: LayoutDoc) => doc.blocks.map((block) => (block.kind === "builtin" ? block.id : block.kind));
 
 describe("a saved Staffing › Schedule layout from before My schedule", () => {
-  it("leaves out My shifts and My availability and closes up their row, keeping the sheet and Notes in place", () => {
+  it("leaves out My shifts, My availability and Notes and closes up their rows, keeping the sheet", () => {
     const row = (cols: number[]) => ({ height: 300, cols, merges: [], stacks: [] });
     const saved: LayoutDoc = {
       ...emptyLayout(),
@@ -23,10 +23,9 @@ describe("a saved Staffing › Schedule layout from before My schedule", () => {
       ],
     };
     const read = layoutAsRead("staffing.schedule", saved);
-    expect(read.grid.rows).toEqual([row([10000]), row([10000])]);
+    expect(read.grid.rows).toEqual([row([10000])]);
     expect(read.blocks).toEqual([
       { kind: "builtin", id: "staffing", x: 0, y: 0, w: 1, h: 1 },
-      { kind: "builtin", id: "pinned-note", x: 0, y: 1, w: 1, h: 1 },
     ]);
   });
 });

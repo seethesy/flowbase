@@ -155,7 +155,7 @@ describe("live-edit editability coverage", () => {
     for (const key of ["events.detail/event-notes", "events.operations/files", "events.operations/tasks", "leads.detail/details",
       "leads.detail/history", "clients.detail/files", "venues.detail/floor-plans", "staff.detail/staff-notes", "tasks.detail/notes",
       "sops.detail/procedure", "recipes.detail/method", "inventory.detail/photos", "proposals.detail/document", "proposals.editor/document",
-      "notes.doc/note", "notes.list/notes-list", "documents.overview/pinned-note", "staffing.schedule/pinned-note",
+      "notes.doc/note", "notes.list/notes-list", "documents.overview/pinned-note",
       // The Marketing tabs' notes, on Marketing › Notes.
       "notes.list/tab-notes"])
       expect(partBlocks[key], key).toBeTruthy();

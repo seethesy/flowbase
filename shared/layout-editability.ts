@@ -228,7 +228,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("marketing.influencer", "history", ["activity"]),
   // Notes docs: rich text, and the Notes tab's list and controls.
   ...parts("documents.overview", "notes", ["pinned-note"]),
-  ...parts("staffing.schedule", "notes", ["pinned-note"]),
   // The staffing sheet, week Grid and Availability view are
   // the page's own editor; My schedule's availability card.
   ...parts("staffing.schedule", "planning", ["staffing"]),

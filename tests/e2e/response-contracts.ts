@@ -25,7 +25,7 @@ import { savedLayoutSchema } from "../../shared/layout";
 import { permissionsSchema } from "../../shared/role-permissions";
 import { navLayoutSchema } from "../../shared/navigation-layout-schema";
 import { paletteSchema } from "../../shared/layout-palette";
-import { scheduleWeekSchema, sheetEventSchema, shiftRowSchema, staffingSheetSchema } from "../../shared/schedule";
+import { scheduleWeekSchema, sheetBookingsSchema, sheetEventSchema, shiftRowSchema, staffingSheetSchema } from "../../shared/schedule";
 import { personAvailabilitySchema, unavailableSchema } from "../../shared/availability";
 import { navVisibilitySchema } from "../../shared/nav-visibility-schema";
 import { authConfigSchema, trackingNoticeSchema, userSchema } from "../../shared/users";
@@ -271,6 +271,7 @@ export function responseSchema(
   // Staffing › Schedule: My shifts, the sheet (its edits
   // answer with the event's row), the Grid and availability.
   if (resource === "schedule") {
+    if (id === "sheet" && action === "bookings") return sheetBookingsSchema;
     if (id === "sheet") return action ? sheetEventSchema : staffingSheetSchema;
     if (id === "week") return scheduleWeekSchema;
     if (id === "availability") return personAvailabilitySchema;

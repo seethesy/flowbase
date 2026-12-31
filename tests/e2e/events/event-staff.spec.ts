@@ -108,11 +108,13 @@ test("position, person, shift and note each save on their own, without Edit, and
   await expect(sheetRole).toContainText("6PM–10:30PM");
   await expect(sheetRole).toContainText("Bring the ice");
 
-  // The reverse: the Schedule's Edit names someone for the setup day.
-  await page.getByRole("button", { name: "Edit the Schedule" }).click();
+  // The reverse: an edited row on the Schedule names someone for the setup day.
+  await page.locator(`tr[data-event-id="${dinner}"] .sheet-date`).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const sous = page.locator(`tr[data-event-id="${dinner}"] li.sheet-role`).filter({ has: page.locator('[data-value="Sous Chef"]') });
-  const sheetSaved = page.waitForResponse((response) => response.url().includes("/api/schedule/sheet/roles/") && response.request().method() === "PATCH");
+  const sheetSaved = page.waitForResponse((response) => response.url().includes(`/api/schedule/sheet/events/${dinner}`) && response.request().method() === "PATCH");
   await pickPerson(sous.getByRole("combobox", { name: "Person", exact: true }), "Avery from the barn");
+  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   expect((await sheetSaved).status()).toBe(200);
   await page.goto(`/#/events/${dinner}`);
   await expect(person(roleRow(page, "Sous Chef"))).toHaveText("Avery from the barn");

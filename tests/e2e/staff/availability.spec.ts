@@ -227,7 +227,8 @@ test("the Availability view shows each person's day; a cell opens Add unavailabl
   // under Part of the day (amber, with their free hours), Dana red
   // with the reason on hover, and everyone else green.
   await page.getByRole("radio", { name: "List" }).click();
-  await page.getByRole("button", { name: "Edit the Schedule" }).click();
+  await page.locator(`tr[data-event-id="${gala}"] .sheet-date`).click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   const role = page.locator(`tr[data-event-id="${gala}"] .sheet-role`).first();
   await role.getByRole("combobox", { name: "Person", exact: true }).click();
   const picker = page.locator(".person-picker-popover");
@@ -244,7 +245,7 @@ test("the Availability view shows each person's day; a cell opens Add unavailabl
   await expect(picker).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(role.locator(".unavailable-badge")).toHaveText("unavailable");
-  await page.getByRole("button", { name: "Done Editing the Schedule" }).click();
+  await page.getByRole("button", { name: "Save Changes", exact: true }).click();
   await expect(page.locator(`tr[data-event-id="${gala}"] .sheet-view-role .unavailable-badge`)).toBeVisible();
 
   // The view at 1280×800 with the editor open (agents workflow §4.3).

@@ -85,20 +85,6 @@ export const staffingSheetSchema = z.object({
 export type StaffingSheet = z.infer<typeof staffingSheetSchema>;
 
 const phase = text(200).min(1, "Write the phase.");
-export const sheetEventCreateSchema = z.object({
-  title: text(200).min(1, "Name the event."),
-  date: localDate,
-  internal: z.boolean().default(false),
-});
-export type SheetEventCreate = z.input<typeof sheetEventCreateSchema>;
-export const sheetEventUpdateSchema = z.object({
-  title: text(200).min(1, "Name the event.").optional(),
-  date: localDate.optional(),
-  internal: z.boolean().optional(),
-  phases: z.array(phase).max(30).optional(),
-  notes: text(5000).optional(),
-}).strict();
-export type SheetEventUpdate = z.input<typeof sheetEventUpdateSchema>;
 export const sheetRoleCreateSchema = z.object({ position: text(100).min(1, "Choose a role.") });
 // The event page's Staffing card adds a role to one of the event's days.
 // Its add row can name the person and the role's note (
@@ -124,6 +110,78 @@ export const sheetRoleUpdateSchema = z.object({
   note: text(500).optional(),
 }).strict();
 export type SheetRoleUpdate = z.input<typeof sheetRoleUpdateSchema>;
+
+// A row's roles saved with it. A new role's id is the screen's own: a refusal
+// names the role by it (`roleId`), and the saved role gets another.
+const MAX_ROLES = 200;
+const sheetRoleAddSchema = sheetRoleUpdateSchema.extend({ id, position: text(100).min(1, "Choose a role.") });
+export type SheetRoleAdd = z.input<typeof sheetRoleAddSchema>;
+const sheetRoleChangesSchema = z.object({
+  remove: z.array(id).max(MAX_ROLES).default([]),
+  update: z.array(sheetRoleUpdateSchema.extend({ id })).max(MAX_ROLES).default([]),
+  add: z.array(sheetRoleAddSchema).max(MAX_ROLES).default([]),
+}).strict();
+export type SheetRoleChanges = z.output<typeof sheetRoleChangesSchema>;
+
+// A row as it was when someone opened it for editing. A save that brings one is
+// refused when the row has changed since.
+export const sheetRowBaseSchema = z.object({
+  title: z.string(),
+  date: localDate,
+  internal: z.boolean(),
+  phases: z.array(z.string()),
+  notes: z.string(),
+  roles: z.array(z.object({
+    id, position: z.string(), assigneeId: id.nullable(), personName: z.string(), time: z.string(), note: z.string(),
+  })),
+});
+export type SheetRowBase = z.infer<typeof sheetRowBaseSchema>;
+
+// Exactly what a row holds, whatever order its roles are in.
+export function sheetRowBase(event: SheetRowBase): SheetRowBase {
+  return {
+    title: event.title, date: event.date, internal: event.internal, phases: event.phases, notes: event.notes,
+    roles: event.roles
+      .map(({ id, position, assigneeId, personName, time, note }) => ({ id, position, assigneeId, personName, time, note }))
+      .sort((a, b) => (a.id < b.id ? -1 : 1)),
+  };
+}
+export const sameSheetRow = (a: SheetRowBase, b: SheetRowBase) =>
+  JSON.stringify(sheetRowBase(a)) === JSON.stringify(sheetRowBase(b));
+
+export const sheetEventCreateSchema = z.object({
+  title: text(200).min(1, "Name the event."),
+  date: localDate,
+  internal: z.boolean().default(false),
+  phases: z.array(phase).max(30).default([]),
+  notes: text(5000).default(""),
+  roles: z.array(sheetRoleAddSchema).max(MAX_ROLES).default([]),
+});
+export type SheetEventCreate = z.input<typeof sheetEventCreateSchema>;
+export const sheetEventUpdateSchema = z.object({
+  title: text(200).min(1, "Name the event.").optional(),
+  date: localDate.optional(),
+  internal: z.boolean().optional(),
+  phases: z.array(phase).max(30).optional(),
+  notes: text(5000).optional(),
+  roles: sheetRoleChangesSchema.optional(),
+  base: sheetRowBaseSchema.optional(),
+}).strict();
+export type SheetEventUpdate = z.input<typeof sheetEventUpdateSchema>;
+
+// Rows being edited, to ask who on them is already booked at that time. The
+// answer has each role with a booking, by its id.
+export const sheetBookingsInputSchema = z.object({
+  rows: z.array(z.object({
+    id,
+    title: z.string().max(200),
+    date: localDate,
+    roles: z.array(z.object({ id, assigneeId: id, time: z.string().max(100) })).max(MAX_ROLES),
+  })).max(200),
+}).strict();
+export type SheetBookingsInput = z.infer<typeof sheetBookingsInputSchema>;
+export const sheetBookingsSchema = z.record(z.string(), z.array(shiftConflictSchema));
+export type SheetBookings = z.infer<typeof sheetBookingsSchema>;
 
 // The Grid: a week of the same roles, by person and day.
 export const scheduleWeekSchema = z.object({

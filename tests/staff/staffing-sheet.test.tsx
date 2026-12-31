@@ -5,7 +5,7 @@ import type { SheetEvent, StaffingSheet as Sheet } from "../../shared/schedule";
 import { autoGrowHeight } from "../../src/components/shared/auto-grow-textarea";
 import { TestAuth } from "../auth-provider";
 
-// The staffing sheet's read-only View; collapsed rows; one person's
+// The staffing sheet's rows; selecting and editing them; collapsed rows; one person's
 // shifts; the auto-growing box's height rule. Invented names only.
 const ian = { id: "a1000000-0000-4000-8000-000000000001", name: "Ian Park" };
 const john = { id: "a1000000-0000-4000-8000-000000000002", name: "John Reyes" };
@@ -31,10 +31,16 @@ const lunch: SheetEvent = {
 };
 const sheet: Sheet = { canEdit: true, staff: [ian, john], events: [gala, lunch], unavailable: [], usualWeeks: [] };
 
-vi.mock("../../src/services/schedule", () => ({ scheduleApi: { sheet: async () => sheet } }));
+const updateEvent = vi.fn();
+vi.mock("../../src/services/schedule", () => ({ scheduleApi: {
+  sheet: async () => structuredClone(sheet), bookings: async () => ({}), updateEvent: (...args: unknown[]) => updateEvent(...args),
+} }));
 const { StaffingSheet, personShifts, roleAfter } = await import("../../src/features/staff/staffing-sheet");
+const { sheetHeadingActions, useSheetEditing } = await import("../../src/features/staff/sheet-editing");
+const { useSheetRowFolds } = await import("../../src/features/staff/sheet-row-folds");
+const { ApiRequestError } = await import("../../src/services/core");
 
-describe("View", () => {
+describe("a row as it reads", () => {
   it("shows the sheet with no inputs, notes in full, and records as bubbles", async () => {
     render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
     const table = await screen.findByRole("table", { name: "Staffing Sheet" });
@@ -67,6 +73,79 @@ describe("View", () => {
     const notes = [...table.querySelectorAll(".sheet-view-note")];
     expect(notes.map((note) => note.textContent)).toEqual(["↳ float between both bars"]);
     expect(notes[0].closest("[data-role-id]")).toHaveAttribute("data-role-id", "r1000000-0000-4000-8000-000000000003");
+  });
+});
+
+describe("a day's date", () => {
+  it("shows on the day's first listed row and stays in the page on the others", async () => {
+    sheet.events = [gala, { ...lunch, date: gala.date }];
+    const { queryClient } = await import("../../src/app/queryClient");
+    queryClient.clear();
+    try {
+      render(<MemoryRouter><TestAuth><StaffingSheet /></TestAuth></MemoryRouter>);
+      const table = await screen.findByRole("table", { name: "Staffing Sheet" });
+      const dates = [...table.querySelectorAll(".sheet-view-date")];
+      expect(new Set(dates.map((date) => date.textContent)).size).toBe(1);
+      expect(dates.map((date) => date.classList.contains("is-repeated"))).toEqual([false, true]);
+    } finally {
+      queryClient.clear();
+      sheet.events = [gala, lunch];
+    }
+  });
+});
+
+describe("selecting and editing", () => {
+  const Sheet = () => {
+    const folds = useSheetRowFolds();
+    const editing = useSheetEditing(folds);
+    return <><div data-testid="heading">{sheetHeadingActions({ editing, folds })}</div><StaffingSheet folds={folds} editing={editing} /></>;
+  };
+  const start = async () => {
+    window.localStorage.clear();
+    render(<MemoryRouter><TestAuth><Sheet /></TestAuth></MemoryRouter>);
+    await screen.findByRole("table", { name: "Staffing Sheet" });
+    const row = (event: SheetEvent) => document.querySelector<HTMLElement>(`tr[data-event-id="${event.id}"]`)!;
+    const heading = within(screen.getByTestId("heading"));
+    return { row, heading, press: (name: string) => fireEvent.click(heading.getByRole("button", { name })) };
+  };
+
+  it("offers what fits the selection, opens only the selected rows, and a link or chevron doesn't select", async () => {
+    const { row, heading, press } = await start();
+    const buttons = () => heading.getAllByRole("button").map((button) => button.textContent);
+    expect(buttons()).toEqual(["Add Event", "Collapse All"]);
+    fireEvent.click(within(row(gala)).getByRole("button", { name: `Collapse ${gala.title}` }));
+    expect(buttons()).toEqual(["Add Event", "Collapse All"]);
+    fireEvent.click(within(row(lunch)).getByRole("button", { name: `Collapse ${lunch.title}` }));
+    expect(buttons()).toEqual(["Add Event", "Expand All"]);
+    fireEvent.click(row(gala).querySelector(".sheet-date")!);
+    fireEvent.click(row(lunch).querySelector(".sheet-date")!, { shiftKey: true });
+    expect(heading.getByRole("status")).toHaveTextContent("2 selected");
+    expect(buttons()).toEqual(["Edit", "Cancel", "Delete", "Expand All"]);
+    fireEvent.keyDown(row(gala), { key: " " });
+    expect(row(gala)).toHaveAttribute("aria-selected", "false");
+    expect(row(lunch)).toHaveTextContent("Selected");
+    press("Edit");
+    expect(heading.getByRole("status")).toHaveTextContent("Editing 1 row");
+    expect(buttons()).toEqual(["Save Changes", "Cancel", "Delete", "Collapse All"]);
+    expect(within(row(lunch)).getByRole("textbox", { name: "Event Name" })).toHaveFocus();
+    expect(row(gala).querySelectorAll("input, textarea")).toHaveLength(0);
+  });
+
+  it("keeps a refused row open with what was typed, and closes the saved one", async () => {
+    const { row, press } = await start();
+    fireEvent.click(row(gala).querySelector(".sheet-date")!);
+    fireEvent.click(row(lunch).querySelector(".sheet-date")!);
+    press("Edit");
+    for (const event of [gala, lunch]) fireEvent.change(within(row(event)).getByRole("textbox", { name: "Notes" }), { target: { value: "New plan" } });
+    updateEvent.mockImplementation(async (id: string, input: { notes: string }) => {
+      if (id === gala.id) throw new ApiRequestError(400, "INVALID_REQUEST", "The date is locked.");
+      return { ...lunch, notes: input.notes };
+    });
+    press("Save Changes");
+    expect(await within(row(gala)).findByRole("alert")).toHaveTextContent("The date is locked.");
+    expect(within(row(gala)).getByRole("textbox", { name: "Notes" })).toHaveValue("New plan");
+    expect(row(lunch).querySelectorAll("input, textarea")).toHaveLength(0);
+    expect(document.querySelector(".sheet-toolbar [role='status']")).toHaveTextContent(`Saved: ${lunch.title}. Not saved: ${gala.title}.`);
   });
 });
 

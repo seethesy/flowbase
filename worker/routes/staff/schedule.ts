@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { id, localDate } from "../../../shared/schema-primitives";
 import {
+  sheetBookingsInputSchema,
   sheetEventCreateSchema,
   sheetEventUpdateSchema,
   sheetRoleCreateSchema,
@@ -12,6 +13,7 @@ import { ApiError, idParam, notFound, parseBody, queryParam, recordRunner, type 
 import {
   addSheetEvent,
   addSheetRole,
+  draftBookings,
   listMyShifts,
   removeRole,
   scheduleWeek,
@@ -43,6 +45,11 @@ export function scheduleRoutes(options: { withDb?: RunWithDb }) {
     const id = idParam(c, "Event");
     const input = await parseBody(c, sheetEventUpdateSchema);
     return c.json(await record(c, (db, actor) => updateSheetEvent(db, actor, id, input)));
+  });
+  // Who on the rows being edited is already booked at that time; saves nothing.
+  routes.post("/sheet/bookings", requirePermission("staff.read"), async (c) => {
+    const input = await parseBody(c, sheetBookingsInputSchema);
+    return c.json(await record(c, (db, actor) => draftBookings(db, actor, input)));
   });
   routes.post("/sheet/events/:id/roles", requirePermission("events.write"), async (c) => {
     const id = idParam(c, "Event");

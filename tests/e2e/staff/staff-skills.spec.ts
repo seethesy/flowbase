@@ -137,8 +137,9 @@ test("the staffing sheet's picker opens on everyone for a Bartender; its Skill f
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
-  await page.getByRole("button", { name: "Edit the Schedule" }).click();
   const row = page.locator(`tr[data-event-id="${gala}"]`);
+  await row.locator(".sheet-date").click();
+  await page.getByRole("button", { name: "Edit", exact: true }).click();
   await row.getByRole("combobox", { name: "Person", exact: true }).click();
   const popover = page.locator(".person-picker-popover");
   const filter = popover.getByRole("group", { name: "Skill Filter" });
