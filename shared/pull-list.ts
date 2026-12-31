@@ -91,8 +91,6 @@ export const pullLineUpdateSchema = z
   .object({
     // Move to list. The line has no section there.
     list: pullListKeySchema,
-    // The section of its list it goes to the end of.
-    groupId: id.nullable(),
     sectionId: id.nullable(),
     quantity: quantitySchema,
     notes: text(1000),
@@ -100,11 +98,7 @@ export const pullLineUpdateSchema = z
     setupDay: z.boolean(),
   })
   .partial()
-  .strict()
-  .refine((line) => line.list === undefined || !line.groupId, {
-    message: "A line moved to another list has no section there.",
-    path: ["groupId"],
-  });
+  .strict();
 export type PullLineUpdate = z.infer<typeof pullLineUpdateSchema>;
 
 export const pullLineStatusInputSchema = z.object({ status: pullStatusSchema });

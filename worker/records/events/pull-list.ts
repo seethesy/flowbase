@@ -56,6 +56,7 @@ import { clearPlanningStale } from "./planning-stale";
 import { loadCatalog } from "../inventory/catalog";
 import { eventTabsOf, lockTabs, pullLineKept, removedTabsOf, requireTab } from "./event-tabs";
 import { groupBy, indexBy } from "../core/paging";
+import { endOfList, generatedPlace, groupsInOrder, lastPlace, type ListPart } from "./pull-list-places";
 import { drinkAndAssociatedPullLines, eachEventPicksItem, masterRowsByItem, type GeneratedPullLine } from "./pull-sources";
 import { decidingFirst, eventOfProposalSql, leadNotLost, proposalsOfEvents } from "../sales/proposal-lead";
 
@@ -65,8 +66,6 @@ import { decidingFirst, eventOfProposalSql, leadNotLost, proposalsOfEvents } fro
 
 type LineRow = typeof pullListLines.$inferSelect;
 type GroupRow = typeof pullListGroups.$inferSelect;
-// A list's sections in order.
-const groupOrder = [asc(pullListGroups.position), asc(pullListGroups.createdAt)];
 // Who added a line by hand.
 const creators = alias(users, "pull_line_creators");
 
@@ -370,17 +369,20 @@ export async function previewPullRegeneration(
   return { ...describeRegeneration(plan, pullValueLabel, pullValueSummary), skipped };
 }
 
-async function ensureList(tx: DbLike, actor: Actor | null, eventId: string) {
+// The event's pull list, made when it has none and held until the caller's
+// transaction ends, so changes to its order wait for each other. Take it before
+// locking any of its lines.
+export async function ensureList(tx: DbLike, actor: Actor | null, eventId: string) {
   const by = actor?.userId ?? null;
   await tx
     .insert(pullLists)
     .values({ eventId, createdBy: by, updatedBy: by })
     .onConflictDoNothing({ target: pullLists.eventId });
-  const [list] = await tx.select().from(pullLists).where(eq(pullLists.eventId, eventId));
+  const [list] = await tx.select().from(pullLists).where(eq(pullLists.eventId, eventId)).for("update");
   return list;
 }
 
-const snapshot = (row: LineRow) => ({
+export const lineSnapshot = (row: LineRow) => ({
   name: row.name,
   list: row.list,
   itemId: row.itemId ?? row.barItemId,
@@ -418,8 +420,12 @@ export async function generatePullList(
   const now = new Date();
   const audits: Parameters<typeof writeAuditMany>[2] = [];
 
+  // A line Generate adds or brings back has no section; one it keeps stays where
+  // it is, unless it goes back to another list.
+  const places = new Map(await Promise.all(pullListKeys.map(async (key) =>
+    [key, await generatedPlace(tx, { pullListId: list.id, list: key })] as const)));
   const addedRows = plan.add.length ? await tx.insert(pullListLines)
-    .values(plan.add.map((line) => ({ pullListId: list.id, ...line.value,
+    .values(plan.add.map((line) => ({ pullListId: list.id, ...line.value, ...places.get(line.value.list)!,
       sourceKey: line.sourceKey, createdBy: by, updatedBy: by }))).returning() : [];
   for (const row of addedRows) {
     audits.push({
@@ -427,22 +433,26 @@ export async function generatePullList(
       entityId: row.id,
       action: "create",
       before: null,
-      after: snapshot(row),
+      after: lineSnapshot(row),
     });
   }
   for (const line of plan.update) {
     const [before] = await tx.select().from(pullListLines).where(eq(pullListLines.id, line.id));
     const [row] = await tx
       .update(pullListLines)
-      .set({ ...line.value, archivedAt: null, edited: false, updatedBy: by })
+      .set({
+        ...line.value,
+        ...((line.restore || line.before.list !== line.value.list) && places.get(line.value.list)!),
+        archivedAt: null, edited: false, updatedBy: by,
+      })
       .where(eq(pullListLines.id, line.id))
       .returning();
     audits.push({
       entityType: "pull_list_line",
       entityId: row.id,
       action: "update",
-      before: snapshot(before),
-      after: snapshot(row),
+      before: lineSnapshot(before),
+      after: lineSnapshot(row),
     });
   }
   if (plan.remove.length) {
@@ -459,8 +469,8 @@ export async function generatePullList(
       entityType: "pull_list_line",
       entityId: row.id,
       action: "archive",
-      before: snapshot(before),
-      after: snapshot(row),
+      before: lineSnapshot(before),
+      after: lineSnapshot(row),
     });
     }
   }
@@ -598,7 +608,7 @@ export async function pullListsOf(db: DbLike, actor: Actor, eventIds: string[]):
       .innerJoin(users, eq(users.id, pullListPullers.userId))
       .where(inArray(pullListPullers.pullListId, listIds))
       .orderBy(asc(users.name)),
-    db.select().from(pullListGroups).where(inArray(pullListGroups.pullListId, listIds)).orderBy(...groupOrder),
+    db.select().from(pullListGroups).where(inArray(pullListGroups.pullListId, listIds)).orderBy(...groupsInOrder),
   ]) : [new Map<string, PullLine[]>(), [], []];
   const listByEvent = indexBy(listRows, (row) => row.eventId);
   const pullersByList = groupBy(allPullers, (row) => row.pullListId);
@@ -661,8 +671,8 @@ function requireManage(actor: Actor) {
   if (!managesPullList(actor)) throw new ApiError(403, "FORBIDDEN", "You don't have access to this.");
 }
 
-// Adding and removing lines and regenerating.
-function requireEdit(actor: Actor) {
+// Adding and removing lines, changing the sections and regenerating.
+export function requireEdit(actor: Actor) {
   if (!editsPullList(actor)) throw new ApiError(403, "FORBIDDEN", "You don't have access to this.");
 }
 
@@ -683,7 +693,7 @@ async function requirePuller(tx: DbLike, actor: Actor, eventId: string, list: Pu
 const mayRemoveLine = (actor: Actor) => editsPullList(actor);
 
 
-async function findLine(tx: DbLike, eventId: string, lineId: string) {
+export async function findLine(tx: DbLike, eventId: string, lineId: string) {
   const [row] = await tx
     .select({ line: pullListLines })
     .from(pullListLines)
@@ -758,11 +768,12 @@ export async function addPullLine(
       : { name: (input.name ?? "").trim(), itemId: null, barItemId: null };
     await assertSection(tx, input.sectionId ?? null);
     const list = await ensureList(tx, actor, eventId);
+    const part: ListPart = { pullListId: list.id, list: input.list };
     const [row] = await tx
       .insert(pullListLines)
       .values({
-        pullListId: list.id,
-        list: input.list,
+        ...part,
+        ...(await endOfList(tx, part)),
         itemId: item.itemId,
         barItemId: item.barItemId,
         name: item.name,
@@ -780,7 +791,7 @@ export async function addPullLine(
       entityId: row.id,
       action: "create",
       before: null,
-      after: snapshot(row),
+      after: lineSnapshot(row),
     });
     await syncSupplyRequirements(tx, actor, eventId);
   });
@@ -804,17 +815,21 @@ export async function updatePullLine(
     // Move to list. A Bar Inventory item belongs on the Bar Pull List.
     if (input.list !== undefined && input.list !== "bar" && before.barItemId !== null)
       throw new ApiError(400, "INVALID_REQUEST", "A Bar Inventory item stays on the Bar Pull List.");
+    // The sections are the old list's own: on the new one it is the last line
+    // without a section.
+    const place = input.list !== undefined && input.list !== before.list
+      ? { groupId: null, position: ((await lastPlace(tx, { pullListId: before.pullListId, list: input.list }, null)) ?? -1) + 1 } : {};
     const [row] = await tx
       .update(pullListLines)
-      .set({ ...input, edited: before.sourceKey !== null ? true : before.edited, updatedBy: actor.userId })
+      .set({ ...input, ...place, edited: before.sourceKey !== null ? true : before.edited, updatedBy: actor.userId })
       .where(eq(pullListLines.id, lineId))
       .returning();
     await writeAudit(tx, actor, {
       entityType: "pull_list_line",
       entityId: lineId,
       action: "update",
-      before: snapshot(before),
-      after: snapshot(row),
+      before: lineSnapshot(before),
+      after: lineSnapshot(row),
     });
     // Only the quantity and the list change what the event's supplies
     // need; notes, section, unload and setup day don't.
@@ -846,8 +861,8 @@ export async function removePullLine(db: Db, actor: Actor, eventId: string, line
       entityType: "pull_list_line",
       entityId: lineId,
       action: "archive",
-      before: snapshot(before),
-      after: snapshot(row),
+      before: lineSnapshot(before),
+      after: lineSnapshot(row),
     });
     await syncSupplyRequirements(tx, actor, eventId);
   });
@@ -877,8 +892,8 @@ export async function setPullLineStatus(
       entityType: "pull_list_line",
       entityId: lineId,
       action: "update",
-      before: snapshot(before),
-      after: snapshot(row),
+      before: lineSnapshot(before),
+      after: lineSnapshot(row),
     });
   });
   // The checked line, not the whole list.
@@ -960,12 +975,12 @@ export async function setPullSubitem(db: Db, actor: Actor, eventId: string, line
   requireManage(actor);
   await findVisibleEvent(db, actor, eventId);
   await db.transaction(async (tx) => {
+    const list = await ensureList(tx, actor, eventId);
     const before = await findLine(tx, eventId, lineId);
     const item = eachEventPicksItem(before.sourceKey);
     if (!item) throw new ApiError(400, "INVALID_REQUEST", "This line has no Subitem to pick.");
     const choice = ((await masterRowsByItem(tx, [item])).get(item) ?? []).find((row) => row.id === input.itemId);
     if (!choice) throw new ApiError(400, "INVALID_REQUEST", "Choose one of the Item's current Subitems.");
-    const [list] = await tx.select().from(pullLists).where(eq(pullLists.id, before.pullListId)).for("update");
     await tx.update(pullLists)
       .set({ subitemPicks: { ...list.subitemPicks, [item]: choice.id }, updatedBy: actor.userId })
       .where(eq(pullLists.id, list.id));
@@ -978,8 +993,8 @@ export async function setPullSubitem(db: Db, actor: Actor, eventId: string, line
       entityType: "pull_list_line",
       entityId: lineId,
       action: "update",
-      before: snapshot(before),
-      after: snapshot(row),
+      before: lineSnapshot(before),
+      after: lineSnapshot(row),
     });
     await syncSupplyRequirements(tx, actor, eventId);
   });

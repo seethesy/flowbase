@@ -346,6 +346,10 @@ it("pings a pull line's check and edit with the pull list area only", () => {
   const event = "/api/events/0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e2f";
   expect(routeAreas(`${event}/pull-list/lines/0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e20/status`)).toEqual(["pull-lists"]);
   expect(routeAreas(`${event}/pull-list/lines/0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e20`)).toEqual(["pull-lists"]);
+  // So does a line's move, and a change to the lists' sections.
+  expect(routeAreas(`${event}/pull-list/lines/0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e20/move`)).toEqual(["pull-lists"]);
+  expect(routeAreas(`${event}/pull-list/groups`)).toEqual(["pull-lists"]);
+  expect(routeAreas(`${event}/pull-list/groups/0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e20/move`)).toEqual(["pull-lists"]);
   // Adding, removing and regenerating still change the event's planning.
   expect(routeAreas(`${event}/pull-list/lines`)).toEqual(expect.arrayContaining(["events", "inventory", "tasks", "production"]));
   expect(routeAreas(`${event}/pull-list/lines/0b6f5c2e-1d2a-4c3b-9e8f-7a6b5c4d3e20/archive`)).toEqual(expect.arrayContaining(["inventory"]));

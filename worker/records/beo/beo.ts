@@ -355,6 +355,14 @@ export async function syncBeo(tx: DbLike, actor: Actor, eventId: string) {
   return { ...beo, changed: true };
 }
 
+// Has the event's saved BEO PDF made again, for a change that prints on it and
+// is none of the fields syncBeo compares: a removed menu tab, a pull list's
+// sections.
+export async function redrawBeo(tx: DbLike, eventId: string) {
+  const beo = await findBeo(tx, eventId);
+  if (beo) await requestBeoPdf(tx, beo.id);
+}
+
 // The change log's rows for one edit, one per field or part that changed.
 export async function logBeoChanges(tx: DbLike, actor: Actor, beo: Pick<BeoRow, "id" | "eventId">, changes: readonly BeoFieldChange[]) {
   if (!changes.length) return;
