@@ -165,7 +165,7 @@ export function RecipeList() {
         canEdit: (row) => row.kind === "recipe" && can("recipes.write"),
         onEdit: (row, value) => edit(row, { yield: value ? { servings: Number(value), portionSize: row.yield?.portionSize ?? "" } : null }) } },
     // Hidden until someone shows it; an export of the list carries it then.
-    { id: "piecesPerGuest", header: "Pieces per Guest", accessorFn: (recipe) => recipe.piecesPerGuest ?? "—", meta: { defaultHidden: true } },
+    { id: "piecesPerGuest", header: "Pieces Per Guest", accessorFn: (recipe) => recipe.piecesPerGuest ?? "—", meta: { defaultHidden: true } },
     // Allergens and dietary tags show as chips; they're edited on the
     // recipe, with its ingredients.
     {

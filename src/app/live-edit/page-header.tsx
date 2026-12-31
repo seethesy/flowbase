@@ -29,6 +29,9 @@ export type PageHeaderProps = {
   belowTitle?: ReactNode;
   children?: ReactNode;
   pageKey?: string;
+  // The type's own label stands beside the title (a recipe's Recipe / Menu Item
+  // menu), so the page name starts hidden, as one that repeats the title does.
+  labelled?: boolean;
   // False: the page offers no Collapse / Expand control unless an Admin
   // turns it on in live editing (its cards keep their own fold arrows).
   foldAll?: boolean;
@@ -65,7 +68,7 @@ function KeyedHeader(props: PageHeaderProps & { pageKey: string }) {
   const layout = usePageLayout(props.pageKey, [], null);
   return <HeaderView {...props} layout={layout} />;
 }
-function HeaderView({ title, lead, titleAside, subtitle, eyebrow, eyebrowAside, recordName, belowTitle, children, foldAll = true, layout }: PageHeaderProps & { layout: PageLayout | null }) {
+function HeaderView({ title, lead, titleAside, subtitle, eyebrow, eyebrowAside, recordName, belowTitle, children, labelled = false, foldAll = true, layout }: PageHeaderProps & { layout: PageLayout | null }) {
   const permissions = usePermissions();
   const state = layout?.doc?.pageHeader;
   const recordNames: Record<string, string> = {
@@ -77,12 +80,12 @@ function HeaderView({ title, lead, titleAside, subtitle, eyebrow, eyebrowAside, 
   };
   const nameDefault = (layout && recordNames[layout.pageKey]) ?? headerText(title);
   const pageName = recordName ?? (layout ? <T id={`page-header.${layout.pageKey}.name`}>{nameDefault}</T> : eyebrow ?? title);
-  // The page name starts hidden when it only repeats the title; the
-  // Admin can show it. Tables on the page read the title to do the same.
+  // The page name starts hidden when it only repeats the title, or a label
+  // beside the title says it; the Admin can show it. Tables on the page read the title to do the same.
   const live = useLiveEdit();
   const titleText = shownText(live, title).trim();
   const repeated = shownText(live, pageName).trim().toLocaleLowerCase() === titleText.toLocaleLowerCase();
-  const nameShown = state?.pageNameShown ?? !repeated;
+  const nameShown = state?.pageNameShown ?? !(repeated || labelled);
   const [owner] = useState(() => ({}));
   useRegisterPageTitle(owner, titleText);
   const all = flatten(children, permissions);

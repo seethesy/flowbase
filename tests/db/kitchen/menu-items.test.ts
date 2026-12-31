@@ -302,7 +302,7 @@ describe("pieces per guest", () => {
     for (const piecesPerGuest of [0, -1, 51]) {
       const response = await admin.call("PUT", `/api/recipes/${saved.id}`, menuItem({ piecesPerGuest }));
       expect(response.status).toBe(400);
-      expect(JSON.stringify(await response.json())).toContain("Pieces per Guest: enter a number above 0 and up to 50");
+      expect(JSON.stringify(await response.json())).toContain("Pieces Per Guest: enter a number above 0 and up to 50");
     }
     expect((await admin.send<Recipe>("PUT", `/api/recipes/${saved.id}`, menuItem())).piecesPerGuest).toBe(1.5);
     expect((await admin.send<Recipe>("PUT", `/api/recipes/${saved.id}`, menuItem({ piecesPerGuest: null }))).piecesPerGuest).toBeNull();

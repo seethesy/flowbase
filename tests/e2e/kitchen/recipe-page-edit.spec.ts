@@ -147,7 +147,7 @@ test("an archived ingredient is offered with Restore in place of a second one", 
   const picker = line.getByRole("combobox", { name: "Ingredient 2", exact: true });
   await picker.click();
   await page.getByRole("searchbox", { name: "Search Options" }).fill("synthetic garlic");
-  await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["Restore Synthetic garlic (archived)"]);
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["Restore Synthetic garlic (Archived)"]);
   await page.keyboard.press("Enter");
   await expect(picker).toHaveAttribute("data-value", garlic.id);
   await expect(line.getByLabel(/^Quantity/)).toBeFocused();

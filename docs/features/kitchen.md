@@ -28,7 +28,7 @@ An event's kitchen menu page (`/kitchen/events/:id`; `src/features/kitchen/kitch
 
 ## Pieces on an event's menu
 
-An item with **Pieces per Guest** ([Recipe book](recipe-book.md)) is counted in pieces on an event: `linePieces` in `shared/pieces.ts` is the one calculation, and the event's menu, its kitchen sheet, the Kitchen BEO and the BEO print its text (`piecesText`).
+An item with **Pieces Per Guest** ([Recipe book](recipe-book.md)) is counted in pieces on an event: `linePieces` in `shared/pieces.ts` is the one calculation, and the event's menu, its kitchen sheet, the Kitchen BEO and the BEO print its text (`piecesText`).
 
 - **Recommended:** the event's guests × pieces per guest, rounded up. A line planned for fewer servings than there were guests uses its servings in place of the guests: `kitchen_menu_lines.planned_guests` keeps the guest count of the moment its servings were set, so a line planned for everyone follows the guest count and one planned for sixty of a hundred stays at sixty. Without a guest count the line reads "2 per guest", with no total.
 - **Typed:** whoever edits the menu can type another number for that event (`kitchen_menu_lines.pieces`). The line then says "Recommended: 200 pieces" with **Use It** to go back. A typed number stays when the guests change and through Regenerate, and doesn't mark a generated line edited.

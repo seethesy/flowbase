@@ -165,17 +165,20 @@ export const piecesCheck: EditCheck<{ piecesPerGuest: string }> = (draft) => {
 };
 export function PiecesField({ value, onChange, field }: { value: string; onChange: (value: string) => void; field: ReturnType<RecipeDraftEdit["field"]> }) {
   return (
-    <FormField label={<T id="recipes.recipe-form.pieces-per-guest">Pieces per Guest</T>} hint={<T id="recipes.recipe-form.pieces-per-guest-hint">For food counted in pieces, e.g. 2 for passed shrimp</T>}>
-      <input type="number" min="0" max={MAX_PIECES_PER_GUEST} step="0.01" aria-label="Pieces per Guest" value={value}
+    <FormField label={<T id="recipes.recipe-form.pieces-per-guest">Pieces Per Guest</T>} hint={<T id="recipes.recipe-form.pieces-per-guest-hint">For food counted in pieces, e.g. 2 for passed shrimp</T>}>
+      <input type="number" min="0" max={MAX_PIECES_PER_GUEST} step="0.01" aria-label="Pieces Per Guest" value={value}
         onChange={(e) => onChange(e.target.value)} {...field} />
     </FormField>
   );
 }
 
-// What Save changes checks, in reading order: the name (the page's title),
-// Ingredients line by line, then Dish's yield and pieces per guest.
+// What Save changes checks, in reading order: the name (the page's title), the
+// summary card's yield and pieces per guest, then Ingredients line by line.
 export const recipeChecks: EditCheck<RecipeDraft>[] = [
   (draft) => !draft.name.trim() && { field: "name", message: "Name is required." },
+  (draft) => draft.servings.trim() !== "" && !(Number(draft.servings) > 0) &&
+    { field: "servings", message: "Yield (Servings): enter servings above zero." },
+  piecesCheck,
   (draft) => {
     for (const [index, line] of draft.lines.entries()) {
       const where = `Ingredients › Ingredient ${index + 1}`;
@@ -184,9 +187,6 @@ export const recipeChecks: EditCheck<RecipeDraft>[] = [
     }
     return null;
   },
-  (draft) => draft.servings.trim() !== "" && !(Number(draft.servings) > 0) &&
-    { field: "servings", message: "Dish › Yield (Servings): enter servings above zero." },
-  piecesCheck,
 ];
 
 // The draft as the recipe API takes it. A category picked again keeps its
@@ -227,13 +227,21 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
 // drawer's own state.
 export type RecipeDraftEdit = Pick<PageEdit<RecipeDraft>, "set" | "update" | "field"> & { draft: RecipeDraft };
 
-// Dish: category, subcategory, other menu categories, description, yield,
-// portion size, pieces per guest and Active. The page's title holds the name, and New recipe its
-// Required box.
+// The dish: description, category, subcategory, other menu categories, yield,
+// portion size, pieces per guest and Active, in the page's summary card. The
+// page's title holds the name, and New recipe its Required box.
 export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
   const { draft, set, field } = edit;
   const settings = useBusinessSettings();
   return <>
+    <FormField label={<T id="recipes.recipe-form.description">Description</T>}>
+      <textarea
+        rows={2}
+        value={draft.description}
+        onChange={(e) => set("description", e.target.value)}
+      />
+    </FormField>
+    <div className="form-grid">
       <FormField label={<T id="recipes.recipe-form.category">Category</T>}>
         <Dropdown
           aria-label="Category"
@@ -268,42 +276,34 @@ export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
           onValueChange={(value) => set("otherCategories", value)}
         />
       </FormField>
-      <FormField label={<T id="recipes.recipe-form.description">Description</T>}>
-        <textarea
-          rows={2}
-          value={draft.description}
-          onChange={(e) => set("description", e.target.value)}
+      <FormField
+        label={<T id="recipes.recipe-form.yield-servings">Yield (Servings)</T>}
+        hint={<T id="recipes.recipe-form.leave-empty-if-unknown-the">{"Leave empty if unknown; the dish can't be scaled without it"}</T>}
+      >
+        <input
+          type="number"
+          min="0"
+          step="any"
+          value={draft.servings}
+          onChange={(e) => set("servings", e.target.value)}
+          {...field("servings")}
         />
       </FormField>
-      <div className="form-grid">
-        <FormField
-          label={<T id="recipes.recipe-form.yield-servings">Yield (Servings)</T>}
-          hint={<T id="recipes.recipe-form.leave-empty-if-unknown-the">{"Leave empty if unknown; the dish can't be scaled without it"}</T>}
-        >
-          <input
-            type="number"
-            min="0"
-            step="any"
-            value={draft.servings}
-            onChange={(e) => set("servings", e.target.value)}
-            {...field("servings")}
-          />
-        </FormField>
-        <FormField label={<T id="recipes.recipe-form.portion-size">Portion Size</T>} hint={<T id="recipes.recipe-form.e-g-6-oz">e.g. 6 oz</T>}>
-          <input
-            value={draft.portionSize}
-            onChange={(e) => set("portionSize", e.target.value)}
-          />
-        </FormField>
-        <PiecesField value={draft.piecesPerGuest} onChange={(value) => set("piecesPerGuest", value)} field={field("piecesPerGuest")} />
-      </div>
-      <label className="checkbox-filter">
-        <RoundCheck
-          checked={draft.active}
-          onChange={(e) => set("active", e.target.checked)}
+      <FormField label={<T id="recipes.recipe-form.portion-size">Portion Size</T>} hint={<T id="recipes.recipe-form.e-g-6-oz">e.g. 6 oz</T>}>
+        <input
+          value={draft.portionSize}
+          onChange={(e) => set("portionSize", e.target.value)}
         />
-        <T id="recipes.recipe-form.active">Active</T>
-      </label>
+      </FormField>
+      <PiecesField value={draft.piecesPerGuest} onChange={(value) => set("piecesPerGuest", value)} field={field("piecesPerGuest")} />
+    </div>
+    <label className="checkbox-filter">
+      <RoundCheck
+        checked={draft.active}
+        onChange={(e) => set("active", e.target.checked)}
+      />
+      <T id="recipes.recipe-form.active">Active</T>
+    </label>
   </>;
 }
 

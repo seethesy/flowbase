@@ -324,8 +324,11 @@ export function PageEditActions({ edit, save = <T id="shared.record-edit.save-ch
 }
 
 // After the page name in the header's eyebrow while editing ("Client · Editing").
-export function EditingMark({ edit }: { edit: Pick<PageEdit<unknown>, "editing"> }) {
-  return edit.editing ? <T id="shared.record-edit.editing">{" · Editing"}</T> : null;
+// `alone`: the page name doesn't show (PageHeader's `labelled`), so the mark is
+// the eyebrow.
+export function EditingMark({ edit, alone = false }: { edit: Pick<PageEdit<unknown>, "editing">; alone?: boolean }) {
+  if (!edit.editing) return null;
+  return alone ? <T id="shared.record-edit.editing-alone">Editing</T> : <T id="shared.record-edit.editing">{" · Editing"}</T>;
 }
 
 // "Notes, Menu and Staffing", with a comma before the last where it has an

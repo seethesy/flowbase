@@ -19,7 +19,7 @@ export const recipeImportFields: ImportField[] = [
   { key: "ingredients", label: "Ingredients", required: false, aliases: ["Ingredient List"] },
   { key: "allergens", label: "Allergens", required: false, aliases: ["Allergen"] },
   { key: "method", label: "Method", required: false, aliases: ["Steps", "Instructions", "Directions"] },
-  { key: "piecesPerGuest", label: "Pieces per Guest", required: false, aliases: ["Pieces per Person", "Pieces"] },
+  { key: "piecesPerGuest", label: "Pieces Per Guest", required: false, aliases: ["Pieces per Person", "Pieces"] },
 ];
 // Column G, 0-based.
 const METHOD_COLUMN = 6;

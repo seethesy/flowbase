@@ -50,8 +50,8 @@ describe("a menu line's pieces", () => {
   });
 });
 
-describe("Pieces per Guest", () => {
-  const message = "Pieces per Guest: enter a number above 0 and up to 50, with up to two decimals.";
+describe("Pieces Per Guest", () => {
+  const message = "Pieces Per Guest: enter a number above 0 and up to 50, with up to two decimals.";
   const refused = (piecesPerGuest: number) => recipeInputSchema.safeParse({ name: "Synthetic shrimp", category: "Appetizers", piecesPerGuest }).error?.issues[0]?.message;
 
   it("is above 0 and up to 50, with up to two decimals", () => {

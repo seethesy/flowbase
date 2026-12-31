@@ -1,6 +1,5 @@
 /* Recipes and menu items: the type pill and the New menu's entries (icon
-   beside the word), a picker entry, the Notes list and a menu item's
-   inputs. */
+   beside the word), a picker entry and a menu item's inputs. */
 .recipe-kind-pill { gap: var(--space-1); }
 /* The pill as a menu: its arrow inside the pill, after the word. */
 .recipe-kind-switch { gap: 0; }
@@ -9,7 +8,6 @@
 .recipe-kind-option { display: inline-flex; align-items: center; gap: var(--gap-control); }
 /* A picker entry: the name, then its type pill at the right. */
 .recipe-pick { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-width: 0; }
-.recipe-notes { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .menu-item-cost { display: flex; align-items: center; gap: var(--space-2); min-height: 38px; margin: 0; }
 /* One column on a phone. */
 @media (max-width: 640px) {

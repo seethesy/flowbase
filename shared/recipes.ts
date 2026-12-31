@@ -382,7 +382,7 @@ export const scaleQuerySchema = z.coerce
   .number()
   .finite()
   .positive("Enter servings above zero.")
-  .max(100_000);
+  .max(100_000, "Enter 100,000 servings or fewer.");
 
 // Four decimal places, as quantities are stored. Countable units round up, with a
 // little slack so 12.000000001 breasts stays 12.

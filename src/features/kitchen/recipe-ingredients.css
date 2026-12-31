@@ -1,0 +1,30 @@
+/* A recipe's Ingredients card: the Servings control in its heading, the lines
+   (quantity, ingredient over its prep, cost over its source) and the totals. */
+.servings { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); font-size: 12px; }
+.servings__back.btn { min-height: 0; padding: 4px; text-decoration: underline; text-underline-offset: 3px; }
+.servings-none { font-size: 12px; }
+.servings__stepper { display: inline-flex; align-items: center; height: 32px; border: 1px solid var(--border-dark); border-radius: 8px; background: var(--surface); }
+.servings__stepper:focus-within { border-color: var(--primary); }
+.servings__stepper button { display: grid; place-items: center; width: 30px; height: 100%; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--text); cursor: pointer; }
+.servings__stepper button:hover:not(:disabled) { background: var(--soft); }
+.servings__stepper button:disabled { color: var(--muted); cursor: default; opacity: 0.5; }
+.servings__stepper input[type="number"] { width: 52px; min-height: 0; height: 100%; padding: 0; border: 0; background: transparent; font-size: 13px; font-weight: 600; text-align: center; appearance: textfield; }
+.servings__stepper input::-webkit-inner-spin-button, .servings__stepper input::-webkit-outer-spin-button { appearance: none; margin: 0; }
+.recipe-lines { width: 100%; border-collapse: collapse; }
+.recipe-lines[aria-busy] tbody { opacity: 0.6; }
+.recipe-lines th { padding: 0 0 var(--space-2); color: var(--muted); font-size: 12px; font-weight: 500; text-align: left; }
+.recipe-lines td { padding: 10px 0; border-bottom: 1px solid var(--table-divider); vertical-align: top; line-height: 22px; }
+.recipe-lines tr:last-child > td { border-bottom: 0; }
+.recipe-lines :is(th, td):not(:last-child) { padding-right: var(--space-3); }
+.recipe-lines :is(th, td):nth-child(3) { text-align: right; }
+.recipe-lines td:nth-child(2) { width: 100%; overflow-wrap: anywhere; }
+.recipe-lines small { display: block; color: var(--muted); font-size: 12px; line-height: 18px; }
+.recipe-lines .recipe-line__no-cost { color: var(--warning); font-weight: 600; }
+.recipe-line__quantity { min-width: 72px; font-weight: 600; white-space: nowrap; }
+.recipe-totals { display: grid; gap: var(--space-1); margin: 0 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border-dark); }
+.recipe-totals > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.recipe-totals dd { margin: 0; font-weight: 600; }
+@media (max-width: 640px) {
+  .servings__stepper { height: 44px; }
+  .servings__stepper button { width: 44px; }
+}

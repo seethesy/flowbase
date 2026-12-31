@@ -20,12 +20,13 @@ import "../inventory/inventory.css";
 
 // A menu item's inputs: something served as it is (a bag of chips, a canned
 // drink), so no ingredients, yield, portion or directions. New menu item is
-// an add form (Name required; Category, Stock, Cost each, Allergens and
-// Dietary under Optional); a saved one changes in its page's Edit, where its
+// an add form (Name required; Description, Category, Stock, Cost each, Pieces
+// per guest, Allergens and Dietary under Optional); a saved one changes in its page's Edit, where its
 // notes are edited in the Notes card as on a recipe.
 
 export type MenuItemDraft = RecipeTags & RecipeNotes & {
   name: string;
+  description: string;
   category: string;
   // "" when not linked.
   stockItemId: string;
@@ -39,6 +40,7 @@ const toCents = (value: string) => (value.trim() === "" ? null : Math.round(Numb
 
 export const menuItemDraftOf = (item: Recipe): MenuItemDraft => ({
   name: item.name,
+  description: item.description,
   category: item.category,
   stockItemId: item.stock?.itemId ?? "",
   costEach: item.stock ? "" : dollars(item.costEachCents),
@@ -58,8 +60,8 @@ export const menuItemChecks: EditCheck<MenuItemDraft>[] = [
 ];
 
 // The draft as the recipe API takes it. A saved menu item keeps its
-// subcategory, other categories, description and Active as they are; the cost
-// each is sent only by those who see costs, and only while nothing is linked.
+// subcategory, other categories and Active as they are; the cost each is sent
+// only by those who see costs, and only while nothing is linked.
 export function menuItemInputOf(draft: MenuItemDraft, item: Recipe | undefined, showCost: boolean): RecipeInput {
   return {
     kind: "menu_item",
@@ -67,7 +69,7 @@ export function menuItemInputOf(draft: MenuItemDraft, item: Recipe | undefined, 
     category: draft.category,
     subcategory: item?.subcategory ?? "",
     otherCategories: item?.otherCategories ?? [],
-    description: item?.description ?? "",
+    description: draft.description,
     active: item?.active ?? true,
     finishingNote: draft.finishingNote,
     beoNote: draft.beoNote,
@@ -92,7 +94,7 @@ function costOf(item: InventoryItem | undefined) {
   return item?.consumable?.unitCostCents ?? null;
 }
 
-// Category, Stock (a search of stock items, each with what is on hand), Cost
+// Description, Category, Stock (a search of stock items, each with what is on hand), Cost
 // each (the stock item's, read-only, when one is linked; typed otherwise; only
 // for those who see costs), then the allergens and dietary tags.
 export function MenuItemFields({ edit, item, showCost }: { edit: MenuItemDraftEdit; item?: Recipe; showCost: boolean }) {
@@ -121,6 +123,9 @@ export function MenuItemFields({ edit, item, showCost }: { edit: MenuItemDraftEd
   };
   const stockCost = linked ? costOf(linked) : item?.stock && item.stock.itemId === draft.stockItemId ? item.costEachCents : null;
   return <>
+    <FormField label={<T id="recipes.menu-item-form.description">Description</T>}>
+      <textarea rows={2} maxLength={5000} value={draft.description} onChange={(e) => set("description", e.target.value)} />
+    </FormField>
     <div className="form-grid menu-item-fields">
       <FormField label={<T id="recipes.menu-item-form.category">Category</T>}>
         <Dropdown aria-label="Category" value={draft.category} onChange={(e) => set("category", e.target.value)}>
@@ -165,7 +170,7 @@ export function MenuItemForm({ onClose, onSaved }: { onClose: () => void; onSave
   const settings = useBusinessSettings();
   const categories = listOptions(settings.lists.recipe_category).map((option) => option.label);
   const [draft, setDraft] = useState<MenuItemDraft>(() => ({
-    name: "", category: categories.includes("Additional items") ? "Additional items" : (categories[0] ?? ""),
+    name: "", description: "", category: categories.includes("Additional items") ? "Additional items" : (categories[0] ?? ""),
     stockItemId: "", costEach: "", piecesPerGuest: "", allergens: [], allergenNote: "", dietaryTags: [], finishingNote: "", beoNote: "",
   }));
   const [problem, setProblem] = useState<EditProblem | null>(null);

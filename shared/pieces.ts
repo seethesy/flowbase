@@ -5,7 +5,7 @@ import { z } from "zod";
 // pieces out from it. Pieces are only what the line says to make: scaling,
 // ingredient needs, costs and prices stay on the line's servings.
 export const MAX_PIECES_PER_GUEST = 50;
-const perGuestProblem = `Pieces per Guest: enter a number above 0 and up to ${MAX_PIECES_PER_GUEST}, with up to two decimals.`;
+const perGuestProblem = `Pieces Per Guest: enter a number above 0 and up to ${MAX_PIECES_PER_GUEST}, with up to two decimals.`;
 const twoDecimals = (value: number) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6;
 export const piecesPerGuestSchema = z.number(perGuestProblem).finite(perGuestProblem).positive(perGuestProblem)
   .max(MAX_PIECES_PER_GUEST, perGuestProblem).refine(twoDecimals, perGuestProblem);

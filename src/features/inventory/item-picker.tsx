@@ -68,7 +68,7 @@ export function ItemPicker({ list, value, options, onPick, onAdded, quantity, la
     text: name,
     divider: options.length > 0,
     label: <span className="item-picker__add"><ArchiveRestore size={14} aria-hidden />
-      <T id="item-picker.restore" values={{ name: calledIn(list, old) }}>{"Restore {name} (archived)"}</T></span>,
+      <T id="item-picker.restore" values={{ name: calledIn(list, old) }}>{"Restore {name} (Archived)"}</T></span>,
   }] : [{
     value: ADD,
     text: name,
