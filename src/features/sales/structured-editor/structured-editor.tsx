@@ -692,8 +692,8 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
       case "duration": case "time":
         return (
           <span className="info-item-inputs">
-            <TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} />
-            <TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} />
+            <TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} saving={saving} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} />
+            <TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} saving={saving} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} />
           </span>
         );
       case "eventTitle":
@@ -732,11 +732,11 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
                   <Fragment key={key}>
                     <div className="structured-field">
                       <dt><T id="structured-editor.fields.starts">Starts</T></dt>
-                      <dd><TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} /></dd>
+                      <dd><TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} saving={saving} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} /></dd>
                     </div>
                     <div className="structured-field">
                       <dt><T id="structured-editor.fields.ends">Ends</T></dt>
-                      <dd><TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} /></dd>
+                      <dd><TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} saving={saving} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} /></dd>
                     </div>
                   </Fragment>
                 )
@@ -748,7 +748,7 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
                 )))}
             </dl>
           )}
-          {saving && <small className="muted" role="status"><T id="structured-editor.fields.saving">Saving to the event…</T></small>}
+          <small className="muted structured-fields-saving" role="status">{saving && <T id="structured-editor.fields.saving">Saving to the event…</T>}</small>
         </>
       )}
       {block.schedule && !document.beo && <ScheduleEditor rows={document.schedule} editable={editable} onChange={(schedule) => onChange({ ...document, schedule })} />}
