@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { choose, optionTexts } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper, lead } from "../fixtures";
@@ -111,7 +112,7 @@ test("the Sales tracker shows plain values, a finished-and-lost checkbox and its
   await expect(history).toBeVisible();
   await cancelEditing(page);
   // The rows after the leads don't come: the table's card says so and offers them again.
-  await page.route(/\/api\/sales\?(?:.*&)?cursor=/, (route) => route.fulfill({ status: 500, json: { error: { code: "INTERNAL", message: "The rest did not load." } } }));
+  await page.route(/\/api\/sales\?(?:.*&)?cursor=/, (route) => route.fulfill({ status: 500, json: { error: { code: "INTERNAL", message: "The rest did not load.", requestId: randomUUID() } } }));
   await page.reload();
   const card = page.locator('[data-block-id="table"]');
   await expect(card.getByText("The rest did not load.")).toBeVisible();
