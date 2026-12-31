@@ -5883,9 +5883,6 @@
     ],
     "schedule.availability.title": [],
     "schedule.edit.button": [],
-    "schedule.edit.done": [],
-    "schedule.edit.done-label": [],
-    "schedule.edit.label": [],
     "schedule.my-schedule.title": [],
     "schedule.my-shifts.label": [],
     "schedule.my-shifts.no-past": [],
@@ -7054,23 +7051,27 @@
     "staffing-sheet.column.role-and-time": [],
     "staffing-sheet.column.time": [],
     "staffing-sheet.delete.body": [],
-    "staffing-sheet.delete.button.one": [
-      "count"
-    ],
-    "staffing-sheet.delete.button.other": [
-      "count"
-    ],
     "staffing-sheet.delete.confirm": [],
-    "staffing-sheet.delete.rows": [],
     "staffing-sheet.delete.title.one": [
       "count"
     ],
     "staffing-sheet.delete.title.other": [
       "count"
     ],
-    "staffing-sheet.editing.body": [],
-    "staffing-sheet.editing.title": [],
+    "staffing-sheet.editing.count.one": [
+      "count"
+    ],
+    "staffing-sheet.editing.count.other": [
+      "count"
+    ],
+    "staffing-sheet.error.changed": [],
+    "staffing-sheet.error.role-removed": [
+      "role"
+    ],
+    "staffing-sheet.error.theirs": [],
+    "staffing-sheet.error.title": [],
     "staffing-sheet.event.internal": [],
+    "staffing-sheet.new-event": [],
     "staffing-sheet.none": [],
     "staffing-sheet.none-for-person": [],
     "staffing-sheet.notes.placeholder": [],
@@ -7109,7 +7110,20 @@
     "staffing-sheet.row.expand": [
       "title"
     ],
+    "staffing-sheet.row.selected": [],
     "staffing-sheet.saved": [],
+    "staffing-sheet.saved.not": [
+      "events"
+    ],
+    "staffing-sheet.saved.some": [
+      "events"
+    ],
+    "staffing-sheet.selected.count.one": [
+      "count"
+    ],
+    "staffing-sheet.selected.count.other": [
+      "count"
+    ],
     "staffing-sheet.show-past": [],
     "stock-counts.count-line-row.nearest": [
       "step"
@@ -9211,7 +9225,6 @@
     },
     "staffing.schedule": {
       "blocks": [
-        "pinned-note",
         "staffing"
       ],
       "fieldCards": []

@@ -55,7 +55,7 @@ const liveSlot = and(
 
 // When a slot is worked: its own typed time on the shift's day, else the
 // shift's times. A lone start time runs to the shift's end.
-function workedTime(shift: Pick<ShiftRow, "startsAt" | "endsAt">, timeText: string) {
+export function workedTime(shift: Pick<ShiftRow, "startsAt" | "endsAt">, timeText: string) {
   const window = roleWindow(timeText);
   if (!window) return { startsAt: shift.startsAt, endsAt: shift.endsAt };
   const { date } = utcToBusinessTime(shift.startsAt);

@@ -33,11 +33,9 @@ test("the Notes tabs list the same docs, and the pinned one fills every Notes ca
   await expect(rows.first()).toContainText("Kitchen rules");
   await expect(rows.first()).toContainText("Pinned");
 
-  // Marketing › Overview no longer holds the pinned Notes card.
-  for (const path of ["/#/documents/overview", "/#/staffing/schedule"]) {
-    await page.goto(path);
-    await expect(page.locator(".note-doc-heading h3")).toHaveText("Kitchen rules");
-  }
+  // Documents › Overview holds the pinned Notes card.
+  await page.goto("/#/documents/overview");
+  await expect(page.locator(".note-doc-heading h3")).toHaveText("Kitchen rules");
   // Its page shows Pinned beside the title, and Linked records says where it shows.
   await page.goto(kitchenNote);
   await expect(page.locator(".page-heading").getByText("Pinned", { exact: true })).toBeVisible();

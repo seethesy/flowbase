@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "The staffing sheet is easier to scan: a day's date shows once, one button folds or opens every event, and the sheet has the whole page. Notes are still under Staffing › Notes.", "area": "Staffing", "link": "/staffing/schedule", "keys": ["FLOW-982"] },
+  { "kind": "Improved", "text": "Click rows on the staffing sheet to edit or delete them together. Nothing changes until you press Save Changes, and Cancel puts everything back.", "area": "Staffing", "link": "/staffing/schedule", "keys": ["FLOW-987"] }
+]

@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import type { Locator } from "@playwright/test";
-import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
-import { browserDb } from "../database";
+import { databaseTest, test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
+import { browserDb, insertNote } from "../database";
 import { choose } from "../dropdown";
 import { answerDialog } from "../dialog";
 import { phoneToggle, saveAndExit, startEditing } from "../live-edit";
@@ -15,7 +15,7 @@ import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../sha
 
 // Staffing › My schedule and Schedule on the real Worker and database:
 // My shifts and My availability side by side, who sees the Schedule tab,
-// the staffing sheet in View and Edit, collapsed rows, the week Grid,
+// the staffing sheet and editing its selected rows, collapsed rows, the week Grid,
 // availability (more in availability.spec.ts), wrapped cells, record bubbles,
 // the person filter's shift table and live assignments
 // with no Publish.
@@ -31,11 +31,21 @@ const on = (days: number, time: string) => businessTimeToUtc(addLocalDays(today,
 const sectionOf = (page: Page, title: string) =>
   page.locator("section", { has: page.getByRole("heading", { name: title, exact: true }) }).last();
 const rowOf = (page: Page, id: string) => page.locator(`tr[data-event-id="${id}"]`);
-const editButton = (page: Page) => page.getByRole("button", { name: "Edit the Schedule" });
-const doneButton = (page: Page) => page.getByRole("button", { name: "Done Editing the Schedule" });
-async function edit(page: Page) {
-  await editButton(page).click();
-  await expect(page.getByRole("region", { name: "Editing the Schedule" })).toBeVisible();
+// What the sheet's heading offers for the selected or edited rows.
+const heading = (page: Page) => sectionOf(page, "Staffing Sheet").locator(".section-heading").first();
+const button = (page: Page, name: string) => heading(page).getByRole("button", { name, exact: true });
+// A click on a row's date cell, away from its links and buttons.
+const select = (page: Page, id: string, shift = false) =>
+  rowOf(page, id).locator(".sheet-date").click(shift ? { modifiers: ["Shift"] } : {});
+async function edit(page: Page, ...ids: string[]) {
+  for (const id of ids) await select(page, id);
+  await button(page, "Edit").click();
+  for (const id of ids) await expect(rowOf(page, id).getByLabel("Event Name")).toBeVisible();
+}
+async function save(page: Page) {
+  await button(page, "Save Changes").click();
+  await expect(page.locator(".staffing-sheet tr[data-editing]")).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
 }
 
 // A Grid role dragged onto a cell: one DataTransfer carries it from dragstart
@@ -98,7 +108,6 @@ test("a staff member opening Schedule lands on My schedule: its tab first, no Sc
   await expect(mine.getByRole("row", { name: /Spring brunch/ })).toContainText("8:30 AM");
   await expect(page.getByRole("heading", { name: "Staffing Sheet" })).toHaveCount(0);
   await expect(page.getByRole("radiogroup", { name: "View" })).toHaveCount(0);
-  await expect(editButton(page)).toHaveCount(0);
   const refused = await page.request.get("/api/schedule/sheet", { headers: { authorization } });
   expect(refused.status()).toBe(403);
   const write = await page.request.patch(`/api/schedule/sheet/events/${gala}`, { headers: { authorization }, data: { notes: "x" } });
@@ -113,8 +122,9 @@ test("a staff member opening Schedule lands on My schedule: its tab first, no Sc
   await context.close();
 });
 
-test("the Admin sees My schedule then Schedule; Schedule keeps the sheet and Notes only, and a Schedule layout saved with the personal cards loads and saves", async ({ page }) => {
+test("the Admin sees My schedule then Schedule; Schedule holds the sheet only, and a layout saved with the personal cards and Notes loads and saves; notes stay under Staffing › Notes", async ({ page }) => {
   await seedShifts();
+  await browserDb((db) => insertNote(db, { title: "Crew rules", text: "Black shoes", by: seedUsers[0].id, pinned: true }));
   // Saved before My schedule: the sheet, then My shifts and My availability side by side, then Notes.
   const line = (cols: number[]) => ({ height: 300, cols, merges: [], stacks: [] });
   await browserDb((db) => db.insert(s.uiLayout).values({ pageKey: "staffing.schedule", updatedBy: seedUsers[0].id, layout: {
@@ -133,20 +143,22 @@ test("the Admin sees My schedule then Schedule; Schedule keeps the sheet and Not
   await expect(tabs.nth(0)).toHaveText("My Schedule");
   await expect(tabs.nth(1)).toHaveText("Schedule");
   await expect(page.getByRole("heading", { name: "Staffing Sheet" })).toBeVisible();
-  await expect(sectionOf(page, "Notes")).toBeVisible();
+  await expect(page.locator('[data-block-id="pinned-note"]')).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "My Shifts", exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "My Availability", exact: true })).toHaveCount(0);
   // 1280×800 with the page editor open: the sheet card's heading isn't crowded;
   // the saved layout saves without the moved cards.
   await startEditing(page);
   await expectNoCrowding(sectionOf(page, "Staffing Sheet").locator(".section-heading").first());
-  await (await phoneToggle(page, "Notes")).click();
+  await (await phoneToggle(page, "Staffing")).click();
   await saveAndExit(page);
   const saved = async () => (await browserDb((db) => db.select().from(s.uiLayout).where(eq(s.uiLayout.pageKey, "staffing.schedule"))))[0];
   await expect.poll(async () => (await saved()).layout.blocks.map((block) => block.id).sort())
-    .toEqual(["pinned-note", "staffing"]);
+    .toEqual(["staffing"]);
   await page.reload();
   await expect(page.getByRole("heading", { name: "Staffing Sheet" })).toBeVisible();
+  await page.goto("/#/staffing/notes");
+  await expect(page.getByRole("link", { name: "Crew rules" })).toBeVisible();
   // My schedule: the Admin's own shifts and availability, with the editor open.
   await tabs.nth(0).click();
   await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
@@ -163,17 +175,14 @@ test("the Admin plans the crew on the staffing sheet: phases, a role with its de
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
   await expect(page.getByRole("heading", { name: "Staffing Sheet" })).toBeVisible();
-  await edit(page);
+  await edit(page, lunch, gala);
   const row = rowOf(page, lunch);
   await expect(row).toBeVisible();
   // Phases.
   await row.getByRole("button", { name: "Add Phase", exact: true }).click();
   await row.getByLabel("Phase", { exact: true }).last().fill("7AM–10AM Early load-in");
-  await row.getByLabel("Phase", { exact: true }).last().press("Enter");
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await row.getByRole("button", { name: "Add Phase", exact: true }).click();
   await row.getByLabel("Phase", { exact: true }).last().fill("2PM–3PM Breakdown");
-  await row.getByLabel("Phase", { exact: true }).last().press("Enter");
   await expect(row.getByLabel("Phase", { exact: true })).toHaveCount(2);
   // A role takes the phases' first and last times.
   await choose(row.getByLabel("Add Role", { exact: true }), "Server");
@@ -185,32 +194,28 @@ test("the Admin plans the crew on the staffing sheet: phases, a role with its de
   await expect(row.getByRole("combobox", { name: "Person", exact: true })).toHaveText(staffUser.name);
   await expect(row).toContainText("1 of 1 roles filled");
   await row.getByLabel("Notes", { exact: true }).fill("Bring the long tables");
-  await row.getByLabel("Notes", { exact: true }).blur();
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
-  // The same person on Fall gala at an overlapping time: no warning.
+  // The same person on another day: no warning.
   const galaRow = rowOf(page, gala);
   await pickPerson(galaRow.getByRole("combobox", { name: "Person", exact: true }).nth(1), staffUser.name);
   await expect(page.getByRole("alert")).toHaveCount(0);
-  // The page opens in View again: Edit isn't remembered.
+  await save(page);
   await page.reload();
-  await expect(editButton(page)).toBeVisible();
-  await expect(rowOf(page, lunch).locator("input, textarea")).toHaveCount(0);
   await expect(rowOf(page, lunch)).toContainText("Bring the long tables");
-  await edit(page);
+  await expect(rowOf(page, lunch).locator("input, textarea")).toHaveCount(0);
+  await edit(page, lunch);
   const again = rowOf(page, lunch);
   await expect(again.getByLabel("Phase", { exact: true })).toHaveCount(2);
   await expect(again.getByLabel("Time", { exact: true })).toHaveValue("7AM–3PM");
   await expect(again.getByRole("combobox", { name: "Person", exact: true })).toHaveText(staffUser.name);
   await expect(again.getByLabel("Notes", { exact: true })).toHaveValue("Bring the long tables");
-  // 1280×800 with the editor open: the toolbar and a row aren't crowded.
+  // 1280×800 with the editor open: the heading, the toolbar and a row aren't crowded.
   await startEditing(page);
-  await expect(page.getByRole("button", { name: "Add Event", exact: true })).toBeVisible();
-  await expectNoCrowding(page.locator(".schedule-editing-bar"));
+  await expectNoCrowding(heading(page));
   await expectNoCrowding(page.locator(".sheet-toolbar").first());
   await expectNoCrowding(rowOf(page, lunch).locator(".sheet-role").first());
 });
 
-test("the Person filter shows one person's shifts as Date, Event, Role and time, Notes; Edit keeps the full rows; All staff shows every event", async ({ page }) => {
+test("the Person filter shows one person's shifts as Date, Event, Role and time, Notes; an edited row shows in full; All staff shows every event", async ({ page }) => {
   await seedShifts();
   await browserDb((db) => db.update(s.events).set({ staffingNotes: "Load in by the side door" }).where(eq(s.events.id, gala)));
   await page.goto("/#/staffing/schedule");
@@ -228,77 +233,165 @@ test("the Person filter shows one person's shifts as Date, Event, Role and time,
   await expect(rowOf(page, gala)).toContainText("Load in by the side door");
   await expect(rowOf(page, gala).locator('.record-bubble[data-record-kind="event"]')).toHaveAttribute("href", new RegExp(`/events/${gala}$`));
   await expect(page.locator('.sheet-toolbar .record-bubble[data-record-kind="person"]')).toHaveText(staffUser.name);
-  // Edit: the person's events in full, their roles highlighted.
-  await edit(page);
+  // A row opened for editing shows in full, the person's roles highlighted.
+  await edit(page, gala);
   await expect(rowOf(page, gala).locator(".sheet-role.is-highlighted")).toHaveCount(1);
   await expect(rowOf(page, gala).locator(".sheet-role")).toHaveCount(2);
-  await doneButton(page).click();
+  await button(page, "Cancel").click();
+  await expect(shifts).toBeVisible();
   await choose(page.getByLabel("Person Filter"), "all");
   await expect(rowOf(page, lunch)).toBeVisible();
   await expect(page.getByRole("table", { name: "Staffing Sheet" })).toBeVisible();
 });
 
-test("dragging over date cells selects rows; Delete rows asks, then moves the events to Deleted records", async ({ page }) => {
+test("a click selects a row and Shift a range; Delete asks once, then moves the events to Deleted records", async ({ page }) => {
   await seedShifts();
   await page.goto("/#/staffing/schedule");
-  // Add event and Delete rows live on the editing bar.
-  await expect(page.getByRole("button", { name: "Add Event", exact: true })).toHaveCount(0);
-  await edit(page);
-  // Add event makes a booked event, named in place.
-  await page.getByRole("button", { name: "Add Event", exact: true }).click();
+  // Add Event starts a row that is saved like any other: a booked event.
+  await button(page, "Add Event").click();
   const name = page.getByLabel("Event Name").and(page.locator(":focus"));
   await name.fill("Prep day");
-  await name.press("Enter");
+  await save(page);
   await expect.poll(async () => browserDb(async (db) =>
     db.select({ status: s.events.status }).from(s.events).where(eq(s.events.title, "Prep day")))).toEqual([{ status: "preparation" }]);
-  const dates = [gala, lunch, brunch].map((id) => rowOf(page, id).locator(".sheet-day"));
-  await expect(page.getByRole("button", { name: "Delete Rows" })).toBeDisabled();
-  await dates[0].click();
-  await expect(page.getByRole("button", { name: "Delete 1 Row" })).toBeEnabled();
-  await dates[0].hover();
-  await page.mouse.down();
-  await dates[1].hover();
-  await dates[2].hover();
-  await page.mouse.up();
-  await page.getByRole("button", { name: "Delete 3 Rows" }).click();
+  await expect(button(page, "Delete")).toHaveCount(0);
+  await select(page, gala);
+  await expect(heading(page)).toContainText("1 selected");
+  await select(page, brunch, true);
+  await expect(heading(page)).toContainText("3 selected");
+  await expect(rowOf(page, lunch)).toHaveAttribute("aria-selected", "true");
+  await button(page, "Delete").click();
   const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText("Delete 3 rows?");
   await expect(dialog).toContainText("Fall gala");
   await expect(dialog).toContainText("Winter lunch");
   await expect(dialog).toContainText("Spring brunch");
   await dialog.getByRole("button", { name: "Cancel" }).click();
   await expect(rowOf(page, gala)).toBeVisible();
-  await page.getByRole("button", { name: "Delete 3 Rows" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
+  // Two of the three: the third is cleared with another click.
+  await select(page, lunch);
+  await expect(heading(page)).toContainText("2 selected");
+  await button(page, "Delete").click();
+  await expect(dialog).toContainText("Delete 2 rows?");
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
   await expect(rowOf(page, gala)).toHaveCount(0);
   await expect(rowOf(page, brunch)).toHaveCount(0);
+  await expect(rowOf(page, lunch)).toBeVisible();
   // The rows leave the screen at once, before the server has moved them.
   await expect.poll(async () => (await browserDb(async (db) =>
-    db.select().from(s.deletions).where(and(eq(s.deletions.entityType, "event"), inArray(s.deletions.entityId, [gala, lunch, brunch]))))).length).toBe(3);
+    db.select().from(s.deletions).where(and(eq(s.deletions.entityType, "event"), inArray(s.deletions.entityId, [gala, lunch, brunch]))))).length).toBe(2);
 });
+
+test("two selected rows open for editing alone; Cancel puts everything back, and Save Changes saves both at once", async ({ page }) => {
+  await seedShifts();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/staffing/schedule");
+  await select(page, gala);
+  await select(page, lunch);
+  await expect(heading(page)).toContainText("2 selected");
+  await expect(heading(page).getByRole("button")).toHaveText(["Edit", "Cancel", "Delete", "Collapse All"]);
+  await expect(page.getByRole("button", { name: "Edit", exact: true })).toHaveCount(1);
+  // Selected isn't told by color alone.
+  await expect(rowOf(page, gala)).toContainText("Selected");
+  await button(page, "Edit").click();
+  await expect(heading(page)).toContainText("Editing 2 rows");
+  await expect(page.locator(".staffing-sheet tr[data-editing]")).toHaveCount(2);
+  await expect(rowOf(page, brunch).locator("input, textarea")).toHaveCount(0);
+  const server = rowOf(page, gala).locator("li.sheet-role").filter({ has: page.locator('[data-value="Server"]') });
+  await pickPerson(server.getByRole("combobox", { name: "Person", exact: true }), kitchenStaff.name);
+  await rowOf(page, gala).getByRole("button", { name: "Add Phase", exact: true }).click();
+  await rowOf(page, gala).getByLabel("Phase", { exact: true }).fill("4PM Setup");
+  // Cancel asks once something was typed, and Keep Editing keeps it.
+  await button(page, "Cancel").click();
+  await answerDialog(page, "Keep Editing");
+  await expect(server.getByRole("combobox", { name: "Person", exact: true })).toHaveText(kitchenStaff.name);
+  await button(page, "Cancel").click();
+  await answerDialog(page, "Discard");
+  const saved = rowOf(page, gala).locator(".sheet-view-role", { hasText: "Server" });
+  await expect(saved).toContainText(staffUser.name);
+  await expect(rowOf(page, gala)).not.toContainText("4PM Setup");
+  await page.reload();
+  await expect(saved).toContainText(staffUser.name);
+  await expect(rowOf(page, gala)).not.toContainText("4PM Setup");
+  // Both rows with one press.
+  await edit(page, gala, lunch);
+  await pickPerson(server.getByRole("combobox", { name: "Person", exact: true }), kitchenStaff.name);
+  await rowOf(page, lunch).getByLabel("Notes", { exact: true }).fill("Bring the long tables");
+  await save(page);
+  await page.reload();
+  await expect(saved).toContainText(kitchenStaff.name);
+  await expect(rowOf(page, lunch)).toContainText("Bring the long tables");
+  // 1280×800 with the page editor open: the heading isn't crowded, with rows
+  // selected and with rows open.
+  await select(page, gala);
+  await select(page, lunch);
+  await startEditing(page);
+  await expectNoCrowding(heading(page));
+});
+
+test("Space selects the row in focus and Escape clears it; a row's links and chevron don't select", async ({ page }) => {
+  await seedShifts();
+  await page.goto("/#/staffing/schedule");
+  await rowOf(page, gala).focus();
+  await page.keyboard.press("Space");
+  await expect(rowOf(page, gala)).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
+  await expect(rowOf(page, gala)).toHaveAttribute("aria-selected", "false");
+  await expect(button(page, "Add Event")).toBeVisible();
+  await rowOf(page, gala).getByRole("button", { name: "Collapse Fall gala", exact: true }).click();
+  await expect(rowOf(page, gala)).toHaveAttribute("data-collapsed", "");
+  await expect(rowOf(page, gala)).toHaveAttribute("aria-selected", "false");
+  await expect(heading(page)).not.toContainText("selected");
+  await rowOf(page, gala).getByRole("link", { name: "Fall gala" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${gala}`));
+});
+
+test("a row that can't be saved stays open with its message while the other is saved", async ({ page }) => {
+  await seedShifts();
+  await page.goto("/#/staffing/schedule");
+  await edit(page, gala, lunch);
+  await rowOf(page, gala).getByLabel("Event Name").fill("");
+  await rowOf(page, gala).getByLabel("Notes", { exact: true }).fill("Coats go in the back room");
+  await rowOf(page, lunch).getByLabel("Notes", { exact: true }).fill("Bring the long tables");
+  await button(page, "Save Changes").click();
+  await expect(rowOf(page, gala).getByRole("alert")).toHaveText("Name the event.");
+  await expect(rowOf(page, gala).getByLabel("Event Name")).toBeFocused();
+  await expect(rowOf(page, gala).getByLabel("Notes", { exact: true })).toHaveValue("Coats go in the back room");
+  await expect(rowOf(page, lunch).locator("input, textarea")).toHaveCount(0);
+  await expect(rowOf(page, lunch)).toContainText("Bring the long tables");
+  await expect(page.locator(".sheet-toolbar").getByRole("status")).toHaveText("Saved: Winter lunch. Not saved: Fall gala.");
+  // Someone else changes the open row: the save says so and overwrites nothing.
+  await rowOf(page, gala).getByLabel("Event Name").fill("Fall gala");
+  await browserDb((db) => db.update(s.events).set({ staffingNotes: "Use the north door" }).where(eq(s.events.id, gala)));
+  await button(page, "Save Changes").click();
+  await expect(rowOf(page, gala).getByRole("alert")).toContainText("Someone else changed this event");
+  await expect(rowOf(page, gala).locator(".sheet-row-error")).toContainText("Use the north door");
+  await expect(rowOf(page, gala).getByLabel("Notes", { exact: true })).toHaveValue("Coats go in the back room");
+  await save(page);
+  await expect(rowOf(page, gala)).toContainText("Coats go in the back room");
+});
+
 
 // The Internal check on a sheet row sets the event's type: checked, Internal
 // (an internal event); cleared, no type, after asking to make it a client event.
 test("Add event, then Internal checked, makes an event of type Internal; clearing it asks and clears the type", async ({ page }) => {
   await seedShifts();
   await page.goto("/#/staffing/schedule");
-  await edit(page);
-  await page.getByRole("button", { name: "Add Event", exact: true }).click();
+  await button(page, "Add Event").click();
   const name = page.getByLabel("Event Name").and(page.locator(":focus"));
   await name.fill("Pickup run");
-  await name.press("Enter");
+  await page.locator(".staffing-sheet tr[data-editing]").getByRole("checkbox", { name: "Internal" }).check();
+  await save(page);
   const added = async () => (await browserDb((db) => db.select().from(s.events).where(eq(s.events.title, "Pickup run"))))[0];
   await expect.poll(async () => (await added())?.status).toBe("preparation");
-  const row = rowOf(page, (await added()).id);
-  const internal = row.getByRole("checkbox", { name: "Internal" });
-  // The check follows the saved event, so it turns on only after the
-  // server answers: click it, then wait for the change.
-  await internal.click();
-  await expect(internal).toBeChecked();
-  await expect.poll(async () => (await added()).eventType).toBe("Internal");
-  expect(await added()).toMatchObject({ internal: true, status: "preparation" });
+  expect(await added()).toMatchObject({ internal: true, eventType: "Internal", status: "preparation" });
+  const { id } = await added();
+  await edit(page, id);
+  const internal = rowOf(page, id).getByRole("checkbox", { name: "Internal" });
   await internal.click();
   await answerDialog(page, "Make It a Client Event");
   await expect(internal).not.toBeChecked();
+  await save(page);
   await expect.poll(async () => (await added()).internal).toBe(false);
   expect((await added()).eventType).toBe("");
 });
@@ -381,37 +474,39 @@ test("a staff member marks a day unavailable and the Grid greys it; an assignmen
   await context.close();
 });
 
-test("the sheet opens read-only in View; Edit shows the editing bar and inputs, Done goes back; bubbles open their record", async ({ page }) => {
+test("the sheet opens with no inputs; an edited row's changes show once saved, leaving the List asks about unsaved ones, and bubbles open their record", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
   const sheet = page.getByRole("table", { name: "Staffing Sheet" });
   await expect(sheet).toBeVisible();
-  // View: plain text, no inputs, and no editing bar.
+  // Plain text, no inputs.
   await expect(sheet.locator("input, textarea, select, [role='combobox']")).toHaveCount(0);
-  await expect(page.getByRole("region", { name: "Editing the Schedule" })).toHaveCount(0);
   await expect(rowOf(page, gala).locator(".sheet-view-role", { hasText: "Bartender" })).toContainText("No one yet");
   await expect(rowOf(page, gala).locator(".sheet-view-role", { hasText: "Server" }).locator('.record-bubble[data-record-kind="person"]'))
     .toHaveText(staffUser.name);
   await expectNoCrowding(page.locator(".sheet-toolbar").first());
-  // Edit: the editing bar and the inputs; Done goes back to View.
-  await edit(page);
+  await edit(page, gala);
   await expect(rowOf(page, gala).getByLabel("Event Name")).toHaveValue("Fall gala");
-  await expect(page.getByRole("button", { name: "Add Event", exact: true })).toBeVisible();
-  // A change made in Edit shows in View without a reload.
+  // A saved change shows without a reload.
   await rowOf(page, gala).getByLabel("Notes", { exact: true }).fill("Coats go in the back room");
-  await rowOf(page, gala).getByLabel("Notes", { exact: true }).blur();
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
-  await doneButton(page).click();
-  await expect(page.getByRole("region", { name: "Editing the Schedule" })).toHaveCount(0);
+  await save(page);
   await expect(sheet.locator("input, textarea")).toHaveCount(0);
   await expect(rowOf(page, gala)).toContainText("Coats go in the back room");
-  // Switching to the Grid and back leaves Edit.
-  await edit(page);
+  // Going to the Grid or another page with something typed asks first.
+  await edit(page, gala);
+  await rowOf(page, gala).getByLabel("Notes", { exact: true }).fill("Not this");
   await page.getByRole("radio", { name: "Grid" }).click();
-  await expect(editButton(page)).toHaveCount(0);
+  await answerDialog(page, "Keep Editing");
+  await expect(rowOf(page, gala).getByLabel("Notes", { exact: true })).toHaveValue("Not this");
+  await page.getByRole("navigation", { name: "Staffing Pages" }).getByRole("link", { name: "My Schedule" }).click();
+  await answerDialog(page, "Keep Editing");
+  await expect(rowOf(page, gala).getByLabel("Notes", { exact: true })).toHaveValue("Not this");
+  await page.getByRole("radio", { name: "Grid" }).click();
+  await answerDialog(page, "Discard");
+  await expect(page.getByTestId("grid-week")).toBeVisible();
   await page.getByRole("radio", { name: "List" }).click();
-  await expect(editButton(page)).toBeVisible();
+  await expect(rowOf(page, gala)).toContainText("Coats go in the back room");
   // A typed person is plain text; a linked person opens their staff page.
   await browserDb((db) => db.update(s.eventStaffSlots).set({ personName: "Dana or Leo" }).where(eq(s.eventStaffSlots.position, "Bartender")));
   await page.reload();
@@ -421,7 +516,7 @@ test("the sheet opens read-only in View; Edit shows the editing bar and inputs, 
   await rowOf(page, gala).locator(".sheet-view-role", { hasText: "Server" }).getByRole("link", { name: staffUser.name }).click();
   await expect(page).toHaveURL(new RegExp(`#/staff/${staffUser.id}`));
   await page.goBack();
-  // 1280×800 with the page editor open, in View (Edit: the planning test).
+  // 1280×800 with the page editor open (a row being edited: the planning test).
   await startEditing(page);
   await expectNoCrowding(page.locator(".sheet-toolbar").first());
   await expectNoCrowding(rowOf(page, gala).locator(".sheet-view-role").first());
@@ -468,9 +563,9 @@ test("long names and notes wrap: two-line event names, roles without ellipsis, N
     return box.left >= cell.left - 1 && box.right <= cell.right + 1;
   });
   expect(await fits(viewName)).toBe(true);
-  await edit(page);
+  await edit(page, gala);
   const row = rowOf(page, gala);
-  // Edit: the name box shows every word on two or more lines, nothing hidden.
+  // Editing: the name box shows every word on two or more lines, nothing hidden.
   const name = row.getByLabel("Event Name");
   const nameBox = await name.evaluate((element) => ({
     lines: Math.round(element.clientHeight / parseFloat(getComputedStyle(element).lineHeight)),
@@ -498,13 +593,11 @@ test("long names and notes wrap: two-line event names, roles without ellipsis, N
   const full = await heights();
   expect(full.notes).toBeGreaterThan(empty.notes);
   expect(await notes.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeLessThanOrEqual(1);
-  await notes.blur();
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   await notes.fill("Short");
   expect((await heights()).notes).toBeLessThan(full.notes);
 
   // Grid: a long event name wraps inside its card without spilling over.
-  await doneButton(page).click();
+  await save(page);
   await page.getByRole("radio", { name: "Grid" }).click();
   await expect(page.getByTestId("grid-week")).toBeVisible();
   const card = page.locator(".grid-role", { hasText: "Harborview" }).first();
@@ -517,43 +610,73 @@ test("long names and notes wrap: two-line event names, roles without ellipsis, N
   })).toBe(true);
 });
 
-test("on a phone the sheet stays readable in View and the Edit button is in reach", async ({ page }) => {
+test("on a phone the sheet stays readable, and a row can be selected, edited, saved and canceled", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/staffing/schedule");
   await expect(page.getByRole("table", { name: "Staffing Sheet" })).toBeVisible();
-  await expect(editButton(page)).toBeInViewport();
+  await expect(button(page, "Add Event")).toBeInViewport();
   await expectNoCrowding(page.locator(".sheet-toolbar").first());
   // The page itself doesn't scroll sideways; a wide sheet scrolls in its block.
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-  await edit(page);
-  await expect(rowOf(page, gala).getByLabel("Event Name")).toBeVisible();
+  await edit(page, gala);
+  await expectNoCrowding(heading(page));
+  await rowOf(page, gala).getByLabel("Notes", { exact: true }).fill("Coats go in the back room");
+  await save(page);
+  await expect(rowOf(page, gala)).toContainText("Coats go in the back room");
+  await edit(page, gala);
+  await rowOf(page, gala).getByLabel("Notes", { exact: true }).fill("Not this");
+  await button(page, "Cancel").click();
+  await answerDialog(page, "Discard");
+  await expect(rowOf(page, gala)).toContainText("Coats go in the back room");
 });
 
-test("two events on one day both show their date, and the sheet's headings are Date, Event, Role, Person, Time, Notes in View and Edit", async ({ page }) => {
+test("a day's date shows once, on its first listed event, and stays there for a screen reader on the others; the headings are Date, Event, Role, Person, Time, Notes", async ({ page }) => {
   await seedShifts();
-  const late = "c4100000-0000-4000-8000-0000000000f4";
+  const [late, last] = ["c4100000-0000-4000-8000-0000000000f4", "c4100000-0000-4000-8000-0000000000f5"];
   await browserDb(async (db) => {
-    await db.insert(s.events).values({ id: late, title: "Late supper", startsAt: on(3, "21:00"), status: "preparation" });
+    await db.insert(s.events).values([
+      { id: late, title: "Late supper", startsAt: on(3, "20:00"), status: "preparation" },
+      { id: last, title: "Midnight snack", startsAt: on(3, "22:00"), status: "preparation" },
+    ]);
+    // The staff member works the second and the third of the day's events.
+    for (const eventId of [late, last]) {
+      const [shift] = await db.insert(s.eventShifts).values({ eventId, kind: "event_day", startsAt: on(3, "20:00"), endsAt: on(3, "23:00") })
+        .returning({ id: s.eventShifts.id });
+      await db.insert(s.eventStaffSlots).values({ shiftId: shift.id, position: "Server", department: "service", assigneeId: salesManager.id });
+    }
   });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
   const sheet = page.getByRole("table", { name: "Staffing Sheet" });
-  const date = await rowOf(page, gala).locator(".sheet-date").innerText();
-  // The second event of the day repeats the date instead of "same day".
-  await expect(rowOf(page, late).locator(".sheet-date")).toHaveText(date);
-  await expect(sheet).not.toContainText("same day");
+  const date = (id: string) => rowOf(page, id).locator(".sheet-view-date");
+  // Out of sight means a single pixel; the text is still there to be read out.
+  const width = (id: string) => date(id).evaluate((element) => element.getBoundingClientRect().width);
+  await expect(date(gala)).toBeVisible();
+  const day = await date(gala).innerText();
+  expect(await width(gala)).toBeGreaterThan(20);
+  for (const id of [late, last]) {
+    await expect(date(id)).toHaveText(day);
+    expect(await width(id)).toBeLessThanOrEqual(1);
+  }
+  expect(await width(lunch)).toBeGreaterThan(20);
+  // Collapsed rows follow the same rule.
+  await button(page, "Collapse All").click();
+  expect(await width(gala)).toBeGreaterThan(20);
+  expect(await width(late)).toBeLessThanOrEqual(1);
+  await button(page, "Expand All").click();
   // The Staff column names its parts.
   const headings = ["Date", "Event", "Role", "Person", "Time", "Notes"];
   await expect(sheet.locator("thead")).toHaveText(new RegExp(headings.join(".*")));
-  await edit(page);
-  const editing = page.locator("table.sheet-table--edit");
-  await expect(editing.locator("thead")).toHaveText(new RegExp(headings.join(".*")));
-  await expect(editing).not.toContainText("same day");
-  await expect(rowOf(page, late).locator(".sheet-day")).toHaveText(date);
+  // With the day's first event filtered out, the next one has the date.
+  await choose(page.getByLabel("Person Filter"), salesManager.id);
+  await expect(rowOf(page, gala)).toHaveCount(0);
+  expect(await width(late)).toBeGreaterThan(20);
+  expect(await width(last)).toBeLessThanOrEqual(1);
+  await choose(page.getByLabel("Person Filter"), "all");
   // 1280×800 with the page editor open: the headings don't crowd.
   await startEditing(page);
-  await expectNoCrowding(editing.locator("thead"));
+  await expectNoCrowding(sheet.locator("thead"));
 });
 
 test("View keeps a role's Role, Person and Time on one line, cut off with \"…\" and whole on hover", async ({ page }) => {
@@ -589,25 +712,23 @@ test("View keeps a role's Role, Person and Time on one line, cut off with \"…\
   await expectNoCrowding(row.locator(".sheet-staff"));
 });
 
-test("a note on a position: + Note in Edit, a line under the role in View, the Note box on the event page, and clearing it", async ({ page }) => {
+test("a note on a position: + Note while editing, a line under the role once saved, the Note box on the event page, and clearing it", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
-  await edit(page);
+  await edit(page, gala);
   const bartender = rowOf(page, gala).locator("li.sheet-role").filter({ has: page.locator('[data-value="Bartender"]') });
-  // + Note opens a box under the role; Enter saves it.
+  // + Note opens a box under the role; it is saved with the row.
   await bartender.getByRole("button", { name: "Note", exact: true }).click();
   const note = bartender.getByRole("textbox", { name: "Position Note" });
   await expect(note).toBeFocused();
   await note.fill("float");
-  await note.press("Enter");
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   // The box sits under the Person box, and the role keeps its line.
   const [person, box] = await Promise.all([bartender.getByRole("combobox", { name: "Person", exact: true }).boundingBox(), note.boundingBox()]);
   expect(box!.y).toBeGreaterThan(person!.y + person!.height - 1);
   expect(Math.abs(box!.x - person!.x)).toBeLessThan(16);
-  await doneButton(page).click();
-  // View: "↳ float" under the role, starting under the Person column.
+  await save(page);
+  // "↳ float" under the role, starting under the Person column.
   const line = rowOf(page, gala).locator(".sheet-view-role", { hasText: "Bartender" });
   await expect(line.locator(".sheet-view-note")).toHaveText("↳ float");
   const [personColumn, noteLine] = await Promise.all([line.locator(".sheet-view-person").boundingBox(), line.locator(".sheet-view-note").boundingBox()]);
@@ -621,15 +742,13 @@ test("a note on a position: + Note in Edit, a line under the role in View, the N
   await expect(staffing.locator(".event-staffing-note-text")).toHaveText("float");
   // Emptying the box removes the note and its line.
   await page.goto("/#/staffing/schedule");
-  await edit(page);
+  await edit(page, gala);
   const again = rowOf(page, gala).locator("li.sheet-role").filter({ has: page.locator('[data-value="Bartender"]') });
   await again.getByRole("textbox", { name: "Position Note" }).fill("");
-  await again.getByRole("textbox", { name: "Position Note" }).press("Enter");
-  await expect(again.getByRole("button", { name: "Note", exact: true })).toBeVisible();
-  await doneButton(page).click();
+  await save(page);
   await expect(rowOf(page, gala).locator(".sheet-view-note")).toHaveCount(0);
-  // 1280×800 with the page editor open, in Edit.
-  await edit(page);
+  // 1280×800 with the page editor open and the row being edited.
+  await edit(page, gala);
   await startEditing(page);
   await expectNoCrowding(rowOf(page, gala).locator("li.sheet-role").first());
 });
@@ -638,7 +757,7 @@ test("the person picker: search, Enter picks, use as typed, Clear, and it stays 
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
-  await edit(page);
+  await edit(page, gala);
   const bartender = rowOf(page, gala).locator("li.sheet-role").filter({ has: page.locator('[data-value="Bartender"]') });
   const box = bartender.getByRole("combobox", { name: "Person", exact: true });
   await expect(box).toHaveText("No one yet");
@@ -658,7 +777,6 @@ test("the person picker: search, Enter picks, use as typed, Clear, and it stays 
   await search.press("Enter");
   await expect(picker).toHaveCount(0);
   await expect(box).toHaveText(first);
-  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
   // A name nobody has is kept as typed.
   await box.click();
   await search.fill("Ian from the farm");
@@ -688,7 +806,7 @@ test("the person picker: search, Enter picks, use as typed, Clear, and it stays 
   await expectNoCrowding(bartender);
 });
 
-test("a row's chevron collapses it to one line and opens it again; Collapse all and Expand all; collapsed rows stay so for that person only", async ({ page, browser }) => {
+test("a row's chevron collapses it to one line and opens it again; one button collapses or expands them all; collapsed rows stay so for that person only", async ({ page, browser }) => {
   await seedShifts();
   await browserDb((db) => db.update(s.events).set({ staffingPhases: ["4PM Setup", "6PM Service"] }).where(eq(s.events.id, gala)));
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -708,11 +826,14 @@ test("a row's chevron collapses it to one line and opens it again; Collapse all 
   // Pressing it again shows the roles.
   await galaRow.getByRole("button", { name: "Expand Fall gala", exact: true }).click();
   await expect(galaRow.locator(".sheet-view-role")).toHaveCount(2);
-  // Collapse all and Expand all act on every listed row.
+  // One button acts on every listed row: Collapse All while any is open,
+  // Expand All once every one is collapsed.
   const card = sectionOf(page, "Staffing Sheet");
+  await expect(card.getByRole("button", { name: "Expand All", exact: true })).toHaveCount(0);
   await card.getByRole("button", { name: "Collapse All", exact: true }).click();
   await expect(page.locator(".staffing-sheet tbody tr[data-event-id]:not([data-collapsed])")).toHaveCount(0);
   await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
+  await expect(card.getByRole("button", { name: "Collapse All", exact: true })).toHaveCount(0);
   await card.getByRole("button", { name: "Expand All", exact: true }).click();
   await expect(page.locator(".staffing-sheet tbody tr[data-collapsed]")).toHaveCount(0);
   // Kept for this person after a reload.
@@ -734,55 +855,60 @@ test("a row's chevron collapses it to one line and opens it again; Collapse all 
   // The page's cards don't fold and it offers no Collapse / Expand of its
   // own, also once its layout is saved; the rows keep their control.
   for (const saved of [false, true]) {
-    const put = saved ? await putLayout(page, "staffing.schedule", rowsDoc([row([10000], 5000), row([10000], 2000)], [builtin("staffing", 0, 0), builtin("pinned-note", 0, 1)])) : null;
+    const put = saved ? await putLayout(page, "staffing.schedule", rowsDoc([row([10000], 5000)], [builtin("staffing", 0, 0)])) : null;
     expect(put?.status ?? 200).toBe(200);
     if (saved) await page.reload();
     await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
     await expect(page.locator(".section-fold")).toHaveCount(0);
     await expect(page.locator(".fold-all")).toHaveCount(0);
     await expect(sectionOf(page, "Staffing Sheet").getByRole("button", { name: "Collapse All", exact: true })).toBeVisible();
-    await expect(sectionOf(page, "Staffing Sheet").getByRole("button", { name: "Expand All", exact: true })).toBeVisible();
     await expect(rowOf(page, gala).getByRole("button", { name: "Collapse Fall gala", exact: true })).toBeVisible();
   }
 });
 
-test("in Edit a collapsed row is selected on its date and deleted with Delete rows; a new event row is open with its name focused", async ({ page }) => {
+test("a collapsed row is selected and deleted like an open one, and opens for editing; a new event's row is open with its name focused", async ({ page }) => {
   await seedShifts();
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/staffing/schedule");
-  await edit(page);
   const lunchRow = rowOf(page, lunch);
   await lunchRow.getByRole("button", { name: "Collapse Winter lunch", exact: true }).click();
   await expect(lunchRow).toHaveAttribute("data-collapsed", "");
-  // One line: the date, the event's name and the count; no inputs.
-  await expect(lunchRow.locator("input, textarea")).toHaveCount(0);
-  await expect(lunchRow.locator(".sheet-collapsed-name")).toHaveText("Winter lunch");
-  await expect(lunchRow.locator(".sheet-collapsed-filled")).toHaveText("0 of 0 filled");
-  // The chevron keeps its own click: the row isn't selected by it.
-  await expect(lunchRow).toHaveAttribute("aria-selected", "false");
-  // Kept through a reload, in Edit too.
-  await page.reload();
-  await edit(page);
-  await expect(rowOf(page, lunch)).toHaveAttribute("data-collapsed", "");
-  await rowOf(page, lunch).locator(".sheet-day").click();
-  await expect(rowOf(page, lunch)).toHaveAttribute("aria-selected", "true");
-  await page.getByRole("button", { name: "Delete 1 Row" }).click();
+  await edit(page, lunch);
+  await expect(lunchRow).not.toHaveAttribute("data-collapsed");
+  await button(page, "Cancel").click();
+  await lunchRow.getByRole("button", { name: "Collapse Winter lunch", exact: true }).click();
+  await select(page, lunch);
+  await expect(lunchRow).toHaveAttribute("aria-selected", "true");
+  await button(page, "Delete").click();
   await expect(page.getByRole("alertdialog")).toContainText("Winter lunch");
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete", exact: true }).click();
-  await expect(rowOf(page, lunch)).toHaveCount(0);
+  await expect(lunchRow).toHaveCount(0);
   await expect.poll(async () => (await browserDb(async (db) =>
     db.select().from(s.deletions).where(and(eq(s.deletions.entityType, "event"), eq(s.deletions.entityId, lunch))))).length).toBe(1);
-  // After Collapse all, a new event's row is open with its name focused.
-  await sectionOf(page, "Staffing Sheet").getByRole("button", { name: "Collapse All", exact: true }).click();
-  await page.getByRole("button", { name: "Add Event", exact: true }).click();
+  // After Collapse All, a new event's row is open with its name focused.
+  await button(page, "Collapse All").click();
+  await button(page, "Add Event").click();
   const name = page.getByLabel("Event Name").and(page.locator(":focus"));
   await expect(name).toBeVisible();
   await name.fill("Prep day");
-  await name.press("Enter");
+  await save(page);
   await expect.poll(async () => (await browserDb((db) => db.select({ id: s.events.id }).from(s.events).where(eq(s.events.title, "Prep day")))).length).toBe(1);
   await expect(rowOf(page, gala)).toHaveAttribute("data-collapsed", "");
   // 1280×800 with the page editor open and rows collapsed.
   await startEditing(page);
   await expectNoCrowding(rowOf(page, gala));
-  await expectNoCrowding(sectionOf(page, "Staffing Sheet").locator(".section-heading").first());
+  await expectNoCrowding(heading(page));
+});
+
+// Signs in once, as the Sales Manager, after the permissions change.
+databaseTest("someone who may read the schedule but not change events can't select a row or add an event", async ({ page }) => {
+  await seedShifts();
+  await browserDb((db) => db.insert(s.rolePermissions).values({ role: "sales_manager", area: "events", level: "read" }));
+  await mockBrowserAuth(page, { userId: salesManager.id });
+  await page.goto("/#/staffing/schedule");
+  await expect(rowOf(page, gala)).toBeVisible();
+  await expect(button(page, "Collapse All")).toBeVisible();
+  await select(page, gala);
+  await expect(rowOf(page, gala)).not.toHaveAttribute("aria-selected");
+  await expect(heading(page).getByRole("button")).toHaveText(["Collapse All"]);
 });

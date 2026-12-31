@@ -3,6 +3,8 @@ import {
   sheetEventSchema,
   shiftRowSchema,
   staffingSheetSchema,
+  sheetBookingsSchema,
+  type SheetBookingsInput,
   type SheetEventCreate,
   type SheetEventUpdate,
   type SheetRoleUpdate,
@@ -27,8 +29,19 @@ const unavailable = (id: string, action = "") => `/api/schedule/unavailable/${en
 export const scheduleApi = {
   myShifts: (past = false) => request(shiftRowSchema.array(), `/api/schedule/my-shifts${query({ past: past ? "1" : undefined })}`),
   sheet: (past = false) => request(staffingSheetSchema, `/api/schedule/sheet${query({ past: past ? "1" : undefined })}`),
-  addEvent: (input: SheetEventCreate) => request(sheetEventSchema, "/api/schedule/sheet/events", "POST", input),
-  updateEvent: (id: string, input: SheetEventUpdate) => request(sheetEventSchema, sheetEvent(id), "PATCH", input),
+  addEvent: (input: SheetEventCreate) =>
+    request(sheetEventSchema, "/api/schedule/sheet/events", "POST", input).then((event) => {
+      if (input.roles?.some((role) => role.assigneeId || role.person)) usageStep("staff.assigned", { kind: "event", id: event.id });
+      return event;
+    }),
+  updateEvent: (id: string, input: SheetEventUpdate) =>
+    request(sheetEventSchema, sheetEvent(id), "PATCH", input).then((event) => {
+      if ([...(input.roles?.update ?? []), ...(input.roles?.add ?? [])].some((role) => role.assigneeId || role.person))
+        usageStep("staff.assigned", { kind: "event", id: event.id });
+      return event;
+    }),
+  // Who on the rows being edited is already booked at that time.
+  bookings: (input: SheetBookingsInput) => request(sheetBookingsSchema, "/api/schedule/sheet/bookings", "POST", input),
   addRole: (eventId: string, position: string) => request(sheetEventSchema, sheetEvent(eventId, "roles"), "POST", { position }),
   updateRole: (id: string, input: SheetRoleUpdate) =>
     request(sheetEventSchema, role(id), "PATCH", input).then((event) => {

@@ -41,6 +41,8 @@ const NO_PING = [
   /^\/api\/app-usage\/events\/?$/,
   // The BEOs kept on a device: it reads, and is a POST to carry their ids.
   /^\/api\/offline-beos\/?$/,
+  // Who on the staffing rows being edited is already booked: it only reads.
+  /^\/api\/schedule\/sheet\/bookings\/?$/,
   /^\/api\/events\/[^/]+\/planning\/outputs\/[^/]+\/preview\/?$/,
   /^\/api\/events\/[^/]+\/(pull-list|kitchen-menu)\/regenerate\/preview\/?$/,
 ];

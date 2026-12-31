@@ -1,6 +1,8 @@
 import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
-import { defaultDepartment } from "../../../shared/event-staff";
+import { can } from "../../../shared/policy";
+import { defaultDepartment, overlaps } from "../../../shared/event-staff";
 import {
   changeLines,
   changesByPerson,
@@ -8,19 +10,27 @@ import {
   matchPerson,
   NOTICE_QUIET_MS,
   peopleToNotify,
+  otherBookings,
   roleChanges,
+  sameSheetRow,
   type RoleState,
   type ScheduleWeek,
   type SchedulePerson,
+  type SheetBookings,
+  type SheetBookingsInput,
   type SheetEvent,
-  type SheetEventCreate,
   type SheetEventUpdate,
   type SheetRole,
+  type SheetRoleChanges,
+  type SheetRowBase,
   type EventRoleCreate,
   type SheetRoleUpdate,
   type ShiftRow,
   type StaffingSheet,
+  type sheetEventCreateSchema,
+  type sheetEventUpdateSchema,
 } from "../../../shared/schedule";
+import { STALE_CODE } from "../../../shared/schema-primitives";
 import { editsSchedule } from "../../../shared/visibility";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, utcToBusinessTime } from "../../../shared/time";
 import { defaultEventStatus, listedEventStatuses, eventInputSchema, internalEventType, type EventStatus, type FlowEvent } from "../../../shared/core-records";
@@ -30,7 +40,7 @@ import { events, eventShifts, eventStaffSlots, users, venues } from "../../db/sc
 import { ApiError, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { createEvent, getEvent, lockVisibleEvent, makeInternal, updateEvent } from "../events/events";
-import { findConflicts, getRoster } from "../events/event-staff";
+import { findConflicts, getRoster, workedTime } from "../events/event-staff";
 import { assertListLabels } from "../settings/settings";
 import { unavailableBetween, usualWeeksOf } from "./availability";
 import { staffSkillsByUser } from "./skills";
@@ -220,7 +230,7 @@ export async function staffingSheet(db: DbLike, actor: Actor, options: { past?: 
     }));
   const last = shown.at(-1)?.date ?? from;
   return {
-    canEdit: true,
+    canEdit: can(actor, "events.write"),
     staff: await staffList(db),
     events: shown,
     unavailable: await unavailableBetween(db, from, last),
@@ -239,16 +249,22 @@ async function sheetEvent(db: Db, actor: Actor, eventId: string): Promise<SheetE
     phases: event.staffingPhases, notes: event.staffingNotes, roles: [] };
 }
 
-// + Add event: a minimal Confirmed event (a booked job, with no lead),
-// with no phases or roles. Internal shifts are events too.
-export async function addSheetEvent(db: Db, actor: Actor, input: SheetEventCreate & { internal: boolean }) {
+// + Add event: a minimal Confirmed event (a booked job, with no lead) with the
+// phases, notes and roles written on its row, all saved together. Internal
+// shifts are events too.
+export async function addSheetEvent(db: Db, actor: Actor, input: z.output<typeof sheetEventCreateSchema>) {
   requireEditor(actor);
-  // Internal checked gives the event the Internal type, which makes it internal.
-  const created = await createEvent(db, actor, eventInputSchema.parse({
-    title: input.title, date: input.date, startTime: "09:00", status: defaultEventStatus,
-    eventType: input.internal ? internalEventType : "",
-  }));
-  return sheetEvent(db, actor, created.id);
+  const eventId = await db.transaction(async (tx) => {
+    // Internal checked gives the event the Internal type, which makes it internal.
+    const created = await createEvent(tx as Db, actor, eventInputSchema.parse({
+      title: input.title, date: input.date, startTime: "09:00", status: defaultEventStatus,
+      eventType: input.internal ? internalEventType : "",
+    }));
+    if (input.phases.length || input.notes) await saveSheetFields(tx as Db, actor, created.id, { phases: input.phases, notes: input.notes });
+    await saveRowRoles(tx, actor, created.id, { remove: [], update: [], add: input.roles });
+    return created.id;
+  });
+  return sheetEvent(db, actor, eventId);
 }
 
 // The event's own form input, so a title or date change goes through the
@@ -303,24 +319,43 @@ async function saveSheetFields(db: Db, actor: Actor, eventId: string, input: Pic
   });
 }
 
-export async function updateSheetEvent(db: Db, actor: Actor, eventId: string, input: SheetEventUpdate) {
+const moveDays = (instant: Date, days: number) => {
+  const { date, time } = utcToBusinessTime(instant);
+  return businessTimeToUtc(addLocalDays(date, days), time);
+};
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+
+// Refuses to save over a row someone else changed since it was opened, and
+// answers with the row as it is now.
+async function requireSameRow(tx: Db, actor: Actor, eventId: string, base: SheetRowBase) {
+  const row = await sheetEvent(tx, actor, eventId);
+  if (!sameSheetRow(row, base))
+    throw new ApiError(409, STALE_CODE, "Someone else changed this event since you opened it.", { row });
+}
+
+// One row's changes: all of them, or none when any is refused.
+export async function updateSheetEvent(db: Db, actor: Actor, eventId: string, input: z.output<typeof sheetEventUpdateSchema>) {
   requireEditor(actor);
-  const current = await getEvent(db, actor, eventId);
-  if ((input.title !== undefined && input.title !== current.title) || (input.date !== undefined && input.date !== current.date)) {
-    await updateEvent(db, actor, eventId, { ...eventInputOf(current), title: input.title ?? current.title, date: input.date ?? current.date });
-    // A new date moves the event's shifts by the same number of days, so its
-    // roles stay on the event's day.
-    if (input.date && input.date !== current.date) {
-      const days = Math.round((Date.parse(input.date) - Date.parse(current.date)) / 86_400_000);
-      const shifts = await db.select().from(eventShifts).where(and(eq(eventShifts.eventId, eventId), isNull(eventShifts.archivedAt)));
-      for (const shift of shifts) {
-        const move = (instant: Date) => { const { date, time } = utcToBusinessTime(instant); return businessTimeToUtc(addLocalDays(date, days), time); };
-        await db.update(eventShifts).set({ startsAt: move(shift.startsAt), endsAt: move(shift.endsAt), updatedBy: actor.userId })
-          .where(eq(eventShifts.id, shift.id));
+  await db.transaction(async (transaction) => {
+    const tx = transaction as Db;
+    await lockVisibleEvent(tx, actor, eventId);
+    if (input.base) await requireSameRow(tx, actor, eventId, input.base);
+    const current = await getEvent(tx, actor, eventId);
+    if ((input.title !== undefined && input.title !== current.title) || (input.date !== undefined && input.date !== current.date)) {
+      await updateEvent(tx, actor, eventId, { ...eventInputOf(current), title: input.title ?? current.title, date: input.date ?? current.date });
+      // A new date moves the event's shifts by the same number of days, so its
+      // roles stay on the event's day.
+      if (input.date && input.date !== current.date) {
+        const days = daysBetween(current.date, input.date);
+        const shifts = await tx.select().from(eventShifts).where(and(eq(eventShifts.eventId, eventId), isNull(eventShifts.archivedAt)));
+        for (const shift of shifts)
+          await tx.update(eventShifts).set({ startsAt: moveDays(shift.startsAt, days), endsAt: moveDays(shift.endsAt, days), updatedBy: actor.userId })
+            .where(eq(eventShifts.id, shift.id));
       }
     }
-  }
-  await saveSheetFields(db, actor, eventId, input);
+    await saveSheetFields(tx, actor, eventId, input);
+    if (input.roles) await saveRowRoles(tx, actor, eventId, input.roles);
+  });
   return sheetEvent(db, actor, eventId);
 }
 
@@ -335,6 +370,14 @@ const slotSnapshot = (row: typeof eventStaffSlots.$inferSelect) => ({
   archivedAt: row.archivedAt?.toISOString() ?? null,
 });
 
+// An event's own hours, for one without shifts: from its start to its end, or
+// four hours when it has no end.
+const eventHours = (event: { startsAt: Date; endsAt: Date | null }) => ({
+  startsAt: event.startsAt,
+  endsAt: event.endsAt && event.endsAt > event.startsAt ? event.endsAt : new Date(event.startsAt.getTime() + 4 * 3_600_000),
+});
+const mainShift = <S extends { kind: string }>(shifts: S[]): S | undefined => shifts.find((shift) => shift.kind === "event_day") ?? shifts[0];
+
 // The shift sheet roles go on: the event's event-day shift, else its first; an
 // event with none gets an event-day shift from its start to its end (or four
 // hours when it has no end).
@@ -342,12 +385,11 @@ async function sheetShift(tx: DbLike, actor: Actor, eventId: string) {
   const shifts = await tx.select().from(eventShifts)
     .where(and(eq(eventShifts.eventId, eventId), isNull(eventShifts.archivedAt)))
     .orderBy(asc(eventShifts.startsAt));
-  const found = shifts.find((shift) => shift.kind === "event_day") ?? shifts[0];
+  const found = mainShift(shifts);
   if (found) return found;
   const [event] = await tx.select().from(events).where(eq(events.id, eventId));
-  const endsAt = event.endsAt && event.endsAt > event.startsAt ? event.endsAt : new Date(event.startsAt.getTime() + 4 * 3_600_000);
   const [shift] = await tx.insert(eventShifts).values({
-    eventId, kind: "event_day", startsAt: event.startsAt, endsAt, createdBy: actor.userId, updatedBy: actor.userId,
+    eventId, kind: "event_day", ...eventHours(event), createdBy: actor.userId, updatedBy: actor.userId,
   }).returning();
   await writeAudit(tx, actor, { entityType: "event_shift", entityId: shift.id, action: "create", before: null,
     after: { eventId, kind: shift.kind, startsAt: shift.startsAt.toISOString(), endsAt: shift.endsAt.toISOString() } });
@@ -434,6 +476,61 @@ async function archiveRole(tx: DbLike, actor: Actor, roleId: string, onEvent?: s
     .where(eq(eventStaffSlots.id, roleId)).returning();
   await writeAudit(tx, actor, { entityType: "event_staff_slot", entityId: roleId, action: "archive", before: slotSnapshot(before), after: slotSnapshot(after) });
   return eventId;
+}
+
+// The role changes of one row. A refusal names the role it is about.
+async function saveRowRoles(tx: DbLike, actor: Actor, eventId: string, roles: SheetRoleChanges) {
+  const about = async (roleId: string, save: () => Promise<unknown>) => {
+    try {
+      await save();
+    } catch (cause) {
+      if (cause instanceof ApiError) throw new ApiError(cause.status, cause.code, cause.message, { ...cause.extra, roleId });
+      throw cause;
+    }
+  };
+  for (const roleId of roles.remove) await about(roleId, () => archiveRole(tx, actor, roleId, eventId));
+  for (const { id, ...changes } of roles.update) await about(id, () => changeRole(tx, actor, id, changes, eventId));
+  for (const { id, position, ...details } of roles.add)
+    await about(id, async () => changeRole(tx, actor, await insertRole(tx, actor, eventId, position), details, eventId));
+}
+
+// Who on rows being edited is already booked at that time, by role: the roles
+// as they stand on the screen, against every other event's saved roles and
+// against each other.
+export async function draftBookings(db: DbLike, actor: Actor, { rows }: SheetBookingsInput): Promise<SheetBookings> {
+  requireEditor(actor);
+  const eventIds = rows.map((row) => row.id);
+  if (!rows.some((row) => row.roles.length)) return {};
+  const stored = new Map((await db.select().from(events).where(inArray(events.id, eventIds))).map((event) => [event.id, event]));
+  const shifts = await db.select().from(eventShifts)
+    .where(and(inArray(eventShifts.eventId, eventIds), isNull(eventShifts.archivedAt))).orderBy(asc(eventShifts.startsAt));
+  const slots = shifts.length ? await db.select({ id: eventStaffSlots.id, shiftId: eventStaffSlots.shiftId }).from(eventStaffSlots)
+    .where(inArray(eventStaffSlots.shiftId, shifts.map((shift) => shift.id))) : [];
+  // Each role with the hours of its day, moved with the row's date.
+  const roles = rows.flatMap((row) => {
+    const event = stored.get(row.id);
+    const own = shifts.filter((shift) => shift.eventId === row.id);
+    const days = event ? daysBetween(dateOf(event.startsAt), row.date) : 0;
+    return row.roles.map((role) => {
+      const shiftId = slots.find((slot) => slot.id === role.id)?.shiftId;
+      const hours = own.find((shift) => shift.id === shiftId) ?? mainShift(own)
+        ?? eventHours(event ?? { startsAt: businessTimeToUtc(row.date, "09:00"), endsAt: null });
+      const shift = { id: role.id, startsAt: moveDays(hours.startsAt, days), endsAt: moveDays(hours.endsAt, days) };
+      return { row, role, shift, worked: workedTime(shift, role.time) };
+    });
+  });
+  const saved = await findConflicts(db, actor, roles.map(({ shift }) => shift),
+    roles.map(({ role }) => ({ id: role.id, shiftId: role.id, assigneeId: role.assigneeId, timeText: role.time })));
+  return Object.fromEntries(roles.flatMap(({ row, role, worked }) => {
+    const bookings = [
+      // What the edited rows hold in the database no longer counts.
+      ...otherBookings({ eventId: row.id, conflicts: saved.get(role.id) }).filter((booking) => !eventIds.includes(booking.eventId)),
+      ...roles.filter((other) => other.row.id !== row.id && other.role.assigneeId === role.assigneeId && overlaps(other.worked, worked))
+        .map((other) => ({ eventId: other.row.id, eventTitle: other.row.title, shiftKind: "event_day" as const,
+          startsAt: other.worked.startsAt.toISOString(), endsAt: other.worked.endsAt.toISOString() })),
+    ];
+    return bookings.length ? [[role.id, bookings]] : [];
+  }));
 }
 
 export async function updateRole(db: Db, actor: Actor, roleId: string, input: SheetRoleUpdate) {

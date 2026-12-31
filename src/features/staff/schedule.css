@@ -12,13 +12,8 @@
   gap: 8px;
   margin-bottom: 8px;
 }
-.sheet-toolbar-end {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-}
 .sheet-count,
+.sheet-heading-count,
 .sheet-saved,
 .sheet-filled,
 .grid-week {
@@ -45,11 +40,27 @@
 .sheet-table th:nth-child(1) { width: 8.5rem; }
 .sheet-table th:nth-child(2) { width: 21%; }
 .sheet-table th:nth-child(4) { width: 25%; }
-.sheet-table tr.is-selected td { background: var(--table-row-hover); }
-.sheet-date {
-  cursor: pointer;
-  user-select: none;
+/* The day's date shows once, so its rows read as one group in that column. */
+.sheet-table tr.is-day-continued > .sheet-date { border-bottom-color: transparent; }
+@media screen {
+  .sheet-view-date.is-repeated {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
+/* Selected rows, tinted (globals.css), and rows being edited: a bar at the left. */
+.sheet-table tr[aria-selected] { cursor: pointer; }
+.sheet-table tr:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: -3px;
+}
+.sheet-table tr.is-selected td:first-child,
+.sheet-table tr.is-editing td:first-child { box-shadow: inset 4px 0 0 var(--primary); }
+.sheet-table tr[inert] { opacity: 0.6; }
 .sheet-day {
   display: block;
   font-size: 0.8rem;
@@ -160,15 +171,17 @@
   font-size: 0.8rem;
 }
 .sheet-role-note input { width: 100%; }
+.sheet-role > .sheet-role-error { flex: 1 1 100%; }
+.sheet-row-error { font-size: 0.85rem; }
+.sheet-row-error p { margin: 0 0 4px; }
+.sheet-row-error ul { margin: 0 0 8px; padding-left: 1.2rem; }
 /* The person box never shrinks below room for "No one yet"; the
    row wraps first. */
 .sheet-person { flex: 1 1 6rem; }
 .sheet-role > .sheet-person { min-width: 7rem; }
 .sheet-time { flex: 0 0 7rem; }
-/* The Staff column's Role, Person and Time headings; the end
-   leaves room for each role's remove button. */
+/* The Staff column's Role, Person and Time headings. */
 .sheet-staff-heads { font-weight: 600; }
-.sheet-staff-heads.sheet-role { flex-wrap: nowrap; padding-right: 26px; }
 .sheet-role.is-highlighted {
   outline: 2px solid var(--primary);
   border-radius: var(--radius);
@@ -189,7 +202,7 @@
 .sheet-notes textarea { width: 100%; min-height: 4.5rem; }
 .sheet-delete-list { margin: 8px 0 0; padding-left: 1.2rem; }
 
-/* View: the same rows, read-only, like a printed staffing sheet. */
+/* A row as it reads, like a printed staffing sheet. */
 .sheet-view-date { font-weight: 600; }
 .sheet-table--view .sheet-event > .record-bubble { margin-bottom: 4px; }
 .sheet-view-internal { margin-left: 6px; }
@@ -259,20 +272,6 @@
   flex-direction: column;
   min-width: 0;
 }
-/* The bar above the sheet while editing. */
-.schedule-editing-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-  padding: 8px 12px;
-  border: 1px solid var(--schedule-editing-bar-border);
-  border-radius: var(--radius);
-  background: var(--warning-panel-bg);
-  font-size: 0.85rem;
-}
-
 /* Phone width: each row becomes a card (Date, Event, Staff, Notes). */
 @media (max-width: 720px) {
   .sheet-table,

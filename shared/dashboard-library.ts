@@ -150,7 +150,6 @@ export const libraryPages: readonly LibraryPage[] = [
   ]),
   page("staffing.schedule", { tab: "staffing.schedule", name: "Schedule", path: "/staffing/schedule", allowed: (actor) => can(actor, "staff.read") && editsSchedule(actor) }, [
     card("staffing", "Staffing Sheet", "table", "Who works each coming event."),
-    card("pinned-note", "Schedule Notes", "note", "The notes pinned beside the schedule."),
   ]),
   page("staff.list", { tab: "staffing.staff-directory", name: "Staff Directory", path: "/staff", allowed: "staff.read" }, [
     card("list", "Staff Directory", "table", "Everyone on staff with their positions."),

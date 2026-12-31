@@ -40,13 +40,13 @@ test("a heading opens its first tab", async ({ page, isMobile }) => {
   await page.goto("/");
   if (isMobile) await page.getByRole("button", { name: "Open Navigation" }).click();
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Staffing", exact: true }).click();
-  // Staffing opens on My schedule; Schedule holds the pinned Notes card.
+  // Staffing opens on My schedule; Schedule holds the staffing sheet.
   await expect(page).toHaveURL(/#\/staffing\/my-schedule$/);
   await expect(page.getByRole("heading", { name: "My Schedule", level: 1 })).toBeVisible();
   await expect(tabs(page, "Staffing")).toHaveText(["My Schedule", "Schedule", "Staff Directory", "SOPs", "Notes"]);
   await tabs(page, "Staffing").filter({ hasText: /^Schedule$/ }).click();
   await expect(page.getByRole("heading", { name: "Schedule", level: 1 })).toBeVisible();
-  await expect(page.getByText("No pinned note. Pin one from a Notes tab.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Staffing Sheet" })).toBeVisible();
   // Marketing › Content is the photo gallery.
   await page.goto("/#/marketing");
   await expect(page.getByRole("heading", { name: "Content", level: 1 })).toBeVisible();
