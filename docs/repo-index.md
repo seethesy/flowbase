@@ -224,6 +224,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/guest-restrictions-card.tsx`
   - `src/features/events/internal-event.tsx`
   - `src/features/events/loaded-event-pages.tsx`
+  - `src/features/events/menu-line-amount.tsx`
   - `src/features/events/new-event.tsx`
   - `src/features/events/open-event.ts`
   - `src/features/events/poster-card.tsx`
@@ -455,6 +456,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/inventory/inventory-sections.tsx`
   - `src/features/inventory/inventory-stock-forms.tsx`
   - `src/features/inventory/inventory.tsx`
+  - `src/features/inventory/item-picker.tsx`
   - `src/features/inventory/order-lists.tsx`
   - `src/features/inventory/purchasing.tsx`
   - `src/features/inventory/stock-counts.tsx`
@@ -486,6 +488,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/inventory/inventory-sections.ts`
   - `worker/records/inventory/inventory.ts`
   - `worker/records/inventory/order-lists.ts`
+  - `worker/records/inventory/quick-item.ts`
   - `worker/records/inventory/rental-requests.ts`
   - `worker/records/inventory/reservations.ts`
   - `worker/records/inventory/vendor-orders.ts`
@@ -499,6 +502,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `shared/inventory-requirements.ts`
   - `shared/inventory.ts`
   - `shared/order-lists.ts`
+  - `shared/quick-item.ts`
   - `shared/rental-requests.ts`
   - `shared/reservations.ts`
   - `shared/sub-rentals.ts`
@@ -515,6 +519,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### kitchen
 
 - `src/features/kitchen/`
+  - `src/features/kitchen/dish-photos.tsx`
+  - `src/features/kitchen/dish-summary.tsx`
   - `src/features/kitchen/kitchen-event-menu.tsx`
   - `src/features/kitchen/kitchen-overview.tsx`
   - `src/features/kitchen/kitchen-screen.tsx`
@@ -525,6 +531,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/kitchen/recipe-books.tsx`
   - `src/features/kitchen/recipe-detail.tsx`
   - `src/features/kitchen/recipe-form.tsx`
+  - `src/features/kitchen/recipe-ingredients.tsx`
+  - `src/features/kitchen/recipe-kind-switch.tsx`
   - `src/features/kitchen/recipe-kind.tsx`
   - `src/features/kitchen/recipe-list.tsx`
   - `src/features/kitchen/recipe-sections.tsx`
@@ -537,6 +545,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/kitchen/kitchen-overview.ts`
   - `worker/records/kitchen/menu-item-stock.ts`
   - `worker/records/kitchen/recipe-book-pdf.ts`
+  - `worker/records/kitchen/recipe-kind.ts`
   - `worker/records/kitchen/recipes.ts`
 - Tables: `worker/db/schema/kitchen.ts`
 - Also owns
@@ -544,6 +553,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `shared/guest-restrictions.ts`
   - `shared/kitchen-menu.ts`
   - `shared/kitchen-overview.ts`
+  - `shared/pieces.ts`
+  - `shared/recipe-switch.ts`
   - `shared/recipes.ts`
   - `shared/restriction-icons.ts`
   - `src/features/common/guest-restrictions.css`
@@ -990,6 +1001,7 @@ App-wide code every area uses.
   - `src/features/common/suggestion-list.tsx`
   - `src/features/common/typed-name.tsx`
   - `src/features/common/upload-error.ts`
+  - `src/features/common/use-attachments.ts`
   - `src/features/common/viewed-item.ts`
 - `worker/routes/core/`
   - `worker/routes/core/records.ts`
@@ -1065,7 +1077,6 @@ App-wide code every area uses.
   - `src/components/shared/empty-state.tsx`
   - `src/components/shared/error-text.tsx`
   - `src/components/shared/index.tsx`
-  - `src/components/shared/jump-links.tsx`
   - `src/components/shared/list-limit.tsx`
   - `src/components/shared/loading.tsx`
   - `src/components/shared/no-access.tsx`
