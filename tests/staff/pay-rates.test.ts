@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { defaultRateColor, positionNamed, rateColors, resolveRate, type CompanyRate, type OwnRate } from "../../shared/pay-rates";
+import { defaultRateColor, positionNamed, rateColors, resolveRate, salaryFor, type CompanyRate, type OwnRate } from "../../shared/pay-rates";
 
 const server = "00000000-0000-4000-8000-000000000001";
 const bartender = "00000000-0000-4000-8000-000000000002";
@@ -59,6 +59,22 @@ describe("the rate for an hour worked", () => {
     expect(cents(rates, server, "2026-06-10", { userId: null, name: "dana reyes " })).toBe(2200);
     expect(cents(rates, server)).toBe(2200);
     expect(cents(rates, server, "2026-06-10", { userId: null, name: "Sam Ito" })).toBeNull();
+  });
+});
+
+describe("a salary", () => {
+  const salary = own({ payType: "salary", rateCents: 5_200_000, from: "2026-06-10" });
+  it("counts in the periods that end once it was set, and earlier only for someone who logged hours", () => {
+    expect(salaryFor([salary], dana, "2026-06-14", false)).toBe(5_200_000);
+    expect(salaryFor([salary], dana, "2026-06-09", false)).toBeNull();
+    expect(salaryFor([salary], dana, "2026-06-09", true)).toBe(5_200_000);
+  });
+
+  it("stops in the period after it is removed, and is nothing to someone paid by the hour", () => {
+    const gone = own({ ...salary, to: "2026-07-01" });
+    expect(salaryFor([gone], dana, "2026-06-28", false)).toBe(5_200_000);
+    expect(salaryFor([gone], dana, "2026-07-12", false)).toBeNull();
+    expect(salaryFor([own({})], dana, "2026-06-14", true)).toBeNull();
   });
 });
 

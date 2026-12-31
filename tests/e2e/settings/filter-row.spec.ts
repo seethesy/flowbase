@@ -6,6 +6,7 @@ import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import * as s from "../../../worker/db/schema";
 import { expectNoCrowding } from "../no-crowding";
 import { cancelEditing, startEditing } from "../live-edit";
+import { seedPaySchedule } from "../staff/pay-helpers";
 import { putLayout, row, rowsDoc, builtin } from "./page-grid-helpers";
 
 // On the real Worker and database: every table's filters, search
@@ -24,7 +25,7 @@ const auditPages = [
 // block (its data-block names the block), or a filter bar or search box that
 // isn't in a filter row. A table's own Search box sits in its
 // header bar, right above the table: inside the organizer on a page with a
-// layout, in the table's own bar on a page laid out by its code (Payroll).
+// layout, in the table's own bar on a page laid out by its code.
 const loose = (page: Page) =>
   page.locator("#main-content").evaluate((main) => [
     ...[...main.querySelectorAll(".filter-row:not([data-block])")].map((row) => `filter row ${row.getAttribute("data-filter-row")}`),
@@ -40,6 +41,8 @@ test.beforeEach(async ({ page }) => {
 
 test("none of the 25 audit pages has a filter bar or search outside its table's organizer", async ({ page }) => {
   test.setTimeout(180_000);
+  // Staff Hours has its filters once there are pay periods.
+  await seedPaySchedule();
   for (const path of auditPages) {
     await page.goto(path);
     await expect(page.locator("#main-content .filter-row").first(), path).toBeVisible();

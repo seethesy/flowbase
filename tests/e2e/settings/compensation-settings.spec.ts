@@ -53,7 +53,7 @@ test("an Admin sets a position's rate, color and Approves Hours, and a person's 
   await expect(rate).toHaveValue("$20.00");
   await expect(positions.getByRole("combobox", { name: "Server Color" }).locator(".rate-chip--teal")).toHaveText("$20.00");
   await expect(positions.getByRole("checkbox", { name: "Chef on site Approves Hours" })).toBeChecked();
-  const row = staff.getByRole("row", { name: new RegExp(server.name) });
+  const row = staff.getByRole("row").filter({ hasText: server.name });
   await expect(row.getByRole("textbox", { name: `${server.name} Own Pay Rate` })).toHaveValue("$22.00");
   await expect(row.getByRole("cell", { name: "$20.00", exact: true })).toBeVisible();
 

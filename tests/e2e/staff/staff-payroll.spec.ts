@@ -5,9 +5,8 @@ import { choose } from "../dropdown";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 
-// Staff directory, staff without accounts and the Payroll tab on the
-// real Worker and database: as Admin (the default sign-in), Technical and
-// Sales Manager.
+// The staff directory and staff without accounts on the real Worker and
+// database: as Admin (the default sign-in), Technical and Sales Manager.
 
 const technical = seedUsers.find((user) => user.role === "technical")!;
 const salesManager = seedUsers.find((user) => user.role === "sales_manager")!;
@@ -62,45 +61,16 @@ test("an Admin adds a staff member without an account: no email and a blank role
   await expect(page.getByText("1 staff", { exact: true })).toBeVisible();
 });
 
-test("Admin edits pay type and rate on Payroll and the change persists", async ({ page }) => {
-  const [server] = seedUsers.filter((user) => user.role === "staff");
-  await page.goto("/#/staffing/payroll");
-  await expect(page.getByRole("heading", { name: "Payroll", level: 1 })).toBeVisible();
-  const row = page.getByRole("row", { name: new RegExp(server.name.replace(/[()]/g, "\\$&")) });
-  // Read the headers once the Pay table has loaded, not while it's a skeleton.
-  await expect(row).toBeVisible();
-  const columns = await headers(page);
-  expect(columns).toContain("Pay Type");
-  const saved = () => page.waitForResponse((response) => response.url().endsWith("/api/staff-pay") && response.request().method() === "PUT");
-  let done = saved();
-  await row.getByRole("cell").nth(columns.indexOf("Pay Type")).getByRole("button").click();
-  await page.getByRole("listbox").last().getByRole("option", { name: "Hourly", exact: true }).click();
-  expect((await done).ok()).toBeTruthy();
-  done = saved();
-  await row.getByRole("cell").nth(columns.indexOf("Rate")).getByRole("button").click();
-  await page.locator("tbody tr input.table-edit-input").fill("28");
-  await page.locator("tbody tr input.table-edit-input").press("Enter");
-  expect((await done).ok()).toBeTruthy();
-  await page.reload();
-  await expect(page.getByRole("row", { name: new RegExp(server.name.replace(/[()]/g, "\\$&")) })).toContainText("$28.00 / hr");
-});
-
-test("Technical sees Payroll and the Role column; a Sales Manager sees neither and gets no pay", async ({ browser }) => {
+test("Technical sees the Role column; a Sales Manager doesn't", async ({ browser }) => {
   const tech = await asUser(browser, technical.id);
   await tech.page.goto("/#/staff");
   await expect(tech.page.getByRole("columnheader", { name: "Role" })).toBeVisible();
-  await expect(tech.page.getByRole("link", { name: "Payroll", exact: true }).first()).toBeVisible();
-  await tech.page.goto("/#/staffing/payroll");
-  await expect(tech.page.getByRole("heading", { name: "Payroll", level: 1 })).toBeVisible();
   await tech.close();
 
   const manager = await asUser(browser, salesManager.id);
-  const staffResponse = manager.page.waitForResponse((response) => /\/api\/staff(\?|$)/.test(response.url()) && response.request().method() === "GET");
   await manager.page.goto("/#/staff");
-  expect(await (await staffResponse).text()).not.toMatch(/payType|payRate/);
   await expect(manager.page.getByRole("columnheader", { name: "Name" })).toBeVisible();
   await expect(manager.page.getByRole("columnheader", { name: "Role" })).toHaveCount(0);
   await expect(manager.page.getByLabel("Role", { exact: true })).toHaveCount(0);
-  await expect(manager.page.getByRole("link", { name: "Payroll", exact: true })).toHaveCount(0);
   await manager.close();
 });

@@ -114,9 +114,8 @@ export function changedFrom({ before, after }: Pick<HoursChange, "before" | "aft
 }
 
 export const clockTime = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Enter a time.");
-export const hoursInputSchema = z
-  .object({ date: localDate, start: clockTime, end: clockTime, positionId: id, eventId: id.nullable().default(null) })
-  .strict();
+// A rate or a status sent along is dropped: the server decides both.
+export const hoursInputSchema = z.object({ date: localDate, start: clockTime, end: clockTime, positionId: id, eventId: id.nullable().default(null) });
 export type HoursInput = z.input<typeof hoursInputSchema>;
 
 // The rate a row shows. rateCents null: the hours of someone paid per event or on

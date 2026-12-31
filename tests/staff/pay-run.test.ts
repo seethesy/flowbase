@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { payFor, type PayExceptionRow, type PayRow } from "../../shared/pay-run";
+import { eventPayKey, payFor, type PayExceptionRow, type PayRow } from "../../shared/pay-run";
 
 const hourly = (rateCents: number): PayRow["rate"] => ({ payType: "hourly", rateCents, scope: "company" });
 const row = (position: string, hours: number, of: Partial<PayRow> = {}): PayRow => ({
@@ -44,6 +44,13 @@ describe("pay for a period", () => {
     expect(result.lines.map((line) => [line.kind, line.eventTitle, line.hours, line.amountCents, line.approvedCents])).toEqual([
       ["event", "Harbor Gala", 700, 25_000, 25_000], ["event", "Wedding", 400, 25_000, 0], ["unpaid", null, 300, 0, 0],
     ]);
+  });
+
+  it("adds nothing more for an event whose amount an earlier period paid, unless the amount is another position's own", () => {
+    const paidEvents = new Set([eventPayKey({ eventId: "gala", positionId: "id-Server", position: "Server", scope: "own_position" })]);
+    const rate: PayRow["rate"] = { payType: "per_event", rateCents: 25_000, scope: "own_position" };
+    const result = pay({ paidEvents, rows: [row("Server", 100, { ...gala, rate }), row("Bartender", 200, { ...gala, rate })] });
+    expect(result.lines.map((line) => [line.kind, line.position, line.amountCents])).toEqual([["event", "Bartender", 25_000], ["unpaid", "Server", 0]]);
   });
 
   it("divides a salary by 26, whatever the hours, which show without a rate", () => {

@@ -97,6 +97,10 @@ function listFor(actor: Actor, work: Work): Approvals {
       cardId: view.card.id, userId: view.card.userId, name: view.name, status: view.card.status, canEnter: view.card.status === "open" && !view.signsIn, lines: view.lines,
     });
   }
+  for (const group of groups.values()) {
+    group.rows.sort((a, b) => a.date.localeCompare(b.date) || a.name.localeCompare(b.name) || a.start.localeCompare(b.start));
+    group.waiting.sort((a, b) => a.name.localeCompare(b.name));
+  }
   return {
     groups: [...groups.values()].sort((a, b) => Number(b.captain) - Number(a.captain) || ((b.date ?? "") < (a.date ?? "") ? -1 : 1)),
     more: work.more,

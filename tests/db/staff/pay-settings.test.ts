@@ -1,25 +1,21 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { and, eq, isNull } from "drizzle-orm";
 import * as schema from "../../../worker/db/schema";
-import type { PayRates, PositionPay, StaffRate } from "../../../shared/pay-rates";
+import type { PayRates, StaffRate } from "../../../shared/pay-rates";
 import type { PaySettingsSchedule } from "../../../shared/pay-periods";
 import { recentChangeLines, type RecentChange } from "../../../shared/recent-changes";
 import type { StaffMember } from "../../../shared/staff";
 import { recentChanges } from "../../../worker/records/settings/recent-changes";
 import { payBook, rateIn } from "../../../worker/records/staff/pay-rates";
 import { periodScope } from "../../../worker/records/staff/pay-schedule";
-import { as, db, people, positionId, riley, setUp, startAgain, tearDown } from "./pay-fixture";
+import { addRate as addStaffRate, as, db, on, people, positionId, riley, setRate, setUp, startAgain, tearDown } from "./pay-fixture";
 
 // Company Settings › Compensation through the real API and database: position
 // rates, people's own rates and the pay schedule.
 
 const rates = () => as("admin").send<PayRates>("GET", "/api/pay-settings/rates");
 const position = async (label: string) => (await rates()).positions.find((each) => each.name === label)!;
-const setRate = async (label: string, rateCents: number | null) =>
-  as("admin").send<PositionPay>("PATCH", `/api/pay-settings/positions/${await positionId(label)}`, { rateCents });
-const addRate = async (person: { id: string }, label: string | null, rateCents: number, payType = "hourly") =>
-  as("admin").send<StaffRate>("POST", "/api/pay-settings/staff-rates", { userId: person.id, payType, positionId: label ? await positionId(label) : null, rateCents });
-const on = (day: string) => vi.setSystemTime(new Date(`${day}T16:00:00Z`));
+const addRate = (...rate: Parameters<typeof addStaffRate>) => addStaffRate<StaffRate>(...rate);
 const history = async () => (await as("admin").send<{ rows: RecentChange[] }>("GET", "/api/settings/history?kind=pay")).rows;
 const paid = async (person: { id: string; name: string }, label: string, day: string) =>
   rateIn(await payBook(db), { userId: person.id, name: person.name }, await positionId(label), day)?.rateCents ?? null;

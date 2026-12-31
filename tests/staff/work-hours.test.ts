@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { changeLines, endsNextDay, hoursText, hoursTotals, overallStatus, overlapMessage, rateTotals, spanOf, spansOverlap, typedHours, type HoursRow, type ShownRate, type Span } from "../../shared/work-hours";
+import {
+  changedFrom, changeLines, changeText, endsNextDay, hoursText, hoursTotals, overallStatus, overlapMessage, rateOnDay, rateTotals, spanOf, spansOverlap, typedHours,
+  type HoursRow, type ShownRate, type Span,
+} from "../../shared/work-hours";
 
 const hours = (date: string, start: string, end: string) => {
   const typed = typedHours(date, start, end);
@@ -79,8 +82,31 @@ it("gives a person the status furthest from approved", () => {
   expect(overallStatus([])).toBe("not_submitted");
 });
 
-it("says what changed on a row, a line each", () => {
+describe("someone else's change to a row", () => {
   const before = { date: "2026-11-05", start: "09:00", end: "17:30", position: "Server", event: null };
-  expect(changeLines({ before, after: { ...before, end: "17:00", event: "Harbor Gala" } }))
-    .toEqual(["Out: 5:30 PM → 5:00 PM", "Event: None → Harbor Gala"]);
+  const after = { ...before, end: "17:00", event: "Harbor Gala" };
+  it("reads as the old and the new value, a line each", () => {
+    expect(changeLines({ before, after })).toEqual(["Out: 5:30 PM → 5:00 PM", "Event: None → Harbor Gala"]);
+  });
+  it("reads in its notification with the day and the position", () => {
+    expect(changeText({ kind: "changed", before, after })).toBe("Nov 5, 2026, Server: Out: 5:30 PM → 5:00 PM, Event: None → Harbor Gala");
+    expect(changeText({ kind: "added", before: null, after })).toBe("Added: Nov 5, 2026, 9:00 AM to 5:00 PM, Server (Harbor Gala)");
+    expect(changeText({ kind: "deleted", before, after: null })).toBe("Deleted: Nov 5, 2026, 9:00 AM to 5:30 PM, Server");
+    expect(changeText({ kind: "sent_back", before, after: null })).toBe("Nov 5, 2026, 9:00 AM to 5:30 PM, Server");
+  });
+  it("reads under the row as what it was before", () => {
+    expect(changedFrom({ before, after: { ...before, end: "17:00" } })).toBe("Out from 5:30 PM");
+    expect(changedFrom({ before, after: { ...after, position: "Bartender" } })).toBe("Out from 5:30 PM, Position from Server and Event from None");
+    expect(changedFrom({ before: null, after })).toBe("");
+  });
+});
+
+it("fills in the rate of a position for the day, and the first one set for a day before it", () => {
+  const rates = [
+    { positionId: "server", from: "2026-11-02", rate: rate(2000, "yellow") }, { positionId: "server", from: "2026-11-10", rate: rate(2200, "yellow") },
+    { positionId: "pilot", from: "2026-11-02", rate: null },
+  ];
+  expect(["2026-10-30", "2026-11-09", "2026-11-10"].map((day) => rateOnDay(rates, "server", day)?.rateCents)).toEqual([2000, 2000, 2200]);
+  expect(rateOnDay(rates, "pilot", "2026-11-05")).toBeNull();
+  expect(rateOnDay(rates, null, "2026-11-05")).toBeNull();
 });

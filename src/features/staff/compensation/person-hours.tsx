@@ -163,7 +163,7 @@ function LineTable({ lines, actions }: { lines: Line[]; actions: LineActions | n
         {actions && <th data-actions="true"><span className="sr-only"><T id="compensation.time.edit">Edit</T></span></th>}
       </tr></thead>
       <tbody>{lines.map((line) => <tr key={line.key} data-row={line.key} className={line.removed ? "is-removed" : undefined}>
-        <td><span className="pay-open__pair"><span>{dayText(line.now.date)}</span><LineStatus line={line} /></span></td>
+        <td><span className="pay-open__pair"><span>{dayText(line.now.date)}</span><LineStatus line={line} />{line.row && !line.removed && <ChangeNote row={line.row} />}</span></td>
         {actions && !line.removed ? <>
           <td><TimeInput compact aria-label={`${dayText(line.now.date)} ${start}`} value={line.now.start} disabled={actions.disabled} onChange={(event) => actions.set(line, { start: event.target.value })} /></td>
           <td><TimeInput compact aria-label={`${dayText(line.now.date)} ${end}`} value={line.now.end} disabled={actions.disabled} onChange={(event) => actions.set(line, { end: event.target.value })} />
@@ -180,7 +180,7 @@ function LineTable({ lines, actions }: { lines: Line[]; actions: LineActions | n
 }
 function LineStatus({ line: { row, removed } }: { line: Line }) {
   if (removed) return <span className="pay-quiet"><T id="compensation.staff-hours.removed">Deleted once saved</T></span>;
-  return row ? <><HoursStatusPill status={row.status} waits /><ChangeNote row={row} /></> : <span className="pay-quiet"><T id="compensation.staff-hours.new">New</T></span>;
+  return row ? <HoursStatusPill status={row.status} waits /> : <span className="pay-quiet"><T id="compensation.staff-hours.new">New</T></span>;
 }
 
 function LineCards({ lines, actions }: { lines: Line[]; actions: LineActions | null }) {
@@ -190,5 +190,6 @@ function LineCards({ lines, actions }: { lines: Line[]; actions: LineActions | n
     <span className="pay-rows__line"><span className="pay-rows__parts"><LineRate line={line} /><span>{line.position}</span>
       {line.now.eventId && <EventOf row={{ eventId: line.now.eventId, eventTitle: line.eventTitle }} />}</span>
       {actions && <Actions line={line} actions={actions} />}</span>
+    {line.row && !line.removed && <ChangeNote row={line.row} />}
   </li>)}</ul>;
 }

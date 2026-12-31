@@ -2,12 +2,19 @@ import postgres from "postgres";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { migrate } from "drizzle-orm/postgres-js/migrator";
-import { expect } from "vitest";
+import { expect, vi } from "vitest";
 import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { Bindings } from "../../../worker/bindings";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Role } from "../../../shared/access";
+import type { EventHoursLine } from "../../../shared/event-hours";
+import type { Approvals } from "../../../shared/hours-approvals";
+import type { MyHours, StaffHours } from "../../../shared/compensation";
+import type { HoursRow } from "../../../shared/work-hours";
+import type { NotificationType } from "../../../shared/notifications";
+import { addLocalDays, businessTimeToUtc } from "../../../shared/time";
+import { askForEventHours } from "../../../worker/records/staff/event-hours";
 import { invalidatePolicy } from "../../../worker/records/settings/permissions";
 
 // What the Compensation tests share: people of each kind, the API as each of
@@ -82,3 +89,53 @@ export async function positionId(label: string) {
     .where(sql`${schema.listValues.listKey} = 'staff_position' and ${schema.listValues.label} = ${label}`);
   return row.id;
 }
+
+// Today, at noon in New York.
+export const on = (day: string, time = "12:00") => vi.setSystemTime(businessTimeToUtc(day, time));
+
+// The period most tests work in: November 2 to 15, 2026, due on the 17th and paid
+// on the 20th.
+export const period = "2026-11-02";
+export const nextPeriod = "2026-11-16";
+export const setSchedule = () => as("admin").send("PUT", "/api/pay-settings/schedule", { firstDay: period, dueDays: 2, paycheckDays: 5 });
+export const setRate = async (label: string, rateCents: number | null) =>
+  as("admin").send("PATCH", `/api/pay-settings/positions/${await positionId(label)}`, { rateCents });
+export const addRate = async <T = { id: string }>(person: { id: string }, label: string | null, rateCents: number, payType = "hourly") =>
+  as("admin").send<T>("POST", "/api/pay-settings/staff-rates", { userId: person.id, payType, positionId: label ? await positionId(label) : null, rateCents });
+
+// Someone's hours through the API, as they type them.
+type Typed = { date: string; start: string; end: string; position?: string; eventId?: string | null };
+export const typed = async ({ date, start, end, position = "Server", eventId = null }: Typed) => ({ date, start, end, positionId: await positionId(position), eventId });
+export const log = async (who: Who, row: Typed) => as(who).send<HoursRow>("POST", "/api/hours", await typed(row));
+export const submit = (who: Who, anyway = false, of = period) => as(who).send<{ submitted: number }>("POST", "/api/hours/submit", { period: of, anyway });
+export const hoursOf = (who: Who, of = period) => as(who).send<MyHours>("GET", `/api/hours?period=${of}`);
+export const approvals = (who: Who) => as(who).send<Approvals>("GET", "/api/hours/approvals");
+export const staffHours = (of = period, who: Who = "admin") => as(who).send<StaffHours>("GET", `/api/staff-hours?period=${of}`);
+
+// An event of one shift with people on it. It has ended and is finished, unless
+// `of` says otherwise.
+type Slot = { position: string; who?: Who; name?: string; timeText?: string };
+export async function addEvent(title: string, date: string, slots: readonly Slot[], { start = "14:00", end = "23:00", ...of }: { start?: string; end?: string } & Partial<typeof schema.events.$inferInsert> = {}) {
+  const [client_] = await db.insert(schema.clients).values({ name: "Juniper Test", kind: "organization" }).returning({ id: schema.clients.id });
+  const times = { startsAt: businessTimeToUtc(date, start), endsAt: businessTimeToUtc(end < start ? addLocalDays(date, 1) : date, end) };
+  const [event] = await db.insert(schema.events).values({ clientId: client_.id, title, status: "finished", ...times, ...of }).returning({ id: schema.events.id });
+  const [shift] = await db.insert(schema.eventShifts).values({ eventId: event.id, kind: "event_day", ...times }).returning({ id: schema.eventShifts.id });
+  const add = (more: readonly Slot[]) => db.insert(schema.eventStaffSlots).values(more.map(({ position, who, name = "", timeText = "" }) => (
+    { shiftId: shift.id, position, department: "service" as const, assigneeId: who ? people[who].id : null, personName: name, timeText }))).returning({ id: schema.eventStaffSlots.id });
+  await add(slots);
+  return { id: event.id, shiftId: shift.id, add };
+}
+// What the scheduled check does after events end.
+export const askHours = () => askForEventHours(db, new Date());
+
+// A card's line as the person sends it back.
+export const withoutRate = ({ date, start, end, positionId: id, position }: EventHoursLine): EventHoursLine => ({ date, start, end, positionId: id, position });
+
+// The notifications of a kind, oldest first.
+export const notices = async (type: NotificationType) => {
+  const rows = await db.select({ userId: schema.notifications.userId, title: schema.notifications.title, body: schema.notifications.body, link: schema.notifications.link })
+    .from(schema.notifications).where(sql`${schema.notifications.type} = ${type}`).orderBy(schema.notifications.createdAt);
+  return rows.map(({ userId, ...row }) => ({ who: Object.values(people).find((person) => person.id === userId)!.name, ...row }));
+};
+export const audited = async (entityType: string) => (await db.select({ action: schema.auditLog.action, by: schema.auditLog.createdBy })
+  .from(schema.auditLog).where(sql`${schema.auditLog.entityType} = ${entityType}`).orderBy(schema.auditLog.createdAt));

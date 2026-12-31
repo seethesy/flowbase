@@ -54,6 +54,6 @@ export function DuePill({ view }: { view: PeriodView }) {
 // Before anyone has set the pay schedule there are no periods to show.
 export function NoSchedule() {
   const sets = usePermissions().can("staff.pay.write");
-  return <EmptyState icon={CalendarDays} title={<T id="compensation.no-schedule">Pay periods start once an Admin sets the pay schedule.</T>}
+  return <EmptyState icon={CalendarDays} title={<T id="compensation.no-schedule">Pay periods aren't set up yet.</T>}
     action={sets ? { label: <T id="compensation.set-schedule">Set the Pay Schedule</T>, to: companySettingsLink("compensation") } : undefined} />;
 }

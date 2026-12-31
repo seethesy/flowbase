@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actorFor } from "../../shared/access";
-import { mayApprove, type ApprovalLine } from "../../shared/hours-approvals";
+import { mayApprove, onApprovalList, type ApprovalLine } from "../../shared/hours-approvals";
 
 const captain = "captain", server = "server", manager = "manager";
 const event = (of: Partial<ApprovalLine> = {}): ApprovalLine => ({ userId: server, eventId: "gala", captains: [captain], ...of });
@@ -38,5 +38,24 @@ describe("who approves a line of hours", () => {
   });
   it("is nobody of another role", () => {
     for (const role of ["technical", "salesperson", "kitchen_lead", "marketing"]) expect(mayApprove(as("me", role), event({ eventId: null, captains: [] }))).toBe(false);
+  });
+});
+
+describe("whose list a line of hours is on", () => {
+  it("is the captain's for their team, and not an Admin's or a Sales Manager's", () => {
+    expect(onApprovalList(as(captain), event())).toBe(true);
+    for (const role of ["admin", "software_engineer", "sales_manager"]) expect(onApprovalList(as("other", role), event())).toBe(false);
+  });
+  it("is the Admins' and Sales Managers' for a captain's own hours, no captain and no event", () => {
+    for (const line of [event({ userId: captain }), event({ captains: [] }), event({ eventId: null, captains: [] })])
+      for (const role of ["admin", "sales_manager"]) expect(onApprovalList(as("other", role), line)).toBe(true);
+    expect(onApprovalList(as(captain), event({ userId: captain }))).toBe(false);
+  });
+  it("is an Admin's for their own hours, and never a Sales Manager's for theirs", () => {
+    const own = event({ userId: "me", eventId: null, captains: [] });
+    expect(onApprovalList(as("me", "admin"), own)).toBe(true);
+    expect(onApprovalList(as("me", "sales_manager"), own)).toBe(false);
+    // On a captain's event the captain approves the Admin's hours.
+    expect(onApprovalList(as("me", "admin"), event({ userId: "me" }))).toBe(false);
   });
 });

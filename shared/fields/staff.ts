@@ -86,7 +86,7 @@ export const staffFields: SourceDef = {
     // Notes about a staff member: the Contact details area.
     { key: "notes", label: "Notes", type: "text", read: (actor) => can(actor, "contacts.read") },
     // Staff pay: unreadable to everyone without the Staff pay area
-    // (Admin and Technical by default); the API never sends it to them.
+    // (Admin and Software Engineer by default); the API never sends it to them.
     {
       key: "payType",
       label: "Pay Type",

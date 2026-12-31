@@ -61,8 +61,8 @@
 .pay-period__choice { gap: 8px; font-size: 15px; font-weight: 600; }
 
 /* The figures across the top of a page. */
-.pay-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
-.pay-tile { display: grid; gap: 8px; align-content: start; min-width: 0; padding: 16px; }
+.pay-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; align-content: start; }
+.pay-tiles > .pay-tile { display: grid; gap: 8px; align-content: start; min-width: 0; margin: 0; padding: 16px; }
 .pay-tile__label { margin: 0; color: var(--muted); font-size: 13px; font-weight: 400; line-height: 24px; }
 .pay-tile__value { font-size: 20px; font-variant-numeric: tabular-nums; line-height: 1.2; overflow-wrap: anywhere; }
 .pay-summary { display: grid; gap: 10px; }
@@ -90,10 +90,10 @@
 }
 .pay-table .pay-note { max-width: 220px; }
 /* Every column at once: the position and the schedule wrap before the table scrolls. */
-.pay-table--approve :is(th, td) { padding-inline: 7px; }
+.pay-table--approve :is(th, td) { padding-inline: 6px; }
 .pay-table--approve td:is([data-position], .pay-quiet) { white-space: normal; }
 .pay-table--approve .pay-next-day { display: block; margin-left: 0; }
-.pay-table--approve .pay-decide { gap: 0; }
+.pay-table--approve .pay-decide { gap: 5px; }
 .pay-differs { padding: 3px 6px; border-radius: 6px; background: var(--tone-warning-bg); color: var(--warning); font-weight: 600; }
 .pay-decide { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; }
 
@@ -151,7 +151,7 @@
 .pay-open { display: grid; gap: 12px; min-width: 0; contain: inline-size; }
 .pay-open__table { border: var(--hairline); border-radius: var(--radius); background: var(--surface); }
 .pay-open__pair { display: grid; justify-items: start; gap: 5px; }
-.pay-open__position { white-space: normal; }
+.pay-open__position { min-width: 160px; white-space: normal; }
 .pay-open__table .time-input { gap: 4px; }
 .pay-open__table .time-input > input { flex-basis: 44px; width: 44px; padding-inline: 10px; }
 .pay-open__table .time-input__period > button { min-width: 36px; padding: 0 7px; font-size: 12px; }
@@ -161,6 +161,7 @@
 .pay-open__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .pay-open__actions > :first-child { margin-right: auto; }
 .pay-waiting__event { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0; }
+.pay-waiting__event > span:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .pay-waiting__event > .btn { margin-left: auto; }
 
 /* Payroll: the pay rates of one person, one under the other in their row. */

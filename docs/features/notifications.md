@@ -16,6 +16,11 @@ In-app, email and text notifications (ADR-12; catalog in `shared/notifications.t
 | `payment_received` | `payment.recorded` | Every salesperson of the event except whoever recorded it: all of them for a payment Square reports |
 | `addendum_reminder` | `addendum.reminder` (hourly) | The event's salesperson, once per addendum still unsigned after the set number of days |
 | `pickup_ready` | `marketing.pickup_ready` | The person named as Pickup By on a Marketing order, when its status becomes Ready for Pickup (linked to `/marketing/orders?order=<id>`) |
+| `hours_confirm` | `hours.confirm` (every 15 minutes) | Each person assigned on an event that is finished, once per event, linked to Hours |
+| `hours_due` | `hours.due` (hourly, 8 AM to 10 PM) | People with hours they haven't sent or confirmed, on the day the period's hours are due |
+| `hours_waiting` | `hours.waiting` (hourly, 8 AM to 10 PM) | Whoever approves hours that wait, once a day at most |
+| `hours_changed` | `hours.changed` | The person whose hours someone else changed or sent back: one notice per save, with the old and new times. It is in no one's settings |
+| `payroll_approved` | `payroll.approved` | Everyone with a paycheck in the payroll an Admin approved, with the paycheck's date |
 | `account_email_changed` | `user.email_changed` | The person whose account email an Admin changed: always emailed, to the old and the new address, and in no one's settings |
 | `announcement` | `messages.announcement_posted` (see [Messages](messages.md)) | Every active user except the posting Admin: the first line of the announcement, linking to the channel |
 | `collector_failure`, `system_health` | `collector.failed`, `system.health_alert` | Active Software Engineers |
@@ -30,6 +35,7 @@ In-app, email and text notifications (ADR-12; catalog in `shared/notifications.t
 | --- | --- | --- |
 | Tasks | Task Assigned, Task Due Soon, Task Overdue, Task Completed | Everyone |
 | My Schedule | Event Staff Assignment, Removed From Event Staff | Everyone |
+| Hours and Pay | Confirm Your Event Hours, Hours Due, Hours to Approve, Paycheck Approved | Everyone |
 | Sales | Lead Assigned | Roles that can be a salesperson and read leads |
 | | New Inquiry Received | Admin and Sales Manager roles that see every lead |
 | | Proposal Signed or Declined, Unsigned Addendum | Roles that can be a salesperson and read proposals |
