@@ -6,6 +6,7 @@ import { email, id, localDate, text, timestamp } from "./schema-primitives.ts";
 import { guestRestrictionsSchema } from "./guest-restrictions.ts";
 import { sopContentSchema } from "./sops.ts";
 import { pipelineStatusSchema } from "./pipeline.ts";
+import { counted } from "./plural.ts";
 
 // Core records (clients, venues, events), shared by the API
 // and the app. Contact email and phone come back as null when the caller isn't FT+;
@@ -205,7 +206,7 @@ export function internalArchiveText(counts: InternalArchive): string {
     [counts.invoices, "invoice", "invoices"],
     [counts.paymentScheduleItems, "scheduled payment", "scheduled payments"],
     [counts.payments, "payment", "payments"],
-  ] as const).filter(([count]) => count > 0).map(([count, one, many]) => `${count} ${count === 1 ? one : many}`);
+  ] as const).filter(([count]) => count > 0).map(([count, one, many]) => counted(count, one, many));
   return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts[parts.length - 1]}` : parts[0] ?? "";
 }
 // Sales › Past Events: an event dated before today (New York) is

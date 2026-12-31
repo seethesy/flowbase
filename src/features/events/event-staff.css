@@ -147,9 +147,9 @@
 .event-staffing-popover form { display: grid; gap: 12px; justify-items: start; }
 .event-staffing-popover textarea { width: min(280px, calc(100vw - 42px)); }
 @media (max-width: 640px) {
-  .event-staffing-row :is(.fb-select, .btn-icon, .event-staffing-shift-trigger, .person-picker-trigger),
+  .event-staffing-row :is(.fb-select, .btn-icon, .event-staffing-shift-trigger, .person-picker-trigger) { min-height: 40px; }
   .event-staffing-add > :is(.fb-select, input, .btn),
-  .event-staffing-add .person-picker-trigger { min-height: 40px; }
+  .event-staffing-add .person-picker-trigger { min-height: 44px; }
   .event-staffing-row .btn-icon { width: 40px; }
   .event-staffing :is(.card-link),
   .event-staffing-foot .card-link { min-height: 36px; }

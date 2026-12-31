@@ -241,7 +241,7 @@ export function ItemStock({ item: i, onOpen: setStockForm }: { item: InventoryIt
         <tbody>
           {(i.list === "bar" ? [] : i.stock).map((level) => (
             <tr key={`${level.sectionId}:${level.color ?? ""}`}>
-              <td>
+              <td data-long-text="wrap">
                 {level.sectionName}
                 {level.color
                   ? ` · ${level.color}`

@@ -26,12 +26,17 @@ export function watchBottomBars(measure: () => void): () => void {
   // A drawer slides in after it is added: measure again once it stops.
   document.addEventListener("transitionend", schedule, true);
   document.addEventListener("animationend", schedule, true);
+  // The action bar is put down, or moved with a key.
+  document.addEventListener("pointerup", schedule, true);
+  document.addEventListener("keyup", schedule, true);
   return () => {
     observer.disconnect();
     window.removeEventListener("resize", schedule);
     window.removeEventListener("scroll", schedule, true);
     document.removeEventListener("transitionend", schedule, true);
     document.removeEventListener("animationend", schedule, true);
+    document.removeEventListener("pointerup", schedule, true);
+    document.removeEventListener("keyup", schedule, true);
     if (frame) cancelAnimationFrame(frame);
   };
 }
@@ -52,7 +57,7 @@ export function liftAbove(own?: DOMRect): number {
   return lift;
 }
 
-// The lift of the action bar where nobody has moved it and of the page jump buttons.
+// The lift of the action bar where nobody has moved it.
 export function useBottomBarLift(bar: React.RefObject<HTMLElement | null>) {
   const [lift, setLift] = useState(0);
   useEffect(() => watchBottomBars(() => setLift(liftAbove(bar.current?.firstElementChild?.getBoundingClientRect()))), [bar]);

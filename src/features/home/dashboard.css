@@ -9,7 +9,8 @@
 .dashboard-card h2 { margin: 0; font-size: 16px; }.dashboard-card h2 span { color: var(--muted); font-size: 12px; }
 .dashboard-card header a { color: var(--primary-text); white-space: nowrap; }
 /* Cards grow to fit their rows. */
-.dashboard-card__scroll { overflow-x: auto; }
+.dashboard-card__scroll { overflow-x: auto; container: dashboard-card-rows / inline-size; }
+.dashboard-card__all { display: flex; align-items: center; justify-content: center; min-height: 44px; color: var(--primary-text); font-weight: 600; }
 .dashboard-card table { width: 100%; border-collapse: collapse; text-align: left; }
 .dashboard-card th, .dashboard-card td { padding: 8px; white-space: nowrap; }
 .dashboard-card tbody a:hover, .dashboard-task-list a:hover { color: var(--primary-text); text-decoration: underline; }
@@ -17,6 +18,13 @@
 .dashboard-task-list li { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
 .dashboard-task-list li > span { flex: 1; min-width: 0; }.dashboard-task-list small { display: block; color: var(--muted); }.dashboard-task-list time { color: var(--muted); white-space: nowrap; }
 .dashboard-task-list time.dashboard-task-due--overdue { color: var(--warning); font-weight: 600; }
+/* A narrow card: the task's name across it, its date and Pick Up under it. */
+@container dashboard-card-rows (max-width: 400px) {
+  .dashboard-task-list li { flex-wrap: wrap; gap: 4px 10px; }
+  .dashboard-task-list li > span { flex: 1 1 calc(100% - 40px); }
+  .dashboard-task-list time { order: 1; flex: 1 1 auto; margin-left: 30px; }
+  .dashboard-task-list li > .btn { order: 2; }
+}
 .dashboard-task-list .completed { opacity: .58; }.dashboard-task-list .completed a { text-decoration: line-through; }
 @media (max-width: 760px) { .dashboard-cards { display: flex; flex-direction: column; }.dashboard-card--leads { order: 1; }.dashboard-card--my-tasks { order: 2; }.dashboard-card--all-tasks { order: 3; }.dashboard-card--events { order: 4; }.dashboard-card--staff { order: 5; } }
 /* The Waiting for your approval card, above the others. */
@@ -32,8 +40,9 @@
 .dashboard-leads tr.lead-needs-review td { background-color: var(--lead-review-bg); }
 .dashboard-leads .lead-warning-cell { width: 32px; padding-right: 0; }
 /* A person's own Dashboard: 1 to 3 columns of cards, each card as
-   wide as its column. On a phone the columns stack in order: the first
-   column's cards, then the second's, then the third's. */
+   wide as its column. On a narrow screen the columns stack in order: the
+   first column's cards, then the second's, then the third's; on a phone the
+   cards are one carousel in that order. */
 .dashboard-cards:has(> .dashboard-customize, > .dashboard-columns) { display: block; }
 .page-grid.dashboard-columns { display: grid; grid-template-columns: repeat(var(--dashboard-columns, 2), minmax(0, 1fr)); gap: 16px; align-items: start; }
 .dashboard-column { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -81,3 +90,17 @@
 .dashboard-library-card__slot { display: flex; flex-direction: column; flex: 1 0 auto; min-width: 0; }
 .dashboard-library-card__slot > .page-grid-block { flex: 1 0 auto; }
 @media (max-width: 760px) { .dashboard-library-card__source { min-height: 44px; } }
+/* On a phone a task's event is under its name with who has the task after it: the
+   name reaches up and the event down, or no further than they are drawn above a
+   Pick Up. The check has a finger's room up to the card's edge. */
+@media (max-width: 640px) {
+  .dashboard-card__scroll:has(.dashboard-task-list) { margin: -8px -10px 0; padding: 8px 10px 0; }
+  .dashboard-task-list li { column-gap: 14px; }
+  .dashboard-card-tools__phone { gap: 8px; }
+  .dashboard-task-list li > span:has(> small a) { --tap-up: -17px; --tap-down: -5px; }
+  .dashboard-task-list small:has(a) { --tap-up: -5px; --tap-down: -17px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; margin-top: 8px; }
+  .dashboard-task-list small:has(a) > .dashboard-task-who { order: 1; min-width: 0; }
+  .dashboard-task-list small:has(a) > .dashboard-task-dot { display: none; }
+  .dashboard-task-list li:has(> .btn) { row-gap: 12px; padding-bottom: 11px; }
+  .dashboard-task-list li:has(> .btn) > span:has(> small a), .dashboard-task-list li:has(> .btn) small { --tap-up: 0px; --tap-down: 0px; }
+}

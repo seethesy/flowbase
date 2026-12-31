@@ -5,7 +5,7 @@ import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
 import { fieldAvailable } from "../../../shared/field-availability";
 import { AtAGlance, useInGlance, type GlanceEditing } from "../../app/live-edit/glance";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 import { Button, ErrorText, RecordBubble } from "../../components/shared";
 import { eventStaffApi } from "../../services/event-staff";
 import { productionApi } from "../../services/production";
@@ -97,7 +97,7 @@ export function EventGlance({ event, edit }: { event: FlowEvent; edit: EventEdit
             )
             : docs.data || docs.error ? none : "—",
           staff: slots ? <T id="events.glance.staff" values={{ filled: slots.filter((slot) => slot.assignee).length, total: slots.length }}>{"{filled} of {total} assigned"}</T> : "—",
-          readiness: readiness.data ? <T id="events.glance.readiness" values={{ count: readiness.data.filter((check) => check.state === "open").length }}>{"{count} open questions"}</T> : "—",
+          readiness: readiness.data ? <Plural id="events.glance.readiness" count={readiness.data.filter((check) => check.state === "open").length} one="{count} open question" other="{count} open questions" /> : "—",
         }}
         sublines={{ client: client.subline, date: date.subline, venue: venue.subline }} />
       <ErrorText message={error || (proposals.error ?? "")} />

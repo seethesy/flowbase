@@ -4,6 +4,7 @@ import { browserDb, seedRecords } from "../database";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { choose } from "../dropdown";
+import { openFilters, showResults } from "../filter-sheet";
 import { businessTimeToUtc } from "../../../shared/time";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -133,7 +134,8 @@ test("turning off the Tasks layer removes tasks from the day panel", async ({ pa
   const panel = page.getByTestId("calendar-day-panel");
   await expect(panel.getByRole("link", { name: /Task: Polish the chafing dishes/ })).toContainText("Tasks");
   await expect(panel.getByRole("link", { name: /Fall gala/ })).toBeVisible();
-  await choose(page.getByRole("combobox", { name: "Layers" }), []);
+  await choose((await openFilters(page)).getByRole("combobox", { name: "Layers" }), []);
+  await showResults(page);
   await expect(panel.getByRole("link", { name: /Polish the chafing dishes/ })).toHaveCount(0);
   await expect(panel.getByRole("link", { name: /Fall gala/ })).toBeVisible();
 });

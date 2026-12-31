@@ -136,7 +136,7 @@ export function MarketingOrdersTable() {
       header: "Tracking",
       accessorFn: (order) => order.trackingNumber,
       cell: ({ row }) => row.original.trackingUrl
-        ? <a className="order-tracking" href={row.original.trackingUrl} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>
+        ? <a className="order-tracking tap-target" href={row.original.trackingUrl} target="_blank" rel="noopener noreferrer" onClick={(event) => event.stopPropagation()}>
             {row.original.trackingNumber} <ExternalLink aria-hidden size={11} />
           </a>
         : row.original.trackingNumber || "—",
@@ -158,7 +158,7 @@ export function MarketingOrdersTable() {
         <DataTable loading={!orders.data} paging={{ ...orders, listKey: `${orders.listKey}|${term}` }} search={false} copyKey="marketing.orders-table"
           data={rows} columns={columns}
           onRow={(order) => setOpen(order)}
-          label={<T id="marketing-orders.label">orders</T>}
+          label={<T id="marketing-orders.label">orders</T>} labelOne={<T id="marketing-orders.label-one">order</T>}
           empty={{ title: <T id="marketing-orders.empty">No orders yet.</T>, icon: ShoppingBag }} />
       )}
       {orders.failed && <LoadMore list={orders} />}

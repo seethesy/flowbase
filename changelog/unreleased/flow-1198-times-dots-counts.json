@@ -1,0 +1,6 @@
+{
+  "kind": "Fixed",
+  "text": "On a phone, time boxes show their minutes in full and lines no longer start or end with a stray dot. Everywhere, a count of one reads as one, such as \"1 lead\".",
+  "area": "Other",
+  "keys": ["FLOW-1198"]
+}

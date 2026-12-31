@@ -61,7 +61,7 @@ test("a direct message reaches the other person live, counts as unread and is re
   await other.page.goto("/#/");
   // The sidebar badge counts the one unread message (poll, no reload).
   await expect(badge(other.page)).toHaveText("1", LIVE);
-  await expect(badge(other.page)).toHaveAttribute("aria-label", "1 unread messages");
+  await expect(badge(other.page)).toHaveAttribute("aria-label", "1 unread message");
   await other.page.goto("/#/messages");
   const row = conversations(other.page).getByRole("region", { name: "Direct Messages" }).getByRole("link", { name: /Test Admin/ });
   await expect(row).toContainText("Can you cover Sunday brunch?");

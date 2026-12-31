@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { leadIntakeSchema } from "./leads.ts";
+import { counted } from "./plural.ts";
 
 // What the lead collector (`collector/`) posts to the ingestion endpoint.
 // Shared by the collector and the Worker so both validate the same shape.
@@ -51,7 +52,7 @@ export type EmailRunCounts = { read: number; imported: number; unrecognized: num
 export function emailRunSummary(counts: { emails: number; leads: number; invalid: number }, unrecognized: Record<string, number>): string {
   const unrecognizedTotal = Object.values(unrecognized).reduce((sum, n) => sum + n, 0);
   return (
-    `${counts.emails} emails read, ${counts.leads} leads` +
+    `${counted(counts.emails, "email")} read, ${counted(counts.leads, "lead")}` +
     (unrecognizedTotal
       ? `, ${unrecognizedTotal} not recognized (${Object.entries(unrecognized)
           .map(([site, n]) => `${site}: ${n}`)
@@ -64,7 +65,7 @@ export function emailRunSummary(counts: { emails: number; leads: number; invalid
 // Those counts read back from a run's message; null when it holds none (a run
 // that stopped before reading).
 export function emailRunCounts(message: string): EmailRunCounts | null {
-  const match = /(\d+) emails read, (\d+) leads(?:, (\d+) not recognized)?/.exec(message);
+  const match = /(\d+) emails? read, (\d+) leads?(?:, (\d+) not recognized)?/.exec(message);
   if (!match) return null;
   return { read: Number(match[1]), imported: Number(match[2]), unrecognized: Number(match[3] ?? 0) };
 }

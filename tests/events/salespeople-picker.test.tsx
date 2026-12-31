@@ -11,6 +11,7 @@ vi.mock("../../src/services/leads", () => ({ leadsApi: { owners: () => Promise.r
 vi.mock("../../src/services/staff", () => ({ staffApi: { list: () => Promise.resolve([]) } }));
 const { SalespeoplePicker } = await import("../../src/features/events/event-salesperson");
 const { Dialog } = await import("../../src/components/shared/dialog");
+const { InfoItem } = await import("../../src/components/shared/record-edit");
 
 const mara = { id: "a1000000-0000-4000-8000-000000000001", name: "Mara Quinn", role: "salesperson" };
 const sam = { id: "a1000000-0000-4000-8000-000000000002", name: "Sam Ito", role: "sales_manager" };
@@ -53,5 +54,20 @@ describe("Salespeople picker", () => {
     owners = [];
     const { dialog } = await openPicker();
     expect(await within(dialog).findByText("No one can be a salesperson yet.")).toBeVisible();
+  });
+
+  it("takes nobody off for a click on the field's words or on a name", async () => {
+    owners = [mara, sam];
+    const onChange = vi.fn();
+    render(
+      <InfoItem label="Salespeople" group editing input={<SalespeoplePicker value={[mara.id, sam.id]} onChange={onChange} />}>
+        Mara Quinn
+      </InfoItem>,
+    );
+    fireEvent.click(await screen.findByText("Mara Quinn"));
+    fireEvent.click(screen.getByText("Salespeople"));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Mara Quinn" }));
+    expect(onChange).toHaveBeenCalledWith([sam.id]);
   });
 });

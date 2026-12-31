@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { ClientRecipe } from "../../../shared/recipes";
 import { unitLabel } from "../../../shared/units";
+import { counted } from "../../../shared/plural";
 import { useResource } from "../../app/useResource";
 import { recipesApi } from "../../services/core";
 import { usePermissions } from "../../app/permissions";
@@ -14,7 +15,7 @@ import { Button, FilterBar, LoadingSkeleton, PageHeader, ErrorText } from "../..
 import { useArchivedMarks, useListLabels } from "../common/list-fields";
 import "./recipe-books.css";
 import { RoundCheck } from "../../components/ui/round-check";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { useFilterSet } from "../../components/filter-row";
 
@@ -85,7 +86,7 @@ export function ClientRecipeBook() {
         <option value="">All Categories</option>
         {categories.map((value) => <option key={value} value={value}>{markCategory(value)}</option>)}
       </Dropdown></FilterItem>
-      <span className="result-count"><T id="recipe-books.client-recipe-book.dishes" values={{ dishesCount: dishes.length }}>{"{dishesCount} dishes"}</T></span>
+      <span className="result-count"><Plural id="recipe-books.client-recipe-book.dishes" count={dishes.length} values={{ dishesCount: dishes.length }} one="{dishesCount} dish" other="{dishesCount} dishes" /></span>
     </FilterBar>
     {resource.error ? <ErrorText message={resource.error} /> : resource.loading ? <LoadingSkeleton /> : <>
       {!dishes.length && <p><T id="recipe-books.client-recipe-book.no-dishes-in-this-category">No dishes in this category.</T></p>}
@@ -131,7 +132,7 @@ export function KitchenRecipePrint() {
   // Render only the kitchen card's fields, even when an Admin prints it.
   return <PrintLayout title={dish.name} subtitle="Kitchen card">
     <p>{dish.description}</p>
-    {dish.yield && <p>Yield: {dish.yield.servings} servings {dish.yield.portionSize}</p>}
+    {dish.yield && <p>Yield: {counted(dish.yield.servings, "serving")} {dish.yield.portionSize}</p>}
     <h2>Ingredients</h2>
     <ul>{dish.lines.map((line) => <li key={line.id}>{line.ingredientName} — {line.quantity === null || !line.unit ? "As needed" : `${line.quantity} ${unitLabel(line.unit)}`} {line.prepNote}</li>)}</ul>
     <h2>Method</h2>

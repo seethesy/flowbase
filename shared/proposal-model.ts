@@ -41,6 +41,7 @@ import {
   type DocTable,
   plainText,
 } from "./doc-model";
+import { counted, plural } from "./plural";
 import { formatBusinessWeekdayDate } from "./time";
 
 // The client output of a structured proposal. One pure function turns
@@ -173,7 +174,7 @@ const fieldLabel: Partial<Record<FieldKey, string>> = {
 function fieldValue(key: FieldKey, values: Partial<Record<string, string>>) {
   const value = (key === "duration" ? durationLine(values) : values[key] ?? "").trim();
   if (!value) return "";
-  return key === "guestCount" ? `${value} guests` : value;
+  return key === "guestCount" ? `${value} ${plural(Number(value), "guest")}` : value;
 }
 
 class Builder {
@@ -493,7 +494,7 @@ class Builder {
       case "catering_quote": {
         const { menuItems, customItems } = doc.catering;
         const guests = (this.values.guestCount ?? "").trim();
-        this.section(guests ? `${heading} for ${guests} guests` : heading);
+        this.section(guests ? `${heading} for ${guests} ${plural(Number(guests), "guest")}` : heading);
         this.fromEvent("menu", beo);
         const groups = new Map<string, { key: string; name: string; note: string }[]>();
         for (const item of menuItems)
@@ -630,7 +631,7 @@ class Builder {
     if (this.prices && catering.perGuestCents !== null) {
       const per = catering.perGuestCents;
       const guests = this.input.guestCount;
-      const formula = guests ? ` ${money(per)} x ${guests} guests = ${money(per * guests)}` : ` ${money(per)} per guest`;
+      const formula = guests ? ` ${money(per)} x ${counted(guests, "guest")} = ${money(per * guests)}` : ` ${money(per)} per guest`;
       this.para([text("Menu", { bold: true, underline: true, highlight: this.highlight }), text(formula, { bold: true, highlight: this.highlight })], { align: "center", spaceBefore: 4 }, "menu:price");
     }
     for (const item of catering.menuItems) if (item.name.trim()) this.para(item.name.trim(), { align: "center" }, beoLineKey.menu(item));
@@ -690,9 +691,9 @@ class Builder {
     const guests = this.input.guestCount ?? 0;
     const price = money(pricing?.priceCents ?? 0);
     const words = !pricing || pricing.mode === "single" ? "package"
-      : pricing.mode === "per_guest" ? `${price} per guest x ${guests} guests`
-        : pricing.mode === "per_serving_hourly" ? `${price} per person x ${guests} guests x ${count(pricing.servingsPerGuestPerHour)} servings per hr x ${count(pack.barHours)} hrs`
-          : `${price} per person x ${guests} guests x ${count(pricing.servingsPerGuest)} servings`;
+      : pricing.mode === "per_guest" ? `${price} per guest x ${counted(guests, "guest")}`
+        : pricing.mode === "per_serving_hourly" ? `${price} per person x ${counted(guests, "guest")} x ${count(pricing.servingsPerGuestPerHour)} ${plural(pricing.servingsPerGuestPerHour, "serving")} per hr x ${count(pack.barHours)} ${plural(pack.barHours, "hr")}`
+          : `${price} per person x ${counted(guests, "guest")} x ${count(pricing.servingsPerGuest)} ${plural(pricing.servingsPerGuest, "serving")}`;
     return [text(` ${words} = `), text(money(pack.priceCents), { bold: true })];
   }
 

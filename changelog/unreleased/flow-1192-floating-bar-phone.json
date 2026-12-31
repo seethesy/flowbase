@@ -1,0 +1,6 @@
+{
+  "kind": "Improved",
+  "text": "On a phone the floating Actions bar steps aside while you type, scroll down or have something open, and no longer covers the last buttons of a page.",
+  "area": "Other",
+  "keys": ["FLOW-1192"]
+}

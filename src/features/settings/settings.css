@@ -230,3 +230,4 @@
 .setting-row__note { flex: 1 0 100%; color: var(--muted); }
 .setting-row__note:empty { display: none; }
 .setting-row__note > p { margin: 0 0 6px; }
+@media (max-width: 640px) { .setting-row { row-gap: 14px; } }

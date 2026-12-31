@@ -8,6 +8,7 @@ import { FilterNotes } from "../../src/components/reports/filter-notes";
 import { ReportFilterBar } from "../../src/features/analytics/filters";
 import { RevenueForecastCard } from "../../src/features/analytics/revenue-forecast";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 const event = (date: string, revenueCents: number | null): EventFact => ({ date, eventType: "Wedding", finished: false, revenueCents, costCents: null, costsComplete: false });
 const lead = (at: number, cents: number | null, date: string | null, values: Partial<OpenLead> = {}): OpenLead =>
@@ -48,7 +49,7 @@ describe("the Revenue Forecast card", () => {
   it("says what it covers and states the forecast and its two parts", async () => {
     open();
     expect(await screen.findByText("$411,000 is forecast for the next twelve months: $253,000 already booked and $158,000 expected from open proposals.")).toBeVisible();
-    expect(within(card()).getByText("As of December 23, 2026 · By Event Month")).toBeVisible();
+    expect(within(card()).getByText(factLine("As of December 23, 2026 · By Event Month"))).toBeVisible();
     expect(within(card()).getByText("Based on 4 booked events and open leads.")).toBeVisible();
     expect(asked).toEqual(["/api/analytics/forecast"]);
   });
@@ -117,7 +118,7 @@ describe("the Revenue Forecast card", () => {
 
   it("follows Event Type, and says under Period that it doesn't apply", async () => {
     open("?type=Wedding&type=Gala&period=last-month");
-    expect(await screen.findByText("As of December 23, 2026 · Wedding, Gala · By Event Month")).toBeVisible();
+    expect(await screen.findByText(factLine("As of December 23, 2026 · Wedding, Gala · By Event Month"))).toBeVisible();
     expect(asked).toEqual(["/api/analytics/forecast?type=Wedding&type=Gala"]);
     expect(screen.getByText("Period does not apply to Revenue Forecast.")).toBeVisible();
     expect(screen.queryByText(/Event Type does not apply/)).toBeNull();

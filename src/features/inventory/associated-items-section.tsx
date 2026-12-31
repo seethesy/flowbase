@@ -3,7 +3,7 @@ import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { z } from "zod";
 import { associatedItemViewSchema, type AssociatedItem } from "../../../shared/associated-items";
 import { useResource } from "../../app/useResource";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 import { Button, ErrorText, Section } from "../../components/shared";
 import type { EditProblem } from "../../components/shared/page-edit";
 import { associatedItemsApi } from "../../services/associated-items";
@@ -117,7 +117,7 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
             </Dropdown>
             {row.basis === "guests" && <input aria-label={`Guests Per Unit ${index + 1}`} type="number" min="1" step="1" value={row.perGuests ?? 50} {...at("perGuests")} onChange={(event) => change(row.key, (current) => ({ ...current, perGuests: Number(event.target.value) }))} />}
             <label><RoundCheck checked={row.countOnce} onChange={(event) => change(row.key, (current) => ({ ...current, countOnce: event.target.checked }))} /><T id="associated-items.count-once">Count Once</T></label>
-          </div> : <>{row.quantity} {row.basis === "guests" ? <T id="associated-items.per-guests" values={{ count: row.perGuests }}>{"per {count} guests"}</T> : row.basis === "source_unit" ? source === "recipe" ? <T id="associated-items.per-serving">per serving</T> : <T id="associated-items.per-stock-unit">per stock unit</T> : row.basis === "guest" ? <T id="associated-items.per-guest">per guest</T> : <T id="associated-items.per-event">per event</T>}{row.countOnce && <T id="associated-items.count-once"> Count Once</T>}</>}</td>
+          </div> : <>{row.quantity} {row.basis === "guests" ? <Plural id="associated-items.per-guests" count={row.perGuests ?? 0} values={{ count: row.perGuests }} one="per {count} guest" other="per {count} guests" /> : row.basis === "source_unit" ? source === "recipe" ? <T id="associated-items.per-serving">per serving</T> : <T id="associated-items.per-stock-unit">per stock unit</T> : row.basis === "guest" ? <T id="associated-items.per-guest">per guest</T> : <T id="associated-items.per-event">per event</T>}{row.countOnce && <T id="associated-items.count-once"> Count Once</T>}</>}</td>
           <td>{editing ? <div className="inline-row"><Dropdown aria-label={`Buffer ${index + 1}`} value={row.buffer.mode} onChange={(event) => change(row.key, (current) => ({ ...current, buffer: event.target.value === "custom" ? { mode: "custom", percent: 0 } : event.target.value === "none" ? { mode: "none" } : { mode: "default" } }))}>
             <option value="default">Default</option><option value="none">None</option><option value="custom">Custom</option>
           </Dropdown>{row.buffer.mode === "custom" && <input aria-label={`Buffer Percent ${index + 1}`} type="number" min="0" max="1000" step="any" value={row.buffer.percent} {...at("buffer")} onChange={(event) => change(row.key, (current) => ({ ...current, buffer: { mode: "custom", percent: Number(event.target.value) } }))} />}</div>

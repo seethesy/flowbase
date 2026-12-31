@@ -13,6 +13,7 @@ import { ReplyTimesCard } from "../../src/features/analytics/sales/reply-times-c
 import { analyticsApi } from "../../src/services/analytics";
 import { leadsApi } from "../../src/services/leads";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 // The cards of Analytics › Sales, each from its report's answer: what they say,
 // and that the chart and the table hold the same numbers.
@@ -57,7 +58,7 @@ describe("From Inquiry to Booked", () => {
   it("shows both rates and what became of the leads at the stage chosen", async () => {
     open(<JourneyCard />, { search: "&type=Wedding" });
     expect(await screen.findByText(/Inquiry to Closed: 30% \(6 of 20\)\./)).toHaveTextContent("Proposal Sent to Closed: 50% (6 of 12).");
-    expect(screen.getByText("April 2026 · Wedding · By Date Received")).toBeVisible();
+    expect(screen.getByText(factLine("April 2026 · Wedding · By Date Received"))).toBeVisible();
     expect(screen.getByText(/Based on 20 leads\./)).toHaveTextContent("Based on 20 leads. 2 left out.");
     expect(screen.getByText("2 leads left out: they were imported from past records, so the days they arrived aren't known.")).toBeInTheDocument();
 
@@ -108,7 +109,7 @@ describe("From Inquiry to Booked", () => {
   it("tells a salesperson it is their own leads, and offers them no salesperson", async () => {
     api.journey.mockResolvedValue({ ...journey, scope: "own" });
     open(<JourneyCard />, { role: "salesperson" });
-    expect(await screen.findByText("April 2026 · Your leads only · By Date Received")).toBeVisible();
+    expect(await screen.findByText(factLine("April 2026 · Your leads only · By Date Received"))).toBeVisible();
     await user.click(screen.getByRole("button", { name: "More Filters" }));
     expect(screen.getByRole("combobox", { name: "Lead Source" })).toBeVisible();
     expect(screen.queryByRole("combobox", { name: "Salesperson" })).toBeNull();
@@ -226,7 +227,7 @@ describe("Lost Business", () => {
   it("says what was lost, what was never quoted and how many leads have nothing entered", async () => {
     open(<LostCard />);
     expect(await screen.findByText(/5 leads were lost\./)).toHaveTextContent("5 leads were lost. $9,500 had been quoted, and 2 had no quote.");
-    expect(screen.getByText("April 2026 · By Date Lost")).toBeVisible();
+    expect(screen.getByText(factLine("April 2026 · By Date Lost"))).toBeVisible();
     expect(screen.getByText("Not entered on these leads: Reason on 1, Competitor on 4, Budget on 4.")).toBeVisible();
   });
 
@@ -276,7 +277,7 @@ describe("Lead Time: Booking to Event", () => {
   it("shows each group's median and its bookings, and how far ahead all of them were made", async () => {
     open(<LeadTimeCard />);
     expect(await screen.findByText("The median booking was made 45 days before its event.")).toBeVisible();
-    expect(screen.getByText("April 2026 · By Booking Date")).toBeVisible();
+    expect(screen.getByText(factLine("April 2026 · By Booking Date"))).toBeVisible();
     await chart("Median Lead Time By Event Type");
     const [medians, ahead] = [...document.querySelectorAll(".report-pair > div")];
     expect([...medians.querySelectorAll(".report-chart__names > span")].map((word) => word.textContent))

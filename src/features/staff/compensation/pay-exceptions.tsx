@@ -59,7 +59,7 @@ export function PayExceptionsCard({ period, edit, onChanged }: { period: Period 
     </FilterBar>
     <ErrorText message={error || list.error} />
     {!list.error && <DataTable copyKey="payroll.exceptions" data={list.data ?? []} columns={columns} loading={!list.data}
-      label={<T id="compensation.exceptions.exceptions">exceptions</T>}
+      label={<T id="compensation.exceptions.exceptions">exceptions</T>} labelOne={<T id="compensation.exceptions.exceptions-one">exception</T>}
       empty={{ icon: Wallet, title: <T id="compensation.exceptions.none">No pay exceptions. Add one when someone is paid differently for an event or a project.</T> }}
       phoneCard={(item) => <span className="pay-card">
         <span className="pay-card__row"><Who item={item} /><Remove item={item} {...cells} /></span>

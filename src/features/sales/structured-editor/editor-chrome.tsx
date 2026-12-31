@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
-import { ArrowDown, ArrowUp, GripVertical, MoreHorizontal, Plus } from "lucide-react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
+import { ArrowDown, ArrowUp, ChevronRight, GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import { EDIT_LOCK_RENEW_SECONDS, type ProposalEditLock } from "../../../../shared/proposals";
 import type { CustomSection } from "../../../../shared/structured-document";
 import { formatCents } from "../../../../shared/proposal-pricing";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import { T } from "../../../app/copy";
-import { scrollMotion } from "../../../app/motion";
+import { usePageTitle } from "../../../app/live-edit/page-title";
 import { Button, ConfirmationDialog, DetailDrawer, ErrorText } from "../../../components/shared";
+import { ErrorFoldContext } from "../../../components/shared/error-text";
+import { bringUnderChips, sectionOf, useSectionFold, useSectionFolds } from "./section-folds";
+import "../../../components/shared/fold-group.css";
 import "./editor-chrome.css";
 
 // The document editors' shared frame. The proposal editor
@@ -72,6 +75,7 @@ export function ColorKey({ entries }: { entries: ColorKeyEntry[] }) {
 
 // A section of the document: a soft card with its kind as a bar on the left
 // edge, the name at the top left and its state chips (or totals) at the top right.
+// Inside a SectionFolds (the editors on a phone) its name opens and folds it.
 export function EditorCard({ id, kind, label, title, aside, className, children }: {
   id: string;
   kind: string;
@@ -81,6 +85,25 @@ export function EditorCard({ id, kind, label, title, aside, className, children 
   className?: string;
   children?: ReactNode;
 }) {
+  const fold = useSectionFold(id);
+  const body = useId();
+  if (fold)
+    return (
+      <section id={id} data-fold-section="" className={`doc-card structured-kind-${kind}${className ? ` ${className}` : ""}${fold.open ? "" : " is-folded"}`} aria-label={label}>
+        <div className="doc-card-head">
+          <h3 className="doc-card-fold">
+            <button type="button" className="fold-group__toggle" aria-expanded={fold.open} aria-controls={body} onClick={fold.toggle}>
+              <ChevronRight size={16} aria-hidden="true" className={fold.open ? "is-open" : undefined} />
+              <span className="fold-group__title">{title}</span>
+            </button>
+          </h3>
+          {aside && <div className="doc-card-aside" hidden={!fold.open}>{aside}</div>}
+        </div>
+        <div id={body} className="doc-card-body" hidden={!fold.open}>
+          <ErrorFoldContext.Provider value={fold.onError}>{children}</ErrorFoldContext.Provider>
+        </div>
+      </section>
+    );
   return (
     <section id={id} className={`doc-card structured-kind-${kind}${className ? ` ${className}` : ""}`} aria-label={label}>
       <div className="doc-card-head">
@@ -267,12 +290,14 @@ export function SectionsRail({ items, sections, editable, onSections, footer }: 
 // to the bottom with Preview and Save version. The desktop layout is untouched.
 
 // The header: a small label ("Proposal · Editing"), the document's name, then
-// its chips (the version it came from, unsaved changes, the status).
-export function PhoneHeader({ label, title, children }: { label: ReactNode; title: ReactNode; children?: ReactNode }) {
+// its chips (the version it came from, unsaved changes, the status). The name
+// is drawn only when the top bar has no room for all of it.
+export function PhoneHeader({ label, title, children }: { label: ReactNode; title: string; children?: ReactNode }) {
+  const inTopBar = usePageTitle(title.trim());
   return (
     <header className="doc-phone-head">
       <p className="doc-phone-label">{label}</p>
-      <h1 className="doc-phone-title">{title}</h1>
+      <h1 className={inTopBar ? "sr-only" : "doc-phone-title"}>{title}</h1>
       {children && <div className="doc-phone-meta">{children}</div>}
     </header>
   );
@@ -283,7 +308,8 @@ export type PhoneChip = { id: string; label: ReactNode };
 
 // The sections as a row of chips that scrolls sideways in its own strip and
 // stays at the top while the page scrolls. A tap brings the section to the
-// top, under the chips; the chip of the section on screen is filled.
+// top, under the chips, and opens it when it is folded (section-folds.tsx); the
+// chip of the section on screen is filled.
 export function PhoneChips({ chips }: { chips: PhoneChip[] }) {
   const bar = useRef<HTMLElement>(null);
   const strip = useRef<HTMLDivElement>(null);
@@ -292,16 +318,21 @@ export function PhoneChips({ chips }: { chips: PhoneChip[] }) {
   // last section the page can't bring all the way up), until the person scrolls.
   const tapped = useRef("");
   const ids = chips.map((chip) => chip.id).join("\n");
+  const folds = useSectionFolds();
+  const open = folds?.open;
   useEffect(() => {
     const targets = ids ? ids.split("\n") : [];
     let frame = 0;
-    // The section on screen: the last one whose top has reached the chips.
+    // The section on screen: the last one whose top has reached the chips. While
+    // sections fold, it is the open one's (a custom section inside it has its own chip).
     const check = () => {
       frame = 0;
       if (tapped.current) return setActive(tapped.current);
       const bottom = bar.current?.getBoundingClientRect().bottom ?? 0;
-      let current = targets[0] ?? "";
-      for (const id of targets) {
+      const inOpen = open ? targets.filter((id) => open.includes(sectionOf(id)?.id ?? "")) : [];
+      const shown = inOpen.length ? inOpen : targets.filter((id) => !document.getElementById(id)?.closest("[hidden]"));
+      let current = shown[0] ?? "";
+      for (const id of shown) {
         const top = document.getElementById(id)?.getBoundingClientRect().top;
         if (top !== undefined && top <= bottom + 24) current = id;
       }
@@ -312,14 +343,14 @@ export function PhoneChips({ chips }: { chips: PhoneChip[] }) {
     check();
     document.addEventListener("scroll", later, { capture: true, passive: true });
     window.addEventListener("resize", later);
-    for (const name of ["wheel", "touchstart", "keydown"] as const) window.addEventListener(name, release, { passive: true });
+    for (const name of ["wheel", "touchstart", "pointerdown", "keydown"] as const) window.addEventListener(name, release, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       document.removeEventListener("scroll", later, { capture: true });
       window.removeEventListener("resize", later);
-      for (const name of ["wheel", "touchstart", "keydown"] as const) window.removeEventListener(name, release);
+      for (const name of ["wheel", "touchstart", "pointerdown", "keydown"] as const) window.removeEventListener(name, release);
     };
-  }, [ids]);
+  }, [ids, open]);
   // The filled chip is kept in view in the strip.
   useEffect(() => {
     const list = strip.current;
@@ -331,9 +362,9 @@ export function PhoneChips({ chips }: { chips: PhoneChip[] }) {
   const go = (id: string) => {
     const target = document.getElementById(id);
     if (!target) return;
-    target.style.scrollMarginTop = `${(bar.current?.offsetHeight ?? 0) + 8}px`;
     tapped.current = id;
-    target.scrollIntoView({ block: "start", behavior: scrollMotion() });
+    folds?.show(id);
+    bringUnderChips(target);
     setActive(id);
   };
   return (

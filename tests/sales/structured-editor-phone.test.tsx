@@ -1,8 +1,9 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { plainBeoContent, baseProposalContent } from "../../shared/document-template";
-import { DetailDrawer } from "../../src/components/shared";
-import { PhoneRow, SheetActions } from "../../src/features/sales/structured-editor/editor-chrome";
+import { baseProposalContent, plainBeoContent } from "../../shared/document-template";
+import { DetailDrawer, ErrorText } from "../../src/components/shared";
+import { EditorCard, PhoneRow, SheetActions } from "../../src/features/sales/structured-editor/editor-chrome";
+import { SectionFolds } from "../../src/features/sales/structured-editor/section-folds";
 import { blankCustomSection, proposalChips } from "../../src/features/sales/structured-editor/structured-editor";
 import { beoChips } from "../../src/features/beo/structured-beo-editor";
 import { beoEditorSections } from "../../shared/beo-document";
@@ -81,5 +82,39 @@ describe("a row's sheet on a phone", () => {
     expect(screen.getByRole("button", { name: "More for Synthetic sliders" })).toBeTruthy();
     rerender(<ol><PhoneRow name="Synthetic sliders" label="Synthetic sliders" end="Appetizers" /></ol>);
     expect(screen.queryByRole("button", { name: "More for Synthetic sliders" })).toBeNull();
+  });
+});
+
+describe("the sections on a phone", () => {
+  const sections = (error = "") => (
+    <SectionFolds page="synthetic.editor" sections={["header", "menu", "staff"]} chips={[{ id: "menu" }, { id: "staff" }]}>
+      <EditorCard id="header" kind="locked" label="Header" title="Header">House rules</EditorCard>
+      <EditorCard id="menu" kind="fields" label="Menu" title="Menu" aside="12 dishes">Sliders</EditorCard>
+      <EditorCard id="staff" kind="fields" label="Staff" title="Staff"><ErrorText message={error} />Servers</EditorCard>
+    </SectionFolds>
+  );
+  const names = (expanded: boolean) => screen.queryAllByRole("button", { expanded }).map((button) => button.textContent);
+
+  it("starts with the first section that has a chip open, its chips on top right with it", () => {
+    render(sections());
+    expect(names(true)).toEqual(["Menu"]);
+    expect(screen.getByText("12 dishes")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Staff" }));
+    expect(names(true)).toEqual(["Staff"]);
+    expect(names(false)).toEqual(["Header", "Menu"]);
+    expect(screen.getByText("12 dishes")).not.toBeVisible();
+  });
+
+  it("an error inside a folded section opens it and leaves the open one as it was", () => {
+    const { rerender } = render(sections());
+    rerender(sections("Synthetic: not saved."));
+    expect(names(true)).toEqual(["Menu", "Staff"]);
+    expect(screen.getByRole("alert")).toBeVisible();
+  });
+
+  it("don't fold outside the phone layout", () => {
+    render(<EditorCard id="menu" kind="fields" label="Menu" title="Menu">Sliders</EditorCard>);
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getByText("Sliders")).toBeVisible();
   });
 });

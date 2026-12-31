@@ -22,7 +22,8 @@ import { playSound, useErrorSound } from "../../app/sounds";
 // The selection, selection bar, Delete key and Undo toast every data table
 // shares. DataTable uses it; a custom table (Leads) can too: spread
 // bodyProps on <tbody>, rowProps(index) on each <tr>, onKeyDown on the table's
-// focusable wrapper (.table-card), and render bar and toast.
+// focusable wrapper (.table-card), and render bar and toast. A phone's cards
+// call `toggle` from each card's check instead.
 
 export type DeleteResult = {
   deleted: string[];
@@ -156,6 +157,12 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
     }
   };
 
+  // A phone card's check: a card has no row to drag over or Shift-click.
+  const toggle = (id: string, from: HTMLElement) => {
+    card.current = from.closest<HTMLElement>(".table-card");
+    dispatch({ type: "toggle", id, index: ids.indexOf(id) });
+  };
+
   const bodyProps: HTMLAttributes<HTMLTableSectionElement> = options
     ? {
         onClickCapture: (event) => {
@@ -237,5 +244,5 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
       )
     : null;
 
-  return { selected, clear, dragging: !!state.drag?.moved, onKeyDown, bodyProps, rowProps, bar, toast: toastNode, remove, undo };
+  return { selected, clear, dragging: !!state.drag?.moved, onKeyDown, toggle, bodyProps, rowProps, bar, toast: toastNode, remove, undo };
 }

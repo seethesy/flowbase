@@ -34,7 +34,7 @@ export function ChangeGroups({ entries }: { entries: ChangeEntry[] }) {
                 <span className="change-meta">
                   <span className="status-pill status-pill--neutral change-area">{entry.area}</span>
                   {entry.link && (
-                    <Link className="change-link" to={entry.link}>
+                    <Link className="change-link tap-target" to={entry.link}>
                       <T id="help.whats-new.open">Open</T>
                       <ArrowUpRight size={12} aria-hidden="true" />
                     </Link>
@@ -98,7 +98,7 @@ export function ChangelogPage() {
               </div>
               {versions.length ? versions.map((release, index) => (
                 <details key={release.version} className="changelog-version" open={index === 0 || filtered}>
-                  <summary>
+                  <summary className="tap-target">
                     <span className="changelog-version-name">
                       <T id="help-changelog.page.version" values={{ version: release.version }}>{"Version {version}"}</T>
                     </span>

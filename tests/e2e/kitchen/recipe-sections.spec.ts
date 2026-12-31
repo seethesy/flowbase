@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { test, expect } from "../auth-fixture";
+import { cardsOnPhone, carouselOf, openCard } from "../cards";
 import { browserDb, seedInventory } from "../database";
 import { consumable } from "../fixtures";
 import { startEditing } from "../live-edit";
@@ -181,18 +182,21 @@ test("an added photo shows at once; someone who can't change recipes sees it wit
   await expect(card.getByRole("img")).toHaveCount(6);
 });
 
-test("on a phone the page is one column: photos, facts, Ingredients, Directions, Notes, Associated Items", async ({ page }) => {
+test("on a phone the page is one column: photos, facts, Ingredients, a carousel of Directions and Notes, Associated Items", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const recipe = await seedRecipe();
   await page.goto(`/#/recipes/${recipe.id}`);
   await expect(title(page, "Synthetic coconut shrimp")).toBeVisible();
   await expect(ingredientLine(page, "Synthetic shrimp")).toContainText("$20.00");
+  await expect.poll(() => cardsOnPhone(page)).toEqual(["at-a-glance", "ingredients", ["method", "notes"], "associated-items"]);
   const parts = [summary(page).locator("[data-dish-photos]"), summary(page).locator(".glance-tiles"),
-    ...["ingredients", "method", "notes", "associated-items"].map((id) => block(page, id))];
+    block(page, "ingredients"), carouselOf(page, "method"), block(page, "associated-items")];
   await expect(async () => {
     const boxes = await Promise.all(parts.map(async (part) => (await part.boundingBox())!));
     for (const [index, box] of boxes.slice(1).entries()) expect(box.y).toBeGreaterThanOrEqual(boxes[index].y + boxes[index].height);
   }).toPass({ timeout: 5_000 });
+  await openCard(page, "notes");
+  await expect(block(page, "notes").getByRole("heading", { name: "Notes", exact: true })).toBeInViewport();
   expect(await sidewaysScroll(page)).toBeLessThanOrEqual(0);
   await servings(page).fill("100");
   await expect(ingredientLine(page, "Synthetic shrimp")).toContainText("20 lb");

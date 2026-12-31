@@ -287,14 +287,13 @@ test("a menu's dish picker finds a recipe and a menu item in one list, and the m
   await expect(row).toContainText("Gluten-free");
 });
 
-test("on a phone the list leaves out Stock and Yield and the menu item form is one column", async ({ page, isMobile }) => {
+test("on a phone the list is cards that say Menu Item, and the menu item form is one column", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Phone only.");
   await make({ kind: "menu_item", name: "Synthetic chip bags", category: "Sides" });
   await page.goto("/#/recipes");
-  await expect(page.getByRole("row", { name: /Synthetic chip bags/ })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Type", exact: true })).toBeVisible();
-  await expect(page.getByRole("columnheader", { name: "Stock", exact: true })).toHaveCount(0);
-  await expect(page.getByRole("columnheader", { name: "Yield", exact: true })).toHaveCount(0);
+  const card = page.locator(".table-phone-card").filter({ hasText: "Synthetic chip bags" });
+  await expect(card).toContainText("Menu Item");
+  await expect(card).toContainText("Sides");
   const pageWidth = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(await pageWidth()).toBeLessThanOrEqual(0);
 

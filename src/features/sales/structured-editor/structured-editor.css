@@ -32,6 +32,7 @@
 /* A document's own fields keep the document's text (not the uppercase field labels). */
 .structured-field dt { font-size: 0.8125rem; font-weight: 600; text-transform: none; letter-spacing: normal; color: var(--muted); }
 .structured-field dd { margin: 0; min-width: 0; font-size: 0.8125rem; font-weight: inherit; color: inherit; }
+.structured-fields-saving:empty { display: none; }
 .structured-field-readonly { display: inline-flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; }
 .structured-schedule { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-1); align-items: stretch; }
 .structured-schedule > .btn { align-self: flex-start; }
@@ -153,6 +154,9 @@
   .structured-field dt, .structured-field dd { font-size: 0.875rem; }
   .structured-field dd > input { width: 100%; }
   .structured-field .time-input > input { width: 52px; min-width: 0; flex: 0 0 52px; }
+  /* Has its line at all times: leaving a field by a tap on the next section's
+     name shows it, and the name stays under the finger. */
+  .structured-fields-saving, .structured-fields-saving:empty { display: block; min-height: 18px; line-height: 18px; }
   /* A from/to pair of times wraps its Clear button under the time. */
   .structured-field .info-item-inputs > .time-input { flex: 0 1 auto; flex-wrap: wrap; }
   /* Schedule: the time and the buttons on one line, what happens under them. */

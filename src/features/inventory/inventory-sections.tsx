@@ -131,7 +131,7 @@ export function LocationsCard() {
           <T id="inventory-sections.locations-page.show-archived">Show Archived</T>
         </label></FilterItem>
       </FilterBar>
-      {sections.data && tableMode && <DataTable copyKey="settings.locations" data={sections.data} columns={columns} label={<T id="inventory-sections.locations-page.locations">Locations</T>} />}
+      {sections.data && tableMode && <DataTable copyKey="settings.locations" data={sections.data} columns={columns} label={<T id="inventory-sections.locations-page.locations">Locations</T>} labelOne={<T id="inventory-sections.locations-page.locations-one">Location</T>} />}
       {sections.error ? (
         <ErrorText message={sections.error} />
       ) : !sections.data ? (

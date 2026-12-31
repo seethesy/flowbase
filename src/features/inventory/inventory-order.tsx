@@ -1,6 +1,6 @@
 import { ClipboardPlus, PackageCheck } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useState, type ReactNode } from "react";
+import { Link } from "react-router-dom";
 import type { ColumnDef } from "../../components/shared/table-features";
 import type { InventoryItem, InventoryList } from "../../../shared/inventory";
 import type { OrderLine } from "../../../shared/order-lists";
@@ -154,7 +154,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
             } : undefined}
             data={data}
             columns={columns}
-            label={<T id="inventory-order.reorder.items-to-reorder">items to reorder</T>}
+            label={<T id="inventory-order.reorder.items-to-reorder">items to reorder</T>} labelOne={<T id="inventory-order.reorder.items-to-reorder-one">item to reorder</T>}
             exportName={`reorder-${list}`}
             exportAll={items.loadAll}
             paging={items}
@@ -171,13 +171,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
 // lists | Approvals tabs, the order lists table, then what each list
 // needs to reorder. Kitchen › Ingredients' Order button opens #kitchen.
 export function OrderTab() {
-  const { hash } = useLocation();
   const { can } = usePermissions();
-  useEffect(() => {
-    if (!hash) return;
-    const timer = window.setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 300);
-    return () => window.clearTimeout(timer);
-  }, [hash]);
   return (
     <>
       <InventoryHeading tab="order">

@@ -46,3 +46,7 @@
 
 /* Add Associated Item stands clear of the table or the empty line above it. */
 .associated-items-actions { margin-top: 12px; }
+@media (max-width: 640px) {
+  .recipe-tag-choices { row-gap: 0; }
+  .stock-table .inline-row:has(> label > .round-check) { gap: 16px; }
+}

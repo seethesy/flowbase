@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Megaphone, MessageSquare, Pin, Users } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { MESSAGES_POLL_MS, useMessagesConnected } from "../../app/liveUpdates";
 import { usePermissions } from "../../app/permissions";
 import { queryClient } from "../../app/queryClient";
@@ -216,7 +216,7 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
     <section className="messages-conversation" aria-label={conversation ? conversation.name : "Conversation"}>
       <header className="messages-conversation-head">
         {phone && (
-          <Link to="/messages" className="messages-back" aria-label="Back to Conversations"><ArrowLeft size={20} aria-hidden="true" /></Link>
+          <Link to="/messages" className="messages-back tap-target" aria-label="Back to Conversations"><ArrowLeft size={20} aria-hidden="true" /></Link>
         )}
         {conversation && <ConversationAvatar of={conversation} className="messages-avatar--lg" />}
         <div className="messages-conversation-title">
@@ -224,9 +224,9 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
           {conversation && (
             <p className="muted">
               {conversation.kind === "announcement"
-                ? <T id="messages.conversation.everyone" values={{ count: conversation.memberCount }}>{"Everyone · {count} people"}</T>
+                ? <Plural id="messages.conversation.everyone" count={conversation.memberCount} one="Everyone · {count} person" other="Everyone · {count} people" />
                 : conversation.kind === "group"
-                  ? <T id="messages.conversation.members-count" values={{ count: conversation.memberCount }}>{"{count} members"}</T>
+                  ? <Plural id="messages.conversation.members-count" count={conversation.memberCount} one="{count} member" other="{count} members" />
                   : conversation.otherPerson?.role ?? ""}
             </p>
           )}
@@ -375,15 +375,15 @@ function MessageItem({ conversationId, message, admin, announcement, grouped = f
         {!editing && (
           <div className="messages-item-meta">
             {message.readBy && (
-              <button type="button" className="messages-read-by" onClick={() => setReaders(true)}>
+              <button type="button" className="messages-read-by tap-target" onClick={() => setReaders(true)}>
                 <T id="messages.message.read-by" values={{ read: message.readBy.read, of: message.readBy.of }}>{"Read by {read} of {of}"}</T>
               </button>
             )}
             {message.canChange && (
               <span className="messages-item-actions">
-                <button type="button" onClick={() => { setDraft(message.body); setEditing(true); }}><T id="messages.message.edit">Edit</T></button>
+                <button type="button" className="tap-target" onClick={() => { setDraft(message.body); setEditing(true); }}><T id="messages.message.edit">Edit</T></button>
                 {announcement && admin && (
-                  <button type="button" onClick={() => void pin()}>
+                  <button type="button" className="tap-target" onClick={() => void pin()}>
                     {message.pinned ? <T id="messages.message.unpin">Unpin</T> : <T id="messages.message.pin">Pin</T>}
                   </button>
                 )}
@@ -566,7 +566,7 @@ function MembersDrawer({ conversation, onClose, onChanged }: { conversation: Con
   const candidates = (people.data?.people ?? []).filter((person) => !conversation.members.some((member) => member.id === person.id));
   return (
     <DetailDrawer open onClose={onClose} title={<T id="messages.members.title">Members</T>}
-      description={<T id="messages.members.description" values={{ count: conversation.members.length }}>{"{count} people in this conversation."}</T>}>
+      description={<Plural id="messages.members.description" count={conversation.members.length} one="{count} person in this conversation." other="{count} people in this conversation." />}>
       <ErrorText message={error} />
       <ul className="messages-people messages-members">
         {conversation.members.map((person) => (

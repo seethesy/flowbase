@@ -1,0 +1,25 @@
+/* FoldGroup: a heading a finger's height tall that opens what is under it. */
+.fold-group__heading { margin: 0; font-size: 0.85rem; }
+.fold-group__toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-control);
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.fold-group__toggle svg { flex: none; transition: transform 0.15s; }
+.fold-group__toggle svg.is-open { transform: rotate(90deg); }
+.fold-group__title { min-width: 0; }
+.fold-group__count { flex: none; color: var(--muted); font-weight: 400; }
+@media (prefers-reduced-motion: reduce) {
+  .fold-group__toggle svg { transition: none; }
+}

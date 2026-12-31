@@ -11,6 +11,7 @@ import type { Actor } from "../../../shared/access";
 import type { Client, FlowEvent, Venue } from "../../../shared/core-records";
 import type { ClearResult, DeletedCount, DeletedRecord, PurgeResult } from "../../../shared/deletions";
 import type { Lead } from "../../../shared/leads";
+import { restoreDefaultSections } from "../reference-data";
 
 // Delete permanently works for every deleted record type and
 // deletes the rows, the record's own children with it; a record still used by
@@ -49,6 +50,7 @@ beforeEach(async () => {
 });
 afterAll(async () => {
   await db.execute(tables);
+  await restoreDefaultSections(client);
   await client.end();
 });
 

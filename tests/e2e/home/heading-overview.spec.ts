@@ -1,6 +1,7 @@
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import type { Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
+import { cardsOnPhone, openCard } from "../cards";
 import { choose } from "../dropdown";
 import { startEditing, saveAndExit, addCard, setCardHeading, cancelEditing } from "../live-edit";
 import { crowdingIn, expectNoCrowding } from "../no-crowding";
@@ -342,20 +343,21 @@ test("each card says when it has nothing to show", async ({ page }) => {
   await expect(overviewCard(page, "Content to Review")).toContainText("Nothing new to review.");
 });
 
-test("at 390×844 the cards stack in one column with no sideways scroll", async ({ page }) => {
+test("at 390×844 the cards are in one carousel, column after column, with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedOverview();
   await page.goto("/#/marketing/overview");
-  for (const title of overviewCards) await expect(overviewCard(page, title).getByRole("listitem").first()).toBeVisible();
-  const boxes = await Promise.all(overviewCards.map(async (title) => (await overviewCard(page, title).boundingBox())!));
-  const left = Math.min(...boxes.map((box) => box.x));
-  for (const box of boxes) {
-    expect(Math.abs(box.x - left)).toBeLessThan(2);
-    expect(box.x + box.width).toBeLessThanOrEqual(390);
+  const order = [
+    ["upcoming-events", "Upcoming Marketing Events"],
+    ["tagged-unposted", "Tagged, Not Posted Yet"],
+    ["open-orders", "Open Orders"],
+    ["content-review", "Content to Review"],
+  ] as const;
+  await expect.poll(() => cardsOnPhone(page)).toEqual([[...order.map(([id]) => id), "canva-designs"]]);
+  for (const [id, title] of order) {
+    await openCard(page, id);
+    await expect(overviewCard(page, title).getByRole("listitem").first()).toBeInViewport();
   }
-  // One per line: no two cards share a line.
-  const tops = boxes.map((box) => box.y).sort((a, b) => a - b);
-  for (const [n, top] of tops.slice(1).entries()) expect(top).toBeGreaterThan(tops[n] + 20);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
 

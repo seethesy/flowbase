@@ -11,6 +11,7 @@ import { FilterNotes, useIgnoredFilters } from "../../src/components/reports/fil
 import { AnalyticsPage } from "../../src/features/analytics/analytics";
 import { ReportFilterBar } from "../../src/features/analytics/filters";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -128,12 +129,12 @@ describe("the period and event type", () => {
     expect(screen.queryByRole("option", { name: "Internal" })).toBeNull();
     await user.keyboard("{Escape}");
     expect(eventType()).toHaveTextContent("2 Event Types");
-    expect(screen.getByText("March 2026 · Wedding, Corporate")).toBeVisible();
+    expect(screen.getByText(factLine("March 2026 · Wedding, Corporate"))).toBeVisible();
     await user.click(tabs()[1]);
     expect(address()).toBe("/analytics/sales?period=last-month&type=Wedding&type=Corporate");
     expect(screen.getByRole("heading", { level: 1, name: "Sales" })).toBeVisible();
     expect(period()).toHaveTextContent("Last Month");
-    expect(screen.getByText("March 2026 · Wedding, Corporate")).toBeVisible();
+    expect(screen.getByText(factLine("March 2026 · Wedding, Corporate"))).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Clear Filters" }));
     expect(address()).toBe("/analytics/sales");
     expect(period()).toHaveTextContent("This Month");
@@ -148,7 +149,7 @@ describe("the period and event type", () => {
     expect(screen.getByLabelText("From")).toHaveValue("2026-04-01");
     expect(screen.getByLabelText("To")).toHaveValue("2026-04-30");
     // A type is written as the list writes it, and one that left the list as it came.
-    expect(screen.getByText("April 2026 · Wedding, Retired Type")).toBeVisible();
+    expect(screen.getByText(factLine("April 2026 · Wedding, Retired Type"))).toBeVisible();
     expect(eventType()).toHaveTextContent("2 Event Types");
   });
 

@@ -13,7 +13,7 @@ import {
   type StaffingSheet as Sheet,
 } from "../../../shared/schedule";
 import { workState, type AvailabilityData } from "../../../shared/availability";
-import { formatBusinessDate, formatBusinessInstant, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
+import { formatBusinessDate, formatBusinessInstant, formatBusinessWeekdayDate, utcToBusinessTime, wholeTimes } from "../../../shared/time";
 import { Plural, T, useCopy } from "../../app/copy";
 import { useResource } from "../../app/useResource";
 import { confirmDialog, ErrorText, LoadingSkeleton, RecordBubble, SaveOnBlur, EmptyState } from "../../components/shared";
@@ -154,7 +154,7 @@ function RowFold({ title, collapsed, onToggle }: { title: string; collapsed: boo
   const collapse = useCopy("staffing-sheet.row.collapse", "Collapse {title}", { title });
   const expand = useCopy("staffing-sheet.row.expand", "Expand {title}", { title });
   return (
-    <button type="button" className="sheet-row-fold" aria-expanded={!collapsed} aria-label={collapsed ? expand : collapse} onClick={onToggle}>
+    <button type="button" className="sheet-row-fold tap-target" aria-expanded={!collapsed} aria-label={collapsed ? expand : collapse} onClick={onToggle}>
       <ChevronRight size={14} aria-hidden="true" className={collapsed ? undefined : "is-open"} />
     </button>
   );
@@ -280,7 +280,7 @@ function SheetRow({ event, index, selected, focus, collapsed, onFold, staff, ava
             onValueChange={(position) => position && onChange(() => scheduleApi.addRole(event.id, position))}
             options={positions.map((option) => ({ ...option, text: option.label }))} />
           <span className="sheet-filled">
-            <T id="staffing-sheet.roles.filled" values={{ filled, total: event.roles.length }}>{"{filled} of {total} roles filled"}</T>
+            <Plural id="staffing-sheet.roles.filled" count={event.roles.length} values={{ filled, total: event.roles.length }} one="{filled} of {total} role filled" other="{filled} of {total} roles filled" />
           </span>
         </div>
       </td>
@@ -310,9 +310,10 @@ export function RoleNoteLine({ note }: { note: string }) {
 }
 
 // A role's text on one line, cut off with "…" when it doesn't fit;
-// the whole text shows on hover and stays in the page for screen readers.
+// the whole text shows on hover and stays in the page for screen readers. On a
+// phone it wraps, and never inside a time.
 function OneLine({ className, text }: { className: string; text: string }) {
-  return <span className={className} title={text || undefined}>{text}</span>;
+  return <span className={className} title={text || undefined}>{wholeTimes(text)}</span>;
 }
 
 function ViewRow({ event, focused, collapsed, onFold, availability }: {
@@ -359,7 +360,7 @@ function ViewRow({ event, focused, collapsed, onFold, availability }: {
           </ul>
         )}
         <span className="sheet-filled">
-          <T id="staffing-sheet.roles.filled" values={{ filled, total: event.roles.length }}>{"{filled} of {total} roles filled"}</T>
+          <Plural id="staffing-sheet.roles.filled" count={event.roles.length} values={{ filled, total: event.roles.length }} one="{filled} of {total} role filled" other="{filled} of {total} roles filled" />
         </span>
       </td>
       <td className="sheet-notes"><p className="sheet-view-notes">{event.notes}</p></td>

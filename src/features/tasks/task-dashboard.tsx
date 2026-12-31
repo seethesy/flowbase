@@ -42,7 +42,10 @@ function DashboardCard({
   onError,
   actions,
   loading = false,
+  groups,
 }: {
+  // Its folds on a phone (TaskTable).
+  groups: { card: string; target: string | null };
   // The dashboard's first load: the card's table header with grey rows.
   loading?: boolean;
   title: ReactNode;
@@ -65,7 +68,7 @@ function DashboardCard({
       <Section title={title}
         action={section.count > 0 ? <Link to={listLink(filter)}><T id="task-lists.dashboard-group.view-all">View All</T></Link> : undefined}>
         {loading || section.tasks.length
-          ? <TaskTable tasks={section.tasks} staff={staff} copyKey="tasks.dashboard.table" onChanged={onChanged} onError={onError} actions={actions} loading={loading} />
+          ? <TaskTable tasks={section.tasks} staff={staff} copyKey="tasks.dashboard.table" onChanged={onChanged} onError={onError} actions={actions} loading={loading} groups={groups} />
           : <EmptyState icon={icon} title={empty}
             action={onAdd && { label: <T id="task-lists.task-dashboard-page.new-task">New Task</T>, onClick: onAdd }} />}
       </Section>
@@ -172,6 +175,9 @@ export function TaskDashboardPage() {
   const staff = useActiveStaff();
   const [params, setParams] = useSearchParams();
   const manager = params.get("manager") ?? "";
+  // ?task= names a task on the page. A phone opens the group it is folded in, in
+  // the first card that has it.
+  const task = params.get("task");
   const managerHint = useId();
   const managerOptions = peopleOptions(staff, "managers").map((person) => ({ value: person.id, label: person.name, text: person.name }));
   const [adding, setAdding] = useState(false);
@@ -184,6 +190,9 @@ export function TaskDashboardPage() {
   const managed = data.all.tasks.filter((task) => task.managers.some((person) => person.id === manager));
   const all = manager ? { count: managed.length, tasks: managed } : data.all;
   const reload = () => dashboard.reload();
+  const holds = (section: TaskDashboardSection | null) => Boolean(task && section?.tasks.some((each) => each.id === task));
+  const first = holds(all) ? "all-tasks" : holds(data.mine) ? "my-tasks" : holds(data.managing) ? "overseeing" : holds(data.needsDelegation) ? "needs-delegation" : "needs-approval";
+  const groups = (card: string) => ({ card, target: card === first ? task : null });
   const card = { staff, onChanged: reload, onError: setError, loading };
   const add = () => setAdding(true);
   return (
@@ -203,23 +212,23 @@ export function TaskDashboardPage() {
       <ErrorText message={error} />
       <PageGrid pageKey="tasks.dashboard">
         <Block id="all-tasks" name="All Tasks" h={16}>
-          <DashboardCard {...card} section={all} filter={manager ? { overseerId: manager, includeDone: "true" } : { includeDone: "true" }}
+          <DashboardCard {...card} groups={groups("all-tasks")} section={all} filter={manager ? { overseerId: manager, includeDone: "true" } : { includeDone: "true" }}
             label="All Tasks" title={<T id="task-lists.task-dashboard-page.all-tasks-card">All Tasks</T>}
             empty={<T id="task-lists.task-dashboard-page.no-tasks-yet">No tasks yet.</T>} onAdd={add} />
         </Block>
         <Block id="my-tasks" name="My Tasks" h={16}>
-          <DashboardCard {...card} section={data.mine} filter={{ assigneeId: userId, includeDone: "true" }}
+          <DashboardCard {...card} groups={groups("my-tasks")} section={data.mine} filter={{ assigneeId: userId, includeDone: "true" }}
             label="My Tasks" title={<T id="task-lists.task-dashboard-page.my-tasks">My Tasks</T>}
             empty={<T id="task-lists.task-dashboard-page.nothing-assigned-to-you">Nothing assigned to you.</T>} onAdd={add} />
         </Block>
         <Block id="overseeing" name="Managing" h={12}>
-          <DashboardCard {...card} section={data.managing} filter={{ overseerId: userId, includeDone: "true" }}
+          <DashboardCard {...card} groups={groups("overseeing")} section={data.managing} filter={{ overseerId: userId, includeDone: "true" }}
             label="Managing" title={<T id="task-lists.task-dashboard-page.overseeing">Managing</T>}
             empty={<T id="task-lists.task-dashboard-page.you-don-t-oversee-any">{"You don't manage any open tasks."}</T>} onAdd={add} />
         </Block>
         {data.needsDelegation && (
           <Block id="needs-delegation" name="Needs Delegation" h={12}>
-            <DashboardCard {...card} section={data.needsDelegation} filter={{ unassigned: "true" }}
+            <DashboardCard {...card} groups={groups("needs-delegation")} section={data.needsDelegation} filter={{ unassigned: "true" }}
               label="Needs Delegation" title={<T id="task-lists.task-dashboard-page.needs-delegation">Needs Delegation</T>}
               empty={<T id="task-lists.task-dashboard-page.every-task-coming-up-has">Every task coming up has someone on it.</T>} icon={UserPlus}
               actions={(task) => <QuickAssign task={task} staff={staff} onChanged={reload} onError={setError} />} />
@@ -227,7 +236,7 @@ export function TaskDashboardPage() {
         )}
         {/* finished "needs approval" tasks waiting for this person (Admin: all). */}
         <Block id="needs-approval" name="Needs Approval" h={12}>
-          <DashboardCard {...card} section={data.needsApproval} filter={{ status: "awaiting_approval" }}
+          <DashboardCard {...card} groups={groups("needs-approval")} section={data.needsApproval} filter={{ status: "awaiting_approval" }}
             label="Needs Approval" title={<T id="task-lists.task-dashboard-page.needs-approval">Needs Approval</T>}
             empty={<T id="task-lists.task-dashboard-page.nothing-waiting-for-approval">Nothing is waiting for your approval.</T>} icon={Check}
             actions={(task) => <ApprovalActions task={task} onChanged={reload} onError={setError} />} />

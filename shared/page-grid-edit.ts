@@ -60,6 +60,7 @@ import type { BoxGrid, LayoutBlock, LayoutBox, LayoutDoc } from "./layout";
 import { dragDivider, insertShare, removeShare, setShare } from "./grid-tracks-edit";
 
 export * from "./grid-tracks-edit";
+import { counted } from "./plural";
 
 // ---- Lines, slots and names (editors only) ----------------------------------------
 // Kept out of ./page-grid so that viewing a page doesn't load them.
@@ -1015,7 +1016,7 @@ export function splitIntoStack<D extends GridDoc>(doc: D, slot: Slot, count = 2,
   };
   const first: Slot = { y: slot.y, at: slot.x, sub: 0, x: 0, w: 1 };
   const blocks = doc.blocks.map((block) => (all.includes(block) ? place(block, first) : block));
-  const message = `Split ${placeName(slot)} into a stack of ${count} rows${inside ? `; ${names(inside.id)} goes to its first row` : ""}.`;
+  const message = `Split ${placeName(slot)} into a stack of ${counted(count, "row")}${inside ? `; ${names(inside.id)} goes to its first row` : ""}.`;
   return {
     ok: true,
     doc: withBlocks(doc, blocks, grid),

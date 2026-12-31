@@ -3,7 +3,7 @@ import type { ReadinessCheck } from "../../../shared/readiness";
 import { businessTimeToUtc, formatBusinessWeekdayDate, formatBusinessDateTime, utcToBusinessTime } from "../../../shared/time";
 import { Plural, T } from "../../app/copy";
 import { Link } from "react-router-dom";
-import { Button, ErrorText, FormField } from "../../components/shared";
+import { Button, ErrorText, FactDot, FormField } from "../../components/shared";
 import { productionApi } from "../../services/production";
 import { Dropdown } from "../../components/ui/Dropdown";
 import "./readiness-questions.css";
@@ -51,7 +51,7 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
   };
   return <section className="readiness-questions" aria-label="Readiness Questions">
     <header><h3><T id="readiness.title">Readiness Questions</T></h3>
-      <span><T id="readiness.counts" values={{ open: counts.open, overdue }}>{"{open} open questions · {overdue} overdue"}</T></span>
+      <span><Plural id="readiness.counts" count={counts.open} values={{ open: counts.open, overdue }} one="{open} open question · {overdue} overdue" other="{open} open questions · {overdue} overdue" /></span>
       <Button variant="outline" onClick={() => { setAsking(true); setQuestion(""); setDue(""); }}><T id="readiness.ask">Ask a Question</T></Button>
     </header>
     <ErrorText message={error} />
@@ -80,8 +80,9 @@ export function ReadinessQuestions({ questions, eventId, events = [], onChanged 
           <span className="badge"><T id={`readiness.state.${state}`}>{state[0].toUpperCase() + state.slice(1)}</T></span>
           {check.eventTitle && <strong>{check.eventTitle}</strong>}
           <p>{check.question}</p>
-          {date && <p className={date.overdue && state === "open" ? "readiness-overdue" : undefined}><T id="readiness.due" values={{ date: date.date }}>{"Due {date}"}</T>{" · "}
-            <T id={date.days < 0 ? "readiness.days-ago" : "readiness.in-days"} values={{ days: Math.abs(date.days) }}>{date.days < 0 ? "{days} days ago" : "in {days} days"}</T></p>}
+          {date && <p className={date.overdue && state === "open" ? "readiness-overdue" : undefined}><T id="readiness.due" values={{ date: date.date }}>{"Due {date}"}</T><FactDot />
+            {date.days < 0 ? <Plural id="readiness.days-ago" count={-date.days} values={{ days: -date.days }} one="{days} day ago" other="{days} days ago" />
+              : <Plural id="readiness.in-days" count={date.days} values={{ days: date.days }} one="in {days} day" other="in {days} days" />}</p>}
           <small><T id="readiness.asked-by" values={{ name: check.askedByName ?? "System", time: check.askedAt ? formatBusinessDateTime(check.askedAt) : "" }}>{"Asked by {name} · {time}"}</T></small>
           {state !== "open" && <><p>{check.response}</p><small><T id="readiness.responded-by" values={{ name: check.respondedByName ?? "Unknown user", time: check.respondedAt ? formatBusinessDateTime(check.respondedAt) : "" }}>{"{name} · {time}"}</T></small></>}
           {editing?.key === key ? <form className="readiness-answer" onSubmit={(event) => { event.preventDefault(); void run(() => productionApi.respond(check.eventId, check, editing.state, response)); }}>

@@ -14,6 +14,11 @@ export type PageDefault = {
   level?: boolean;
 };
 
+// A block's code height (its `h`) that never outgrows its content: less than a
+// card's title bar, so the card is as tall as what it holds and the next one
+// follows at the page's gap.
+export const contentHeight = 2;
+
 export const leadPage = {
   columns: {
     above: ["at-a-glance"],
@@ -58,7 +63,7 @@ export const operationsPage = {
 // the page.
 export const recipePage = {
   columns: { above: ["at-a-glance"], columns: [["ingredients"], ["method", "notes"]], below: ["associated-items"], weights: [1, 1] },
-  heights: { "at-a-glance": 4, ingredients: 10, method: 8, notes: 4, "associated-items": 4 },
+  heights: { "at-a-glance": contentHeight, ingredients: contentHeight, method: contentHeight, notes: contentHeight, "associated-items": contentHeight },
   level: true,
 } satisfies PageDefault;
 
@@ -66,7 +71,7 @@ export const recipePage = {
 // notes.
 export const menuItemPage = {
   columns: { above: ["at-a-glance"], columns: [["associated-items"], ["notes"]], weights: [3, 2] },
-  heights: { "at-a-glance": 4, "associated-items": 4, notes: 4 },
+  heights: { "at-a-glance": contentHeight, "associated-items": contentHeight, notes: contentHeight },
   level: true,
 } satisfies PageDefault;
 

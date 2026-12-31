@@ -48,3 +48,4 @@
 .marketing-tab-links { display: inline-flex; align-items: center; gap: 14px; }
 .marketing-tab-link { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .marketing-tab-link:hover { color: var(--primary-text); text-decoration: underline; }
+@media (max-width: 640px) { .marketing-tab-links { margin-block: 4px; } }

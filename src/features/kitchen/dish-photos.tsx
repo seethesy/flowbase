@@ -2,7 +2,7 @@ import { useRef, useState, type RefObject } from "react";
 import { FileText, ImagePlus, Plus, Trash2 } from "lucide-react";
 import type { Attachment } from "../../../shared/attachments";
 import { attachmentWriteActions } from "../../../shared/policy";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { Button, ErrorText } from "../../components/shared";
 import { ATTACHMENT_ACCEPT, useAttachments } from "../common/use-attachments";
@@ -87,7 +87,7 @@ export function DishPhotos({ photos: { list, mayAdd } }: { photos: ReturnType<ty
             <button type="button" className="dish-photo dish-photo-more" onClick={() => setAll(true)}>
               <img src={more[0].urls.thumb} alt="" />
               <span aria-hidden>+{more.length}</span>
-              <span className="sr-only"><T id="recipes.photos.show-more" values={{ count: more.length }}>{"Show {count} More Photos"}</T></span>
+              <span className="sr-only"><Plural id="recipes.photos.show-more" count={more.length} one="Show {count} More Photo" other="Show {count} More Photos" /></span>
             </button>
           )}
           {mayAdd && <AddTile busy={list.busy} first={false} input={input} />}

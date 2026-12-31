@@ -460,6 +460,39 @@ export const cardCanFold = (pageKey: string | undefined, fold: CardFoldConfig | 
 // code turns it off (`code`) or it is a single-row page.
 export const pageFoldAllShown = (pageKey: string | undefined, saved: boolean | undefined, code = true) =>
   saved ?? (code && !isSingleRowPage(pageKey));
+// On a phone a page with two or more cards shows them in a carousel
+// (src/app/live-edit/carousel). These pages stay as they are, one card under
+// another, by why:
+export const stackedOnPhone = {
+  // One list people search and filter is the page; what is beside it (filters,
+  // a note, a builder) belongs to it.
+  list: [
+    "approvals.queue", "beos.library", "beos.list", "clients.list", "compensation.staff-hours", "documents.library", "documents.templates", "help-changelog.page", "help.guides",
+    "inventory.bar", "inventory.consumables", "inventory.list", "inventory.order", "inventory.order-lists", "inventory.photos",
+    "kitchen.menus", "kitchen.overview", "kitchen.packages", "kitchen.photos", "leads.contracts", "leads.inbox", "leads.payment",
+    "marketing.events", "marketing.influencers", "marketing.orders", "marketing.partners", "marketing.photos", "notes.list", "production.overview",
+    "proposals.library", "recipes.client-book", "recipes.list", "sales.invoices", "sales.past-events",
+    "sales.pipeline", "sales.pricing", "sales.tracker", "sops.library", "staff.list", "staff.payroll", "tasks.all", "tasks.templates",
+    "vendors.list", "venues.list",
+  ],
+  // Filled in from top to bottom and sent as one. Every Settings, Company
+  // Settings and import page is one too (formPages).
+  form: ["compensation.hours", "events.closeout", "events.trucks", "help.guide-editor", "inventory.count"],
+  // A board or calendar with its own sideways swipe, and the chat.
+  board: ["calendar.page", "events.timeline", "messages.page", "staffing.schedule"],
+  // The document is the page: the BEO and proposal editors and what opens them.
+  document: ["beo.detail", "beo.structured", "documents.detail", "help.guide", "proposals.detail", "proposals.editor"],
+} as const;
+const formPages = /^(settings|imports)\./;
+const stackedPages = new Set<string>(Object.values(stackedOnPhone).flat());
+export const cardsSwipeOnPhone = (pageKey: string) => !formPages.test(pageKey) && !stackedPages.has(pageKey);
+// A page's own toolbar in a block: it stays above the cards it is for.
+const toolbarBlocks = new Set(["reports.operations/dates", "sales.reports/actions"]);
+export const isToolbarBlock = (pageKey: string, blockId: string) => toolbarBlocks.has(`${pageKey}/${blockId}`);
+// The grids drawn inside a block that is the whole page (Sales › Time
+// Tracking's two sub-tabs): their cards are the page's cards.
+const pagesInBlocks: readonly string[] = ["reports.time", "reports.operations"];
+export const isPageInBlock = (pageKey: string) => pagesInBlocks.includes(pageKey);
 // Options every block has: its look and "Hide on phone". "Fit
 // content" (`fit`) is read from version 1 documents only and dropped on
 // conversion: rows keep their shares.

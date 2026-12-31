@@ -20,6 +20,8 @@ import {
   type SheetRoleUpdate,
   type ShiftRow,
   type StaffingSheet,
+  weekDays,
+  weekStart,
 } from "../../../shared/schedule";
 import { editsSchedule } from "../../../shared/visibility";
 import { addLocalDays, businessTimeToUtc, formatBusinessTime, utcToBusinessTime } from "../../../shared/time";
@@ -502,15 +504,10 @@ export async function setEventStaffingNotes(db: Db, actor: Actor, eventId: strin
 // ---------------------------------------------------------------------------
 // The week Grid: Monday to Sunday.
 
-export const weekStart = (date: string) => {
-  const day = new Date(`${date}T12:00:00Z`).getUTCDay();
-  return addLocalDays(date, -((day + 6) % 7));
-};
-
 export async function scheduleWeek(db: DbLike, actor: Actor, from?: string): Promise<ScheduleWeek> {
   requireEditor(actor);
   const start = weekStart(from ?? today());
-  const days = Array.from({ length: 7 }, (_, i) => addLocalDays(start, i));
+  const days = weekDays(start);
   const rows = await db.select(roleSelect).from(eventStaffSlots)
     .innerJoin(eventShifts, eq(eventShifts.id, eventStaffSlots.shiftId))
     .innerJoin(events, eq(events.id, eventShifts.eventId))

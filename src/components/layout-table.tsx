@@ -34,7 +34,8 @@ export default function LayoutColumns<Row extends RowData>({
     resize?: (key: string, width: number) => void,
     // The saved rows per page default and the header row hidden.
     // In live edit, a header's content made selectable as its column.
-    options?: { pageSize?: number; headerHidden: boolean; columnHeader?: ColumnHeaderWrap },
+    // `saved`: a column set is saved, so a column it leaves out was hidden.
+    options?: { pageSize?: number; headerHidden: boolean; saved: boolean; columnHeader?: ColumnHeaderWrap },
   ) => ReactNode;
 }) {
   const target = layoutTables[copyKey];
@@ -99,5 +100,5 @@ export default function LayoutColumns<Row extends RowData>({
     const width = layout.personalWidths[columnKey(column)];
     return width ? { ...column, meta: { ...column.meta, width } } : column;
   });
-  return layout.deleted || layout.hidden ? null : <>{layout.wrap(children(sized, layout.editor, layout.resize, { pageSize: layout.pageSize, headerHidden: layout.headerHidden, columnHeader: layout.columnHeader }))}</>;
+  return layout.deleted || layout.hidden ? null : <>{layout.wrap(children(sized, layout.editor, layout.resize, { pageSize: layout.pageSize, headerHidden: layout.headerHidden, saved: layout.custom, columnHeader: layout.columnHeader }))}</>;
 }

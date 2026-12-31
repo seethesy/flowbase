@@ -1,0 +1,16 @@
+/* On a phone the top bar names the page (phone-page-name.tsx), so a header
+   whose title says only the same (.is-in-top-bar) keeps it for screen readers
+   and draws its buttons first. Something beside the name, such as a status, or
+   the "Editing" mark over it keeps the title as it is. */
+.page-heading.is-in-top-bar:not(:has(.record-title-line > h1 + *, .editing-mark)) { min-height: 0; padding: 0 0 var(--space-3); }
+.is-in-top-bar:not(:has(.record-title-line > h1 + *, .editing-mark)) .page-header-title > :is(.eyebrow, .record-title-line) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* With no line under the name either, the title takes no row of its own. */
+.is-in-top-bar:not(:has(.record-title-line > h1 + *, .editing-mark)) .page-header-title:not(:has(> :not(.eyebrow, .record-title-line))) { position: absolute; }

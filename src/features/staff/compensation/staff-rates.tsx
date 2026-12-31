@@ -47,7 +47,7 @@ export function StaffRatesCard() {
     action={edit ? <Button variant="outline" disabled={!rates.data} onClick={() => setAdding(true)}><Plus size={16} aria-hidden="true" /><T id="settings.compensation.add-rate">Add a Rate</T></Button> : undefined}>
     <ErrorText message={error || rates.error} />
     {!rates.error && <DataTable copyKey="settings.compensation.staff-rates" data={rates.data?.staff ?? []} columns={columns} loading={!rates.data}
-      label={<T id="settings.compensation.rates">rates</T>}
+      label={<T id="settings.compensation.rates">rates</T>} labelOne={<T id="settings.compensation.rates-one">rate</T>}
       empty={<T id="settings.compensation.no-staff-rates">Everyone is paid their position's rate. Add a rate for someone who is paid differently.</T>}
       phoneCard={(rate) => <div className="pay-card">
         <RateName rate={rate} />

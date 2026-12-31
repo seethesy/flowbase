@@ -1,0 +1,1 @@
+{ "kind": "Fixed", "text": "On a phone, names and times in the schedule, recipes, the Dashboard and the calendar's week lists no longer break letter by letter. Each name has its own line.", "area": "Staffing", "link": "/staffing/schedule", "keys": ["FLOW-1185"] }

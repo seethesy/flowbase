@@ -6,6 +6,7 @@ import { LayoutItem } from "../../app/live-edit/layout-row";
 import { useDebounced } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, RecordBubble, Section } from "../../components/shared";
+import { LineTable } from "../../components/shared/line-table";
 import { recipesApi } from "../../services/core";
 import { centsLabel, quantityLabel } from "../inventory/inventory-labels";
 import { lineQuantity } from "./recipe-list";
@@ -94,8 +95,10 @@ function LineCost({ cost }: { cost: NonNullable<RecipeLine["cost"]> }) {
 function Lines({ recipe, scaled, pending }: { recipe: Recipe; scaled: ScaledLine[] | null; pending: boolean }) {
   // Nobody sees a cost column who can't see costs.
   const third = Boolean(scaled) || !recipe.costHidden;
+  // Where the card is narrow, an ingredient is a line that names the number.
+  const purchaseUnitsLabel = useCopy("recipes.ingredients-section.purchase-units", "Purchase Units");
   return (
-    <table className="recipe-lines" aria-busy={pending || undefined}>
+    <LineTable className="recipe-lines" aria-busy={pending || undefined}>
       <thead className={scaled ? undefined : "sr-only"}>
         <tr>
           <th scope="col"><T id="recipes.ingredients-section.quantity">Quantity</T></th>
@@ -111,17 +114,17 @@ function Lines({ recipe, scaled, pending }: { recipe: Recipe; scaled: ScaledLine
           return (
             <tr key={line.id}>
               <td className="recipe-line__quantity">{scaled ? now ? lineQuantity(now.quantity, now.unit) : "—" : lineQuantity(line.quantity, line.unit)}</td>
-              <td>
+              <td data-line="name">
                 <RecordBubble kind="item" id={line.itemId}>{line.ingredientName}</RecordBubble>
                 {line.ingredientArchived && <T id="recipes.ingredients-section.archived">{" (archived)"}</T>}
                 {line.prepNote && <small>{line.prepNote}</small>}
               </td>
-              {third && <td>{scaled ? now && purchaseUnits(now) : line.cost && <LineCost cost={line.cost} />}</td>}
+              {third && <td data-label={scaled ? purchaseUnitsLabel : undefined}>{scaled ? now && purchaseUnits(now) : line.cost && <LineCost cost={line.cost} />}</td>}
             </tr>
           );
         })}
       </tbody>
-    </table>
+    </LineTable>
   );
 }
 

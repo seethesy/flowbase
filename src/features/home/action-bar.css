@@ -280,7 +280,7 @@
   .action-bar-host .action-bar { padding-block: 1.3px; }
   .action-bar__button.action-bar__grip { min-width: 28px; }
   .pinned-record__name { max-width: 12ch; }
-  .action-bar__button.taskify__more { min-width: 28px; }
+  .action-bar__button.taskify__more { min-width: 44px; }
   /* On a phone the menu is a bottom sheet with 44px rows. */
   .pin-menu {
     position: fixed;
@@ -312,14 +312,47 @@
 @media print {
   .action-bar-host { display: none; }
 }
-/* The bar rises above a bottom sheet's buttons, so the sheet keeps room
-   under its last line for the bar, and nothing in it sits under the bar. */
-body:has(.action-bar-host) .drawer-sheet--bottom .drawer-body { padding-bottom: calc(var(--space-3) + 64px); }
 /* A question asked from the pin menu is over the menu and the bar. */
 body:has([role="alertdialog"]) .action-bar-host:has(.pin-menu) { z-index: var(--z-popover); }
 /* An open select list steps the bar aside: a list inside a drawer or dialog
    sits under the bar's layer, and its lowest options would be hidden. */
 body:has(.fb-select-list) .action-bar-host { visibility: hidden; }
+
+@media (max-width: 640px) {
+  /* The bar's own height with the room above and under it, free under the end
+     of the page, so its last button or page number scrolls clear of the bar. A
+     page's own bottom bar adds its height. */
+  .app-shell:has(.action-bar-host) {
+    --action-bar-room: calc(var(--space-4) + 49px + var(--space-2) + env(safe-area-inset-bottom));
+  }
+  .app-shell:has(.action-bar-host) .app-main { padding-bottom: var(--action-bar-room); }
+  .app-shell:has(.action-bar-host) .app-main:has(.doc-phone-bar) { padding-bottom: calc(var(--doc-phone-bar, 72px) + var(--action-bar-room)); }
+
+  /* On a phone the bar steps aside, sliding down a little, while a field has the
+     focus or the page scrolls down (data-away, use-bar-away.ts), and while the
+     slide-in menu, a dialog, a drawer, a sheet or a menu is open. It stays while
+     it is itself in use: its menu or panel is open, it records, or the keyboard
+     is on it. What the host holds moves, and only while it is away: a transform
+     would frame the bar's own fixed sheets. */
+  .action-bar-host > * {
+    opacity: var(--action-bar-shown, 1);
+    translate: var(--action-bar-aside, none);
+    transition: opacity 150ms ease-out, translate 150ms ease-out, background-color 0.16s;
+  }
+  .app-shell .action-bar-host[data-away]:not(:has(.pin-menu, .voice-strip, .voice-panel, :focus-visible)),
+  body:has(
+    .sidebar.mobile-open,
+    [role="dialog"]:not([data-state="closed"], [aria-modal="false"]),
+    [role="alertdialog"]:not([data-state="closed"]),
+    [role="menu"]:not(.pin-menu),
+    .profile-dropdown
+  ) .app-shell .action-bar-host:not(:has(.pin-menu, .voice-strip, .voice-panel)) {
+    --action-bar-shown: 0;
+    --action-bar-aside: 0 var(--space-2);
+    visibility: hidden;
+    transition: visibility 0s linear 150ms;
+  }
+}
 
 /* Voice actions (voice-panel.tsx): the recording strip in the bar and the
    transcript panel above it (below one near the top). */

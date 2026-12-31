@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import * as s from "../../../worker/db/schema";
+import { openCard } from "../cards";
 import { addCard, cancelEditing, saveAndExit, setCardHeading, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { browserDb, insertNote, seedRecords } from "../database";
@@ -401,6 +402,7 @@ for (const viewport of [{ width: 1280, height: 800 }, { width: 390, height: 844 
   test(`Add design's Tab list opens under the Tab box at ${viewport.width} wide`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/#/marketing/overview");
+    if (viewport.width === 390) await openCard(page, "canva-designs");
     await page.getByRole("button", { name: "Add Design" }).click();
     const dialog = page.getByRole("dialog", { name: "Add Design" });
     const tab = dialog.getByRole("combobox", { name: "Tab" });

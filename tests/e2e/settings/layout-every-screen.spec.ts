@@ -1,14 +1,16 @@
 import { test, expect, mockBrowserAuth } from "../auth-fixture";
 import type { Page } from "@playwright/test";
 import { seedUsers } from "../../../worker/db/seed";
+import { boxOf } from "../box";
+import { cardInCarousel, cardsOnPhone, openCard } from "../cards";
 import { addColumn, halfWidthAndMove } from "./page-grid-helpers";
 import { startEditing, saveAndExit, saveChanges, blockTab, inspectorTab, phoneToggle, styleSection } from "../live-edit";
 
 // Against the real Worker and database, on the page grid
 // (version 5): a block's row gets a second column (the block half
 // width) and the block moves into it with the keyboard, the new style options
-// save for everyone, and phones keep the arrangement while dropping the
-// blocks hidden on phone.
+// save for everyone, and a phone swipes through the cards without the ones
+// hidden on phone.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const manager = seedUsers.find((user) => user.role === "sales_manager") ?? salesperson;
 
@@ -94,11 +96,11 @@ test("saves the new style options and Default look restores the card", async ({ 
 });
 
 test.describe("on a phone", () => {
-  test("keeps the saved arrangement and drops only the blocks hidden on phone, their cells left empty", async ({ page, browser }) => {
+  test("a card hidden on phone is not in the carousel, and a card half as wide on a desktop is as wide as the others", async ({ page, browser }) => {
     await page.goto("/#/tasks");
     await startEditing(page);
     // Two columns in My tasks' row (each row has its own columns):
-    // My tasks half width on desktop and on a phone alike.
+    // My tasks half width on desktop.
     const label = await page.locator("[data-grid-key][data-slot-key]").and(page.getByLabel(/^My Tasks, row \d/)).first().getAttribute("aria-label");
     const row = /, row (\d+)/.exec(label ?? "")![1];
     await addColumn(page, row);
@@ -110,15 +112,14 @@ test.describe("on a phone", () => {
     const phone = await context.newPage();
     await mockBrowserAuth(phone);
     await phone.goto("/#/tasks");
-    await expect(block(phone, "tasks.dashboard", "my-tasks")).toBeVisible();
-    await expect(block(phone, "tasks.dashboard", "overseeing")).toBeHidden();
-    // No stacking: the left column of two, as on desktop.
-    const gridBox = await phone.locator('.page-grid[data-page-layout="tasks.dashboard"]').boundingBox();
-    const box = await block(phone, "tasks.dashboard", "my-tasks").boundingBox();
-    expect(Math.abs(box!.width - (gridBox!.width - 12) / 2)).toBeLessThanOrEqual(1);
-    // The same cell; its minimum height is its row's share of each screen.
-    const area = async (p: typeof page) => (await block(p, "tasks.dashboard", "my-tasks").getAttribute("style"))?.replace(/\s*min-height:[^;]*;/, "");
-    expect(await area(phone)).toBe(await area(page));
+    await expect(cardInCarousel(phone, "my-tasks")).toHaveCount(1);
+    await expect(phone.locator('[data-block-id="overseeing"]')).toHaveCount(0);
+    expect((await cardsOnPhone(phone)).flat().slice(0, 2)).toEqual(["all-tasks", "my-tasks"]);
+    const whole = await boxOf(cardInCarousel(phone, "all-tasks"));
+    await openCard(phone, "my-tasks");
+    const half = await boxOf(cardInCarousel(phone, "my-tasks"));
+    expect(Math.abs(half.width - whole.width)).toBeLessThanOrEqual(1);
+    expect(Math.abs(half.x - whole.x)).toBeLessThanOrEqual(1);
     await context.close();
   });
 });

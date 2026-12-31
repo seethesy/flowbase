@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode }
 import { Pencil } from "lucide-react";
 import { email } from "../../../shared/schema-primitives";
 import { T } from "../../app/copy";
+import { openCardOf } from "../../app/open-card";
+import { unfoldAround } from "./unfold-around";
 import { refreshCards } from "../custom-card";
 import { isStale } from "../stale-reload";
 import { ApiRequestError } from "../../services/core";
@@ -78,8 +80,8 @@ const refusedField = (cause: unknown): string | null => {
   return typeof field === "string" ? field : null;
 };
 
-// The input for a field, found by its data-edit-field: scrolled to the middle
-// of the screen and focused.
+// The input for a field, found by its data-edit-field: its card unfolded, and
+// opened on a phone, then scrolled to the middle of the screen and focused.
 export function focusField(field: string, root: ParentNode = document) {
   const selector = `[data-edit-field="${typeof CSS !== "undefined" && CSS.escape ? CSS.escape(field) : field}"]`;
   const box = root.querySelector<HTMLElement>(selector);
@@ -87,8 +89,14 @@ export function focusField(field: string, root: ParentNode = document) {
   const target = box.matches("input, textarea, select, button, [tabindex]")
     ? box
     : box.querySelector<HTMLElement>("input, textarea, select, button, [tabindex]") ?? box;
-  target.scrollIntoView?.({ block: "center" });
-  target.focus({ preventScroll: true });
+  const show = () => {
+    target.scrollIntoView?.({ block: "center" });
+    target.focus({ preventScroll: true });
+  };
+  const folded = unfoldAround(target);
+  openCardOf(target);
+  if (folded) requestAnimationFrame(show);
+  else show();
 }
 
 export type PageEdit<D> = {
@@ -328,7 +336,7 @@ export function PageEditActions({ edit, save = <T id="shared.record-edit.save-ch
 // the eyebrow.
 export function EditingMark({ edit, alone = false }: { edit: Pick<PageEdit<unknown>, "editing">; alone?: boolean }) {
   if (!edit.editing) return null;
-  return alone ? <T id="shared.record-edit.editing-alone">Editing</T> : <T id="shared.record-edit.editing">{" · Editing"}</T>;
+  return <span className="editing-mark">{alone ? <T id="shared.record-edit.editing-alone">Editing</T> : <T id="shared.record-edit.editing">{" · Editing"}</T>}</span>;
 }
 
 // "Notes, Menu and Staffing", with a comma before the last where it has an

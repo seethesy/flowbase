@@ -1,0 +1,4 @@
+[
+  { "kind": "Fixed", "text": "On a phone, inventory item and venue pages show their cards in one column at full width, the side column's cards last.", "area": "Inventory", "keys": ["FLOW-1184"] },
+  { "kind": "Fixed", "text": "Cards on recipe, menu item and order list pages follow each other with one even gap, with no blank space under a short card.", "area": "Kitchen", "keys": ["FLOW-1193"] }
+]

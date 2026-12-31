@@ -3,8 +3,8 @@
 .note-spaces { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); }
 .note-personal { gap: 4px; }
 
-.notes-card { display: grid; gap: var(--space-3); container: notes-card / inline-size; }
-.notes-card__notes { display: grid; gap: var(--space-3); min-width: 0; }
+.notes-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); container: notes-card / inline-size; }
+.notes-card__notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); min-width: 0; }
 .notes-card__note, .card-note { min-width: 0; }
 .card-note { display: grid; gap: var(--space-2); }
 
@@ -71,7 +71,7 @@
 
 /* On a phone: a row per note, and the open note over the whole screen with its
    toolbar at the foot, above the keyboard. */
-.notes-card__rows { display: grid; margin: 0; padding: 0; list-style: none; }
+.notes-card__rows { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 .notes-card__rows li + li { border-top: var(--hairline); }
 .notes-card__rows button {
   display: flex;
@@ -155,3 +155,4 @@ body:has(.note-sheet, .version-history-sheet) .action-bar-host { visibility: hid
 @media (max-width: 640px) {
   .version-history-sheet .version-history__entry { padding: 12px 0; }
 }
+@media (max-width: 640px) { .note-doc-text .rich-text-toolbar { gap: 8px; } }

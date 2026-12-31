@@ -56,7 +56,7 @@ export function PastEventsPage() {
       <PageGrid pageKey="sales.past-events">
         <Block id="table" name="Past Events Table" h={24}>
           <FilterBar state={filters} clear={false} actionsOf="events.event-table" views={false}>
-            <FilterItem id="sales.past-events.show-filter" name="Show" keys={["view"]}><Dropdown variant="filter" aria-label={showLabel} value={period} className={period === "lost" ? "is-filtering" : undefined}
+            <FilterItem id="sales.past-events.show-filter" name="Show" keys={["view"]} view><Dropdown variant="filter" aria-label={showLabel} value={period} className={period === "lost" ? "is-filtering" : undefined}
               options={[
                 { value: "past", label: <T id="sales.past-events-views.past">Past</T> },
                 { value: "lost", label: <T id="sales.past-events-views.lost">Lost</T> },

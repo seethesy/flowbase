@@ -24,6 +24,7 @@ layout a page renders exactly as its code does.
 | `fields=` projection and card queries | `worker/fields.ts`, `worker/card-sql.ts` |
 | `GET/PUT/DELETE /api/layout/:pageKey` (`layout.edit`, Admin), audit-logged | `worker/routes/settings/layout.ts`, `worker/records/settings/layout.ts` |
 | Page grid in view mode (`PageGrid`, `Block`, `useGridFrame`) | `src/app/live-edit/page-grid.tsx`, `grid-layout.tsx` |
+| A phone's card carousels | `src/app/live-edit/carousel/` (`card-groups.ts` which cards share one, `card-carousel.tsx`, `card-track.ts` the moving strip, `open-cards.ts` which card is open); `src/app/open-card.ts` (`openCardOf`, `useLanding`); `stackedOnPhone` in `shared/layout.ts` |
 | A page whose layout hides every card: its message and Show All Cards | `src/app/live-edit/all-cards-hidden.tsx`; `allCardsHidden` in `shared/page-grid.ts`, `showAllCards` and `lastCardProblem` in `shared/page-grid-edit.ts` |
 | Page grid editor and its `PageTools` for the editor panel's tabs | `src/app/live-edit/page-grid-editor.tsx` |
 | Canvas guides, dividers and row actions (page and card grids) | `src/app/live-edit/grid-canvas.tsx` |
@@ -100,9 +101,12 @@ a `Block`: with a saved layout only blocks render.
   in the editor's list, and `keys` are the values it sets in `state` (its id
   when left out), which go back to their defaults when the filter is off the
   bar. A control that isn't a filter (a view toggle) is a `<LayoutItem>`; a
-  result count needs neither. A bar with nothing to Clear passes
+  result count needs neither. A filter that switches the page between lists
+  (Sales' Show, the Content Library's status pills) takes `view`: on a phone it
+  stays on the page. A bar with nothing to Clear passes
   `clear={false}` with its `state`; `state.also` holds filters that Clear and
-  saved views leave alone (the Calendar's layers). The same coverage test
+  saved views leave alone (the Calendar's layers). A page with a saved views
+  menu of its own passes it as `savedViews`. The same coverage test
   fails on a filter the editor can't list.
 
 ## Rules
@@ -278,8 +282,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
 ### View mode
 
 - `GridLayout` (`grid-layout.tsx`, shared with edit mode) draws each row as its
-  own CSS grid: columns `minmax(0, <share>fr)` of the content width (phones
-  included: phones keep every row's arrangement), each row
+  own CSS grid: columns `minmax(0, <share>fr)` of the content width (at every
+  width, except where a record page draws one column, below), each row
   `minmax(<px>, auto)`, so it grows to fit its tallest element and
   pushes the rows below down. A stack's sub-rows share the row's height.
   A fixed row (`data-fixed`) is exactly its height instead: every open card
@@ -387,9 +391,14 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `[1, 1]`, that end level, and more full-width rows `below` them).
   `RecordPageLayout` (`record-page.tsx`) wraps the
   grid: with no saved layout (`.record-default-layout`) the two columns draw
-  as `minmax(0, 1fr) 320px`, and below 680 px of content width the rail
-  drops under the wide column; in the editor the row's column guides sit on
+  as `minmax(0, 1fr) 320px`; in the editor the row's column guides sit on
   those drawn columns (`record-page.css`). A saved layout keeps its own grid.
+  A narrow record page draws **one column**: every cell of a row goes under the
+  one before it, in reading order, so the wide column's cards come first and
+  the side column's follow, one card or several. The code's own columns do at
+  680 px of content width and narrower, a saved arrangement at phone width
+  (640 px); a merged-down cell then stands in its own place. At phone width a
+  column of two or more cards is a carousel ([Cards on a phone](#cards-on-a-phone)).
   With or without one, the columns start level and each card in them is as
   tall as its own content, at least its line's height (its code height, or
   the height an Admin set), and is not stretched to the other column: a
@@ -402,7 +411,11 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   bottom of the row. "Fill the Whole Space" on still stretches a card. In the code
   default a row of columns is as tall as its tallest lone card's code height
   (a column of one card), or the tallest stacked column's total when every
-  column is stacked (`codeColumnsGrid`). Which card sits in which column is
+  column is stacked (`codeColumnsGrid`). The recipe, menu item and order list
+  pages give their cards `contentHeight`, a code height no card is shorter than,
+  so each card ends where its content does and the next one follows at the
+  page's gap; a card that holds several cards (the order list's vendor cards)
+  keeps that one gap too. Which card sits in which column is
   in each page's notes (`docs/features/`).
 - **At a Glance** sits straight on the page: no visible title, card background,
   border, shadow or fold arrow (`isGlance`, `glanceStyle`: page defaults,
@@ -425,6 +438,65 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   proposal pages each tile is as wide as what it says. On a phone (640px and narrower) the tiles are a
   label/value list, one fact per line, each label above its value under 360px
   (`glance.css`).
+
+### Cards on a phone
+
+At phone width (640px and narrower, `PHONE_QUERY`) a page with two or more cards
+shows them one at a time in a **carousel**; wider screens keep the grid. Live
+edit always shows the grid.
+
+- **Which pages**: the Dashboard, the record pages, the Overview and report
+  pages, Help, a person's own pages and an Admin's own pages. Pages of one list,
+  forms, the Calendar, Schedule, Timeline and Messages, and the document pages
+  and editors keep their cards one under another. They are named once, with the
+  reason, in `stackedOnPhone` in `shared/layout.ts` (every `settings.*` and
+  `imports.*` page too); a new page of that kind adds its key there. A grid
+  inside a card has no carousel.
+- **Which cards share one** (`cardGroups`): a record page has a carousel for each
+  column, in the columns' order, and one for full-width cards that follow each
+  other. Rows with the same columns count as those columns going on; single cards
+  side by side under a page's stacked columns (an event's marketing cards) count
+  as full-width cards. A saved arrangement with three columns has three. Any
+  other page has one carousel, its cards row by row, left to right (a person's
+  own Dashboard: column after column). At a Glance, a loose heading, text, line
+  or button and a report's toolbar are never in one: each keeps its place, and
+  the cards after it start the next carousel. A card alone in its group is drawn
+  plainly.
+- **What isn't there isn't in it**: a card the viewer can't see, one hidden on
+  phones, one switched off on this record and one with nothing to draw. A folded
+  card stays, as its title bar. Collapse and Expand act on every card, also the
+  ones out of view.
+- **Moving**: swipe sideways, press the arrow buttons or a dot, tap the edge of
+  the card before or after, or press Left or Right while the carousel has the
+  focus. After the last card comes the first. More than eight cards show eight
+  dots, smaller towards an end that has more. A table or chart in a card that
+  scrolls sideways takes the swipe until its end. Moving never changes data and
+  keeps what is typed in every card; a field that goes out of view gives up the
+  focus, so the phone's keyboard closes and the action bar comes back.
+- **Height**: the carousel is as tall as its open card, which is as tall as its
+  content or, when an Admin set its height, at least that.
+- **Screen readers and keyboard**: a group announced as "carousel", each card as
+  "Card 2 of 6: Staffing". Cards out of view are `aria-hidden`, and `inert` once
+  a keyboard is used, so Tab goes only through the open card. With reduced motion
+  cards change without sliding.
+- **Which card is open** is kept with the page's history entry (`open-cards.ts`),
+  never in the address: Back, the page's own Back link, a reload and the record's
+  other tabs bring it back, with the scroll position. A new visit opens the first
+  card. Another card arriving or going never changes the open one; when the open
+  one goes, the next opens.
+- **Reaching a card out of view**: call `openCardOf(element)` before scrolling to
+  or focusing an element; it opens the element's card and does nothing on a wider
+  screen. Links to a part of a page do it for you: `#<id>` (an element's id or a
+  block's) works on every page, `?tab=` through `useLanding` and a
+  save that stops at a field (`usePageEdit`, which also unfolds the card) too. A
+  part that loads after the page is still found for a few seconds, and stays
+  open when a card before it loads later. A link lands once per visit: a page that follows one itself asks `hasLanded` and
+  tells `setLanded`, so Back leaves the page where the person left it. What is
+  brought into view stops below the top bar and the carousel's dots.
+- **Turning the phone** past 640px draws the page anew, so while a field someone
+  typed in still holds its text, or a card has unsaved changes or a dialog open,
+  the page waits (`useSteadyPhone`).
+- **On paper** every card prints, one under another.
 
 ### Who sees an element
 
@@ -728,6 +800,23 @@ Applies to page blocks and to boxes in cards.
   changes. One selection at a time: selecting in another table clears the first.
   A table in a dialog has its bar at the top of the dialog instead (an order
   list's Add Items).
+- **Phone cards** (`src/components/shared/phone-cards.tsx`): at phone width
+  (`PHONE_QUERY`) a `DataTable` given `phoneCard={(row, shows) => …}` draws each
+  row as a card in place of its columns, and the page doesn't scroll sideways. A
+  table without one stays a table that scrolls inside its card. The table adds
+  the rest itself: a check on each card when it selects rows, with the same
+  selection bar; a **Sort By** control above the cards (the table's sortable
+  columns, Default Order, and Ascending / Descending once one is chosen), which
+  sets the table's own sort; paging, the Search Box, empty states and
+  placeholders as for rows. A press on the card opens the record as the row
+  does. Cells aren't edited on a card: what the table edits in place is edited on
+  the record. The card is a `PhoneCard`: `picture`, `title` with `href`, `badge`
+  (a status, or what needs a look), `facts` (two to four; an empty one leaves no
+  dot), `links` (a phone number and an email, a finger tall) and `actions`.
+  `shows("<column id>")` is false for a column hidden in the saved column set, and
+  the card leaves that fact out; with nothing saved every fact shows, also one of
+  a column that only starts hidden. A value the viewer may not see comes empty
+  from the API and is left out too.
 - **Delete column**: a table whose rows can be deleted names its
   record type in `layoutTables` (`deletable`); its Columns list offers
   **Delete** (`DELETE_COLUMN`), a trash button per row (`RowDeleteButton`) that
@@ -824,12 +913,32 @@ Applies to page blocks and to boxes in cards.
   `MultiFilter`s: "Status" with none, "Status · 2" with two (`filterCount`);
   list APIs take repeated params (`?status=a&status=b`, `queryList` in
   `worker/hono.ts`). Saved views are kept per person and table in
-  `localStorage` (`flowbase.saved-views.<user>.<table>`); Tasks and the Events
-  calendar keep their server-side views (`views={false}`, passed as
-  `actions`); Team Tasks and the Sales Tracker show theirs in the same
-  `SavedViewsMenu`. Date windows, Mine/Everyone and free-text inputs
+  `localStorage` (`flowbase.saved-views.<user>.<table>`); Tasks, the Sales
+  Tracker and the Events calendar keep theirs on the server and pass their menu
+  as `savedViews`. Date windows, Mine/Everyone and free-text inputs
   stay single: a date is a `DateFilter` pill ("From" in the pill, never an
   uppercase form label) and a text filter a fixed-width `filter-search-pill`.
+- **Filter row on a phone** (`src/components/phone-filters.tsx`): at phone
+  width `FilterBar` draws the search box with one **Filters** button beside it
+  that says how many filters are in use ("Filters 2"), so no page adds
+  anything to get it. The button opens a bottom sheet (`DetailDrawer
+  sheet="bottom" closeButton`) with the result count under its title, every
+  filter one under the other (the Admin's added ones and their order too),
+  Saved Views, the table's Columns and Export CSV, **Clear** and **Show
+  Results**. The list follows each change while the sheet is open; ✕, Escape, a
+  tap outside, a swipe down, Back and Show Results close it and keep the
+  filters. The filters in use are chips under the search box, in one row that
+  scrolls sideways: "Category: Produce", with an ✕ that removes that filter. A
+  chip's words come from the filter's own control: `Dropdown`,
+  `SegmentedControl`, `SearchInput` and `DateFilter` report what is chosen
+  (`useFilterWords`, `src/components/filter-words.tsx`), and a new kind of
+  control calls it too; a filter that reports nothing (a checkbox) shows its
+  name. The search text and `state.also` filters aren't counted and have no
+  chip; Clear empties the search text as on a wide screen. A table's own Search
+  Box moves beside the button. The page's `actions`, a view
+  toggle and a `view` filter stay on the page. A bar with no filter and no
+  saved views shows a ⋯ **More** button when the table has Columns or Export
+  CSV, else no button.
 - **Tables fit their page** (`src/components/shared/table-scroll.tsx`):
   a plain-text cell stays on one line, cut with an ellipsis (full text on
   hover), and a stored date, instant or 24-hour time shows in the shared
@@ -864,6 +973,20 @@ that a label beside the title already says (`labelled`: a recipe's type), starts
 hidden; the Content tab's **Show Page Name** (`pageNameShown`) shows
 or hides it. Section tabs always sit above the title, Settings' too.
 
+On a phone (640 px and narrower) the top bar shows the header's title, with the
+Admin's wording, on two lines at most, and stays in view while the page scrolls
+(`src/components/layout/phone-page-name.tsx`, `phone-chrome.css`). While the page
+loads, or its title is being typed, the bar shows the page's place in the
+navigation. The header then draws its buttons first and keeps the title and its
+page name for screen readers only (`usePageTitle` in
+`src/app/live-edit/page-title.ts`, `page-title.css`), so the page still has its
+one h1. The title is drawn when it holds more than the name (a status or badge
+beside it, a picture before it, the "Editing" mark, a page name an Admin turned
+on), and when the name is too long for the top bar. A line under the title (a
+subheading, an event's facts) always shows. The BEO and proposal editors' phone
+header follows the same rule. While an Admin edits, the editor's top bar takes
+the top bar's place and the header is drawn in full.
+
 **Record page header rule** (`src/components/shared/record-header.tsx`). Every
 record page's header shows, beside the title and its status (`titleAside`, not
 counted as a button), at most these buttons, left to right: the page's one main
@@ -890,7 +1013,7 @@ one layout item per button (Email is `record-header.email`, Documents
 `LayoutItem`), so the Admin can still move and style each one. The layout
 editor's own controls (Edit Page in the top bar, Collapse or Expand All) are
 not record actions and stay where they are. On a phone the buttons wrap under
-the title.
+the title, or start the page where only the top bar shows it.
 
 ## Row items
 
@@ -1288,7 +1411,10 @@ Each page grid registers its `PageTools` (nested grids too).
   name field per row (blank goes back to the default; a built-in's name is its
   wording `nav.<id>`), Hide/Show, "Visible to" role checks, an icon picker
   (about 45 lucide icons from `navIcons`, with search and Default) and a live
-  sidebar preview, with its own Save Navigation / Discard Changes. A built-in
+  sidebar preview, with its own Save Navigation / Discard Changes. On a phone
+  each heading, with its row and its tabs, folds to its name and number of
+  pages, and the preview to its name; what the person opens stays open for them
+  on their device. A built-in
   tab may sit under another heading: stored there with `from: <home heading>`,
   it keeps its address, wording key and "Who sees" key (`homeKey`), and the
   breadcrumb follows. Headings fall back to their built-in icon
@@ -1298,6 +1424,7 @@ Each page grid registers its `PageTools` (nested grids too).
   takes it away and the page stays. An Admin's own tab is a blank grid page at
   `/<heading>/p/<tab>` (`custom.<heading>.<tab>`). Tests:
   `tests/settings/navigation-settings.test.ts`,
+  `tests/settings/navigation-phone.test.tsx`,
   `tests/e2e/settings/navigation-settings.spec.ts`,
   `tests/db/settings/navigation-tabs.test.ts`.
 - **Hidden** means one thing: the "Who Sees This" role lists. Hide
@@ -1513,6 +1640,12 @@ Each page grid registers its `PageTools` (nested grids too).
   `filter-bar-editing.test.tsx`,
   `navigation-layout.test.ts`, `edit-history.test.ts`,
   `all-cards-hidden.test.tsx` (the two messages, Show All Cards, the last card).
+- Cards on a phone: `tests/core/card-groups.test.ts` (which cards share a
+  carousel, the pages that have one), `tests/core/card-carousel.test.tsx`, and in
+  a browser `tests/e2e/core/card-carousel.spec.ts`. A spec at phone width opens a
+  card with `openCard` (`tests/e2e/cards.ts`) before it uses what is in it;
+  `tests/e2e/record-pages.ts` seeds a page of each kind of record. The gap under
+  a card: `tests/e2e/settings/record-pages-audit.spec.ts`.
 - Controls and looks: `row-actions.test.tsx`, `edit-actions.test.tsx`, `element-kinds.test.tsx`, `inspector-controls.test.tsx`,
   `color-palette.test.tsx`, `card-presets.test.tsx`, `button-colors.test.ts`,
   `layout-blocks.test.ts`, `spacing-presets.test.tsx`, `layout-spacing.test.tsx`,

@@ -21,10 +21,16 @@
 .recipe-lines small { display: block; color: var(--muted); font-size: 12px; line-height: 18px; }
 .recipe-lines .recipe-line__no-cost { color: var(--warning); font-weight: 600; }
 .recipe-line__quantity { min-width: 72px; font-weight: 600; white-space: nowrap; }
+/* In a narrow card a line has the ingredient over its quantity and cost. */
+@container line-table (max-width: 400px) {
+  .recipe-lines :is(th, td):not(:last-child) { padding-right: 0; }
+  .recipe-lines td:nth-child(3) { flex: 1; }
+}
 .recipe-totals { display: grid; gap: var(--space-1); margin: 0 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border-dark); }
 .recipe-totals > div { display: flex; justify-content: space-between; gap: var(--space-3); }
 .recipe-totals dd { margin: 0; font-weight: 600; }
 @media (max-width: 640px) {
-  .servings__stepper { height: 44px; }
+  /* 44px inside its border. */
+  .servings__stepper { height: 46px; }
   .servings__stepper button { width: 44px; }
 }

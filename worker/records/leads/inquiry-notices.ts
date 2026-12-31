@@ -5,6 +5,7 @@ import { audienceOf } from "../../notifications/audience";
 import { deliverNow, type Recipient } from "../../notifications/fanout";
 import { leadSalespeopleOf } from "../sales/salespeople";
 import { leadTitle } from "./lead-columns";
+import { counted } from "../../../shared/plural";
 
 // New Inquiry Received. Run by the cron, right after its jobs, which are what
 // turn the inquiries that came in into leads. createLead marks a lead from
@@ -35,7 +36,7 @@ function noticeOf(rows: WaitingLead[]): Omit<Recipient, "userId"> {
     return { title: `New inquiry: ${nameOf(rows[0])}`, body: `From ${rows[0].source}.`, link: `/leads/${rows[0].id}` };
   const named = rows.slice(0, NAMED).map((row) => `${nameOf(row)} (${row.source})`).join(", ");
   return {
-    title: `${rows.length} new inquiries`,
+    title: counted(rows.length, "new inquiry", "new inquiries"),
     body: rows.length > NAMED ? `${named} and ${rows.length - NAMED} more` : named,
     link: "/leads",
   };

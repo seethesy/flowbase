@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "On a phone, a list's filters, saved views, columns and export are behind one Filters button beside the search box, so the list itself starts higher on the screen.", "area": "Other", "keys": ["FLOW-1195"] },
+  { "kind": "New", "text": "Filters in use on a phone show as chips under the search box. Tap a chip's ✕ to remove that filter.", "area": "Other", "keys": ["FLOW-1195"] }
+]

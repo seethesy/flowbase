@@ -8,7 +8,7 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { TrailBackLink } from "../../app/navigation-trail";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { documentsApi, uploadDocument } from "../../services/documents";
 import { STORAGE_UNREACHABLE, StorageUnreachableError } from "../../services/attachments";
 import { documentTypeLabels, type Document } from "../../../shared/documents";
@@ -105,7 +105,7 @@ export function DocumentPage() {
         </Block>
         <Block id="history" name="History" w={12} h={6}>
           <details className="document-history">
-            <summary><T id="documents.page.history" values={{ count: document.versions.length }}>{"History ({count} Versions)"}</T></summary>
+            <summary><Plural id="documents.page.history" count={document.versions.length} one="History ({count} Version)" other="History ({count} Versions)" /></summary>
             <ul>{document.versions.map((version) => <li key={version.id}>
               <T id="documents.page.version" values={{ number: version.number, name: version.fileName }}>{"Version {number}: {name}"}</T>
               {" · "}{sizeText(version.size)}{" · "}{formatBusinessDate(version.createdAt)}

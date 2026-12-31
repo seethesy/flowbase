@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { ColumnDef } from "../../../components/shared/table-features";
 import { AlertTriangle, BarChart3, Clock, MousePointerClick, Repeat } from "lucide-react";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
-import { T } from "../../../app/copy";
+import { Plural, T } from "../../../app/copy";
 import { useResource } from "../../../app/useResource";
 import { showSaved } from "../../../app/saved-value";
 import { usageStatusKey } from "../../../app/useUsageRecording";
@@ -161,7 +161,7 @@ function Headline({ report }: { report: UsageReport | undefined }) {
         label={<T id="settings.analytics.tile.clicks">Clicks Per Booked Job</T>}
         value={number(clicks, (value) => (value.median === null ? null : round1(value.median)))}
         comparison={bottom(clicks, () => clicks?.state === "ok" && changeLine(clicks.value.change, (amount, less) =>
-          <T id="settings.analytics.tile.clicks-change" values={{ amount: round1(amount), direction: less ? "fewer" : "more" }}>{"{amount} {direction} clicks than the range before"}</T>))} />
+          <Plural id="settings.analytics.tile.clicks-change" count={round1(amount)} values={{ amount: round1(amount), direction: less ? "fewer" : "more" }} one="{amount} {direction} click than the range before" other="{amount} {direction} clicks than the range before" />))} />
       <KpiCard icon={<Repeat size={16} />}
         label={<T id="settings.analytics.tile.first-response">Inquiry to First Response</T>}
         value={number(response, (hours) => (hours === null ? null : `${hours} h`))}

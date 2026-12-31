@@ -7,6 +7,7 @@ import { FilterNotes } from "../../src/components/reports/filter-notes";
 import { CashFlowCard } from "../../src/features/analytics/cash-flow";
 import { ReportFilterBar } from "../../src/features/analytics/filters";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 const uuid = (n: number) => `c3000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const due = (at: number, dueDate: string, remainingCents: number, values: Partial<DueInstallment> = {}): DueInstallment => ({
@@ -63,7 +64,7 @@ describe("the Cash Flow card", () => {
   it("says what it covers, what is due apart from what is overdue, and that expenses are not in it", async () => {
     open();
     expect(await screen.findByText("$3,500 is still due: $3,000 in the next six weeks, and $500 overdue.")).toBeVisible();
-    expect(within(card()).getByText("As of December 23, 2026 · By Due Date")).toBeVisible();
+    expect(within(card()).getByText(factLine("As of December 23, 2026 · By Due Date"))).toBeVisible();
     expect(within(card()).getByText(IN_ONLY)).toBeVisible();
     expect(within(card()).getByText("Received so far this week: $200.")).toBeVisible();
     expect(within(card()).getByText("Based on 4 scheduled payments.")).toBeVisible();

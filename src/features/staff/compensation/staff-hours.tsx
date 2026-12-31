@@ -127,7 +127,7 @@ function StaffTable({ hours, list, loading, onChanged }: { hours: StaffHours | u
     <ErrorText message={error} />
     {hours?.view?.approved && <p className="pay-quiet pay-card-note"><T id="compensation.staff-hours.locked">Payroll for this pay period is approved. Reopen it in Payroll to change hours.</T></p>}
     <DataTable copyKey="compensation.staff-hours" data={list.people} columns={columns} loading={loading} search={false} allRows onRow={toggle}
-      label={<T id="compensation.staff-hours.people">people</T>}
+      label={<T id="compensation.staff-hours.people">people</T>} labelOne={<T id="compensation.staff-hours.people-one">person</T>}
       empty={{ icon: Clock, title: <T id="compensation.staff-hours.empty">Nobody has hours in this pay period yet.</T> }}
       phoneCard={(person) => <span className="pay-card">
         <span className="pay-card__row"><PersonToggle person={person} open={open.includes(person.key)} onToggle={() => toggle(person)} /><HoursStatusPill status={person.status} waits /></span>

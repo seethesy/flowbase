@@ -16,11 +16,12 @@ import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
 import { useOpenFor } from "../../app/useOpenFor";
+import { openCardOf } from "../../app/open-card";
 import { AtAGlance } from "../../app/live-edit/glance";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { ConfirmationDialog, Section, ErrorText } from "../../components/shared";
 import { centsLabel } from "../inventory/inventory-labels";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 import { DishSummary } from "./dish-summary";
 import { IngredientsSection } from "./recipe-ingredients";
 import { RecipeFlags } from "./recipe-list";
@@ -60,7 +61,7 @@ function RecipeFacts({ recipe }: { recipe: Recipe }) {
   return (
     <AtAGlance source="recipes" row={recipe as unknown as Record<string, unknown>}
       values={{
-        yield: recipe.yield ? <T id="recipes.recipe-detail.servings" values={{ Number: Number(recipe.yield.servings) }}>{"{Number} servings"}</T> : none,
+        yield: recipe.yield ? <Plural id="recipes.recipe-detail.servings" count={Number(recipe.yield.servings)} values={{ Number: Number(recipe.yield.servings) }} one="{Number} serving" other="{Number} servings" /> : none,
         portionSize: recipe.yield?.portionSize || none,
         piecesPerGuest: recipe.piecesPerGuest ?? none,
         // Costs are full-time staff only: no fact without one.
@@ -130,6 +131,7 @@ function useStartAtIngredients(wanted: boolean, edit: Pick<PageEdit<RecipePageDr
     } else if (step.current === "focus" && editing) {
       step.current = "done";
       const card = blockElement("ingredients");
+      openCardOf(card);
       card?.scrollIntoView({ block: "center" });
       card?.querySelector<HTMLElement>(".card-edit-form button")?.focus({ preventScroll: true });
     }

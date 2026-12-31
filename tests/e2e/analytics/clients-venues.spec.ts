@@ -1,6 +1,7 @@
 import { clientFigures, clientsReportSchema, clientValues, repeatClients, type BookedEvent } from "../../../shared/analytics-clients";
 import { bySource, byVenue, partnerFigures, partnersReportSchema, type LeadOutcome } from "../../../shared/analytics-partners";
 import { expect, test, type Page } from "../auth-fixture";
+import { openCard } from "../cards";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 
@@ -36,14 +37,18 @@ const show = (page: Page, name: string) => page.getByRole("radio", { name, exact
 const expectRow = (report: ReturnType<typeof card>, name: string, cells: string[]) =>
   expect(report.getByRole("row").filter({ has: report.page().getByRole("rowheader", { name, exact: true }) }).getByRole("cell")).toHaveText(cells, { useInnerText: true });
 
-async function openReports(page: Page) {
+async function mockReports(page: Page) {
   await page.route("**/api/analytics/clients**", (route) => route.fulfill({ json: clientsReportSchema.parse({
     asOf: "2026-12-23", costs: true, lifetime: clientValues(booked, clientFigures), period: clientValues(booked, clientFigures, april), repeat: repeatClients(booked, april),
   }) }));
   await page.route("**/api/analytics/partners**", (route) => route.fulfill({ json: partnersReportSchema.parse({
     costs: true, venues: byVenue(partners, partnerFigures), referrals: bySource(partners, partnerFigures),
   }) }));
-  await page.goto(`/#/analytics/clients-venues?from=${april.from}&to=${april.to}`);
+}
+const reports = `/#/analytics/clients-venues?from=${april.from}&to=${april.to}`;
+async function openReports(page: Page) {
+  await mockReports(page);
+  await page.goto(reports);
   await expectBothTables(page);
 }
 async function expectBothTables(page: Page) {
@@ -116,10 +121,13 @@ test("neither report crowds at 1280×800, with the page editor open too", async 
 
 test("on a phone the page doesn't scroll sideways, whichever view a report shows", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await openReports(page);
+  await mockReports(page);
+  await page.goto(reports);
   const fitsAcross = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
+  await expect(clientValue(page).getByRole("table")).toBeVisible();
   expect(await fitsAcross()).toBe(true);
   await show(page, "Selected Period").click();
+  await openCard(page, "partners");
   await show(page, "Referrals").click();
   await expect(venuesAndPartners(page).getByRole("rowheader", { name: "Planner", exact: true })).toBeVisible();
   expect(await fitsAcross()).toBe(true);

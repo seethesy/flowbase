@@ -82,7 +82,7 @@ test("filters the bar screen by category, subcategory, tier and distributor", as
   // The filters pick any number of values.
   await choose(page.getByRole("combobox", { name: "Category", exact: true }), ["Wine"]);
   await expect(shown("House Pinot Grigio")).toBeVisible();
-  await expect(page.getByText("1 bar items", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 bar item", { exact: true })).toBeVisible();
   // Wine offers only its own subcategories.
   await expect
     .poll(() => optionTexts(page.getByLabel("Subcategory", { exact: true })))

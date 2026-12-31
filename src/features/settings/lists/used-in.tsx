@@ -29,7 +29,7 @@ export function UsedIn({ list, labelId }: { list: ListChoice; labelId: string })
         return (
           <li key={id}>
             {opensFor(to, actor)
-              ? <Link className="list-used-in__chip" to={to}>{words}<ArrowUpRight size={12} aria-hidden="true" /></Link>
+              ? <Link className="list-used-in__chip tap-target" to={to}>{words}<ArrowUpRight size={12} aria-hidden="true" /></Link>
               : <span className="list-used-in__chip">{words}</span>}
           </li>
         );

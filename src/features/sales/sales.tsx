@@ -22,7 +22,7 @@ import { eventScope } from "../../../shared/policy";
 import "./sales.css";
 import { RoundCheck } from "../../components/ui/round-check";
 import { formatBusinessDate } from "../../../shared/time";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { SalespeopleNames, salespeopleText } from "../events/event-salesperson";
 
 const dollars = (cents: number | null) => cents === null ? "—" : new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(cents / 100);
@@ -94,8 +94,8 @@ export function SalesTracker() {
     <Block id="filters" name="Filters" h={5}>
     {/* the pill filter bar, Saved views as on Leads (kept on the
         server, per person), and the table's Export CSV at its right. */}
-    <FilterBar state={filters} actionsOf="sales.sales-tracker.table" views={false}
-      actions={<SavedViewsMenu views={views.data ?? []} current={views.data?.find((view) => sameFilter(view.filter, filter))?.id}
+    <FilterBar state={filters} actionsOf="sales.sales-tracker.table"
+      savedViews={<SavedViewsMenu views={views.data ?? []} current={views.data?.find((view) => sameFilter(view.filter, filter))?.id}
         onPick={(id) => { const view = views.data?.find((item) => item.id === id); if (view) setFilter(view.filter); }}
         onSave={async (name) => {
           try { const view = await salesApi.saveView(name.trim().slice(0, 80), filter); views.reload(); return view.id; }
@@ -127,14 +127,14 @@ export function SalesTracker() {
     </Block>
     <Block id="table" name="Sales Table" h={24}>
     {/* the Data table look, sorting and the pager. */}
-    <Section title={<T id="sales.sales-tracker.rows" values={{ rowsCount: `${rows.length}${list.hasMore ? "+" : ""}` }}>{"{rowsCount} rows"}</T>}>
+    <Section title={<Plural id="sales.sales-tracker.rows" count={list.hasMore ? 2 : rows.length} values={{ rowsCount: `${rows.length}${list.hasMore ? "+" : ""}` }} one="{rowsCount} row" other="{rowsCount} rows" />}>
       {/* Export CSV in the table's toolbar (the filter row's right end). */}
       <TableActions table="sales.sales-tracker.table">
         <Button variant="outline" disabled={!rows.length || !list.complete} onClick={() => download("sales-tracker.csv", salesCsv(rows))}><Download size={16} /><T id="sales.sales-tracker.export-csv">Export CSV</T></Button>
       </TableActions>
       {/* In this block, so a Dashboard, which shows it alone, has them too. */}
       <ErrorText message={list.error} />
-      <DataTable search={false} data={rows} paging={{ ...list, listKey: JSON.stringify([list.listKey, filter]) }} columns={salesColumns(edits)} copyKey="sales.sales-tracker.table" label={<T id="sales.sales-tracker.rows-label">rows</T>} />
+      <DataTable search={false} data={rows} paging={{ ...list, listKey: JSON.stringify([list.listKey, filter]) }} columns={salesColumns(edits)} copyKey="sales.sales-tracker.table" label={<T id="sales.sales-tracker.rows-label">rows</T>} labelOne={<T id="sales.sales-tracker.rows-label-one">row</T>} />
       {list.failed && <LoadMore list={list} />}
     </Section>
     </Block>
@@ -147,7 +147,7 @@ export function ClientSalesTracker({ clientId }: { clientId: string }) {
   if (data.error) return <ErrorText message={data.error} />;
   if (!data.data) return <LoadingSkeleton />;
   return <Section title={<T id="sales.client-sales-tracker.client-proposal-tracker">Client Proposal Tracker</T>}>
-    <p><T id="sales.client-sales-tracker.events-lifetime-booked-total" values={{ eventCount: data.data.eventCount, dollars: dollars(data.data.lifetimeBookedCents) }}>{"{eventCount} events · Lifetime booked total: {dollars}"}</T></p>
+    <p><Plural id="sales.client-sales-tracker.events-lifetime-booked-total" count={data.data.eventCount} values={{ eventCount: data.data.eventCount, dollars: dollars(data.data.lifetimeBookedCents) }} one="{eventCount} event · Lifetime booked total: {dollars}" other="{eventCount} events · Lifetime booked total: {dollars}" /></p>
     {data.data.events.map((event) => <article className="sales-client-event" key={event.eventId}>
       <h3><RecordBubble kind="event" id={event.eventId}>{event.title}</RecordBubble></h3>
       <p>{day(event.eventDate)} · <StatusPill status={event.status} /> · <T id="sales.client-sales-tracker.booked" values={{ day: day(event.bookedAt) }}>{"Booked {day}"}</T></p>

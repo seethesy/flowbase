@@ -27,6 +27,7 @@ import {
   EditingMark, firstProblem, focusField, PageEditActions, RecordTitleInput, usePageEdit,
   type EditCheck, type EditProblem, type PageEdit,
 } from "../../components/shared/page-edit";
+import "./sops.css";
 
 export function SopLibrary() {
   const allCategoriesPlaceholder = useCopy("sops.sop-library.all-categories.placeholder", "Area");
@@ -162,7 +163,7 @@ function SopPage({ id }: { id: string }) {
     <Block id="edit-history" name="Edit History" h={12}>
       <Section title={<T id="sops.sop-detail.edit-history">Edit History</T>}>
         <ol>{data.history.map((version) => <li key={version.id}>
-          <button type="button" onClick={() => setShownVersion(version.version)}>
+          <button type="button" className="sop-version" onClick={() => setShownVersion(version.version)}>
             <T id="sops.sop-detail.version-2" values={{ version: version.version }}>{"Version {version} · "}</T>{version.editorName ?? <T id="sops.sop-detail.unknown-editor">Unknown editor</T>} · {formatBusinessDateTime(version.editedAt)}
           </button>
         </li>)}</ol>

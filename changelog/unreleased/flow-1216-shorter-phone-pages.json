@@ -1,0 +1,6 @@
+[
+  { "kind": "Improved", "text": "On a phone, the Tasks page folds each list into Overdue, Today, Upcoming and Done, with the number in each. It remembers which ones you open.", "area": "Other", "link": "/tasks", "keys": ["FLOW-1216"] },
+  { "kind": "Improved", "text": "The Dashboard's All Tasks no longer repeats the tasks in My Tasks. On a phone, each list shows its first five lines and a link to all of them.", "area": "Other", "link": "/", "keys": ["FLOW-1216"] },
+  { "kind": "Improved", "text": "On a phone, the proposal and BEO editors show one section at a time. Tap a section's name to open it.", "area": "Documents", "link": "/proposals", "keys": ["FLOW-1216"] },
+  { "kind": "Improved", "text": "On a phone, the navigation settings fold each heading and each role to its name and the number of pages.", "area": "Settings", "link": "/company-settings/navigation", "keys": ["FLOW-1216"] }
+]

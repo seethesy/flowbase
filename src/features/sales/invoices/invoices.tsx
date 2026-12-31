@@ -76,7 +76,7 @@ function InvoiceList() {
     {/* the Data table look, sorting and the pager. the
         Actions column stays in view at the table's right edge. */}
     {(list.data || !list.error) && <div className="invoices-table">
-      <DataTable loading={!list.data} paging={{ ...list, listKey: JSON.stringify([list.listKey, status, search]) }} search={false} data={rows} columns={invoiceColumns(viewPdf, setPay, setSend)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
+      <DataTable loading={!list.data} paging={{ ...list, listKey: JSON.stringify([list.listKey, status, search]) }} search={false} data={rows} columns={invoiceColumns(viewPdf, setPay, setSend)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>} labelOne={<T id="invoices.label-one">invoice</T>}
         tip={<T id="invoices.empty-description">An invoice is made when a proposal is signed.</T>}
         empty={{ title: <T id="invoices.empty">No invoices yet.</T>, icon: Receipt }} />
     </div>}
@@ -404,7 +404,7 @@ function invoiceColumns(viewPdf: (invoice: InvoiceListRow) => Promise<void>, pay
     { id: "paidOn", header: "Paid on", accessorFn: (invoice) => invoice.paidAt ?? "", cell: ({ row }) => formatBusinessDate(row.original.paidAt) || "—" },
     {
       id: "actions", header: "Actions", enableSorting: false,
-      cell: ({ row: { original: invoice } }) => <div className="invoice-actions">{invoice.status === "pending" ? <Link to={`/sales/invoices/${invoice.id}`}><T id="invoices.review">Review</T></Link> : <Button variant="outline" onClick={() => void viewPdf(invoice)}><T id="invoices.view-pdf">View PDF</T></Button>}
+      cell: ({ row: { original: invoice } }) => <div className="invoice-actions">{invoice.status === "pending" ? <Link className="tap-target" to={`/sales/invoices/${invoice.id}`}><T id="invoices.review">Review</T></Link> : <Button variant="outline" onClick={() => void viewPdf(invoice)}><T id="invoices.view-pdf">View PDF</T></Button>}
         {invoice.status !== "paid" && <><Button disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => send(invoice)}>{invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T>}</Button><Button variant="outline" disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => pay(invoice)}><T id="invoices.mark-paid">Mark Paid</T></Button></>}
       </div>,
     },

@@ -3,6 +3,7 @@ import { eventStatuses, eventStatusLabels, type EventStatus } from "./core-recor
 import { pipelineLabels, pipelineStatuses, type PipelineStatus } from "./pipeline";
 import { isLocalDate } from "./schema-primitives";
 import { formatBusinessDate, formatBusinessTime } from "./time";
+import { counted } from "./plural";
 
 // Row parsing for the Events importer. Pure, so the browser, the
 // Worker and the tests share one implementation. Flowbase is public (ADR-27):
@@ -196,7 +197,7 @@ export function describeEventRow(row: EventImportRow) {
   const client = createsClient(row.status) ? " and client (unless one matches)" : "";
   const creates = importsAsLead(row) ? (client ? `lead, event${client}` : "lead") : `event${client}`;
   return {
-    summary: `${row.title} · ${formatBusinessDate(row.date)}, ${formatBusinessTime(row.startTime)} · ${eventImportStatusLabels[row.status]} · ${row.clientName}${row.guestCount === null ? "" : ` · ${row.guestCount} guests`} · ${creates}`,
+    summary: `${row.title} · ${formatBusinessDate(row.date)}, ${formatBusinessTime(row.startTime)} · ${eventImportStatusLabels[row.status]} · ${row.clientName}${row.guestCount === null ? "" : ` · ${counted(row.guestCount, "guest")}`} · ${creates}`,
     notes: row.review,
   };
 }

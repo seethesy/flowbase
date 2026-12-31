@@ -75,6 +75,12 @@ export default defineConfig({
           // page grid and its edits, page defaults), so the app chunk stays under
           // the 500 kB budget (batch: merge down and Page defaults took it past).
           if (/\/shared\/(layout|page-grid|page-grid-edit|page-defaults|card-presets|text-style|organizers|layout-palette)\.ts$/.test(id)) return "layout-model";
+          // The two parts of the app that need nothing else of it: how it reads and saves
+          // data, and its pages with their icons. A chunk takes along what its files
+          // import, so only a file whose imports lead to no stylesheet and not back to
+          // the app may be named here.
+          if (/\/src\/(app\/useResource|services\/core)\.ts$/.test(id)) return "app-data";
+          if (/\/src\/app\/navigation\.ts$/.test(id)) return "navigation";
           if (!id.includes("node_modules")) return;
           if (/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(id)) return "react-runtime";
           if (id.includes("prosemirror") || id.includes("@tiptap/pm")) return "editor-engine";

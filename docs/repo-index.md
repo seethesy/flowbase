@@ -328,6 +328,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/home/content-library.tsx`
   - `src/features/home/content-upload.tsx`
   - `src/features/home/dashboard-columns.tsx`
+  - `src/features/home/dashboard-lists.tsx`
+  - `src/features/home/dashboard-tasks.ts`
   - `src/features/home/dashboard.tsx`
   - `src/features/home/design-pictures.ts`
   - `src/features/home/dictate-switch.ts`
@@ -363,6 +365,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/home/tab-notes.tsx`
   - `src/features/home/taskify.tsx`
   - `src/features/home/tasks-popup.tsx`
+  - `src/features/home/use-bar-away.ts`
   - `src/features/home/use-bar-place.ts`
   - `src/features/home/voice-capture.ts`
   - `src/features/home/voice-panel.tsx`
@@ -434,6 +437,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/inventory/approval-queue.tsx`
   - `src/features/inventory/associated-items-section.tsx`
   - `src/features/inventory/inventory-bulk.tsx`
+  - `src/features/inventory/inventory-cards.tsx`
   - `src/features/inventory/inventory-categories.tsx`
   - `src/features/inventory/inventory-detail.tsx`
   - `src/features/inventory/inventory-glance.tsx`
@@ -529,6 +533,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/kitchen/menu-item-form.tsx`
   - `src/features/kitchen/packages.tsx`
   - `src/features/kitchen/recipe-books.tsx`
+  - `src/features/kitchen/recipe-card.tsx`
   - `src/features/kitchen/recipe-detail.tsx`
   - `src/features/kitchen/recipe-form.tsx`
   - `src/features/kitchen/recipe-ingredients.tsx`
@@ -865,11 +870,15 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/staff/person-picker.tsx`
   - `src/features/staff/picture-crop.tsx`
   - `src/features/staff/profile-header.tsx`
+  - `src/features/staff/schedule-address.ts`
   - `src/features/staff/schedule-availability.tsx`
+  - `src/features/staff/schedule-day-plan.ts`
+  - `src/features/staff/schedule-day.tsx`
   - `src/features/staff/schedule-grid.tsx`
   - `src/features/staff/schedule.tsx`
   - `src/features/staff/sheet-row-folds.ts`
   - `src/features/staff/skills.tsx`
+  - `src/features/staff/staff-card.tsx`
   - `src/features/staff/staff-labels.ts`
   - `src/features/staff/staff-profile.tsx`
   - `src/features/staff/staff.tsx`
@@ -953,6 +962,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/tasks/task-dialog.tsx`
   - `src/features/tasks/task-due-text.tsx`
   - `src/features/tasks/task-form.tsx`
+  - `src/features/tasks/task-group-list.tsx`
+  - `src/features/tasks/task-groups.ts`
   - `src/features/tasks/task-lists.tsx`
   - `src/features/tasks/task-people.ts`
   - `src/features/tasks/task-review-list.tsx`
@@ -996,6 +1007,7 @@ App-wide code every area uses.
   - `src/features/common/media-viewer.tsx`
   - `src/features/common/record-boxes.tsx`
   - `src/features/common/record-facts.tsx`
+  - `src/features/common/record-photo.tsx`
   - `src/features/common/shared-details.ts`
   - `src/features/common/signed-links.ts`
   - `src/features/common/suggestion-list.tsx`
@@ -1028,9 +1040,11 @@ App-wide code every area uses.
   - `src/app/liveUpdates.ts`
   - `src/app/motion.ts`
   - `src/app/nav-icons.ts`
+  - `src/app/navigation-by-role.tsx`
   - `src/app/navigation-settings.tsx`
   - `src/app/navigation-trail.tsx`
   - `src/app/navigation.ts`
+  - `src/app/open-card.ts`
   - `src/app/optimistic.ts`
   - `src/app/own-saves.ts`
   - `src/app/page-search.ts`
@@ -1052,6 +1066,7 @@ App-wide code every area uses.
   - `src/app/sound-cues.ts`
   - `src/app/sound-setting.ts`
   - `src/app/sounds.ts`
+  - `src/app/text-field.ts`
   - `src/app/unsavedEdits.ts`
   - `src/app/usage-recorder.ts`
   - `src/app/usage.ts`
@@ -1071,18 +1086,23 @@ App-wide code every area uses.
   - `src/components/shared/column-settings.ts`
   - `src/components/shared/created.ts`
   - `src/components/shared/date-time-cell.tsx`
+  - `src/components/shared/detail-drawer.tsx`
   - `src/components/shared/dialog.tsx`
   - `src/components/shared/dropped-files.ts`
   - `src/components/shared/email-text.tsx`
   - `src/components/shared/empty-state.tsx`
   - `src/components/shared/error-text.tsx`
+  - `src/components/shared/facts.tsx`
+  - `src/components/shared/fold-group.tsx`
   - `src/components/shared/index.tsx`
+  - `src/components/shared/line-table.tsx`
   - `src/components/shared/list-limit.tsx`
   - `src/components/shared/loading.tsx`
   - `src/components/shared/no-access.tsx`
   - `src/components/shared/page-edit.tsx`
   - `src/components/shared/page-size.ts`
   - `src/components/shared/person-avatar.tsx`
+  - `src/components/shared/phone-cards.tsx`
   - `src/components/shared/record-bubble.tsx`
   - `src/components/shared/record-edit.tsx`
   - `src/components/shared/record-header.tsx`
@@ -1095,6 +1115,7 @@ App-wide code every area uses.
   - `src/components/shared/save-on-blur.tsx`
   - `src/components/shared/screen-scale.ts`
   - `src/components/shared/selection-bar.tsx`
+  - `src/components/shared/tab-strip.ts`
   - `src/components/shared/table-features.ts`
   - `src/components/shared/table-pager.tsx`
   - `src/components/shared/table-scroll.tsx`
@@ -1104,6 +1125,7 @@ App-wide code every area uses.
   - `src/components/shared/table-widths.ts`
   - `src/components/shared/time-input.tsx`
   - `src/components/shared/toast.tsx`
+  - `src/components/shared/unfold-around.ts`
   - `src/components/shared/upload-drop-zone.tsx`
   - `src/components/shared/use-phone.ts`
 - `src/components/ui/`
@@ -1375,6 +1397,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/page-layout-defaults.ts`
   - `shared/page-places.ts`
   - `shared/phone.ts`
+  - `shared/plural.ts`
   - `shared/policy-scope.ts`
   - `shared/policy.ts`
   - `shared/proposal-model.ts`

@@ -4,6 +4,7 @@ import { useLocation } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { X } from "lucide-react";
 import { T } from "../../app/copy";
+import { openCardOf } from "../../app/open-card";
 import { Button, usePhone } from "../../components/shared";
 import { guideTargetLabel } from "../../../shared/help-guides";
 import { myProfileLink } from "../../../shared/settings-tabs";
@@ -85,6 +86,7 @@ function Walkthrough({ tour }: { tour: Extract<TourState, { kind: "tour" }> }) {
       if (element) {
         if (!scrolled) {
           scrolled = true;
+          openCardOf(element);
           element.scrollIntoView?.({ block: "center", inline: "nearest" });
         }
         const next = boxOf(element);

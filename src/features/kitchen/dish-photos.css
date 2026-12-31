@@ -38,6 +38,9 @@
 .dish-files a { display: flex; align-items: center; gap: var(--gap-control); flex: 1; min-width: 0; }
 .dish-files a > svg { flex: none; }
 .dish-files a > span { min-width: 0; overflow-wrap: anywhere; }
+/* Two in a row on a phone, so a finger can open a photo beside its remove button. */
 @media (max-width: 640px) {
+  .dish-photos__row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dish-photos__row > * { aspect-ratio: 16 / 9; }
   .dish-photo__remove.btn-icon { width: 36px; height: 36px; min-height: 36px; }
 }

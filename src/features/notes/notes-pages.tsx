@@ -69,7 +69,7 @@ function NoteRow({ note, onDelete }: { note: NoteDocSummary; onDelete: () => Pro
     <li className="notes-list__row" aria-label={note.title} data-pinned={note.pinned || undefined}>
       <div className="notes-list__main">
         {renaming === null ? (
-          <Link to={`/notes/${note.id}`} className="notes-list__title">{note.title}</Link>
+          <Link to={`/notes/${note.id}`} className="notes-list__title tap-target">{note.title}</Link>
         ) : (
           <form
             className="notes-list__rename"

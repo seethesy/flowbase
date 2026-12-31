@@ -14,6 +14,7 @@ export default {
   routes: {
     "/api/attachments": { queries: [`recordType=event&recordId=${madeUpId(0)}`] },
     "/api/attachments/:id": { values: { "attachments.status": () => "ready" } },
+    "/api/attachments/covers": { queries: [`recordType=inventory_item&ids=${madeUpId(0)},${madeUpId(1)}`] },
     "/api/attachments/names": { queries: [`recordType=event&recordId=${madeUpId(0)}`] },
     "/api/documents": { queries: ["", "docType=menu", "docType=beo", "search=wedding&updated=90"] },
     "/api/photos": { queries: ["area=kitchen", "area=inventory"] },

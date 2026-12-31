@@ -45,6 +45,12 @@ describe("RecordBubble", () => {
     expect(screen.getAllByRole("link")).toHaveLength(1);
     expect(screen.getByText("Fall gala").closest(".record-bubble")?.tagName).toBe("SPAN");
   });
+  it("gives the full name of a word too long for a line, and no title to a name that wraps between its words", () => {
+    const word = "Harborview".repeat(5);
+    render(<MemoryRouter><RecordBubble kind="event" id={id}>{word}</RecordBubble><RecordBubble kind="event" id={id}>Harborview Autumn Fundraiser Dinner and Auction</RecordBubble></MemoryRouter>);
+    expect(screen.getByRole("link", { name: word })).toHaveAttribute("title", word);
+    expect(screen.getByRole("link", { name: /Fundraiser/ })).not.toHaveAttribute("title");
+  });
 });
 
 describe("registry fields that link to a record", () => {

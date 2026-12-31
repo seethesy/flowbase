@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useState } from "react";
 import type { DocModel } from "../../../../shared/doc-model";
 import { imageSrc } from "../../../../shared/tiptap-doc";
-import { T } from "../../../app/copy";
+import { Plural } from "../../../app/copy";
 import { ErrorText, LoadingSkeleton } from "../../../components/shared";
 import { browserFonts, PREVIEW_FAMILY, previewFontFaces } from "./fonts";
 import { BOX_DASH, ICON_STROKE, LETTER, boxPath, layoutDocument, type Layout, type LayoutItem, type LayoutPage, type Metrics } from "../../../../shared/doc-layout";
@@ -114,7 +114,7 @@ export function DocumentPreview({ model }: { model: DocModel | null }) {
   if (!layout) return <LoadingSkeleton />;
   return (
     <>
-      <p className="sr-only"><T id="documents.preview.pages" values={{ count: layout.pages.length }}>{"{count} pages"}</T></p>
+      <p className="sr-only"><Plural id="documents.preview.pages" count={layout.pages.length} one="{count} page" other="{count} pages" /></p>
       <LayoutPages layout={layout} />
     </>
   );

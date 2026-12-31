@@ -1,8 +1,8 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import type { Recipe } from "../../../shared/recipes";
-import { holdScroll } from "../../app/back-state";
 import { T } from "../../app/copy";
+import { useLanding } from "../../app/open-card";
 import { Button, Section } from "../../components/shared";
 import type { useResource } from "../../app/useResource";
 import "./recipe-sections.css";
@@ -17,19 +17,15 @@ export type RecipeResource = ReturnType<typeof useResource<Recipe>>;
 
 export const blockElement = (id: string) => document.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(id)}"]`);
 
-// A card by the name an address gives it, where that isn't the card's id: the
-// servings an event links to are in Ingredients.
+// A card by another name an address may end in (/recipes/<id>?servings=120#scale):
+// the servings an event links to are in Ingredients. A card's own id lands by
+// itself, on every page (useHashLanding).
 const addressed: Record<string, string> = { scale: "ingredients", directions: "method", photos: "at-a-glance" };
 
-// An address that ends in a card's name (/recipes/<id>?servings=120#scale)
-// opens the page there, and stays there while the page loads.
 export function useCardInAddress() {
-  const { hash, key } = useLocation();
-  useEffect(() => {
-    const name = hash.slice(1);
-    if (!name) return;
-    return holdScroll(() => blockElement(addressed[name] ?? name)?.scrollIntoView({ block: "start" }));
-  }, [hash, key]);
+  const { hash } = useLocation();
+  const id = addressed[hash.slice(1)];
+  useLanding(id ? hash : null, true, () => (id ? blockElement(id) : null));
 }
 
 // An empty section's line and, when given, its add action.

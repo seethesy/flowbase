@@ -1,10 +1,11 @@
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { z } from "zod";
 import type { Actor } from "../../shared/access";
 import {
   DOWNLOAD_URL_SECONDS,
   UPLOAD_URL_SECONDS,
   type Attachment,
+  type AttachmentCovers,
   type AttachmentName,
   type AttachmentRecordType,
   type UploadTicket,
@@ -16,6 +17,7 @@ import { attachments, beoAreas, photoFolders, type AttachmentVariant } from "../
 import { ApiError, forbidden, notFound } from "../hono";
 import { can, attachmentWriteActions, type Action } from "../policy";
 import { requestBeoPdf } from "../records/beo/beo-documents";
+import { supabaseStorageTarget } from "./s3";
 import { fileStorage } from "./storage";
 import { changeFileRows, writeFileHistory } from "./file-history";
 import { requireVisibleParent, visibleFiles } from "./visible-files";
@@ -262,6 +264,32 @@ export async function listAttachmentNames(db: Db, actor: Actor, recordType: Atta
   await requireParent(db, actor, recordType, recordId, false);
   return db.select({ id: attachments.id, fileName: attachments.fileName }).from(attachments)
     .where(filesOf(db, actor, recordType, recordId)).orderBy(...fileOrder);
+}
+
+// GET /api/attachments/covers: the first photo of each record as its smallest
+// size, one link a record. A record the actor can't open, or without a photo, is
+// left out; without file storage there are no links.
+export async function listCovers(db: Db, actor: Actor, env: Partial<Bindings>, recordType: AttachmentRecordType, ids: string[], now = new Date()): Promise<AttachmentCovers> {
+  if (!supabaseStorageTarget(env)) return { urls: {}, urlsExpireAt: null };
+  const storage = fileStorage(env);
+  const rows = await db
+    .selectDistinctOn([attachments.recordId], { recordId: attachments.recordId, variants: attachments.variants })
+    .from(attachments)
+    .where(and(
+      eq(attachments.recordType, recordType),
+      inArray(attachments.recordId, ids),
+      eq(attachments.status, "ready"),
+      isNull(attachments.archivedAt),
+      sql`${attachments.variants} @> '[{"name":"thumb"}]'::jsonb`,
+      visibleFiles(db, actor),
+    ))
+    .orderBy(attachments.recordId, ...fileOrder);
+  const urls: AttachmentCovers["urls"] = {};
+  for (const { recordId, variants } of rows) {
+    const thumb = variants.find((variant) => variant.name === "thumb");
+    if (thumb) urls[recordId] = await storage.downloadUrl(thumb.key, DOWNLOAD_URL_SECONDS, now);
+  }
+  return { urls, urlsExpireAt: new Date(now.getTime() + DOWNLOAD_URL_SECONDS * 1000).toISOString() };
 }
 
 // GET /api/attachments/:id: one file with its links.

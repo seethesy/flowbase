@@ -29,8 +29,10 @@ export function LayoutItem({ children }: { id: string; name?: string; children: 
 // A filter in a filter bar, so the Admin can move, hide and delete it: `id` is
 // saved with the layout and `name` shows in the editor's list. `keys` are the
 // values it sets in the bar's FilterState (its id when left out): a filter off
-// the bar goes back to its default there.
-export type FilterItemProps = { id: string; name: string; keys?: readonly string[]; children: ReactNode };
+// the bar goes back to its default there. `view`: it switches what the page
+// shows (Past or Lost) rather than narrowing it, so on a phone it stays on the
+// page, out of the Filters sheet.
+export type FilterItemProps = { id: string; name: string; keys?: readonly string[]; view?: boolean; children: ReactNode };
 export function FilterItem({ children }: FilterItemProps) {
   return <>{children}</>;
 }
@@ -206,19 +208,8 @@ export function splitHeadingActions(action: ReactNode, items: SavedRow["items"] 
 // Gone from the row: deleted, removed, or hidden (Hidden items brings it back).
 export const rowItemOut = (state: RowItemState | undefined) => Boolean(state && (layoutItemGone(state) || state.hidden));
 
-// `layout`: the page's, when the row sits outside its PageGrid (a PageHeader);
-// else the surrounding grid's. In live edit each item is selected like a
-// block: its mini toolbar moves it left or right, hides or deletes
-// it, and the inspector sets its words, colors and who sees it.
-// `part`: a built-in card's parts row (CardParts): items are blocks, moved up
-// or down, with short names, and deleting one that acts warns.
-export function LayoutRow({ rowKey, layout: given, part = false, children }: { rowKey: string; layout?: PageLayout | null; part?: boolean; children: ReactNode }): ReactElement | null {
-  const context = usePageLayoutContext();
-  const layout = given === undefined ? context : given;
-  const role = useViewerRole();
-  if (!layout) return <>{children}</>;
-  const row: SavedRow | undefined = layout.doc?.rows?.[rowKey];
-  if (!row && !layout.editing) return <>{children}</>;
+// A row's children with the item each one is, in the row's saved order.
+function placedItems(children: ReactNode, row: SavedRow | undefined, part: boolean) {
   // A fragment's children are items of their own (a heading's two buttons).
   const all = flatten(children);
   const seen = new Set<string>();
@@ -234,6 +225,30 @@ export function LayoutRow({ rowKey, layout: given, part = false, children }: { r
   const order = arrangedRow(row?.order, [...byId.keys()]);
   let next = 0;
   const placed = entries.map((entry) => (entry.item ? byId.get(order[next++])! : entry));
+  return { placed, order };
+}
+// What a row shows this person outside live edit, and each item's own look: for
+// a filter bar drawn another way (a phone's Filters sheet).
+export const shownRowItems = (children: ReactNode, row: SavedRow | undefined, role: string | undefined) =>
+  placedItems(children, row, false).placed.flatMap(({ child, item }) => {
+    const state = item ? row?.items?.[item.id] : undefined;
+    return rowItemOut(state) || !shownTo(state?.visibleTo, role) ? [] : [{ child, look: state?.style }];
+  });
+
+// `layout`: the page's, when the row sits outside its PageGrid (a PageHeader);
+// else the surrounding grid's. In live edit each item is selected like a
+// block: its mini toolbar moves it left or right, hides or deletes
+// it, and the inspector sets its words, colors and who sees it.
+// `part`: a built-in card's parts row (CardParts): items are blocks, moved up
+// or down, with short names, and deleting one that acts warns.
+export function LayoutRow({ rowKey, layout: given, part = false, children }: { rowKey: string; layout?: PageLayout | null; part?: boolean; children: ReactNode }): ReactElement | null {
+  const context = usePageLayoutContext();
+  const layout = given === undefined ? context : given;
+  const role = useViewerRole();
+  if (!layout) return <>{children}</>;
+  const row: SavedRow | undefined = layout.doc?.rows?.[rowKey];
+  if (!row && !layout.editing) return <>{children}</>;
+  const { placed, order } = placedItems(children, row, part);
   const live = order.filter((id) => !rowItemOut(row?.items?.[id]));
   return (
     <>
