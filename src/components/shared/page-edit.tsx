@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode }
 import { Pencil } from "lucide-react";
 import { email } from "../../../shared/schema-primitives";
 import { T } from "../../app/copy";
+import { openCardOf } from "../../app/open-card";
 import { refreshCards } from "../custom-card";
 import { isStale } from "../stale-reload";
 import { ApiRequestError } from "../../services/core";
@@ -78,8 +79,8 @@ const refusedField = (cause: unknown): string | null => {
   return typeof field === "string" ? field : null;
 };
 
-// The input for a field, found by its data-edit-field: scrolled to the middle
-// of the screen and focused.
+// The input for a field, found by its data-edit-field: its card opened on a
+// phone, scrolled to the middle of the screen and focused.
 export function focusField(field: string, root: ParentNode = document) {
   const selector = `[data-edit-field="${typeof CSS !== "undefined" && CSS.escape ? CSS.escape(field) : field}"]`;
   const box = root.querySelector<HTMLElement>(selector);
@@ -87,6 +88,7 @@ export function focusField(field: string, root: ParentNode = document) {
   const target = box.matches("input, textarea, select, button, [tabindex]")
     ? box
     : box.querySelector<HTMLElement>("input, textarea, select, button, [tabindex]") ?? box;
+  openCardOf(target);
   target.scrollIntoView?.({ block: "center" });
   target.focus({ preventScroll: true });
 }

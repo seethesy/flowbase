@@ -1,5 +1,5 @@
 import "./event-detail.css";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { CalendarDays } from "lucide-react";
 import type { FlowEvent } from "../../../shared/core-records";
@@ -12,6 +12,7 @@ import { useOpenEvent } from "./open-event";
 import { T } from "../../app/copy";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { keepTrailState, TrailBackLink } from "../../app/navigation-trail";
+import { useLanding } from "../../app/open-card";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { RecordEditing } from "../../app/live-edit/record-editing";
 import { RecordPageLayout } from "../../app/live-edit/record-page";
@@ -61,12 +62,11 @@ export function EventOperationsPage() {
   const [params] = useSearchParams();
   const tab = params.get("tab");
   const loaded = Boolean(hub.data);
-  useEffect(() => {
-    if (!tab || !loaded) return;
-    const section = document.querySelector(`[data-hub-section="${CSS.escape(tab.replace(/-/g, "_"))}"]`);
+  useLanding(tab, loaded, () => {
+    const section = document.querySelector(`[data-hub-section="${CSS.escape(tab!.replace(/-/g, "_"))}"]`);
     section?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click();
-    section?.scrollIntoView({ block: "start" });
-  }, [tab, loaded]);
+    return section;
+  });
   const back = (
     <TrailBackLink to="/production">
       <T id="events.operations.back">← Production</T>
