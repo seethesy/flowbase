@@ -27,12 +27,13 @@ export const pricedSectionLabels: Record<PricedSection, string> = {
 };
 
 // The parts of a BEO's event that are never priced, each a section of its own.
-export const eventParts = ["pull_lists", "layout", "notes", "run_of_show", "cleanup"] as const;
+export const eventParts = ["pull_lists", "layout", "details", "notes", "run_of_show", "cleanup"] as const;
 export type EventPart = (typeof eventParts)[number];
 export const eventPartNames: Record<EventPart, string> = {
   pull_lists: "Pull List",
   layout: "Layout",
   notes: "Additional Notes",
+  details: "More Event Details",
   run_of_show: "Run of Show",
   cleanup: "Cleanup Checklist",
 };
@@ -522,6 +523,7 @@ export function baseBeoContent(): TemplateContent {
       { id: "layout", kind: "event", part: "layout", heading: "Layout" },
       { id: "setup", kind: "priced", section: "rentals", heading: "Setup and Decor List", aliases: ["SET UP", "SETUP / DECOR", "DECOR"] },
       { id: "photos", kind: "photos", heading: "Photos of the Space", maxPhotos: 12, perRow: 3 },
+      { id: "details", kind: "event", part: "details", heading: "More Event Details" },
       { id: "notes", kind: "event", part: "notes", heading: "Additional Notes" },
       { id: "custom", kind: "custom", name: "Custom sections" },
       { id: "cleanup", kind: "event", part: "cleanup", heading: "Cleanup Checklist" },

@@ -1,5 +1,5 @@
 import { ANNOTATED_GROUP, areaPhotoGroups, isDrinkCourse, timeRange, type BeoArea, type BeoContent } from "./beo";
-import { restrictionBlocks } from "./beo-model";
+import { beoMoreDetails, restrictionBlocks } from "./beo-model";
 import { beoServingLines, dishKey, otherDrinkKey, packageKey, recordsOf, servingsOf, TBD } from "./beo-servings";
 import {
   cell, paragraph, text,
@@ -443,6 +443,7 @@ export class BeoLook {
     switch (part) {
       case "pull_lists": return this.pullLists(content);
       case "layout": return this.layout(content);
+      case "details": return [this.grid(beoMoreDetails(content).map((row) => ({ ...row, key: `details:${row.key}` })), this.input.width)];
       case "notes": return this.lines("notes", content.notes.additionalNotes);
       case "run_of_show": return [this.table(["Time", "Cue", "Owner", "Notes"], [1, 3, 1.5, 2], content.runOfShow.rows.map((row, index) => ({
         cells: [row.time ? formatBusinessTime(row.time) : "", row.cue, row.owner, row.notes].map((value, at) => cell([paragraph([this.words(`show:${index}:${at}`, value)])])),

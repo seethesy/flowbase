@@ -384,7 +384,7 @@ class Builder {
         const blocks = look.photos(photos, block?.kind === "photos" ? block.perRow : 3);
         return blocks.length ? under(blocks) : undefined;
       }
-      case "pull_lists": case "layout": case "notes": case "run_of_show": case "cleanup": return content ? under(look.part(key, content)) : undefined;
+      case "pull_lists": case "layout": case "details": case "notes": case "run_of_show": case "cleanup": return content ? under(look.part(key, content)) : undefined;
       case "page_break": return;
     }
   }

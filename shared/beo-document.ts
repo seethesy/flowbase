@@ -1,5 +1,5 @@
 import { ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, displayTimeRange, isDrinkCourse, type BeoAreaKind, type BeoContent, type BeoOwnText } from "./beo";
-import { beoContacts, beoDetails } from "./beo-model";
+import { beoContacts, beoDetails, beoMoreDetails } from "./beo-model";
 import { blockTitle, fillTokens, tokensIn, type BlockOf, type PublishedTemplate, type RichDoc, type TemplateBlock } from "./document-template";
 import { timelineWhoLabel, type EventTimeline } from "./event-timeline";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
@@ -106,7 +106,7 @@ export function beoTimelineRows(days: readonly TimelineDayLike[], full = false):
 // --- Its sections -----------------------------------------------------------------
 
 export const beoSectionKeys = [
-  "locked", "restrictions", "summary", "menu", "drinks", "staff", "timeline", "run_of_show", "layout", "setup", "cleanup", "pull_lists", "photos", "custom", "notes", "page_break",
+  "locked", "restrictions", "summary", "menu", "drinks", "staff", "timeline", "run_of_show", "layout", "setup", "cleanup", "pull_lists", "photos", "custom", "details", "notes", "page_break",
 ] as const;
 export type BeoSectionKey = (typeof beoSectionKeys)[number];
 // `details`: the section also has what the event and the BEO hold for it. Of the
@@ -175,6 +175,8 @@ export function beoSectionList(blocks: readonly TemplateBlock[], document: Struc
   addAfter("cleanup", "setup");
   addAfter("pull_lists", "cleanup");
   addFilled("photos", "custom");
+  // What a BEO in color has no row for in its Event Summary; another has it there.
+  if (inColor) addFilled("details");
   addAfter("notes");
   // Food or Drinks removed from the event stay off its BEO, and so does a run of show that is off.
   return list.filter((entry) => kept(entry) && !(entry.key === "drinks" && !inColor && !document.beo?.builtFrom && content.drinks && !content.drinks.shown)
@@ -283,6 +285,7 @@ export function beoSectionEmpty(key: BeoSectionKey, document: StructuredDocument
     case "photos": return !document.photos.length;
     case "custom": return document.customSections.every((section) => beoCustomEmpty(section, values));
     case "notes": return !hasContent(content?.notes.additionalNotes);
+    case "details": return !content || !hasContent(...beoMoreDetails(content).map((row) => row.value));
     case "locked": case "page_break": return false;
   }
 }

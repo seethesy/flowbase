@@ -49,7 +49,7 @@ export const sampleBeoContent = (): BeoContent => {
       venue: "The Sample Glasshouse", address: "100 Example Way, Washington, DC", venueContacts: [], clientContacts: [], contactHidden: false,
     },
     summary: {
-      date: DATE, startTime: "18:00", endTime: "22:00", arrivalTime: "14:30", eventType: "Gala", serviceType: "Full Service", foodServiceStyle: "Stations", guestCount: 120, servings: null, dressCode: "",
+      date: DATE, startTime: "18:00", endTime: "22:00", arrivalTime: null, eventType: "Gala", serviceType: "Full Service", foodServiceStyle: "Stations", guestCount: 120, servings: null, dressCode: "",
       salesperson: "Sam Sample", components: "Food, Drinks, Staffing, Rentals", transportation: ["Box Truck 1", "Van 2"], setupStart: "14:00", setupEnd: "18:00", breakdownStart: "22:00", breakdownEnd: "23:30",
     },
     foodSetup: {
