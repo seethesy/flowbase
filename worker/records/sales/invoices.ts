@@ -4,6 +4,7 @@ import { alias } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import { invoiceBalance, invoiceNumber, invoiceTotal, type Invoice, type InvoiceContent, type InvoiceListRow, type InvoiceStatement, type invoiceEditSchema } from "../../../shared/invoices";
+import { LIST_PAGE } from "../../../shared/list-pages";
 import { can } from "../../policy";
 import { pricedSectionLabels } from "../../../shared/document-template";
 import { estimatedBreakdown, structuredDocumentSchema, structuredInvoiceContent } from "../../../shared/structured-document";
@@ -144,15 +145,18 @@ export async function invoiceHistory(db: DbLike, actor: Actor, id: string, page:
 // In a query on `invoices` joined to its event: the live payments recorded on
 // the event, as receivedForInvoice adds them up.
 const receivedSql = sql<number>`(select coalesce(sum(${payments.amountCents}), 0)::int from ${payments} where ${payments.eventId} = ${invoices.eventId} and ${payments.archivedAt} is null)`;
-// The live invoices the actor may open, as `authorize` decides for one: events
-// they can see whose payments they may see (every event, or only their own).
-function visibleInvoices(actor: Actor): SQL | undefined {
-  if (!can(actor, "payments.record")) throw forbidden();
-  const payable = canSeePayments(actor) ? undefined
+// In a query on `events`: the events whose payments the actor may see, as
+// canSeePayments decides for one (every event, only their own, or none).
+export const eventsWithPayments = (actor: Actor): SQL | undefined =>
+  canSeePayments(actor) ? undefined
     : canSeePayments(actor, { assignedSalespersonId: actor.userId })
       ? or(eq(events.assignedSalespersonId, actor.userId), hasSalesperson(actor.userId))
       : sql`false`;
-  return and(isNull(invoices.archivedAt), visibleEvents(actor), payable);
+// The live invoices the actor may open, as `authorize` decides for one: events
+// they can see whose payments they may see.
+function visibleInvoices(actor: Actor): SQL | undefined {
+  if (!can(actor, "payments.record")) throw forbidden();
+  return and(isNull(invoices.archivedAt), visibleEvents(actor), eventsWithPayments(actor));
 }
 // A list's columns: never the lines, the template or the company with its logo.
 const listColumns = {
@@ -167,26 +171,23 @@ const invoiceRows = (db: DbLike) =>
   db.select(listColumns).from(invoices).innerJoin(events, eq(events.id, invoices.eventId));
 const presentRow = ({ received, ...row }: ListRow): InvoiceListRow => ({ ...row, ...presentFigures(row, Number(received)) });
 
-// The invoices of one event, archived or not; without one, only those of live events.
-const oneEventOrLive = (eventId?: string) => (eventId ? eq(invoices.eventId, eventId) : isNull(events.archivedAt));
-
-// Every invoice the actor may open, latest event first, in one query. The full
-// list leaves out archived events; an event's own invoices always show.
-export async function listInvoices(db: DbLike, actor: Actor, eventId?: string): Promise<InvoiceListRow[]> {
+// One event's invoices, archived or not, when the actor may open them.
+export async function listInvoices(db: DbLike, actor: Actor, eventId: string): Promise<InvoiceListRow[]> {
   const rows = await invoiceRows(db)
-    .where(and(visibleInvoices(actor), oneEventOrLive(eventId)))
+    .where(and(visibleInvoices(actor), eq(invoices.eventId, eventId)))
     .orderBy(desc(invoices.eventDate), desc(invoices.createdAt), desc(invoices.id));
   return rows.map(presentRow);
 }
-// The same list a page at a time.
+// Every invoice the actor may open, a page at a time, latest event first. It
+// leaves out archived events, except when it is asked for one event's.
 export async function listInvoicesPage(db: DbLike, actor: Actor, eventId?: string, page: Pick<PageRequest, "cursor" | "limit"> = {}): Promise<Page<InvoiceListRow>> {
   const paging = keyset<ListRow>([
     { column: sql`${invoices.eventDate}::text`, type: "text", desc: true, of: (row) => row.eventDate },
     { column: invoices.createdAt, type: "timestamp", desc: true, of: (row) => row.createdAt },
     { column: invoices.id, type: "uuid", desc: true, of: (row) => row.id },
-  ], page);
+  ], page, LIST_PAGE.invoices);
   const rows = await invoiceRows(db)
-    .where(and(visibleInvoices(actor), oneEventOrLive(eventId), paging.where))
+    .where(and(visibleInvoices(actor), eventId ? eq(invoices.eventId, eventId) : isNull(events.archivedAt), paging.where))
     .orderBy(...paging.orderBy)
     .limit(paging.limit);
   return paging.page(rows, (kept) => kept.map(presentRow));

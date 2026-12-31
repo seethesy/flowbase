@@ -283,6 +283,56 @@ test("a design tagged with Events shows on Overview under All and Events, and De
   await expect(headerLinks(page).getByRole("link", { name: /^Designs/ })).toHaveCount(0);
 });
 
+test("Edit Design keeps the picture on a rename, takes it away and replaces it; the tiles, chips and numbers follow each change", async ({ page }) => {
+  const stored = `data:image/png;base64,${png.toString("base64")}`;
+  await browserDb((db) => db.insert(s.canvaDesigns).values([
+    { title: "Synthetic flyer", url: "https://canva.link/synthetic-flyer", tab: "overview" },
+    { title: "Synthetic banner", url: "https://canva.link/synthetic-banner", tab: "orders", preview: stored },
+  ]));
+  await page.goto("/#/marketing/overview");
+  const tile = (title: string) => designs(page).getByRole("listitem").filter({ hasText: title });
+  const dialog = page.getByRole("dialog", { name: "Edit Design" });
+  const picture = dialog.locator(".canva-design-form__preview img");
+  const save = async () => {
+    await dialog.getByRole("button", { name: "Save Design" }).click();
+    await expect(dialog).toHaveCount(0);
+  };
+  await expect(designChips(page).getByRole("button")).toHaveText(["All", "Overview", "Orders"]);
+  await page.getByRole("button", { name: "Edit Synthetic banner" }).click();
+  await expect(picture).toHaveAttribute("src", stored);
+  await dialog.getByRole("textbox", { name: "Title" }).fill("Synthetic sign");
+  await choose(dialog.getByRole("combobox", { name: "Tab" }), "events");
+  await save();
+  await expect(tile("Synthetic sign").locator("img")).toHaveAttribute("src", stored);
+  await expect(designChips(page).getByRole("button")).toHaveText(["All", "Overview", "Events"]);
+
+  await page.getByRole("button", { name: "Edit Synthetic sign" }).click();
+  await dialog.getByRole("button", { name: "Remove Preview" }).click();
+  await expect(picture).toHaveCount(0);
+  await save();
+  await expect(tile("Synthetic sign").locator(".canva-design__placeholder")).toBeVisible();
+
+  await page.getByRole("button", { name: "Edit Synthetic sign" }).click();
+  await expect(dialog.getByRole("button", { name: "Remove Preview" })).toHaveCount(0);
+  await dialog.getByLabel("Preview Picture").setInputFiles({ name: "sign.png", mimeType: "image/png", buffer: png });
+  // The browser stores its own smaller JPEG of what was picked.
+  await expect(picture).toHaveAttribute("src", /^data:image\/jpeg/);
+  await save();
+  await expect(tile("Synthetic sign").locator("img")).toHaveAttribute("src", /^data:image\/jpeg/);
+  await page.goto("/#/marketing/events");
+  await expect(headerLinks(page).getByRole("link", { name: "Designs (1)" })).toBeVisible();
+
+  await page.goto("/#/marketing/overview");
+  await page.getByRole("button", { name: "Edit Synthetic sign" }).click();
+  await dialog.getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("alertdialog").getByRole("button", { name: "Remove" }).click();
+  await expect(designs(page).getByRole("link")).toHaveText(["Synthetic flyer"]);
+  await expect(designChips(page).getByRole("button")).toHaveText(["All", "Overview"]);
+  await page.goto("/#/marketing/events");
+  await expect(page.getByRole("heading", { name: "Events", level: 1 })).toBeVisible();
+  await expect(headerLinks(page).getByRole("link", { name: /^Designs/ })).toHaveCount(0);
+});
+
 test("Add design with the Orders chip selected tags the design with Orders", async ({ page }) => {
   await page.goto("/#/marketing/overview?designs=orders");
   await expect(designChips(page)).toHaveCount(0);

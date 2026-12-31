@@ -8,10 +8,11 @@ import { editInvoice, getInvoice, invoiceHistory, listInvoices, listInvoicesPage
 export function invoiceRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
-  // The whole list, or a page of it when the caller asks for one.
+  // A page of the list. One event's (?eventId=<id>) come whole unless a page is
+  // asked for.
   routes.get("/", requirePermission("payments.record"), async (c) => {
     const eventId = queryParam(c, "eventId");
-    if (queryParam(c, "cursor") === undefined && queryParam(c, "limit") === undefined)
+    if (eventId !== undefined && queryParam(c, "cursor") === undefined && queryParam(c, "limit") === undefined)
       return c.json(await record(c, (db, actor) => listInvoices(db, actor, eventId)));
     const page = pageRequest(c);
     return sendPage(c, await record(c, (db, actor) => listInvoicesPage(db, actor, eventId, page)));

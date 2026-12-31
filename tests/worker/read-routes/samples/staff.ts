@@ -8,5 +8,6 @@ export default {
   routes: {
     "/api/schedule/my-shifts": { queries: ["", "past=1"] },
     "/api/schedule/sheet": { queries: ["", "past=1"] },
+    "/api/staff": { queries: ["", "scheduled=true"] },
   },
 } satisfies Samples;

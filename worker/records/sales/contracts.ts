@@ -1,11 +1,13 @@
-import { and, asc, desc, eq, isNotNull, isNull, lte, or } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import type { ProposalSentInput, RecordContractInput } from "../../../shared/contracts";
+import type { ContractListRow, ProposalSentInput, RecordContractInput } from "../../../shared/contracts";
+import { LIST_PAGE } from "../../../shared/list-pages";
 import type { Db, DbLike } from "../../db/client";
 import { addendums, attachments, clients, contracts, events, proposalChangeLog, proposals, proposalVersions, settings } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { writeAudit } from "../../audit/log";
 import { emitDomainEvent } from "../../jobs/queue";
+import { keyset, type Page, type PageRequest } from "../core/paging";
 import { findVisibleEvent, lockEvent, lockVisibleEvent, requireEventClient, visibleEvents } from "../events/events";
 import { leadOfEvent, liveEventOfLead, requireLeadClient } from "./proposal-lead";
 import { can } from "../../policy";
@@ -29,20 +31,26 @@ export async function listEventContracts(db: Db, actor: Actor, eventId: string) 
   await findVisibleEvent(db, actor, eventId);
   return (await db.select().from(contracts).where(eq(contracts.eventId, eventId))).map(contractView);
 }
-export async function listContracts(db: Db, actor: Actor) {
-  const rows = await db.select({ contract: contracts, eventTitle: events.title, clientName: clients.name, leadId: proposals.leadId, proposalTitle: proposals.title })
+// Every contract of the events the actor may open, a page at a time, the latest
+// signed first, each with its file's document and how many addendums its event
+// has out for signature.
+export async function listContracts(db: Db, actor: Actor, request: PageRequest = {}): Promise<Page<ContractListRow>> {
+  type Row = { contract: typeof contracts.$inferSelect; eventTitle: string; clientName: string | null; proposalTitle: string; documentId: string | null; openAddendums: number };
+  const list = keyset<Row>([
+    { column: contracts.signedAt, type: "timestamp", desc: true, of: (row) => row.contract.signedAt },
+    { column: contracts.createdAt, type: "timestamp", desc: true, of: (row) => row.contract.createdAt },
+    { column: contracts.id, type: "uuid", desc: true, of: (row) => row.contract.id },
+  ], request, LIST_PAGE.contracts);
+  const rows: Row[] = await db.select({ contract: contracts, eventTitle: events.title, clientName: clients.name, proposalTitle: proposals.title,
+    documentId: sql<string | null>`coalesce(${attachments.documentId}, ${attachments.id})`,
+    openAddendums: sql<number>`(select count(*)::int from ${addendums} a where a.event_id = ${contracts.eventId} and a.archived_at is null and a.signed_at is null)` })
     .from(contracts).innerJoin(events, eq(events.id, contracts.eventId))
     .innerJoin(proposals, eq(proposals.id, contracts.proposalId))
     .leftJoin(clients, eq(clients.id, events.clientId))
-    .where(and(visibleEvents(actor), isNull(events.archivedAt), isNull(contracts.archivedAt)))
-    .orderBy(desc(contracts.signedAt));
-  const open = await db.select({ eventId: addendums.eventId }).from(addendums)
-    .innerJoin(events, eq(events.id, addendums.eventId))
-    .where(and(visibleEvents(actor), isNull(events.archivedAt), isNull(addendums.archivedAt), isNull(addendums.signedAt)));
-  const counts = new Map<string, number>();
-  for (const row of open) counts.set(row.eventId, (counts.get(row.eventId) ?? 0) + 1);
-  return rows.map(({ contract, ...names }) => ({ ...contractView(contract), ...names,
-    openAddendums: counts.get(contract.eventId) ?? 0 }));
+    .leftJoin(attachments, eq(attachments.id, contracts.attachmentId))
+    .where(and(visibleEvents(actor), isNull(events.archivedAt), isNull(contracts.archivedAt), list.where))
+    .orderBy(...list.orderBy).limit(list.limit);
+  return list.page(rows, (kept) => kept.map(({ contract, ...beside }) => ({ ...contractView(contract), ...beside })));
 }
 // The signed contract of a proposal's current version, in the caller's
 // transaction (its lead's move to Closed, which made or moved the lead's event:

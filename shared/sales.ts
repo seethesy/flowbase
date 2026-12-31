@@ -33,12 +33,16 @@ export const salesRowSchema = z.object({
   versionNumber: z.number().int().nullable(),
 });
 export type SalesRow = z.infer<typeof salesRowSchema>;
-export const salesDataSchema = z.object({ rows: salesRowSchema.array() });
+// The tracker's list comes in portions of one kind of record each, in this
+// order; a lead comes with its proposals.
+export const salesPortionKinds = ["lead", "client", "event"] as const;
+export type SalesPortionKind = (typeof salesPortionKinds)[number];
 export const salesClientSchema = z.object({
   clientId: id, events: z.array(z.object({
     eventId: id, title: z.string(), status: eventStatusSchema,
     eventDate: localDate, bookedAt: timestamp.nullable(),
-    totalCents: z.number().int().nullable(), receivedCents: z.number().int(),
+    // Received and Balance Due only for a person who may see the event's payments.
+    totalCents: z.number().int().nullable(), receivedCents: z.number().int().nullable(),
     balanceCents: z.number().int().nullable(),
     proposals: z.array(z.object({ id, title: z.string(), leadStatus: leadStatusSchema,
       versions: z.array(z.object({ id, number: z.number().int(), totalCents: z.number().int().nullable() })) })),

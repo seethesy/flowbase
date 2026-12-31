@@ -5,19 +5,33 @@ import { marketingOrderInputSchema, marketingOrderStatusChangeSchema, marketingO
 import { eventStatusSchema } from "../../../shared/core-records";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { id as uuid } from "../../../shared/schema-primitives";
-import { ApiError, archiveRoutes, idParam, notFound, parseBody, queryList, queryParam, recordRunner, type AppEnv, type RunWithDb } from "../../hono";
-import { createCanvaDesign, listCanvaDesigns, setCanvaDesignArchived, updateCanvaDesign } from "../../records/home/canva-designs";
-import { listMarketingEvents } from "../../records/home/marketing-events";
+import { ApiError, archiveRoutes, idParam, notFound, pageRequest, parseBody, queryList, queryParam, recordRunner, sendPage, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
+import { countCanvaDesigns, createCanvaDesign, getDesignPicture, listCanvaDesigns, listEventDesigns, setCanvaDesignArchived, updateCanvaDesign } from "../../records/home/canva-designs";
+import { listComingMarketingEvents, listPastMarketingEvents } from "../../records/home/marketing-events";
 import {
   changeMarketingOrderStatus,
   createMarketingOrder,
   getMarketingOrder,
   listMarketingOrders,
+  listOpenOrders,
   setMarketingOrderArchived,
   updateMarketingOrder,
 } from "../../records/home/marketing-orders";
 import { getSocialLinks, saveSocialLinks } from "../../records/home/marketing-socials";
 import { listSocialLeads } from "../../records/home/influencers";
+
+// The Events tab's filters: status (several), from, to and
+// internal=shown|hidden|only.
+const eventFilter = (c: AppContext) => {
+  const filter = marketingEventsFilterSchema.safeParse({
+    statuses: queryList(c, "status", eventStatusSchema),
+    from: queryParam(c, "from"),
+    to: queryParam(c, "to"),
+    internal: queryParam(c, "internal") ?? "shown",
+  });
+  if (!filter.success) throw new ApiError(400, "INVALID_REQUEST", "Check the filters.");
+  return filter.data;
+};
 
 // Marketing's own records (E19): the social channel links, the
 // Canva design links, the Events tab's rows and the UPS
@@ -36,23 +50,32 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
 
   // Social leads: leads whose source is a social channel, shown on
   // the Influencers tab. Marketing roles see them all; lead-scoped roles see
-  // the leads they may see anyway.
+  // the leads they may see anyway. One page at a time.
   routes.get("/social-leads", requirePermission("marketing.read"), async (c) =>
-    c.json(await record(c, (db, actor) => listSocialLeads(db, actor))));
+    sendPage(c, await record(c, (db, actor) => listSocialLeads(db, actor, pageRequest(c)))));
 
-  // ?tab=<Marketing tab> or ?eventId=<event>: one of the two;
-  // ?all=true, every design (Marketing › Overview).
+  // One page at a time: ?all=true, every design, or ?tab=<Marketing tab>, one
+  // tab's (Overview's without either); or every design of ?eventId=<event>. No row
+  // carries its picture.
   routes.get("/designs", requirePermission("marketing.read"), async (c) => {
-    if (queryParam(c, "all") === "true") return c.json(await record(c, (db, actor) => listCanvaDesigns(db, actor, { all: true })));
+    if (queryParam(c, "all") === "true") return sendPage(c, await record(c, (db, actor) => listCanvaDesigns(db, actor, { all: true }, pageRequest(c))));
     const eventId = queryParam(c, "eventId");
     if (eventId) {
       const id = uuid.safeParse(eventId);
       if (!id.success) throw notFound("Event");
-      return c.json(await record(c, (db, actor) => listCanvaDesigns(db, actor, { eventId: id.data })));
+      return c.json(await record(c, (db, actor) => listEventDesigns(db, actor, id.data)));
     }
     const tab = designTabSchema.safeParse(queryParam(c, "tab") ?? "overview");
     if (!tab.success) throw new ApiError(400, "INVALID_REQUEST", "Pick a Marketing tab.");
-    return c.json(await record(c, (db, actor) => listCanvaDesigns(db, actor, { tab: tab.data })));
+    return sendPage(c, await record(c, (db, actor) => listCanvaDesigns(db, actor, { tab: tab.data }, pageRequest(c))));
+  });
+  // How many designs each tab has, for its header's link and Overview's chips.
+  routes.get("/designs/counts", requirePermission("marketing.read"), async (c) =>
+    c.json(await record(c, (db) => countCanvaDesigns(db))));
+  // One design's picture, which a tile asks for once it is in view.
+  routes.get("/designs/:id/preview", requirePermission("marketing.read"), async (c) => {
+    const id = idParam(c, "Design");
+    return c.json(await record(c, (db) => getDesignPicture(db, id)));
   });
   routes.post("/designs", requirePermission("marketing.write"), async (c) => {
     const input = await parseBody(c, canvaDesignInputSchema);
@@ -70,32 +93,31 @@ export function marketingRoutes(options: { withDb?: RunWithDb; resolveActor?: Re
     set: setCanvaDesignArchived,
   });
 
-  // The Events tab. ?past=true lists past events; status (several),
-  // from, to and internal=shown|hidden|only narrow it.
+  // The Events tab: every coming event, and the past ones a page at a time.
   routes.get("/events", requirePermission("marketing.read"), async (c) => {
-    const filter = marketingEventsFilterSchema.safeParse({
-      past: queryParam(c, "past") === "true",
-      statuses: queryList(c, "status", eventStatusSchema),
-      from: queryParam(c, "from"),
-      to: queryParam(c, "to"),
-      internal: queryParam(c, "internal") ?? "shown",
-    });
-    if (!filter.success) throw new ApiError(400, "INVALID_REQUEST", "Check the filters.");
-    return c.json({ rows: await record(c, (db, actor) => listMarketingEvents(db, actor, c.env ?? {}, filter.data)) });
+    const filter = eventFilter(c);
+    return c.json({ rows: await record(c, (db, actor) => listComingMarketingEvents(db, actor, c.env ?? {}, filter)) });
+  });
+  routes.get("/events/past", requirePermission("marketing.read"), async (c) => {
+    const filter = eventFilter(c);
+    return sendPage(c, await record(c, (db, actor) => listPastMarketingEvents(db, actor, c.env ?? {}, filter, pageRequest(c))));
   });
 
-  // The Orders tab.
+  // The Orders tab, one page at a time.
   routes.get("/orders", requirePermission("marketing.read"), async (c) => {
     const pickupById = queryParam(c, "pickupBy");
     const eventId = queryParam(c, "eventId");
-    if ((pickupById && !uuid.safeParse(pickupById).success) || (eventId && !uuid.safeParse(eventId).success)) return c.json([]);
-    return c.json(await record(c, (db, actor) => listMarketingOrders(db, actor, {
+    if ((pickupById && !uuid.safeParse(pickupById).success) || (eventId && !uuid.safeParse(eventId).success)) return sendPage(c, { rows: [], next: null });
+    return sendPage(c, await record(c, (db, actor) => listMarketingOrders(db, actor, {
       archived: queryParam(c, "archived") === "true",
       statuses: queryList(c, "status", marketingOrderStatusSchema),
       pickupById,
       eventId,
-    })));
+    }, pageRequest(c))));
   });
+  // Marketing › Overview's Open Orders card. Before /orders/:id.
+  routes.get("/orders/open", requirePermission("marketing.read"), async (c) =>
+    c.json(await record(c, (db, actor) => listOpenOrders(db, actor))));
   routes.get("/orders/:id", requirePermission("marketing.read"), async (c) => {
     const id = idParam(c, "Order");
     return c.json(await record(c, (db, actor) => getMarketingOrder(db, actor, id)));

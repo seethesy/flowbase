@@ -41,7 +41,7 @@
 .canva-design-form { display: grid; gap: 10px; }
 .canva-design-form input:not([type="file"]) { width: 100%; }
 .canva-design-form__preview { display: flex; align-items: center; gap: 12px; }
-.canva-design-form__preview img { width: 96px; height: 96px; border: 1px solid var(--border); border-radius: var(--radius); object-fit: cover; }
+.canva-design-form__preview > :first-child { width: 96px; height: 96px; border: 1px solid var(--border); border-radius: var(--radius); object-fit: cover; }
 
 /* A Marketing tab's header links: Notes (a dot while the tab's note
    has text) and Designs (n), quiet beside the page's buttons. */

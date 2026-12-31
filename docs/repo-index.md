@@ -320,6 +320,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/home/content-upload.tsx`
   - `src/features/home/dashboard-columns.tsx`
   - `src/features/home/dashboard.tsx`
+  - `src/features/home/design-pictures.ts`
   - `src/features/home/dictate-switch.ts`
   - `src/features/home/dictate.tsx`
   - `src/features/home/emoji-data.ts`
@@ -664,6 +665,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/sales/proposal-structured.ts`
   - `worker/records/sales/proposals.ts`
   - `worker/records/sales/sales-overview.ts`
+  - `worker/records/sales/sales-rows.ts`
   - `worker/records/sales/sales.ts`
   - `worker/records/sales/salespeople.ts`
   - `worker/records/sales/signature-view.ts`
@@ -1305,6 +1307,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/file-history.ts`
   - `shared/image-size.ts`
   - `shared/lead-journey.ts`
+  - `shared/list-pages.ts`
   - `shared/nav-icon-names.ts`
   - `shared/offline-beos.ts`
   - `shared/organizers.ts`

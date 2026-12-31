@@ -323,6 +323,18 @@ test("Influencers, an influencer's page and the event card at 1280×800 with the
   await expectNoCrowding(page.getByRole("list", { name: "Channels" }));
   await cancelEditing(page);
 
+  // The Social Leads table, one of them from the saved influencer.
+  await seedLeads([
+    lead({ source: "Instagram", socialHandle: "@sunny.eats", name: "Synthetic Lead", message: "Can you do 40 people?" }),
+    lead({ id: "d0000000-0000-4000-8000-000000000784", source: "Facebook", name: "Second Lead" }),
+  ]);
+  await page.goto("/#/marketing/influencers");
+  await page.getByRole("radio", { name: "Social Leads" }).click();
+  await expect(page.getByRole("table").getByRole("row", { name: /Synthetic Lead/ })).toContainText("Sunny Eats");
+  await startEditing(page);
+  await expectNoCrowding(page.getByRole("table"));
+  await cancelEditing(page);
+
   await page.goto(`/#/events/${fallGala().id}`);
   await expect(page.getByRole("button", { name: "Tag Influencer" })).toBeVisible();
   await startEditing(page);

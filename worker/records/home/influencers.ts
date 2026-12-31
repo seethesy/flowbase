@@ -1,6 +1,7 @@
 import { and, asc, desc, eq, gte, inArray, isNull, notExists, sql } from "drizzle-orm";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import type { Actor } from "../../../shared/access";
+import { LIST_PAGE } from "../../../shared/list-pages";
 import {
   closedValue,
   isSocialSource,
@@ -33,7 +34,7 @@ import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { eventInfluencers, events, influencerActivity, influencerChannels, influencerPosts, influencers, invoices, leads, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
-import { stopAt, type Limited } from "../core/paging";
+import { keyset, stopAt, type Limited, type Page, type PageRequest } from "../core/paging";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { visibleLeads } from "../leads/leads";
 import { recordNotesText, writeFirstNoteText } from "../notes/record-notes";
@@ -491,14 +492,8 @@ export async function listInfluencerEvents(db: DbLike, actor: Actor, id: string)
 
 // ---- Social leads -----------------------------------------------------
 
-// Every live lead whose source is Instagram, Facebook, TikTok or
-// LinkedIn, for Marketing › Influencers › Social leads (marketing.read). A
-// viewer with lead access sees only the leads that access allows; Marketing,
-// whose Leads level is none, sees every social lead's row (the view is theirs);
-// phone and email follow the contact-details rule either way.
-export async function listSocialLeads(db: DbLike, actor: Actor): Promise<SocialLead[]> {
-  const scoped = can(actor, "leads.read") ? visibleLeads(actor) : undefined;
-  const rows = await db
+const socialLeadRows = (db: DbLike) =>
+  db
     .select({
       id: leads.id,
       source: leads.source,
@@ -514,41 +509,55 @@ export async function listSocialLeads(db: DbLike, actor: Actor): Promise<SocialL
       salespersonName: users.name,
     })
     .from(leads)
-    .leftJoin(users, eq(users.id, leads.assignedSalespersonId))
-    .where(and(
-      isNull(leads.archivedAt),
-      inArray(leads.source, [...socialLeadSources]),
-      scoped,
-    ))
-    .orderBy(desc(leads.receivedAt), desc(leads.id));
-  const handles = rows.map((row) => normalizeHandle(row.handle).toLowerCase()).filter(Boolean);
-  const matches = handles.length
-    ? await db.select({ handle: influencerChannels.handle, id: influencers.id, name: influencers.name })
-      .from(influencerChannels)
-      .innerJoin(influencers, and(eq(influencers.id, influencerChannels.influencerId), live(influencers)))
-      .where(and(live(influencerChannels), inArray(sql`lower(${influencerChannels.handle})`, handles)))
-    : [];
-  const byHandle = new Map(matches.map((match) => [match.handle.toLowerCase(), { id: match.id, name: match.name }]));
-  const seesContacts = can(actor, "contacts.read");
-  return rows.map((row) => {
-    const platform = isSocialSource(row.source) ? platformOfSource(row.source) : null;
-    const handle = normalizeHandle(row.handle);
-    return {
-      id: row.id,
-      source: row.source,
-      platform,
-      handle,
-      url: platform && handle ? profileUrl(platform, handle) : null,
-      name: row.name,
-      phone: seesContacts ? row.phone : null,
-      email: seesContacts ? row.email : null,
-      inquiry: (row.message || plainText(row.notes)).trim(),
-      salesperson: row.salespersonId ? { id: row.salespersonId, name: row.salespersonName ?? "" } : null,
-      status: row.status,
-      closed: closedValue(row.status),
-      createdAt: row.createdAt.toISOString(),
-      influencer: byHandle.get(handle.toLowerCase()) ?? null,
-    };
+    .leftJoin(users, eq(users.id, leads.assignedSalespersonId));
+type SocialLeadRow = Awaited<ReturnType<typeof socialLeadRows>>[number];
+
+// Every live lead whose source is Instagram, Facebook, TikTok or
+// LinkedIn, for Marketing › Influencers › Social leads (marketing.read). A
+// viewer with lead access sees only the leads that access allows; Marketing,
+// whose Leads level is none, sees every social lead's row (the view is theirs);
+// phone and email follow the contact-details rule either way. One page at a time,
+// the newest lead first.
+export async function listSocialLeads(db: DbLike, actor: Actor, request: PageRequest = {}): Promise<Page<SocialLead>> {
+  const scoped = can(actor, "leads.read") ? visibleLeads(actor) : undefined;
+  const list = keyset<SocialLeadRow>([
+    { column: leads.receivedAt, type: "timestamp", desc: true, of: (row) => row.createdAt },
+    { column: leads.id, type: "uuid", desc: true, of: (row) => row.id },
+  ], request, LIST_PAGE.socialLeads);
+  const rows = await socialLeadRows(db)
+    .where(and(isNull(leads.archivedAt), inArray(leads.source, [...socialLeadSources]), scoped, list.where))
+    .orderBy(...list.orderBy)
+    .limit(list.limit);
+  return list.page(rows, async (kept) => {
+    const handles = kept.map((row) => normalizeHandle(row.handle).toLowerCase()).filter(Boolean);
+    const matches = handles.length
+      ? await db.select({ handle: influencerChannels.handle, id: influencers.id, name: influencers.name })
+        .from(influencerChannels)
+        .innerJoin(influencers, and(eq(influencers.id, influencerChannels.influencerId), live(influencers)))
+        .where(and(live(influencerChannels), inArray(sql`lower(${influencerChannels.handle})`, handles)))
+      : [];
+    const byHandle = new Map(matches.map((match) => [match.handle.toLowerCase(), { id: match.id, name: match.name }]));
+    const seesContacts = can(actor, "contacts.read");
+    return kept.map((row): SocialLead => {
+      const platform = isSocialSource(row.source) ? platformOfSource(row.source) : null;
+      const handle = normalizeHandle(row.handle);
+      return {
+        id: row.id,
+        source: row.source,
+        platform,
+        handle,
+        url: platform && handle ? profileUrl(platform, handle) : null,
+        name: row.name,
+        phone: seesContacts ? row.phone : null,
+        email: seesContacts ? row.email : null,
+        inquiry: (row.message || plainText(row.notes)).trim(),
+        salesperson: row.salespersonId ? { id: row.salespersonId, name: row.salespersonName ?? "" } : null,
+        status: row.status,
+        closed: closedValue(row.status),
+        createdAt: row.createdAt.toISOString(),
+        influencer: byHandle.get(handle.toLowerCase()) ?? null,
+      };
+    });
   });
 }
 

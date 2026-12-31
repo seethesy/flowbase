@@ -13,6 +13,10 @@ export const FEW = 20, MANY = 60;
 export type Asked = { query: string; few: Answer; many: Answer; largest?: Answer };
 type Reasons = (typeof reasons)[string];
 
+// Says that a list is long, not why it needs every row.
+const NO_REASON = "Not paged yet.";
+const howToPage = "Page the list with the app's own paging (keyset and sendPage in the Worker, usePagedList on the screen, or useWholeList where it needs every row)";
+
 const review = "A changed sample in tests/worker/read-routes needs a reviewer's eye: it can hide what this test looks for.";
 
 // The statement that ran more often with more rows, its values left out.
@@ -59,6 +63,7 @@ export function heavyRow(body: string): string {
 
 export function problemOf(route: string, asked: Asked[], { whole, files }: Reasons = reasons[route] ?? {}): string {
   let needsWhole = false, needsFiles = false;
+  if (whole?.includes(NO_REASON)) return `GET ${route} gives "${NO_REASON}" under \`whole\` in tests/worker/read-routes/reasons.ts, which doesn't say why it needs every row. ${howToPage}, or give a reason that lasts.`;
   for (const { query, few, many, largest } of asked) {
     const name = `GET ${route}${query && `?${query}`}`;
     const refused = [few, many].find((answer) => answer.status !== 200);
@@ -69,7 +74,7 @@ export function problemOf(route: string, asked: Asked[], { whole, files }: Reaso
     const read = many.statements.map((statement) => ({ statement, tables: wholeReads(statement) })).find(({ tables }) => tables.length);
     needsWhole ||= read !== undefined;
     if (read && !whole) return `${name} reads the whole of ${read.tables.join(" and ")}, which grow with daily work:\n${read.statement.sql.replace(/\s+/g, " ").trim()}\n`
-      + "Page the list with the app's own paging (keyset and sendPage in the Worker, usePagedList on the screen), read only what the screen shows, "
+      + `${howToPage}, read only what the screen shows, `
       + "or give the reason it needs every row under `whole` in tests/worker/read-routes/reasons.ts. A table people set up, which daily work adds nothing to, goes in set-up-tables.ts.";
     const heavy = heavyRow(many.body);
     needsFiles ||= heavy !== "";

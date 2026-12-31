@@ -15,6 +15,7 @@ import { CHANGED_EVENT, CHANGES_CHANNEL, POLL_FALLBACK_MS, type ChangeArea } fro
 import { affectedBy, markStale } from "../../src/app/queryAreas";
 import { queryClient } from "../../src/app/queryClient";
 import { BACKGROUND_FLOOR_MS, resetRefetchCauses } from "../../src/app/refetch-causes";
+import { routeAreas } from "../../worker/realtime";
 
 // One shared "changed" ping subscription (ADR-11) makes visible
 // screens refetch through the API; a 30-second poll covers Realtime outages.
@@ -262,6 +263,35 @@ it("refetches only the screens a ping's areas cover", async () => {
   stop();
 });
 
+// What each of the Sales lists shows, by the writes that change it: the browser
+// hears of a write as the areas its address stands for.
+const EVENT = "/api/events/1";
+it.each<[name: string, key: [string, ...string[]], changedBy: string[]]>([
+  ["Payment", ["payments", "all"], [`${EVENT}/payments`, EVENT, "/api/clients/1"]],
+  ["Contracts", ["contracts", "all"], ["/api/leads/1/status", "/api/proposals/event/1/addendums", EVENT, "/api/clients/1"]],
+  ["Invoices", ["invoices"], [`${EVENT}/payments`, "/api/invoices/1/send", "/api/invoices/1"]],
+  ["an event's own invoices", ["invoices", "event-1"], [`${EVENT}/payments`, "/api/invoices/1/send"]],
+])("fetches %s again after a write that changes it, and not after one to an inventory item or a task", async (_name, [key, ...rest], changedBy) => {
+  const { state, transport } = fakeTransport();
+  const stop = startLiveUpdates(transport);
+  const { loads, hook } = screen(key, ...rest);
+  await waitFor(() => expect(hook.result.current.data).toBe(1));
+  act(() => state.connect(true));
+  const hear = async (path: string) => {
+    const areas = routeAreas(path);
+    expect(areas, path).not.toBeNull();
+    act(() => state.ping(areas));
+    await vi.advanceTimersByTimeAsync(BACKGROUND_FLOOR_MS + 1_000);
+  };
+  for (const path of ["/api/inventory/items/1", "/api/tasks/1"]) await hear(path);
+  expect(loads.count).toBe(1);
+  for (const [index, path] of changedBy.entries()) {
+    await hear(path);
+    await waitFor(() => expect(loads.count, path).toBe(index + 2));
+  }
+  stop();
+});
+
 it("refetches everything for a ping without areas", async () => {
   const { state, transport } = fakeTransport();
   const stop = startLiveUpdates(transport);
@@ -351,6 +381,42 @@ it("maps query keys to areas, refetching unknown keys on any change", () => {
   }
   // Someone clocked in on an event shows as working there.
   expect(affectedBy(["layout-card", "working-staff", "card-1", "/api/home/working-staff"], ["events"])).toBe(true);
+});
+
+// What a write to each path tells of, as the Worker pings it.
+it("loads Marketing's lists again for a change to what they show, and for no other", async () => {
+  const { state, transport } = fakeTransport();
+  const stop = startLiveUpdates(transport);
+  const orders = screen("marketing", "orders");
+  const events = screen("marketing", "events", "past");
+  const socialLeads = screen("marketing", "social-leads");
+  const lists = [orders, events, socialLeads];
+  for (const { hook } of lists) await waitFor(() => expect(hook.result.current.data).toBe(1));
+  act(() => state.connect(true));
+  const write = async (path: string) => {
+    const before = new Map(lists.map((list) => [list, list.loads.count]));
+    act(() => state.ping(routeAreas(path)));
+    await act(() => vi.advanceTimersByTimeAsync(BACKGROUND_FLOOR_MS + 1_000));
+    return lists.filter((list) => list.loads.count > before.get(list)!);
+  };
+  for (const other of ["/api/inventory/items/1", "/api/tasks/1", "/api/vendors/1", "/api/time/entries/1", "/api/notes/1"])
+    expect(await write(other), other).toEqual([]);
+  expect(await write("/api/marketing/orders")).toContain(orders);
+  const renamedEvent = await write("/api/events/1");
+  expect(renamedEvent).toContain(orders);
+  expect(renamedEvent).toContain(events);
+  expect(await write("/api/venues/1")).toContain(events);
+  expect(await write("/api/attachments/1/complete")).toContain(events);
+  expect(await write("/api/events/1/poster")).toContain(events);
+  expect(await write("/api/events/1/kitchen-menu")).toContain(events);
+  expect(await write("/api/leads")).toContain(socialLeads);
+  expect(await write("/api/ingest/webhook")).toContain(socialLeads);
+  for (const person of ["/api/admin/users/1", "/api/staff/1"]) {
+    const renamedPerson = await write(person);
+    expect(renamedPerson, person).toContain(orders);
+    expect(renamedPerson, person).toContain(socialLeads);
+  }
+  stop();
 });
 
 // The changes channel is private, so the socket takes the session's

@@ -262,3 +262,50 @@ it("a cancelled upload leaves no document or version behind", async () => {
   // A completed upload can't be cancelled.
   expect((await admin("POST", `/api/documents/${first.id}/cancel`)).status).toBe(409);
 });
+
+// Sales › Contracts opens a contract's file by its document.
+it("opens a contract's file by its document, the recorded version among its versions, to who may open the record it is kept on", async () => {
+  const pdf = { fileName: "contract.pdf", contentType: "application/pdf", size: 500 };
+  const finish = async (ticket: { id: string; url: string }) => {
+    stored.set(decodeURIComponent(new URL(ticket.url).pathname.replace("/storage/v1/s3/files/", "")), 500);
+    const done = await sue("POST", `/api/documents/${ticket.id}/complete`);
+    expect(done.status, await done.clone().text()).toBe(200);
+    return { document: ((await done.json()) as { id: string }).id, version: ticket.id };
+  };
+  const upload = async (recordType: "lead" | "event", recordId: string, documentId?: string) => {
+    const started = await sue("POST", "/api/documents", { name: "Signed contract", docType: "contract", recordType, recordId, ...pdf, documentId });
+    expect(started.status, await started.clone().text()).toBe(201);
+    return finish((await started.json()) as { id: string; url: string });
+  };
+  const suesId = "a0000000-0000-4000-8000-000000000004";
+  const [lead] = await db.insert(schema.leads).values({ eventName: "Garden reception", assignedSalespersonId: suesId }).returning();
+  const [event] = await db.insert(schema.events).values({ title: "Garden reception", startsAt: new Date("2026-12-12T18:00:00Z"), assignedSalespersonId: suesId }).returning();
+  const recorded = await upload("lead", lead.id);
+  await upload("lead", lead.id);
+  const newer = await upload("lead", lead.id, recorded.document);
+  const opened = async (as: typeof sue, id: string) => {
+    const answer = await as("GET", `/api/documents/${id}`);
+    return { status: answer.status, versions: answer.status === 200 ? ((await answer.json()) as { versions: { id: string; url: string }[] }).versions : [] };
+  };
+  // Links for this document's two versions, and for no other file of the lead.
+  const { versions } = await opened(sue, recorded.document);
+  expect(versions.map((version) => version.id)).toEqual([newer.version, recorded.version]);
+  expect(versions.every((version) => version.url.includes("X-Amz-Signature"))).toBe(true);
+  // Another salesperson can't open the lead, so there is no such file for them.
+  expect((await opened(sam, recorded.document)).status).toBe(404);
+
+  // Kept on the event, it opens for whoever may open the event.
+  const onEvent = await upload("event", event.id);
+  expect((await opened(sam, onEvent.document)).status).toBe(404);
+  await db.insert(schema.eventSalespeople).values({ eventId: event.id, userId: "a0000000-0000-4000-8000-000000000003", position: 1 });
+  expect((await opened(sam, onEvent.document)).versions.map((version) => version.id)).toEqual([onEvent.version]);
+
+  // Without the Documents permission it is refused, on a lead of their own too.
+  setPolicyMatrix({ ...defaultMatrix, salesperson: { ...defaultMatrix.salesperson, documents: "none" } });
+  try {
+    expect((await opened(sue, recorded.document)).status).toBe(403);
+    expect((await opened(sue, onEvent.document)).status).toBe(403);
+  } finally {
+    setPolicyMatrix(null);
+  }
+});

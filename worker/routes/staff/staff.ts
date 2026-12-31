@@ -35,8 +35,9 @@ const PICTURE_CACHE = "private, no-cache";
 export function staffRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
+  // `?scheduled=true`, for the directory: with the positions each person is scheduled for.
   routes.get("/", requirePermission("staff.read"), async (c) =>
-    c.json(await record(c, (db, actor) => listStaff(db, actor))),
+    c.json(await record(c, (db, actor) => c.req.query("scheduled") === "true" ? listStaff(db, actor, { scheduled: true }) : listStaff(db, actor))),
   );
   // A staff member without a Flowbase account: Admin only.
   routes.post("/", requirePermission("users.manage"), async (c) => {

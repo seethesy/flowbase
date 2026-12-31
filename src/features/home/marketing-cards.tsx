@@ -3,7 +3,9 @@ import { useSearchParams } from "react-router-dom";
 import { Facebook, Flame, Globe, Instagram, Linkedin, type LucideIcon, Music2, Palette, PartyPopper, Pencil, Plus, Share2, Ticket } from "lucide-react";
 import { T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
+import { LoadMore, useWholeList } from "../../app/paging";
 import { queryClient } from "../../app/queryClient";
+import { useInView } from "../../app/use-in-view";
 import { useResource } from "../../app/useResource";
 import { FormPlaceholder, Button, EmptyState, ErrorText, FormField, LoadingSkeleton, Section } from "../../components/shared";
 import { Dialog, confirmDialog } from "../../components/shared/dialog";
@@ -13,12 +15,13 @@ import { eventsApi } from "../../services/core";
 import { EventPicker } from "../events/event-picker";
 import { setNavHidden, type NavHidden } from "../../../shared/nav-visibility";
 import type { FlowEvent } from "../../../shared/core-records";
+import { useDesignPicture } from "./design-pictures";
 import {
   MAX_CUSTOM_CHANNELS,
   MAX_PREVIEW_LENGTH,
   PREVIEW_SIZE,
   canvaDesignInputSchema,
-  designInTab,
+  canvaDesignPatchSchema,
   designTabNames,
   designTabSchema,
   designTabs,
@@ -207,22 +210,22 @@ async function resizePreview(file: File): Promise<string> {
 // One event's designs; the event page asks only when the viewer has
 // marketing.read (`enabled`).
 export function useCanvaDesigns(filter: { eventId: string }, enabled = true) {
-  return useResource(["marketing", "designs", filter.eventId], () => marketingApi.designs(filter), { enabled });
+  return useResource(["marketing", "designs", "event", filter.eventId], () => marketingApi.eventDesigns(filter.eventId), { enabled });
 }
 
-// Every design: Marketing › Overview's card and each tab header's
-// "Designs (n)" link read the same list.
-export function useAllCanvaDesigns(enabled = true) {
-  return useResource(["marketing", "designs", "all"], () => marketingApi.designs({ all: true }), { enabled });
+// How many designs each tab has: Overview's chips and each tab header's
+// "Designs (n)" link.
+export function useDesignCounts(enabled = true) {
+  return useResource(["marketing", "designs", "counts"], marketingApi.designCounts, { enabled });
 }
-// A saved design shows wherever designs are listed.
+// A saved design shows wherever designs are listed or counted.
 const refreshDesigns = () => queryClient.invalidateQueries({ queryKey: ["marketing", "designs"] });
 
 // The designs as preview tiles with the title under each; a tile opens its
 // Canva link in a new tab. marketing.write adds, edits and removes them. On an
 // event's page (`eventId`): that event's designs. On Marketing › Overview,
-// the one place a tab's designs show: every design, with a chip
-// per tab that has designs (?designs=<tab> chooses one, a tab header's link),
+// the one place a tab's designs show: every design, or those of the chip
+// chosen; one chip per tab that has designs (?designs=<tab>, a tab header's link),
 // each tile labelled with its tab, and Add design starting on the chosen tab.
 export function CanvaDesignsCard({ eventId }: { eventId?: string }) {
   return eventId ? <EventDesigns eventId={eventId} /> : <AllDesigns />;
@@ -253,44 +256,41 @@ function EventDesigns({ eventId }: { eventId: string }) {
 function AllDesigns() {
   const { can } = usePermissions();
   const writer = can("marketing.write");
-  const designs = useAllCanvaDesigns();
+  const counts = useDesignCounts();
   const [params, setParams] = useSearchParams();
   const asked = designTabSchema.safeParse(params.get("designs"));
   const chosen = asked.success ? asked.data : null;
   const [open, setOpen] = useState<CanvaDesign | "new" | null>(null);
   const chipsLabel = useCopy("canva-designs.chips", "Designs By Tab");
-  const all = designs.data ?? [];
-  // All, then each tab with designs in the tabs' order (and the chosen one).
-  const chips = designTabs.filter((tab) => tab === chosen || all.some((design) => designInTab(design, tab)));
-  const shown = chosen ? all.filter((design) => designInTab(design, chosen)) : all;
+  const { total, tabs } = counts.data ?? {};
   const choose = (tab: DesignTab | null) => setParams((current) => {
     const next = new URLSearchParams(current);
     if (tab) next.set("designs", tab);
     else next.delete("designs");
     return next;
   }, { replace: true });
-  if (!writer && designs.data && !designs.data.length) return null;
+  if (!writer && total === 0) return null;
   return (
     <Section title={<T id="canva-designs.title">Canva Designs</T>}
       action={writer && <Button variant="outline" onClick={() => setOpen("new")}><Plus aria-hidden size={16} /> <T id="canva-designs.add">Add Design</T></Button>}>
-      {designs.error ? <ErrorText message={designs.error} />
-        : !designs.data ? <LoadingSkeleton />
-        : !all.length ? <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />
+      {counts.error ? <ErrorText message={counts.error} />
+        : total === 0 ? <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />
         : (
           <>
-            <div className="canva-designs__chips" role="group" aria-label={chipsLabel}>
-              <button type="button" className="pill canva-designs__chip" aria-pressed={!chosen} onClick={() => choose(null)}>
-                <T id="canva-designs.chip.all">All</T>
-              </button>
-              {chips.map((tab) => (
-                <button key={tab} type="button" className="pill canva-designs__chip" aria-pressed={chosen === tab} onClick={() => choose(tab)}>
-                  {designTabNames[tab]}
+            {/* All, then each tab with designs in the tabs' order (and the chosen one). */}
+            {tabs && (
+              <div className="canva-designs__chips" role="group" aria-label={chipsLabel}>
+                <button type="button" className="pill canva-designs__chip" aria-pressed={!chosen} onClick={() => choose(null)}>
+                  <T id="canva-designs.chip.all">All</T>
                 </button>
-              ))}
-            </div>
-            {shown.length
-              ? <DesignTiles designs={shown} onEdit={writer ? setOpen : undefined} withTab />
-              : <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />}
+                {designTabs.filter((tab) => tab === chosen || tabs[tab]).map((tab) => (
+                  <button key={tab} type="button" className="pill canva-designs__chip" aria-pressed={chosen === tab} onClick={() => choose(tab)}>
+                    {designTabNames[tab]}
+                  </button>
+                ))}
+              </div>
+            )}
+            <TabDesigns key={chosen ?? "all"} tab={chosen} count={chosen ? tabs?.[chosen] : total} onEdit={writer ? setOpen : undefined} />
           </>
         )}
       {open && (
@@ -301,30 +301,55 @@ function AllDesigns() {
   );
 }
 
+// The designs of the chosen chip, or every one, loaded whole in portions. `count`:
+// how many there are, once known. A list with none while there are some is about to
+// load again, so it doesn't say there are none.
+function TabDesigns({ tab, count, onEdit }: { tab: DesignTab | null; count: number | undefined; onEdit?: (design: CanvaDesign) => void }) {
+  const list = useWholeList(["marketing", "designs", "tab", tab ?? "all"], (cursor) => marketingApi.designs(tab, cursor));
+  if (list.error && !list.data?.length) return <ErrorText message={list.error} />;
+  if (count === undefined || !list.data || (count > 0 && !list.data.length)) return <LoadingSkeleton />;
+  if (!list.data.length) return <EmptyState icon={Palette} title={<T id="canva-designs.empty">No Canva designs yet</T>} />;
+  return (
+    <>
+      <ErrorText message={list.error} />
+      <DesignTiles designs={list.data} onEdit={onEdit} withTab />
+      <LoadMore list={list} />
+    </>
+  );
+}
+
 // The tiles; on Overview (`withTab`) each names its event and its tab.
 function DesignTiles({ designs, onEdit, withTab = false }: { designs: CanvaDesign[]; onEdit?: (design: CanvaDesign) => void; withTab?: boolean }) {
   return (
     <ul className="canva-designs" aria-label="Canva Designs">
-      {designs.map((design) => (
-        <li key={design.id} className="canva-design">
-          <a href={design.url} target="_blank" rel="noopener noreferrer" className="canva-design__link">
-            {design.preview
-              ? <img src={design.preview} alt="" className="canva-design__preview" />
-              : <span className="canva-design__placeholder" aria-hidden><Palette size={32} /></span>}
-            <span className="canva-design__title">{design.title}</span>
-          </a>
-          {withTab && <small className="canva-design__tab">{designTabNames[design.tab]}</small>}
-          {withTab && design.eventTitle && <small className="canva-design__event">{design.eventTitle}</small>}
-          {onEdit && (
-            <Button variant="ghost" size="icon" aria-label={`Edit ${design.title}`} onClick={() => onEdit(design)}>
-              <Pencil aria-hidden size={14} />
-            </Button>
-          )}
-        </li>
-      ))}
+      {designs.map((design) => <DesignTile key={design.id} design={design} onEdit={onEdit} withTab={withTab} />)}
     </ul>
   );
 }
+
+// One tile asks for its picture once it is in or near view.
+function DesignTile({ design, onEdit, withTab }: { design: CanvaDesign; onEdit?: (design: CanvaDesign) => void; withTab: boolean }) {
+  const [ref, seen] = useInView<HTMLLIElement>();
+  const picture = useDesignPicture(design, seen);
+  return (
+    <li ref={ref} className="canva-design">
+      <a href={design.url} target="_blank" rel="noopener noreferrer" className="canva-design__link">
+        {picture ? <img src={picture} alt="" className="canva-design__preview" /> : <DesignIcon />}
+        <span className="canva-design__title">{design.title}</span>
+      </a>
+      {withTab && <small className="canva-design__tab">{designTabNames[design.tab]}</small>}
+      {withTab && design.eventTitle && <small className="canva-design__event">{design.eventTitle}</small>}
+      {onEdit && (
+        <Button variant="ghost" size="icon" aria-label={`Edit ${design.title}`} onClick={() => onEdit(design)}>
+          <Pencil aria-hidden size={14} />
+        </Button>
+      )}
+    </li>
+  );
+}
+
+// The Canva icon where a design has no picture, or none yet.
+const DesignIcon = () => <span className="canva-design__placeholder" aria-hidden><Palette size={32} /></span>;
 
 // Add design / Edit design: title, Canva link, tab, event and preview, in a
 // centered card. Edit also removes the design.
@@ -342,20 +367,31 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
   const loaded = useResource(["events", "one", startEvent ?? "none"], () => eventsApi.get(startEvent!), { enabled: Boolean(startEvent) });
   const [event, setEvent] = useState<FlowEvent | null | undefined>(undefined);
   const chosenEvent = event === undefined ? (loaded.data ?? null) : event;
-  const [preview, setPreview] = useState<string | null>(design?.preview ?? null);
+  // Undefined until it is chosen or removed here: the design's own then shows, and
+  // stays as it is on Save.
+  const [preview, setPreview] = useState<string | null>();
+  const saved = useDesignPicture(design);
+  const hasPreview = preview === undefined ? Boolean(design?.hasPreview) : preview !== null;
+  const shown = preview ?? saved;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const titlePlaceholder = useCopy("canva-designs.form.title.placeholder", "For example, Movie night poster");
   const save = async () => {
     if (!title.trim()) return setError("Give the design a title.");
     if (!isCanvaLink(url.trim())) return setError("Use a Canva link: https://www.canva.com/… or https://canva.link/….");
-    const input = canvaDesignInputSchema.safeParse({ title, url, tab: designTab, eventId: chosenEvent?.id ?? null, preview });
-    if (!input.success) return setError(input.error.issues[0]?.message ?? "Check the design.");
+    // An event and a picture that weren't touched are left out, which keeps them.
+    const change = {
+      title, url, tab: designTab,
+      ...(event !== undefined && { eventId: event?.id ?? null }),
+      ...(preview !== undefined && { preview }),
+    };
+    const patch = canvaDesignPatchSchema.safeParse(change);
+    if (!patch.success) return setError(patch.error.issues[0]?.message ?? "Check the design.");
     setBusy(true);
     setError("");
     try {
-      if (design) await marketingApi.updateDesign(design.id, input.data);
-      else await marketingApi.createDesign(input.data);
+      if (design) await marketingApi.updateDesign(design.id, patch.data);
+      else await marketingApi.createDesign(canvaDesignInputSchema.parse({ eventId: startEvent, ...change }));
       onSaved();
     } catch (cause) {
       setError(errorText(cause));
@@ -410,9 +446,9 @@ function DesignDialog({ design, tab, eventId, onClose, onSaved }: {
               if (file) resizePreview(file).then(setPreview, (cause) => setError(errorText(cause)));
             }} />
         </FormField>
-        {preview && (
+        {hasPreview && (
           <div className="canva-design-form__preview">
-            <img src={preview} alt="" />
+            {shown ? <img src={shown} alt="" /> : <DesignIcon />}
             <Button variant="ghost" onClick={() => setPreview(null)}><T id="canva-designs.form.remove-preview">Remove Preview</T></Button>
           </div>
         )}

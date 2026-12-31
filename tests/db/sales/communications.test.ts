@@ -10,7 +10,7 @@ import type { EmploymentType, Role } from "../../../shared/access";
 import { followUpStart, type Communication } from "../../../shared/communications";
 import { businessTimeToUtc } from "../../../shared/time";
 import type { Task } from "../../../shared/tasks";
-import { salesDataSchema } from "../../../shared/sales";
+import { salesRowSchema, type SalesPortionKind } from "../../../shared/sales";
 import { createLead } from "../../../worker/records/leads/leads";
 
 // Client communication log through the real API and database.
@@ -317,12 +317,10 @@ describe("access and validation", () => {
 });
 
 describe("sales tracker feed", () => {
+  const tracker = async (kind: SalesPortionKind) => salesRowSchema.array().parse(await sam.get(`/api/sales?kind=${kind}`));
   it("shows the latest activity and the next open follow-up", async () => {
     const leadId = await newLead(people.sam);
-    const rowFor = async () =>
-      salesDataSchema
-        .parse(await sam.get("/api/sales"))
-        .rows.find((row) => row.id === leadId)!;
+    const rowFor = async () => (await tracker("lead")).find((row) => row.id === leadId)!;
     expect((await rowFor()).nextFollowUp).toBeNull();
     const later = await sam.log({
       leadId,
@@ -367,9 +365,8 @@ describe("sales tracker feed", () => {
       summary: "Timeline",
       occurredAt: "2027-01-12T15:00:00.000Z",
     });
-    const rows = salesDataSchema.parse(await sam.get("/api/sales")).rows;
-    const clientRow = rows.find((row) => row.kind === "client" && row.id === clientId)!;
-    const eventRow = rows.find((row) => row.kind === "event" && row.id === eventId)!;
+    const clientRow = (await tracker("client")).find((row) => row.id === clientId)!;
+    const eventRow = (await tracker("event")).find((row) => row.id === eventId)!;
     expect(clientRow).toMatchObject({
       lastActivity: "2027-01-11T15:00:00.000Z",
       nextFollowUp: "2027-01-25T22:00:00.000Z",

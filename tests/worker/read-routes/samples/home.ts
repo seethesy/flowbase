@@ -2,6 +2,9 @@ import type { DashboardLayout } from "../../../../shared/dashboard-layout";
 import type { GuideStep } from "../../../../shared/help-guides";
 import { list, madeUpId, type Samples } from "../stand-in-db";
 
+// An event's start and end in New York, which the database writes out.
+const startTimes = { starts: () => "2026-06-01 18:00", ends: () => "2026-06-01 22:30" };
+
 export default {
   statements: [
     // The Messages list.
@@ -18,7 +21,8 @@ export default {
   routes: {
     "/api/help-guides": { queries: ["", "all=true"] },
     "/api/marketing/designs": { queries: ["", "tab=events", "all=true", `eventId=${madeUpId(0)}`] },
-    "/api/marketing/events": { queries: ["", "past=true"] },
+    "/api/marketing/events": { values: startTimes },
+    "/api/marketing/events/past": { values: startTimes },
     "/api/marketing/orders": { queries: ["", "archived=true", `eventId=${madeUpId(0)}`] },
     "/api/messages/:id/messages/:messageId/readers": { values: { "conversations.kind": () => "announcement" } },
     "/api/home/dashboard/:part": { params: { part: "tasks" } },

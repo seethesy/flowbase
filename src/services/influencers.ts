@@ -5,7 +5,7 @@ import {
   influencerEventListSchema,
   influencerListSchema,
   influencerSchema,
-  socialLeadListSchema,
+  socialLeadSchema,
   unpostedTagsSchema,
   type EventInfluencerInput,
   type EventInfluencerPatch,
@@ -13,7 +13,8 @@ import {
   type InfluencerPatch,
   type InfluencerPostInput,
 } from "../../shared/influencers";
-import { at, request, requestLimited } from "./core";
+import { LIST_PAGE } from "../../shared/list-pages";
+import { at, query, request, requestLimited, requestPage } from "./core";
 
 // Influencers, their event tags, the Social leads view
 // and the page's activity.
@@ -28,7 +29,9 @@ export const influencersApi = {
   setArchived: (id: string, isArchived: boolean) => request(archived, at("influencers", id, isArchived ? "archive" : "restore"), "POST", {}),
   events: (id: string) => request(influencerEventListSchema, at("influencers", id, "events")),
   activity: (id: string) => requestLimited(influencerActivitySchema, at("influencers", id, "activity")),
-  socialLeads: () => request(socialLeadListSchema, "/api/marketing/social-leads"),
+  // In the largest portions the API gives (useWholeList).
+  socialLeads: (cursor?: string) =>
+    requestPage(socialLeadSchema, `/api/marketing/social-leads${query({ limit: String(LIST_PAGE.socialLeads), cursor })}`),
   // Marketing › Overview's "Tagged, not posted yet".
   unposted: () => request(unpostedTagsSchema, "/api/influencers/unposted"),
 };

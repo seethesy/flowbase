@@ -19,8 +19,10 @@ import { generateBeoFromProposal } from "../../records/beo/beo-from-proposal";
 import {
   ApiError,
   idParam,
+  pageRequest,
   parseBody,
   recordRunner,
+  sendPage,
   type AppContext,
   type AppEnv,
   type RunWithDb,
@@ -56,12 +58,12 @@ export function proposalRoutes(options: { withDb?: RunWithDb }) {
   const record = recordRunner(options.withDb);
   const proposalId = (c: AppContext) => idParam(c, "Proposal");
   routes.get("/contracts/all", requirePermission("proposals.read"), async (c) =>
-    c.json(await record(c, (db, actor) => listContracts(db, actor))),
+    sendPage(c, await record(c, (db, actor) => listContracts(db, actor, pageRequest(c)))),
   );
   const env = (c: AppContext) => c.env ?? {};
-  // The Proposals library: one file per event the user can open.
+  // The Proposals page: every proposal the user can open, a page at a time.
   routes.get("/files", requirePermission("proposals.read"), async (c) =>
-    c.json(await record(c, (db, actor) => listProposalFiles(db, actor))),
+    sendPage(c, await record(c, (db, actor) => listProposalFiles(db, actor, pageRequest(c)))),
   );
   // What a proposal's lines can match, before the proposal exists.
   routes.get("/catalog", requirePermission("proposals.read"), async (c) =>
