@@ -18,18 +18,21 @@ export type JumpLink = { id: string; label: ReactNode };
 // The section nearest the top of the screen (under the sticky row), or the
 // first one before any has reached it. A section a link scrolled to sits a
 // little below the row (.jump-target's scroll margin), so the line is lower.
-// A section on a card that isn't the open one of its carousel isn't in view.
+// A section on a card that isn't the open one of its carousel isn't in view, and
+// one on the open card sits under the carousel's dots.
 const shownSection = (id: string) => {
   const element = document.getElementById(id);
   const card = element?.closest(`[${CARD_ATTRIBUTE}]`);
   return card && !card.hasAttribute("data-open") ? null : element;
 };
+const dotsOver = (element: Element) =>
+  element.closest(".card-carousel")?.querySelector<HTMLElement>(".card-carousel__bar")?.offsetHeight ?? 0;
 function sectionInView(ids: string[]): string {
   const line = (document.querySelector(".jump-links")?.getBoundingClientRect().bottom ?? 0) + 32;
   let current = ids.find(shownSection) ?? ids[0] ?? "";
   for (const id of ids) {
     const element = shownSection(id);
-    if (element && element.getBoundingClientRect().top <= line) current = id;
+    if (element && element.getBoundingClientRect().top - dotsOver(element) <= line) current = id;
   }
   // At the very bottom the last section is the one being read.
   if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2) {

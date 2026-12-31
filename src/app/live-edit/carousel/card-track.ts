@@ -44,8 +44,13 @@ type Options = {
   // The strip has come to rest on a card it was moved to.
   onRest: () => void;
 };
-// Under the header row, so much of a card at least has to be in view.
-const IN_VIEW = 120;
+// Under what sticks to the top of the page, so much of an opened card at least
+// has to be in view.
+const IN_VIEW = 48;
+const pixels = (length: string) => parseFloat(length) || 0;
+// Where the page puts a carousel it scrolls to.
+const underTop = (carousel: Element) =>
+  pixels(getComputedStyle(document.documentElement).scrollPaddingTop) + pixels(getComputedStyle(carousel).scrollMarginTop);
 
 export class CardTrack {
   open: string | undefined;
@@ -238,7 +243,16 @@ export class CardTrack {
     this.guard();
   }
 
+  // A field in a card that has gone out of view lets go of the focus, so a
+  // phone's keyboard closes and the action bar comes back.
+  private letGo() {
+    const field = document.activeElement;
+    const slide = field?.closest(`[${CARD_ATTRIBUTE}]`);
+    if (slide && this.slides.get(slide.getAttribute(CARD_ATTRIBUTE)!) === slide && !slide.hasAttribute("data-open")) (field as HTMLElement).blur();
+  }
+
   private guard() {
+    if (this.keyboard && !this.away) this.letGo();
     for (const [id, slide] of this.slides) slide.toggleAttribute("inert", this.keyboard && !this.away && id !== this.open);
   }
 
@@ -266,9 +280,11 @@ export class CardTrack {
       this.moved = false;
       this.options.onRest();
       // A short card opened from far down a tall one would be out of sight.
-      const box = this.track.parentElement!.getBoundingClientRect();
-      if (box.height && box.bottom < IN_VIEW) this.track.parentElement!.scrollIntoView({ block: "start", behavior: scrollMotion() });
+      const carousel = this.track.parentElement!;
+      const box = carousel.getBoundingClientRect();
+      if (box.height && box.bottom < underTop(carousel) + IN_VIEW) carousel.scrollIntoView({ block: "start", behavior: scrollMotion() });
     }
+    this.letGo();
     if (this.ids.length < 2 || Math.abs(this.at - MIDDLE) < FAR) return;
     this.at -= Math.round((this.at - MIDDLE) / this.ids.length) * this.ids.length;
     this.places.clear();
