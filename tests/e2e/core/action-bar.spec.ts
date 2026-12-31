@@ -78,8 +78,8 @@ test("its shortcut opens the bar from a field and closes it with the cursor back
   await expect(icon(page)).toBeVisible();
   await expect(bar(page)).toHaveCount(0);
   await expect(field).toBeFocused();
-  await page.keyboard.type("al");
-  await expect(field).toHaveValue("Synthetialc");
+  await page.keyboard.press("a");
+  await expect(field).toHaveValue("Synthetiac");
 });
 
 test("one press closes the bar with the menu or the popup it has open, and asks before task rows are lost", async ({ page, isMobile }) => {
@@ -87,6 +87,7 @@ test("one press closes the bar with the menu or the popup it has open, and asks 
   await seedGala();
   await browserDb((db) => db.insert(actionBarPins).values({ userId: signedInUser.id, eventId: gala.id }));
   await page.goto("/#/vendors");
+  await expect(pinButton(page)).toContainText("Fall gala");
   await pinButton(page).click();
   await expect(menuRow(page, "tasks")).toBeVisible();
   await page.keyboard.press("Control+j");
