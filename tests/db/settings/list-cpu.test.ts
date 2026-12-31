@@ -39,8 +39,8 @@ const withLimit = (path: string, limit: number) => `${path}${path.includes("?") 
 
 // A Worker isolate serves many requests, so only warm calls are measured: the
 // first ones pay for compiling the handler, as they do once per isolate.
-async function medianCpuMs(path: string, runs = 21) {
-  for (let i = 0; i < 10; i += 1) await (await app.request(path, {}, env)).text();
+async function medianCpuMs(path: string, warm = 10, runs = 21) {
+  for (let i = 0; i < warm; i += 1) await (await app.request(path, {}, env)).text();
   const samples: number[] = [];
   for (let i = 0; i < runs; i += 1) {
     const start = process.cpuUsage();
@@ -136,10 +136,13 @@ it.each(lists)("lists %s within the CPU budget", async (_name, path) => {
 
 // A full portion of each long list, at its largest size. One that no longer fits
 // says what a smaller one takes, so its size in shared/list-pages.ts can follow.
+// Making its rows is code of the list's own, which is still being compiled after
+// ten calls: the list measured first took nearly twice what it took measured last.
+const PORTION_WARM_CALLS = 40;
 const largestFitting = async ({ path, largest }: Portion, limit: number) => {
   const taken: string[] = [];
   for (const size of [400, 300, 200, 100].filter((each) => each < largest)) {
-    const { median } = await medianCpuMs(withLimit(path, size));
+    const { median } = await medianCpuMs(withLimit(path, size), PORTION_WARM_CALLS);
     taken.push(`${size} rows take ${median.toFixed(2)} ms`);
     if (median < limit) return `${taken.join(", ")}: ${size} fits.`;
   }
@@ -150,7 +153,7 @@ it.each(portions)("answers a full portion of $name with room in the CPU budget",
   const { name, path, largest, share = 2 / 3, counted = (rows) => rows.length } = portion;
   const rows = await (await app.request(withLimit(path, largest), {}, env)).json() as Record<string, unknown>[];
   expect(counted(rows), `${name}: the rows seeded must fill a portion`).toBe(largest);
-  const { median } = await medianCpuMs(withLimit(path, largest));
+  const { median } = await medianCpuMs(withLimit(path, largest), PORTION_WARM_CALLS);
   const limit = BUDGET_MS * share;
   const report = `${largest} rows of ${name} take ${median.toFixed(2)} ms, and ${limit} ms is the most a full portion may take.`;
   console.log(report);

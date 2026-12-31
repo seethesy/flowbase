@@ -113,21 +113,14 @@ const parts = new Intl.DateTimeFormat("en-US", {
   second: "2-digit",
 });
 
+// The numbers of one formatted text, "12/11/2026, 18:05:00". A list asks for the
+// date of each of its rows, and formatToParts takes about twice as long.
 function wallClock(instant: Date) {
-  const value = Object.fromEntries(
-    parts.formatToParts(instant).map((part) => [part.type, part.value]),
-  );
+  const [month, day, year, hour, minute, second] = parts.format(instant).match(/\d+/g)!;
   return {
-    date: `${value.year}-${value.month}-${value.day}`,
-    time: `${value.hour}:${value.minute}`,
-    utcMs: Date.UTC(
-      Number(value.year),
-      Number(value.month) - 1,
-      Number(value.day),
-      Number(value.hour),
-      Number(value.minute),
-      Number(value.second),
-    ),
+    date: `${year}-${month}-${day}`,
+    time: `${hour}:${minute}`,
+    utcMs: Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)),
   };
 }
 

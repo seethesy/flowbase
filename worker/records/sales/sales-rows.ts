@@ -1,4 +1,4 @@
-import { and, eq, isNull, max, or, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { and, eq, isNull, max, or, sql, sum, type AnyColumn, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { SalesRow } from "../../../shared/sales";
 import { utcToBusinessTime } from "../../../shared/time";
@@ -36,7 +36,11 @@ const eventColumns = {
 };
 const proposalColumns = {
   id: proposals.id, leadId: proposals.leadId, title: proposals.title, active: proposals.active,
-  currentVersionId: proposals.currentVersionId, assignedSalespersonId: proposals.assignedSalespersonId, updatedAt: proposals.updatedAt,
+  assignedSalespersonId: proposals.assignedSalespersonId, updatedAt: proposals.updatedAt,
+  // Of its current version: the number, and its price, else the total read from
+  // its file, as an event's revenue reads it (event-revenue.ts).
+  versionNumber: proposalVersions.number,
+  totalCents: sql<number | null>`coalesce(${centsIn(proposalVersions.pricing)}, ${centsIn(proposalMappings.data)})`.mapWith(Number),
 };
 
 // The clients, leads and events the person may see. An archived record is none,
@@ -58,11 +62,11 @@ export async function byIds<T>(ids: readonly (string | null)[], read: (ids: stri
   const each = [...new Set(ids)].filter((id): id is string => id !== null);
   return each.length ? read(each) : [];
 }
-const sumBy = (rows: { eventId: string; amountCents: number }[]) => {
-  const totals = new Map<string, number>();
-  for (const row of rows) totals.set(row.eventId, (totals.get(row.eventId) ?? 0) + row.amountCents);
-  return totals;
-};
+// What each of these events has in one of its payment tables, added up. An event
+// with nothing there has no entry.
+const sumOf = async (db: DbLike, table: typeof payments | typeof paymentScheduleItems, eventIds: string[]) =>
+  new Map((await byIds(eventIds, (ids) => db.select({ eventId: table.eventId, cents: sum(table.amountCents).mapWith(Number) })
+    .from(table).where(and(among(table.eventId, ids), isNull(table.archivedAt))).groupBy(table.eventId))).map((row) => [row.eventId, row.cents]));
 
 // The latest change of each record, and of each logged conversation; the
 // earliest open follow-up task is the next follow-up.
@@ -78,44 +82,34 @@ async function activityOf(db: DbLike, ids: { client: string[]; lead: string[]; e
   const [changes, conversations] = await Promise.all([
     changed.length ? db.select({ kind: auditLog.entityType, id: auditLog.entityId, at: max(auditLog.createdAt) })
       .from(auditLog).where(or(...changed)).groupBy(auditLog.entityType, auditLog.entityId) : [],
+    // A conversation is on one lead, client or event.
     logged.length ? db.select({
       leadId: communications.leadId, clientId: communications.clientId, eventId: communications.eventId,
-      at: communications.occurredAt, dueAt: tasks.dueAt, status: tasks.status, taskArchivedAt: tasks.archivedAt,
+      at: max(communications.occurredAt),
+      followUp: sql<Date | null>`min(${tasks.dueAt}) filter (where ${tasks.status} <> 'done' and ${tasks.archivedAt} is null)`.mapWith(tasks.dueAt),
     }).from(communications).leftJoin(tasks, eq(tasks.id, communications.followUpTaskId))
-      .where(and(isNull(communications.archivedAt), or(...logged))) : [],
+      .where(and(isNull(communications.archivedAt), or(...logged))).groupBy(communications.leadId, communications.clientId, communications.eventId) : [],
   ]);
+  // By kind too: a lead and its event can have the same id.
   const audited = new Map(changes.map((row) => [`${row.kind}:${row.id}`, row.at]));
-  const latest = new Map<string, { at: Date; followUp: Date | null }>();
-  for (const row of conversations) {
-    const key = row.leadId ? `lead:${row.leadId}` : row.clientId ? `client:${row.clientId}` : `event:${row.eventId}`;
-    const open = row.dueAt && row.status !== "done" && !row.taskArchivedAt ? row.dueAt : null;
-    const current = latest.get(key);
-    latest.set(key, {
-      at: current && current.at > row.at ? current.at : row.at,
-      followUp: open && (!current?.followUp || open < current.followUp) ? open : current?.followUp ?? null,
-    });
-  }
-  return (kind: keyof typeof ids, { id, updatedAt }: { id: string; updatedAt: Date }) => ({
-    lastActivity: new Date(Math.max(updatedAt.getTime(), audited.get(`${kind}:${id}`)?.getTime() ?? 0, latest.get(`${kind}:${id}`)?.at.getTime() ?? 0)).toISOString(),
-    nextFollowUp: latest.get(`${kind}:${id}`)?.followUp?.toISOString() ?? null,
-  });
+  const latest = new Map(conversations.map((row) => [row.leadId ? `lead:${row.leadId}` : row.clientId ? `client:${row.clientId}` : `event:${row.eventId}`, row]));
+  return (kind: keyof typeof ids, { id, updatedAt }: { id: string; updatedAt: Date }) => {
+    const key = `${kind}:${id}`, talked = latest.get(key);
+    return {
+      lastActivity: new Date(Math.max(updatedAt.getTime(), audited.get(key)?.getTime() ?? 0, talked?.at?.getTime() ?? 0)).toISOString(),
+      nextFollowUp: talked?.followUp?.toISOString() ?? null,
+    };
+  };
 }
 
 // The proposals of these leads that the person may see (a salesperson their own),
 // each lead's last changed first, with what they come to.
 async function proposalsOf(db: DbLike, actor: Actor, leadIds: readonly (string | null)[]) {
-  const rows = await byIds(leadIds, (ids) => db.select(proposalColumns).from(proposals).where(and(among(proposals.leadId, ids), isNull(proposals.archivedAt),
-    clientScope(actor) === "own" ? eq(proposals.assignedSalespersonId, actor.userId) : undefined)));
-  const ids = idsOf(rows);
-  const [mappings, versions, contracted] = await Promise.all([
-    byIds(ids, (each) => db.select({ proposalId: proposalMappings.proposalId, versionId: proposalMappings.versionId, totalCents: centsIn(proposalMappings.data) })
-      .from(proposalMappings).where(among(proposalMappings.proposalId, each))),
-    byIds(rows.map((row) => row.currentVersionId), (each) => db.select({ id: proposalVersions.id, number: proposalVersions.number, totalCents: centsIn(proposalVersions.pricing) })
-      .from(proposalVersions).where(and(among(proposalVersions.id, each), eq(proposalVersions.status, "ready")))),
-    byIds(ids, (each) => db.select({ id: contracts.proposalId }).from(contracts).where(and(among(contracts.proposalId, each), isNull(contracts.archivedAt)))),
-  ]);
-  const mappingOf = new Map(mappings.map((row) => [row.proposalId, row]));
-  const versionOf = new Map(versions.map((row) => [row.id, row]));
+  const rows = await byIds(leadIds, (ids) => db.select(proposalColumns).from(proposals)
+    .leftJoin(proposalVersions, and(eq(proposalVersions.id, proposals.currentVersionId), eq(proposalVersions.status, "ready")))
+    .leftJoin(proposalMappings, and(eq(proposalMappings.proposalId, proposals.id), eq(proposalMappings.versionId, proposals.currentVersionId)))
+    .where(and(among(proposals.leadId, ids), isNull(proposals.archivedAt), clientScope(actor) === "own" ? eq(proposals.assignedSalespersonId, actor.userId) : undefined)));
+  const contracted = await byIds(idsOf(rows), (ids) => db.select({ id: contracts.proposalId }).from(contracts).where(and(among(contracts.proposalId, ids), isNull(contracts.archivedAt))));
   const signed = new Set(contracted.map((row) => row.id));
   const byLead = new Map<string, typeof rows>();
   for (const proposal of rows) byLead.set(proposal.leadId, [...(byLead.get(proposal.leadId) ?? []), proposal]);
@@ -127,14 +121,6 @@ async function proposalsOf(db: DbLike, actor: Actor, leadIds: readonly (string |
     deciding: (leadId: string) => {
       const choices = byLead.get(leadId) ?? [];
       return choices.find((proposal) => signed.has(proposal.id)) ?? choices.find((proposal) => proposal.active) ?? choices[0] ?? null;
-    },
-    versionNumber: (proposal: typeof rows[number]) => versionOf.get(proposal.currentVersionId ?? "")?.number ?? null,
-    // Its current version's price, else the total read from its file, as an
-    // event's revenue reads it (event-revenue.ts).
-    total: (proposal: typeof rows[number]) => {
-      const mapping = mappingOf.get(proposal.id);
-      return versionOf.get(proposal.currentVersionId ?? "")?.totalCents
-        ?? (mapping?.versionId === proposal.currentVersionId ? mapping.totalCents : null);
     },
   };
 }
@@ -161,10 +147,8 @@ export async function salesRowsOf(db: DbLike, actor: Actor, of: SalesRecords, kn
   const [revenues, offers, scheduled, received, leadPeople] = await Promise.all([
     revenueOfEvents(db, idsOf(of.events.filter((event) => paid.has(event.id)))),
     proposalsOf(db, actor, leadsPriced),
-    byIds([...paid], (ids) => db.select({ eventId: paymentScheduleItems.eventId, amountCents: paymentScheduleItems.amountCents })
-      .from(paymentScheduleItems).where(and(among(paymentScheduleItems.eventId, ids), isNull(paymentScheduleItems.archivedAt)))).then(sumBy),
-    byIds([...paid], (ids) => db.select({ eventId: payments.eventId, amountCents: payments.amountCents })
-      .from(payments).where(and(among(payments.eventId, ids), isNull(payments.archivedAt)))).then(sumBy),
+    sumOf(db, paymentScheduleItems, [...paid]),
+    sumOf(db, payments, [...paid]),
     leadSalespeopleOf(db, idsOf(of.leads)),
   ]);
   const shownProposals = of.leads.flatMap((lead) => offers.ofLead(lead.id));
@@ -184,7 +168,7 @@ export async function salesRowsOf(db: DbLike, actor: Actor, of: SalesRecords, kn
   };
   const leadTotal = (leadId: string | null) => {
     const selected = openLead(leadId) ? offers.deciding(leadId!) : null;
-    return selected ? offers.total(selected) : null;
+    return selected ? selected.totalCents : null;
   };
   // An event's revenue, for whoever may see its Financials card; for anyone else,
   // what their own lead's proposal says.
@@ -210,8 +194,8 @@ export async function salesRowsOf(db: DbLike, actor: Actor, of: SalesRecords, kn
     const common = ofLead(lead);
     return offers.ofLead(lead.id).map((proposal): SalesRow => ({
       ...common, id: proposal.id, kind: "proposal", title: proposal.title, ...owner(proposal),
-      ...money(common.eventId, offers.total(proposal)), ...activity("proposal", proposal),
-      versionNumber: offers.versionNumber(proposal),
+      ...money(common.eventId, proposal.totalCents), ...activity("proposal", proposal),
+      versionNumber: proposal.versionNumber,
     }));
   };
   const clientRow = (client: ClientRecord): SalesRow => ({

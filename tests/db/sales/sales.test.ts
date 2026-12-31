@@ -261,7 +261,7 @@ describe("the tracker in portions", () => {
       expect((await app.request(`/api/sales?kind=${kind}`, undefined, { ASSETS: { fetch } })).status).toBe(200);
     })).join("\n");
     expect(await read("client")).not.toMatch(/"(leads|events|proposals|proposal_versions|proposal_mappings|contracts|payments|payment_schedule_items)"/);
-    expect(await read("lead")).toContain('from "proposal_versions" where ("proposal_versions"."id" = any($');
+    expect(await read("lead")).toMatch(/ from "proposals" left join "proposal_versions" on .* where \("proposals"\."lead_id" = any\(\$/);
     // An event's total is its revenue for whoever may see it, which names the event.
     expect(await read("event")).not.toContain(' from "proposals" ');
   });
