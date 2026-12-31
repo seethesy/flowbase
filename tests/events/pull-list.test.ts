@@ -101,7 +101,7 @@ describe("pull list card", () => {
 // into the list it shows and works out the list's flags the way the API does.
 describe("withPullLine", () => {
   const line = (id: string, name: string, list: "rental" | "bar" | "misc", extra: Partial<PullLine> = {}): PullLine => ({
-    id, truckId: null, list, itemId: null, name, sectionId: null, sectionName: null, quantity: 1, tbd: false, notes: "",
+    id, truckId: null, list, itemId: null, name, sectionId: null, sectionName: null, groupId: null, position: 0, quantity: 1, tbd: false, notes: "",
     unload: "", status: "to_pull", setupDay: false, generated: false, edited: false, addedBy: null, statusBy: null,
     statusAt: null, canRemove: true, subitemChoices: null, shortfall: null, suggestions: [], ...extra,
   });
@@ -110,9 +110,9 @@ describe("withPullLine", () => {
     eventId: itemId, exists: true, scheduledAt: "2026-12-10T14:00:00.000Z", scheduledDate: "2026-12-10", scheduledTime: "09:00",
     missingSchedule: false, tbdCount: 0, generatedAt: null,
     lists: [
-      { list: "rental", label: "Rental", hidden: false, pullers: [{ id: ids[2], name: "Pat" }], lines: [line(ids[0], "Chairs", "rental"), line(ids[1], "Tables", "rental")] },
-      { list: "bar", label: "Bar", hidden: false, pullers: [], lines: [] },
-      { list: "misc", label: "Misc", hidden: false, pullers: [{ id: ids[2], name: "Pat" }], lines: [] },
+      { list: "rental", label: "Rental", hidden: false, pullers: [{ id: ids[2], name: "Pat" }], groups: [], lines: [line(ids[0], "Chairs", "rental"), line(ids[1], "Tables", "rental")] },
+      { list: "bar", label: "Bar", hidden: false, pullers: [], groups: [], lines: [] },
+      { list: "misc", label: "Misc", hidden: false, pullers: [{ id: ids[2], name: "Pat" }], groups: [], lines: [] },
     ],
     can: { manage: true, edit: true, add: true, check: true },
   });

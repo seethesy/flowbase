@@ -15,7 +15,7 @@ import { shiftKindLabels, slotLabel, type EventRoster } from "../../../shared/ev
 import { timelineWhoLabel, type EventTimeline } from "../../../shared/event-timeline";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
-import type { PullList } from "../../../shared/pull-list";
+import { pullSections, type PullLine, type PullList } from "../../../shared/pull-list";
 import type { Db, DbLike } from "../../db/client";
 import {
   beoChanges,
@@ -303,16 +303,23 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
     pullLists: [...byLocation(shownGroups.flatMap((group) => group.lines)).entries()]
       .map(([location, lines]) => ({
         location,
-        lines: lines.map((line) => ({
-          name: line.name,
-          quantity: line.quantity,
-          tbd: line.quantity === null,
-          left: line.status === "loaded" || line.status === "returned",
-          unload: line.unload,
-        })),
+        lines: lines.map((line) => ({ ...pullLine(line), left: isLoaded(line) })),
       })),
+    // The same lines as the card has them: a table for each list, with its sections.
+    pullTables: shownGroups.filter((group) => group.lines.length > 0).map((group) => ({
+      list: group.list,
+      sections: pullSections(group).filter((section) => section.lines.length > 0).map((section) => ({
+        id: section.id,
+        name: section.name,
+        lines: section.lines.map((line) => ({ id: line.id, ...pullLine(line), pulled: line.status !== "to_pull", loaded: isLoaded(line) })),
+      })),
+    })),
   };
 }
+
+// How a pull line reads on the BEO.
+const pullLine = (line: PullLine) => ({ name: line.name, quantity: line.quantity, tbd: line.quantity === null, unload: line.unload });
+const isLoaded = (line: PullLine) => line.status === "loaded" || line.status === "returned";
 
 // Pull lines by storage location, in first-seen order.
 function byLocation<L extends { sectionName: string | null }>(lines: L[]) {

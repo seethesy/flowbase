@@ -1,6 +1,6 @@
 {
-  "id": "3b4a2abd-10ec-47a6-be1e-a46d5d55cd2d",
-  "prevId": "0879b6ab-d23f-4065-8435-8c56548e31c0",
+  "id": "89d04d4e-9d3d-4933-b747-ed6c81b91136",
+  "prevId": "3b4a2abd-10ec-47a6-be1e-a46d5d55cd2d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -12664,6 +12664,130 @@
       },
       "isRLSEnabled": true
     },
+    "public.pull_list_groups": {
+      "name": "pull_list_groups",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pull_list_id": {
+          "name": "pull_list_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "list": {
+          "name": "list",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "pull_list_groups_name_idx": {
+          "name": "pull_list_groups_name_idx",
+          "columns": [
+            {
+              "expression": "pull_list_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "list",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pull_list_groups_pull_list_id_pull_lists_id_fk": {
+          "name": "pull_list_groups_pull_list_id_pull_lists_id_fk",
+          "tableFrom": "pull_list_groups",
+          "tableTo": "pull_lists",
+          "columnsFrom": [
+            "pull_list_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "pull_list_groups_list_check": {
+          "name": "pull_list_groups_list_check",
+          "value": "\"pull_list_groups\".\"list\" in ('rental', 'bar', 'misc')"
+        }
+      },
+      "isRLSEnabled": true
+    },
     "public.pull_list_lines": {
       "name": "pull_list_lines",
       "schema": "",
@@ -12750,6 +12874,19 @@
           "primaryKey": false,
           "notNull": false
         },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "position": {
+          "name": "position",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "quantity": {
           "name": "quantity",
           "type": "numeric(14, 4)",
@@ -12816,6 +12953,21 @@
           "columns": [
             {
               "expression": "pull_list_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pull_list_lines_group_idx": {
+          "name": "pull_list_lines_group_idx",
+          "columns": [
+            {
+              "expression": "group_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -12913,6 +13065,19 @@
             "id"
           ],
           "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "pull_list_lines_group_id_pull_list_groups_id_fk": {
+          "name": "pull_list_lines_group_id_pull_list_groups_id_fk",
+          "tableFrom": "pull_list_lines",
+          "tableTo": "pull_list_groups",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
           "onUpdate": "no action"
         }
       },

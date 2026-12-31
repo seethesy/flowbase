@@ -70,10 +70,29 @@ export const pullLineInputSchema = z
   });
 export type PullLineInput = z.input<typeof pullLineInputSchema>;
 
+// A list's sections (its groups; an item's storage location is its sectionId).
+// These are the names Add Section offers on every event. A name of the event's
+// own is on its list alone and never joins them. A name is used once in a list.
+export const pullGroupNames = ["Bar", "Buffet", "Decor", "Transport", "Rentals", "3rd Party", "Kitchen", "Misc"] as const;
+export const PULL_GROUP_NAME_MAX = 80;
+const groupName = text(PULL_GROUP_NAME_MAX).min(1, "Enter a name.");
+export const samePullGroupName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const pullGroupTaken = (name: string) => `This list already has a section named ${name}.`;
+export const pullGroupInputSchema = z.object({ list: pullListKeySchema, name: groupName }).strict();
+export type PullGroupInput = z.infer<typeof pullGroupInputSchema>;
+export const pullGroupUpdateSchema = z.object({ name: groupName }).strict();
+// Where a section or a line goes: before another of them, or last. A line also
+// goes into one of its list's sections, or (null) among the lines without one.
+export const pullGroupMoveSchema = z.object({ before: id.nullable() }).strict();
+export const pullLineMoveSchema = z.object({ groupId: id.nullable(), before: id.nullable() }).strict();
+export type PullLineMove = z.infer<typeof pullLineMoveSchema>;
+
 export const pullLineUpdateSchema = z
   .object({
-    // Move to list.
+    // Move to list. The line has no section there.
     list: pullListKeySchema,
+    // The section of its list it goes to the end of.
+    groupId: id.nullable(),
     sectionId: id.nullable(),
     quantity: quantitySchema,
     notes: text(1000),
@@ -81,7 +100,11 @@ export const pullLineUpdateSchema = z
     setupDay: z.boolean(),
   })
   .partial()
-  .strict();
+  .strict()
+  .refine((line) => line.list === undefined || !line.groupId, {
+    message: "A line moved to another list has no section there.",
+    path: ["groupId"],
+  });
 export type PullLineUpdate = z.infer<typeof pullLineUpdateSchema>;
 
 export const pullLineStatusInputSchema = z.object({ status: pullStatusSchema });
@@ -120,8 +143,12 @@ export const pullLineSchema = z.object({
   list: pullListKeySchema,
   itemId: id.nullable(),
   name: z.string(),
+  // Where the item is stored.
   sectionId: id.nullable(),
   sectionName: z.string().nullable(),
+  // The section of the list it is in, and its place there (pullSections).
+  groupId: id.nullable().default(null),
+  position: z.number().int().default(0),
   // null is TBD.
   quantity: z.number().nullable(),
   tbd: z.boolean(),
@@ -150,6 +177,8 @@ export const pullLineSchema = z.object({
   suggestions: z.array(z.enum(pullSuggestions)),
 });
 export type PullLine = z.infer<typeof pullLineSchema>;
+export const pullGroupSchema = z.object({ id, name: z.string() });
+export type PullGroup = z.infer<typeof pullGroupSchema>;
 
 export const pullListSchema = z.object({
   eventId: id,
@@ -172,16 +201,31 @@ export const pullListSchema = z.object({
       // Left off the event page, its printout and the BEO (its tab is removed).
       hidden: z.boolean(),
       pullers: z.array(z.object({ id, name: z.string() })),
+      // Its sections, in order.
+      groups: z.array(pullGroupSchema).default([]),
+      // By name; pullSections puts them in their sections and places.
       lines: z.array(pullLineSchema),
     }),
   ),
   // What the viewer may do. manage: the Admin's tools (pullers, schedule, line
-  // details, quantity and notes). edit: add and remove lines
-  // and regenerate (Admin, Sales Manager, Salesperson); add is the same. check:
+  // details, quantity and notes). edit: add and remove lines, change the
+  // sections and regenerate (Admin, Sales Manager, Salesperson); add is the same. check:
   // anyone who can see the list.
   can: z.object({ manage: z.boolean(), edit: z.boolean(), add: z.boolean(), check: z.boolean() }),
 });
 export type PullList = z.infer<typeof pullListSchema>;
+
+// A list as it reads: the lines without a section first (id and name null, also
+// when there are none), then each section with its lines. Lines in the same place
+// stay in the order they came in, which is by name.
+export type PullSection<L> = { id: string | null; name: string | null; lines: L[] };
+export function pullSections<L extends { groupId: string | null; position: number }>(list: { groups: readonly PullGroup[]; lines: readonly L[] }): PullSection<L>[] {
+  const known = new Set(list.groups.map((group) => group.id));
+  const linesOf = (groupId: string | null) => list.lines
+    .filter((line) => (line.groupId !== null && known.has(line.groupId) ? line.groupId : null) === groupId)
+    .sort((a, b) => a.position - b.position);
+  return [{ id: null, name: null, lines: linesOf(null) }, ...list.groups.map(({ id, name }) => ({ id, name, lines: linesOf(id) }))];
+}
 
 // The list-wide flags its lines decide: a missing date, time or puller on a shown
 // list with lines (Rental always), and the lines with no

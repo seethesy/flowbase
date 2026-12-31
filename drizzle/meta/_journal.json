@@ -1884,6 +1884,13 @@
       "when": 1798687121981,
       "tag": "0276_flow_1186_first_load_sound",
       "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1798737458735,
+      "tag": "0277_flow_1059_pull_list_sections",
+      "breakpoints": true
     }
   ]
 }

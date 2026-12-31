@@ -42,6 +42,7 @@ import {
   proposalMappings,
   proposals,
   proposalVersions,
+  pullListGroups,
   pullListLines,
   pullListPullers,
   pullLists,
@@ -63,6 +64,9 @@ import { decidingFirst, eventOfProposalSql, leadNotLost, proposalsOfEvents } fro
 // what would change (shared/planning.ts planRegeneration).
 
 type LineRow = typeof pullListLines.$inferSelect;
+type GroupRow = typeof pullListGroups.$inferSelect;
+// A list's sections in order.
+const groupOrder = [asc(pullListGroups.position), asc(pullListGroups.createdAt)];
 // Who added a line by hand.
 const creators = alias(users, "pull_line_creators");
 
@@ -489,9 +493,10 @@ export async function regeneratePullList(
 
 // --- Reading --------------------------------------------------------------------
 
-// The lines the where clause picks, as the card shows them: section, who checked
-// it, who added it, the shortfall on the event and an "Each event picks" line's
-// Subitems, by event id. Archived lines are left out.
+// The lines the where clause picks, as the card shows them: where the item is
+// stored, who checked it, who added it, the shortfall on the event and an "Each
+// event picks" line's Subitems, by event id and in order of name. Archived lines
+// are left out.
 async function pullLinesOf(db: DbLike, actor: Actor, where: SQL): Promise<Map<string, PullLine[]>> {
   const rows = await db
     .select({ eventId: pullLists.eventId, line: pullListLines, section: inventoryLocations.name, by: users.name, addedBy: creators.name })
@@ -537,6 +542,8 @@ async function pullLinesOf(db: DbLike, actor: Actor, where: SQL): Promise<Map<st
       name: line.name,
       sectionId: line.sectionId,
       sectionName: section,
+      groupId: line.groupId,
+      position: line.position,
       quantity: line.quantity,
       tbd: line.quantity === null,
       notes: line.notes,
@@ -583,7 +590,7 @@ export async function pullListsOf(db: DbLike, actor: Actor, eventIds: string[]):
     eventTabsOf(db, eventIds),
   ]);
   const listIds = listRows.map((row) => row.id);
-  const [linesByEvent, allPullers] = listIds.length ? await Promise.all([
+  const [linesByEvent, allPullers, allGroups] = listIds.length ? await Promise.all([
     pullLinesOf(db, actor, inArray(pullListLines.pullListId, listIds)),
     db
       .select({ pullListId: pullListPullers.pullListId, list: pullListPullers.list, id: users.id, name: users.name })
@@ -591,21 +598,24 @@ export async function pullListsOf(db: DbLike, actor: Actor, eventIds: string[]):
       .innerJoin(users, eq(users.id, pullListPullers.userId))
       .where(inArray(pullListPullers.pullListId, listIds))
       .orderBy(asc(users.name)),
-  ]) : [new Map<string, PullLine[]>(), []];
+    db.select().from(pullListGroups).where(inArray(pullListGroups.pullListId, listIds)).orderBy(...groupOrder),
+  ]) : [new Map<string, PullLine[]>(), [], []];
   const listByEvent = indexBy(listRows, (row) => row.eventId);
   const pullersByList = groupBy(allPullers, (row) => row.pullListId);
+  const groupsByList = groupBy(allGroups, (row) => row.pullListId);
   return new Map(eventIds.map((eventId) => [eventId, listView(eventId)]));
 
   function listView(eventId: string): PullList {
     const list = listByEvent.get(eventId);
     const tabs = tabsByEvent.get(eventId)!;
-    const listsOf = (lines: PullLine[], pullers: { list: string; id: string; name: string }[]) =>
+    const listsOf = (lines: PullLine[], pullers: { list: string; id: string; name: string }[], groups: GroupRow[]) =>
       pullListKeys.map((key) => ({
         list: key,
         label: pullListLabels[key],
         hidden: !tabs[key],
         pullers: pullers.filter((puller) => puller.list === key).map(({ id, name }) => ({ id, name })),
-        // A removed list keeps its lines, but nothing reads them.
+        // A removed list keeps its sections and lines, but nothing reads them.
+        groups: tabs[key] ? groups.filter((group) => group.list === key).map(({ id, name }) => ({ id, name })) : [],
         lines: tabs[key] ? lines.filter((line) => line.list === key) : [],
       }));
     if (!list)
@@ -620,14 +630,14 @@ export async function pullListsOf(db: DbLike, actor: Actor, eventIds: string[]):
         generatedAt: null,
         // With no list yet nobody pulls, so a non-Admin sees none.
         // The Sales Manager and Salesperson see every list too.
-        lists: edit ? listsOf([], []) : [],
+        lists: edit ? listsOf([], [], []) : [],
         can: access,
       };
 
     const lines = linesByEvent.get(eventId) ?? [];
     const pullers = pullersByList.get(list.id) ?? [];
     // Anyone else sees only the lists they pull (editors see all).
-    const lists = listsOf(lines, pullers).filter((each) => edit || each.pullers.some((puller) => puller.id === actor.userId));
+    const lists = listsOf(lines, pullers, groupsByList.get(list.id) ?? []).filter((each) => edit || each.pullers.some((puller) => puller.id === actor.userId));
     const scheduled = list.scheduledAt ? utcToBusinessTime(list.scheduledAt) : null;
     return {
       eventId,

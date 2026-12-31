@@ -37,7 +37,7 @@ const send = async <T>(method: string, path: string, body?: unknown, status = 20
 const sectionName = "synthetic bar shelf";
 // The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
-const tables = sql`truncate table marketing_orders, pull_list_pullers, pull_list_lines, pull_lists, kitchen_menu_lines, kitchen_menus, associated_items, event_card_choices, event_drinks, drink_packages, jobs, audit_log, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, clients, inventory_stock, stock_movements, inventory_consumable_details, inventory_rental_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
+const tables = sql`truncate table marketing_orders, pull_list_pullers, pull_list_lines, pull_list_groups, pull_lists, kitchen_menu_lines, kitchen_menus, associated_items, event_card_choices, event_drinks, drink_packages, jobs, audit_log, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, clients, inventory_stock, stock_movements, inventory_consumable_details, inventory_rental_details, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 const recipeIds: string[] = [];
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
