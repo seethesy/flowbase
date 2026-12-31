@@ -338,7 +338,7 @@ export function TimeReports({ embedded = false }: { embedded?: boolean } = {}) {
                   }}
                   allRows
                   search={false}
-                  label={<T id="time-tracking.time-reports.people">people</T>}
+                  label={<T id="time-tracking.time-reports.people">people</T>} labelOne={<T id="time-tracking.time-reports.people-one">person</T>}
                 />
                 <p className="time-people-total">
                   <Plural id="time-tracking.time-reports.people-count" count={people.length} one="{count} person" other="{count} people" />

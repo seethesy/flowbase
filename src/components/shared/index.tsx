@@ -49,6 +49,7 @@ export { ADDED_CHECK_MS, CREATED_GLOW_MS, announceCreated, created, finishCreate
 export { ListLimit } from "./list-limit";
 export { ToastHost, showToast, dismissToast, TOAST_MS, type ToastMessage } from "./toast";
 export { ErrorText };
+export { FactDot, Facts, FactText } from "./facts";
 import { AddFormScope, HintTip, useInAddForm } from "./add-form";
 export { AddField, AddFormScope, HintTip, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, RequiredTag, useInAddForm, useRequiredFields } from "./add-form";
 export { NoAccess, RecordLoadError } from "./no-access";
@@ -432,7 +433,9 @@ type DataTableProps<Row extends RowData> = {
   // Ctrl/Cmd-click or a middle-click opens it in a new tab, and Back returns to
   // the table with its sort and page kept. Wins over onRow.
   rowHref?: (record: Row) => string;
+  // What the rows are ("leads"), and one of them ("lead"), for the pager.
   label?: ReactNode;
+  labelOne?: ReactNode;
   // Prefix of the column headers' text keys: <copyKey>.column.<header>.
   copyKey?: string;
   // The table's key in the page layout (layoutTables), when it
@@ -676,6 +679,7 @@ function DataTableView<Row extends RowData>({
   rowHref,
   selection,
   label = <T id="shared.data-table.records">records</T>,
+  labelOne = <T id="shared.data-table.record">record</T>,
   exportName,
   exportAll,
   copyKey = "shared.data-table",
@@ -1020,7 +1024,7 @@ function DataTableView<Row extends RowData>({
           action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear Filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
-      {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
+      {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label} labelOne={labelOne}
         more={more} nextDisabled={nextWanted || (arriving && settled && pageIndex + 1 >= pageCount)} onPageSize={(size) => { setPageSize(size); setPageIndex(0); }}
         onPrevious={() => table.previousPage()}
         onNext={() => (table.getCanNextPage() ? table.nextPage() : setNextWanted(true))} /></PagerPlace>}

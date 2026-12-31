@@ -1,7 +1,7 @@
 import { useId, useState, type InputHTMLAttributes } from "react";
 import { canReadField } from "../../../shared/fields";
 import type { Lead, LostDetails } from "../../../shared/leads";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, FormField } from "../../components/shared";
@@ -49,7 +49,7 @@ export function LostForm({ target, onCancel, onSave }: { target: LostTarget; onC
   return (
     <Dialog open onClose={onCancel} role="alertdialog" size="md"
       title={"leads" in target
-        ? <T id="events.confirm-lost.title-many" values={{ count: target.leads.length }}>{"Mark {count} records as Lost?"}</T>
+        ? <Plural id="events.confirm-lost.title-many" count={target.leads.length} one="Mark {count} record as Lost?" other="Mark {count} records as Lost?" />
         : <T id="events.confirm-lost.title" values={{ name: target.name }}>{"Mark {name} as Lost?"}</T>}
       description={"leads" in target
         ? <T id="lead-move.lost.optional-many">Every field is optional. What you enter goes on all of them.</T>

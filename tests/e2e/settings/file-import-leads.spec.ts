@@ -92,7 +92,7 @@ test("PDF-only past proposals: read status, a new lead from the file, its review
 
   await page.getByRole("button", { name: "Import Proposals" }).click();
   // The summary counts and lists the created lead, and downloads as CSV.
-  await expect(page.getByRole("status").filter({ hasText: "created" })).toHaveText("1 leads created, 0 created, 0 versions added, 0 replaced, 1 skipped, 0 failed.");
+  await expect(page.getByRole("status").filter({ hasText: "created" })).toHaveText("1 lead created, 0 created, 0 versions added, 0 replaced, 1 skipped, 0 failed.");
   const summary = page.getByRole("table", { name: "Import Summary" });
   await expect(summary.getByRole("row", { name: /Holiday Party\.pdf/ })).toContainText("Created Lead");
   await expect(summary.getByRole("row", { name: /Holiday Party\.pdf/ })).toContainText("Testwell Holiday Party");

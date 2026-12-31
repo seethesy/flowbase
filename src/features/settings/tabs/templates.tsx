@@ -29,7 +29,7 @@ import {
   type TemplateSummary,
 } from "../../../../shared/document-template";
 import { formatBusinessDateTime } from "../../../../shared/time";
-import { T, useCopy } from "../../../app/copy";
+import { Plural, T, useCopy } from "../../../app/copy";
 import { Block, PageGrid } from "../../../app/live-edit/page-grid";
 import type { CodeColumns } from "../../../app/live-edit/layout-state";
 import { useDebounced } from "../../../app/paging";
@@ -706,7 +706,7 @@ function Versions({ template }: { template: DocumentTemplate }) {
               {version.id === template.liveVersion?.id && <span className="badge"><T id="templates.versions.live">Live</T></span>}
               <small className="muted">
                 {" "}{formatBusinessDateTime(new Date(version.publishedAt))}{version.publishedBy ? ` · ${version.publishedBy}` : ""}{" · "}
-                <T id="templates.versions.used" values={{ count: version.usedBy }}>{"used by {count} proposal versions"}</T>
+                <Plural id="templates.versions.used" count={version.usedBy} one="used by {count} proposal version" other="used by {count} proposal versions" />
               </small>
             </li>
           ))}

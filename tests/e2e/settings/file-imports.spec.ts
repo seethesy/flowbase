@@ -87,7 +87,7 @@ test("ten proposal files land on their events, after one match is changed", asyn
   await page.getByRole("button", { name: "Import Proposals" }).click();
 
   const summary = page.getByRole("table", { name: "Import Summary" });
-  await expect(page.getByRole("status").filter({ hasText: "created" })).toHaveText("5 created, 1 versions added, 0 replaced, 1 skipped, 0 failed.");
+  await expect(page.getByRole("status").filter({ hasText: "created" })).toHaveText("5 created, 1 version added, 0 replaced, 1 skipped, 0 failed.");
   await expect(summary.getByRole("row")).toHaveCount(8);
   await expect(summary.getByRole("row", { name: /Mystery\.pdf/ })).toContainText("Skipped");
   await expect(summary.getByRole("row", { name: /Testwood Reunion 5\.8\.docx/ })).toContainText("Version Added");

@@ -35,7 +35,8 @@ import { usePermissions } from "../../app/permissions";
 import { importsApi } from "../../services/imports";
 import { dateTimeLabel } from "../inventory/inventory-labels";
 import { companySettingsLink } from "../../../shared/settings-tabs";
-import { T, LabelT } from "../../app/copy";
+import { counted } from "../../../shared/plural";
+import { Plural, T, LabelT } from "../../app/copy";
 import "../inventory/inventory.css";
 import "./imports.css";
 
@@ -171,8 +172,6 @@ function ImportModulePage() {
 // pick one.
 type Loaded = { name: string; sheets: NamedSheet[]; index: number | null };
 type Committed = { log: ImportLog; failures: ImportRowResult[] };
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
 
 function ImportFlow({ module }: { module: ImportModuleInfo }) {
   const [file, setFile] = useState<Loaded | null>(null);
@@ -341,12 +340,12 @@ function ImportFlow({ module }: { module: ImportModuleInfo }) {
         )}
         {file && file.index === null && (
           <p className="muted">
-            <T id="imports.import-flow.choose-sheet" values={{ name: file.name, count: file.sheets.length }}>{"{name} has {count} sheets. Choose the one to import; each sheet imports like its own CSV."}</T>
+            <Plural id="imports.import-flow.choose-sheet" count={file.sheets.length} values={{ name: file.name }} one="{name} has {count} sheet. Choose the one to import; each sheet imports like its own CSV." other="{name} has {count} sheets. Choose the one to import; each sheet imports like its own CSV." />
           </p>
         )}
         {file && sheet && (
           <p className="muted">
-            <T id="imports.import-flow.to-import" values={{ name: fileName, plural: plural(rows.length, "row") }}>{"{name}: {plural} to import."}</T>
+            <T id="imports.import-flow.to-import" values={{ name: fileName, plural: counted(rows.length, "row") }}>{"{name}: {plural} to import."}</T>
           </p>
         )}
         <ErrorText message={error} />
@@ -470,7 +469,7 @@ function DryRunReport({
         <li><T id="imports.dry-run-report.to-create" values={{ count: count("create") }}>{"{count} to create"}</T></li>
         <li><T id="imports.dry-run-report.to-update" values={{ count: count("update") }}>{"{count} to update"}</T></li>
         <li><T id="imports.dry-run-report.unchanged" values={{ count: count("skip") }}>{"{count} unchanged"}</T></li>
-        <li><T id="imports.dry-run-report.with-errors" values={{ plural: plural(errors.length, "row") }}>{"{plural} with errors"}</T></li>
+        <li><T id="imports.dry-run-report.with-errors" values={{ plural: counted(errors.length, "row") }}>{"{plural} with errors"}</T></li>
       </ul>
       {errors.length > 0 && (
         <>
@@ -486,7 +485,7 @@ function DryRunReport({
         <>
           <h3><T id="imports.dry-run-report.skipped-merged-or-renamed-rows">Skipped, Merged or Renamed Rows</T></h3>
           <p className="muted">
-            <T id="imports.dry-run-report.the-importer-s-row-rules" values={{ plural: plural(dropped.length, "row") }}>{"{plural} the importer's row rules left out or renamed; every other row of the file is checked below."}</T>
+            <T id="imports.dry-run-report.the-importer-s-row-rules" values={{ plural: counted(dropped.length, "row") }}>{"{plural} the importer's row rules left out or renamed; every other row of the file is checked below."}</T>
           </p>
           <RowTable
             label="Skipped, Merged or Renamed Rows"
@@ -586,7 +585,7 @@ function DryRunReport({
           disabled={!importable || busy || undecided > 0}
           onClick={onImport}
         >
-          <T id="imports.dry-run-report.import" values={{ importable: plural(importable, "row") }}>{"Import {importable}"}</T>
+          <T id="imports.dry-run-report.import" values={{ importable: counted(importable, "row") }}>{"Import {importable}"}</T>
         </Button>
       </div>
     </Section>
@@ -684,7 +683,7 @@ function ImportLogTable({
       ) : !logs.data.length && !tableMode ? (
         <p className="muted"><T id="imports.import-log-table.no-imports-yet">No imports yet.</T></p>
       ) : tableMode ? <><FilterBar table="settings.import-log">{null}</FilterBar>
-        <DataTable copyKey="settings.import-log" data={logs.data} columns={columns} rowHref={(log) => importLogPath(log.id)} label={<T id="imports.import-log-table.recent-imports">Recent Imports</T>} tip={rowLinkTip} /></> : (
+        <DataTable copyKey="settings.import-log" data={logs.data} columns={columns} rowHref={(log) => importLogPath(log.id)} label={<T id="imports.import-log-table.recent-imports">Recent Imports</T>} labelOne={<T id="imports.import-log-table.recent-imports-one">Recent Import</T>} tip={rowLinkTip} /></> : (
         <div className="table-scroll">
           <table className="stock-table" aria-label="Recent Imports">
             <thead>

@@ -82,7 +82,7 @@ export function KitchenOverviewPage() {
                 data={rows}
                 columns={columns}
                 rowHref={(row) => kitchenEventPath(row.eventId)}
-                label={<T id="kitchen-overview.table.events">Upcoming Events</T>}
+                label={<T id="kitchen-overview.table.events">Upcoming Events</T>} labelOne={<T id="kitchen-overview.table.events-one">Upcoming Event</T>}
                 exportName="kitchen-overview"
               />
             </div>

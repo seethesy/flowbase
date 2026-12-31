@@ -21,7 +21,7 @@ import { businessToday, formatBusinessDate, formatBusinessTime, formatBusinessWe
 import { daysBetween } from "../../../shared/sub-rentals";
 import { useResource } from "../../app/useResource";
 import { optimistic } from "../../app/optimistic";
-import { Button, LoadingSkeleton, PageHeader, Section, ErrorText, RecordBubble, EmptyState } from "../../components/shared";
+import { Button, LoadingSkeleton, PageHeader, Section, ErrorText, FactDot, FactText, RecordBubble, EmptyState } from "../../components/shared";
 import { RecordPlaceholder } from "../../components/shared/record-placeholder";
 import { InfoItem } from "../../components/shared/record-edit";
 import { EditingMark, PageEditActions, RecordTitleInput, usePageEdit, type EditCheck } from "../../components/shared/page-edit";
@@ -61,8 +61,8 @@ function AssignmentHistory({ history }: { history: { data?: Awaited<ReturnType<t
   const entries = [...history.data].sort((a, b) => b.at.localeCompare(a.at));
   if (!entries.length) return <EmptyState compact icon={Users} title={<T id="tasks.task-detail.no-assignments-yet">Nobody has been assigned yet.</T>} />;
   return <ul className="task-history" aria-label="Assignment History">{entries.map((entry) => <li key={entry.id}>
-    {entry.user.name} · {entry.action === "added" ? <T id="tasks.task-detail.assigned">Assigned</T> : <T id="tasks.task-detail.removed">Removed</T>}
-    {entry.actor && <> · <T id="tasks.task-detail.history-by" values={{ name: entry.actor.name }}>{"by {name}"}</T></>} · {dateTimeLabel(entry.at)}
+    {entry.user.name}<FactDot />{entry.action === "added" ? <T id="tasks.task-detail.assigned">Assigned</T> : <T id="tasks.task-detail.removed">Removed</T>}
+    {entry.actor && <><FactDot /><T id="tasks.task-detail.history-by" values={{ name: entry.actor.name }}>{"by {name}"}</T></>}<FactDot />{dateTimeLabel(entry.at)}
   </li>)}</ul>;
 }
 
@@ -81,7 +81,7 @@ function dueSubline(dueAt: string, hasTime: boolean): ReactNode {
   const when = days === 0 ? <T id="tasks.task-detail.due-today">today</T>
     : days > 0 ? <Plural id="tasks.task-detail.due-in-days" count={days} one="in {count} day" other="in {count} days" />
       : <Plural id="tasks.task-detail.due-days-ago" count={-days} one="{count} day ago" other="{count} days ago" />;
-  return hasTime ? <>{when} · {formatBusinessTime(time)}</> : when;
+  return hasTime ? <FactText>{when}<FactDot />{formatBusinessTime(time)}</FactText> : when;
 }
 // The due as the Details card says it: date and time, or the date alone.
 const dueLabel = (task: Pick<Task, "dueAt" | "dueHasTime">) =>
@@ -159,7 +159,7 @@ function TaskDetailsCard({ task, inputs }: { task: Task; inputs: TaskInputs | nu
   const inGlance = useInGlance("tasks");
   const input = (field: string) => (inputs && field in inputs ? (inputs[field] ?? undefined) : undefined);
   const eventValue = !task.eventId ? "—" : task.eventTitle
-    ? <><RecordBubble kind="event" id={task.eventId}>{task.eventTitle}</RecordBubble>{task.eventDate && <> · {formatBusinessWeekdayDate(task.eventDate)}</>}</>
+    ? <><RecordBubble kind="event" id={task.eventId}>{task.eventTitle}</RecordBubble>{task.eventDate && <><FactDot />{formatBusinessWeekdayDate(task.eventDate)}</>}</>
     : <T id="tasks.task-detail.another-event">Another Event</T>;
   const typeLabel = <LabelT id="labels.task-type" value={task.type}>{taskTypeLabels[task.type]}</LabelT>;
   const title = <T id="tasks.task-detail.details">Details</T>;

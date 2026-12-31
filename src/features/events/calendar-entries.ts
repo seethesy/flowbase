@@ -2,6 +2,7 @@ import type { EventInput } from "@fullcalendar/react";
 import { calendarStatusGroup, type Calendar, type CalendarLayer } from "../../../shared/calendar";
 import { shiftKindLabels } from "../../../shared/event-staff";
 import { addLocalDays, formatBusinessDate, formatBusinessMonth, formatBusinessTime, formatBusinessWeekdayDate } from "../../../shared/time";
+import { counted } from "../../../shared/plural";
 
 // The calendar API's events and task due dates as FullCalendar entries.
 // Times stay New York wall-clock strings; the calendar runs in UTC so it draws
@@ -9,9 +10,6 @@ import { addLocalDays, formatBusinessDate, formatBusinessMonth, formatBusinessTi
 
 // A Pending event isn't booked yet; Confirmed and Finished ones are.
 export const isPendingStatus = (status: string) => calendarStatusGroup(status) === "pending";
-
-const plural = (count: number, one: string, many = `${one}s`) =>
-  `${count} ${count === 1 ? one : many}`;
 
 const clock = (wallClock: string) => {
   return formatBusinessTime(wallClock.slice(11, 16));
@@ -210,7 +208,7 @@ export function toCalendarEntries(
     ...(layers.has("kitchen")
       ? calendar.layers.kitchen.map((menu) => ({
           id: `kitchen:${menu.id}`,
-          title: `Kitchen: ${menu.eventTitle} · ${plural(menu.items, "item")}`,
+          title: `Kitchen: ${menu.eventTitle} · ${counted(menu.items, "item")}`,
           start: menu.ready,
           className: "calendar-layer calendar-kitchen",
           extendedProps: { path: `/events/${menu.eventId}?tab=kitchen-menu`, layer: "kitchen" },

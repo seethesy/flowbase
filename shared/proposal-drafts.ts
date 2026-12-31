@@ -1,4 +1,5 @@
 import { formatLongDate } from "./time";
+import { counted } from "./plural";
 
 // The details a document's [placeholders] are filled with: a template's own
 // wording for each is matched here. Older proposals have a Word draft as their
@@ -78,7 +79,7 @@ export const twelveHour = (time: string) => {
 // Minutes → "4 hours", "4.5 hours", "1 hour".
 export const durationText = (minutes: number) => {
   const hours = Math.round((minutes / 60) * 100) / 100;
-  return `${hours} ${hours === 1 ? "hour" : "hours"}`;
+  return counted(hours, "hour");
 };
 // "2026-11-14" → "November 14, 2026".
 export const longDate = (date: string) => formatLongDate(date);

@@ -76,7 +76,7 @@ function InvoiceList() {
     {/* the Data table look, sorting and the pager. the
         Actions column stays in view at the table's right edge. */}
     {(list.data || !list.error) && <div className="invoices-table">
-      <DataTable loading={!list.data} paging={{ ...list, listKey: JSON.stringify([list.listKey, status, search]) }} search={false} data={rows} columns={invoiceColumns(viewPdf, setPay, setSend)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>}
+      <DataTable loading={!list.data} paging={{ ...list, listKey: JSON.stringify([list.listKey, status, search]) }} search={false} data={rows} columns={invoiceColumns(viewPdf, setPay, setSend)} copyKey="invoices.table" label={<T id="invoices.label">invoices</T>} labelOne={<T id="invoices.label-one">invoice</T>}
         tip={<T id="invoices.empty-description">An invoice is made when a proposal is signed.</T>}
         empty={{ title: <T id="invoices.empty">No invoices yet.</T>, icon: Receipt }} />
     </div>}

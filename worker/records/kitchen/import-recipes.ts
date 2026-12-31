@@ -18,6 +18,7 @@ import {
 } from "../../../shared/import-recipes";
 import { itemInputSchema } from "../../../shared/inventory";
 import { recipeInputSchema, type RecipeInputParsed } from "../../../shared/recipes";
+import { counted } from "../../../shared/plural";
 import type { Db, DbLike } from "../../db/client";
 import { allInventoryItems, kitchenIngredients, listValues, recipes } from "../../db/schema";
 import { ApiError } from "../../hono";
@@ -144,9 +145,9 @@ async function describeRecipe(row: RecipeImportRow, db: DbLike) {
   }
   const summary = [
     `${importedRecipeName(row)} (${menuCategory(row)})`,
-    `${lines.length} ingredient line${lines.length === 1 ? "" : "s"}`,
+    counted(lines.length, "ingredient line"),
     row.allergens.length ? `allergens: ${row.allergens.join(", ")}` : "no allergens",
-    row.steps.length ? `${row.steps.length} method step${row.steps.length === 1 ? "" : "s"}` : "",
+    row.steps.length ? counted(row.steps.length, "method step") : "",
   ].filter(Boolean).join(" · ");
   return { summary, notes, choices };
 }

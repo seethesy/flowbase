@@ -18,7 +18,7 @@ import { formatBusinessDate, isBusinessTime, utcToBusinessTime } from "../../../
 import type { StaffMember } from "../../../shared/staff";
 import { usePermissions } from "../../app/permissions";
 import { LabelT, T } from "../../app/copy";
-import { Button, DataTable, DueCell, instantParts, isOverdue, useTableRemove, type TablePaging, type TableSearch, RecordBubble } from "../../components/shared";
+import { Button, DataTable, DueCell, FactDot, Facts, instantParts, isOverdue, useTableRemove, type TablePaging, type TableSearch, RecordBubble } from "../../components/shared";
 import { RoundCheck } from "../../components/ui/round-check";
 import { OWN_SOUND } from "../../app/sounds";
 import { Trash2, UserMinus, UserPlus } from "lucide-react";
@@ -202,14 +202,14 @@ function TaskCard({ task, overdue, action }: { task: TaskSummary; overdue: boole
   return <>
     <span className="phone-card-main">
       <TitleCell task={task} />
-      <span className="phone-card-meta">
+      <Facts className="phone-card-meta">
         {task.eventId && task.eventTitle && <RecordBubble kind="event" id={task.eventId}>{task.eventTitle}</RecordBubble>}
         <span className={overdue ? "task-card-due task-card-due--overdue" : "task-card-due"}>
-          {overdue && <><T id="task-lists.phone-card.overdue">Overdue</T>{due && " · "}</>}
+          {overdue && <><T id="task-lists.phone-card.overdue">Overdue</T>{due && <FactDot />}</>}
           {due ? <T id="task-lists.phone-card.due" values={{ date: formatBusinessDate(due.date) }}>{"Due {date}"}</T>
             : !overdue && <T id="task-lists.dashboard-table.no-due-date">No due date</T>}
         </span>
-      </span>
+      </Facts>
     </span>
     {action}
   </>;
@@ -391,7 +391,7 @@ export function TaskTable({
       search={search}
       columns={columns}
       onRow={(task) => navigate(`/tasks/${task.id}`)}
-      label={<T id="task-lists.dashboard-table.tasks">tasks</T>}
+      label={<T id="task-lists.dashboard-table.tasks">tasks</T>} labelOne={<T id="task-lists.dashboard-table.tasks-one">task</T>}
       phoneCard={(task) => <TaskCard task={task} overdue={taskRowState(task, now) === "overdue"} action={
         <TaskRowActions task={task} manage={mayManage(actor, task)} extra={actions?.(task)} onDone={onChanged} onError={onError} />} />}
       rowClassName={(task) => {

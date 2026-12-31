@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // inventory item, document, lead, recipe, vendor or SOP) written outside
 // RecordBubble. Allowed:
 // - a button (`<Button asChild>` or a `btn` class) and a link whose text is
-//   wording (it starts with <T …>, e.g. "View task", "Open profile"),
+//   wording (it starts with <T …> or <Plural …>, e.g. "View task", "Open profile"),
 // - sub-pages and other routes (/events/:id/operations, /events/:id/beo/…,
 //   /proposals/:id/edit, /inventory/orders/…),
 // - a documented exception: a `record-link-ok: <reason>` comment just above.
@@ -50,7 +50,7 @@ export function plainRecordLinks(source: string, file = "source.tsx"): string[] 
     const before = source.slice(Math.max(0, at - 240), at);
     const line = source.slice(source.lastIndexOf("\n", at) + 1, at);
     if (/asChild>\s*$/.test(before) || /className="[^"]*\bbtn\b/.test(tag)) continue;
-    if (children.startsWith("<T ") || children.startsWith("<T\n")) continue;
+    if (/^<(?:T|Plural)\s/.test(children)) continue;
     if (/record-link-ok:/.test(before.split("\n").slice(-3).join("\n")) || /record-link-ok:/.test(line)) continue;
     const lineNumber = source.slice(0, at).split("\n").length;
     found.push(`${file}:${lineNumber} ${tag.replace(/\s+/g, " ")}>`);
@@ -77,6 +77,7 @@ describe("record links are bubbles", () => {
   it("allows buttons, wording, sub-pages and documented exceptions", () => {
     expect(plainRecordLinks("<Button asChild><Link to={`/events/${id}`}>{title}</Link></Button>")).toEqual([]);
     expect(plainRecordLinks("<Link to={`/tasks/${id}`}><T id=\"x\">View task</T></Link>")).toEqual([]);
+    expect(plainRecordLinks("<Link to={`/tasks/${id}`}><Plural id=\"x\" count={n} one=\"View {count} note\" other=\"View {count} notes\" /></Link>")).toEqual([]);
     expect(plainRecordLinks("<Link to={`/events/${id}/operations`}>{title}</Link>")).toEqual([]);
     expect(plainRecordLinks("<Link to={`/inventory/orders/${id}`}>{name}</Link>")).toEqual([]);
     expect(plainRecordLinks("{/* record-link-ok: a count */}\n<td><Link to={`/events/${id}`}>{count}</Link></td>")).toEqual([]);

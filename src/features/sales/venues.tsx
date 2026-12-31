@@ -54,7 +54,7 @@ import { EventTable } from "../events/event-list";
 import { Attachments } from "../common/attachments";
 import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
-import { T, useCopy, LabelT } from "../../app/copy";
+import { Plural, T, useCopy, LabelT } from "../../app/copy";
 import { useFilterSet } from "../../components/filter-row";
 
 const contactRoleLabels = { manager: "Manager", coordinator: "Coordinator" };
@@ -143,7 +143,7 @@ export function VenueList() {
               </label>
             </FilterItem>
             <span className="result-count">
-              {venues.hasMore ? <T id="venues.venue-list.venues-2" values={{ dataCount: data.length }}>{"{dataCount}+ venues"}</T> : <T id="venues.venue-list.venues-3" values={{ dataCount: data.length }}>{"{dataCount} venues"}</T>}
+              {venues.hasMore ? <T id="venues.venue-list.venues-2" values={{ dataCount: data.length }}>{"{dataCount}+ venues"}</T> : <Plural id="venues.venue-list.venues-3" count={data.length} values={{ dataCount: data.length }} one="{dataCount} venue" other="{dataCount} venues" />}
             </span>
           </FilterBar>
           {venues.error ? (
@@ -153,7 +153,7 @@ export function VenueList() {
             data={data}
             columns={columns}
             onRow={(venue) => navigate(`/venues/${venue.id}`)}
-            label={<T id="venues.venue-list.venues-4">venues</T>}
+            label={<T id="venues.venue-list.venues-4">venues</T>} labelOne={<T id="venues.venue-list.venues-4-one">venue</T>}
             exportName="venues"
             exportAll={venues.loadAll}
             paging={venues}

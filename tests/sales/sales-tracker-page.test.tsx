@@ -95,7 +95,7 @@ it("shows the first rows while the next are on their way, then searches, filters
 
   await release();
   expect(await screen.findByText("Contact 101 · Oldest lead")).toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "1 rows" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "1 row" })).toBeInTheDocument();
   search("");
   expect(await optionTexts(user(), filter("Stage"))).toEqual(["All Stages", "Closed", "Inquiry"]);
   expect(await optionTexts(user(), filter("Salesperson"))).toEqual(["All Salespeople", casey.name, robin.name]);
@@ -126,7 +126,7 @@ it("keeps a chosen Stage and Salesperson by name while no loaded row has them", 
   await screen.findByRole("heading", { name: "101 rows" });
   await pick("Stage", "Closed");
   await pick("Salesperson", robin.name);
-  expect(screen.getByRole("heading", { name: "1 rows" })).toBeInTheDocument();
+  expect(screen.getByRole("heading", { name: "1 row" })).toBeInTheDocument();
   // The row is gone from the next answer.
   list.rows = rows(100);
   live.change(["leads"]);

@@ -3,6 +3,7 @@ import type { Actor } from "../../../shared/access";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { eventsHeadingStatuses } from "../../../shared/leads";
 import { productionPath } from "../../../shared/production";
+import { counted } from "../../../shared/plural";
 import type { DbLike } from "../../db/client";
 import { beos, eventCloseouts, events, jobs, paymentScheduleItems, payments, users } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
@@ -84,7 +85,7 @@ async function scanBatch(db: DbLike, now: Date, today: string,
         : [...new Set([event.productionLeadId, ...managerIds])].filter((id): id is string => Boolean(id));
       const digest = (recipientIds: string[], link: string, key = "") => {
         if (recipientIds.length) emissions.push({ key: `production:list:${event.id}:${today}${key}`, entityId: event.id,
-          data: { recipientIds, title: `Production list: ${event.title}`, body: `${list.percent}% complete · ${list.complete} of ${list.total} items ready.`, link } });
+          data: { recipientIds, title: `Production list: ${event.title}`, body: `${list.percent}% complete · ${list.complete} of ${counted(list.total, "item")} ready.`, link } });
       };
       digest(opensList, productionPath(event.id, eventDate, today));
       digest([...new Set([...ids, ...managerIds])].filter((id) => !opensList.includes(id)), `/events/${event.id}/operations`, ":operations");

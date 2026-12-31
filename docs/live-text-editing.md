@@ -54,7 +54,11 @@ native `<option>` labels and server-generated text (notification messages).
   `INVALID_PLACEHOLDERS`, `unknown: ["foo"]`). `{crmName}` is the exception:
   any text may use it (below).
 - A `<Plural>`'s two forms are edited side by side in one editor.
-- Plurals are two keys, `<id>.one` and `<id>.other`, through `<Plural>`.
+- Plurals are two keys, `<id>.one` and `<id>.other`, through `<Plural>`. Every
+  count is one, so that one reads "1 lead". Text that isn't live-editable (an
+  `aria-label` built in code, a notice, an email) uses `counted` or `plural` from
+  `shared/plural.ts`.
+- A " · " in the default text is drawn so that a line never breaks beside it.
 - A prop that shows text takes `ReactNode`, so the caller passes
   `title={<T id="…">Venues</T>}`. Props also used for an `aria-label` stay strings.
 - Text that can't be a child element, such as an input placeholder:

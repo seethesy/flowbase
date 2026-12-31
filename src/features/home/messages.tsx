@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Megaphone, MessageSquare, Pin, Users } from "lucide-react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { MESSAGES_POLL_MS, useMessagesConnected } from "../../app/liveUpdates";
 import { usePermissions } from "../../app/permissions";
 import { queryClient } from "../../app/queryClient";
@@ -224,9 +224,9 @@ function ConversationView({ id, summary }: { id: string; summary: ConversationSu
           {conversation && (
             <p className="muted">
               {conversation.kind === "announcement"
-                ? <T id="messages.conversation.everyone" values={{ count: conversation.memberCount }}>{"Everyone · {count} people"}</T>
+                ? <Plural id="messages.conversation.everyone" count={conversation.memberCount} one="Everyone · {count} person" other="Everyone · {count} people" />
                 : conversation.kind === "group"
-                  ? <T id="messages.conversation.members-count" values={{ count: conversation.memberCount }}>{"{count} members"}</T>
+                  ? <Plural id="messages.conversation.members-count" count={conversation.memberCount} one="{count} member" other="{count} members" />
                   : conversation.otherPerson?.role ?? ""}
             </p>
           )}
@@ -566,7 +566,7 @@ function MembersDrawer({ conversation, onClose, onChanged }: { conversation: Con
   const candidates = (people.data?.people ?? []).filter((person) => !conversation.members.some((member) => member.id === person.id));
   return (
     <DetailDrawer open onClose={onClose} title={<T id="messages.members.title">Members</T>}
-      description={<T id="messages.members.description" values={{ count: conversation.members.length }}>{"{count} people in this conversation."}</T>}>
+      description={<Plural id="messages.members.description" count={conversation.members.length} one="{count} person in this conversation." other="{count} people in this conversation." />}>
       <ErrorText message={error} />
       <ul className="messages-people messages-members">
         {conversation.members.map((person) => (

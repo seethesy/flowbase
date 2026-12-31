@@ -8,6 +8,7 @@ import { currentToast, dismissToast, ToastHost } from "../../src/components/shar
 import { LeadEmailsSection } from "../../src/features/leads/lead-emails";
 import { routeAreas } from "../../worker/realtime";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 // The lead page's Emails card: the emails the app sent for the lead, newest
 // first, each opening to what was sent, and Fix and Resend on one that bounced
@@ -89,12 +90,12 @@ it("lists the emails newest first, each with what it was, who it went to, when, 
   const [first, second] = await rows();
   expect(screen.getByRole("heading", { name: "Emails" })).toBeInTheDocument();
   expect(within(first).getByRole("button", { name: "Proposal sent · v3" })).toBeInTheDocument();
-  expect(within(first).getByText("To maya@example.com · Dec 12, 2026, 3:04 PM · Sky Lee")).toBeInTheDocument();
+  expect(within(first).getByText(factLine("To maya@example.com · Dec 12, 2026, 3:04 PM · Sky Lee"))).toBeInTheDocument();
   expect(within(first).getByText("Delivered")).toHaveClass("status-pill--success");
   expect(within(first).queryByText("Test")).not.toBeInTheDocument();
   // Nobody started the acknowledgment, and it went out in test mode.
   expect(within(second).getByRole("button", { name: "We got your inquiry" })).toBeInTheDocument();
-  expect(within(second).getByText("To maya@example.com · Dec 10, 2026, 9:15 AM · Automatic")).toBeInTheDocument();
+  expect(within(second).getByText(factLine("To maya@example.com · Dec 10, 2026, 9:15 AM · Automatic"))).toBeInTheDocument();
   expect(within(second).getByText("Sent")).toHaveClass("status-pill--info");
   expect(within(second).getByText("Test")).toBeInTheDocument();
 });
@@ -107,7 +108,7 @@ it("gives every status its word and an icon, and leaves out the address the view
     email({ id: ids.inquiry, status: "complained", reason: "Marked as spam" }),
   ]);
   const items = await rows();
-  expect(within(items[0]).getByText("Dec 12, 2026, 3:04 PM · Sky Lee")).toBeInTheDocument();
+  expect(within(items[0]).getByText(factLine("Dec 12, 2026, 3:04 PM · Sky Lee"))).toBeInTheDocument();
   const tags = items.map((item) => item.querySelector(".status-pill")!);
   expect(tags.map((tag) => tag.textContent)).toEqual(["Queued", "Bounced", "Failed", "Complained"]);
   expect(tags.map((tag) => tag.className.match(/status-pill--(\w+)/)?.[1])).toEqual(["neutral", "error", "error", "error"]);
@@ -206,7 +207,7 @@ it("resends to the corrected address: the new email is on top, the old one stays
   expect(presses).toEqual([{ emailId: ids.bounced, to: "maya@example.com", saveToClient: false, requestId: expect.stringMatching(/^[0-9a-f-]{36}$/) }]);
   const items = await rows();
   expect(items).toHaveLength(3);
-  expect(within(items[0]).getByText("To maya@example.com · Dec 12, 2026, 4:00 PM · Sky Lee")).toBeInTheDocument();
+  expect(within(items[0]).getByText(factLine("To maya@example.com · Dec 12, 2026, 4:00 PM · Sky Lee"))).toBeInTheDocument();
   expect(within(items[0]).getByText("Sent")).toBeInTheDocument();
   expect(within(items[0]).queryByRole("button", { name: "Fix and Resend" })).not.toBeInTheDocument();
   // The email that bounced is as it was.
@@ -264,7 +265,7 @@ it("shows an automatic email that was not sent as a quiet row with its reason", 
   mount([inquiry({ status: "skipped", reason: "No email address", to: "", subject: "", body: "" })]);
   const [row] = await rows();
   expect(within(row).getByText("We got your inquiry")).toBeInTheDocument();
-  expect(within(row).getByText("Not sent: no email address · Dec 10, 2026, 9:15 AM · Automatic")).toBeInTheDocument();
+  expect(within(row).getByText(factLine("Not sent: no email address · Dec 10, 2026, 9:15 AM · Automatic"))).toBeInTheDocument();
   // No status tag, nothing to open and nothing to resend.
   expect(row).toHaveClass("lead-email--quiet");
   expect(row.querySelector(".status-pill")).toBeNull();

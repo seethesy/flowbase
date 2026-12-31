@@ -8,6 +8,7 @@ import {
   type PlanningProgress,
   type PlanningStep,
 } from "../../../shared/planning";
+import { counted } from "../../../shared/plural";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { eventPlanning, eventPlanningSteps } from "../../db/schema";
@@ -37,11 +38,11 @@ const runners: Partial<
   },
   pull_list: async (tx, eventId) => {
     const done = await generatePullList(tx, null, eventId);
-    return `${done.added} lines added.`;
+    return `${counted(done.added, "line")} added.`;
   },
   kitchen_menu: async (tx, eventId) => {
     const done = await generateKitchenMenu(tx, null, eventId);
-    return `${done.added} dishes added.`;
+    return `${counted(done.added, "dish", "dishes")} added.`;
   },
   requirements: async (tx, eventId) => {
     await requestEventRecompute(tx, eventId);

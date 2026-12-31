@@ -1,5 +1,6 @@
 import type { InventoryItem } from "./inventory";
 import { isLocalDate } from "./schema-primitives";
+import { counted } from "./plural";
 
 // Vendor (sub-rental) items: rentals the business rents from a vendor
 // and re-rents to clients. They're available on request, not owned stock, so they
@@ -66,7 +67,7 @@ export function leadTimeWarning(
   const away =
     daysUntilEvent === 0
       ? "today"
-      : `${daysUntilEvent} day${daysUntilEvent === 1 ? "" : "s"} away`;
+      : `${counted(daysUntilEvent, "day")} away`;
   return {
     leadTimeDays,
     daysUntilEvent,

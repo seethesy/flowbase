@@ -73,7 +73,7 @@ export function CategoriesCard() {
       </Button></LayoutItem></LayoutRow>
     </div>
     {tableMode && <><FilterBar table="settings.categories">{null}</FilterBar>
-      <DataTable copyKey="settings.categories" data={categories} columns={columns} label={<T id="inventory-categories.categories-and-types">Categories and Types</T>} /></>}
+      <DataTable copyKey="settings.categories" data={categories} columns={columns} label={<T id="inventory-categories.categories-and-types">Categories and Types</T>} labelOne={<T id="inventory-categories.categories-and-types-one">Category</T>} /></>}
     {catalog.error && <p role="alert">{catalog.error}</p>}
     {!tableMode && <ul className="category-list" aria-label="Categories">
       {categories.map((category, index) => <CategoryRow key={category.id} category={category} index={index} count={categories.length}

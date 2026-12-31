@@ -11,6 +11,7 @@ import { FilterNotes } from "../../src/components/reports/filter-notes";
 import { ReportFilterBar } from "../../src/features/analytics/filters";
 import { ScorecardReport } from "../../src/features/analytics/scorecard";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 const TODAY = "2026-12-24";
 const event = (date: string, dollars: number, cost: number | null, eventType = "Wedding"): EventFact =>
@@ -145,7 +146,7 @@ describe("a report on its way", () => {
     await user.click(await screen.findByRole("button", { name: "Show only Wedding" }));
     expect(screen.getByTestId("address")).toHaveTextContent("&type=Wedding");
     expect(tile("Revenue")).toHaveTextContent("$12,000");
-    expect(screen.getByText("2026 · By Event Date")).toBeVisible();
+    expect(screen.getByText(factLine("2026 · By Event Date"))).toBeVisible();
   });
 });
 
@@ -221,7 +222,7 @@ describe("what the chart shows", () => {
     await by("Season");
     expect(card()).toHaveTextContent("Revenue By Season");
     expect(within(table()).getAllByRole("row").slice(1, 6).map((each) => cells(each)[0].replace("Selected", ""))).toEqual(["Winter 2026", "", "Summer 2026", "Fall 2026", "Winter 2027"]);
-    expect(screen.getByText("December 2025 to February 2027 · By Event Date")).toBeVisible();
+    expect(screen.getByText(factLine("December 2025 to February 2027 · By Event Date"))).toBeVisible();
     expect(screen.getByTestId("address")).toHaveTextContent(april);
     // A margin moves in points, with no percentage of a percentage.
     await press("button", "Margin");

@@ -4,7 +4,7 @@ import { CalendarDays, Check, CircleDollarSign, TrendingUp, Trophy } from "lucid
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 import { ErrorText, KpiCard, LoadingSkeleton, PageHeader, RecordBubble, Section, EmptyState } from "../../components/shared";
 import { proposalPath } from "../../../shared/proposals";
 import { formatCents } from "../../../shared/payments";
@@ -78,7 +78,7 @@ function SalesTiles({ data }: { data: Overview }) {
           label={<T id="sales.overview.conversion">Conversion</T>}
           value={percent(data.conversion.rate)}
           icon={<TrendingUp size={19} />}
-          comparison={<T id="sales.overview.conversion-detail" values={{ converted: data.conversion.converted, leads: data.conversion.leads }}>{"{converted} of {leads} leads, last 90 days"}</T>}
+          comparison={<Plural id="sales.overview.conversion-detail" count={data.conversion.leads} values={{ converted: data.conversion.converted, leads: data.conversion.leads }} one="{converted} of {leads} lead, last 90 days" other="{converted} of {leads} leads, last 90 days" />}
           onClick={() => navigate("/leads/dashboard")}
         />
       )}

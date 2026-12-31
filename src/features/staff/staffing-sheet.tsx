@@ -280,7 +280,7 @@ function SheetRow({ event, index, selected, focus, collapsed, onFold, staff, ava
             onValueChange={(position) => position && onChange(() => scheduleApi.addRole(event.id, position))}
             options={positions.map((option) => ({ ...option, text: option.label }))} />
           <span className="sheet-filled">
-            <T id="staffing-sheet.roles.filled" values={{ filled, total: event.roles.length }}>{"{filled} of {total} roles filled"}</T>
+            <Plural id="staffing-sheet.roles.filled" count={event.roles.length} values={{ filled, total: event.roles.length }} one="{filled} of {total} role filled" other="{filled} of {total} roles filled" />
           </span>
         </div>
       </td>
@@ -359,7 +359,7 @@ function ViewRow({ event, focused, collapsed, onFold, availability }: {
           </ul>
         )}
         <span className="sheet-filled">
-          <T id="staffing-sheet.roles.filled" values={{ filled, total: event.roles.length }}>{"{filled} of {total} roles filled"}</T>
+          <Plural id="staffing-sheet.roles.filled" count={event.roles.length} values={{ filled, total: event.roles.length }} one="{filled} of {total} role filled" other="{filled} of {total} roles filled" />
         </span>
       </td>
       <td className="sheet-notes"><p className="sheet-view-notes">{event.notes}</p></td>

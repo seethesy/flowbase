@@ -23,7 +23,7 @@ import { canSeeField } from "../../../shared/visibility";
 import { utcToBusinessTime, addLocalDays, formatBusinessDate, formatBusinessDateTime } from "../../../shared/time";
 import "./order-lists.css";
 import { RoundCheck } from "../../components/ui/round-check";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { OrderListsLimit, shortDate } from "./purchasing";
 import { ReorderTable } from "./inventory-order";
 
@@ -53,7 +53,7 @@ export function OrderLists() {
     <Block id="lists" name="Order Lists" h={16}>
     {lists.error ? <ErrorText message={lists.error} /> : lists.loading && !lists.data ? <LoadingSkeleton /> :
       <ul>{lists.data?.rows.map((list) => <li key={list.id}><Link to={`/inventory/orders/${list.id}`}>
-        <T id="order-lists.order-lists.lines" values={{ from: shortDate(list.from), to: shortDate(list.to), statusLabel: statusLabel(list.status), count: list.lines.length }}>{"{from} – {to} · {statusLabel} · {count} lines"}</T>
+        <Plural id="order-lists.order-lists.lines" count={list.lines.length} values={{ from: shortDate(list.from), to: shortDate(list.to), statusLabel: statusLabel(list.status) }} one="{from} – {to} · {statusLabel} · {count} line" other="{from} – {to} · {statusLabel} · {count} lines" />
       </Link></li>)}</ul>}
     <OrderListsLimit more={lists.data?.more} />
     </Block>
@@ -194,7 +194,7 @@ export function OrderListDetail() {
   return <div className="order-list-page">
     <TrailBackLink to="/inventory/order"><T id="order-lists.order-list-detail.order-lists">← Order Lists</T></TrailBackLink>
     <div className="record-heading record-page-heading" data-editing={edit.editing || undefined}>
-    <PageHeader pageKey="inventory.order-detail" eyebrowAside={<EditingMark edit={edit} />} title={<T id="order-lists.order-list-detail.order-list" values={{ from: shortDate(data.from), to: shortDate(data.to) }}>{"Order List {from} – {to}"}</T>} subtitle={<T id="order-lists.order-list-detail.lines" values={{ statusLabel: statusLabel(data.status), linesCount: lines.length }}>{"{statusLabel} · {linesCount} lines"}</T>}>
+    <PageHeader pageKey="inventory.order-detail" eyebrowAside={<EditingMark edit={edit} />} title={<T id="order-lists.order-list-detail.order-list" values={{ from: shortDate(data.from), to: shortDate(data.to) }}>{"Order List {from} – {to}"}</T>} subtitle={<Plural id="order-lists.order-list-detail.lines" count={lines.length} values={{ statusLabel: statusLabel(data.status), linesCount: lines.length }} one="{statusLabel} · {linesCount} line" other="{statusLabel} · {linesCount} lines" />}>
       {/* The record header rule: Submit for approval as the main action, Edit
           (Cancel and Save changes while editing), and More (Print list, then
           Cancel list last). */}

@@ -77,6 +77,7 @@ import { useLoadProfilePictures } from "../../app/profile-pictures";
 import { AvatarFace, PersonAvatar } from "../shared/person-avatar";
 import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
+import { counted } from "../../../shared/plural";
 // Headings, tabs and crumbs share one key per name (nav.<name>), so an
 // edited name reads the same in the sidebar, the tabs and the breadcrumb.
 // Navigation links say which heading they came from,
@@ -379,7 +380,7 @@ function SidebarHeading({ shown, active, collapsed, close }: { shown: NavGroup; 
 function MessagesBadge() {
   const unread = useUnreadMessages();
   if (!unread) return null;
-  return <span className="sidebar-badge" aria-label={`${unread} unread messages`}>{unread > 99 ? "99+" : unread}</span>;
+  return <span className="sidebar-badge" aria-label={counted(unread, "unread message")}>{unread > 99 ? "99+" : unread}</span>;
 }
 function SectionTab({ group, tab, to, active }: { group: NavGroup; tab: NavTab; to: string; active: boolean }) {
   const hidden = useHiddenClass(group, tab);

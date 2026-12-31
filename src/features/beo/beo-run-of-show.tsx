@@ -12,7 +12,7 @@ import {
 } from "../../../shared/beo";
 import { Button, ErrorText } from "../../components/shared";
 import { beoApi } from "../../services/beo";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 
 // The BEO's minute-by-minute run of show in the editor: on by guest count, or by
 // hand. Its cues save as a list, straight to the BEO.
@@ -104,7 +104,7 @@ export function BeoRunOfShow({
                 </Dropdown>
               </label>
               <p className="muted">
-                <T id="beo-schedule.beo-schedule.automatic-turns-it-on-at" values={{ threshold: runOfShow.threshold }}>{"Automatic turns it on at {threshold} guests or more (set in Company Settings)."}</T>
+                <Plural id="beo-schedule.beo-schedule.automatic-turns-it-on-at" count={runOfShow.threshold} values={{ threshold: runOfShow.threshold }} one="Automatic turns it on at {threshold} guest or more (set in Company Settings)." other="Automatic turns it on at {threshold} guests or more (set in Company Settings)." />
               </p>
               {draft.rows.map((row, i) => (
                 <div className="beo-run-row" key={i}>

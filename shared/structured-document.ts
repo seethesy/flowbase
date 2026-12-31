@@ -8,6 +8,7 @@ import type { InvoiceContent } from "./invoices";
 import type { PricedLine, ProposalPricing } from "./proposal-pricing";
 import { recipeKindSchema } from "./recipes";
 import { id } from "./schema-primitives";
+import { counted } from "./plural";
 
 // A proposal (or BEO) version made in the structured editor stores
 // its document as JSON on the version (proposal_versions.document): the
@@ -340,7 +341,7 @@ export function structuredInvoiceContent(doc: StructuredDocument, breakdown: Est
   const describe: Record<string, string[]> = {
     catering_quote: [...doc.catering.menuItems.map((item) => item.name), ...doc.catering.customItems.map((item) => [item.name, item.details].filter(Boolean).join(" — "))],
     drinks: doc.drinks.flatMap((pack) => [pack.name, ...pack.lines]),
-    staffing: doc.staffing.map((line) => `${line.position}: ${line.count} × ${line.hours} hours`),
+    staffing: doc.staffing.map((line) => `${line.position}: ${line.count} × ${counted(line.hours, "hour")}`),
     rentals: doc.rentals.map((line) => `${line.item} × ${line.quantity}`),
     ...Object.fromEntries(doc.customSections.map((section) => [`custom:${section.id}`, pricedCustomLines(section).map((line) => line.name)])),
   };

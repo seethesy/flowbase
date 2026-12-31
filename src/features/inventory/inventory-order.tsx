@@ -154,7 +154,7 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
             } : undefined}
             data={data}
             columns={columns}
-            label={<T id="inventory-order.reorder.items-to-reorder">items to reorder</T>}
+            label={<T id="inventory-order.reorder.items-to-reorder">items to reorder</T>} labelOne={<T id="inventory-order.reorder.items-to-reorder-one">item to reorder</T>}
             exportName={`reorder-${list}`}
             exportAll={items.loadAll}
             paging={items}

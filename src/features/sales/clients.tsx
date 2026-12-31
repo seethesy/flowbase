@@ -72,7 +72,7 @@ import "./clients.css";
 import { initials, hidden } from "../../components/record-display";
 import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
-import { T, useCopy, LabelT } from "../../app/copy";
+import { Plural, T, useCopy, LabelT } from "../../app/copy";
 import { clientScope } from "../../../shared/policy";
 import { SalespeopleNames, SalespeoplePicker, salespeopleText } from "../events/event-salesperson";
 
@@ -279,7 +279,7 @@ export function ClientList() {
               </label>
             </FilterItem>
             <span className="result-count">
-              {clients.hasMore ? <T id="clients.client-list.clients-2" values={{ dataCount: data.length }}>{"{dataCount}+ clients"}</T> : <T id="clients.client-list.clients-3" values={{ dataCount: data.length }}>{"{dataCount} clients"}</T>}
+              {clients.hasMore ? <T id="clients.client-list.clients-2" values={{ dataCount: data.length }}>{"{dataCount}+ clients"}</T> : <Plural id="clients.client-list.clients-3" count={data.length} values={{ dataCount: data.length }} one="{dataCount} client" other="{dataCount} clients" />}
             </span>
           </FilterBar>
           {clients.error ? (
@@ -289,7 +289,7 @@ export function ClientList() {
             data={data}
             columns={columns}
             onRow={(client) => navigate(`/clients/${client.id}`)}
-            label={<T id="clients.client-list.clients-4">clients</T>}
+            label={<T id="clients.client-list.clients-4">clients</T>} labelOne={<T id="clients.client-list.clients-4-one">client</T>}
             empty={{
               title: <T id="clients.client-list.empty">No clients yet.</T>,
               icon: Users,

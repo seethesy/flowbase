@@ -314,7 +314,6 @@
 .pull-schedule .time-input { flex-wrap: nowrap; }
 .pull-schedule .time-input:has(.time-input__error) { flex-wrap: wrap; }
 .pull-schedule .time-input > input { flex: 0 0 48px; width: 48px; min-width: 0; padding-inline: 8px; }
-.pull-schedule .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
 .pull-schedule .time-input__period > button { min-width: 36px; padding-inline: 6px; }
 .pull-add-item {
   position: relative;

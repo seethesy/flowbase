@@ -30,7 +30,7 @@ export const eventCreatedToast = (event: { id: string; name: string }) => ({
 
 // What it says when one change of several leads made more than one event.
 export const eventsCreatedToast = (count: number) => ({
-  lead: <T id="leads.status-change.events-created" values={{ count }}>{"{count} events created"}</T>,
+  lead: <Plural id="leads.status-change.events-created" count={count} one="{count} event created" other="{count} events created" />,
   check: true,
 });
 

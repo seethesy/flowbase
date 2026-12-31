@@ -9,7 +9,8 @@ import {
 } from "../../../../shared/drinks";
 import { formatCents } from "../../../../shared/proposal-pricing";
 import { drinksTotalCents, type DrinkPackageCopy, type StructuredDocument } from "../../../../shared/structured-document";
-import { T, useCopy } from "../../../app/copy";
+import { counted } from "../../../../shared/plural";
+import { Plural, T, useCopy } from "../../../app/copy";
 import { Button, DetailDrawer } from "../../../components/shared";
 import { usePhone } from "../../../components/shared/use-phone";
 import { proposalsApi } from "../../../services/proposals";
@@ -37,7 +38,7 @@ function priceSummary(pricing: DrinkPricing): string {
   const price = formatCents(pricing.priceCents);
   switch (pricing.mode) {
     case "per_guest": return `${price} per guest`;
-    case "per_serving_hourly": return `${price} per serving · ${pricing.servingsPerGuestPerHour} servings/hr`;
+    case "per_serving_hourly": return `${price} per serving · ${counted(pricing.servingsPerGuestPerHour, "serving")}/hr`;
     case "per_serving": return `${price} per serving · ${pricing.servingsPerGuest} per guest`;
     case "single": return `${price} for the package`;
   }
@@ -327,7 +328,7 @@ function DrinkFormula({ pack, pricing, guests, locked, disabled, onPricing }: {
   let words: ReactNode;
   switch (pricing.mode) {
     case "per_guest":
-      words = <>{price}<T id="structured-editor.drinks.formula.per-guest" values={{ guests }}>{" per guest × {guests} guests"}</T></>;
+      words = <>{price}<Plural id="structured-editor.drinks.formula.per-guest" count={guests} values={{ guests }} one=" per guest × {guests} guest" other=" per guest × {guests} guests" /></>;
       break;
     case "per_serving_hourly":
       words = (
@@ -335,7 +336,9 @@ function DrinkFormula({ pack, pricing, guests, locked, disabled, onPricing }: {
           {price}<T id="structured-editor.drinks.formula.per-serving">{" per serving × "}</T>
           <NumberInput label={`${pack.name} Servings Per Guest Per Hour`} value={pricing.servingsPerGuestPerHour} disabled={disabled}
             onChange={(servings) => { if (servings > 0) onPricing({ ...pricing, servingsPerGuestPerHour: servings }); }} />
-          <T id="structured-editor.drinks.formula.hourly" values={{ guests, hours: hours(pack.barHours) }}>{" servings/hr × {guests} guests × {hours} hrs"}</T>
+          <T id="structured-editor.drinks.formula.servings-hour">{" servings/hr × "}</T>
+          <Plural id="structured-editor.catering.guests" count={guests} one="{count} guest" other="{count} guests" />
+          {" × "}<Plural id="structured-editor.drinks.formula.hours" count={pack.barHours} values={{ count: hours(pack.barHours) }} one="{count} hr" other="{count} hrs" />
         </>
       );
       break;
@@ -345,7 +348,7 @@ function DrinkFormula({ pack, pricing, guests, locked, disabled, onPricing }: {
           {price}<T id="structured-editor.drinks.formula.per-serving">{" per serving × "}</T>
           <NumberInput label={`${pack.name} Servings Per Guest`} value={pricing.servingsPerGuest} disabled={disabled}
             onChange={(servings) => { if (servings > 0) onPricing({ ...pricing, servingsPerGuest: servings }); }} />
-          <T id="structured-editor.drinks.formula.servings" values={{ guests }}>{" servings per guest × {guests} guests"}</T>
+          <Plural id="structured-editor.drinks.formula.servings" count={guests} values={{ guests }} one=" servings per guest × {guests} guest" other=" servings per guest × {guests} guests" />
         </>
       );
       break;

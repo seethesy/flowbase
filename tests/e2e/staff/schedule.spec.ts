@@ -183,7 +183,7 @@ test("the Admin plans the crew on the staffing sheet: phases, a role with its de
   await expect(row.getByRole("combobox", { name: "Person", exact: true })).toHaveText("Ian or John");
   await pickPerson(row.getByRole("combobox", { name: "Person", exact: true }), staffUser.name);
   await expect(row.getByRole("combobox", { name: "Person", exact: true })).toHaveText(staffUser.name);
-  await expect(row).toContainText("1 of 1 roles filled");
+  await expect(row).toContainText("1 of 1 role filled");
   await row.getByLabel("Notes", { exact: true }).fill("Bring the long tables");
   await row.getByLabel("Notes", { exact: true }).blur();
   await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();

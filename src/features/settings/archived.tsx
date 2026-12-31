@@ -16,6 +16,7 @@ import { deletionsApi } from "../../services/deletions";
 import { restoreRecords } from "../../app/live-edit/restore";
 import { rolesApi } from "../../services/roles";
 import { setRoles } from "../../../shared/access";
+import { counted } from "../../../shared/plural";
 import { SaveMessages } from "./tabs/common";
 
 // The day with the time beneath it.
@@ -85,7 +86,7 @@ export function DeletedRecordsCard() {
     setClearing(false);
     reload();
     const purged = result.purged.length;
-    setNotice(`${purged} ${purged === 1 ? "record" : "records"} deleted permanently.`);
+    setNotice(`${counted(purged, "record")} deleted permanently.`);
     if (result.skipped.length) setError(`${result.skipped.length} kept. ${skippedText(result.skipped)}`);
   };
   const columns: ColumnDef<DeletedRecord, unknown>[] = [
@@ -115,7 +116,7 @@ export function DeletedRecordsCard() {
             {deletableEntities.map((entry) => <option key={entry} value={entry}>{deletableLabels[entry]}</option>)}
           </Dropdown></FilterItem>
         </FilterBar>
-        <DataTable search={false} copyKey="settings.deleted-records" data={rows} columns={columns} label={<T id="settings.deleted-records.label">deleted records</T>} />
+        <DataTable search={false} copyKey="settings.deleted-records" data={rows} columns={columns} label={<T id="settings.deleted-records.label">deleted records</T>} labelOne={<T id="settings.deleted-records.label-one">deleted record</T>} />
         <ListLimit more={deleted.data.more}><T id="settings.deleted-records.limit">Only the 500 records deleted last are listed.</T></ListLimit>
       </>}
       {/* Clear history at the bottom of the card, after the records it deletes. */}

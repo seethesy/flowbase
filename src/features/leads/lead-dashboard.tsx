@@ -250,7 +250,7 @@ export function LeadDashboardPage() {
             <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-source"
               data={data.bySource}
               columns={sourceColumns}
-              label={<T id="lead-dashboard.lead-dashboard-page.sources">sources</T>}
+              label={<T id="lead-dashboard.lead-dashboard-page.sources">sources</T>} labelOne={<T id="lead-dashboard.lead-dashboard-page.sources-one">source</T>}
               exportName="lead sources"
             />
           </Section>
@@ -261,14 +261,14 @@ export function LeadDashboardPage() {
         // status is its own table below it.
         <Block id="by-channel" name="By Channel" h={12}>
           <Section title={<T id="lead-dashboard.lead-dashboard-page.by-channel">By Channel</T>}>
-            <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-channel" data={data.byChannel} columns={channelColumns} label={<T id="lead-dashboard.lead-dashboard-page.channels">channels</T>} />
+            <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-channel" data={data.byChannel} columns={channelColumns} label={<T id="lead-dashboard.lead-dashboard-page.channels">channels</T>} labelOne={<T id="lead-dashboard.lead-dashboard-page.channels-one">channel</T>} />
           </Section>
         </Block>
       )}
       {data && (
         <Block id="by-status" name="By Status" h={12}>
           <Section title={<T id="lead-dashboard.lead-dashboard-page.by-status">By Status</T>}>
-            <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-status" data={data.byStatus} columns={statusColumns} label={<T id="lead-dashboard.lead-dashboard-page.statuses">statuses</T>} />
+            <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-status" data={data.byStatus} columns={statusColumns} label={<T id="lead-dashboard.lead-dashboard-page.statuses">statuses</T>} labelOne={<T id="lead-dashboard.lead-dashboard-page.statuses-one">status</T>} />
           </Section>
         </Block>
       )}
@@ -278,7 +278,7 @@ export function LeadDashboardPage() {
               <DataTable copyKey="lead-dashboard.lead-dashboard-page" tableKey="lead-dashboard.by-salesperson"
                 data={data.bySalesperson}
                 columns={salespersonColumns}
-                label={<T id="lead-dashboard.lead-dashboard-page.salespeople">salespeople</T>}
+                label={<T id="lead-dashboard.lead-dashboard-page.salespeople">salespeople</T>} labelOne={<T id="lead-dashboard.lead-dashboard-page.salespeople-one">salesperson</T>}
               />
               {/* a lead with several salespeople is in each of their rows. */}
               <p className="muted lead-dashboard-note"><T id="lead-dashboard.lead-dashboard-page.shared-note">Shared leads count for each salesperson; the totals above count each lead once.</T></p>
