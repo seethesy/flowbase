@@ -5,7 +5,7 @@ import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, seedInventory, seedLeads, seedRecords, leadIdOf } from "../database";
 import { chairs, consumable, fallGala, juniper, lead } from "../fixtures";
-import { cardsOnPhone } from "../cards";
+import { cardsOnPhone, openCard } from "../cards";
 import { cancelEditing, startEditing } from "../live-edit";
 import { pageLoaded } from "../loading";
 import { expectNoCrowding } from "../no-crowding";
@@ -358,6 +358,8 @@ test.describe("times and the dots between facts", () => {
     const stray: string[] = [];
     for (const node of texts(main)) for (const { index } of node.data.matchAll(/·/g)) {
       const parent = node.parentElement!;
+      // Scrolling to a card out of view would change the carousel's open card.
+      if (parent.closest("[data-carousel-card]:not([data-open])")) continue;
       parent.scrollIntoView({ block: "center", behavior: "instant" });
       const dot = part(node, index, index + 1).getBoundingClientRect();
       const middle = { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 };
@@ -667,17 +669,20 @@ test.describe("the longest pages on a phone", () => {
     });
   }
 
-  for (const { name, path, seed, shown } of [
+  const nothing = async () => undefined;
+  // What a page's part takes to be in view: a card out of view is opened first.
+  for (const { name, path, seed, reach = nothing, shown } of [
     { name: "the Tasks page", path: "/#/tasks", seed: seedBusyWeek, shown: (page: Page) => allTasks(page).getByRole("button", { name: "Overdue 4" }) },
-    { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, shown: (page: Page) => page.locator('[data-block-id="all-tasks"]').getByRole("link", { name: "View All 12" }) },
+    { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, reach: (page: Page) => openCard(page, "all-tasks"), shown: (page: Page) => page.locator('[data-block-id="all-tasks"]').getByRole("link", { name: "View All 12" }) },
     { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of Show") },
     { name: "the proposal editor", path: proposalEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "CATERING QUOTE") },
-    { name: "the Navigation settings", path: "/#/company-settings/navigation", seed: async () => undefined, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
+    { name: "the Navigation settings", path: "/#/company-settings/navigation", seed: nothing, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
   ]) {
     test(`${name} opens under 4,000 pixels tall, each fold a finger tall`, async ({ page }) => {
       await seed();
       await page.setViewportSize(phone);
       await page.goto(path);
+      await reach(page);
       await expect(shown(page)).toBeVisible();
       await pageLoaded(page);
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(4_000);
