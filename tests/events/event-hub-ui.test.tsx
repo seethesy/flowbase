@@ -274,13 +274,17 @@ it("opens History from More with the changes grouped by day, narrowed by part", 
 
 it("shows the event on Marketing and hides it again from More, saved on its own", async () => {
   const user = userEvent.setup();
-  mountHub({ event: { ...event, marketing: false }, client: null, sections: ["details"], canEdit: true, canChangeStatus: false });
+  const hub = { event: { ...event, marketing: false }, client: null, sections: ["details"], canEdit: true, canChangeStatus: false } satisfies EventHub;
+  mountHub(hub);
   const base = vi.mocked(fetch).getMockImplementation()!;
-  const asked: unknown[] = [];
+  const asked: { marketing: boolean }[] = [];
+  const saved = () => ({ ...hub.event, ...asked.at(-1), updatedAt: "2026-10-22T10:00:00.000Z" });
   vi.mocked(fetch).mockImplementation(async (input, init) => {
+    // The page may load again after a save, and then has what was saved.
+    if (String(input) === `/api/events/${eventId}/hub` && asked.length) return Response.json({ ...hub, event: saved() });
     if (String(input) !== `/api/events/${eventId}/marketing`) return base(input, init);
-    asked.push(JSON.parse(String(init?.body)));
-    return Response.json({ ...event, ...(asked.at(-1) as object), updatedAt: "2026-10-22T10:00:00.000Z" });
+    asked.push(JSON.parse(String(init?.body)) as { marketing: boolean });
+    return Response.json(saved());
   });
   await user.click(await screen.findByRole("combobox", { name: "More" }));
   await user.click(await screen.findByRole("option", { name: "Show on Marketing" }));
