@@ -148,6 +148,7 @@ export const liveEditRenames: LiveEditRenames = {
     "staff.staff-summary.primary-email": "staff.contact.email",
     "staff.staff-summary.secondary-email": "staff.contact.secondary-email",
     "stock-counts.count-list.all-inventory": "stock-counts.count-mode.all-inventory",
+    "structured-beo.chip.pull-lists": "structured-beo.section.pull-lists",
     "structured-beo.timeline.title": "structured-beo.section.timeline",
     "task-lists.event-tasks-section.no-tasks-on-this-event": "task-lists.event-tasks-section.no-tasks-yet",
     "task-lists.new-task-drawer.add-task": "task-lists.new-task-drawer.create-task",

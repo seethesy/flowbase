@@ -129,6 +129,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/documents/document-page.tsx`
   - `src/features/documents/documents.tsx`
   - `src/features/documents/export/`
+  - `src/features/documents/layout-mode/`
   - `src/features/documents/photos.tsx`
   - `src/features/documents/recent-pdfs.ts`
   - `src/features/documents/render/`
@@ -1324,6 +1325,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/organizers.ts`
   - `shared/page-defaults.ts`
   - `shared/page-layout-defaults.ts`
+  - `shared/page-places.ts`
   - `shared/phone.ts`
   - `shared/policy-scope.ts`
   - `shared/policy.ts`
@@ -1332,6 +1334,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/recent-changes.ts`
   - `shared/record-picker.ts`
   - `shared/records.ts`
+  - `shared/rich-text.ts`
   - `shared/role-manager.ts`
   - `shared/sales-reports.ts`
   - `shared/schema-primitives.ts`
