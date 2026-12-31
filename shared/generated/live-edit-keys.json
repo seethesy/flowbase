@@ -5570,6 +5570,15 @@
     "schedule-availability.week-of": [
       "date"
     ],
+    "schedule-day.none": [],
+    "schedule-day.not-scheduled": [],
+    "schedule-day.shifts.one": [
+      "count"
+    ],
+    "schedule-day.shifts.other": [
+      "count"
+    ],
+    "schedule-day.strip": [],
     "schedule-grid.column.staff": [],
     "schedule-grid.free": [
       "hours"
