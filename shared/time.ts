@@ -85,6 +85,13 @@ export function formatBusinessWeekdayDate(value: string | Date | null | undefine
   return `${weekday}, ${formatBusinessDate(`${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`)}`;
 }
 
+// A text with clock times, written so that no line of it breaks inside one: the
+// space before AM or PM and the one before a dash hold, so "6:00 PM – 10:00 PM"
+// stays whole or breaks after its dash.
+export function wholeTimes(text: string): string {
+  return text.replace(/(\d)\s(?=[ap]\.?m\b)/gi, "$1\u00a0").replace(/\s(?=[–—-]\s)/g, "\u00a0");
+}
+
 // A month heading ("December 2026") for "YYYY-MM" or a date in that month.
 export function formatBusinessMonth(value: string): string {
   const match = /^(\d{4})-(\d{2})/.exec(value);

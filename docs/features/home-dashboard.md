@@ -15,6 +15,7 @@ Anyone who can see the Dashboard can arrange it for themselves with **Customize*
 - With a layout, the Dashboard draws their columns (`DashboardColumns` in `src/features/home/dashboard-columns.tsx`, through `PageGrid`'s `arrange`). Each card is as wide as its column and keeps at least the height the Admin gave it. Without one, the Dashboard is the Admin's layout.
 - Role visibility still applies: a card the person's role can't see, or that has nothing to show this time (Waiting for Your Approval), is neither drawn nor offered in Customize, and keeps its place in the saved layout for when it shows again.
 - On a phone (760px wide or less) the columns stack: the first column's cards, then the second's, then the third's.
+- In a card narrower than about 400px (a phone's, or one of three columns) each row of a list (`src/features/home/dashboard-lists.tsx`) is a line of its own: the name across the card, its date, place and numbers under it. A fact with no value is left out there.
 
 ## Cards from other pages
 

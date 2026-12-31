@@ -1,7 +1,7 @@
 import { useState, type DragEvent } from "react";
 import { roleWindow, type ScheduleWeek, type WeekRole } from "../../../shared/schedule";
 import { dayState, freeLabel, groupPeople, type AvailabilityData } from "../../../shared/availability";
-import { addLocalDays, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
+import { addLocalDays, formatBusinessWeekdayDate, utcToBusinessTime, wholeTimes } from "../../../shared/time";
 import { Plural, T, useCopy } from "../../app/copy";
 import { queryClient } from "../../app/queryClient";
 import { optimistic } from "../../app/optimistic";
@@ -33,7 +33,7 @@ function RoleChip({ role, availability, onPick }: { role: WeekRole; availability
       onDragStart={(event) => { event.dataTransfer.setData("text/plain", role.id); event.dataTransfer.effectAllowed = "move"; }}
       onClick={(event) => { if (!(event.target as Element).closest("a")) onPick(role); }}>
       <RecordBubble kind="event" id={role.eventId}>{role.eventTitle}</RecordBubble>
-      <button type="button" className="grid-role-line">{role.position}{role.time && <> · {role.time}</>}</button>
+      <button type="button" className="grid-role-line">{role.position}{role.time && <> · {wholeTimes(role.time)}</>}</button>
       {!role.assigneeId && role.personName && <em className="grid-typed">{role.personName}</em>}
       <UnavailableBadge availability={availability} role={role} date={role.date} />
     </div>

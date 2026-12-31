@@ -12,6 +12,7 @@ import { useNavigate } from "../../app/use-navigate";
 import { AlertTriangle } from "lucide-react";
 import { lineCostSourceLabels, menuCategoryLabel, recipeNotCosted, type Recipe, type ScaledRecipe } from "../../../shared/recipes";
 import { JumpLinks, JumpTarget } from "../../components/shared/jump-links";
+import { LineTable } from "../../components/shared/line-table";
 import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { queryClient } from "../../app/queryClient";
@@ -21,7 +22,7 @@ import { RecordPageLayout } from "../../app/live-edit/record-page";
 import { Button, ConfirmationDialog, FormField, Section, ErrorText } from "../../components/shared";
 import { centsLabel, quantityLabel } from "../inventory/inventory-labels";
 import { useArchivedMarks } from "../common/list-fields";
-import { Plural, T, LabelT } from "../../app/copy";
+import { Plural, T, LabelT, useCopy } from "../../app/copy";
 import { RecipeFlags, lineQuantity, markedList } from "./recipe-list";
 import {
   recipeChecks, recipeDraftOf, recipeInputOf, RecipeDishFields, RecipeIngredientFields, RecipeMethodFields, RecipeNoteFields, RecipeTagFields,
@@ -83,7 +84,7 @@ function IngredientsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: Re
     <Section title={<T id="recipes.ingredients-section.ingredients">Ingredients</T>}>
       {form ?? <>
       {recipe.lines.length ? (
-        <table className="stock-table">
+        <LineTable className="stock-table">
           <thead>
             <tr>
               <th><T id="recipes.ingredients-section.ingredient">Ingredient</T></th>
@@ -100,14 +101,14 @@ function IngredientsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: Re
           <tbody>
             {recipe.lines.map((line) => (
               <tr key={line.id}>
-                <td>
+                <td data-line="name">
                   <RecordBubble kind="item" id={line.itemId}>
                     {line.ingredientName}
                   </RecordBubble>
                   {line.ingredientArchived && <T id="recipes.ingredients-section.archived">{" (archived)"}</T>}
                 </td>
                 <td>{lineQuantity(line.quantity, line.unit)}</td>
-                <td>{line.prepNote || "—"}</td>
+                <td data-line={line.prepNote ? undefined : "none"}>{line.prepNote || "—"}</td>
                 {line.cost && (
                   <>
                     <td>{centsLabel(line.cost.cents)}</td>
@@ -142,7 +143,7 @@ function IngredientsSection({ recipe, form, onAdd }: { recipe: Recipe; form?: Re
               </tr>
             </tfoot>
           )}
-        </table>
+        </LineTable>
       ) : (
         <EmptySection line={<T id="recipes.ingredients-section.no-ingredients-yet">No ingredients yet.</T>}
           add={<T id="recipes.ingredients-section.add-ingredients">Add Ingredients</T>} onAdd={onAdd} />
@@ -187,6 +188,7 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
   const [servings, setServings] = useState(
     requestedServings !== null ? String(requestedServings) : recipe.yield ? String(recipe.yield.servings) : "",
   );
+  const purchaseUnits = useCopy("recipes.scale-section.purchase-units", "Purchase Units");
   const [result, setResult] = useState<ScaledRecipe | null>(null);
   const [error, setError] = useState("");
   const scale = async () => {
@@ -231,7 +233,7 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
         </p>
       )}
       {result?.ok && (
-        <table className="stock-table" aria-label="Scaled Ingredients">
+        <LineTable className="stock-table" aria-label="Scaled Ingredients">
           <thead>
             <tr>
               <th><T id="recipes.scale-section.ingredient">Ingredient</T></th>
@@ -242,9 +244,9 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
           <tbody>
             {result.lines.map((line, index) => (
               <tr key={line.lineId ?? index}>
-                <td>{line.ingredientName}</td>
+                <td data-line="name">{line.ingredientName}</td>
                 <td>{lineQuantity(line.quantity, line.unit)}</td>
-                <td>
+                <td data-label={purchaseUnits}>
                   {line.asNeeded
                     ? "—"
                     : line.purchaseQuantity !== null && line.purchaseUnit
@@ -254,7 +256,7 @@ function ScaleSection({ recipe, requestedServings }: { recipe: Recipe; requested
               </tr>
             ))}
           </tbody>
-        </table>
+        </LineTable>
       )}
     </Section></section>
   );

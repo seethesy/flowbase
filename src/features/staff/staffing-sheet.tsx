@@ -13,7 +13,7 @@ import {
   type StaffingSheet as Sheet,
 } from "../../../shared/schedule";
 import { workState, type AvailabilityData } from "../../../shared/availability";
-import { formatBusinessDate, formatBusinessInstant, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
+import { formatBusinessDate, formatBusinessInstant, formatBusinessWeekdayDate, utcToBusinessTime, wholeTimes } from "../../../shared/time";
 import { Plural, T, useCopy } from "../../app/copy";
 import { useResource } from "../../app/useResource";
 import { confirmDialog, ErrorText, LoadingSkeleton, RecordBubble, SaveOnBlur, EmptyState } from "../../components/shared";
@@ -310,9 +310,10 @@ export function RoleNoteLine({ note }: { note: string }) {
 }
 
 // A role's text on one line, cut off with "…" when it doesn't fit;
-// the whole text shows on hover and stays in the page for screen readers.
+// the whole text shows on hover and stays in the page for screen readers. On a
+// phone it wraps, and never inside a time.
 function OneLine({ className, text }: { className: string; text: string }) {
-  return <span className={className} title={text || undefined}>{text}</span>;
+  return <span className={className} title={text || undefined}>{wholeTimes(text)}</span>;
 }
 
 function ViewRow({ event, focused, collapsed, onFold, availability }: {

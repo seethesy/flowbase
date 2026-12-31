@@ -2,7 +2,7 @@
 import { expect, it } from "vitest";
 import {
   businessToday, formatBusinessDate, formatBusinessDateTime, formatBusinessInstant, formatBusinessMonth,
-  formatBusinessTime, formatBusinessWeekdayDate, formatLongDate, parseTimeText, timeSuggestions,
+  formatBusinessTime, formatBusinessWeekdayDate, formatLongDate, parseTimeText, timeSuggestions, wholeTimes,
 } from "../../shared/time";
 import { csvDate } from "../../src/services/csv";
 import { formatPhone } from "../../shared/phone";
@@ -16,6 +16,14 @@ it("shows wall times in the 12-hour clock", () => {
   expect(formatBusinessTime("00:00")).toBe("12:00 AM");
   expect(formatBusinessTime("12:00")).toBe("12:00 PM");
   expect(formatBusinessTime(null)).toBe("");
+});
+
+it("keeps a clock time whole and lets a range break only after its dash", () => {
+  expect(wholeTimes("6:00 PM – 10:00 PM")).toBe("6:00\u00a0PM\u00a0– 10:00\u00a0PM");
+  expect(wholeTimes("6 pm - 10 p.m.")).toBe("6\u00a0pm\u00a0- 10\u00a0p.m.");
+  // Words, and a dash inside one, are left as they are.
+  expect(wholeTimes("Call at 5 am, set-up first")).toBe("Call at 5\u00a0am, set-up first");
+  expect(wholeTimes("12 amber lamps")).toBe("12 amber lamps");
 });
 
 it("uses New York wall time on both sides of daylight saving time", () => {

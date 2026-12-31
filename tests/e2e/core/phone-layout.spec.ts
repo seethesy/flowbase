@@ -1,8 +1,8 @@
 import type { Locator, Page } from "@playwright/test";
 import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
-import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
-import { fallGala, juniper, lead } from "../fixtures";
+import { browserDb, seedInventory, seedLeads, seedRecords, leadIdOf } from "../database";
+import { consumable, fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
@@ -11,6 +11,8 @@ import * as s from "../../../worker/db/schema";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
 import { createTask } from "../../../worker/records/tasks/tasks";
+import { recipeInputSchema } from "../../../shared/recipes";
+import { createRecipe } from "../../../worker/records/kitchen/recipes";
 
 // The phone layout batch, at 390×844 unless a step says
 // otherwise: At a glance as a label/value list, lists as cards, a back arrow
@@ -319,4 +321,158 @@ test("the Proposals list fits a phone: its table scrolls inside its own box to t
   await expectHiddenHeading(table, "Actions");
   await startEditing(page);
   await expectNoCrowding(page.locator('[data-block-id="files"]').first());
+});
+
+// The lists that give each name a line of its own on a phone: the staffing
+// sheet, a recipe's ingredients, and the Dashboard's Upcoming Events and This
+// Week. Each Dashboard card is alone on the page.
+test.describe("names, times and notes in lists on a phone", () => {
+  const longName = "Harborview Autumn Fundraiser Dinner and Silent Auction Night";
+  const oneWord = "Harborview".repeat(12);
+  const note = "Meet at the side door, sign in with the captain and bring the long linens up. ".repeat(3).slice(0, 200).trim();
+  const range = "6:00 PM – 10:00 PM";
+
+  // The text of an element, line by line as it is drawn.
+  const linesOf = (element: Locator) => element.evaluate((root) => {
+    const lines = new Map<number, string>();
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? "";
+      for (let at = 0; at < text.length; at++) {
+        const letter = document.createRange();
+        letter.setStart(node, at);
+        letter.setEnd(node, at + 1);
+        const [box] = letter.getClientRects();
+        if (box) lines.set(Math.round(box.top), (lines.get(Math.round(box.top)) ?? "") + text[at]);
+      }
+    }
+    return [...lines.values()].map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+  });
+  const letters = (line: string) => line.replace(/[^\p{L}\p{N}]/gu, "").length;
+
+  // A name is one line, or has at least four letters on each of its lines.
+  async function expectReadableNames(names: Locator, count: number) {
+    await expect(names).toHaveCount(count);
+    for (const name of await names.all()) {
+      const lines = await linesOf(name);
+      expect(lines.length === 1 || lines.every((line) => letters(line) >= 4), lines.join(" / ")).toBe(true);
+    }
+  }
+  // Nothing drawn in a card is wider than the box it is in.
+  async function expectInsideCard(card: Locator) {
+    await expect.poll(() => card.evaluate((root) => [root, ...root.querySelectorAll<HTMLElement>("*")]
+      .filter((element) => element.clientWidth > 1 && !["hidden", "clip"].includes(getComputedStyle(element).overflowX))
+      .filter((element) => element.scrollWidth > element.clientWidth + 1)
+      .map((element) => `${element.tagName.toLowerCase()}.${element.className}`)), "wider than their box").toEqual([]);
+  }
+  async function expectCutWord(name: Locator, word: string) {
+    await expect(name).toHaveAttribute("title", word);
+    expect(await linesOf(name)).toHaveLength(1);
+    const cut = await name.locator(".record-bubble__name").evaluate((element) => ({ style: getComputedStyle(element).textOverflow, hidden: element.scrollWidth > element.clientWidth }));
+    expect(cut).toEqual({ style: "ellipsis", hidden: true });
+  }
+
+  const expectUnder = (below: Locator, above: Locator) => expect(async () => {
+    const top = await box(above);
+    expect((await box(below)).y).toBeGreaterThanOrEqual(top.y + top.height - 1);
+  }).toPass({ timeout: 5_000 });
+
+  const long = () => ({ ...fallGala(), title: longName });
+  const word = () => ({ ...fallGala(), id: "e0000000-0000-4000-8000-0000000009b1", title: oneWord });
+  async function seedSoon() {
+    const day = businessDay();
+    await seedRecords({ clients: [juniper()], events: [long(), word()].map((event) => ({ ...event, date: day.today, startsAt: day.at("18:00", 2).toISOString() })) });
+  }
+  // The person's Dashboard with one card on it.
+  const ownCards = ["approvals", "my-leads", "my-tasks", "all-tasks", "upcoming-events", "working-staff"];
+  const onlyCard = (id: string) => browserDb((db) => db.insert(s.dashboardLayouts)
+    .values({ userId: signedInUser.id, layout: { columns: [[id]], hidden: ownCards.filter((card) => card !== id) } }));
+
+  test("the staffing sheet: a person on a line of their own, the time whole or broken after its dash, a long note inside the card", async ({ page }) => {
+    await seedSoon();
+    const day = businessDay();
+    const person = { personName: "Maximiliana Montgomery-Fitzgerald or Bartholomew Featherstonehaugh" };
+    await browserDb(async (db) => {
+      const [shift] = await db.insert(s.eventShifts).values({ eventId: fallGala().id, kind: "event_day", startsAt: day.at("18:00", 2), endsAt: day.at("22:00", 2) }).returning({ id: s.eventShifts.id });
+      await db.insert(s.eventStaffSlots).values([
+        { shiftId: shift.id, position: "Captain", department: "service", assigneeId: signedInUser.id, timeText: range, note },
+        { shiftId: shift.id, position: "Event Production Coordinator", department: "service", ...person, timeText: range, sortOrder: 1 },
+      ]);
+    });
+    await page.setViewportSize(phone);
+    await page.goto("/#/staffing/schedule");
+    const sheet = page.getByRole("table", { name: "Staffing Sheet" });
+    const roles = sheet.locator(".sheet-view-role");
+    await expect(roles).toHaveCount(2);
+    await expectReadableNames(sheet.locator(".sheet-event .record-bubble"), 2);
+    await expectReadableNames(roles.locator(".sheet-view-person"), 2);
+    await expectCutWord(sheet.locator(".sheet-event .record-bubble", { hasText: oneWord }), oneWord);
+    for (const role of await roles.all()) {
+      const time = role.locator(".sheet-view-time");
+      expect([range, "6:00 PM – / 10:00 PM"]).toContain((await linesOf(time)).join(" / "));
+      // The name has the line to itself; the time is under it.
+      await expectUnder(time, role.locator(".sheet-view-person"));
+    }
+    await expect(roles.first().locator(".sheet-view-note")).toContainText(note);
+    await expectInsideCard(sheet);
+    await expectScreenWide(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expectInsideCard(sheet);
+    await expectScreenWide(page);
+    // A computer keeps the columns.
+    await page.setViewportSize(desktop);
+    await expect(sheet.getByRole("columnheader", { name: "Event", exact: true })).toBeVisible();
+    await expect.poll(async () => Math.abs((await box(roles.first().locator(".sheet-view-person"))).y - (await box(roles.first().locator(".sheet-view-time"))).y)).toBeLessThan(12);
+  });
+
+  test("a recipe's ingredients: the name, then its quantity, note and cost under it", async ({ page }) => {
+    const items = ["Free-Range Chicken Breast Fillets with the Skin Left On", "Extra Virgin Olive Oil"].map((name) => consumable(name, { unit: "lb" }));
+    await seedInventory({ items });
+    const recipe = await browserDb((db) => createRecipe(db, { userId: signedInUser.id, role: "admin" }, recipeInputSchema.parse({
+      name: "Synthetic Tuscan Chicken", category: "Mains", steps: ["Roast."], yield: { servings: 10, portionSize: "6 oz" },
+      lines: items.map((item, index) => ({ itemId: item.id, quantity: 2, unit: "lb", prepNote: index ? "" : note })),
+    })));
+    await page.setViewportSize(phone);
+    await page.goto(`/#/recipes/${recipe.id}`);
+    const card = page.locator("#recipe-ingredients");
+    await expectReadableNames(card.locator('td[data-line="name"]'), 2);
+    const [chicken, oil] = [card.getByRole("row", { name: /Free-Range/ }), card.getByRole("row", { name: /Olive Oil/ })];
+    await expectUnder(chicken.getByText("2 lb", { exact: true }), chicken.locator('td[data-line="name"]'));
+    await expect(chicken.getByText(note)).toBeVisible();
+    // A line has no place for a note that isn't there.
+    await expect(oil.locator('td[data-line="none"]')).toBeHidden();
+    await expectInsideCard(card);
+    await expectScreenWide(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expectInsideCard(card);
+    await expectScreenWide(page);
+    await page.setViewportSize(desktop);
+    await expect(card.getByRole("columnheader", { name: "Quantity" })).toBeVisible();
+    await expect(oil.locator('td[data-line="none"]')).toHaveText("—");
+    await expect(oil.locator('td[data-line="none"]')).toBeVisible();
+  });
+
+  for (const [title, id, names] of [
+    ["Upcoming Events", "upcoming-events", ".dashboard-card--events td[data-line='name']"],
+    ["This Week", "calendar.page/this-week", ".calendar-week-table td[data-line='name']"],
+  ] as const) {
+    test(`the Dashboard's ${title}: each event's name, then its date and the rest under it`, async ({ page }) => {
+      await seedSoon();
+      await onlyCard(id);
+      await page.setViewportSize(phone);
+      await page.goto("/#/");
+      const card = page.locator(`[data-block-id="${id}"]`);
+      await expectReadableNames(card.locator(names), 2);
+      await expectCutWord(card.locator(".record-bubble", { hasText: oneWord }), oneWord);
+      const row = card.getByRole("row", { name: new RegExp(longName) });
+      for (const cell of await row.locator("td:not([data-line])").all()) await expectUnder(cell, row.locator('td[data-line="name"]'));
+      await expectInsideCard(card);
+      await expectScreenWide(page);
+      await page.setViewportSize({ width: 320, height: 700 });
+      await expectInsideCard(card);
+      await expectScreenWide(page);
+      await page.setViewportSize(desktop);
+      await expect(card.getByRole("columnheader", { name: "Guests" })).toBeVisible();
+    });
+  }
 });

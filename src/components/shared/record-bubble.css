@@ -63,6 +63,12 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* On a phone a name breaks between its words only: a table's column never gets
+   narrower than a word, and a word longer than its line ends in "…". */
+@media (max-width: 640px) {
+  .record-bubble { overflow-wrap: normal; }
+  .record-bubble__name { overflow: hidden; text-overflow: ellipsis; }
+}
 /* Two or more bubbles in one cell (several assignees) sit on a wrapping row. */
 .record-bubbles {
   display: inline-flex;
