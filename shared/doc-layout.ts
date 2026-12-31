@@ -18,13 +18,14 @@ export const LETTER = { width: 612, height: 792 } as const;
 export type TextItem = {
   kind: "text"; x: number; y: number; text: string; face: Face; size: number; color: string; width: number; link?: string;
   // Space between its letters, and the text it is part of with where in it this starts.
-  spacing?: number; src?: string; at?: number; chars?: number; boxed?: boolean;
+  spacing?: number; src?: string; at?: number; chars?: number; field?: boolean; boxed?: boolean;
 };
 // `banner`: the band across the top of a page, with the page's side margins. `head`:
 // a table heading's.
 export type RectItem = { kind: "rect"; x: number; y: number; w: number; h: number; fill: string; banner?: { left: number; right: number }; head?: boolean };
-export type LineItem = { kind: "line"; x1: number; y1: number; x2: number; y2: number; color: string; width: number };
-export type ImageItem = { kind: "image"; x: number; y: number; w: number; h: number; image: DocImage; opacity: number; onBanner?: boolean };
+// A line or a picture someone put in a text says where in it it is.
+export type LineItem = { kind: "line"; x1: number; y1: number; x2: number; y2: number; color: string; width: number; src?: string; at?: number };
+export type ImageItem = { kind: "image"; x: number; y: number; w: number; h: number; image: DocImage; opacity: number; onBanner?: boolean; src?: string; at?: number };
 export type ArrowItem = { kind: "arrow"; x: number; y: number; size: number; color: string };
 export type DotItem = { kind: "dot"; x: number; y: number; r: number; color: string };
 // A filled, outlined box with rounded corners (a tag, a framed table, a timeline's dot).
@@ -47,6 +48,8 @@ export type LayoutPage = { number: number; items: LayoutItem[] };
 // for one that would leave an empty page, which nothing follows.
 export type SectionBox = { id: string; page: number; x: number; y: number; w: number; h: number };
 export type BreakMark = { id: string; page: number; x: number; y: number; w: number; used: boolean };
+// Where a table someone made is on a page, and the edges of its columns.
+export type TableBox = { id: string; page: number; x: number; y: number; w: number; h: number; edges: number[] };
 export type Layout = {
   pages: LayoutPage[];
   fonts: { body: DocPage["font"]; heading: DocPage["font"]; fallback: DocPage["font"] };
@@ -55,6 +58,7 @@ export type Layout = {
   flow: DocBlock[];
   sections: SectionBox[];
   breaks: BreakMark[];
+  tables: TableBox[];
   // Holds no color (doc-gray.ts).
   gray?: boolean;
 };
@@ -120,6 +124,7 @@ class Flow {
   readonly pages: LayoutPage[] = [];
   readonly sections: SectionBox[] = [];
   readonly breaks: BreakMark[] = [];
+  readonly tables: TableBox[] = [];
   private readonly strong: LineItem[] = [];
   private readonly numbers = listNumbers();
   private readonly owners = new WeakMap<DocBlock, string>();
@@ -273,7 +278,10 @@ class Flow {
   }
   private drawLine(line: Line, block: DocParagraph, x: number, width: number) {
     const offset = block.align === "center" ? (width - line.width) / 2 : block.align === "right" ? width - line.width : 0;
-    if (line.image) return this.push({ kind: "image", x: x + offset, y: this.s.y, w: line.image.w, h: line.image.h, image: line.image.image, opacity: 1 });
+    if (line.image) {
+      const { image, w, h } = line.image;
+      return this.push({ kind: "image", x: x + offset, y: this.s.y, w, h, image, opacity: 1, ...(image.src !== undefined && { src: image.src, at: image.at }) });
+    }
     const baseline = this.s.y + line.ascent;
     let at = x + offset;
     for (const segment of block.align === "justify" && line.full ? spread(line, width) : line.segments) {
@@ -289,7 +297,7 @@ class Flow {
       this.push({ kind: "rect", x, y: baseline - size * this.metrics.ascent - 1, w: width, h: size * (this.metrics.ascent + 0.28) + 1, fill: segment.highlight });
     this.push({
       kind: "text", x, y: baseline, text: segment.text, face: segment.face, size, color, width, ...(segment.link && { link: segment.link }), ...(segment.spacing && { spacing: segment.spacing }), ...(segment.boxed && { boxed: true }),
-      ...(segment.src !== undefined && { src: segment.src, at: segment.at, chars: segment.chars }),
+      ...(segment.src !== undefined && { src: segment.src, at: segment.at, chars: segment.chars, ...(segment.field && { field: true }) }),
     });
     const across = (y: number) => this.push({ kind: "line", x1: x, y1: y, x2: x + width, y2: y, color, width: Math.max(0.5, size / 18) });
     if (segment.underline) across(baseline + size * 0.12);
@@ -521,8 +529,18 @@ class Flow {
   private row(block: DocTable, { cells, height }: PlacedRow) {
     const top = this.s.y;
     for (const cell of cells) this.cell(block, cell, top, height, cell.lines);
+    if (block.id) this.tabled(block.id, cells, top, height);
     if (block.line) this.push({ kind: "line", x1: this.s.frame.left, y1: top + height, x2: this.s.frame.right, y2: top + height, color: block.line, width: 0.75 });
     this.s.y = top + height;
+  }
+  // A table's place on this page, a row longer. Its edges are of the row with the most cells.
+  private tabled(id: string, cells: readonly PlacedCell[], y: number, height: number) {
+    const { page, left, right } = this.s.frame;
+    const edges = [...cells.map((cell) => left + cell.x), right];
+    const last = this.tables.at(-1);
+    if (last?.id !== id || last.page !== page || last.x !== left || Math.abs(last.y + last.h - y) > 0.01) return void this.tables.push({ id, page, x: left, y, w: right - left, h: height, edges });
+    last.h += height;
+    if (edges.length > last.edges.length) last.edges = edges;
   }
   private cell(block: DocTable, { one, x: offset, w }: PlacedCell, top: number, height: number, lines: readonly CellLine[]) {
     const pad = padOf(block);
@@ -589,7 +607,7 @@ class Flow {
     }
     this.emit(block);
     const y = this.s.y + block.width / 2;
-    this.push({ kind: "line", x1: this.s.frame.left, y1: y, x2: this.s.frame.right, y2: y, color: block.color, width: block.width });
+    this.push({ kind: "line", x1: this.s.frame.left, y1: y, x2: this.s.frame.right, y2: y, color: block.color, width: block.width, ...(block.src !== undefined && { src: block.src, at: block.at }) });
     this.s.y += block.width + gapAfter(block);
   }
 
@@ -985,10 +1003,11 @@ function spread(line: Line, width: number): Segment[] {
 function wordsOf(segment: Segment): Segment[] {
   const words = segment.text.match(/\s*\S+\s*|\s+/g) ?? [segment.text];
   let at = segment.at ?? 0;
+  if (words.length < 2) return [segment];
   return words.map((text) => {
     const from = at;
     at += text.length;
-    return { ...segment, text, width: segment.width * (text.length / segment.text.length), ...(segment.src !== undefined && { at: from, chars: text.length }) };
+    return { ...segment, text, width: segment.width * (text.length / segment.text.length), ...(segment.src !== undefined && !segment.field && { at: from, chars: text.length }) };
   });
 }
 
@@ -1089,7 +1108,7 @@ export function layoutDocument(model: DocModel, metrics: Metrics): Layout {
   }
   return {
     pages: flow.pages, fonts: { body: settings.font, heading: settings.headingFont ?? settings.font, fallback: FALLBACK_FONT },
-    flow: flow.flow, sections: flow.sections, breaks: flow.breaks,
+    flow: flow.flow, sections: flow.sections, breaks: flow.breaks, tables: flow.tables,
   };
 }
 

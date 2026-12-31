@@ -23,7 +23,7 @@ function beoOf({ content = baseBeoContent(), change = () => {}, input = () => {}
 } = {}) {
   const event = sampleBeoContent();
   change(event);
-  const made = { ...sampleBeo({ id: ID, templateId: ID, number: 1, content }, event), salesperson: { name: "Sam Sample", title: "Event Designer", phone: "(202) 555-0100", email: "sam@example.com" }, marks: true } as RenderInput;
+  const made = { ...sampleBeo({ id: ID, templateId: ID, number: 1, content }, event), salesperson: { name: "Sam Sample", title: "Event Designer", phone: "(202) 555-0100", email: "sam@example.com" }, marks: { of: "document" } } as RenderInput;
   const images = made.images!;
   const photos = new Map([...images.photos ?? []].map(([id]) => [id, colorful()] as const));
   made.images = { ...images, logo: lightLogo(), watermark: colorful(), photos, inserts: new Map([...images.inserts ?? []].map(([id]) => [id, colorful()] as const)) };

@@ -48,7 +48,8 @@ export const lineStyleSchema = z.object({
   highlight: hex,
   align: z.enum(textAligns),
   indent: z.number().int().min(0).max(MAX_INDENT),
-  list: z.enum(["bullet", "number"]),
+  // none: a list's line without its mark.
+  list: z.enum(["bullet", "number", "none"]),
 }).partial();
 export type LineStyle = z.infer<typeof lineStyleSchema>;
 
@@ -169,4 +170,72 @@ export function withoutSection(sections: readonly { id: string }[], layout: Docu
 export function lineNow(one: { then: readonly string[] } & ({ before: string } | { after: string }), lines: ReadonlySet<string>): string | null {
   const own = "before" in one ? one.before : one.after;
   return lines.has(own) ? own : one.then.find((key) => lines.has(key)) ?? null;
+}
+
+// --- Changes in the editor: one section at a time --------------------------------
+
+// The order of all of a document's sections with one moved to where another is that
+// prints: before it when it was after it, and after it when it was before.
+export function movedTo(order: readonly string[], section: string, target: string): string[] {
+  const [from, to] = [order.indexOf(section), order.indexOf(target)];
+  if (from < 0 || to < 0 || from === to) return [...order];
+  const rest = order.filter((one) => one !== section);
+  rest.splice(rest.indexOf(target) + (from < to ? 1 : 0), 0, section);
+  return rest;
+}
+const named = (ids: readonly string[]) => ids.map((one) => ({ id: one }));
+// A layout with its sections in another order. `printed`: the ones on the pages. Of
+// two that still stand side by side, the same one stays the wider.
+export function withOrder(layout: DocumentLayout, order: readonly string[], printed: ReadonlySet<string>): DocumentLayout {
+  const pairs = (ids: readonly string[]) => inPairsOf(named(ids.filter((one) => printed.has(one))), layout);
+  const before = pairs(layout.order);
+  return pairs(order).reduce((next, { left, right }) => {
+    const turned = right && before.find((one) => one.left.id === right.id && one.right?.id === left.id);
+    const share = turned && placeOf(layout, turned.left.id).share;
+    return share && share !== "even" ? withPlace(next, left.id, { share: share === "left" ? "right" : "left" }) : next;
+  }, { ...layout, order: [...order] });
+}
+
+// The style of lines, each beside what it had. A choice that is undefined goes back
+// to the template's.
+export function withLines(layout: DocumentLayout, keys: Iterable<string>, change: LineStyle): DocumentLayout {
+  const lines = { ...layout.lines };
+  for (const key of keys) {
+    const next = Object.fromEntries(Object.entries({ ...lines[key], ...change }).filter(([, value]) => value !== undefined));
+    if (Object.keys(next).length) lines[key] = next;
+    else delete lines[key];
+  }
+  return { ...layout, lines };
+}
+export const withoutStyles = (layout: DocumentLayout, keys: Iterable<string>): DocumentLayout => {
+  const gone = new Set(keys);
+  return { ...layout, lines: Object.fromEntries(Object.entries(layout.lines).filter(([key]) => !gone.has(key))) };
+};
+
+const FOLLOWING = 80;
+// The lines after one, for a break or a picture that outlives it.
+export const linesAfter = (lines: readonly string[], key: string) => lines.slice(lines.indexOf(key) + 1).slice(0, FOLLOWING);
+export function withBreak(layout: DocumentLayout, name: string, lines: readonly string[], key: string): DocumentLayout {
+  const now = new Set(lines);
+  if (layout.breaks.some((one) => lineNow(one, now) === key)) return layout;
+  return { ...layout, breaks: [...layout.breaks, { id: name, before: key, then: linesAfter(lines, key) }] };
+}
+export const withoutBreak = (layout: DocumentLayout, name: string): DocumentLayout => ({ ...layout, breaks: layout.breaks.filter((one) => one.id !== name) });
+
+// What a document has left of its own layout when its sections go back to the
+// template's: the styles of its lines, and the dividers and pictures between them.
+export function withoutPlaces(own: DocumentLayout | null, template: DocumentLayout | null | undefined): DocumentLayout | null {
+  if (!own || (!Object.keys(own.lines).length && !own.inserts.length)) return null;
+  return { ...(template ?? emptyLayout()), lines: own.lines, inserts: own.inserts };
+}
+
+// A layout after its document's custom sections were added to, taken from or put in
+// another order elsewhere.
+export function withCustomSections(layout: DocumentLayout | null, before: readonly string[], now: readonly string[]): DocumentLayout | null {
+  if (!layout || (before.length === now.length && before.every((one, at) => one === now[at]))) return layout;
+  const gone = before.filter((one) => !now.includes(one));
+  const kept = gone.reduce((next, one) => withoutSection(named(next.order), next, one), layout);
+  const moved = now.filter((one) => kept.order.includes(one));
+  let at = 0;
+  return { ...kept, order: kept.order.map((one) => (moved.includes(one) ? moved[at++] : one)) };
 }

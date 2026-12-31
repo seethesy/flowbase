@@ -41,6 +41,8 @@ type Style = {
   face: Face; size: number; color: string; underline: boolean; strike?: boolean; highlight?: string; boxed?: boolean; link?: string; spacing?: number;
   // The text it is part of, where in it this starts and how many of its characters it is.
   src?: string; at?: number; chars?: number;
+  // A field's value, which stands for all of its characters at once.
+  field?: boolean;
 };
 export type Segment = Style & { text: string; width: number; tag?: PlacedTag; check?: boolean };
 // A tag in a line: its text in the faces that draw it, after its picture (a tag
@@ -65,13 +67,13 @@ export function breakLines(block: Pick<DocParagraph, "heading" | "band" | "conte
   let used = 0;
   const finish = (full = false) => {
     // Trailing spaces don't count toward the width.
-    while (current.length && current[current.length - 1].check === undefined && !current[current.length - 1].text.trim()) used -= current.pop()!.width;
+    while (current.length && current[current.length - 1].check === undefined && !current[current.length - 1].text.trim() && !isPlace(current[current.length - 1])) used -= current.pop()!.width;
     const last = current[current.length - 1];
     if (last && !last.tag && last.check === undefined && last.text !== last.text.trimEnd()) {
       const trimmed = last.text.trimEnd();
       const trimmedWidth = textWidth(metrics, trimmed, last);
       used -= last.width - trimmedWidth;
-      current[current.length - 1] = { ...last, text: trimmed, width: trimmedWidth, ...(last.chars !== undefined && { chars: last.chars - (last.text.length - trimmed.length) }) };
+      current[current.length - 1] = { ...last, text: trimmed, width: trimmedWidth, ...(last.chars !== undefined && !last.field && { chars: last.chars - (last.text.length - trimmed.length) }) };
     }
     const size = current.reduce((max, segment) => Math.max(max, segment.size), own);
     // A tag's box, and the space between two rows of them.
@@ -91,7 +93,7 @@ export function breakLines(block: Pick<DocParagraph, "heading" | "band" | "conte
       const cleaned = metrics.clean ? metrics.clean(piece.text, face) : piece.text;
       const from = at;
       at += piece.text.length;
-      return { ...segment, face, text: cleaned, width: textWidth(metrics, cleaned, { ...segment, face }), ...(segment.src !== undefined && { at: from, chars: piece.text.length }) };
+      return { ...segment, face, text: cleaned, width: textWidth(metrics, cleaned, { ...segment, face }), ...(segment.src !== undefined && (segment.field ? { at: segment.at, chars: segment.chars } : { at: from, chars: piece.text.length })) };
     });
   };
   const push = (segment: Segment) => {
@@ -120,12 +122,14 @@ export function breakLines(block: Pick<DocParagraph, "heading" | "band" | "conte
     const style: Style = {
       face, size, color: part.color ?? settings.color ?? "000000", underline: Boolean(part.underline), highlight: part.highlight,
       ...(part.strike && { strike: true }), ...(part.boxed && { boxed: true }), ...(part.link && { link: part.link }), ...(part.spacing && { spacing: part.spacing }), ...(part.src !== undefined && { src: part.src }),
+      ...(part.field !== undefined && { field: true, chars: part.field }),
     };
+    if (!part.text && part.src !== undefined) return push({ ...style, text: "", width: 0, at: part.at ?? 0, chars: part.field ?? 0 });
     // Words with the spaces after them, so a line breaks between words.
     let at = part.at ?? 0;
     for (const word of part.text.match(/\S+\s*|\s+/g) ?? []) {
       const from = at;
-      at += word.length;
+      if (part.field === undefined) at += word.length;
       const wordWidth = textWidth(metrics, word.trimEnd(), style);
       if (used + wordWidth > width && current.some((segment) => segment.check !== undefined || segment.text.trim())) finish(true);
       if (!current.length && !word.trim()) continue;
@@ -135,7 +139,7 @@ export function breakLines(block: Pick<DocParagraph, "heading" | "band" | "conte
         while (rest) {
           let take = rest.length;
           while (take > 1 && used + textWidth(metrics, rest.slice(0, take), style) > width) take--;
-          add({ ...style, text: rest.slice(0, take), at: from + word.length - rest.length });
+          add({ ...style, text: rest.slice(0, take), at: part.field === undefined ? from + word.length - rest.length : from });
           rest = rest.slice(take);
           if (rest) finish();
         }
@@ -163,16 +167,19 @@ export function breakLines(block: Pick<DocParagraph, "heading" | "band" | "conte
 const textWidth = (metrics: Metrics, text: string, { face, size, spacing }: Pick<Style, "face" | "size" | "spacing">) =>
   metrics.width(text, face, size) + (spacing ? spacing * Array.from(text).length : 0);
 
+// A place for the cursor with no text of its own (an empty line).
+const isPlace = (segment: Segment) => segment.src !== undefined && segment.text === "";
+
 const sameStyle = (a: Segment, b: Segment) =>
   a.face === b.face && a.size === b.size && a.color === b.color && a.underline === b.underline && Boolean(a.strike) === Boolean(b.strike) && a.highlight === b.highlight && a.boxed === b.boxed
-  && a.link === b.link && a.spacing === b.spacing && a.src === b.src && (a.src === undefined || (a.at ?? 0) + (a.chars ?? 0) === b.at);
+  && a.link === b.link && a.spacing === b.spacing && a.src === b.src && Boolean(a.field) === Boolean(b.field) && (a.src === undefined || (a.field ? a.at === b.at : (a.at ?? 0) + (a.chars ?? 0) === b.at));
 // Neighbouring words in the same style become one text run.
 function mergeSegments(segments: Segment[]) {
   const merged: Segment[] = [];
   for (const segment of segments) {
     const last = merged[merged.length - 1];
     if (last && !last.tag && !segment.tag && last.check === undefined && segment.check === undefined && sameStyle(last, segment))
-      merged[merged.length - 1] = { ...last, text: last.text + segment.text, width: last.width + segment.width, ...(last.chars !== undefined && { chars: last.chars + (segment.chars ?? 0) }) };
+      merged[merged.length - 1] = { ...last, text: last.text + segment.text, width: last.width + segment.width, ...(last.chars !== undefined && !last.field && { chars: last.chars + (segment.chars ?? 0) }) };
     else merged.push(segment);
   }
   return merged;

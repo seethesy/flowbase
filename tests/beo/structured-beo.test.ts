@@ -283,19 +283,19 @@ describe("Line notes from recipes, and printing", () => {
     const model = printed(withLineNotes({ "menu:m0": "Plate the jus last\nWarm plates", [`drink:drinks-soft:menu:${recipe.lemonade}`]: "Mint sprig" }));
     const rib = paragraphWith(model, "Synthetic short rib")!;
     expect(rib.list).toEqual({ type: "bullet", level: 0 });
-    expect(rib.content).toEqual([
+    expect(rib.content).toMatchObject([
       { kind: "text", text: "Synthetic short rib" },
       { kind: "lineBreak" },
       { kind: "text", text: "Plate the jus last", italic: true },
       { kind: "lineBreak" },
       { kind: "text", text: "Warm plates", italic: true },
     ]);
-    expect(paragraphWith(model, "Synthetic tart")!.content).toEqual([{ kind: "text", text: "Synthetic tart" }]);
-    expect(paragraphWith(model, "Synthetic lemonade")!.content.slice(1)).toEqual([{ kind: "lineBreak" }, { kind: "text", text: "Mint sprig", italic: true }]);
-    expect(paragraphWith(model, "Synthetic cola")!.content).toEqual([{ kind: "text", text: "Synthetic cola" }]);
+    expect(paragraphWith(model, "Synthetic tart")!.content).toMatchObject([{ kind: "text", text: "Synthetic tart" }]);
+    expect(paragraphWith(model, "Synthetic lemonade")!.content.slice(1)).toMatchObject([{ kind: "lineBreak" }, { kind: "text", text: "Mint sprig", italic: true }]);
+    expect(paragraphWith(model, "Synthetic cola")!.content).toMatchObject([{ kind: "text", text: "Synthetic cola" }]);
     // Without notes every line prints as before: no extra paragraph or line.
     const plain = printed(withLineNotes({}));
-    expect(paragraphWith(plain, "Synthetic short rib")!.content).toEqual([{ kind: "text", text: "Synthetic short rib" }]);
+    expect(paragraphWith(plain, "Synthetic short rib")!.content).toMatchObject([{ kind: "text", text: "Synthetic short rib" }]);
     expect(plain.body.length).toBe(model.body.length);
   });
 
@@ -303,7 +303,7 @@ describe("Line notes from recipes, and printing", () => {
     const model = printed(withLineNotes({ "staff:s1": "Black aprons", "setup:rental-0": "Ivory only" }));
     const cells = model.body.flatMap((block) => (block.kind === "table" ? block.rows.map((row) => row.cells[0].blocks) : []));
     const staff = cells.find((blocks) => plainText(blocks).startsWith("Synthetic server"))!;
-    expect(staff[0].kind === "paragraph" && staff[0].content).toEqual([{ kind: "text", text: "Synthetic server" }, { kind: "lineBreak" }, { kind: "text", text: "Black aprons", italic: true }]);
+    expect(staff[0].kind === "paragraph" && staff[0].content).toMatchObject([{ kind: "text", text: "Synthetic server" }, { kind: "lineBreak" }, { kind: "text", text: "Black aprons", italic: true }]);
     expect(plainText(cells.find((blocks) => plainText(blocks).startsWith("Synthetic rental 1"))!)).toContain("Ivory only");
   });
 

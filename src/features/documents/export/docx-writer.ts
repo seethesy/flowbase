@@ -234,6 +234,7 @@ function writeTable(block: DocTable, numbering: Numbering) {
   return new Table({
     width: { size: frame.twips, type: WidthType.DXA },
     columnWidths: block.rail ? [RAIL_TWIPS, ...widths] : widths,
+    layout: block.fixed ? TableLayoutType.FIXED : undefined,
     borders: block.frame ? framed(block.frame) : borders(block.borders),
     // A row never splits, and each row keeps with the next, so a
     // table that fits on a page moves to the next page whole (Word splits a

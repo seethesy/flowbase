@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { draftValueKeys, placeholderKey, type DraftValueKey } from "./proposal-drafts";
+import { cleanRich } from "./rich-text";
 import { id } from "./schema-primitives";
 import { documentLayoutSchema } from "./section-layout";
 
@@ -122,10 +123,23 @@ export const fillTokens = (text: string, values: Partial<Record<FieldKey, string
     return key ? (values[key] ?? "").trim() : whole;
   });
 
+// A text cut into its tokens and what is between them.
+export function tokenPieces(text: string): { text: string; token: boolean }[] {
+  const pieces: { text: string; token: boolean }[] = [];
+  let from = 0;
+  for (const match of text.matchAll(TOKEN)) {
+    if (!tokenKey(match[1])) continue;
+    if (match.index > from) pieces.push({ text: text.slice(from, match.index), token: false });
+    pieces.push({ text: match[0], token: true });
+    from = match.index + match[0].length;
+  }
+  return from < text.length || !pieces.length ? [...pieces, { text: text.slice(from), token: false }] : pieces;
+}
+
 // --- Rich text -------------------------------------------------------------------
 
-// TipTap JSON (the editor's schema): headings, paragraphs, bold, italic,
-// underline, lists. Checked for shape only; the editor's schema is the rule.
+// TipTap JSON (the editor's schema), kept to the blocks and styles the editors
+// offer (rich-text.ts).
 export type RichNode = { type: string; text?: string; attrs?: Record<string, unknown>; marks?: { type: string; attrs?: Record<string, unknown> }[]; content?: RichNode[] };
 const richNode: z.ZodType<RichNode> = z.lazy(() =>
   z.object({
@@ -136,7 +150,7 @@ const richNode: z.ZodType<RichNode> = z.lazy(() =>
     content: z.array(richNode).max(2000).optional(),
   }),
 );
-export const richDocSchema = z.object({ type: z.literal("doc"), content: z.array(richNode).max(2000).default([]) });
+export const richDocSchema = z.object({ type: z.literal("doc"), content: z.array(richNode).max(2000).default([]) }).overwrite(cleanRich);
 export type RichDoc = z.infer<typeof richDocSchema>;
 
 export const richText = (node: { text?: string; content?: RichNode[] }): string =>

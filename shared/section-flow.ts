@@ -34,8 +34,8 @@ const COLUMN_GAP = 14;
 const strongest = (...all: SectionPlace["newPage"][]) => (all.includes("on") ? "on" : all.includes("soft") ? "soft" : "off");
 
 export function flowSections({ sections, layout, width, gap, opening, dropsBreaks, named, look }: SectionFlow): DocBlock[] {
-  const own = Boolean(layout?.order.length);
-  const list = own ? inOrder(sections.filter((one) => !one.pageBreak), layout!.order) : sections;
+  // In an order someone made, only what prints stands beside something.
+  const list = layout?.order.length ? inOrder(sections.filter((one) => !one.pageBreak), layout.order).filter((one) => one.draw(width).length) : sections;
   const body = [...opening];
   // The rows of sections side by side that the next such row follows.
   let rows: DocRows | null = null;
@@ -141,7 +141,7 @@ function styledParagraph(block: DocParagraph, lines: DocumentLayout["lines"], lo
   const own = lines[keyOf(block) ?? ""];
   return {
     ...block, content: style(block.content), ...(block.oneLine && { oneLine: style(block.oneLine) }), ...(block.end && { end: style(block.end) }),
-    ...(own?.align && { align: own.align }), ...(own?.indent && { indent: (block.indent ?? 0) + own.indent * look.indent }), ...(own?.list && { list: { type: own.list, level: block.list?.level ?? 0 } }),
+    ...(own?.align && { align: own.align }), ...(own?.indent && { indent: (block.indent ?? 0) + own.indent * look.indent }), ...(own?.list && { list: own.list === "none" ? undefined : { type: own.list, level: block.list?.level ?? 0 } }),
   };
 }
 const inCells = (table: DocTable, change: (block: DocParagraph) => DocParagraph): DocTable =>
@@ -149,6 +149,9 @@ const inCells = (table: DocTable, change: (block: DocParagraph) => DocParagraph)
 
 // Whether a layout has anything to say about single lines.
 export const marksLines = (layout: DocumentLayout | null) => Boolean(layout && (Object.keys(layout.lines).length || layout.breaks.length || layout.inserts.length));
+
+// What the editor calls a divider or a picture put after a line.
+export const insertKey = (id: string) => `insert:${id}`;
 
 const keysOf = (block: DocBlock): string[] => {
   if (block.kind === "paragraph") return [keyOf(block) ?? ""].filter(Boolean);
@@ -176,8 +179,9 @@ function lined(blocks: readonly DocBlock[], section: string, layout: DocumentLay
     const key = lineNow(one, keys);
     if (!key) continue;
     const image = one.kind === "image" && one.attachmentId ? look.picture(one.attachmentId) : null;
-    const block: DocBlock | null = one.kind === "divider" ? { kind: "rule", color: look.quiet, width: 0.75 }
-      : image && { kind: "paragraph", content: [{ ...image, width: one.width, height: Math.round((image.height * one.width) / image.width) }] };
+    const place = { src: insertKey(one.id), at: 0 };
+    const block: DocBlock | null = one.kind === "divider" ? { kind: "rule", color: look.quiet, width: 0.75, ...place }
+      : image && { kind: "paragraph", content: [{ ...image, width: one.width, height: Math.round((image.height * one.width) / image.width), ...place }] };
     if (block) next = next.flatMap((each) => (keysOf(each).includes(key) ? [each, block] : [each]));
   }
   return next;

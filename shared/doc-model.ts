@@ -27,6 +27,8 @@ export type DocRun = {
   // starts, so the editor knows what someone selects on the page.
   src?: string;
   at?: number;
+  // A field's value: it stands for this many characters of the text, all or none.
+  field?: number;
 };
 export type DocLineBreak = { kind: "lineBreak" };
 export type DocImageType = "png" | "jpg" | "gif" | "bmp";
@@ -37,6 +39,8 @@ export type DocImage = {
   width: number;
   height: number;
   alt?: string;
+  src?: string;
+  at?: number;
 };
 // A word in bold beside its picture, never split from it. With a fill it is a
 // tag: a rounded label, outlined unless it is plain; without one, a small heading.
@@ -91,9 +95,13 @@ export type DocTableRow = { cells: DocCell[]; keep?: boolean; dot?: "open" | "fi
 export type DocFrame = { color: string; fill: string; dashed?: boolean };
 export type DocTable = {
   kind: "table";
+  // What the editor calls it.
+  id?: string;
   borders: boolean;
   rows: DocTableRow[];
   widths?: number[];
+  // Its columns keep those widths in Word too, whatever is in them.
+  fixed?: boolean;
   frame?: DocFrame;
   // One thin line under each row, in place of borders.
   line?: string;
@@ -114,7 +122,7 @@ export type DocTable = {
 export type DocPageBreak = { kind: "pageBreak"; id?: string; soft?: boolean };
 // A horizontal line across the text width (the invoice statement's
 // accent bar and dividers). Points; space above and below defaults to 6.
-export type DocRule = { kind: "rule"; color: string; width: number; spaceBefore?: number; spaceAfter?: number };
+export type DocRule = { kind: "rule"; color: string; width: number; spaceBefore?: number; spaceAfter?: number; src?: string; at?: number };
 // A part of the document under its own heading, with how it is placed. Its id is
 // what the editor calls it.
 export type DocSection = {

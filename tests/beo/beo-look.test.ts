@@ -21,7 +21,7 @@ const template = { id: ID, templateId: ID, number: 1, content: baseBeoContent() 
 const beoOf = (change: (content: BeoContent) => void = () => {}, input: (input: RenderInput) => void = () => {}) => {
   const content = sampleBeoContent();
   change(content);
-  const made = { ...sampleBeo(template, content), salesperson: { name: "Sam Sample", title: "Event Designer", phone: "(202) 555-0100", email: "sam@example.com" }, marks: true } as RenderInput;
+  const made = { ...sampleBeo(template, content), salesperson: { name: "Sam Sample", title: "Event Designer", phone: "(202) 555-0100", email: "sam@example.com" }, marks: { of: "document" } } as RenderInput;
   input(made);
   return made;
 };
