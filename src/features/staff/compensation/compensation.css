@@ -1,0 +1,63 @@
+/* Compensation: pay rates, hours, earnings and payroll. */
+.rate-chip {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--rate-bg);
+  color: var(--rate-fg);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  white-space: nowrap;
+}
+.rate-chip--none { --rate-bg: var(--tone-neutral-bg); --rate-fg: var(--tone-neutral-fg); }
+.rate-chip--green { --rate-bg: var(--rate-green-bg); --rate-fg: var(--rate-green-fg); }
+.rate-chip--purple { --rate-bg: var(--rate-purple-bg); --rate-fg: var(--rate-purple-fg); }
+.rate-chip--orange { --rate-bg: var(--rate-orange-bg); --rate-fg: var(--rate-orange-fg); }
+.rate-chip--yellow { --rate-bg: var(--rate-yellow-bg); --rate-fg: var(--rate-yellow-fg); }
+.rate-chip--blue { --rate-bg: var(--rate-blue-bg); --rate-fg: var(--rate-blue-fg); }
+.rate-chip--teal { --rate-bg: var(--rate-teal-bg); --rate-fg: var(--rate-teal-fg); }
+.pay-quiet { color: var(--muted); font-size: 13px; }
+
+/* Company Settings › Compensation. */
+.pay-schedule { display: grid; gap: 14px; }
+.pay-schedule__row {
+  display: grid;
+  grid-template-columns: minmax(110px, 2fr) 3fr;
+  align-items: center;
+  gap: 6px 16px;
+}
+.pay-schedule__row > input,
+.pay-schedule__row > .fb-select { width: 100%; min-width: 0; }
+.pay-schedule__error {
+  grid-column: 2;
+  margin: 0;
+  color: var(--error);
+  font-size: 12px;
+}
+.pay-schedule__preview {
+  display: grid;
+  gap: 4px;
+  padding-top: 14px;
+  border-top: var(--hairline);
+}
+.pay-schedule__preview p { margin: 0; }
+.pay-amount .amount-box { width: 110px; text-align: left; }
+.pay-position { display: grid; gap: 2px; }
+.pay-position small { color: var(--muted); }
+/* A rate as a card on a phone: its name, then each control on its own line. */
+.pay-card { display: grid; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.pay-card__title { font-size: 15px; }
+.pay-card .amount-box,
+.pay-card .fb-select--field { width: 100%; min-height: 44px; }
+.pay-card .fb-select--pill { justify-self: start; min-height: 44px; }
+.pay-card__check,
+.pay-card__row { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.pay-card__row { justify-content: space-between; }
+@media (max-width: 640px) {
+  .pay-schedule__row { grid-template-columns: 1fr; }
+  .pay-schedule__error { grid-column: 1; }
+  .pay-schedule__row > input,
+  .pay-schedule__row > .fb-select { min-height: 44px; }
+}

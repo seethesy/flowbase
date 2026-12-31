@@ -1321,6 +1321,7 @@
     "communications.communication-log.time": [],
     "communications.communication-log.time-field": [],
     "communications.communication-log.view-task": [],
+    "compensation.no-rate": [],
     "content.album.count-of.one": [
       "count",
       "matching"
@@ -4425,6 +4426,7 @@
     "nav.collector-health": [],
     "nav.company": [],
     "nav.company-settings": [],
+    "nav.compensation": [],
     "nav.connections": [],
     "nav.content": [],
     "nav.contracts": [],
@@ -4654,6 +4656,7 @@
     "notifications.settings.section.developer": [],
     "notifications.settings.section.messages": [],
     "notifications.settings.section.operations": [],
+    "notifications.settings.section.pay": [],
     "notifications.settings.section.sales": [],
     "notifications.settings.section.schedule": [],
     "notifications.settings.section.tasks": [],
@@ -5807,6 +5810,74 @@
     "settings.company-settings.save-company-profile": [],
     "settings.company-settings.shown-at-the-top-of": [],
     "settings.company-settings.website": [],
+    "settings.compensation.add-rate": [],
+    "settings.compensation.all-positions": [],
+    "settings.compensation.approves-hours": [],
+    "settings.compensation.choose-position": [],
+    "settings.compensation.company-rate": [],
+    "settings.compensation.counts-from": [
+      "date"
+    ],
+    "settings.compensation.first-day": [],
+    "settings.compensation.hours-due": [],
+    "settings.compensation.length": [],
+    "settings.compensation.longer-period": [
+      "days",
+      "period"
+    ],
+    "settings.compensation.next-paychecks": [],
+    "settings.compensation.no-positions": [],
+    "settings.compensation.no-staff-rates": [],
+    "settings.compensation.pay-schedule": [],
+    "settings.compensation.paycheck-date": [],
+    "settings.compensation.position-approves": [
+      "position"
+    ],
+    "settings.compensation.position-color": [
+      "position"
+    ],
+    "settings.compensation.position-rate": [
+      "position"
+    ],
+    "settings.compensation.position-rates": [],
+    "settings.compensation.positions": [],
+    "settings.compensation.rate-amount": [
+      "name"
+    ],
+    "settings.compensation.rate-form.added": [],
+    "settings.compensation.rate-form.cancel": [],
+    "settings.compensation.rate-form.choose-name": [],
+    "settings.compensation.rate-form.hint": [],
+    "settings.compensation.rate-form.name": [],
+    "settings.compensation.rate-form.name-missing": [],
+    "settings.compensation.rate-form.pay-type": [],
+    "settings.compensation.rate-form.position": [],
+    "settings.compensation.rate-form.rate": [],
+    "settings.compensation.rate-form.rate-missing": [],
+    "settings.compensation.rate-form.salary": [],
+    "settings.compensation.rate-form.title": [],
+    "settings.compensation.rate-pay-type": [
+      "name"
+    ],
+    "settings.compensation.rate-position": [
+      "name"
+    ],
+    "settings.compensation.rates": [],
+    "settings.compensation.remove-body": [],
+    "settings.compensation.remove-confirm": [],
+    "settings.compensation.remove-rate": [
+      "name"
+    ],
+    "settings.compensation.remove-title": [
+      "name"
+    ],
+    "settings.compensation.save-schedule": [],
+    "settings.compensation.staff-rates": [],
+    "settings.compensation.title": [],
+    "settings.compensation.two-weeks": [],
+    "settings.compensation.typed-position": [
+      "label"
+    ],
     "settings.connections.bark.about": [],
     "settings.connections.bark.name": [],
     "settings.connections.bark.step-1": [],
@@ -7896,6 +7967,8 @@
     "settings.analytics.workflows.",
     "settings.categories.",
     "settings.company.",
+    "settings.compensation.position-rates.",
+    "settings.compensation.staff-rates.",
     "settings.connections.",
     "settings.default-settings.readiness-kind.",
     "settings.deleted-records.",
@@ -8591,6 +8664,14 @@
       ],
       "fieldCards": []
     },
+    "settings.compensation": {
+      "blocks": [
+        "pay-schedule",
+        "position-rates",
+        "staff-rates"
+      ],
+      "fieldCards": []
+    },
     "settings.connections": {
       "blocks": [
         "bark",
@@ -8891,6 +8972,8 @@
     "settings.analytics.automation",
     "settings.analytics.workflows",
     "settings.categories",
+    "settings.compensation.position-rates",
+    "settings.compensation.staff-rates",
     "settings.deleted-records",
     "settings.import-log",
     "settings.locations",
@@ -8916,6 +8999,7 @@
     "analytics.sales",
     "company-settings",
     "company-settings.company",
+    "company-settings.compensation",
     "company-settings.events",
     "company-settings.history",
     "company-settings.imports",

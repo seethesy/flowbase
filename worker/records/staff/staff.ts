@@ -9,7 +9,7 @@ import {
   type StaffMember,
   type StaffUpdate,
 } from "../../../shared/staff";
-import { rateLabel } from "../../../shared/staff-pay";
+import { isSamePerson, ownRatesText } from "../../../shared/pay-rates";
 import { richTextPlain } from "../../../shared/rich-text-plain";
 import { seesContacts, serializeFields } from "../../../shared/visibility";
 import { writeAudit } from "../../audit/log";
@@ -19,6 +19,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { staffNotesText } from "../notes/record-notes";
 import { assertMayChangeAccount, assertMayGiveRole, assertMayTakeRole } from "../settings/engineer-role";
 import { assertListLabels } from "../settings/settings";
+import { currentStaffRates } from "./pay-rates";
 import { staffSkillsByUser } from "./skills";
 
 // Staff directory and profiles. Everyone signed in reads the directory;
@@ -74,19 +75,15 @@ const presented = async (db: DbLike, actor: Actor, row: typeof users.$inferSelec
   skills: (await staffSkillsByUser(db, [row.id])).get(row.id) ?? [],
 });
 
-// Pay type and rate ride along only for people who may read pay:
-// everyone else's response has no pay keys at all.
+// The pay type and the rates someone has of their own ride along only for people
+// who may read pay: everyone else's response has no pay keys at all.
 async function withPay(db: DbLike, actor: Actor, members: StaffMember[]): Promise<StaffMember[]> {
   if (!can(actor, "staff.pay.read")) return members;
-  const rows = await db.select().from(staffPay).where(isNull(staffPay.archivedAt));
-  const byName = new Map(rows.map((row) => [row.staffFullName.toLowerCase(), row]));
+  const rates = await currentStaffRates(db);
   return members.map((member) => {
-    const pay = byName.get(member.name.trim().toLowerCase());
-    return {
-      ...member,
-      payType: pay?.payType ?? null,
-      payRate: pay ? rateLabel(pay.rateCents, pay.rateUnit) : "",
-    };
+    const own = rates.filter((rate) => isSamePerson({ userId: rate.userId, name: rate.staffName }, { userId: member.id, name: member.name }));
+    const all = own.find((rate) => rate.positionId === null && rate.unplacedLabel === null);
+    return { ...member, payType: all?.payType ?? null, payRate: ownRatesText(own) };
   });
 }
 
@@ -163,7 +160,8 @@ export async function pendingProposalRequest(db: DbLike, userId: string) {
   };
 }
 
-// Pay is linked by full name, so two listed staff can't share one.
+// Pay from before a person had an id is kept by full name, so two listed staff
+// can't share one.
 async function assertNameFree(tx: DbLike, name: string, exceptId?: string) {
   const [taken] = await tx
     .select({ id: users.id })

@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { drizzle } from "drizzle-orm/postgres-js";
 import { eq } from "drizzle-orm";
 import type { JSONContent } from "@tiptap/core";
@@ -86,6 +86,9 @@ export async function resetBrowserDatabase(sections: Section[]) {
         })),
       ),
     );
+    // ...and the positions' pay settings that go with them.
+    const payRates = readdirSync("drizzle").find((name) => name.endsWith("_pay_rates.sql"))!;
+    await client.unsafe(readFileSync(`drizzle/${payRates}`, "utf8").split("--> statement-breakpoint")[0]);
     // The truncate also clears the starter help guides migration 0171 seeds:
     // run that migration's insert again, then the one that names the buttons
     // and cards as the screens do.

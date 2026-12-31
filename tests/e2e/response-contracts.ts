@@ -137,6 +137,8 @@ import { recentChangeSchema } from "../../shared/recent-changes";
 import { completedTasksSchema } from "../../shared/completed-tasks";
 import { staffMemberSchema } from "../../shared/staff";
 import { payExceptionSchema, payrollSchema, staffPaySchema } from "../../shared/staff-pay";
+import { payRatesSchema, positionPaySchema, staffRateSchema } from "../../shared/pay-rates";
+import { paySettingsScheduleSchema } from "../../shared/pay-periods";
 import {
   notificationInboxSchema,
   notificationPreferencesSchema,
@@ -582,6 +584,13 @@ export function responseSchema(
     if (id === "exceptions")
       return method === "DELETE" ? z.object({ archived: z.string() }) : payExceptionSchema;
     return method === "GET" ? payrollSchema : staffPaySchema;
+  }
+  // Company Settings › Compensation.
+  if (resource === "pay-settings") {
+    if (id === "schedule") return paySettingsScheduleSchema;
+    if (id === "positions") return positionPaySchema;
+    if (id === "staff-rates") return method === "DELETE" ? z.object({ removed: z.string() }) : staffRateSchema;
+    return payRatesSchema;
   }
   // Messages.
   if (resource === "messages") {

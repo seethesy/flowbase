@@ -124,6 +124,8 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "order-lists": ["inventory", "vendors"],
   // Sales › Payment: scheduled and received payments by event and client name.
   payments: ["events", "clients"],
+  // Company Settings › Compensation: positions, people and their rates.
+  "pay-settings": ["pay", "staff", "users"],
   permissions: ["settings"],
   "photo-upload-events": ["documents", "events"],
   photos: ["documents", "events"],
@@ -149,7 +151,7 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "sms-outbox": ["leads", "communications", "settings"],
   sops: ["documents"],
   staff: ["staff", "users", "time", "record-notes"],
-  "staff-pay": ["staff", "time"],
+  "staff-pay": ["pay", "staff", "events"],
   tasks: ["tasks", "events", "record-notes"],
   "time-report": ["time", "staff"],
   "ui-copy": ["copy"],

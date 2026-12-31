@@ -55,6 +55,7 @@ import { withPolicyScope } from "./policy-scope";
 import { fieldProjection } from "./fields";
 import { staffRoutes } from "./routes/staff/staff";
 import { skillRoutes } from "./routes/staff/skills";
+import { paySettingsRoutes } from "./routes/staff/pay-settings";
 import { staffPayRoutes } from "./routes/staff/staff-pay";
 import { scheduleRoutes } from "./routes/staff/schedule";
 import { eventStaffRoutes } from "./routes/events/event-staff";
@@ -363,6 +364,7 @@ export function createApp(options: Options = {}) {
   app.route("/api/staff", staffRoutes(options));
   app.route("/api/skills", skillRoutes(options));
   app.route("/api/staff-pay", staffPayRoutes(options));
+  app.route("/api/pay-settings", paySettingsRoutes(options));
   // Staffing › Schedule.
   app.route("/api/schedule", scheduleRoutes(options));
   app.route("/api/places", placesRoutes(options));

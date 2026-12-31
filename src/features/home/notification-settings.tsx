@@ -28,6 +28,7 @@ const channelNames: Record<Channel, string> = { email: "Email", sms: "Text" };
 const sectionTitles: Record<NotificationSection, ReactNode> = {
   tasks: <T id="notifications.settings.section.tasks">Tasks</T>,
   schedule: <T id="notifications.settings.section.schedule">My Schedule</T>,
+  pay: <T id="notifications.settings.section.pay">Hours and Pay</T>,
   sales: <T id="notifications.settings.section.sales">Sales</T>,
   operations: <T id="notifications.settings.section.operations">Operations</T>,
   messages: <T id="notifications.settings.section.messages">Messages</T>,

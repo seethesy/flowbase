@@ -725,6 +725,8 @@ export const layoutTables: Record<string, LayoutTable> = {
   "vendors.vendor-list": { title: "Vendors", source: "vendors", locked: [], code: ["leadTime"], deletable: "vendor" },
   "staff.staff-directory": { title: "Staff", source: "staff", locked: [], code: [], deletable: "staff_member" },
   "settings.staff-access": { title: "Staff Access", source: "staff", locked: [], code: ["actions"] },
+  "settings.compensation.position-rates": { title: "Position Pay Rates", source: null, locked: [], code: [] },
+  "settings.compensation.staff-rates": { title: "Staff Pay Rates", source: null, locked: [], code: [] },
   "settings.deleted-records": { title: "Deleted Records", source: "settings-deleted", locked: [], code: ["type", "actions"] },
   "settings.settings-history": { title: "Settings History", source: "settings-history", locked: [], code: ["who"] },
   "settings.locations": { title: "Locations", source: "settings-locations", locked: [], code: ["actions"] },

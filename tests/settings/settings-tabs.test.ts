@@ -52,7 +52,7 @@ describe("Records tabs", () => {
 
 describe("old Settings addresses", () => {
   it("opens every company view under Company settings", () => {
-    expect(companySettingsViews).toHaveLength(9);
+    expect(companySettingsViews).toHaveLength(10);
     for (const view of companySettingsViews) expect(settingsAddress(`?view=${view}`), view).toBe(`/company-settings/${view}`);
   });
 

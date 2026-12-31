@@ -21,7 +21,7 @@ export type RateUnit = (typeof rateUnits)[PayType];
 export const rateUnitValues = ["hour", "event", "year"] as const;
 const unitSuffix: Record<RateUnit, string> = { hour: "/ hr", event: "/ event", year: "/ yr" };
 
-const cents = z.number().int().min(0).max(100_000_000);
+export const cents = z.number().int().min(0).max(100_000_000);
 
 // "$28.00 / hr" or "$28.00 / hr (bartender)".
 export const dollars = (value: number) =>

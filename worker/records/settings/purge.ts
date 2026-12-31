@@ -43,7 +43,7 @@ async function collect(db: DbLike, table: string, id: string) {
     const rows = (await db.execute(sql`select id from ${ident(pay)} where lower(btrim(staff_full_name)) = (
       select ${fullName("person")} from users person where person.id = ${id} and not exists (
         select 1 from users other where other.id <> person.id and ${fullName("other")} = ${fullName("person")}))`)) as unknown as Rows;
-    if (rows.length) found.set(pay, new Set(rows.map((row) => row.id)));
+    if (rows.length) found.set(pay, new Set([...(found.get(pay) ?? []), ...rows.map((row) => row.id)]));
   }
   const files = await attachmentsOf(db, found);
   if (files.length) found.set("attachments", new Set(files));

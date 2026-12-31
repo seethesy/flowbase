@@ -34,6 +34,7 @@ const own = {
   tasks: ["Task Assigned", "Task Due Soon", "Task Overdue", "Task Completed"],
   schedule: ["Event Staff Assignment", "Removed From Event Staff"],
   messages: ["Announcement"],
+  pay: ["Confirm Your Event Hours", "Hours Due", "Hours to Approve", "Paycheck Approved"],
 };
 const staff = { ...own, operations: ["Approval Decided", "Order Ready for Pickup"] };
 const sales = ["Lead Assigned", "Proposal Signed or Declined", "Unsigned Addendum", "Payment Due", "Payment Overdue", "Payment Received"];
@@ -50,10 +51,11 @@ describe("notification catalog", () => {
       expect(label, type).toMatch(/^[A-Z]/);
       expect(description, type).toMatch(/^[^\n]+\.$/);
       expect(notificationAudience[type], type).toBeTypeOf("function");
-      // The one that is never offered has no heading.
-      expect(type === "account_email_changed" ? [null] : notificationSections, type).toContain(section);
+      // The ones nobody can turn off are never offered and have no heading.
+      expect(type === "account_email_changed" || type === "hours_changed" ? [null] : notificationSections, type).toContain(section);
     }
     expect(offeredNotificationTypes).not.toContain("account_email_changed");
+    expect(offeredNotificationTypes).not.toContain("hours_changed");
   });
 
   it("emails a new inquiry and a client's answer until someone unticks it, and texts neither", () => {

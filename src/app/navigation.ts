@@ -267,6 +267,8 @@ export const navigationGroups: NavGroup[] = [
       { copyId: "company", name: "Company", to: companySettingsLink("company"), visible: "settings.manage" },
       // People (users.manage), and roles and access for the Admin.
       { copyId: "staff", name: "Staff", to: companySettingsLink("staff"), visible: "users.manage" },
+      // The pay schedule and pay rates (the Staff Pay area).
+      { copyId: "compensation", name: "Compensation", to: companySettingsLink("compensation"), visible: "staff.pay.read" },
       { copyId: "lists", name: "Lists", to: companySettingsLink("lists"), visible: "settings.manage" },
       { copyId: "events", name: "Events", to: companySettingsLink("events"), visible: "settings.manage" },
       { copyId: "inventory", name: "Inventory", to: companySettingsLink("inventory"), visible: "settings.manage" },

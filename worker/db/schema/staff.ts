@@ -34,9 +34,9 @@ export const activitySessions = pgTable(
     oneOf("activity_sessions_record_type_check", table.recordType, activityRecordTypes),
   ],
 ).enableRLS();
-// Staff pay: each person's normal pay, kept off users so it never
-// rides along on other queries. Linked to the staff member by full
-// name; renaming a staff member renames the row. Audit-logged.
+// Each person's pay as it was kept before pay had rates of its own
+// (staff_rates in compensation.ts, which took a copy of every row). No longer
+// read; a rename and a purge still reach it, and a later release drops it.
 export const staffPay = pgTable(
   "staff_pay",
   {
@@ -57,7 +57,10 @@ export const staffPay = pgTable(
   ],
 ).enableRLS();
 // Pay for one event or one project that differs from the person's normal rate.
-// Exactly one of event_id and project is set. Audit-logged.
+// Exactly one of event_id and project is set. It is paid in the period of the
+// event's day, or of pay_date for a project; payroll_id is the approved payroll
+// that paid it. user_id null: a name that matches no one in the directory.
+// Audit-logged.
 export const staffPayExceptions = pgTable(
   "staff_pay_exceptions",
   {
@@ -68,9 +71,13 @@ export const staffPayExceptions = pgTable(
     project: text("project"),
     amountCents: moneyCents("amount_cents").notNull(),
     note: text("note").notNull().default(""),
+    userId: uuid("user_id"),
+    payDate: date("pay_date", { mode: "string" }),
+    payrollId: uuid("payroll_id"),
   },
   (table) => [
     index("staff_pay_exceptions_name_idx").on(sql`lower(${table.staffFullName})`),
+    index("staff_pay_exceptions_user_idx").on(table.userId),
     check(
       "staff_pay_exceptions_target_check",
       sql`(${table.eventId} is null) <> (${table.project} is null)`,

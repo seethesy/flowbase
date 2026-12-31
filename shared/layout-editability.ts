@@ -81,6 +81,8 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "settings.company/company": { fieldCards: ["company"] },
   "settings.defaults/defaults": { fieldCards: ["defaults"] },
   "settings.sms/sms-settings": { fieldCards: ["sms-settings"] },
+  "settings.compensation/position-rates": { tables: ["settings.compensation.position-rates"] },
+  "settings.compensation/staff-rates": { tables: ["settings.compensation.staff-rates"] },
   "settings.staff/invite": { fieldCards: ["invite"] },
   "settings.staff/staff-access": { tables: ["settings.staff-access"] },
   "settings.inventory/ratio-defaults": { fieldCards: ["ratio-defaults"] },
@@ -294,6 +296,8 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.notifications", "controls", ["general", "email-settings", "keyboard-shortcuts"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "areas", "cards"]),
+  // Company Settings › Compensation: the pay schedule and its preview.
+  ...parts("settings.compensation", "controls", ["pay-schedule"]),
   ...parts("settings.staff-navigation", "controls", ["navigation"]),
   // Company Settings › Templates › Automated Emails: how sending is set up,
   // and each email's switches.
