@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "../auth-fixture";
-import { startEditing } from "../live-edit";
+import { deletedPanel, saveAndExit, startEditing, tool } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { openAs } from "../notes-card";
-import { editBlock, viewBlock } from "./page-grid-helpers";
+import { openAs, personOf } from "../notes-card";
+import { boxOf, builtin, editBlock, namedBlock, putLayout, reloadWithLayout, row, rowsDoc, viewBlock } from "./page-grid-helpers";
 
 // Settings › My notifications: an Email and a Text box per notification, grouped
 // by what it is about, each press saved at once.
@@ -88,17 +88,95 @@ test("each role reads only its own sections, and Developer only the Software Eng
   await engineer.context().close();
 });
 
-test("the card fits at 1280×800 with the editor open", async ({ page }) => {
+// The same choices are a card of the person's own profile, arranged there like
+// the profile's other cards.
+const PROFILE = "staff.detail";
+const PREFERENCES = "notification-preferences";
+const preferences = (page: Page) => viewBlock(page, PROFILE, PREFERENCES);
+const contact = (page: Page) => viewBlock(page, PROFILE, "staff-facts");
+
+for (const [place, address, key, id] of [
+  ["Settings", "/#/settings", KEY, "email-settings"],
+  ["Profile", "/#/settings?tab=profile", PROFILE, PREFERENCES],
+]) test(`the card on ${place} fits at 1280×800 with the editor open`, async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  await page.goto("/#/settings");
-  await expect(headings(page).first()).toBeVisible();
-  await expectNoCrowding(card(page));
+  await page.goto(address);
+  const reading = viewBlock(page, key, id);
+  await expect(reading.getByRole("heading", { name: "Tasks" })).toBeVisible();
+  await expectNoCrowding(reading);
   await startEditing(page);
-  const editing = editBlock(page, KEY, "email-settings");
+  const editing = editBlock(page, key, id);
   await editing.scrollIntoViewIfNeeded();
   await expect(editing.getByRole("heading", { name: "Tasks" })).toBeVisible();
   await expectNoCrowding(editing.locator(".notification-settings__all"));
   for (const section of await editing.locator(".notification-settings section").all()) await expectNoCrowding(section);
+});
+
+test("a saved profile gets the card once at its end, and it stays where the editor moves it, on the person's own page only", async ({ page }) => {
+  await page.goto("/#/settings?tab=profile");
+  await expect(contact(page)).toBeVisible();
+  const hidden = ["staff-positions", "staff-availability", "completed-tasks", "staff-notes", "staff-proposal"];
+  const arranged = rowsDoc([row([10000], 2000)], [builtin("staff-facts", 0, 0), ...hidden.map((each) => builtin(each, 0, 0, 1, 1, { hidden: true }))]);
+  expect((await putLayout(page, PROFILE, arranged)).status).toBe(200);
+  await reloadWithLayout(page, PROFILE);
+  await expect(page.locator("#main-content").getByRole("heading", { name: "Notifications", exact: true })).toHaveCount(1);
+  expect((await boxOf(preferences(page))).y).toBeGreaterThan((await boxOf(contact(page))).y);
+
+  await startEditing(page);
+  const moving = namedBlock(page, PROFILE, "Notification Preferences");
+  await moving.focus();
+  await moving.press("Space");
+  await moving.press("ArrowUp");
+  await expect(editBlock(page, PROFILE, "staff-facts")).toHaveAttribute("data-drop-target", "ok");
+  await moving.press("Enter");
+  await expect(editBlock(page, PROFILE, PREFERENCES)).toHaveAttribute("aria-label", /^Notification Preferences, row 1\b/);
+  await saveAndExit(page);
+  await reloadWithLayout(page, PROFILE);
+  expect((await boxOf(preferences(page))).y).toBeLessThan((await boxOf(contact(page))).y);
+
+  await page.goto(`/#/staff/${personOf("staff").id}`);
+  await expect(contact(page)).toBeVisible();
+  await expect(preferences(page)).toHaveCount(0);
+  await expect(page.locator("#main-content").getByRole("heading", { name: "Notifications", exact: true })).toHaveCount(0);
+});
+
+test("Notification Settings in the bell opens the card, or the settings on their own once the card is deleted, and the card can be put back", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const openFromBell = async () => {
+    await page.goto("/#/tasks");
+    await page.getByRole("button", { name: /^Notifications/ }).first().click();
+    const list = page.getByRole("dialog", { name: "Notifications" });
+    await expectNoCrowding(list.locator(".notification-actions"));
+    await list.getByRole("link", { name: "Notification Settings" }).click();
+    await expect(page).toHaveURL(/#\/settings\?tab=profile&card=notifications$/);
+  };
+  const title = (scope: ReturnType<typeof preferences>) => scope.getByRole("heading", { name: "Notifications", exact: true });
+  const alone = page.locator("[data-notifications-alone]");
+  await openFromBell();
+  await expect(title(preferences(page))).toBeInViewport();
+  await expect(alone).toHaveCount(0);
+
+  await startEditing(page);
+  await (await tool(page, "Notification Preferences", "Delete Notification Preferences")).click();
+  await page.getByRole("dialog", { name: "Delete Notification Preferences?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
+  await saveAndExit(page);
+  await openFromBell();
+  await expect(title(alone)).toBeInViewport();
+  await expect(preferences(page)).toHaveCount(0);
+  await expectNoCrowding(alone);
+  const choice = alone.getByRole("checkbox", { name: "Task Assigned Email", exact: true });
+  const on = await choice.isChecked();
+  const done = saved(page);
+  await choice.click();
+  await expect(choice).toBeChecked({ checked: !on });
+  await done;
+
+  await startEditing(page);
+  await expect(alone).toHaveCount(0);
+  await (await deletedPanel(page)).getByRole("button", { name: /^Restore Notification Preferences/ }).click();
+  await saveAndExit(page);
+  await expect(title(preferences(page))).toBeVisible();
+  await expect(alone).toHaveCount(0);
 });
 
 test("the card fits a phone, one column of sections and no sideways scrolling", async ({ page }) => {

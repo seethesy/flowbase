@@ -13,7 +13,7 @@ const app = vi.hoisted(() => ({
 vi.mock("../../src/app/permissions", () => ({ usePermissions: () => ({ actor: null, can: () => true }) }));
 vi.mock("../../src/app/appearance", () => ({ useAppearance: () => ["light", app.chooseAppearance] }));
 vi.mock("../../src/app/sound-setting", () => ({
-  useSounds: () => ({ soundEffects: false, messageSounds: true }), chooseSound: app.chooseSound,
+  useSounds: () => ({ soundEffects: false, firstLoadSound: true, messageSounds: true }), chooseSound: app.chooseSound,
 }));
 vi.mock("../../src/app/animation-setting", () => ({
   useAnimations: () => [true, app.chooseAnimations], useDeviceReducesMotion: () => app.deviceReduces,
@@ -29,7 +29,7 @@ const { GeneralCard } = await import("../../src/features/settings/tabs/general")
 const google: GoogleCalendarStatus = { configured: true, connected: false, needsReconnect: false, lastSyncedAt: null };
 const open = (path = "/settings") => render(<MemoryRouter initialEntries={[path]}><GeneralCard /></MemoryRouter>);
 const names = () => [...document.querySelectorAll(".setting-row__name button")].map((name) => name.textContent);
-const soundHint = "Play when you press a button, save, delete, change page, get an error or open the app.";
+const soundHint = "Play when you press a button, save, delete, change page or get an error.";
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -45,18 +45,18 @@ describe("the General card", () => {
   it("holds its settings in order, Google Calendar only once it is set up", () => {
     const { unmount } = open();
     expect(screen.getByRole("heading", { name: "General" })).toBeTruthy();
-    expect(names()).toEqual(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
+    expect(names()).toEqual(["Appearance", "Sound Effects", "First-Load Sound", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
     unmount();
     app.google = { ...google, configured: false };
     open();
-    expect(names()).toEqual(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures"]);
+    expect(names()).toEqual(["Appearance", "Sound Effects", "First-Load Sound", "Message Sounds", "Animations", "Show Profile Pictures"]);
   });
 
   it("describes each control with its setting's one-sentence hint", () => {
     open();
     const described = [
       screen.getByRole("radiogroup", { name: "Appearance" }),
-      ...["Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures"].map((name) => screen.getByRole("switch", { name })),
+      ...["Sound Effects", "First-Load Sound", "Message Sounds", "Animations", "Show Profile Pictures"].map((name) => screen.getByRole("switch", { name })),
       screen.getByRole("button", { name: "Connect" }),
     ];
     for (const control of described) {
@@ -99,6 +99,8 @@ describe("the General card", () => {
     expect(app.chooseAppearance).toHaveBeenCalledWith("dark");
     await user.click(screen.getByRole("switch", { name: "Sound Effects" }));
     expect(app.chooseSound).toHaveBeenLastCalledWith("soundEffects", true);
+    await user.click(screen.getByRole("switch", { name: "First-Load Sound" }));
+    expect(app.chooseSound).toHaveBeenLastCalledWith("firstLoadSound", false);
     await user.click(screen.getByRole("switch", { name: "Message Sounds" }));
     expect(app.chooseSound).toHaveBeenLastCalledWith("messageSounds", false);
     await user.click(screen.getByRole("switch", { name: "Animations" }));

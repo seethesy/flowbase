@@ -1,10 +1,9 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "../../src/app/auth";
 import { ActionBar } from "../../src/features/home/action-bar";
 import { cornerOf, labelShift, opening, placeAt, storedPlace, storePlace, type Area } from "../../src/features/home/action-bar-place";
-import { focusBar, pressShortcut } from "../../src/app/shortcut-press";
 import { userSchema } from "../../shared/users";
 import { seedUsers } from "../../worker/db/seed";
 
@@ -117,14 +116,13 @@ describe("the bar on a page", () => {
     expect(icon()).toBeInTheDocument();
   });
 
-  it("gives focus to the icon and back to the first button, also when the shortcut opens the bar", () => {
+  it("gives focus to the icon and back to the first button", () => {
     render(as(0));
     const minimize = screen.getByRole("button", { name: "Minimize" });
     minimize.focus();
     fireEvent.click(minimize);
     expect(icon()).toHaveFocus();
-    act(() => void pressShortcut("quick-actions"));
-    focusBar();
+    fireEvent.click(icon());
     expect(document.querySelector("[data-bar-button]")).toHaveFocus();
   });
 

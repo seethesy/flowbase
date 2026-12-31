@@ -47,9 +47,9 @@ function withoutDroppedTables(pageKey: string, doc: LayoutDoc): LayoutDoc {
 // On the pages listed here a built-in taken out for good (removed blocks in
 // shared/live-edit-renames.ts) closes up instead of leaving its cell empty, so
 // the cards that moved elsewhere (the Marketing tabs' notes, My schedule's cards,
-// the BEO and proposal pages' facts and lists, Settings' switches) leave no gap
-// and the other cards keep their places.
-const closingPages = ["staffing.schedule", "beo.detail", "proposals.detail", "settings.notifications"];
+// the BEO and proposal pages' facts and lists, Settings' switches, the profile's
+// notification settings) leave no gap and the other cards keep their places.
+const closingPages = ["staffing.schedule", "beo.detail", "proposals.detail", "settings.notifications", "notifications.settings"];
 const closesUp = (pageKey: string) => pageKey.startsWith("marketing.") || closingPages.includes(pageKey);
 function withRemovedClosed(pageKey: string, doc: LayoutDoc): LayoutDoc {
   if (!closesUp(pageKey)) return doc;

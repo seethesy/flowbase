@@ -1,12 +1,13 @@
 import { lazy, Suspense, useState } from "react";
 import { useNavigate } from "../../app/use-navigate";
+import { useEscapeCancels } from "../../app/cancel-editing";
 import { useLiveEdit } from "../../app/copy";
 import { visibleGroups } from "../../app/navigation";
 import { usePermissions } from "../../app/permissions";
 import { queryClient } from "../../app/queryClient";
 import { affectedBy } from "../../app/queryAreas";
 import { useSavedShortcuts } from "../../app/shortcut-setting";
-import { focusBar, pressSave, pressShortcut, saveEditor, topDialog } from "../../app/shortcut-press";
+import { pressSave, pressShortcut, saveEditor, toggleBar, topDialog } from "../../app/shortcut-press";
 import { useShortcutHandler } from "../../app/shortcuts";
 import type { ChangeArea } from "../../../shared/realtime";
 import { shortcuts, type ShortcutId } from "../../../shared/shortcuts";
@@ -14,7 +15,7 @@ import { shortcuts, type ShortcutId } from "../../../shared/shortcuts";
 // What each keyboard shortcut does, mounted once by the app shell. Most press
 // the button on screen that does it (src/app/shortcut-press.ts); New task and
 // New lead open their form over any page, and Go to opens a page the person
-// may see.
+// may see. Escape has rules of its own (src/app/cancel-editing.ts).
 
 const ShortcutsDialog = lazy(() => import("../shortcut-table").then((module) => ({ default: module.ShortcutsDialog })));
 const NewTaskDrawer = lazy(() => import("../../features/tasks/task-form").then((module) => ({ default: module.NewTaskDrawer })));
@@ -31,6 +32,7 @@ const reload = (area: ChangeArea) => () =>
 
 export function ShortcutActions() {
   useSavedShortcuts();
+  useEscapeCancels();
   const { editing } = useLiveEdit();
   const { actor, can } = usePermissions();
   const navigate = useNavigate();
@@ -48,11 +50,8 @@ export function ShortcutActions() {
       if (editing && !dialog) saveEditor();
       else pressSave();
     } else if (id === "show-shortcuts") setOpen("shortcuts");
-    else if (id === "quick-actions") {
-      pressShortcut(id);
-      // Focus goes to the bar once it is drawn, unless a dialog holds it.
-      if (!dialog) window.requestAnimationFrame(focusBar);
-    } else if (!pressShortcut(id)) {
+    else if (id === "quick-actions") toggleBar();
+    else if (!pressShortcut(id)) {
       if (id === "new-task" && can("tasks.write")) setOpen("task");
       if (id === "new-lead" && can("leads.create")) setOpen("lead");
     }

@@ -1,6 +1,6 @@
 import { TestAuth } from "../auth-provider";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { expect, it, vi } from "vitest";
 import { queryClient } from "../../src/app/queryClient";
 import { NotificationBell } from "../../src/features/home/notifications";
@@ -27,6 +27,8 @@ const older: Notification = {
   readAt: at,
 };
 
+const Address = () => <p>{useLocation().search}</p>;
+
 function mountBell() {
   let inbox: NotificationInbox = { unreadCount: 1, notifications: [assigned, older] };
   const read: string[] = [];
@@ -52,6 +54,7 @@ function mountBell() {
         <Routes>
           <Route path="/" element={<p>Dashboard</p>} />
           <Route path="/tasks/:id" element={<p>Task page</p>} />
+          <Route path="/settings" element={<Address />} />
         </Routes>
       </MemoryRouter>
     </TestAuth>,
@@ -74,14 +77,21 @@ it("shows the unread count, and opening a notification marks it read and goes to
   ).not.toHaveTextContent("1");
 });
 
-// No Email settings button; dates and times show only on request,
-// and are hidden again the next time the bell opens.
-it("hides dates and times until View date & time, and has no Email settings button", async () => {
+it("goes to the person's notification settings and closes the list", async () => {
+  mountBell();
+  fireEvent.click(await screen.findByRole("button", { name: "Notifications, 1 Unread" }));
+  fireEvent.click(await screen.findByRole("link", { name: "Notification Settings" }));
+  expect(await screen.findByText("?tab=profile&card=notifications")).toBeInTheDocument();
+  await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+});
+
+// Dates and times show only on request, and are hidden again the next time the
+// bell opens.
+it("hides dates and times until View date & time", async () => {
   mountBell();
   const bell = await screen.findByRole("button", { name: "Notifications, 1 Unread" });
   fireEvent.click(bell);
   expect(await screen.findByText("Task assigned: Order ice")).toBeInTheDocument();
-  expect(screen.queryByRole("button", { name: "Email Settings" })).not.toBeInTheDocument();
   const item = screen.getByText("Task assigned: Order ice").closest("button")!;
   expect(item.querySelector("small")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "View Date & Time" }));

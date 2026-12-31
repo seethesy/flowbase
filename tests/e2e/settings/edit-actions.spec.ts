@@ -78,6 +78,15 @@ test("the button sits at the bottom centre of the page and opens to named icons 
   await button(bar(page), "Close").click();
   await expect(bar(page)).toHaveCount(0);
   await expect(opener(page)).toBeVisible();
+
+  // The shortcut opens it too, and closes it with the bar above it.
+  await page.keyboard.press("Control+j");
+  await expect(button(bar(page), "Grid")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(grid).toBeVisible();
+  await page.keyboard.press("Control+j");
+  await expect(grid).toHaveCount(0);
+  await expect(opener(page)).toBeVisible();
 });
 
 test("with an organizer selected, Add Column Right adds a column to its own grid", async ({ page }) => {

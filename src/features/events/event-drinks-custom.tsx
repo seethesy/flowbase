@@ -131,7 +131,7 @@ export function CustomDrinkPackageForm({ barItems, menuItems, onAdd, startOpen =
       />
       <div className="form-actions">
         <Button type="submit"><T id="event-drinks.custom.save">Add Package</T></Button>
-        <Button variant="outline" onClick={() => setDraft(null)}><T id="event-drinks.custom.cancel">Cancel</T></Button>
+        <Button variant="outline" shortcut="cancel-editing" data-drops="" onClick={() => setDraft(null)}><T id="event-drinks.custom.cancel">Cancel</T></Button>
       </div>
     </form>
   );

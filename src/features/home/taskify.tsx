@@ -85,6 +85,7 @@ export function useTaskify(voice: VoiceCapture) {
   const [menu, setMenu] = useState(false);
   const [byKeyboard, setByKeyboard] = useState(false);
   const [review, setReview] = useState<Review | null>(null);
+  const reviewCloser = useRef<() => Promise<boolean>>(null);
   const wrap = useRef<HTMLDivElement>(null);
   const menuBox = useRef<HTMLDivElement>(null);
   const menuId = useId();
@@ -105,6 +106,7 @@ export function useTaskify(voice: VoiceCapture) {
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      event.preventDefault();
       setMenu(false);
       wrap.current?.querySelector<HTMLButtonElement>("[data-bar-button]")?.focus();
     };
@@ -116,7 +118,7 @@ export function useTaskify(voice: VoiceCapture) {
     };
   }, [menu]);
 
-  if (!actor || !can("tasks.write")) return { button: null, panel: null, dialog: null, byKeyboard: false };
+  if (!actor || !can("tasks.write")) return { button: null, panel: null, dialog: null, byKeyboard: false, close: () => true };
 
   const fromText = (text: string, note: ReactNode, speech: boolean) => {
     const split = taskifyText(text, { speech });
@@ -223,8 +225,17 @@ export function useTaskify(voice: VoiceCapture) {
         one="{count} more task was left out: at most {limit} are made at once." other="{count} more tasks were left out: at most {limit} are made at once." /> : undefined}
       note={review.note}
       empty={<T id="home.taskify.empty">No tasks found in that text.</T>}
+      closer={reviewCloser}
       onClose={() => setReview(null)} />
   </Suspense> : null;
 
-  return { button, panel, dialog, byKeyboard: byKeyboard && voice.purpose === TASKIFY };
+  // Closes the menu and the review list with the bar. The list asks first about
+  // changed rows; false when it stays open.
+  const close = () => {
+    setMenu(false);
+    if (reviewCloser.current) return reviewCloser.current();
+    setReview(null);
+    return true;
+  };
+  return { button, panel, dialog, byKeyboard: byKeyboard && voice.purpose === TASKIFY, close };
 }

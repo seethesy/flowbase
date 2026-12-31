@@ -313,7 +313,7 @@ export function PageEditActions({ edit, save = <T id="shared.record-edit.save-ch
   return (
     <span className="page-actions">
       <UnsavedLeaveGuard dirty={edit.dirty} />
-      <Button variant="outline" onClick={() => void edit.cancel()}>
+      <Button variant="outline" shortcut="cancel-editing" onClick={() => void edit.cancel()}>
         <T id="shared.record-edit.cancel">Cancel</T>
       </Button>
       <Button shortcut="save" disabled={edit.saving} onClick={() => void edit.submit()}>

@@ -1,6 +1,6 @@
 import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
-import { editPage, startEditing as openEditor, saveAndExit, saveChanges } from "../live-edit";
+import { cancelEditing, editPage, startEditing as openEditor, saveAndExit, saveChanges } from "../live-edit";
 
 // Admin live text editing, against the real Worker and database.
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
@@ -36,8 +36,7 @@ test("Cancel discards every pending edit", async ({ page }) => {
   await page.getByText("Nothing here yet").dblclick();
   await editor(page).getByRole("textbox", { name: "Text" }).fill("Nothing yet");
   await editor(page).getByRole("button", { name: "Done" }).click();
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
-  await expect(editPage(page)).toBeVisible();
+  await cancelEditing(page);
   await expect(page.getByText("Nothing here yet")).toBeVisible();
   await page.reload();
   await expect(page.getByText("Nothing here yet")).toBeVisible();

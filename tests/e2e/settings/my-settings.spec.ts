@@ -101,7 +101,6 @@ test("the Profile tab fits at 1280×800 with the editor open", async ({ page }) 
   await expect(viewBlock(page, "staff.detail", "staff-facts")).toBeVisible();
   await startEditing(page);
   await expect(editGrid(page, "staff.detail")).toBeVisible();
-  await expect(editGrid(page, "notifications.settings")).toBeVisible();
   await expectNoCrowding(page.locator(".fixed-page-header"));
   await expectNoCrowding(strip(page));
   for (const id of ["staff-facts", "staff-availability"]) await expectNoCrowding(editBlock(page, "staff.detail", id));
@@ -126,7 +125,7 @@ test("on a phone the tabs fit their strip and the page doesn't scroll sideways",
 test("the Settings tab is one General card, its title not showing, above the other cards", async ({ page }) => {
   await stubGoogle(page, () => notConnected);
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
+  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "First-Load Sound", "Message Sounds", "Animations", "Show Profile Pictures", "Google Calendar"]);
   await expect(cards(page)).toHaveText(["General", "My Notifications", "Keyboard Shortcuts"]);
   await expect(cards(page).first()).toBeHidden();
   const top = async (card: Locator) => (await card.boundingBox())!.y;
@@ -136,11 +135,11 @@ test("the Settings tab is one General card, its title not showing, above the oth
 test("without Google sign-in set up, General has no Google Calendar row", async ({ page }) => {
   // The test Worker has no Google secrets.
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "Message Sounds", "Animations", "Show Profile Pictures"]);
+  await expect(settingNames(page)).toHaveText(["Appearance", "Sound Effects", "First-Load Sound", "Message Sounds", "Animations", "Show Profile Pictures"]);
 });
 
 test("a setting's name shows its hint on hover and on keyboard focus, and by touch on a phone", async ({ page, browser }) => {
-  const hint = "Play when you press a button, save, delete, change page, get an error or open the app.";
+  const hint = "Play when you press a button, save, delete, change page or get an error.";
   const name = (at: Page) => generalCard(at).getByRole("button", { name: "Sound Effects", exact: true });
   const shown = (at: Page) => at.locator(".hint-tip__text[data-open]");
   await page.goto("/#/settings");
@@ -165,7 +164,7 @@ test("a setting's name shows its hint on hover and on keyboard focus, and by tou
     await mockBrowserAuth(small);
     await stubGoogle(small, () => ({ ...notConnected, connected: true, needsReconnect: true }));
     await small.goto("/#/settings");
-    await expect(settingNames(small)).toHaveCount(6);
+    await expect(settingNames(small)).toHaveCount(7);
     await expect(settingRow(small, "Google Calendar").getByRole("button", { name: "Reconnect" })).toBeVisible();
     await expectNoCrowding(generalCard(small));
     expect(await small.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
@@ -179,7 +178,7 @@ test("a setting's name shows its hint on hover and on keyboard focus, and by tou
   }
 });
 
-test("the theme, both sound switches and Animations apply at once and survive a reload", async ({ page }) => {
+test("the theme, the sound switches and Animations apply at once and survive a reload", async ({ page }) => {
   await page.goto("/#/settings");
   const saved = (what: string) => page.waitForResponse((response) =>
     response.url().endsWith(`/api/auth/${what}`) && response.request().method() === "PUT" && response.ok());
@@ -198,6 +197,7 @@ test("the theme, both sound switches and Animations apply at once and survive a 
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   const kept = {
     "Sound Effects": await flip("Sound Effects", "sounds"),
+    "First-Load Sound": await flip("First-Load Sound", "sounds"),
     "Message Sounds": await flip("Message Sounds", "sounds"),
     Animations: await flip("Animations", "animations"),
   };
@@ -268,7 +268,7 @@ test("Settings fits at 1280×800 with the editor open, and General's title can b
   await page.setViewportSize({ width: 1280, height: 800 });
   await stubGoogle(page, () => ({ ...notConnected, connected: true, needsReconnect: true }));
   await page.goto("/#/settings");
-  await expect(settingNames(page)).toHaveCount(6);
+  await expect(settingNames(page)).toHaveCount(7);
   await startEditing(page);
   await expect(settingRow(page, "Google Calendar").getByRole("button", { name: "Reconnect" })).toBeVisible();
   await expect(settingRow(page, "Google Calendar").getByRole("button", { name: "Disconnect" })).toBeVisible();

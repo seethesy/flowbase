@@ -1,0 +1,1 @@
+ALTER TABLE "users" ADD COLUMN "first_load_sound" boolean DEFAULT true NOT NULL;

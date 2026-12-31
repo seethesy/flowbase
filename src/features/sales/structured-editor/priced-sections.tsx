@@ -544,7 +544,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
           <ErrorText message={formError} />
           <span className="form-actions">
             <Button type="submit"><T id="structured-editor.catering.custom.add">Add Custom Item</T></Button>
-            <Button variant="ghost" onClick={() => setForm(null)}><T id="structured-editor.catering.custom.cancel">Cancel</T></Button>
+            <Button variant="ghost" shortcut="cancel-editing" data-drops="" onClick={() => setForm(null)}><T id="structured-editor.catering.custom.cancel">Cancel</T></Button>
           </span>
         </form>
       )}

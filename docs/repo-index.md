@@ -971,9 +971,11 @@ App-wide code every area uses.
   - `src/app/auth.tsx`
   - `src/app/back-state.ts`
   - `src/app/background-data.ts`
+  - `src/app/cancel-editing.ts`
   - `src/app/copy.tsx`
   - `src/app/crm-name.ts`
   - `src/app/entrance.ts`
+  - `src/app/first-load-sound.ts`
   - `src/app/home-page.ts`
   - `src/app/last-record.ts`
   - `src/app/live-edit/`
@@ -1016,6 +1018,7 @@ App-wide code every area uses.
 - `src/components/shared/`
   - `src/components/shared/add-form.tsx`
   - `src/components/shared/auto-grow-textarea.tsx`
+  - `src/components/shared/bar-shortcut.ts`
   - `src/components/shared/card-edit.tsx`
   - `src/components/shared/card-fold.tsx`
   - `src/components/shared/column-settings.ts`

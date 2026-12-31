@@ -38,6 +38,10 @@ export const addedRecordsCards: readonly string[] = ["cost-categories"];
 // so a saved layout applies.
 export const mySettingsLink = "/settings";
 export const myProfileLink = "/settings?tab=profile";
+// The Notification Preferences card there: opens at the card, or shows the same
+// settings on their own when the page doesn't have it (tabs/my-profile.tsx).
+export const NOTIFICATIONS_CARD = "notifications";
+export const myNotificationsLink = `${myProfileLink}&card=${NOTIFICATIONS_CARD}`;
 export const myTemplatesLink = "/settings?tab=templates";
 // One of the person's own proposal templates, open in its builder.
 export const myTemplateLink = (id: string) => `${myTemplatesLink}&template=${id}`;

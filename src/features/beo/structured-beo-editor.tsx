@@ -19,8 +19,10 @@ import {
 } from "../../../shared/beo-document";
 import { beoPartsSchema, type BeoParts, type BeoProposalPart, type BeoTimelineRow, type CustomSection, type DrinkPackageCopy, type StructuredDocument } from "../../../shared/structured-document";
 import { formatBusinessDate, formatBusinessDateTime, formatBusinessTime, parseTimeText } from "../../../shared/time";
+import { useCancelEditing } from "../../app/cancel-editing";
 import { T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
+import { useNavigate } from "../../app/use-navigate";
 import { Button, ConfirmationDialog, ErrorText, LoadingSkeleton } from "../../components/shared";
 import { AutoGrowTextarea } from "../../components/shared/auto-grow-textarea";
 import { Dialog } from "../../components/shared/dialog";
@@ -76,6 +78,7 @@ const partsOf = (document: StructuredDocument): BeoParts => document.beo ?? beoP
 // the BEO or its event does, here or elsewhere.
 export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent; view: BeoView; onView: (view: BeoView) => void }) {
   const eventId = event.id;
+  const navigate = useNavigate();
   const [data, setData] = useState<StructuredBeo | null>(null);
   const [document, setDocument] = useState<StructuredDocument | null>(null);
   const [error, setError] = useState("");
@@ -129,6 +132,8 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   );
 
   const editable = Boolean(canEdit && mine && document && !saving);
+  // Escape: from the preview back to the editor, from the editor to the BEO.
+  useCancelEditing(editable && view.id ? () => (preview ? setPreview(false) : navigate(`/events/${eventId}/beo/${view.id}`)) : null);
   const change = (next: StructuredDocument) => {
     setDocument(next);
     dirtyRef.current = true;
@@ -748,7 +753,7 @@ function NoteBox({ line, value, recipeNote, onChange, onClose }: {
       onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onClose(); }}>
       <AutoGrowTextarea ref={box} autoFocus aria-label={`Note for ${line.name || "this line"}`} value={value} maxLength={BEO_LINE_NOTE_MAX}
         onChange={(event) => onChange(event.target.value)}
-        onKeyDown={(event) => { if (event.key === "Escape") onClose(); }} />
+        onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }} />
       {!value && recipeNote && (
         <button type="button" className="doc-text-button" onClick={() => { onChange(recipeNote); box.current?.focus(); }}>
           <T id="structured-beo.note.use-recipe">Use Recipe Note</T>

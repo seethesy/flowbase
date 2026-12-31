@@ -65,8 +65,29 @@ export function useBackState<T>(name: string | null, initial: T): [T, Dispatch<S
 }
 
 const SCROLL = `${PREFIX}scroll`;
-// How long Back keeps trying to reach the saved position while the list loads.
-const RESTORE_MS = 4000;
+// How long a page is held at its place while what is on it loads.
+const HOLD_MS = 4000;
+
+// Puts the page at a place and keeps it there while it loads: `place` runs on
+// every frame, because cards and rows arriving above or below it move the page.
+// The person scrolling, typing or pressing first wins. Returns the way to stop.
+export function holdScroll(place: () => void): () => void {
+  const until = Date.now() + HOLD_MS;
+  let frame = 0;
+  const events = ["wheel", "touchstart", "keydown", "pointerdown"] as const;
+  const stop = () => {
+    cancelAnimationFrame(frame);
+    for (const name of events) window.removeEventListener(name, stop);
+  };
+  for (const name of events) window.addEventListener(name, stop, { passive: true });
+  const attempt = () => {
+    place();
+    if (Date.now() < until) frame = requestAnimationFrame(attempt);
+    else stop();
+  };
+  attempt();
+  return stop;
+}
 
 // The window's scroll position per history entry: saved while scrolling, and
 // put back when Back or Forward returns to the entry (once the page is tall
@@ -98,30 +119,10 @@ export function useBackScroll() {
     if (navigation !== "POP") return;
     const target = read<Record<string, number>>(SCROLL)?.[location.key];
     if (!target) return;
-    const until = Date.now() + RESTORE_MS;
-    let frame = 0;
-    let stopped = false;
-    const stop = () => { stopped = true; };
-    // The person scrolling first wins.
-    window.addEventListener("wheel", stop, { passive: true, once: true });
-    window.addEventListener("touchstart", stop, { passive: true, once: true });
-    window.addEventListener("keydown", stop, { once: true });
-    window.addEventListener("pointerdown", stop, { once: true });
-    // Keep the position for the whole window: the page can shrink while the
-    // list reloads (clamping the scroll) and grow again once its rows arrive.
-    const attempt = () => {
-      if (stopped) return;
+    // Held for the whole time: the page can shrink while the list reloads
+    // (clamping the scroll) and grow again once its rows arrive.
+    return holdScroll(() => {
       if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target);
-      if (Date.now() < until) frame = requestAnimationFrame(attempt);
-    };
-    attempt();
-    return () => {
-      stopped = true;
-      cancelAnimationFrame(frame);
-      window.removeEventListener("wheel", stop);
-      window.removeEventListener("touchstart", stop);
-      window.removeEventListener("keydown", stop);
-      window.removeEventListener("pointerdown", stop);
-    };
+    });
   }, [location.key, navigation]);
 }

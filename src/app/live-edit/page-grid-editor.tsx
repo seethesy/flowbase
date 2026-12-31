@@ -932,7 +932,7 @@ export default function PageGridEditor({
           <Button variant="outline" onClick={() => place(placing, "bottom")}>
             New Row At Bottom
           </Button>
-          <Button variant="ghost" onClick={() => setPlacing(null)}>
+          <Button variant="ghost" data-put-down="" onClick={() => setPlacing(null)}>
             Cancel
           </Button>
         </span>

@@ -803,7 +803,9 @@ function IconPicker({ label, current, onPick, onClose }: { label: string; curren
       aria-label={`Icon for ${label}`}
       ref={wrap}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        onClose();
       }}
     >
       <label className="editor-search">
@@ -895,7 +897,11 @@ function NewName({ label, check, onAdd, onCancel }: { label: string; check?: (na
         maxLength={60}
         autoFocus
         onChange={(event) => setName(event.target.value)}
-        onKeyDown={(event) => event.key === "Escape" && onCancel()}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape") return;
+          event.preventDefault();
+          onCancel();
+        }}
       />
       <Button type="submit" variant="outline" disabled={!name.trim() || Boolean(problem)}>
         Add

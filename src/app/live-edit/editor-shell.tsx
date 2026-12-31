@@ -4,6 +4,7 @@ import { useInRouterContext } from "react-router-dom";
 import { ChevronDown, Minus, PanelLeftClose, Plus, Redo2, Undo2 } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/Dropdown";
+import { confirmDialog } from "../../components/shared/dialog";
 import { mayGiveRole, roles } from "../../../shared/access";
 import { recordPages } from "../../../shared/layout";
 import { useQueryClient } from "@tanstack/react-query";
@@ -88,6 +89,9 @@ function selectedWords(): HTMLElement | null {
   return null;
 }
 
+const dropsChanges = () =>
+  confirmDialog({ title: "Discard your unsaved changes?", confirmLabel: "Discard", cancelLabel: "Keep Editing", tone: "danger" });
+
 export default function EditorShell({ pageName }: { pageName: string }) {
   const live = useLiveEdit();
   const { actor } = usePermissions();
@@ -111,7 +115,8 @@ export default function EditorShell({ pageName }: { pageName: string }) {
   const inspectorHost = useCallback((element: HTMLDivElement | null) => setInspectorHost?.(element), [setInspectorHost]);
 
   // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes, outside text
-  // fields (they keep their own undo). Esc steps out of the selection.
+  // fields (they keep their own undo). Esc steps out of the selection; what it
+  // finds nothing to do for here leaves the editor (cancel-editing.ts).
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const mod = event.metaKey || event.ctrlKey;
@@ -171,13 +176,39 @@ export default function EditorShell({ pageName }: { pageName: string }) {
         }
         return;
       }
+      // A press something else took (a menu, a list, a drag) does that only, and
+      // an open Page Defaults closes itself.
+      if (event.key !== "Escape" || event.defaultPrevented || document.querySelector(".editor-page-defaults > [aria-expanded='true']")) return;
+      if (saveMenu) {
+        event.preventDefault();
+        setSaveMenu(false);
+        return;
+      }
+      // Esc puts down a piece that is waiting for its place.
+      const putDown = busy ? null : document.querySelector<HTMLButtonElement>(".layout-picker [data-put-down]");
+      if (putDown) {
+        event.preventDefault();
+        putDown.click();
+        return;
+      }
+      // Esc in a field of the panel goes back to the element it is about.
+      if (editor?.selection && editable(event.target) && !onPage(event.target)) {
+        const element = selectedElement();
+        if (element) {
+          event.preventDefault();
+          element.focus({ preventScroll: true });
+          return;
+        }
+      }
       // Esc clears picked cells: those of an organizer's grid first, with the
       // organizer still selected.
-      if (event.key === "Escape" && editor?.pick && !busy && editor.pick.gridKey !== editor.selection?.gridKey) {
+      if (editor?.pick && !busy && editor.pick.gridKey !== editor.selection?.gridKey) {
+        event.preventDefault();
         editor.setPick(null);
         return;
       }
-      if (event.key === "Escape" && editor?.selection && !busy) {
+      if (editor?.selection && !busy) {
+        event.preventDefault();
         // Esc clears a multi-selection. On an element it
         // steps back out to its organizer; on an organizer (whose parent is
         // its row) it clears the selection.
@@ -191,7 +222,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [live, editor]);
+  }, [live, editor, saveMenu]);
   // A press on empty page space (between rows, beside the grid)
   // clears the selection, closing the mini toolbar and the row's quick actions.
   useEffect(() => {
@@ -285,6 +316,13 @@ export default function EditorShell({ pageName }: { pageName: string }) {
 
   useEditorSave(count > 0 && !invalid && !saving && !previewing ? () => void save(false) : null);
   const saveTitle = useShortcutTitle("save");
+  // Cancel, and Escape with it: changes waiting to be saved are asked about, and
+  // so are those of an earlier session that are still on offer.
+  const cancel = async () => {
+    if ((count > 0 || draft.offer) && !(await dropsChanges())) return;
+    setError("");
+    live.cancel();
+  };
 
   return (
     <>
@@ -361,13 +399,7 @@ export default function EditorShell({ pageName }: { pageName: string }) {
                 <PanelLeftClose size={16} aria-hidden="true" />
               </button>
             )}
-            <Button
-              variant="outline"
-              onClick={() => {
-                setError("");
-                live.cancel();
-              }}
-            >
+            <Button variant="outline" shortcut="cancel-editing" onClick={() => void cancel()}>
               Cancel
             </Button>
             <div className="editor-save">

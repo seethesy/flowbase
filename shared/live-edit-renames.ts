@@ -1820,6 +1820,7 @@ export const liveEditRenames: LiveEditRenames = {
       "marketing.website/canva-designs",
       "marketing.website/notes",
       "notes.doc/history",
+      "notifications.settings/preferences",
       "placeholder.page/content",
       "production.overview/filters",
       "proposals.detail/change-log",

@@ -51,6 +51,22 @@ const listWrites = (page: Page) => {
   return writes;
 };
 
+test("Escape puts back the cell being typed in and leaves the rest of the page in Edit", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Escape needs a keyboard.");
+  await seedList();
+  await page.goto(`/#/inventory/orders/${listId}`);
+  await editRecord(page, pageKey);
+  await vendors(page).getByRole("textbox", { name: "Note for Synthetic herb" }).fill("Large bunches");
+  await quantity(page, "Synthetic herb").fill("20");
+  await page.keyboard.press("Escape");
+  await expect(quantity(page, "Synthetic herb")).toHaveValue("2");
+  await expect(vendors(page).getByRole("textbox", { name: "Note for Synthetic herb" })).toHaveValue("Large bunches");
+  await expectEditing(page, pageKey);
+  // With the cell as it was, the next press cancels the page, which has a note to lose.
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("alertdialog", { name: "Discard your unsaved changes?" })).toBeVisible();
+});
+
 test("Edit makes the item rows editable, with Cancel and Save changes in the header and no Save edits", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const { herb } = await seedList();

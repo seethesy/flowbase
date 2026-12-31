@@ -1,6 +1,6 @@
 {
-  "id": "0879b6ab-d23f-4065-8435-8c56548e31c0",
-  "prevId": "01e9a364-d6fc-4395-8be0-7065aa928229",
+  "id": "3b4a2abd-10ec-47a6-be1e-a46d5d55cd2d",
+  "prevId": "0879b6ab-d23f-4065-8435-8c56548e31c0",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -671,6 +671,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "first_load_sound": {
+          "name": "first_load_sound",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "message_sounds": {
           "name": "message_sounds",

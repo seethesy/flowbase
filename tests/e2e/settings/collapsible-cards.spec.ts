@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "../auth-fixture";
-import { startEditing, phoneToggle } from "../live-edit";
+import { cancelEditing, startEditing, phoneToggle } from "../live-edit";
 
 // Every Settings card with a title bar has a fold arrow at its top right.
 // Settings cards start open; a fold is remembered on this device.
@@ -57,7 +57,7 @@ test("a folded card keeps its live-edit chrome", async ({ page }) => {
   await page.getByRole("toolbar", { name: "Invite a User Tools" }).getByRole("button", { name: "Delete Invite a User", exact: true }).click();
   await page.getByRole("dialog", { name: "Delete Invite a User?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
   await expect(card(page, "Invite a User")).toHaveCount(0);
-  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await cancelEditing(page);
   await expect(card(page, "Invite a User")).toHaveCount(1);
 });
 

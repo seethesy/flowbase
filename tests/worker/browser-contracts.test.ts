@@ -163,7 +163,7 @@ it("maps the Appearance setting to its shared contract", () => {
   expect(responseSchema("/api/auth/appearance", "PUT", 200)).toBe(appearanceSchema);
 });
 
-// Settings' two sound switches.
+// Settings' three sound switches.
 it("maps the Sounds setting to its shared contract", () => {
   expect(responseSchema("/api/auth/sounds", "GET", 200)).toBe(soundsSchema);
   expect(responseSchema("/api/auth/sounds", "PUT", 200)).toBe(soundsSchema);

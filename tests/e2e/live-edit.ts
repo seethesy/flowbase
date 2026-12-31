@@ -22,8 +22,14 @@ export async function saveAndKeepEditing(page: Page) {
   await page.getByRole("menuitem", { name: "Save and Keep Editing" }).click();
   await expect(saveChanges(page)).toBeDisabled();
 }
+// "Discard your unsaved changes?", which leaving Edit mode asks.
+export const discardQuestion = (page: Page) => page.getByRole("alertdialog", { name: "Discard your unsaved changes?" });
+// Cancel leaves the editor, answering its question when changes are waiting.
 export async function cancelEditing(page: Page) {
   await editorBar(page).getByRole("button", { name: "Cancel", exact: true }).click();
+  const discard = discardQuestion(page).getByRole("button", { name: "Discard", exact: true });
+  await expect(discard.or(editPage(page)).first()).toBeVisible();
+  if (await discard.isVisible()) await discard.click();
   await expect(editPage(page)).toBeVisible();
 }
 // Selects an element (a page block or a card's box) by clicking its frame's

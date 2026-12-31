@@ -10,9 +10,9 @@ import type { ShortcutId } from "../../shared/shortcuts";
 export const topDialog = (): HTMLElement | null =>
   [...document.querySelectorAll<HTMLElement>("[role='dialog'][data-state='open'], [role='alertdialog'][data-state='open'], .beo-layout-editor")].at(-1) ?? null;
 
+export const isShown = (element: HTMLElement) => element.checkVisibility?.({ visibilityProperty: true }) ?? true;
 const pressable = (button: HTMLElement) =>
-  !(button as HTMLButtonElement).disabled && button.getAttribute("aria-disabled") !== "true"
-  && (button.checkVisibility?.({ visibilityProperty: true }) ?? true);
+  !(button as HTMLButtonElement).disabled && button.getAttribute("aria-disabled") !== "true" && isShown(button);
 const buttonsFor = (id: ShortcutId, scope: ParentNode) =>
   [...scope.querySelectorAll<HTMLElement>(`[data-shortcut="${id}"]`)].filter(pressable);
 
@@ -47,26 +47,31 @@ export function pressSave(): void {
   });
 }
 
-// Puts the keyboard on the action bar: the button that Tab would reach (useRovingFocus), on a page or in the
-// editor. The property, not the attribute: a bar nobody has used yet has none.
-export const focusBar = () =>
-  [...document.querySelectorAll<HTMLElement>("[data-action-bar] [data-bar-button], .edit-actions__main [data-bar-button]")]
-    .find((button) => button.tabIndex === 0)?.focus();
-
-// The page editor keeps Save and keep editing in a menu, so there is no button
-// to press: while it has changes it can save, Save does this.
-let editorSave: (() => void) | null = null;
-export function useEditorSave(save: (() => void) | null) {
-  const latest = useRef(save);
-  latest.current = save;
-  const ready = save !== null;
+// What a shortcut does where there is no one button to press: a part of the
+// page answers to it while it is drawn.
+export type Answer = { run: (() => void) | null };
+export function useAnswer(shortcut: Answer, run: (() => void) | null) {
+  const latest = useRef(run);
+  latest.current = run;
+  const ready = run !== null;
   useEffect(() => {
     if (!ready) return;
-    const run = () => latest.current?.();
-    editorSave = run;
+    const answer = () => latest.current?.();
+    shortcut.run = answer;
     return () => {
-      if (editorSave === run) editorSave = null;
+      if (shortcut.run === answer) shortcut.run = null;
     };
-  }, [ready]);
+  }, [shortcut, ready]);
 }
-export const saveEditor = () => editorSave?.();
+
+// The page editor keeps Save and keep editing in a menu: while it has changes
+// it can save, Save does this.
+const editorSave: Answer = { run: null };
+export const useEditorSave = (save: (() => void) | null) => useAnswer(editorSave, save);
+export const saveEditor = () => editorSave.run?.();
+
+// The bar of quick actions on screen, the action bar or the page editor's, opens
+// or closes itself (src/components/shared/bar-shortcut.ts).
+const barToggle: Answer = { run: null };
+export const useBarToggle = (toggle: () => void) => useAnswer(barToggle, toggle);
+export const toggleBar = () => barToggle.run?.();
