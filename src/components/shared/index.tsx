@@ -1058,6 +1058,7 @@ export function DetailDrawer({
   sheet,
   titleHint,
   unsaved = false,
+  returnFocus,
 }: {
   open: boolean;
   onClose: () => void;
@@ -1075,6 +1076,8 @@ export function DetailDrawer({
   sheet?: "bottom" | "full";
   // The card holds work typing alone doesn't show (rows made by a paste).
   unsaved?: boolean;
+  // Where the keyboard goes on closing, when it isn't back to what opened it.
+  returnFocus?: () => HTMLElement | null | undefined;
 }) {
   const previousFocus = useRef<HTMLElement | null>(
     document.activeElement as HTMLElement,
@@ -1138,7 +1141,7 @@ export function DetailDrawer({
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            previousFocus.current?.focus();
+            (returnFocus?.() ?? previousFocus.current)?.focus();
           }}
           onInteractOutside={ignoreActionBar}
           className={kind}
@@ -1232,6 +1235,7 @@ export function FormDrawer({
   titleHint,
   usage,
   unsaved,
+  returnFocus,
   onCancel = onClose,
   children,
 }: {
@@ -1259,6 +1263,7 @@ export function FormDrawer({
   usage?: UsageControl;
   // Work the form can't see by itself, asked about on ✕ and Esc (DetailDrawer).
   unsaved?: boolean;
+  returnFocus?: () => HTMLElement | null | undefined;
   // Cancel, when it does more than close.
   onCancel?: () => void;
   children: ReactNode;
@@ -1298,7 +1303,7 @@ export function FormDrawer({
   };
   return (
     <DetailDrawer open onClose={onClose} title={title} titleHint={titleHint} description={add ? undefined : description}
-      card={size ?? (wide ? "lg" : "md")} failed={error} unsaved={unsaved}
+      card={size ?? (wide ? "lg" : "md")} failed={error} unsaved={unsaved} returnFocus={returnFocus}
       footer={<DrawerFooter form={formId} note={footerNote} onCancel={onCancel} cancelLabel={cancelLabel}
         saveLabel={saveLabel} saveDisabled={Boolean(saveDisabled || saving || submitting)} added={added} usage={usage} />}>
       <form

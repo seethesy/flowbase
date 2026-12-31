@@ -1,5 +1,5 @@
 import { Plus } from "lucide-react";
-import { type InputHTMLAttributes, type ReactNode } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { z } from "zod";
 import { associatedItemViewSchema, type AssociatedItem } from "../../../shared/associated-items";
 import { useResource } from "../../app/useResource";
@@ -9,6 +9,7 @@ import type { EditProblem } from "../../components/shared/page-edit";
 import { associatedItemsApi } from "../../services/associated-items";
 import { useBusinessSettings } from "../../services/settings";
 import { Dropdown } from "../../components/ui/Dropdown";
+import { ItemPicker } from "./item-picker";
 import { RoundCheck } from "../../components/ui/round-check";
 
 // A recipe's or bar item's Associated items: the Master items an
@@ -74,6 +75,7 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
   onAdd?: () => void;
 }) {
   const settings = useBusinessSettings();
+  const ids = useId();
   const lookup = useResource(["master-item-lookup"], associatedItemsApi.lookup, { reference: true });
   const editing = draft !== null;
   const rows: readonly (AssociatedItem & { key: string })[] = draft ?? (saved ?? []).map((row, index) => ({ ...row, key: `saved-${index}` }));
@@ -98,19 +100,18 @@ export function AssociatedItemsSection({ source, saved, error, draft, onDraft, f
         const archived = saved?.find((entry) => entry.item === row.item)?.archived;
         const at = (name: string) => field(`associated.${row.key}.${name}`);
         return <tr key={row.key}>
-          <td>{editing ? <span data-edit-field={at("item")["data-edit-field"]}><Dropdown aria-label={`Item ${index + 1}`} value={row.item} aria-invalid={at("item")["aria-invalid"] ? true : undefined}
-            onChange={(event) => change(row.key, (current) => ({ ...current, item: event.target.value, subitem: null }))}>
-            <option value=""><T id="associated-items.pick-item">Pick an Item</T></option>
-            {lookup.data?.map((entry) => <option key={entry.item} value={entry.item}>{entry.item}</option>)}
-            {row.item && !choice && <option value={row.item}>{row.item}</option>}
-          </Dropdown></span> : row.item}
+          <td>{editing ? <span data-edit-field={at("item")["data-edit-field"]}><ItemPicker list="master" label={`Item ${index + 1}`} value={row.item} invalid={at("item")["aria-invalid"] ? true : undefined}
+            placeholder={<T id="associated-items.pick-item">Pick an Item</T>} options={[...(lookup.data ?? []).map((entry) => entry.item), ...(row.item && !choice ? [row.item] : [])].map((item) => ({ value: item, label: item, text: item }))}
+            onPick={(item) => change(row.key, (current) => ({ ...current, item, subitem: null }))}
+            onAdded={(added) => change(row.key, (current) => ({ ...current, item: added.item || added.name, subitem: null }))}
+            quantity={() => document.getElementById(`${ids}-${row.key}`)} /></span> : row.item}
           {archived && <span className="badge warning" role="status"><T id="associated-items.archived-warning">Archived Master Item or Subitem</T></span>}</td>
           <td>{choice?.hasSubitems ? editing ? <Dropdown aria-label={`Subitem ${index + 1}`} value={row.subitem ?? ""} onChange={(event) => change(row.key, (current) => ({ ...current, subitem: event.target.value || null }))}>
             <option value=""><T id="associated-items.each-event-picks">Each Event Picks</T></option>
             {choice.subitems.map((subitem) => <option key={subitem} value={subitem}>{subitem}</option>)}
           </Dropdown> : row.subitem ?? <T id="associated-items.each-event-picks">Each Event Picks</T> : "—"}</td>
           <td>{editing ? <div className="inline-row">
-            <input aria-label={`Quantity ${index + 1}`} type="number" min="0.001" step="any" value={row.quantity} {...at("quantity")} onChange={(event) => change(row.key, (current) => ({ ...current, quantity: Number(event.target.value) }))} />
+            <input id={`${ids}-${row.key}`} aria-label={`Quantity ${index + 1}`} type="number" min="0.001" step="any" value={row.quantity} {...at("quantity")} onChange={(event) => change(row.key, (current) => ({ ...current, quantity: Number(event.target.value) }))} />
             <Dropdown aria-label={`Basis ${index + 1}`} value={row.basis} onChange={(event) => change(row.key, (current) => ({ ...current, basis: event.target.value as AssociatedItem["basis"], perGuests: event.target.value === "guests" ? 50 : null }))}>
               <option value="event">per event</option><option value="guest">per guest</option><option value="guests">per X guests</option><option value="source_unit">{source === "recipe" ? "per serving" : "per stock unit"}</option>
             </Dropdown>

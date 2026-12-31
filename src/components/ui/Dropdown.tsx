@@ -246,8 +246,10 @@ export function Dropdown(props: DropdownProps) {
   const value: string = multiple ? "" : controlled ? String(props.value) : inner;
   const values: string[] = multiple ? (props.value as string[]) : [value];
   const selected = options.find((option) => option.value === value);
+  // The words typed, whatever the spaces around and between them.
+  const sought = query.trim().replace(/\s+/g, " ").toLowerCase();
   const matching = useMemo(() => options.map((option, index) => ({ option, index }))
-    .filter(({ option }) => !query || optionText(option).toLowerCase().includes(query.toLowerCase())), [options, query]);
+    .filter(({ option }) => !sought || optionText(option).toLowerCase().includes(sought)), [options, sought]);
 
   const setOpen = useCallback(
     (next: boolean) => {

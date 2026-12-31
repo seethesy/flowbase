@@ -1,6 +1,6 @@
 import { Dropdown } from "../../components/ui/Dropdown";
 import { usePermissions } from "../../app/permissions";
-import { Fragment, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import { Plus } from "lucide-react";
 import { type InventoryItem } from "../../../shared/inventory";
 import { MAX_PIECES_PER_GUEST, piecesPerGuestOf, piecesPerGuestProblem } from "../../../shared/pieces";
@@ -17,6 +17,7 @@ import { useBusinessSettings } from "../../services/settings";
 import { RoundCheck } from "../../components/ui/round-check";
 import { T } from "../../app/copy";
 import { copySlug } from "../../../shared/copy";
+import { ItemPicker } from "../inventory/item-picker";
 import "../inventory/inventory.css";
 
 // The recipe's parts as inputs: the dish, ingredients, method, and
@@ -322,6 +323,7 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
     { reference: true },
   );
   const catalog = ingredients.data ?? [];
+  const ids = useId();
   // Archived ingredients already on a line stay pickable for that line.
   const options = [
     ...catalog.map((item) => ({ id: item.id, name: item.name })),
@@ -360,26 +362,23 @@ export function RecipeIngredientFields({ edit, recipe, showCost }: { edit: Recip
         >
           <div className="form-grid">
             <FormField label={<T id="recipes.recipe-form.ingredient" values={{ value: index + 1 }}>{"Ingredient {value}"}</T>}>
-              <span {...item.box}><Dropdown
+              <span {...item.box}><ItemPicker
+                list="kitchen"
                 value={line.itemId}
-                aria-invalid={item.invalid}
-                onChange={(e) =>
-                  pickIngredient(
-                    line,
-                    catalog.find((entry) => entry.id === e.target.value),
-                  )
-                }
-              >
-                <option value="">Choose an ingredient</option>
-                {options.map((option) => (
-                  <option key={option.id} value={option.id}>
-                    {option.name}
-                  </option>
-                ))}
-              </Dropdown></span>
+                invalid={item.invalid}
+                placeholder={<T id="recipes.recipe-form.choose-an-ingredient">Choose an ingredient</T>}
+                options={options.map((option) => ({ value: option.id, label: option.name, text: option.name }))}
+                onPick={(id) => pickIngredient(line, catalog.find((entry) => entry.id === id))}
+                onAdded={(added) => {
+                  ingredients.update((items) => [...items.filter((entry) => entry.id !== added.id), added]);
+                  pickIngredient(line, added);
+                }}
+                quantity={() => document.getElementById(`${ids}-${line.key}`)}
+              /></span>
             </FormField>
             <FormField label={<T id="recipes.recipe-form.quantity">Quantity</T>} hint={<T id="recipes.recipe-form.empty-for-as-needed">Empty for “as needed”</T>}>
               <input
+                id={`${ids}-${line.key}`}
                 type="number"
                 min="0"
                 step="any"

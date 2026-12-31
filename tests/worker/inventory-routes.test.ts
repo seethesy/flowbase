@@ -32,6 +32,7 @@ const post = (body: unknown) => ({
 it.each([
   ["GET", "/api/inventory/items"],
   ["POST", "/api/inventory/items"],
+  ["POST", "/api/inventory/items/quick"],
   ["GET", `/api/inventory/items/${id}`],
   ["POST", `/api/inventory/items/${id}/transfers`],
   ["POST", "/api/inventory/items/location"],

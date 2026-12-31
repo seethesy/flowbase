@@ -11,6 +11,7 @@ import { authFetch } from "./auth";
 import { usageApiFailed } from "../app/usage";
 import { reportDiagnostic } from "../observability";
 import { apiErrorSchema } from "../../shared/api";
+import type { QuickItem } from "../../shared/quick-item";
 import type { RecipeSwitch } from "../../shared/recipe-switch";
 import type { Version } from "../../shared/schema-primitives";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema,
@@ -377,6 +378,9 @@ export const inventoryApi = {
   get: (id: string) => request(itemSchema, at("inventory/items", id)),
   create: (input: ItemInput) =>
     request(itemSchema, "/api/inventory/items", "POST", input),
+  // An ingredient or supply added from the list that picks one.
+  quickAdd: (input: QuickItem) =>
+    request(itemSchema, "/api/inventory/items/quick", "POST", input),
   update: (id: string, input: ItemInput & Version) =>
     request(itemSchema, at("inventory/items", id), "PUT", input),
   inline: (id: string, field: string, value: string, updatedAt: string) =>

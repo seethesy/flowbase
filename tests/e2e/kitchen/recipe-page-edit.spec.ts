@@ -89,6 +89,70 @@ test("Edit makes every card editable at once; one Save changes saves a new ingre
   expect(await associatedNames(recipe.id)).toEqual(["Synthetic heat lamp"]);
 });
 
+test("an ingredient that isn't on the list is added from the recipe's line with the keyboard alone, and keeps what was typed", async ({ page }) => {
+  const recipe = await seedRecipe();
+  await page.goto(`/#/recipes/${recipe.id}`);
+  await editRecord(page, pageKey);
+  const steps = block(page, "method").getByLabel(/^Steps/);
+  await steps.fill("Blend the basil.\nStir in the saffron.");
+  const ingredients = block(page, "ingredients");
+  await ingredients.getByRole("button", { name: "Add Ingredient" }).click();
+  const line = ingredients.getByRole("group", { name: "Ingredient Line 2" });
+  const picker = line.getByRole("combobox", { name: "Ingredient 2", exact: true });
+  const search = page.getByRole("searchbox", { name: "Search Options" });
+  const options = page.getByRole("listbox").getByRole("option");
+  await picker.press("Enter");
+  // A name on the list is offered as it is there, with nothing to add.
+  await search.fill("SYNTHETIC  garlic ");
+  await expect(options).toHaveText(["Synthetic garlic"]);
+  await search.fill("saff");
+  await expect(options).toHaveText(["Add “saff”"]);
+  await search.press("Enter");
+  const form = page.getByRole("dialog", { name: "New Ingredient" });
+  await expect(form.getByRole("textbox", { name: /^Name/ })).toBeFocused();
+  await expect(form.getByRole("textbox", { name: /^Name/ })).toHaveValue("saff");
+  // Escape closes the small form alone: the recipe stays in Edit as it was.
+  await page.keyboard.press("Escape");
+  await expect(form).toHaveCount(0);
+  await expectEditing(page, pageKey);
+  await expect(steps).toHaveValue("Blend the basil.\nStir in the saffron.");
+  await expect(picker).toBeFocused();
+  await page.keyboard.press("Enter");
+  await search.fill("Synthetic saffron");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(form.getByRole("textbox", { name: /^Name/ })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(form).toHaveCount(0);
+  await expect(picker).toContainText("Synthetic saffron");
+  await expect(line.getByLabel(/^Quantity/)).toBeFocused();
+  await page.keyboard.type("3");
+  await expect(steps).toHaveValue("Blend the basil.\nStir in the saffron.");
+  await saveRecord(page, pageKey);
+  await expect(ingredients).toContainText("Synthetic saffron");
+  await expect(block(page, "method")).toContainText("Stir in the saffron.");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Kitchen" }).first().click();
+  await page.getByRole("link", { name: "Ingredients", exact: true }).first().click();
+  await expect(page.getByRole("row").filter({ hasText: "Synthetic saffron" })).toBeVisible();
+});
+
+test("an archived ingredient is offered with Restore in place of a second one", async ({ page }) => {
+  const recipe = await seedRecipe();
+  await browserDb((db) => db.update(s.kitchenIngredients).set({ archivedAt: new Date() }).where(eq(s.kitchenIngredients.id, garlic.id)));
+  await page.goto(`/#/recipes/${recipe.id}`);
+  await editRecord(page, pageKey);
+  const ingredients = block(page, "ingredients");
+  await ingredients.getByRole("button", { name: "Add Ingredient" }).click();
+  const line = ingredients.getByRole("group", { name: "Ingredient Line 2" });
+  const picker = line.getByRole("combobox", { name: "Ingredient 2", exact: true });
+  await picker.click();
+  await page.getByRole("searchbox", { name: "Search Options" }).fill("synthetic garlic");
+  await expect(page.getByRole("listbox").getByRole("option")).toHaveText(["Restore Synthetic garlic (archived)"]);
+  await page.keyboard.press("Enter");
+  await expect(picker).toHaveAttribute("data-value", garlic.id);
+  await expect(line.getByLabel(/^Quantity/)).toBeFocused();
+});
+
 test("Save changes names the first problem and keeps every typed value", async ({ page }) => {
   const recipe = await seedRecipe();
   await page.goto(`/#/recipes/${recipe.id}`);
