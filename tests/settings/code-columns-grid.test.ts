@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyLayout } from "../../shared/layout";
-import { codeColumnsGrid, codeRow, gridProblems, SHARE_TOTAL, withCodeBlocks } from "../../shared/page-grid";
+import { codeColumnsGrid, codeRow, gridProblems, linePixels, SHARE_TOTAL, withCodeBlocks } from "../../shared/page-grid";
+import { contentHeight } from "../../shared/page-layout-defaults";
 
 // The Company settings › Records tab's code default, in two columns.
 const builtins = [
@@ -47,6 +48,15 @@ describe("codeColumnsGrid", () => {
     expect(doc.grid.rows[0].stacks[0].rows.map((line) => line.height)).toEqual([codeRow(8), codeRow(8), codeRow(8), codeRow(8)]);
     // Two stacked columns: the taller total, as before.
     expect(codeColumnsGrid(builtins, spec).grid.rows[0].height).toBe(codeRow(14) + codeRow(12) + codeRow(12));
+  });
+
+  it("keeps no more space for a card of contentHeight than its title bar takes", () => {
+    const recipe = ["facts", "ingredients", "method", "notes", "photos"].map((id) => ({ id, h: contentHeight }));
+    const doc = codeColumnsGrid(recipe, { columns: [["ingredients", "method"], ["notes", "photos"]], above: ["facts"] });
+    const lines = doc.grid.rows.flatMap((row) => [...(row.stacks.length ? [] : [row]), ...row.stacks.flatMap((stack) => stack.rows)]);
+    expect(lines).toHaveLength(5);
+    // A card's title bar and its padding are 56px and more.
+    for (const line of lines) expect(linePixels(line)).toBeLessThan(50);
   });
 
   it("puts blocks the spec doesn't name in rows below", () => {
