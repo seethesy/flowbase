@@ -31,7 +31,7 @@ function RemoveButton({ file, list }: { file: Attachment; list: Photos }) {
   return (
     <Button variant="destructive-ghost" size="icon" className="dish-photo__remove" aria-label={`Remove ${file.fileName}`}
       onClick={() => void list.archive(file)}>
-      <Trash2 size={14} />
+      <Trash2 size={14} aria-hidden />
     </Button>
   );
 }
