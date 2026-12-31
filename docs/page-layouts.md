@@ -278,8 +278,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
 ### View mode
 
 - `GridLayout` (`grid-layout.tsx`, shared with edit mode) draws each row as its
-  own CSS grid: columns `minmax(0, <share>fr)` of the content width (phones
-  included: phones keep every row's arrangement), each row
+  own CSS grid: columns `minmax(0, <share>fr)` of the content width (at every
+  width, except where a record page draws one column, below), each row
   `minmax(<px>, auto)`, so it grows to fit its tallest element and
   pushes the rows below down. A stack's sub-rows share the row's height.
   A fixed row (`data-fixed`) is exactly its height instead: every open card
@@ -387,9 +387,13 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   `[1, 1]`, that end level, and more full-width rows `below` them).
   `RecordPageLayout` (`record-page.tsx`) wraps the
   grid: with no saved layout (`.record-default-layout`) the two columns draw
-  as `minmax(0, 1fr) 320px`, and below 680 px of content width the rail
-  drops under the wide column; in the editor the row's column guides sit on
+  as `minmax(0, 1fr) 320px`; in the editor the row's column guides sit on
   those drawn columns (`record-page.css`). A saved layout keeps its own grid.
+  A narrow record page draws **one column**: every cell of a row goes under the
+  one before it, in reading order, so the wide column's cards come first and
+  the side column's follow, one card or several. The code's own columns do at
+  680 px of content width and narrower, a saved arrangement at phone width
+  (640 px); a merged-down cell then stands in its own place.
   With or without one, the columns start level and each card in them is as
   tall as its own content, at least its line's height (its code height, or
   the height an Admin set), and is not stretched to the other column: a
@@ -401,7 +405,11 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   bottom of the row. "Fill the Whole Space" on still stretches a card. In the code
   default a row of columns is as tall as its tallest lone card's code height
   (a column of one card), or the tallest stacked column's total when every
-  column is stacked (`codeColumnsGrid`). Which card sits in which column is
+  column is stacked (`codeColumnsGrid`). The recipe, menu item and order list
+  pages give their cards `contentHeight`, a code height no card is shorter than,
+  so each card ends where its content does and the next one follows at the
+  page's gap; a card whose content is a jump target (`JumpTarget`) or several
+  cards (the order list's vendor cards) keeps that one gap too. Which card sits in which column is
   in each page's notes (`docs/features/`).
 - **At a Glance** sits straight on the page: no visible title, card background,
   border, shadow or fold arrow (`isGlance`, `glanceStyle`: page defaults,

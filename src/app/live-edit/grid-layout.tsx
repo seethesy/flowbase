@@ -159,7 +159,7 @@ export function GridLayout<I extends GridItem>({
       : { minHeight: collapsed?.(ref) ? undefined : Math.max(linePixels(line), reservedHeight?.(ref) ?? 0) }),
   });
   return (
-    <div ref={setRoot} className={className} style={{ rowGap }} data-merged-down={downs.any ? "true" : undefined} {...rootProps}>
+    <div ref={setRoot} className={className} style={{ rowGap, "--page-gap": `${rowGap}px` } as CSSProperties} data-merged-down={downs.any ? "true" : undefined} {...rootProps}>
       {grid.rows.map((row, y) => {
         const ref: LineRef = { y };
         return (
