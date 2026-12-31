@@ -76,8 +76,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/beo-library.tsx`
   - `src/features/beo/beo-list.tsx`
   - `src/features/beo/beo-page.tsx`
+  - `src/features/beo/beo-print-menu.tsx`
   - `src/features/beo/beo-print.tsx`
+  - `src/features/beo/beo-pull-sections.tsx`
   - `src/features/beo/beo-run-of-show.tsx`
+  - `src/features/beo/beo-servings.tsx`
   - `src/features/beo/delete-beo.tsx`
   - `src/features/beo/event-beo.tsx`
   - `src/features/beo/generate-from-proposal.tsx`
@@ -126,6 +129,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/documents/document-page.tsx`
   - `src/features/documents/documents.tsx`
   - `src/features/documents/export/`
+  - `src/features/documents/layout-mode/`
   - `src/features/documents/photos.tsx`
   - `src/features/documents/recent-pdfs.ts`
   - `src/features/documents/render/`
@@ -225,11 +229,13 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/poster-card.tsx`
   - `src/features/events/production.tsx`
   - `src/features/events/pull-item-box.tsx`
+  - `src/features/events/pull-sections.tsx`
   - `src/features/events/quick-client.tsx`
   - `src/features/events/readiness-questions.tsx`
   - `src/features/events/record-confirm.tsx`
   - `src/features/events/record-warnings.tsx`
   - `src/features/events/salespeople-chips.tsx`
+  - `src/features/events/use-action.ts`
 - `worker/routes/events/`
   - `worker/routes/events/calendar.ts`
   - `worker/routes/events/event-staff.ts`
@@ -265,6 +271,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/events/planning.ts`
   - `worker/records/events/production-alerts.ts`
   - `worker/records/events/production.ts`
+  - `worker/records/events/pull-list-places.ts`
+  - `worker/records/events/pull-list-sections.ts`
   - `worker/records/events/pull-list.ts`
   - `worker/records/events/pull-sources.ts`
   - `worker/records/events/readiness.ts`
@@ -880,6 +888,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/staff/pay-schedule.ts`
   - `worker/records/staff/payroll.ts`
   - `worker/records/staff/position-names.ts`
+  - `worker/records/staff/printed-profile.ts`
   - `worker/records/staff/profile-pictures.ts`
   - `worker/records/staff/proposal-bio.ts`
   - `worker/records/staff/schedule.ts`
@@ -1332,11 +1341,15 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/beo-document.ts`
   - `shared/beo-from-proposal.ts`
   - `shared/beo-import.ts`
+  - `shared/beo-look.ts`
   - `shared/beo-model.ts`
+  - `shared/beo-servings.ts`
   - `shared/block-visibility.ts`
   - `shared/contrast.ts`
   - `shared/dark-colors.ts`
   - `shared/demo-fixtures.ts`
+  - `shared/doc-gray.ts`
+  - `shared/doc-lines.ts`
   - `shared/drinks.ts`
   - `shared/email-templates.ts`
   - `shared/event-cards.ts`
@@ -1349,6 +1362,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/organizers.ts`
   - `shared/page-defaults.ts`
   - `shared/page-layout-defaults.ts`
+  - `shared/page-places.ts`
   - `shared/phone.ts`
   - `shared/policy-scope.ts`
   - `shared/policy.ts`
@@ -1357,9 +1371,12 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/recent-changes.ts`
   - `shared/record-picker.ts`
   - `shared/records.ts`
+  - `shared/rich-text.ts`
   - `shared/role-manager.ts`
   - `shared/sales-reports.ts`
   - `shared/schema-primitives.ts`
+  - `shared/section-flow.ts`
+  - `shared/section-layout.ts`
   - `shared/shortcut-rules.ts`
   - `shared/shortcuts.ts`
   - `shared/signatures.ts`

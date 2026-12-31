@@ -50,7 +50,7 @@ const content: BeoContent = {
     courses: [
       {
         course: "Mains",
-        lines: [{ name: "Short rib", quantity: null, tbd: true, allergens: ["dairy"], dietaryTags: [], notes: "" }],
+        lines: [{ id: "00000000-0000-4000-8000-000000000301", recipeId: null, name: "Short rib", quantity: null, tbd: true, allergens: ["dairy"], dietaryTags: [], notes: "" }],
       },
     ],
     allergens: ["dairy"],
@@ -68,7 +68,7 @@ const content: BeoContent = {
         startTime: "16:00",
         endTime: "23:30",
         activities: "",
-        slots: [{ label: "Server", department: "service", assignee: null, open: true }],
+        slots: [{ id: "00000000-0000-4000-8000-000000000302", label: "Server", department: "service", assignee: null, open: true }],
       },
     ],
     openSlots: 1,
@@ -81,6 +81,7 @@ const content: BeoContent = {
   notes: { additionalNotes: "" },
   guestRestrictions: null,
   pullLists: [],
+  pullTables: [],
   drinks: null,
 };
 const actor = (role: Actor["role"], employmentType: EmploymentType): Actor => ({
@@ -184,6 +185,9 @@ describe("BEO layout", () => {
   it("passes the pull lists through the role projection", () => {
     const pullLists = [{ location: "Warehouse", lines: [{ name: "Chafers", quantity: 4, tbd: false, left: true, unload: "buffet" }] }];
     const part: Actor = { userId: "c0000000-0000-4000-8000-000000000001", role: "part_time_staff" };
-    expect(projectBeo(part, { ...content, pullLists }).pullLists).toEqual(pullLists);
+    const pullTables: BeoContent["pullTables"] = [{ list: "rental", sections: [{ id: null, name: null, lines: [
+      { id: "e0000000-0000-4000-8000-000000000001", name: "Chafers", quantity: 4, tbd: false, unload: "buffet", pulled: true, loaded: true },
+    ] }] }];
+    expect(projectBeo(part, { ...content, pullLists, pullTables })).toMatchObject({ pullLists, pullTables });
   });
 });

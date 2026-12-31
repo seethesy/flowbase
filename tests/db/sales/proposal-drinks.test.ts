@@ -42,7 +42,7 @@ const send = async <T>(method: string, path: string, body?: unknown, status = 20
 };
 // The stock ledger goes with the stock cache; a ledger left behind
 // stops `seedDatabase` from re-creating opening stock in a later file.
-const tables = sql`truncate table marketing_orders, pull_list_pullers, pull_list_lines, pull_lists, event_card_choices, event_drinks, drink_packages, beo_changes, beos, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, attachments, audit_log, jobs, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, client_contacts, clients, inventory_stock, stock_movements, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
+const tables = sql`truncate table marketing_orders, pull_list_pullers, pull_list_lines, pull_list_groups, pull_lists, event_card_choices, event_drinks, drink_packages, beo_changes, beos, approval_requests, proposal_mappings, proposal_change_log, proposal_version_mappings, contracts, addendums, proposal_versions, proposal_stage_history, proposals, attachments, audit_log, jobs, consumable_allocations, event_requirements, event_bar_tiers, event_salespeople, events, client_contacts, clients, inventory_stock, stock_movements, master_inventory_items, bar_inventory_items, kitchen_ingredients cascade`;
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 let clientId = "";
@@ -113,7 +113,7 @@ describe("drinks on the proposal", () => {
   });
 
   it("puts each package and its items on the BEO, and leaves Drinks out while its tab is removed", async () => {
-    const { event, premium } = await world();
+    const { event, premium, red } = await world();
     await setDrinks(event.id, [premium.id]);
     // Drinks is on by itself when the proposal has a bar package; removed, it leaves the BEO.
     await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: false });
@@ -121,7 +121,8 @@ describe("drinks on the proposal", () => {
     await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: true });
     const beo = await send<BeoView>("GET", `/api/events/${event.id}/beo`);
     expect(beo.content.drinks).toEqual({ shown: true, others: [],
-      packages: [{ name: "Premium Open Bar", items: [{ name: "Synthetic house red", quantity: 18, unit: "each", backupFor: null }] }] });
+      packages: [{ id: premium.id, name: "Premium Open Bar", servings: null,
+        items: [{ ref: `bar:${red.id}`, note: "", name: "Synthetic house red", quantity: 18, unit: "each", backupFor: null }] }] });
   });
 
   it("takes no pull list lines from the proposal's Drinks lines", async () => {

@@ -70,6 +70,7 @@ function toPackage(row: PackageRow, items: Map<string, BarItem>, menu: Map<strin
     clientDescription: row.clientDescription,
     type: row.type,
     pricing: row.pricing,
+    servingsPerGuestPerHour: row.servingsPerGuestPerHour,
     lines,
     menuItems: row.menuItems.map((recipeId) => ({
       recipeId, name: menu.get(recipeId)?.name ?? "Removed menu item", archived: menu.get(recipeId)?.archived ?? true,
@@ -124,6 +125,8 @@ const values = (input: PackageInput, actor: Actor) => ({
   clientDescription: input.clientDescription,
   type: input.type,
   pricing: input.pricing,
+  // One number does both for a package priced by it.
+  servingsPerGuestPerHour: input.pricing.mode === "per_serving_hourly" ? null : input.servingsPerGuestPerHour,
   lines: input.lines,
   menuItems: input.menuItems,
   updatedBy: actor.userId,

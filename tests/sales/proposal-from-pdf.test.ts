@@ -18,7 +18,7 @@ import { SAMPLE_TEMPLATE, SAMPLE_VALUES } from "../fixtures/proposals/structured
 const uuid = (last: number) => `5a5a0000-0000-4000-8000-${String(last).padStart(12, "0")}`;
 const contextOf = (change: Partial<StructuredContext> = {}, document: Partial<StructuredDocumentInput> = {}): StructuredContext => ({
   proposalId: uuid(10), proposalTitle: "Juniper Winter Gala", leadId: uuid(11), eventId: null, eventTitle: "Juniper Winter Gala",
-  versionId: null, versionNumber: null, template: SAMPLE_TEMPLATE, values: SAMPLE_VALUES, guestCount: 45, salesperson: null, you: null, pictures: {},
+  versionId: null, versionNumber: null, template: SAMPLE_TEMPLATE, values: SAMPLE_VALUES, guestCount: 45, company: "", salesperson: null, you: null, pictures: {},
   document: structuredDocumentSchema.parse({ templateId: SAMPLE_TEMPLATE.templateId, templateVersionId: SAMPLE_TEMPLATE.id, templateVersion: 1, values: SAMPLE_VALUES, ...document }),
   ...change,
 });

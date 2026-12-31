@@ -21,14 +21,14 @@ import {
   kitchenMenuLineAssignees,
   kitchenMenuLines,
   kitchenMenus,
+  pullListGroups,
   pullListLines,
   pullListPullers,
   pullLists,
 } from "../../db/schema";
 import { emitDomainEvent } from "../../jobs/queue";
 import { forbidden } from "../../hono";
-import { findBeo } from "../beo/beo";
-import { requestBeoPdf } from "../beo/beo-documents";
+import { findBeo, redrawBeo } from "../beo/beo";
 import { requestEventRecompute } from "../inventory/allocations";
 import { syncKitchenRequirements } from "../kitchen/kitchen-menu";
 import { savedValue, syncDrinkRequirements } from "./drinks";
@@ -82,13 +82,6 @@ async function syncTab(tx: DbLike, actor: Actor | null, eventId: string, tab: Ev
   await requestEventRecompute(tx, eventId);
 }
 
-// Food and Drinks are on the event's BEO, so its PDF is made again with or
-// without them, whatever the BEO was built from.
-async function redrawBeo(tx: DbLike, eventId: string) {
-  const beo = await findBeo(tx, eventId);
-  if (beo) await requestBeoPdf(tx, beo.id);
-}
-
 // Adds a tab to the event or removes it, inside the caller's transaction with
 // the event locked. A removed tab keeps its rows. Setting what the event already
 // has records nothing.
@@ -103,6 +96,7 @@ export async function changeTab(tx: DbLike, actor: Actor, eventId: string, tab: 
   }).where(eq(events.id, eventId));
   if (before === on) return;
   await syncTab(tx, actor, eventId, tab);
+  // Food and Drinks are on the event's BEO, whatever it was built from.
   if (!isPullTab(tab)) await redrawBeo(tx, eventId);
   await writeAudit(tx, actor, {
     entityType: "event", entityId: eventId, action: "update",
@@ -180,8 +174,7 @@ export async function deleteRemovedTabRows(tx: DbLike, actor: Actor | null, even
       return rows ? [[deletedRowsField(tab), rows]] : [];
     })));
   }
-  await tx.delete(pullListPullers).where(and(
-    inArray(pullListPullers.list, lists),
-    inArray(pullListPullers.pullListId, tx.select({ id: pullLists.id }).from(pullLists).where(eq(pullLists.eventId, eventId))),
-  ));
+  const own = tx.select({ id: pullLists.id }).from(pullLists).where(eq(pullLists.eventId, eventId));
+  await tx.delete(pullListGroups).where(and(inArray(pullListGroups.list, lists), inArray(pullListGroups.pullListId, own)));
+  await tx.delete(pullListPullers).where(and(inArray(pullListPullers.list, lists), inArray(pullListPullers.pullListId, own)));
 }

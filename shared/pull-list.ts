@@ -70,9 +70,26 @@ export const pullLineInputSchema = z
   });
 export type PullLineInput = z.input<typeof pullLineInputSchema>;
 
+// A list's sections (its groups; an item's storage location is its sectionId).
+// These are the names Add Section offers on every event. A name of the event's
+// own is on its list alone and never joins them. A name is used once in a list.
+export const pullGroupNames = ["Bar", "Buffet", "Decor", "Transport", "Rentals", "3rd Party", "Kitchen", "Misc"] as const;
+export const PULL_GROUP_NAME_MAX = 80;
+const groupName = text(PULL_GROUP_NAME_MAX).min(1, "Enter a name.");
+export const samePullGroupName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+export const pullGroupTaken = (name: string) => `This list already has a section named ${name}.`;
+export const pullGroupInputSchema = z.object({ list: pullListKeySchema, name: groupName }).strict();
+export type PullGroupInput = z.infer<typeof pullGroupInputSchema>;
+export const pullGroupUpdateSchema = z.object({ name: groupName }).strict();
+// Where a section or a line goes: before another of them, or last. A line also
+// goes into one of its list's sections, or (null) among the lines without one.
+export const pullGroupMoveSchema = z.object({ before: id.nullable() }).strict();
+export const pullLineMoveSchema = z.object({ groupId: id.nullable(), before: id.nullable() }).strict();
+export type PullLineMove = z.infer<typeof pullLineMoveSchema>;
+
 export const pullLineUpdateSchema = z
   .object({
-    // Move to list.
+    // Move to list. The line has no section there.
     list: pullListKeySchema,
     sectionId: id.nullable(),
     quantity: quantitySchema,
@@ -120,8 +137,12 @@ export const pullLineSchema = z.object({
   list: pullListKeySchema,
   itemId: id.nullable(),
   name: z.string(),
+  // Where the item is stored.
   sectionId: id.nullable(),
   sectionName: z.string().nullable(),
+  // The section of the list it is in, and its place there (pullSections).
+  groupId: id.nullable().default(null),
+  position: z.number().int().default(0),
   // null is TBD.
   quantity: z.number().nullable(),
   tbd: z.boolean(),
@@ -150,6 +171,8 @@ export const pullLineSchema = z.object({
   suggestions: z.array(z.enum(pullSuggestions)),
 });
 export type PullLine = z.infer<typeof pullLineSchema>;
+export const pullGroupSchema = z.object({ id, name: z.string() });
+export type PullGroup = z.infer<typeof pullGroupSchema>;
 
 export const pullListSchema = z.object({
   eventId: id,
@@ -172,16 +195,67 @@ export const pullListSchema = z.object({
       // Left off the event page, its printout and the BEO (its tab is removed).
       hidden: z.boolean(),
       pullers: z.array(z.object({ id, name: z.string() })),
+      // Its sections, in order.
+      groups: z.array(pullGroupSchema).default([]),
+      // By name; pullSections puts them in their sections and places.
       lines: z.array(pullLineSchema),
     }),
   ),
   // What the viewer may do. manage: the Admin's tools (pullers, schedule, line
-  // details, quantity and notes). edit: add and remove lines
-  // and regenerate (Admin, Sales Manager, Salesperson); add is the same. check:
+  // details, quantity and notes). edit: add and remove lines, change the
+  // sections and regenerate (Admin, Sales Manager, Salesperson); add is the same. check:
   // anyone who can see the list.
   can: z.object({ manage: z.boolean(), edit: z.boolean(), add: z.boolean(), check: z.boolean() }),
 });
 export type PullList = z.infer<typeof pullListSchema>;
+
+// A list as it reads: the lines without a section first (id and name null, also
+// when there are none), then each section with its lines. Lines in the same place
+// stay in the order they came in, which is by name.
+export type PullSection<L> = { id: string | null; name: string | null; lines: L[] };
+export function pullSections<L extends { groupId: string | null; position: number }>(list: { groups: readonly PullGroup[]; lines: readonly L[] }): PullSection<L>[] {
+  const known = new Set(list.groups.map((group) => group.id));
+  const linesOf = (groupId: string | null) => list.lines
+    .filter((line) => (line.groupId !== null && known.has(line.groupId) ? line.groupId : null) === groupId)
+    .sort((a, b) => a.position - b.position);
+  return [{ id: null, name: null, lines: linesOf(null) }, ...list.groups.map(({ id, name }) => ({ id, name, lines: linesOf(id) }))];
+}
+
+// `item` among the others in order: before the one named, or last.
+export function placedBefore<T extends { id: string }>(others: readonly T[], item: T, before: string | null): T[] {
+  const at = before === null ? -1 : others.findIndex((each) => each.id === before);
+  return at < 0 ? [...others, item] : [...others.slice(0, at), item, ...others.slice(at)];
+}
+
+// The list with one line moved, one section taken away with its lines kept, or
+// the sections changed (renamed, in another order), shown at once while the save
+// is under way.
+const inOrder = (list: PullList["lists"][number], groupId: string | null, lines: readonly PullLine[]) => {
+  const places = new Map(lines.map((line, position) => [line.id, position]));
+  return list.lines.map((line) => (places.has(line.id) ? { ...line, groupId, position: places.get(line.id)! } : line));
+};
+export const withPullLineMoved = (data: PullList, lineId: string, { groupId, before }: PullLineMove): PullList => ({
+  ...data,
+  lists: data.lists.map((each) => {
+    const line = each.lines.find((entry) => entry.id === lineId);
+    if (!line) return each;
+    const others = pullSections(each).find((section) => section.id === groupId)?.lines.filter((entry) => entry !== line) ?? [];
+    return { ...each, lines: inOrder(each, groupId, placedBefore(others, line, before)) };
+  }),
+});
+export const withPullGroups = (data: PullList, groupId: string, change: (groups: PullGroup[]) => PullGroup[]): PullList => ({
+  ...data,
+  lists: data.lists.map((each) => (each.groups.some((group) => group.id === groupId) ? { ...each, groups: change(each.groups) } : each)),
+});
+export const withoutPullGroup = (data: PullList, groupId: string): PullList => ({
+  ...data,
+  lists: data.lists.map((each) => {
+    const sections = pullSections(each);
+    const own = sections.find((section) => section.id === groupId);
+    if (!own) return each;
+    return { ...each, groups: each.groups.filter((group) => group.id !== groupId), lines: inOrder(each, null, [...sections[0].lines, ...own.lines]) };
+  }),
+});
 
 // The list-wide flags its lines decide: a missing date, time or puller on a shown
 // list with lines (Rental always), and the lines with no
@@ -247,6 +321,7 @@ export const samePullValue = (a: PullLineValue, b: PullLineValue) =>
 // The card's check. A line at Pulled or further along shows checked;
 // checking sets it to Pulled and unchecking back to To pull.
 export const isPullLineChecked = (status: PullStatus) => status !== "to_pull";
+export const isPullLineLoaded = (status: PullStatus) => status === "loaded" || status === "returned";
 export const toggledPullStatus = (status: PullStatus): PullStatus =>
   isPullLineChecked(status) ? "to_pull" : "pulled";
 
@@ -278,6 +353,17 @@ export function pullItemSuggestions<I extends { name: string; subtype?: string |
     .sort((a, b) => a.rank - b.rank || a.item.name.localeCompare(b.item.name))
     .map((each) => each.item);
 }
+
+// How a line reads on the BEO, in its list's table.
+export const beoPullLine = (line: PullLine) => ({
+  id: line.id,
+  name: line.name,
+  quantity: line.quantity,
+  tbd: line.quantity === null,
+  unload: line.unload,
+  pulled: isPullLineChecked(line.status),
+  loaded: isPullLineLoaded(line.status),
+});
 
 export const pullValueLabel = (value: PullLineValue) => value.name;
 export const pullValueSummary = (value: PullLineValue) =>

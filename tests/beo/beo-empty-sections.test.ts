@@ -35,7 +35,7 @@ const lines = (model: DocModel) => plainText(model.body).split("\n").filter(Bool
 
 const noStaff: BeoContent["staff"] = { productionLead: null, assistantLeads: [], openSlots: 0, shifts: [] };
 const oneShift: BeoContent["staff"] = { ...noStaff, shifts: [{ kind: "event_day", kindLabel: "Event day", date: "2027-05-08", startTime: "15:00", endTime: "23:00", activities: "",
-  slots: [{ label: "Server 1", department: "FOH", assignee: null, open: true }] }] };
+  slots: [{ id: BEO_IDS.counters, label: "Server 1", department: "FOH", assignee: null, open: true }] }] };
 
 // The same for a BEO a proposal gave its menu, drinks, staff and setup.
 const built = (change: Partial<Omit<StructuredDocument, "beo">> = {}, beo: Partial<BeoParts> = {}): StructuredDocument => structuredDocumentSchema.parse({
@@ -56,7 +56,7 @@ describe("what counts as content", () => {
 
 describe("a BEO with no staff, timeline or equipment", () => {
   it("prints none of those headings, and the rest in order", () => {
-    const document = documentOf(beoView({ content: { staff: noStaff, timeline: [], pullLists: [], setupCleanup: { ...beoView().content.setupCleanup, setupDetails: "", areas: [] } } }));
+    const document = documentOf(beoView({ content: { staff: noStaff, timeline: [], pullLists: [], pullTables: [], setupCleanup: { ...beoView().content.setupCleanup, setupDetails: "", areas: [] } } }));
     expect(headings(drawn(document))).toEqual(["EVENT SUMMARY", "MENU FOR 64 GUESTS", "DRINKS", "RUN OF SHOW", "LAYOUT", "CLEANUP CHECKLIST", "ADDITIONAL NOTES"]);
   });
 
@@ -126,8 +126,8 @@ describe("placeholder text", () => {
     const view = beoView({ content: {
       ...empty,
       summary: { ...empty.summary, dressCode: word, components: word, salesperson: word },
-      foodSetup: { ...empty.foodSetup, courses: [{ course: "Mains", lines: [{ name: word, quantity: null, tbd: true, allergens: [], dietaryTags: [], notes: word }] },
-        { course: "Bar", lines: [{ name: word, quantity: null, tbd: true, allergens: [], dietaryTags: [], notes: "" }] }] },
+      foodSetup: { ...empty.foodSetup, courses: [{ course: "Mains", lines: [{ id: BEO_IDS.counters, recipeId: null, name: word, quantity: null, tbd: true, allergens: [], dietaryTags: [], notes: word }] },
+        { course: "Bar", lines: [{ id: BEO_IDS.counters, recipeId: null, name: word, quantity: null, tbd: true, allergens: [], dietaryTags: [], notes: "" }] }] },
       staff: { ...noStaff, productionLead: word },
       runOfShow: { mode: "on", enabled: true, threshold: 100, rows: [] },
       layout: { areas: [{ id: BEO_IDS.patio, name: "Lawn", notes: word, hasScene: false }], loadInNotes: word, parkingNotes: word },
@@ -228,7 +228,7 @@ describe("page breaks around a section that is left out", () => {
   const split = [base[0], pageBreak("b1"), base[1], base[2], pageBreak("b2"), base[3], pageBreak("b3"), base[4]];
   const keys = (document: StructuredDocument, blocks = split) => beoPrintedSections(blocks, document).map((entry) => entry.key).slice(0, 8);
   const full = documentOf(beoView());
-  const bare = { runOfShow: { ...beoView().content.runOfShow, enabled: false }, layout: emptyBeoView().content.layout, setupCleanup: emptyBeoView().content.setupCleanup, pullLists: [], notes: { additionalNotes: "" } };
+  const bare = { runOfShow: { ...beoView().content.runOfShow, enabled: false }, layout: emptyBeoView().content.layout, setupCleanup: emptyBeoView().content.setupCleanup, pullLists: [], pullTables: [], notes: { additionalNotes: "" } };
 
   it("go with it, so no page is left empty and the page count shrinks", async () => {
     expect(keys(full)).toEqual(["summary", "page_break", "menu", "drinks", "page_break", "staff", "page_break", "timeline"]);
@@ -247,7 +247,7 @@ describe("page breaks around a section that is left out", () => {
 
 describe("the files and copies of a BEO", () => {
   it("have the sections its page has", async () => {
-    const structured = olderBeo(beoView({ content: { staff: noStaff, timeline: [], pullLists: [] } }));
+    const structured = olderBeo(beoView({ content: { staff: noStaff, timeline: [], pullLists: [], pullTables: [] } }));
     const page = drawn(structured.context.document);
     const copy = buildProposalModel(await beoRenderInputWith(structured, new Map()));
     expect(headings(copy)).toEqual(headings(page));

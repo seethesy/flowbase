@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "Each list on an event's Pull List card can be split into sections, such as Decor or Buffet. Add one from the menu or type your own name, then drag sections and lines into order.", "area": "Events", "keys": ["FLOW-1059"] },
+  { "kind": "New", "text": "The BEO editor shows Rentals, Bar and Misc as separate pull lists with the event's sections, which you can change there too. The BEO prints them with boxes to tick for Pulled and Loaded.", "area": "Documents", "keys": ["FLOW-1059"] },
+  { "kind": "Fixed", "text": "On the Pull List's add row, Enter picks the first match even when you start typing before the Inventory has loaded.", "area": "Events", "keys": ["FLOW-1059"] }
+]

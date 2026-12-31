@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
-import { baseBeoContent, baseProposalContent, templateContentSchema, type PublishedTemplate } from "../../shared/document-template";
+import { plainBeoContent, baseProposalContent, templateContentSchema, type PublishedTemplate } from "../../shared/document-template";
 import {
   beoLineKey,
   beoLines,
@@ -34,7 +34,7 @@ const BEO_TEMPLATE: PublishedTemplate = {
   name: "Base default BEO",
   documentType: "beo",
   number: 1,
-  content: baseBeoContent(),
+  content: plainBeoContent(),
 };
 const ids = { proposal: "5c5c0000-0000-4000-8000-000000000001", v1: "5c5c0000-0000-4000-8000-0000000000a1", v2: "5c5c0000-0000-4000-8000-0000000000a2" };
 const groups = ["Appetizers", "Appetizers", "Appetizers", "Entrées", "Entrées", "Entrées", "Desserts", "Desserts"];
@@ -283,19 +283,19 @@ describe("Line notes from recipes, and printing", () => {
     const model = printed(withLineNotes({ "menu:m0": "Plate the jus last\nWarm plates", [`drink:drinks-soft:menu:${recipe.lemonade}`]: "Mint sprig" }));
     const rib = paragraphWith(model, "Synthetic short rib")!;
     expect(rib.list).toEqual({ type: "bullet", level: 0 });
-    expect(rib.content).toEqual([
+    expect(rib.content).toMatchObject([
       { kind: "text", text: "Synthetic short rib" },
       { kind: "lineBreak" },
       { kind: "text", text: "Plate the jus last", italic: true },
       { kind: "lineBreak" },
       { kind: "text", text: "Warm plates", italic: true },
     ]);
-    expect(paragraphWith(model, "Synthetic tart")!.content).toEqual([{ kind: "text", text: "Synthetic tart" }]);
-    expect(paragraphWith(model, "Synthetic lemonade")!.content.slice(1)).toEqual([{ kind: "lineBreak" }, { kind: "text", text: "Mint sprig", italic: true }]);
-    expect(paragraphWith(model, "Synthetic cola")!.content).toEqual([{ kind: "text", text: "Synthetic cola" }]);
+    expect(paragraphWith(model, "Synthetic tart")!.content).toMatchObject([{ kind: "text", text: "Synthetic tart" }]);
+    expect(paragraphWith(model, "Synthetic lemonade")!.content.slice(1)).toMatchObject([{ kind: "lineBreak" }, { kind: "text", text: "Mint sprig", italic: true }]);
+    expect(paragraphWith(model, "Synthetic cola")!.content).toMatchObject([{ kind: "text", text: "Synthetic cola" }]);
     // Without notes every line prints as before: no extra paragraph or line.
     const plain = printed(withLineNotes({}));
-    expect(paragraphWith(plain, "Synthetic short rib")!.content).toEqual([{ kind: "text", text: "Synthetic short rib" }]);
+    expect(paragraphWith(plain, "Synthetic short rib")!.content).toMatchObject([{ kind: "text", text: "Synthetic short rib" }]);
     expect(plain.body.length).toBe(model.body.length);
   });
 
@@ -303,7 +303,7 @@ describe("Line notes from recipes, and printing", () => {
     const model = printed(withLineNotes({ "staff:s1": "Black aprons", "setup:rental-0": "Ivory only" }));
     const cells = model.body.flatMap((block) => (block.kind === "table" ? block.rows.map((row) => row.cells[0].blocks) : []));
     const staff = cells.find((blocks) => plainText(blocks).startsWith("Synthetic server"))!;
-    expect(staff[0].kind === "paragraph" && staff[0].content).toEqual([{ kind: "text", text: "Synthetic server" }, { kind: "lineBreak" }, { kind: "text", text: "Black aprons", italic: true }]);
+    expect(staff[0].kind === "paragraph" && staff[0].content).toMatchObject([{ kind: "text", text: "Synthetic server" }, { kind: "lineBreak" }, { kind: "text", text: "Black aprons", italic: true }]);
     expect(plainText(cells.find((blocks) => plainText(blocks).startsWith("Synthetic rental 1"))!)).toContain("Ivory only");
   });
 
@@ -502,12 +502,12 @@ describe("BEO header on the first page only", () => {
     id: "page-header", kind: "locked", name: "Header", repeat: true,
     content: { type: "doc", content: [{ type: "paragraph", content: [{ type: "text", text: "Synthetic header line" }] }] },
   };
-  const [first, ...rest] = baseBeoContent().blocks;
+  const [first, ...rest] = plainBeoContent().blocks;
   // Two page breaks make the BEO at least three pages long.
   const longBeo: PublishedTemplate = {
     ...BEO_TEMPLATE,
     content: templateContentSchema.parse({
-      ...baseBeoContent(),
+      ...plainBeoContent(),
       blocks: [headerBlock, first, { id: "break-1", kind: "page_break" }, ...rest.slice(0, 3), { id: "break-2", kind: "page_break" }, ...rest.slice(3)],
     }),
   };

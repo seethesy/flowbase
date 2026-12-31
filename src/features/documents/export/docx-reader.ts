@@ -2,7 +2,7 @@ import { strFromU8, unzipSync } from "fflate";
 import type { DocBlock, DocCell, DocImageType, DocInline, DocModel, DocParagraph, DocRun, DocTable } from "../../../../shared/doc-model";
 
 // Reads a Word file into the document model in the browser, for the
-// proposal editor. Supported: headings, paragraphs, bold/italic/underline, font
+// proposal editor. Supported: headings, paragraphs, bold/italic/underline/strike, font
 // size and colour, alignment, bulleted and numbered lists, tables (merged cells,
 // borders), images, page breaks and the default header and footer. Anything else
 // is simplified and named in `warnings` (A: the editor opens with a warning;
@@ -185,11 +185,14 @@ class Reader {
     if (on(kid(rPr, "i"))) style.italic = true;
     const underline = kid(rPr, "u");
     if (underline && val(underline) !== "none") style.underline = true;
+    if (on(kid(rPr, "strike"))) style.strike = true;
     const size = Number(val(kid(rPr, "sz")));
     if (size) style.size = size / 2;
     const color = val(kid(rPr, "color"));
     if (color && /^[0-9a-f]{6}$/i.test(color) && color.toLowerCase() !== "000000") style.color = color.toUpperCase();
-    if (kid(rPr, "highlight") || kid(rPr, "shd")) this.warnings.add("Text highlighting and shading are removed.");
+    const shade = kid(rPr, "shd")?.getAttributeNS(W, "fill");
+    if (shade && /^[0-9a-f]{6}$/i.test(shade)) style.highlight = shade.toUpperCase();
+    else if (kid(rPr, "highlight")) this.warnings.add("Text highlighting is removed.");
     const push = (text: string) => {
       const last = out[out.length - 1];
       if (last && last !== "pageBreak" && last.kind === "text" && sameStyle(last, style)) last.text += text;
@@ -337,7 +340,7 @@ class Reader {
 }
 
 function sameStyle(a: Omit<DocRun, "kind" | "text">, b: Omit<DocRun, "kind" | "text">) {
-  return !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.underline === !!b.underline && a.size === b.size && a.color === b.color;
+  return !!a.bold === !!b.bold && !!a.italic === !!b.italic && !!a.underline === !!b.underline && !!a.strike === !!b.strike && a.size === b.size && a.color === b.color && a.highlight === b.highlight;
 }
 
 export async function readDocx(file: Blob | Uint8Array): Promise<DocxReadResult> {

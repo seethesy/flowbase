@@ -1,0 +1,8 @@
+[
+  { "kind": "New", "text": "The BEO has a new color template: the whole event on page 1, then the pull list and layout, then the setup with photos. An Admin turns it on by publishing it in Company Settings › Templates.", "area": "Documents", "keys": ["FLOW-1057"] },
+  { "kind": "New", "text": "Each dish and drink on the BEO shows its servings at the right edge. They come from the menu's planned quantity or the drink package, and you can type over them in the BEO editor.", "area": "Documents", "keys": ["FLOW-1057", "FLOW-1058"] },
+  { "kind": "New", "text": "In the BEO editor you can set when the food is ready, star a key moment in the Schedule and write a Post Event line.", "area": "Documents", "keys": ["FLOW-1057"] },
+  { "kind": "Improved", "text": "Every drink package can have a Servings Per Guest Per Hour number, whatever its pricing.", "area": "Kitchen", "keys": ["FLOW-1058"] },
+  { "kind": "New", "text": "BEO templates have colors for the header band, section headings, table heads, open positions and allergies.", "area": "Settings", "keys": ["FLOW-1056", "FLOW-1057"] },
+  { "kind": "New", "text": "Print on a BEO asks for Color or Black and White, which is light on ink. The page, the PDF and the Word file stay in color.", "area": "Documents", "keys": ["FLOW-1060"] }
+]

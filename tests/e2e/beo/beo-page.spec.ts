@@ -12,6 +12,8 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { glanceTile } from "../event-page";
 import { expectPdfPrinted, stubPdfFramePrint, watchNewPages } from "../print";
+import { colorsIn } from "../../fixtures/documents/pdf-colors";
+import { blobBytes, keepBlobs } from "./printed-sections";
 import { builtin, row, rowsDoc, stacked, stackRow } from "../settings/page-grid-helpers";
 
 // The BEO's own page, where time is credited to the BEO, laid out like the Proposal page, with its editor at /edit.
@@ -71,7 +73,7 @@ test("Edit saves the BEO's components and times, which the BEO page then shows",
   await page.locator(".back-link").click();
   await expect(page).toHaveURL(/\/beo\/[0-9a-f-]+$/);
   const pages = page.locator('[data-block-id="document"] svg.document-preview-page');
-  for (const text of ["food, drinks, staffing", "3:00 PM–5:00 PM", "11:00 PM–11:59 PM"]) await expect(pages.getByText(text).first()).toBeVisible();
+  for (const text of ["food, drinks, staffing", "3:00 PM – 5:00 PM", "11:00 PM – 11:59 PM"]) await expect(pages.getByText(text).first()).toBeVisible();
 });
 
 // The page's cards, header and glance, on a BEO whose event has a venue.
@@ -192,7 +194,7 @@ test("the Document card edits, opens and prints the BEO", async ({ page, isMobil
 
   // Print prints in place, with no new tab.
   const opened = watchNewPages(page);
-  await documentCard.getByRole("button", { name: "Print", exact: true }).click();
+  await choose(documentCard.getByRole("combobox", { name: "Print", exact: true }), "color");
   await expectPdfPrinted(page);
   expect(opened).toEqual([]);
   await expect(page).toHaveURL(new RegExp(`/beo/${beo.id}$`));
@@ -210,6 +212,46 @@ test("the Document card edits, opens and prints the BEO", async ({ page, isMobil
   await expect(page).toHaveURL(new RegExp(`/beo/${beo.id}/edit$`));
   await page.locator(".back-link").click();
   await expect(page).toHaveURL(new RegExp(`/beo/${beo.id}$`));
+});
+
+test("Print offers Color and Black and White, and only the printout is black and white", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Printing is the same on every viewport.");
+  // Drawing the pages' PDF takes longer than a usual step.
+  test.setTimeout(120_000);
+  const { beo } = await seedVenueGala();
+  await stubPdfFramePrint(page);
+  await keepBlobs(page);
+  await page.goto(beoPath(beo.id));
+  const documentCard = card(page, "document");
+  const pages = documentCard.locator("svg.document-preview-page");
+  await expect(pages.first()).toBeVisible();
+  const drawn = await pages.evaluateAll((all) => all.map((one) => one.innerHTML));
+
+  // By keyboard: Color comes first, and Escape prints nothing.
+  const print = documentCard.getByRole("combobox", { name: "Print", exact: true });
+  const options = page.getByRole("listbox", { name: "Print", exact: true }).getByRole("option");
+  await print.focus();
+  await page.keyboard.press("Enter");
+  await expect(options).toHaveText([/^Color\s*The template as it looks here$/, /^Black and White\s*Gray and white, light on ink$/]);
+  await page.keyboard.press("Escape");
+  await expect(options).toHaveCount(0);
+  await expect(page.locator("iframe.print-pdf-frame")).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expectPdfPrinted(page);
+  const inFrame = async () => colorsIn(await blobBytes(page, (await page.locator("iframe.print-pdf-frame").last().getAttribute("src"))!));
+  const gray = await inFrame();
+  expect(gray.operators.filter((one) => !["g", "G"].includes(one))).toEqual([]);
+  expect(gray.colored).toBe(0);
+
+  // The page and Open PDF stay in color, and so does the next Color print.
+  expect(await pages.evaluateAll((all) => all.map((one) => one.innerHTML))).toEqual(drawn);
+  await choose(print, "color");
+  const link = documentCard.getByRole("link", { name: "Open PDF", exact: true });
+  await expect(link).toHaveAttribute("href", /^blob:/, { timeout: 60_000 });
+  expect((await colorsIn(await blobBytes(page, (await link.getAttribute("href"))!))).operators).toContain("rg");
+  await expect.poll(async () => (await inFrame()).operators).toContain("rg");
 });
 
 test("Open PDF opens its tab at the press, before the PDF is made", async ({ page }) => {
@@ -231,7 +273,7 @@ databaseTest("someone who can't change the BEO sees no Edit, Import BEO or Delet
   await page.goto(beoPath(beo.id));
   const documentCard = card(page, "document");
   await expect(documentCard.locator("svg.document-preview-page").first()).toBeVisible();
-  await expect(documentCard.getByRole("button", { name: "Print", exact: true })).toBeVisible();
+  await expect(documentCard.getByRole("combobox", { name: "Print", exact: true })).toBeVisible();
   await expect(page.locator("#main-content").getByRole("link", { name: "Edit", exact: true })).toHaveCount(0);
   await expect(header(page).getByRole("combobox", { name: "More", exact: true })).toHaveCount(0);
 });
@@ -313,7 +355,7 @@ test("the BEO page stacks on a phone, with its buttons in reach", async ({ page 
     header(page).getByRole("combobox", { name: "More", exact: true }),
     documentCard.getByRole("link", { name: "Edit", exact: true }),
     documentCard.getByRole("button", { name: "Open PDF", exact: true }),
-    documentCard.getByRole("button", { name: "Print", exact: true }),
+    documentCard.getByRole("combobox", { name: "Print", exact: true }),
     documentCard.getByRole("button", { name: "Make Available Offline" }),
   ]) {
     await control.scrollIntoViewIfNeeded();
@@ -323,6 +365,11 @@ test("the BEO page stacks on a phone, with its buttons in reach", async ({ page 
   }
   await expectNoCrowding(page.locator(".glance-tiles"));
   await expectNoCrowding(documentCard.locator(".section-heading").first());
+  // The Print menu opens inside the screen.
+  await documentCard.getByRole("combobox", { name: "Print", exact: true }).click();
+  const menu = (await page.getByRole("listbox", { name: "Print", exact: true }).locator("..").boundingBox())!;
+  expect(menu.x).toBeGreaterThanOrEqual(0);
+  expect(menu.x + menu.width).toBeLessThanOrEqual(390);
 });
 
 test("the BEO page isn't crowded at 1280×800 with the page editor open", async ({ page }) => {

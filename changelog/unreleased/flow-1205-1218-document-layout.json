@@ -1,0 +1,8 @@
+[
+  { "kind": "New", "text": "The BEO and proposal editors have a Layout view: the document's own pages, where you style any line with sizes, colors, highlights, alignment, lists and indents, and Undo it all.", "area": "Documents", "keys": ["FLOW-1205"] },
+  { "kind": "New", "text": "In Layout you can put two sections side by side, print a section in two columns, change the space around it and drag sections into another order. Reset Layout goes back to the template's.", "area": "Documents", "keys": ["FLOW-1212"] },
+  { "kind": "New", "text": "In Layout you can start a section on a new page, keep it in one piece or end the page at any line.", "area": "Documents", "keys": ["FLOW-1217"] },
+  { "kind": "New", "text": "Tables in BEOs and proposals can be any size: add and remove rows and columns, drag a column's edge, and a long table repeats its header on every page.", "area": "Documents", "keys": ["FLOW-1218"] },
+  { "kind": "New", "text": "BEO and proposal templates have a Layout tab, so new documents start with the layout and styles you set there.", "area": "Settings", "keys": ["FLOW-1205", "FLOW-1212"] },
+  { "kind": "Fixed", "text": "Numbered lists print their numbers and justified text ends at the right edge in the PDF.", "area": "Documents", "keys": ["FLOW-1205"] }
+]

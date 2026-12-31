@@ -142,6 +142,8 @@
   vertical-align: top;
 }
 .pull-print-list tr { break-inside: avoid; }
+.pull-print-list .pull-print-band { break-after: avoid; }
+.pull-print-list .pull-print-band th { padding: 4pt 6pt; border-bottom: 0.75pt solid var(--paper-rule-light); background: var(--paper-cell-guide); print-color-adjust: exact; }
 .pull-print-box,
 .pull-print-qty { width: 1%; white-space: nowrap; }
 .pull-print-check {
@@ -158,13 +160,17 @@
 
 /* The pull list as a checklist. One row per line: check | Item Name | Quantity |
    Notes | ⋯ and ×, in the same columns as the headings above and the add row
-   below. A checked line is crossed off in place. Warnings are a yellow icon
+   below. A list with sections (data-arranged) has a handle before the check.
+   pull-sections.css has the sections. A checked line is crossed off in place. Warnings are a yellow icon
    whose reason shows on hover or focus. */
 .pull-table {
   display: grid;
-  grid-template-columns: 22px minmax(0, 1.2fr) 72px minmax(0, 1fr) auto;
+  --pull-grip: 22px;
+  --pull-check: 22px;
+  grid-template-columns: var(--pull-check) [name] minmax(0, 1.2fr) [quantity] 72px [notes] minmax(0, 1fr) [end] auto;
   column-gap: 8px;
 }
+.pull-table[data-arranged] { grid-template-columns: var(--pull-grip) var(--pull-check) [name] minmax(0, 1.2fr) [quantity] 72px [notes] minmax(0, 1fr) [end] auto; }
 .pull-table > .pull-lines { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
 .pull-columns,
 .pull-table .pull-lines > li,
@@ -182,7 +188,7 @@
   font-size: 11px;
   font-weight: 600;
 }
-.pull-columns > :first-child { grid-column: 1 / span 2; padding-left: 8px; }
+.pull-columns > :first-child { grid-column: 1 / quantity; padding-left: 8px; }
 .pull-columns > .pull-notes { padding-left: 8px; }
 .pull-table .pull-quantity { width: 100%; min-width: 0; }
 .pull-table .pull-notes { width: 100%; }
@@ -197,7 +203,7 @@
 .pull-table .pull-add-row > .btn-icon { justify-self: end; margin-right: 8px; background: var(--surface); }
 .pull-table .pull-add-row :is(input, .btn-icon) { min-height: 34px; }
 .pull-line-end:empty { display: none; }
-.pull-table .pull-add-item { grid-column: 1 / span 2; }
+.pull-table .pull-add-item { grid-column: 1 / quantity; }
 .pull-search {
   width: 100%;
   margin: 8px 0 12px;
@@ -327,16 +333,19 @@
 }
 .pull-suggestions .fb-select-option { white-space: normal; }
 .pull-suggestions small { flex: none; color: var(--muted); font-size: 11px; }
-/* In a narrow card the notes go on a second line under the item. */
+/* In a narrow card the notes go on a second line under the item, and the handle
+   under the check. */
 @container event-tab-panel (max-width: 340px) {
   .pull-schedule { grid-template-columns: minmax(0, 1fr); }
 }
 @container event-tab-panel (max-width: 400px) {
-  .pull-table { grid-template-columns: 22px minmax(0, 1fr) 72px auto; }
+  .pull-table,
+  .pull-table[data-arranged] { grid-template-columns: var(--pull-check) [name] minmax(0, 1fr) [quantity] 72px [end] auto; }
+  .pull-table .pull-lines > li:not(.pull-band) > .reorder-list__handle { grid-row: 2; grid-column: 1; }
   .pull-columns > .pull-notes { display: none; }
   .pull-table .pull-lines > li,
   .pull-table .pull-add-row { row-gap: 6px; }
-  .pull-table .pull-lines > li > .pull-notes { grid-row: 2; grid-column: 2 / span 2; }
+  .pull-table .pull-lines > li > .pull-notes { grid-row: 2; grid-column: name / end; }
   .pull-table .pull-lines > li > .pull-notes:empty { display: none; }
   .pull-table .pull-add-row > .pull-notes { grid-row: 2; grid-column: 1 / -1; width: auto; margin: 0 8px; }
 }
@@ -350,7 +359,7 @@
   /* Its chip and two buttons never fit beside the title: they have the whole
      row under it. */
   [data-block-id="pull-list"] .section-heading-actions { flex: 1 1 100%; max-width: none; margin-right: -36px; }
-  .pull-table { grid-template-columns: 32px minmax(0, 1fr) 72px auto; }
+  .pull-table { --pull-grip: 32px; --pull-check: 32px; }
   .pull-check {
     width: 32px;
     height: 32px;

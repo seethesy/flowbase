@@ -1,12 +1,11 @@
-import { Printer } from "lucide-react";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import { T } from "../../app/copy";
-import { Button, ErrorText, LoadingSkeleton } from "../../components/shared";
-import { PrintBusy, usePdfPrint } from "../../components/print/print-document";
+import { ErrorText, LoadingSkeleton } from "../../components/shared";
+import { usePdfPrint } from "../../components/print/print-document";
 import { DownloadMenu } from "../documents/export/download-menu";
 import { LayoutPages, useDocumentLayout } from "../documents/render/document-preview";
 import { beoPdf, downloadBeo, useBeoDocument } from "./beo-document";
+import { BeoPrintMenu, type BeoInk } from "./beo-print-menu";
 import "./offline-beos.css";
 
 // /print/events/<event id>/beo: the event's BEO on its own, without the app
@@ -18,19 +17,17 @@ export function BeoPrint() {
   const printer = usePdfPrint();
   const [error, setError] = useState("");
   const problem = doc.error || layoutError || error || printer.error;
-  const print = () => {
+  const print = (ink: BeoInk) => {
+    if (printer.busy) return;
     setError("");
-    void doc.ready().then(beoPdf).then(printer.print).catch((cause: Error) => setError(cause.message));
+    void doc.ready().then((input) => beoPdf(input, ink)).then(printer.print).catch((cause: Error) => setError(cause.message));
   };
   return (
     <main className="offline-page">
       <div className="page-heading offline-heading">
         <h1>{doc.input?.title}</h1>
         <span className="page-actions">
-          <Button disabled={!doc.input || printer.busy} aria-busy={printer.busy || undefined} onClick={print}>
-            {printer.busy ? <PrintBusy /> : <Printer size={14} aria-hidden />}
-            <T id="event-beo.event-beo-section.print">Print</T>
-          </Button>
+          <BeoPrintMenu busy={printer.busy} disabled={!doc.input} onPrint={print} />
           <DownloadMenu label={`BEO ${doc.input?.title ?? ""}`} onDownload={async (format) => downloadBeo(await doc.ready(), format)} />
         </span>
       </div>

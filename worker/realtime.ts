@@ -67,8 +67,9 @@ const ROUTE_AREAS: [RegExp, ChangeArea[]][] = [
   [/^\/api\/(clients|venues)(\/|$)/, ["clients"]],
   // Checking a pull list line or editing its details changes only the
   // screens that show pull lines (a quantity or list change also touches
-  // inventory, in the route).
-  [/^\/api\/events\/[^/]+\/pull-list\/lines\/[^/]+(\/status)?\/?$/, ["pull-lists"]],
+  // inventory, in the route). So does moving one, or changing the sections.
+  [/^\/api\/events\/[^/]+\/pull-list\/lines\/[^/]+(\/(status|move))?\/?$/, ["pull-lists"]],
+  [/^\/api\/events\/[^/]+\/pull-list\/groups(\/|$)/, ["pull-lists"]],
   // An event's kitchen menu, recipes and Drinks tab feed the kitchen screens.
   [/^\/api\/events\/[^/]+\/(kitchen-menu|recipes|drinks)(\/|$)/, ["events", "kitchen", "inventory", "tasks", "production"]],
   // Adding or removing a Menu or Pull List tab changes everything read from it.

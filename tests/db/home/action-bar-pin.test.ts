@@ -60,7 +60,7 @@ const keys = (pin: PinnedRecord | null) => pin?.rows.map((each) => each.key);
 
 beforeAll(async () => { await migrate(db, { migrationsFolder: "drizzle" }); });
 beforeEach(async () => {
-  await db.execute(sql`truncate table action_bar_pins, tasks, proposal_versions, proposals, kitchen_menus, pull_lists, beos, events, leads, audit_log, users cascade`);
+  await db.execute(sql`truncate table action_bar_pins, tasks, proposal_versions, proposals, kitchen_menus, pull_list_groups, pull_lists, beos, events, leads, audit_log, users cascade`);
   await db.insert(schema.users).values(Object.entries(people).map(([name, person], index) => ({
     id: person.id, role: person.role, email: `${name}@pin.example.test`, name, mobile: `202555150${index}`, status: "active" as const,
   })));

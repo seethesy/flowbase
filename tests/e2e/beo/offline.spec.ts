@@ -91,11 +91,11 @@ test("a BEO made available offline opens with its photos and PDF with the networ
   await expect(makeOffline(page)).toBeVisible();
   await page.goto(beoUrl(fallGala().id, ids.gala));
   expect(await savedBeos(page)).toEqual([]);
-  // Its sections with something in them: no menu, timeline or equipment.
+  // Its sections with something in them: no food, schedule or pull list.
   const online = page.locator('[data-block-id="document"]');
   await expect(online).toContainText("Synthetic patio");
   const lines = await drawnLines(online);
-  const printed = ["GUEST RESTRICTIONS", "EVENT SUMMARY", "STAFF", "LAYOUT", "ADDITIONAL NOTES"];
+  const printed = ["GUEST RESTRICTIONS", "EVENT SUMMARY", "DRINKS", "STAFF", "LAYOUT", "ADDITIONAL NOTES"];
   expect(await drawnHeadings(online)).toEqual(printed);
 
   await makeOffline(page).click();

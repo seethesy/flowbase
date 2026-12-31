@@ -1,6 +1,7 @@
-import { LineCapStyle, PDFDocument, PDFString, StandardFonts, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import { LineCapStyle, PDFDocument, PDFString, StandardFonts, grayscale, rgb, setCharacterSpacing, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocImage, type DocModel, type DocPage } from "./doc-model";
 import { BOX_DASH, boxPath, fallbackFace, ICON_STROKE, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./doc-layout";
+import { inGray, type GrayPicture } from "./doc-gray";
 import { TAG_ICON_SIZE, tagIconPaths } from "./restriction-icons";
 
 // The PDF of a structured document, drawn from its page layout with
@@ -69,7 +70,10 @@ export async function embedFonts(pdf: PDFDocument, families: Layout["fonts"], lo
   return { faces, metrics };
 }
 
-const color = (hex: string) => rgb(parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255);
+const share = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16) / 255;
+const inColor = (hex: string) => rgb(share(hex, 0), share(hex, 2), share(hex, 4));
+// Black ink alone, so a color printer mixes no color into it.
+const inBlack = (hex: string) => grayscale(share(hex, 0));
 
 async function embedImage(pdf: PDFDocument, image: DocImage, cache: Map<DocImage, PDFImage | null>) {
   if (!cache.has(image)) {
@@ -93,12 +97,15 @@ function linkTo(pdf: PDFDocument, page: PDFPage, url: string, [left, bottom, rig
 export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts) {
   const images = new Map<DocImage, PDFImage | null>();
   const flip = (y: number) => LETTER.height - y;
+  const color = layout.gray ? inBlack : inColor;
   for (const laid of layout.pages) {
     const page = pdf.addPage([LETTER.width, LETTER.height]);
     for (const item of laid.items) {
       switch (item.kind) {
         case "text":
+          if (item.spacing) page.pushOperators(setCharacterSpacing(item.spacing));
           page.drawText(fonts.metrics.clean?.(item.text, item.face) ?? item.text, { x: item.x, y: flip(item.y), size: item.size, font: fonts.faces[item.face], color: color(item.color) });
+          if (item.spacing) page.pushOperators(setCharacterSpacing(0));
           if (item.link) linkTo(pdf, page, item.link, [item.x, flip(item.y) - item.size * 0.25, item.x + item.width, flip(item.y) + item.size]);
           break;
         case "rect":
@@ -112,7 +119,7 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
           break;
         case "box":
           page.drawSvgPath(boxPath(item), {
-            x: 0, y: LETTER.height, color: color(item.fill), borderColor: color(item.color), borderWidth: item.width, ...(item.dashed && { borderDashArray: BOX_DASH }),
+            x: 0, y: LETTER.height, color: color(item.fill), ...(item.width > 0 && { borderColor: color(item.color), borderWidth: item.width }), ...(item.dashed && { borderDashArray: BOX_DASH }),
           });
           break;
         case "icon":
@@ -139,15 +146,24 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
 // The model laid out with these fonts (a new PDF document holds them).
 export async function prepare(model: DocModel, load: FontLoader) {
   const pdf = await PDFDocument.create();
-  const families: Layout["fonts"] = { body: model.page?.font ?? "Times New Roman", heading: model.page?.headingFont ?? model.page?.font ?? "Times New Roman", fallback: FALLBACK_FONT };
-  const fonts = await embedFonts(pdf, families, load);
+  const fonts = await embedFonts(pdf, familiesOf(model), load);
   return { pdf, fonts, layout: layoutDocument(model, fonts.metrics) };
+}
+// The fonts a model is written in, and what measures text in them.
+export const familiesOf = ({ page }: DocModel): Layout["fonts"] => ({ body: page?.font ?? "Times New Roman", heading: page?.headingFont ?? page?.font ?? "Times New Roman", fallback: FALLBACK_FONT });
+export const metricsOf = async (families: Layout["fonts"], load: FontLoader): Promise<Metrics> => (await embedFonts(await PDFDocument.create(), families, load)).metrics;
+
+// The model a Word file is written from. Sections side by side stand as the pages
+// have them, so the file and the PDF move the same ones to the next page.
+export async function forWord(model: DocModel, load: FontLoader): Promise<DocModel> {
+  return model.body.some((block) => block.kind === "rows" || block.kind === "section") ? { ...model, body: (await prepare(model, load)).layout.flow } : model;
 }
 
 // `crmName` is what made the file, in its metadata; the company's name is on its
-// pages.
-export async function renderPdf(model: DocModel, load: FontLoader, crmName: string, title = "Proposal") {
-  const { pdf, fonts, layout } = await prepare(model, load);
+// pages. With `gray`, which turns its pictures gray, it is in black and white.
+export async function renderPdf(model: DocModel, load: FontLoader, crmName: string, title = "Proposal", gray?: GrayPicture) {
+  const { pdf, fonts, layout: laid } = await prepare(model, load);
+  const layout = gray ? await inGray(laid, gray) : laid;
   pdf.setTitle(title);
   pdf.setCreator(crmName);
   pdf.setProducer(crmName);

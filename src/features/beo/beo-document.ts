@@ -11,6 +11,7 @@ import { beoApi } from "../../services/beo";
 import { saveBlob } from "../documents/export/download";
 import { beoFileName, type ExportFormat } from "../documents/export/file-names";
 import { imageFromBlob } from "../documents/export/images";
+import type { BeoInk } from "./beo-print-menu";
 import { loadPictures, pdfFile, renderInputOf, wordFile } from "../documents/render/structured-files";
 
 // A BEO in the browser. Its page, printout, PDF, Word file and offline copy are
@@ -42,7 +43,7 @@ export const beoRenderInput = async (beo: StructuredBeo): Promise<RenderInput> =
 
 // Its files say when they were made.
 const madeNow = (input: RenderInput) => buildProposalModel({ ...input, printedAt: formatBusinessDateTime(new Date()) });
-export const beoPdf = (input: RenderInput) => pdfFile(madeNow(input), input.title);
+export const beoPdf = (input: RenderInput, ink: BeoInk = "color") => pdfFile(madeNow(input), input.title, ink === "black-and-white");
 
 export async function downloadBeo(input: RenderInput, format: ExportFormat) {
   saveBlob(format === "pdf" ? await beoPdf(input) : await wordFile(madeNow(input)), beoFileName(input.title, format));
@@ -108,5 +109,7 @@ export function useBeoPdf(doc: ReturnType<typeof useBeoDocument>) {
     }
     return file;
   }, [input]);
-  return { url: made && made.of === doc.input ? made.file.url : null, ready };
+  // Made for each print of it, and kept nowhere.
+  const blackAndWhite = useCallback(async () => ({ blob: await beoPdf(await input(), "black-and-white") }), [input]);
+  return { url: made && made.of === doc.input ? made.file.url : null, ready, blackAndWhite };
 }

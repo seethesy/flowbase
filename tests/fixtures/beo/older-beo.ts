@@ -1,7 +1,7 @@
 import type { BeoView } from "../../../shared/beo";
 import { beoDocument, beoValues } from "../../../shared/beo-document";
 import type { DocImage } from "../../../shared/doc-model";
-import { baseBeoContent, type PublishedTemplate } from "../../../shared/document-template";
+import { plainBeoContent, type PublishedTemplate } from "../../../shared/document-template";
 import type { EventTimeline } from "../../../shared/event-timeline";
 import type { StructuredBeo } from "../../../shared/structured-beo";
 import type { StructuredDocument } from "../../../shared/structured-document";
@@ -12,7 +12,7 @@ import { BEO_IDS } from "./beo-view";
 // its page and the editor. Invented values only.
 export const BEO_TEMPLATE: PublishedTemplate = {
   id: "5b5b0000-0000-4000-8000-000000000001", templateId: "5b5b0000-0000-4000-8000-000000000002",
-  name: "Base default BEO", documentType: "beo", number: 1, content: baseBeoContent(),
+  name: "Base default BEO", documentType: "beo", number: 1, content: plainBeoContent(),
 };
 export const PICTURE = { plan: "d0000000-0000-4000-8000-000000000001", dock: "d0000000-0000-4000-8000-000000000002" };
 export const picture = (alt: string): DocImage => ({ kind: "image", data: LOGO_PNG, type: "png", width: 2, height: 1, alt });
@@ -43,7 +43,7 @@ export function olderBeo(view: BeoView, { stored = null, seesContacts = true, ca
     beoId: view.id!, revision: "first", proposalChanged: null, canEdit, recipeNotes: {},
     context: {
       proposalId: view.id!, proposalTitle: "", leadId: null, eventId: view.eventId, eventTitle: event.title, versionId: null, versionNumber: null,
-      template: BEO_TEMPLATE, document, values, guestCount: summary.guestCount, salesperson: null, you: null, pictures: {},
+      template: BEO_TEMPLATE, document, values, guestCount: summary.guestCount, company: "", salesperson: null, you: null, pictures: {},
     },
   };
 }
