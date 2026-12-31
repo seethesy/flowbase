@@ -781,7 +781,7 @@ test("on a phone a dish's sheet has its note, its servings and Done; overridden 
   await menu.getByRole("button", { name: "More for Synthetic dish 2" }).click();
   const sheet = page.getByRole("dialog", { name: "Synthetic dish 2" });
   await expect(sheet.getByLabel(noteBox)).toBeVisible();
-  await expect(sheet.getByLabel("Servings", { exact: true })).toBeVisible();
+  await expect(sheet.getByLabel("Servings of Synthetic dish 2")).toBeVisible();
   await expect(sheet.getByRole("textbox")).toHaveCount(2);
   await expect(sheet.getByRole("button")).toHaveText(["Done"]);
   await sheet.getByRole("button", { name: "Done" }).click();

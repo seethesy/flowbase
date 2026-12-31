@@ -876,7 +876,6 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/staff/`
   - `worker/records/staff/availability.ts`
   - `worker/records/staff/completed-tasks.ts`
-  - `worker/records/staff/printed-profile.ts`
   - `worker/records/staff/earnings.ts`
   - `worker/records/staff/event-hours.ts`
   - `worker/records/staff/hours-approvals.ts`
@@ -889,6 +888,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/staff/pay-schedule.ts`
   - `worker/records/staff/payroll.ts`
   - `worker/records/staff/position-names.ts`
+  - `worker/records/staff/printed-profile.ts`
   - `worker/records/staff/profile-pictures.ts`
   - `worker/records/staff/proposal-bio.ts`
   - `worker/records/staff/schedule.ts`

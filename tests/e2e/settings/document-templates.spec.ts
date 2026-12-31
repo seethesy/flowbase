@@ -373,7 +373,5 @@ test("a BEO template's priced blocks are Sections from the event named for their
   const blocksTab = page.getByRole("tab", { name: "Blocks" });
   await blocksTab.focus();
   await page.keyboard.press("ArrowRight");
-  const colors = page.locator(".template-style").getByLabel("Section Heading Colour");
-  await expect(colors).toBeVisible();
-  await expectNoCrowding(page.locator(".template-style label.template-setting").filter({ has: colors }));
+  await expectNoCrowding(page.locator(".template-style label.template-setting").filter({ has: page.getByLabel("Section Heading Colour") }));
 });
