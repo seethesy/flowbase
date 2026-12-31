@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import {
+  coversQuerySchema,
   recordTypeSchema,
   uploadRequestSchema,
 } from "../../../shared/attachments";
@@ -20,6 +21,7 @@ import {
   getAttachment,
   listAttachmentNames,
   listAttachments,
+  listCovers,
   startUpload,
   updateAttachment,
 } from "../../attachments/records";
@@ -55,6 +57,11 @@ export function attachmentRoutes(options: {
   routes.get("/names", requirePermission("attachments.read"), async (c) => {
     const [recordType, recordId] = recordOf(c);
     return c.json(await record(c, (db, actor) => listAttachmentNames(db, actor, recordType, recordId)));
+  });
+  routes.get("/covers", requirePermission("attachments.read"), async (c) => {
+    const query = coversQuerySchema.safeParse(c.req.query());
+    if (!query.success) throw new ApiError(400, "INVALID_REQUEST", "Invalid request.");
+    return c.json(await record(c, (db, actor) => listCovers(db, actor, c.env ?? {}, query.data.recordType, query.data.ids)));
   });
   routes.get("/:id", requirePermission("attachments.read"), async (c) => {
     const attachmentId = idParam(c, "Attachment");

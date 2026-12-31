@@ -83,6 +83,8 @@ import { fieldAvailable } from "../../../shared/field-availability";
 import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
 export { usePhone, PHONE_QUERY } from "./use-phone";
+import { PhoneCards, PhoneSort, type CardShows } from "./phone-cards";
+export { PhoneCard, type CardShows } from "./phone-cards";
 import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, HostPageFoldsContext, SectionFoldContext, useCardFold } from "./card-fold";
 import { InsideRecordLink } from "./record-bubble";
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
@@ -489,9 +491,11 @@ type DataTableProps<Row extends RowData> = {
   // info tip in its header bar, by its title.
   tip?: ReactNode;
   // On a phone (640px and under) the rows show as cards, each drawn
-  // by this, in place of the table's columns. The card opens its record as
-  // the row does; row selection is left to wider screens.
-  phoneCard?: (row: Row) => ReactNode;
+  // by this (a PhoneCard, phone-cards.tsx), in place of the table's columns. The
+  // card opens its record as the row does. The table adds a check to each card
+  // when it selects rows, and a sort control above them. `shows` is false for
+  // the fact of a column hidden in the table.
+  phoneCard?: (row: Row, shows: CardShows) => ReactNode;
   // A Table organizer's table. Its columns and their settings come
   // from the organizer, not from a page layout's table settings, and it has
   // no header bar of its own (the organizer's title names it). In live edit
@@ -560,8 +564,10 @@ export function DataTable<Row extends RowData>(input: DataTableProps<Row>) {
   const blockId = useLayoutBlockId();
   const tableKey = input.tableKey ?? input.copyKey ?? "shared.data-table";
   const search = useTableSearch(input);
-  // The header bar holds the table's info tip, then its Search box.
-  const bar = input.tip ? <>{<InfoTip>{input.tip}</InfoTip>}{search.box}</> : search.box;
+  // The header bar holds the table's info tip, then its Search box. The tip is
+  // about rows and cells, so cards go without it.
+  const asCards = usePhone() && input.phoneCard !== undefined;
+  const bar = input.tip && !asCards ? <>{<InfoTip>{input.tip}</InfoTip>}{search.box}</> : search.box;
   const personal = useTableWidths(tableKey);
   // The Admin's added filters, as this viewer set them. A table that
   // pages from the API also sends them (tableWhere), so this only narrows rows
@@ -587,13 +593,14 @@ export function DataTable<Row extends RowData>(input: DataTableProps<Row>) {
     // Columns a table leaves out by default until a column set is
     // saved, and columns of unavailable fields. A Table organizer's
     // widths are the organizer's, the same for everyone.
-    const columns = availableColumns(props.columns).filter((column) => !column.meta?.defaultHidden).map((column) => {
+    const available = availableColumns(props.columns);
+    const columns = available.filter((column) => !column.meta?.defaultHidden).map((column) => {
       const key = column.id ?? (column as { accessorKey?: string }).accessorKey ?? "";
       const width = input.organizer ? undefined : personal.widths[key];
       return width ? { ...column, meta: { ...column.meta, width } } : column;
     });
     const onResize = input.organizer ? input.onColumnResize : layoutTables[tableKey] ? personal.resize : undefined;
-    const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize} defaultPageSize={props.pageSize}
+    const view = <DataTableView {...props} tableKey={tableKey} columns={columns} cardColumns={available} onResize={onResize} defaultPageSize={props.pageSize}
       searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />;
     // A page table's header bar, here too when nothing is saved.
     // The Search box sits in it, or in a bar of its own.
@@ -610,6 +617,7 @@ export function DataTable<Row extends RowData>(input: DataTableProps<Row>) {
         <LayoutColumns copyKey={tableKey} columns={availableColumns(props.columns) as unknown as ColumnDef<RowData>[]}>
           {(columns, editor, resize, options) => (
             <DataTableView {...props} tableKey={tableKey} columns={columns as unknown as ColumnDef<Row, unknown>[]} editor={editor} onResize={resize}
+              cardColumns={options?.saved ? undefined : availableColumns(props.columns)}
               defaultPageSize={options?.pageSize ?? props.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
               searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />
           )}
@@ -668,9 +676,11 @@ function recordIdsOf<Row>(data: Row[], rowId?: (row: Row) => string): string[] |
   }
   return ids;
 }
+const columnId = <Row extends RowData,>(column: ColumnDef<Row, unknown>) => column.id ?? (column as { accessorKey?: string }).accessorKey ?? "";
 function DataTableView<Row extends RowData>({
   data,
   columns,
+  cardColumns = columns,
   onRow: onRowCallback,
   rowHref,
   selection,
@@ -699,6 +709,9 @@ function DataTableView<Row extends RowData>({
   columnHeader,
 }: DataTableProps<Row> & {
   editor?: ReactNode;
+  // The columns a phone card may show the facts of, when that is more than the
+  // table's own: with no column set saved, those that only start hidden too.
+  cardColumns?: ColumnDef<Row, unknown>[];
   // What the rows are filtered by (folded, foldText), and whether
   // the Search box holds any text (a paged list's search, too).
   searchQuery?: string;
@@ -727,10 +740,11 @@ function DataTableView<Row extends RowData>({
   const [exportError, setExportError] = useState("");
   // No Open column; the row (a plain cell, or the first cell when it
   // isn't an inline editor) opens it.
+  const mayRead = (column: ColumnDef<Row, unknown>) => !column.meta?.fieldGroup || (actor !== null && canSeeField(actor, column.meta.fieldGroup));
   const renderedColumns: ColumnDef<Row, unknown>[] = columns.map((column) => ({
     ...column,
     // Search leaves out a column whose fields this person can't see.
-    enableGlobalFilter: !column.meta?.fieldGroup || (actor !== null && canSeeField(actor, column.meta.fieldGroup)),
+    enableGlobalFilter: mayRead(column),
     meta: { ...column.meta, edit: column.meta?.edit ?? "none" },
   }));
   // Rows per page, remembered per person and table.
@@ -739,26 +753,28 @@ function DataTableView<Row extends RowData>({
   const [pageIndex, setPageIndex] = useBackState(backName && `${backName}.page`, 0);
   // A row matches when a shown column's text (its CSV text when it
   // has one, as Export writes it) holds what was typed.
-  const columnById = new Map(renderedColumns.map((column) => [column.id ?? (column as { accessorKey?: string }).accessorKey ?? "", column]));
+  const columnById = new Map(renderedColumns.map((column) => [columnId(column), column]));
   // Rows keyed by their record id, so a refresh that adds, removes or reorders
   // rows keeps each row's own state (an open cell editor, focus) on its record.
   const rowKey = selection?.rowId;
   const recordIds = useMemo(() => recordIdsOf(data, rowKey), [data, rowKey]);
+  const cellText = (row: { original: Row; getValue: (id: string) => unknown }, id: string) => {
+    const meta = columnById.get(id)?.meta;
+    const value = row.getValue(id);
+    return valueText(csvDate((meta?.csv ? meta.csv(row.original, value) : value) as CsvValue));
+  };
+  const sortBy = (next: SortingState | ((old: SortingState) => SortingState)) => {
+    setSorting(next);
+    setPageIndex(0);
+  };
   const table = useTable({
     features,
     data,
     columns: renderedColumns,
     getRowId: recordIds ? (_row, index) => recordIds[index] : undefined,
     state: { sorting, pagination: { pageIndex, pageSize }, globalFilter: searchQuery },
-    globalFilterFn: (row, columnId, folded: string) => {
-      const meta = columnById.get(columnId)?.meta;
-      const value = row.getValue(columnId);
-      return textMatches(valueText(csvDate((meta?.csv ? meta.csv(row.original, value) : value) as CsvValue)), folded);
-    },
-    onSortingChange: (updater) => {
-      setSorting(updater);
-      setPageIndex(0);
-    },
+    globalFilterFn: (row, id, folded: string) => textMatches(cellText(row, id), folded),
+    onSortingChange: sortBy,
     onPaginationChange: (updater) => {
       const next = typeof updater === "function" ? updater({ pageIndex, pageSize }) : updater;
       setPageIndex(next.pageIndex);
@@ -835,6 +851,14 @@ function DataTableView<Row extends RowData>({
     return typeof id === "string" && justCreated.has(id) ? "table-row--created" : "";
   };
   const selecting = useTableSelection(selection && rowHref ? { ...selection, ctrlOpens: true } : selection, pageIds);
+  const cardShows = new Set(cardColumns.map(columnId));
+  // A row in words, for a card's check: the text of the first column with a
+  // heading of its own (not a row's check or its buttons).
+  const rowName = (record: Row) => {
+    const row = pageRows.find(({ original }) => original === record);
+    const named = columns.find((column) => column.header && row && cellText(row, columnId(column)));
+    return row && named ? cellText(row, columnId(named)) : "";
+  };
   const exportCsv = async (name: string) => {
     if (!exportAll) return downloadCsv(csvFileName(name), tableCsv(table, actor));
     setExportError("");
@@ -881,25 +905,20 @@ function DataTableView<Row extends RowData>({
           </TableActions>
         )}
       </TableCardHead>
-      {selection && !cards && selecting.bar}
+      {selection && selecting.bar}
       <TableRemoveContext.Provider value={selection?.onDelete ? selecting.remove : null}>
       <TableRowIdContext.Provider value={selection?.onDelete ? (selection.rowId as (row: unknown) => string) : null}>
       {cards && placeholder ? (
         <PlaceholderRegion kind="table"><PlaceholderPhoneCards rows={placeholderRows} /></PlaceholderRegion>
       ) : cards ? (
-        <ul className="table-phone-cards">
-          {pageRows.map((row) => (
-            <li key={row.id} tabIndex={onRow ? 0 : undefined}
-              {...(rowHref ? rowLinkProps(rowHref(row.original), () => onRow?.(row.original))
-                : onRow ? rowOpenProps(() => onRow(row.original)) : {})}
-              className={["table-phone-card", onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? "", createdClass(row.original)].filter(Boolean).join(" ")}>
-              {cards(row.original)}
-            </li>
-          )).flatMap((card, index) => {
-            const detail = rowDetail?.(pageRows[index].original);
-            return detail == null ? [card] : [card, <li key={`${pageRows[index].id}-detail`} className="table-phone-card-detail">{detail}</li>];
-          })}
-        </ul>
+        <>
+          {total > 1 && <PhoneSort table={table} sorting={sorting} onSort={sortBy} labelOf={(header, meta) => headerText(header, copyKey, meta as ColumnMeta<RowData>)}
+            offers={(id) => columnById.get(id)?.enableGlobalFilter !== false} />}
+          <PhoneCards rows={pageRows} card={cards} shows={(id) => cardShows.has(id)} ids={recordIds ? pageRows.map((row) => row.id) : []}
+            rowHref={rowHref} onRow={onRow} rowDetail={rowDetail}
+            rowClassName={(row) => [rowClassName?.(row), createdClass(row)].filter(Boolean).join(" ")}
+            selection={selection && { selected: selecting.selected, idOf: selection.rowId, nameOf: rowName, toggle: selecting.toggle }} />
+        </>
       ) : <TableScroll>
         <table ref={tableRef} className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first", fits && "table-fit"].filter(Boolean).join(" ") || undefined}>
           <thead className={headerHidden ? "sr-only" : undefined}>

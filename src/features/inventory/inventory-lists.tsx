@@ -28,6 +28,7 @@ import {
   DataTable,
   ErrorText,
   SelectionDropdown,
+  type CardShows,
 } from "../../components/shared";
 import { ChangeLocation, SetVendor } from "./inventory-bulk";
 import { ItemForm } from "./inventory-item-form";
@@ -42,6 +43,7 @@ import {
 import "./inventory.css";
 import { IngredientStockPill, KitchenHeading, ingredientStockText } from "../kitchen/kitchen-screen";
 import { InventoryHeading, StockPill, stockLabel, stockState } from "./inventory-screen";
+import { IngredientCard, StockCard } from "./inventory-cards";
 import { StartCount } from "./stock-counts";
 import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
@@ -224,6 +226,11 @@ function classificationColumns(
     },
   ];
 }
+
+// A card's category: the item's inventory category, else the older category it
+// is filed under (on the Bar list a column of its own), unless its column is hidden.
+const cardCategory = (item: InventoryItem, catalog: Awaited<ReturnType<typeof inventoryCategoriesApi.list>> | undefined, shows: CardShows, olderColumn = "categoryId") =>
+  (shows("categoryId") && catalog?.categories.find((entry) => entry.id === item.categoryId)?.name) || (shows(olderColumn) ? item.category : "");
 
 // The Inventory screen's Inventory tab: the Master inventory
 // list (rentals, decor, supplies and services; bar stock and ingredients have
@@ -430,6 +437,8 @@ export function InventoryList() {
                 data={data}
                 columns={columns}
                 onRow={(item) => navigate(`/inventory/${item.id}`)}
+                phoneCard={(item, shows) => <StockCard item={item} shows={shows} icon={Package} onHand="quantity"
+                  category={cardCategory(item, catalog.data, shows)} location={locationOf(item)} />}
                 label={<T id="inventory-lists.inventory-list.items-3">items</T>}
                 exportName="inventory"
                 exportAll={items.loadAll}
@@ -684,6 +693,7 @@ export function IngredientList() {
             data={data}
             columns={columns}
             onRow={(item) => navigate(`/inventory/${item.id}`)}
+            phoneCard={(item, shows) => <IngredientCard item={item} shows={shows} category={cardCategory(item, catalog.data, shows)} />}
             label={<T id="inventory-lists.ingredient-list.ingredients-2">ingredients</T>}
             exportName="ingredients"
             exportAll={items.loadAll}
@@ -705,7 +715,7 @@ export function IngredientList() {
 
 // Bar stock: the Bar Inventory list, counted, flagged below
 // par and costed like ingredients. Bar stock is kept at locations, which no bar
-// screen shows unless Columns turns Location on here.
+// table shows unless Columns turns Location on here; a phone's card shows it.
 export function BarList() {
   const searchNameOrBrandPlaceholder = useCopy("inventory-lists.bar-list.search-name-or-brand.placeholder", "Search name or brand…");
   const distributorPlaceholder = useCopy("inventory-lists.bar-list.distributor.placeholder", "Distributor");
@@ -964,6 +974,8 @@ export function BarList() {
             data={data}
             columns={columns}
             onRow={(item) => navigate(`/inventory/${item.id}`)}
+            phoneCard={(item, shows) => <StockCard item={item} shows={shows} icon={Wine} onHand="onHand"
+              category={cardCategory(item, catalog.data, shows, "category")} location={locationOf(item)} />}
             label={<T id="inventory-lists.bar-list.bar-items-3">bar items</T>}
             exportName="bar"
             exportAll={items.loadAll}

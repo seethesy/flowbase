@@ -8,7 +8,7 @@ import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { LoadMore, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
-import { Button, DataTable, ErrorText, FilterBar, RecordBubble, SearchInput } from "../../components/shared";
+import { Button, DataTable, ErrorText, FilterBar, RecordBubble, SearchInput, type CardShows } from "../../components/shared";
 import { useFilterSet } from "../../components/filter-row";
 import { StatusPill } from "../../components/ui/status-pill";
 import { marketingApi } from "../../services/marketing";
@@ -119,7 +119,7 @@ export function MarketingEventsTable() {
           search={false} copyKey="marketing.events-table" data={rows} columns={columns}
           rowHref={(row) => `/events/${row.id}`}
           rowClassName={(row) => (comingIds.has(row.id) ? undefined : "marketing-events__past")}
-          phoneCard={(row) => <EventCard row={row} />}
+          phoneCard={(row, shows) => <EventCard row={row} shows={shows} />}
           label={<T id="marketing-events.label">marketing events</T>}
           empty={{ title: <T id="marketing-events.empty">No marketing events yet.</T>, icon: CalendarDays }} />
       )}
@@ -142,20 +142,22 @@ function VenueText({ row }: { row: MarketingEventRow }) {
 // status at the top right, its date and time on one line, then the venue and
 // guests. The status shares the name's line, so the date and time have the
 // card's full width. A tap anywhere opens the event, as the row does.
-function EventCard({ row }: { row: MarketingEventRow }) {
+function EventCard({ row, shows }: { row: MarketingEventRow; shows: CardShows }) {
+  const venue = shows("venue") && (row.venue?.name ?? row.address);
+  const guests = shows("guests") ? row.guestCount : null;
   return (
     <>
-      <PosterThumb row={row} />
+      {shows("poster") && <PosterThumb row={row} />}
       <span className="phone-card-main">
         <span className="marketing-events__card-head">
           <RecordBubble kind="event" id={row.id} oneLine>{row.title}</RecordBubble>
-          <StatusPill status={row.status} />
+          {shows("status") && <StatusPill status={row.status} />}
         </span>
-        <span className="phone-card-meta"><span>{dateLabel(row.date)}</span><span>{timeRange(row)}</span></span>
-        {(row.venue || row.address || row.guestCount !== null) && (
+        <span className="phone-card-meta">{shows("date") && <span>{dateLabel(row.date)}</span>}{shows("time") && <span>{timeRange(row)}</span>}</span>
+        {(venue || guests !== null) && (
           <span className="phone-card-meta">
-            {(row.venue || row.address) && <span className="marketing-events__card-venue">{row.venue?.name ?? row.address}</span>}
-            {row.guestCount !== null && <span><Plural id="marketing-events.card.guests" count={row.guestCount} one="{count} guest" other="{count} guests" /></span>}
+            {venue && <span className="marketing-events__card-venue">{venue}</span>}
+            {guests !== null && <span><Plural id="marketing-events.card.guests" count={guests} one="{count} guest" other="{count} guests" /></span>}
           </span>
         )}
       </span>

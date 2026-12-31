@@ -1,18 +1,21 @@
 import type { Page } from "@playwright/test";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, seedInventory, seedRecords } from "../database";
+import { choose } from "../dropdown";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { block, editRecord } from "../record-page";
 import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
 import * as s from "../../../worker/db/schema";
+import { seedUsers } from "../../../worker/db/seed";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import type { OrderLine } from "../../../shared/order-lists";
 
-// Tables that stay tables on a phone (390×844): the page is never wider than
-// the screen, a table wider than its card scrolls inside the card to its last
-// column, and a column heading only screen readers get (Actions, Remove) is
-// still a heading, drawn in its own column. Desktop (1280×800) keeps the same
-// tables. The Proposals list is in phone-layout.spec.ts. Invented data only.
+// Tables on a phone (390×844). The ones that stay tables: the page is never
+// wider than the screen, a table wider than its card scrolls inside the card to
+// its last column, and a column heading only screen readers get (Actions, Remove)
+// is still a heading, drawn in its own column. The ones that become cards are at
+// the end. Desktop (1280×800) keeps the same tables. The Proposals list is in
+// phone-layout.spec.ts. Invented data only.
 
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 800 };
@@ -114,4 +117,74 @@ test("an order list's page fits a phone, read and in Edit: its item table stays 
   await page.setViewportSize(desktop);
   await expectLastColumnInside(page, table);
   await expectHiddenHeading(table, "Remove");
+});
+
+// Lists drawn as a card per row on a phone.
+test.describe("lists shown as cards", () => {
+  const cards = (page: Page) => page.locator(".table-phone-card");
+  const cardOf = (page: Page, name: string) => cards(page).filter({ hasText: name });
+
+  test("Inventory, Bar Inventory, Staff Directory, Recipes and Ingredients show cards that fit a phone, and tables on a desktop", async ({ page }) => {
+    const person = seedUsers.find((user) => user.role === "kitchen_staff")!;
+    await seedInventory({ items: [
+      consumable("Synthetic linen napkins", { subtype: "supply", unit: "each", onHand: 40 }),
+      consumable("Synthetic rail vodka with a long bottle name", { subtype: "bar", unit: "each", onHand: 3, details: { parLevel: 6 } }),
+      consumable("Synthetic lemons", { unit: "lb", category: "Produce", details: { unitCostCents: 225, recipeUnit: "each" } }),
+    ] });
+    await browserDb((db) => db.insert(s.recipes).values({ name: "Synthetic short rib", category: "Mains", dietaryTags: ["Gluten-free"] }));
+    await page.setViewportSize(phone);
+    for (const [path, name] of [
+      ["/#/inventory", "Synthetic linen napkins"],
+      ["/#/inventory/bar", "Synthetic rail vodka"],
+      ["/#/staff", person.name],
+      ["/#/recipes", "Synthetic short rib"],
+      ["/#/kitchen/ingredients", "Synthetic lemons"],
+    ] as const) {
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      await expect(cardOf(page, name)).toBeVisible();
+      await expect(page.getByRole("table")).toHaveCount(0);
+      await expectScreenWide(page);
+      await page.setViewportSize(desktop);
+      await expect(page.getByRole("table").getByRole("row", { name: new RegExp(name.replace(/[()]/g, "\\$&")) })).toBeVisible();
+      await expect(cards(page)).toHaveCount(0);
+    }
+  });
+
+  test("the cards are selected, sorted, searched, filtered and paged as the table's rows are, and open the record", async ({ page }) => {
+    // Thirty ingredients, a page and a bit; the last five are below par.
+    const herbs = Array.from({ length: 30 }, (_, index) => consumable(`Synthetic herb ${String(index + 1).padStart(2, "0")}`,
+      { unit: "lb", onHand: index + 1, details: { parLevel: index < 25 ? null : 100 } }));
+    await seedInventory({ items: herbs });
+    await page.setViewportSize(phone);
+    await page.goto("/#/kitchen/ingredients");
+    await expect(cards(page)).toHaveCount(25);
+    await expect(cards(page).first()).toContainText("Synthetic herb 01");
+
+    for (const number of ["01", "02", "03"]) await page.getByRole("checkbox", { name: `Select Synthetic herb ${number}` }).check();
+    const bar = page.getByRole("toolbar", { name: "Selected Rows" });
+    await expect(bar).toContainText("3 Selected");
+    await expectScreenWide(page);
+    for (const number of ["01", "02", "03"]) await page.getByRole("checkbox", { name: `Select Synthetic herb ${number}` }).uncheck();
+    await expect(bar).toHaveCount(0);
+
+    // A number's first sort is the largest first, as on its header.
+    await choose(page.getByRole("combobox", { name: "Sort By" }), "onHand");
+    await expect(cards(page).first()).toContainText("Synthetic herb 30");
+    await page.getByRole("button", { name: "Sort Ascending" }).click();
+    await expect(cards(page).first()).toContainText("Synthetic herb 01");
+
+    await page.getByRole("button", { name: "Next Page" }).click();
+    await expect(cards(page)).toHaveCount(5);
+    await expect(cards(page).first()).toContainText("Synthetic herb 26");
+
+    await page.getByRole("textbox", { name: "Search ingredients" }).fill("herb 07");
+    await expect(cards(page)).toHaveCount(1);
+    await page.getByRole("textbox", { name: "Search ingredients" }).fill("");
+    await page.getByRole("checkbox", { name: "Below Par Only" }).check();
+    await expect(cards(page)).toHaveCount(5);
+
+    await cardOf(page, "Synthetic herb 28").locator(".phone-card-meta").click();
+    await expect(page).toHaveURL(new RegExp(`/inventory/${herbs[27]!.id}$`));
+  });
 });

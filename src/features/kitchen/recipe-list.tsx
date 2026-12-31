@@ -13,7 +13,7 @@ import { utcToBusinessTime } from "../../../shared/time";
 import { recipesApi } from "../../services/core";
 import { useResource } from "../../app/useResource";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
-import { Button, DataTable, FilterBar, RecordBubble, SearchInput, ErrorText, usePhone } from "../../components/shared";
+import { Button, DataTable, FilterBar, RecordBubble, SearchInput, ErrorText } from "../../components/shared";
 import { SegmentedControl } from "../../components/ui/segmented-control";
 import { centsLabel, quantityLabel } from "../inventory/inventory-labels";
 import { useArchivedMarks, useListLabels } from "../common/list-fields";
@@ -26,12 +26,12 @@ import { T, useCopy } from "../../app/copy";
 import { RecipeForm } from "./recipe-form";
 import { MenuItemForm } from "./menu-item-form";
 import { NewRecipeMenu, RecipeKindPill, StockText } from "./recipe-kind";
+import { RecipeCard } from "./recipe-card";
 import "../inventory/inventory.css";
 
 // The recipe book list: recipes and menu items in one table, with a Type
 // column and chips (All, Recipes · n, Menu items · n) whose counts follow the
-// other filters, and the category, allergen and dietary filters. On a phone
-// the Stock and Yield columns are left out, so Type stays beside the name.
+// other filters, and the category, allergen and dietary filters.
 
 // Allergens, dietary tags and the category are saved as the labels of the settings
 // lists; a value archived since is shown marked.
@@ -91,7 +91,6 @@ export function RecipeList() {
   });
   // The New menu's form open: a recipe's or a menu item's.
   const [create, setCreate] = useState<RecipeKind | null>(null);
-  const phone = usePhone();
   const recipes = useResource(
     ["recipes", { archived }],
     () => recipesApi.list({ archived }),
@@ -205,7 +204,6 @@ export function RecipeList() {
     return named.id ?? named.accessorKey ?? "";
   };
   columns.sort((a, b) => order.indexOf(keyOf(a)) - order.indexOf(keyOf(b)));
-  const shown = phone ? columns.filter((column) => !["stock", "yield"].includes(keyOf(column))) : columns;
   return (
     <>
       <KitchenHeading tab="recipes">
@@ -262,8 +260,10 @@ export function RecipeList() {
       ) : (
         <DataTable loading={!recipes.data} search={false} selection={{ rowId: (row) => row.id, ...deletable }} copyKey="recipes.recipe-list" exportName="recipes"
           data={data}
-          columns={shown}
+          columns={columns}
           rowHref={(recipe) => `/recipes/${recipe.id}`}
+          phoneCard={(recipe, shows) => <RecipeCard recipe={recipe} shows={shows} category={markCategory(recipe.category)}
+            dietaryTags={markedList(recipe.dietaryTags, markDietaryTag)} />}
           label={<T id="recipes.recipe-list.recipes-2">recipes</T>}
           tip={<><T id="recipes.recipe-list.click-a-cell-to-edit">{"Click a cell to edit it; ingredients, allergens and cost are edited on the recipe (cost is calculated). Drag or Shift+click to select; Delete or Ctrl+Z."}</T> {rowLinkTip}</>}
         />

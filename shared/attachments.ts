@@ -109,6 +109,15 @@ export type Attachment = z.infer<typeof attachmentSchema>;
 // A file by its name alone, to pick it from a list.
 export const attachmentNameSchema = attachmentSchema.pick({ id: true, fileName: true });
 export type AttachmentName = z.infer<typeof attachmentNameSchema>;
+// A list's cards: the first photo of each record named, as one small link a
+// record. A record without a photo has no entry.
+export const MAX_COVERS = 100;
+export const coversQuerySchema = z.object({
+  recordType: recordTypeSchema,
+  ids: z.string().transform((value) => [...new Set(value.split(","))]).pipe(z.array(z.string().uuid()).min(1).max(MAX_COVERS)),
+});
+export const attachmentCoversSchema = z.object({ urls: z.record(z.string(), z.string()), urlsExpireAt: z.string().nullable() });
+export type AttachmentCovers = z.infer<typeof attachmentCoversSchema>;
 export const uploadTicketSchema = z.object({
   attachment: attachmentSchema,
   uploads: z.array(

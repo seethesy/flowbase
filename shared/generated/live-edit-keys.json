@@ -3597,6 +3597,18 @@
     "inventory-lists.inventory-list.skipped": [
       "names"
     ],
+    "inventory-lists.phone-card.cost": [
+      "cost"
+    ],
+    "inventory-lists.phone-card.on-hand": [
+      "quantity"
+    ],
+    "inventory-lists.phone-card.par": [
+      "par"
+    ],
+    "inventory-lists.phone-card.unit": [
+      "unit"
+    ],
     "inventory-order.order-tab.approvals": [],
     "inventory-order.reorder.add-selected": [],
     "inventory-order.reorder.add-to-order-list": [],
@@ -6315,6 +6327,13 @@
       "card"
     ],
     "shared.page-edit-note.title": [],
+    "shared.phone-cards.ascending": [],
+    "shared.phone-cards.default-order": [],
+    "shared.phone-cards.descending": [],
+    "shared.phone-cards.select": [
+      "name"
+    ],
+    "shared.phone-cards.sort-by": [],
     "shared.record-edit.cancel": [],
     "shared.record-edit.edit": [],
     "shared.record-edit.editing": [],

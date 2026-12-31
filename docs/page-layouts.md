@@ -726,6 +726,23 @@ Applies to page blocks and to boxes in cards.
   changes. One selection at a time: selecting in another table clears the first.
   A table in a dialog has its bar at the top of the dialog instead (an order
   list's Add Items).
+- **Phone cards** (`src/components/shared/phone-cards.tsx`): at phone width
+  (`PHONE_QUERY`) a `DataTable` given `phoneCard={(row, shows) => …}` draws each
+  row as a card in place of its columns, and the page doesn't scroll sideways. A
+  table without one stays a table that scrolls inside its card. The table adds
+  the rest itself: a check on each card when it selects rows, with the same
+  selection bar; a **Sort By** control above the cards (the table's sortable
+  columns, Default Order, and Ascending / Descending once one is chosen), which
+  sets the table's own sort; paging, the Search Box, empty states and
+  placeholders as for rows. A press on the card opens the record as the row
+  does. Cells aren't edited on a card: what the table edits in place is edited on
+  the record. The card is a `PhoneCard`: `picture`, `title` with `href`, `badge`
+  (a status, or what needs a look), `facts` (two to four; an empty one leaves no
+  dot), `links` (a phone number and an email, a finger tall) and `actions`.
+  `shows("<column id>")` is false for a column hidden in the saved column set, and
+  the card leaves that fact out; with nothing saved every fact shows, also one of
+  a column that only starts hidden. A value the viewer may not see comes empty
+  from the API and is left out too.
 - **Delete column**: a table whose rows can be deleted names its
   record type in `layoutTables` (`deletable`); its Columns list offers
   **Delete** (`DELETE_COLUMN`), a trash button per row (`RowDeleteButton`) that
