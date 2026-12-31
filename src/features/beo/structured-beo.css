@@ -79,6 +79,7 @@ td.structured-beo-row-end > * + * { margin-left: 6px; }
 .structured-beo-timeline-table td:first-child { width: 120px; }
 .structured-beo-timeline-table td:last-child { width: 36px; }
 .structured-beo-timeline-table.has-key-moments td:last-child { width: 88px; white-space: nowrap; }
+.structured-beo-key-moment { margin-right: 6px; }
 .structured-beo-key-moment[aria-pressed="true"] { color: var(--primary-text); background: var(--soft); }
 .structured-beo-key-moment[aria-pressed="true"] svg { fill: currentColor; }
 .structured-beo-timeline-table input { width: 100%; min-width: 0; }

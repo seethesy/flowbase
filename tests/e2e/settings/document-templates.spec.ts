@@ -82,9 +82,9 @@ const expectNoteClear = async (settings: Locator) => {
   expect(below - (text!.y + text!.height)).toBeGreaterThanOrEqual(4);
 };
 
-// A BEO in color has its page header in the band on every page, so a BEO template's
-// Locked text says so instead of offering the every-page header; a proposal
-// template keeps the checkbox.
+// A BEO in color has its page header in the band on every page: the template's
+// header says so, and other Locked text says nothing of it. A proposal template
+// has the checkbox instead.
 test("a BEO template says where its page header prints; proposals keep the checkbox", async ({ page, isMobile }) => {
   test.skip(isMobile, "Company settings › Templates is a desktop builder.");
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -97,10 +97,14 @@ test("a BEO template says where its page header prints; proposals keep the check
   await expect(settings.getByText("Prints at the right of the band at the top of every page")).toHaveCount(0);
 
   await list.getByRole("button", { name: /Base default BEO/ }).click();
-  await choose(page.getByRole("combobox", { name: "Add Block" }), { label: "Locked text" });
+  await page.getByRole("listitem", { name: /^Booking Manager, Locked text, block 1 of/ }).locator(".template-block-name").click();
   await expect(settings.getByText("Prints at the right of the band at the top of every page")).toBeVisible();
   await expect(settings.getByText("Print At the Top of Every Page (Page Header)")).toHaveCount(0);
   await expectNoteClear(settings);
+  await choose(page.getByRole("combobox", { name: "Add Block" }), { label: "Locked text" });
+  await expect(settings.getByRole("textbox", { name: "Block Name" })).toHaveValue("Locked text");
+  await expect(settings.getByText("Prints at the right of the band at the top of every page")).toHaveCount(0);
+  await expect(settings.getByText("Print At the Top of Every Page (Page Header)")).toHaveCount(0);
   // Editor open at 1280×800 (agents workflow §4.3): the block settings stay uncrowded.
   await startEditing(page);
   await expect(settings).toBeVisible();

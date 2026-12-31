@@ -148,7 +148,7 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await expect(page.getByRole("list", { name: "Colour Key" }).getByRole("listitem"))
     .toHaveText(["Locked Text", "Field", "Section From the Event", "Overridden", "Custom Section", "Photos"]);
   const rail = page.getByRole("navigation", { name: "Sections" });
-  await expect(rail.getByRole("link")).toHaveText(["Guest Restrictions", "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Schedule", "Photos of the Space", "Custom Sections", "Synthetic parking note"]);
+  await expect(rail.getByRole("link")).toHaveText(["Guest Restrictions", "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Synthetic parking note", "Additional Notes"]);
   await expect(page.getByRole("region", { name: "BEO Document" }).getByRole("region", { name: "Event Summary" })).toContainText("Field");
   const download = toolbar.getByLabel("Download Fall gala BEO");
   await download.click();
@@ -585,7 +585,7 @@ test("the header is one block: title and Built from, then the actions and the sa
     const around: string[] = [];
     for (let node = element.parentElement; node && node.id !== "main-content"; node = node.parentElement) if (framed(node)) around.push(node.className);
     const inside = [...element.querySelectorAll("*")]
-      .filter((node) => framed(node) && !node.matches("button, a, input, select, summary, .btn, .badge, .pill, .fb-select"))
+      .filter((node) => framed(node) && !node.matches("button, a, input, select, summary, .btn, .badge, .pill, .fb-select, .segmented-control"))
       .map((node) => node.className);
     return { around, inside };
   });
@@ -680,7 +680,7 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   // The editor's own header in place of the page's header and toolbar; no colour key or Sections rail.
   await expect(page.locator(".page-heading, .structured-editor-head, .structured-key, .structured-editor-rail")).toHaveCount(0);
   const chips = page.getByRole("navigation", { name: "Sections" });
-  await expect(chips.getByRole("button")).toHaveText(["Restrictions", "Summary", "Food", "Drinks", "Staff", "Setup", "Schedule", "Photos", "Synthetic parking note"]);
+  await expect(chips.getByRole("button")).toHaveText(["Restrictions", "Summary", "Food", "Drinks", "Staff", "Setup", "Cleanup", "Schedule", "Run of Show", "Layout", "Pull List", "Photos", "Synthetic parking note", "Notes"]);
   // Proposal changed: one card, Review changes a full-width button in it.
   const changed = page.getByRole("status").filter({ hasText: "Proposal changed" });
   const [card, review] = [(await changed.boundingBox())!, (await changed.getByRole("button", { name: "Review Changes" }).boundingBox())!];
@@ -775,13 +775,14 @@ test("on a phone a note that started from the recipe's says so in its sheet", as
   await expect(dish.getByLabel(noteBox)).toHaveValue("Synthetic: sear hard");
 });
 
-test("on a phone a dish's sheet has its note and Done; overridden it also has its name, Move up, Move down and Remove from this BEO", async ({ page }) => {
+test("on a phone a dish's sheet has its note, its servings and Done; overridden it also has its name, Move up, Move down and Remove from this BEO", async ({ page }) => {
   await openPhone(page);
   const menu = section(page, "Food");
   await menu.getByRole("button", { name: "More for Synthetic dish 2" }).click();
   const sheet = page.getByRole("dialog", { name: "Synthetic dish 2" });
   await expect(sheet.getByLabel(noteBox)).toBeVisible();
-  await expect(sheet.getByRole("textbox")).toHaveCount(1);
+  await expect(sheet.getByLabel("Servings", { exact: true })).toBeVisible();
+  await expect(sheet.getByRole("textbox")).toHaveCount(2);
   await expect(sheet.getByRole("button")).toHaveText(["Done"]);
   await sheet.getByRole("button", { name: "Done" }).click();
   await expect(sheet).toBeHidden();

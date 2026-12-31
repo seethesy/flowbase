@@ -166,10 +166,13 @@ for (const editor of Object.keys(editors) as Editor[])
   test(`in the ${editor} editor New Page starts a section on the next page, and Break Here the line after the third dish`, async ({ page, isMobile }) => {
     test.skip(isMobile, "Layout is checked on desktop.");
     await open(page, editor);
+    // The proposal template starts a page with its custom sections; the BEO's doesn't.
+    const starts = { BEO: false, proposal: true }[editor];
     const at = await pageOf(page, "PARKING");
     await sections(page).getByRole("listitem").filter({ hasText: "Parking" }).locator(".doc-layout-section-name").click();
+    await expect(tool(page, "New Page")).toHaveAttribute("aria-pressed", String(starts));
     await tool(page, "New Page").click();
-    await expect.poll(() => pageOf(page, "PARKING")).toBe(at + 1);
+    await expect.poll(() => pageOf(page, "PARKING")).toBe(starts ? at - 1 : at + 1);
     await tool(page, "New Page").click();
     await expect.poll(() => pageOf(page, "PARKING")).toBe(at);
 
