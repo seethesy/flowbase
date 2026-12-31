@@ -136,6 +136,7 @@ export function beoContentBlocks(key: BeoSectionKey, content: BeoContent, areaPh
     ]);
     case "notes": return content.notes.additionalNotes ? lines(content.notes.additionalNotes) : [];
     case "custom":
+    case "details":
     case "locked":
     case "page_break":
     case "photos":

@@ -10,7 +10,7 @@ import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
 import { attachments, events, type beos } from "../../db/schema";
 import { pdfFonts } from "../sales/invoice-documents";
-import { profileOf } from "../sales/proposal-structured";
+import { profileOf } from "../staff/printed-profile";
 import { loadCrmName } from "../settings/crm-name";
 import { getCachedSettings } from "../settings/settings";
 import { composeBeo } from "./beo-document";

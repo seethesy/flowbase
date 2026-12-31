@@ -117,7 +117,7 @@ function keyed(blocks: readonly DocBlock[], section: string): DocBlock[] {
     // The next text's name, else the one before's, on its own row where there is one.
     const nameNear = (parts: DocInline[], index: number) => [...parts.slice(index), ...parts.slice(0, index).reverse()].find((part): part is DocRun => isText(part) && part.src !== undefined)?.src;
     const beside = (parts: DocInline[], index: number) => {
-      const start = parts.slice(0, index).findLastIndex((part) => part.kind === "lineBreak") + 1;
+      const start = parts.slice(0, index).map((part) => part.kind).lastIndexOf("lineBreak") + 1;
       const end = parts.findIndex((part, at) => at > index && part.kind === "lineBreak");
       return nameNear(parts.slice(start, end < 0 ? undefined : end), index - start) ?? nameNear(parts, index);
     };

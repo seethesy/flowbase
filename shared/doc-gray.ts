@@ -59,6 +59,9 @@ export async function inGray(layout: Layout, picture: GrayPicture): Promise<Layo
       }
       case "box": return [box(item)];
       case "line": return [{ ...item, color: stroke(item.color) }];
+      case "arrow":
+      case "dot":
+      case "icon":
       default: return [{ ...item, color: ink(item.color) }];
     }
   };

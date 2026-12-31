@@ -30,6 +30,7 @@ import { checkEventDrinks, computeDrinks, emptyValue, savedValue } from "../even
 import { removedTabsOf } from "../events/event-tabs";
 import { drinksRecordOfLead, proposalLead, refuseLostLead } from "./proposal-lead";
 import { livePackageRows } from "../inventory/drink-packages";
+import { profileOf } from "../staff/printed-profile";
 import { findVisibleProposal } from "./proposals";
 
 // The structured editor's data. A proposal whose current version was
@@ -37,11 +38,6 @@ import { findVisibleProposal } from "./proposals";
 // template version; New from template starts a fresh document from the chosen
 // proposal template (the default one unless the person picks another) (nothing is stored until Save as new version, which uploads
 // the document with the files the renderer made).
-
-// A person's details as proposals print them (the proposal title from
-// their staff profile).
-export const profileOf = (db: DbLike, userId: string) =>
-  db.select({ name: users.name, title: users.proposalTitle, email: users.email, phone: users.mobile }).from(users).where(eq(users.id, userId));
 
 // What a document is filled from: the lead, its event, the salesperson, and the
 // Your fields (whoever is signed in generates the version; a saved version uses

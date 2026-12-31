@@ -873,6 +873,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `worker/records/staff/`
   - `worker/records/staff/availability.ts`
   - `worker/records/staff/completed-tasks.ts`
+  - `worker/records/staff/printed-profile.ts`
   - `worker/records/staff/profile-pictures.ts`
   - `worker/records/staff/proposal-bio.ts`
   - `worker/records/staff/schedule.ts`

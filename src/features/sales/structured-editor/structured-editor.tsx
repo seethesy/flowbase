@@ -464,6 +464,7 @@ export function proposalChips(blocks: TemplateBlock[], sections: CustomSection[]
       case "priced": return chipLabels[block.section] ? [{ id, label: chipLabels[block.section] }] : [];
       case "custom": return sections.map((section) => ({ id: `custom-${section.id}`, label: section.title || <T id="structured-editor.rail.untitled">Untitled Section</T> }));
       case "breakdown":
+      case "event":
       case "locked":
       case "page_break":
       case "photos":
@@ -564,6 +565,9 @@ function BlockEditor(props: BlockProps) {
       return card(<PhotosEditor {...props} block={block} />);
     case "page_break":
       return <hr id={`block-${block.id}`} className="structured-page-break" aria-label="Page Break" />;
+    // Only a BEO template places these.
+    case "event":
+      return null;
   }
 }
 
