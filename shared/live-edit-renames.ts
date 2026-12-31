@@ -432,6 +432,7 @@ export const liveEditRenames: LiveEditRenames = {
       "event-beo.event-beo-section.generate-beo",
       "event-beo.event-beo-section.guests",
       "event-beo.event-beo-section.guests-field",
+      "event-beo.event-beo-section.left",
       "event-beo.event-beo-section.no-equipment-on-the-pull",
       "event-beo.event-beo-section.no-photos-yet",
       "event-beo.event-beo-section.no-setup-details-yet",

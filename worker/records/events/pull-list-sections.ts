@@ -1,6 +1,6 @@
 import { and, eq, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
-import { pullGroupTaken, samePullGroupName, type PullGroupInput, type PullLineMove, type PullList, type PullListKey } from "../../../shared/pull-list";
+import { placedBefore, pullGroupTaken, samePullGroupName, type PullGroupInput, type PullLineMove, type PullList, type PullListKey } from "../../../shared/pull-list";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { pullListGroups, pullListLines } from "../../db/schema";
@@ -19,12 +19,6 @@ import { groupsOf, lastPlace, linesInGroup, savePlaces, type ListPart } from "./
 type Group = Awaited<ReturnType<typeof groupsOf>>[number];
 
 const namesOf = (groups: Group[]) => groups.map((group) => group.name);
-
-// `item` among the others: before the one named, or last.
-function placed<T extends { id: string }>(others: T[], item: T, before: string | null): T[] {
-  const at = others.findIndex((each) => each.id === before);
-  return at < 0 ? [...others, item] : [...others.slice(0, at), item, ...others.slice(at)];
-}
 
 function requireFree(groups: Group[], name: string) {
   if (groups.some((group) => samePullGroupName(group.name, name))) throw new ApiError(409, "ALREADY_EXISTS", pullGroupTaken(name));
@@ -80,7 +74,7 @@ export const renamePullGroup = (db: Db, actor: Actor, eventId: string, groupId: 
 export const movePullGroup = (db: Db, actor: Actor, eventId: string, groupId: string, before: string | null) =>
   changeGroups(db, actor, eventId, { groupId }, async (tx, groups) => {
     const own = groups.find((group) => group.id === groupId)!;
-    await savePlaces(tx, pullListGroups, placed(groups.filter((group) => group !== own), own, before));
+    await savePlaces(tx, pullListGroups, placedBefore(groups.filter((group) => group !== own), own, before));
   });
 
 // Its lines stay on the list, after the ones without a section.
@@ -108,7 +102,7 @@ export async function movePullLine(db: Db, actor: Actor, eventId: string, lineId
       throw new ApiError(400, "INVALID_REQUEST", "Choose a section of the line's own list.");
     const from = await linesInGroup(tx, part, line.groupId);
     const to = input.groupId === line.groupId ? from : await linesInGroup(tx, part, input.groupId);
-    const next = placed(to.filter((each) => each.id !== lineId), { id: lineId, position: line.position }, input.before);
+    const next = placedBefore(to.filter((each) => each.id !== lineId), { id: lineId, position: line.position }, input.before);
     const at = (groupId: string | null, lines: { id: string }[]) => ({
       ...lineSnapshot(line),
       section: groups.find((group) => group.id === groupId)?.name ?? null,

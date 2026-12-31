@@ -221,6 +221,42 @@ export function pullSections<L extends { groupId: string | null; position: numbe
   return [{ id: null, name: null, lines: linesOf(null) }, ...list.groups.map(({ id, name }) => ({ id, name, lines: linesOf(id) }))];
 }
 
+// `item` among the others in order: before the one named, or last.
+export function placedBefore<T extends { id: string }>(others: readonly T[], item: T, before: string | null): T[] {
+  const at = before === null ? -1 : others.findIndex((each) => each.id === before);
+  return at < 0 ? [...others, item] : [...others.slice(0, at), item, ...others.slice(at)];
+}
+
+// The list with one line moved, one section taken away with its lines kept, or
+// the sections changed (renamed, in another order), shown at once while the save
+// is under way.
+const inOrder = (list: PullList["lists"][number], groupId: string | null, lines: readonly PullLine[]) => {
+  const places = new Map(lines.map((line, position) => [line.id, position]));
+  return list.lines.map((line) => (places.has(line.id) ? { ...line, groupId, position: places.get(line.id)! } : line));
+};
+export const withPullLineMoved = (data: PullList, lineId: string, { groupId, before }: PullLineMove): PullList => ({
+  ...data,
+  lists: data.lists.map((each) => {
+    const line = each.lines.find((entry) => entry.id === lineId);
+    if (!line) return each;
+    const others = pullSections(each).find((section) => section.id === groupId)?.lines.filter((entry) => entry !== line) ?? [];
+    return { ...each, lines: inOrder(each, groupId, placedBefore(others, line, before)) };
+  }),
+});
+export const withPullGroups = (data: PullList, groupId: string, change: (groups: PullGroup[]) => PullGroup[]): PullList => ({
+  ...data,
+  lists: data.lists.map((each) => (each.groups.some((group) => group.id === groupId) ? { ...each, groups: change(each.groups) } : each)),
+});
+export const withoutPullGroup = (data: PullList, groupId: string): PullList => ({
+  ...data,
+  lists: data.lists.map((each) => {
+    const sections = pullSections(each);
+    const own = sections.find((section) => section.id === groupId);
+    if (!own) return each;
+    return { ...each, groups: each.groups.filter((group) => group.id !== groupId), lines: inOrder(each, null, [...sections[0].lines, ...own.lines]) };
+  }),
+});
+
 // The list-wide flags its lines decide: a missing date, time or puller on a shown
 // list with lines (Rental always), and the lines with no
 // quantity yet. Worked out the same way by the API and by the browser when it
@@ -285,6 +321,7 @@ export const samePullValue = (a: PullLineValue, b: PullLineValue) =>
 // The card's check. A line at Pulled or further along shows checked;
 // checking sets it to Pulled and unchecking back to To pull.
 export const isPullLineChecked = (status: PullStatus) => status !== "to_pull";
+export const isPullLineLoaded = (status: PullStatus) => status === "loaded" || status === "returned";
 export const toggledPullStatus = (status: PullStatus): PullStatus =>
   isPullLineChecked(status) ? "to_pull" : "pulled";
 
@@ -316,6 +353,17 @@ export function pullItemSuggestions<I extends { name: string; subtype?: string |
     .sort((a, b) => a.rank - b.rank || a.item.name.localeCompare(b.item.name))
     .map((each) => each.item);
 }
+
+// How a line reads on the BEO, in its list's table.
+export const beoPullLine = (line: PullLine) => ({
+  id: line.id,
+  name: line.name,
+  quantity: line.quantity,
+  tbd: line.quantity === null,
+  unload: line.unload,
+  pulled: isPullLineChecked(line.status),
+  loaded: isPullLineLoaded(line.status),
+});
 
 export const pullValueLabel = (value: PullLineValue) => value.name;
 export const pullValueSummary = (value: PullLineValue) =>
