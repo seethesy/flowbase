@@ -1,0 +1,4 @@
+[
+  { "kind": "New", "text": "Each list on an event's Pull List card can be split into sections, such as Decor or Buffet. Add one from the menu or type your own name, then drag sections and lines into order.", "area": "Events", "keys": ["FLOW-1059"] },
+  { "kind": "New", "text": "The BEO editor shows Rentals, Bar and Misc as separate pull lists with the event's sections, and you can add, move and remove sections there too.", "area": "Documents", "keys": ["FLOW-1059"] }
+]

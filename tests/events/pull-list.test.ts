@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
+  beoPullLine,
   isPullLineChecked,
   mapPullLine,
+  placedBefore,
+  pullGroupInputSchema,
+  pullGroupNames,
   pullListFlags,
+  pullSections,
+  samePullGroupName,
+  withoutPullGroup,
+  withPullGroups,
   withPullLine,
+  withPullLineMoved,
   type PullLine,
   type PullList,
   pullItemSuggestions,
@@ -48,6 +57,54 @@ describe("pull lists", () => {
     expect(pullPullersInputSchema.safeParse({ list: "misc", userIds: [user] }).success).toBe(true);
     expect(pullPullersInputSchema.safeParse({ list: "misc", userIds: [user, user] }).success).toBe(false);
     expect(pullPullersInputSchema.safeParse({ list: "misc", userIds: [] }).success).toBe(true);
+  });
+});
+
+// A list's sections, and how the browser shows a change before it is saved.
+describe("pull list sections", () => {
+  const uuid = (n: number) => `e1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  const [decor, buffet] = [{ id: uuid(1), name: "Decor" }, { id: uuid(2), name: "Buffet" }];
+  const line = (n: number, name: string, groupId: string | null = null, position = 0) => ({ id: uuid(n), name, groupId, position }) as PullLine;
+  // As the API sends it: every line by name.
+  const lines = [line(10, "Arch", null, 1), line(11, "Bowl", decor.id, 1), line(12, "Chair"), line(13, "Dish", decor.id), line(14, "Easel", buffet.id)];
+  const data = { lists: [{ list: "rental", groups: [decor, buffet], lines }, { list: "bar", groups: [], lines: [] }] } as unknown as PullList;
+  const read = (list: PullList) => pullSections(list.lists[0]).map((section) => [section.name, ...section.lines.map((entry) => entry.name)]);
+
+  it("offers the same eight names on every event, and takes any other up to 80 characters", () => {
+    expect(pullGroupNames).toEqual(["Bar", "Buffet", "Decor", "Transport", "Rentals", "3rd Party", "Kitchen", "Misc"]);
+    const input = (name: string) => pullGroupInputSchema.safeParse({ list: "bar", name });
+    expect(input(" Photo Booth ")).toMatchObject({ success: true, data: { name: "Photo Booth" } });
+    expect(input("  ").success).toBe(false);
+    expect(input("x".repeat(81)).success).toBe(false);
+    expect(samePullGroupName("photo booth ", "Photo Booth")).toBe(true);
+  });
+
+  it("read with the lines without one first, each in its place, and by name where nobody chose one", () => {
+    expect(read(data)).toEqual([[null, "Chair", "Arch"], ["Decor", "Dish", "Bowl"], ["Buffet", "Easel"]]);
+    expect(pullSections({ groups: [], lines: [line(1, "Bowl"), line(2, "Chair")] })).toEqual([{ id: null, name: null, lines: [line(1, "Bowl"), line(2, "Chair")] }]);
+    // A line of a section that is gone is without one.
+    expect(pullSections({ groups: [buffet], lines })[0].lines.map((entry) => entry.name)).toEqual(["Chair", "Dish", "Arch", "Bowl"]);
+  });
+
+  it("move a line before another one, or last, in any section or out of them", () => {
+    expect(read(withPullLineMoved(data, uuid(13), { groupId: buffet.id, before: uuid(14) }))).toEqual([[null, "Chair", "Arch"], ["Decor", "Bowl"], ["Buffet", "Dish", "Easel"]]);
+    expect(read(withPullLineMoved(data, uuid(14), { groupId: null, before: null }))).toEqual([[null, "Chair", "Arch", "Easel"], ["Decor", "Dish", "Bowl"], ["Buffet"]]);
+    expect(read(withPullLineMoved(data, uuid(11), { groupId: decor.id, before: uuid(13) }))[1]).toEqual(["Decor", "Bowl", "Dish"]);
+    expect(withPullLineMoved(data, uuid(99), { groupId: null, before: null })).toEqual(data);
+  });
+
+  it("change on their own list only, and keep their lines when they are removed", () => {
+    expect(placedBefore([decor], buffet, decor.id)).toEqual([buffet, decor]);
+    expect(placedBefore([decor], buffet, uuid(99))).toEqual([decor, buffet]);
+    const swapped = withPullGroups(data, decor.id, () => [buffet, decor]);
+    expect(read(swapped)).toEqual([[null, "Chair", "Arch"], ["Buffet", "Easel"], ["Decor", "Dish", "Bowl"]]);
+    expect(swapped.lists[1]).toBe(data.lists[1]);
+    expect(read(withoutPullGroup(data, decor.id))).toEqual([[null, "Chair", "Arch", "Dish", "Bowl"], ["Buffet", "Easel"]]);
+  });
+
+  it("print Pulled from Pulled on, and Loaded from Loaded on", () => {
+    const ticks = (status: PullLine["status"]) => { const { pulled, loaded } = beoPullLine({ ...lines[0], status }); return [pulled, loaded]; };
+    expect((["to_pull", "pulled", "loaded", "returned"] as const).map(ticks)).toEqual([[false, false], [true, false], [true, true], [true, true]]);
   });
 });
 

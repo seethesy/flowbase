@@ -77,6 +77,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/beo-list.tsx`
   - `src/features/beo/beo-page.tsx`
   - `src/features/beo/beo-print.tsx`
+  - `src/features/beo/beo-pull-sections.tsx`
   - `src/features/beo/beo-run-of-show.tsx`
   - `src/features/beo/delete-beo.tsx`
   - `src/features/beo/event-beo.tsx`
@@ -225,11 +226,13 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/poster-card.tsx`
   - `src/features/events/production.tsx`
   - `src/features/events/pull-item-box.tsx`
+  - `src/features/events/pull-sections.tsx`
   - `src/features/events/quick-client.tsx`
   - `src/features/events/readiness-questions.tsx`
   - `src/features/events/record-confirm.tsx`
   - `src/features/events/record-warnings.tsx`
   - `src/features/events/salespeople-chips.tsx`
+  - `src/features/events/use-action.ts`
 - `worker/routes/events/`
   - `worker/routes/events/calendar.ts`
   - `worker/routes/events/event-staff.ts`
@@ -265,6 +268,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/events/planning.ts`
   - `worker/records/events/production-alerts.ts`
   - `worker/records/events/production.ts`
+  - `worker/records/events/pull-list-places.ts`
+  - `worker/records/events/pull-list-sections.ts`
   - `worker/records/events/pull-list.ts`
   - `worker/records/events/pull-sources.ts`
   - `worker/records/events/readiness.ts`

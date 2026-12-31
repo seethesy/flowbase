@@ -94,7 +94,7 @@ it("holds every section, line and note of an older BEO, with no version, status 
   for (const value of ["Cocktail hour", "Ice first"]) expect(timeline.getByDisplayValue(value)).toBeInTheDocument();
   await holds("Run of Show", "Toast", "Host", "Mic ready");
   await holds("Layout", "Patio", "Tables in rows", "Back door", "Lot B");
-  await holds("Inventory Pull Lists", "Warehouse", "Chafing dish", "4");
+  await holds("Inventory Pull Lists", "Rentals", "Chafing dish", "4", "Kitchen");
   expect((await holds("Additional Notes")).getByRole("textbox", { name: "Additional Notes" })).toHaveValue("Bring extra ice");
   expect(within(page).getByRole("region", { name: "Photos" })).toBeInTheDocument();
   expect(within(page).getByRole("region", { name: "Custom Sections" })).toBeInTheDocument();
