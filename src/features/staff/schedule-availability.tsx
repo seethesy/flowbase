@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { dayState, freeLabel, type DayState } from "../../../shared/availability";
-import type { ScheduleWeek } from "../../../shared/schedule";
+import { weekStart, type ScheduleWeek } from "../../../shared/schedule";
 import { addLocalDays, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 import { T, useCopy } from "../../app/copy";
 import { useResource } from "../../app/useResource";
@@ -37,7 +37,7 @@ function Cell({ state }: { state: DayState }) {
 }
 
 export function ScheduleAvailability() {
-  const [from, setFrom] = useState(today);
+  const [from, setFrom] = useState(() => weekStart(today()));
   const week = useResource(["schedule", "week", from], () => scheduleApi.week(from), { keepPrevious: true });
   const [position, setPosition] = useState(ALL);
   const [adding, setAdding] = useState<{ userId: string; date: string } | null>(null);
@@ -51,7 +51,7 @@ export function ScheduleAvailability() {
     <div className="schedule-availability">
       <div className="sheet-toolbar">
         <Button variant="outline" aria-label="Previous Week" onClick={() => setFrom(addLocalDays(data.from, -7))}>‹</Button>
-        <Button variant="outline" onClick={() => setFrom(today())}><T id="schedule-availability.this-week">This Week</T></Button>
+        <Button variant="outline" onClick={() => setFrom(weekStart(today()))}><T id="schedule-availability.this-week">This Week</T></Button>
         <Button variant="outline" aria-label="Next Week" onClick={() => setFrom(addLocalDays(data.from, 7))}>›</Button>
         <span className="grid-week" data-testid="availability-week">
           <T id="schedule-availability.week-of" values={{ date: formatBusinessWeekdayDate(data.from) }}>{"Week of {date}"}</T>

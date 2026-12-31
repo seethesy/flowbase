@@ -1,0 +1,32 @@
+/* LineTable: a table with room for its columns, lines where there is none. It
+   follows its card's width, not the window's. */
+.line-table { container: line-table / inline-size; }
+@container line-table (max-width: 400px) {
+  .line-table > table,
+  .line-table > table > :is(tbody, tfoot) { display: block; }
+  .line-table > table > thead { display: none; }
+  .line-table > table > :is(tbody, tfoot) > tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--table-divider);
+  }
+  .line-table > table > :last-child > tr:last-child { border-bottom: 0; }
+  .line-table > table > tfoot > tr { justify-content: space-between; padding-inline: 8px; background: var(--table-head-bg); }
+  .line-table > table > * > tr > :is(th, td) {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .line-table > table > * > tr > td[data-line="name"] { flex: 1 0 100%; order: -1; }
+  .line-table > table > * > tr > td[data-line="mark"] { flex: none; order: -2; width: auto; }
+  .line-table > table > * > tr:has(> td[data-line="mark"]:not(:empty)) > td[data-line="name"] { flex: 1 1 calc(100% - 40px); }
+  .line-table > table > * > tr > :is(td[data-line="none"], td:empty) { display: none; }
+  .line-table > table > * > tr > td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
+}

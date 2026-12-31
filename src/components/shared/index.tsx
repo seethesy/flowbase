@@ -520,6 +520,9 @@ type DataTableProps<Row extends RowData> = {
   // when it selects rows, and a sort control above them. `shows` is false for
   // the fact of a column hidden in the table.
   phoneCard?: (row: Row, shows: CardShows) => ReactNode;
+  // Lays those cards out itself, in groups (the Tasks page): given each shown
+  // row's card, and whether the Search box holds any text.
+  phoneGroups?: (cards: { row: Row; card: ReactNode }[], searching: boolean) => ReactNode;
   // A Table organizer's table. Its columns and their settings come
   // from the organizer, not from a page layout's table settings, and it has
   // no header bar of its own (the organizer's title names it). In live edit
@@ -734,6 +737,7 @@ function DataTableView<Row extends RowData>({
   filtered = false,
   onClearFilters,
   phoneCard,
+  phoneGroups,
   columnHeader,
 }: DataTableProps<Row> & {
   editor?: ReactNode;
@@ -945,6 +949,7 @@ function DataTableView<Row extends RowData>({
           <PhoneCards rows={pageRows} card={cards} shows={(id) => cardShows.has(id)} ids={recordIds ? pageRows.map((row) => row.id) : []}
             rowHref={rowHref} onRow={onRow} rowDetail={rowDetail}
             rowClassName={(row) => [rowClassName?.(row), createdClass(row)].filter(Boolean).join(" ")}
+            groups={phoneGroups && ((list) => phoneGroups(list, searching))}
             selection={selection && { selected: selecting.selected, idOf: selection.rowId, nameOf: rowName, toggle: selecting.toggle }} />
         </>
       ) : <TableScroll>

@@ -59,6 +59,7 @@ import {
   Chip, ColorKey, EditLockNotice, EditorCard, EditorToolbar, PhoneAdd, PhoneBar, PhoneChips, PhoneHeader, PhoneRow, RowSheet, SectionsRail, SheetActions, SheetField,
   useEditLock, useWiderThan, type ColorKeyEntry, type PhoneChip,
 } from "./editor-chrome";
+import { SectionFolds, useSectionError } from "./section-folds";
 import "./structured-editor.css";
 
 // The structured proposal editor. A proposal is generated from the
@@ -348,6 +349,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
   // Where the document comes from: the phone's header and the desktop's crumbs.
   const made = pdfId ? <T id="structured-editor.head.imported">Imported from a PDF</T> : <T id="structured-editor.head.new">New from template</T>;
   const original = beside && pdf && <PdfBeside version={pdf} />;
+  const chips = proposalChips(blocks, document.customSections);
   if (phone)
     return (
       <div ref={setFrame} className={`structured-editor structured-editor--phone${readOnly ? " is-read-only" : ""}`}>
@@ -361,8 +363,10 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
         </PhoneHeader>
         {notices}
         {original}
-        <PhoneChips chips={proposalChips(blocks, document.customSections)} />
-        <div className="structured-editor-blocks">{blockEditors}</div>
+        <SectionFolds page="proposals.structured" sections={blocks.map((block) => `block-${block.id}`)} chips={chips}>
+          <PhoneChips chips={chips} />
+          <div className="structured-editor-blocks">{blockEditors}</div>
+        </SectionFolds>
         <PhoneBar start={<><T id="structured-editor.phone.estimated-total">Estimated Total</T><strong aria-label="Estimated Total">{formatCents(total)}</strong></>}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.phone.preview">Preview</T></Button>
           <Button shortcut="save" disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
@@ -476,8 +480,9 @@ export type BlockProps = {
 // Each section is a soft card with its kind as a bar on the left
 // edge; its state chips (Prices locked, Locked client text) and totals sit at
 // the top right.
-function BlockEditor(props: BlockProps) {
-  const { block, context, document } = props;
+function BlockEditor(given: BlockProps) {
+  const { block, context, document } = given;
+  const props = { ...given, onError: useSectionError(`block-${block.id}`, given.onError) };
   // Prices sit behind a lock per section, locked each time the editor opens.
   const [locked, setLocked] = useState(true);
   // On a phone a section's total is a row at its end instead.

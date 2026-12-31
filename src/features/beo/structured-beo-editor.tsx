@@ -41,6 +41,7 @@ import {
   Chip, ColorKey, EditLockNotice, EditorCard, EditorToolbar, PhoneAdd, PhoneBar, PhoneChips, PhoneHeader, PhoneRow, PhoneRowsHead, RowSheet, SectionsRail,
   SheetActions, SheetField, useEditLock, type ColorKeyEntry, type PhoneChip, type RailItem,
 } from "../sales/structured-editor/editor-chrome";
+import { SectionFolds, useSectionError } from "../sales/structured-editor/section-folds";
 import { NumberInput } from "../sales/structured-editor/priced-sections";
 import { RichView } from "../sales/structured-editor/rich-view";
 import { BeoAreaList, BeoCleanup } from "./beo-areas";
@@ -335,6 +336,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     </ConfirmationDialog>
   );
   const readOnlyState = canEdit && !mine && lock.status !== "pending";
+  const chips = beoChips(sections, document.customSections);
 
   if (phone)
     // The BEO's name with Built from, the section chips, then the sections; a
@@ -352,8 +354,10 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
           </Block>
           <Block id="notices" name="Proposal Changed" h={6}>{notices}</Block>
           <Block id="sections" name="BEO Sections" h={40}>
-            <PhoneChips chips={beoChips(sections, document.customSections)} />
-            {canvas}
+            <SectionFolds page="beo.structured" sections={["beo-locked", ...sections.map(({ key }) => `beo-${key}`)]} chips={chips}>
+              <PhoneChips chips={chips} />
+              {canvas}
+            </SectionFolds>
           </Block>
         </PageGrid>
         <PhoneBar start={(
@@ -515,7 +519,7 @@ function NotPrinting() {
   return <Chip tone="neutral" icon={<EyeOff size={11} aria-hidden />} title={hint}><T id="structured-beo.not-printing.label">Not Printing</T></Chip>;
 }
 
-function BeoSectionView({ section, values, props, parts, setParts, setOwn, event, onTimeline, recipeNotes, live }: {
+function BeoSectionView({ section, values, props: given, parts, setParts, setOwn, event, onTimeline, recipeNotes, live }: {
   section: BeoEditorSection;
   values: Partial<Record<string, string>>;
   props: Omit<BlockProps, "block">;
@@ -530,10 +534,11 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
   // What saves as it is changed answers with the BEO as it is now.
   live: { canCheckOff: boolean; onView: (view: BeoView) => void; onPhotos: () => void };
 }) {
+  const { key } = section;
+  const props = { ...given, onError: useSectionError(`beo-${key}`, given.onError) };
   const { document, editable } = props;
   // On a phone each line is a row that opens a sheet.
   const phone = usePhone();
-  const { key } = section;
   const { content } = parts;
   const { part, kind, chip } = originOf(key, parts);
   // Each custom section has its own mark.

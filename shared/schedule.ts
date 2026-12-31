@@ -1,8 +1,9 @@
 import { z } from "zod";
-import { unavailableSchema, usualWeekSchema, DAY, type Span } from "./availability";
+import { unavailableSchema, usualWeekSchema, DAY, weekdayOf, type Span } from "./availability";
 import { eventStatuses } from "./core-records";
 import { shiftConflictSchema } from "./event-staff";
 import { id, localDate, text, timestamp } from "./schema-primitives";
+import { addLocalDays } from "./time";
 
 // Staffing › Schedule: shifts from event staff assignments
 // (event_shifts and their event_staff_slots). My shifts are the signed-in
@@ -137,6 +138,11 @@ export const scheduleWeekSchema = z.object({
 });
 export type ScheduleWeek = z.infer<typeof scheduleWeekSchema>;
 export type WeekRole = ScheduleWeek["roles"][number];
+
+// The Grid's weeks run Monday to Sunday: the Monday of a day's week, and the
+// seven days from it.
+export const weekStart = (date: string) => addLocalDays(date, -weekdayOf(date));
+export const weekDays = (start: string) => Array.from({ length: 7 }, (_, day) => addLocalDays(start, day));
 
 // ---------------------------------------------------------------------------
 // The staff_time_off table holds the Unavailable entries

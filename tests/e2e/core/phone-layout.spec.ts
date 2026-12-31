@@ -1,21 +1,26 @@
+import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
-import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
-import { fallGala, juniper, lead } from "../fixtures";
+import { browserDb, seedInventory, seedLeads, seedRecords, leadIdOf } from "../database";
+import { consumable, fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { pageLoaded } from "../loading";
 import { expectNoCrowding } from "../no-crowding";
 import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
 import { businessDay } from "../business-day";
+import { openSection } from "../section-folds";
 import * as s from "../../../worker/db/schema";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { timelineKinds } from "../../../shared/event-timeline";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
-import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
-import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { dueOf, taskInputSchema, type TaskInput } from "../../../shared/tasks";
+import { seedUsers } from "../../../worker/db/seed";
 import { createTask } from "../../../worker/records/tasks/tasks";
+import { recipeInputSchema } from "../../../shared/recipes";
+import { createRecipe } from "../../../worker/records/kitchen/recipes";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
 
 // The phone layout batch, at 390×844 unless a step says
 // otherwise: At a glance as a label/value list, lists as cards, a back arrow
@@ -167,6 +172,9 @@ test("task lists show as cards; an overdue task says Overdue in the warning colo
   await expect(card("Order dry ice")).toContainText("Fall gala");
   await expect(card("Order dry ice")).toHaveCSS("background-color", "rgb(255, 255, 255)");
   await expect(card("Order dry ice").getByRole("button", { name: "Pick Up Order dry ice" })).toBeVisible();
+  // A task due later is in Upcoming, folded until it is opened.
+  await expect(card("Fold napkins")).toHaveCount(0);
+  await allTasks.getByRole("button", { name: "Upcoming 1" }).click();
   await expect(card("Fold napkins").locator(".task-card-due")).not.toContainText("Overdue");
   await expectScreenWide(page);
   // The card opens the task.
@@ -449,5 +457,292 @@ test.describe("times and the dots between facts", () => {
     await page.setViewportSize(phone);
     await page.goto(`/#/events/${gala.id}/beo/${beoId}/edit`);
     await expectWholeTimes(page, ["Start Time", "End Time", "Set Up From", "Set Up to", "Time for Timeline Row 1"]);
+  });
+});
+
+// The lists that give each name a line of its own on a phone: the staffing
+// sheet, a recipe's ingredients, and the Dashboard's Upcoming Events and This
+// Week. Each Dashboard card is alone on the page.
+test.describe("names, times and notes in lists on a phone", () => {
+  const longName = "Harborview Autumn Fundraiser Dinner and Silent Auction Night";
+  const oneWord = "Harborview".repeat(12);
+  const note = "Meet at the side door, sign in with the captain and bring the long linens up. ".repeat(3).slice(0, 200).trim();
+  const range = "6:00 PM – 10:00 PM";
+
+  // The text of an element, line by line as it is drawn.
+  const linesOf = (element: Locator) => element.evaluate((root) => {
+    const lines = new Map<number, string>();
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const text = node.textContent ?? "";
+      for (let at = 0; at < text.length; at++) {
+        const letter = document.createRange();
+        letter.setStart(node, at);
+        letter.setEnd(node, at + 1);
+        const [box] = letter.getClientRects();
+        if (box) lines.set(Math.round(box.top), (lines.get(Math.round(box.top)) ?? "") + text[at]);
+      }
+    }
+    return [...lines.values()].map((line) => line.replace(/\s+/g, " ").trim()).filter(Boolean);
+  });
+  const letters = (line: string) => line.replace(/[^\p{L}\p{N}]/gu, "").length;
+
+  // A name is one line, or has at least four letters on each of its lines.
+  async function expectReadableNames(names: Locator, count: number) {
+    await expect(names).toHaveCount(count);
+    for (const name of await names.all()) {
+      const lines = await linesOf(name);
+      expect(lines.length === 1 || lines.every((line) => letters(line) >= 4), lines.join(" / ")).toBe(true);
+    }
+  }
+  // Nothing drawn in a card is wider than the box it is in.
+  async function expectInsideCard(card: Locator) {
+    await expect.poll(() => card.evaluate((root) => [root, ...root.querySelectorAll<HTMLElement>("*")]
+      .filter((element) => element.clientWidth > 1 && !["hidden", "clip"].includes(getComputedStyle(element).overflowX))
+      .filter((element) => element.scrollWidth > element.clientWidth + 1)
+      .map((element) => `${element.tagName.toLowerCase()}.${element.className}`)), "wider than their box").toEqual([]);
+  }
+  async function expectCutWord(name: Locator, word: string) {
+    await expect(name).toHaveAttribute("title", word);
+    expect(await linesOf(name)).toHaveLength(1);
+    const cut = await name.locator(".record-bubble__name").evaluate((element) => ({ style: getComputedStyle(element).textOverflow, hidden: element.scrollWidth > element.clientWidth }));
+    expect(cut).toEqual({ style: "ellipsis", hidden: true });
+  }
+
+  const expectUnder = (below: Locator, above: Locator) => expect(async () => {
+    const top = await box(above);
+    expect((await box(below)).y).toBeGreaterThanOrEqual(top.y + top.height - 1);
+  }).toPass({ timeout: 5_000 });
+
+  const long = () => ({ ...fallGala(), title: longName });
+  const word = () => ({ ...fallGala(), id: "e0000000-0000-4000-8000-0000000009b1", title: oneWord });
+  async function seedSoon() {
+    const day = businessDay();
+    await seedRecords({ clients: [juniper()], events: [long(), word()].map((event) => ({ ...event, date: day.today, startsAt: day.at("18:00", 2).toISOString() })) });
+  }
+  // The person's Dashboard with one card on it.
+  const ownCards = ["approvals", "my-leads", "my-tasks", "all-tasks", "upcoming-events", "working-staff"];
+  const onlyCard = (id: string) => browserDb((db) => db.insert(s.dashboardLayouts)
+    .values({ userId: signedInUser.id, layout: { columns: [[id]], hidden: ownCards.filter((card) => card !== id) } }));
+
+  test("the staffing sheet: a person on a line of their own, the time whole or broken after its dash, a long note inside the card", async ({ page }) => {
+    await seedSoon();
+    const day = businessDay();
+    const person = { personName: "Maximiliana Montgomery-Fitzgerald or Bartholomew Featherstonehaugh" };
+    await browserDb(async (db) => {
+      const [shift] = await db.insert(s.eventShifts).values({ eventId: fallGala().id, kind: "event_day", startsAt: day.at("18:00", 2), endsAt: day.at("22:00", 2) }).returning({ id: s.eventShifts.id });
+      await db.insert(s.eventStaffSlots).values([
+        { shiftId: shift.id, position: "Captain", department: "service", assigneeId: signedInUser.id, timeText: range, note },
+        { shiftId: shift.id, position: "Event Production Coordinator", department: "service", ...person, timeText: range, sortOrder: 1 },
+      ]);
+    });
+    await page.setViewportSize(phone);
+    await page.goto("/#/staffing/schedule");
+    const sheet = page.getByRole("table", { name: "Staffing Sheet" });
+    const roles = sheet.locator(".sheet-view-role");
+    await expect(roles).toHaveCount(2);
+    await expectReadableNames(sheet.locator(".sheet-event .record-bubble"), 2);
+    await expectReadableNames(roles.locator(".sheet-view-person"), 2);
+    await expectCutWord(sheet.locator(".sheet-event .record-bubble", { hasText: oneWord }), oneWord);
+    for (const role of await roles.all()) {
+      const time = role.locator(".sheet-view-time");
+      expect([range, "6:00 PM – / 10:00 PM"]).toContain((await linesOf(time)).join(" / "));
+      // The name has the line to itself; the time is under it.
+      await expectUnder(time, role.locator(".sheet-view-person"));
+    }
+    await expect(roles.first().locator(".sheet-view-note")).toContainText(note);
+    await expectInsideCard(sheet);
+    await expectScreenWide(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expectInsideCard(sheet);
+    await expectScreenWide(page);
+    // A computer keeps the columns.
+    await page.setViewportSize(desktop);
+    await expect(sheet.getByRole("columnheader", { name: "Event", exact: true })).toBeVisible();
+    await expect.poll(async () => Math.abs((await box(roles.first().locator(".sheet-view-person"))).y - (await box(roles.first().locator(".sheet-view-time"))).y)).toBeLessThan(12);
+  });
+
+  test("a recipe's ingredients: the name, then its quantity, note and cost under it", async ({ page }) => {
+    const items = ["Free-Range Chicken Breast Fillets with the Skin Left On", "Extra Virgin Olive Oil"].map((name) => consumable(name, { unit: "lb" }));
+    await seedInventory({ items });
+    const recipe = await browserDb((db) => createRecipe(db, { userId: signedInUser.id, role: "admin" }, recipeInputSchema.parse({
+      name: "Synthetic Tuscan Chicken", category: "Mains", steps: ["Roast."], yield: { servings: 10, portionSize: "6 oz" },
+      lines: items.map((item, index) => ({ itemId: item.id, quantity: 2, unit: "lb", prepNote: index ? "" : note })),
+    })));
+    await page.setViewportSize(phone);
+    await page.goto(`/#/recipes/${recipe.id}`);
+    const card = page.locator("#recipe-ingredients");
+    await expectReadableNames(card.locator('td[data-line="name"]'), 2);
+    const [chicken, oil] = [card.getByRole("row", { name: /Free-Range/ }), card.getByRole("row", { name: /Olive Oil/ })];
+    await expectUnder(chicken.getByText("2 lb", { exact: true }), chicken.locator('td[data-line="name"]'));
+    await expect(chicken.getByText(note)).toBeVisible();
+    // A line has no place for a note that isn't there.
+    await expect(oil.locator('td[data-line="none"]')).toBeHidden();
+    await expectInsideCard(card);
+    await expectScreenWide(page);
+    await page.setViewportSize({ width: 320, height: 700 });
+    await expectInsideCard(card);
+    await expectScreenWide(page);
+    await page.setViewportSize(desktop);
+    await expect(card.getByRole("columnheader", { name: "Quantity" })).toBeVisible();
+    await expect(oil.locator('td[data-line="none"]')).toHaveText("—");
+    await expect(oil.locator('td[data-line="none"]')).toBeVisible();
+  });
+
+  for (const [title, id, names] of [
+    ["Upcoming Events", "upcoming-events", ".dashboard-card--events td[data-line='name']"],
+    ["This Week", "calendar.page/this-week", ".calendar-week-table td[data-line='name']"],
+  ] as const) {
+    test(`the Dashboard's ${title}: each event's name, then its date and the rest under it`, async ({ page }) => {
+      await seedSoon();
+      await onlyCard(id);
+      await page.setViewportSize(phone);
+      await page.goto("/#/");
+      const card = page.locator(`[data-block-id="${id}"]`);
+      await expectReadableNames(card.locator(names), 2);
+      await expectCutWord(card.locator(".record-bubble", { hasText: oneWord }), oneWord);
+      const row = card.getByRole("row", { name: new RegExp(longName) });
+      for (const cell of await row.locator("td:not([data-line])").all()) await expectUnder(cell, row.locator('td[data-line="name"]'));
+      await expectInsideCard(card);
+      await expectScreenWide(page);
+      await page.setViewportSize({ width: 320, height: 700 });
+      await expectInsideCard(card);
+      await expectScreenWide(page);
+      await page.setViewportSize(desktop);
+      await expect(card.getByRole("columnheader", { name: "Guests" })).toBeVisible();
+    });
+  }
+});
+
+test.describe("the longest pages on a phone", () => {
+  const records = { proposal: "c3000000-0000-4000-8000-0000000009c1", version: "f0000000-0000-4000-8000-0000000009c1", beo: "b0000000-0000-4000-8000-0000000009c1" };
+  const beoEditor = `/#/events/${fallGala().id}/beo/${records.beo}/edit`;
+  const proposalEditor = `/#/proposals/${records.proposal}/edit`;
+  const allTasks = (page: Page) => page.getByRole("region", { name: "All Tasks" });
+  const editorSection = (page: Page, name: string) => page.locator(".doc-card-fold").getByRole("button", { name, exact: true });
+
+  // A week with eight events and 21 tasks, nine of them the signed-in person's.
+  // Gives the last task due later that is someone else's.
+  async function seedBusyWeek() {
+    const day = businessDay();
+    await seedRecords({
+      clients: [juniper()],
+      events: Array.from({ length: 8 }, (_, n) => ({ ...fallGala(), id: `e0000000-0000-4000-8000-0000000009c${n}`, title: `Harbor gathering ${n + 1}`, date: day.date(n) })),
+    });
+    const helper = seedUsers.find((user) => user.role === "kitchen_lead")!.id;
+    let last = "";
+    for (const [person, managers, counts] of [[signedInUser.id, [signedInUser.id], [2, 2, 5]], [helper, [], [2, 2, 8]]] as const)
+      for (const [group, days] of [-2, 0, 4].entries())
+        for (let n = 1; n <= counts[group]; n++)
+          last = await seedTask({ title: `${["Late", "Today", "Later"][group]} errand ${n} ${managers.length ? "of mine" : "of theirs"}`, assigneeIds: [person], managerIds: [...managers], ...dueOf(day.date(days)) });
+    return last;
+  }
+
+  // One event's proposal and BEO, with long lists in both.
+  async function seedEditors() {
+    await seedRecords({ clients: [juniper()], events: [{ ...fallGala(), endTime: "22:00" }] });
+    await browserDb(async (db) => {
+      await ensureBaseTemplates(db);
+      const template = await defaultPublishedTemplate(db, "proposal");
+      const document = structuredDocumentSchema.parse({
+        templateId: template.templateId, templateVersionId: template.id, templateVersion: template.number,
+        catering: {
+          perGuestCents: 4_500, customItems: [],
+          menuItems: Array.from({ length: 24 }, (_, n) => ({ id: `menu-${n}`, recipeId: null, name: `Harbor dish ${n + 1}`, group: ["Appetizers", "Entrées", "Desserts"][n % 3] })),
+        },
+        staffing: Array.from({ length: 10 }, (_, n) => ({ id: `staff-${n}`, position: `Harbor station ${n + 1}`, hourlyRateCents: 3_000, hours: 5, count: 2 })),
+      });
+      await db.insert(s.proposals).values({ id: records.proposal, leadId: leadIdOf(fallGala().id), clientId: juniper().id, title: "Gala proposal" });
+      await db.insert(s.proposalVersions).values({
+        id: records.version, proposalId: records.proposal, number: 1, status: "ready", completedAt: new Date(), document, templateVersionId: template.id,
+        pdf: { key: "proposal/synthetic/long.pdf", fileName: "Fall gala - Proposal.pdf", contentType: "application/pdf", size: 1000 },
+      });
+      await db.update(s.proposals).set({ currentVersionId: records.version }).where(eq(s.proposals.id, records.proposal));
+      await db.insert(s.beos).values({ id: records.beo, eventId: fallGala().id, runOfShowMode: "on" });
+      await db.insert(s.beoRunOfShow).values(Array.from({ length: 12 }, (_, n) => ({ beoId: records.beo, eventId: fallGala().id, time: `${10 + n}:00`, cue: `Harbor cue ${n + 1}`, owner: "Casey", sortOrder: n })));
+      await db.insert(s.beoChecklistItems).values(Array.from({ length: 20 }, (_, n) => ({ beoId: records.beo, eventId: fallGala().id, section: "Load-out", label: `Harbor step ${n + 1}`, sortOrder: n })));
+    });
+  }
+
+  for (const { name, path, seed, shown } of [
+    { name: "the Tasks page", path: "/#/tasks", seed: seedBusyWeek, shown: (page: Page) => allTasks(page).getByRole("button", { name: "Overdue 4" }) },
+    { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, shown: (page: Page) => page.locator('[data-block-id="all-tasks"]').getByRole("link", { name: "View All 12" }) },
+    { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of Show") },
+    { name: "the proposal editor", path: proposalEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "CATERING QUOTE") },
+    { name: "the Navigation settings", path: "/#/company-settings/navigation", seed: async () => undefined, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
+  ]) {
+    test(`${name} opens under 4,000 pixels tall, each fold a finger tall`, async ({ page }) => {
+      await seed();
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      await expect(shown(page)).toBeVisible();
+      await pageLoaded(page);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThan(4_000);
+      for (const fold of await page.locator(".fold-group__toggle").all()) expect((await boxOf(fold)).height).toBeGreaterThanOrEqual(44);
+      await expectScreenWide(page);
+    });
+  }
+
+  test("a group of tasks, an editor's section and a sidebar heading that were opened are open after a reload", async ({ page }) => {
+    await seedEditors();
+    await seedTask({ title: "Fold napkins", ...dueOf(businessDay().date(3)) });
+    await page.setViewportSize(phone);
+    await page.goto("/#/tasks");
+    const upcoming = allTasks(page).getByRole("button", { name: "Upcoming 1" });
+    await expect(upcoming).toHaveAttribute("aria-expanded", "false");
+    await upcoming.click();
+    await expect(allTasks(page).locator(".table-phone-card").filter({ hasText: "Fold napkins" })).toBeVisible();
+    await page.reload();
+    await expect(upcoming).toHaveAttribute("aria-expanded", "true");
+    await expect(allTasks(page).locator(".table-phone-card").filter({ hasText: "Fold napkins" })).toBeVisible();
+
+    await page.goto(beoEditor);
+    await openSection(page, "Run of Show");
+    await expect(page.getByText("Harbor cue 1", { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(editorSection(page, "Run of Show")).toHaveAttribute("aria-expanded", "true");
+    await expect(editorSection(page, "Event Summary")).toHaveAttribute("aria-expanded", "false");
+
+    await page.goto("/#/company-settings/navigation");
+    const heading = page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).nth(1);
+    await heading.click();
+    await expect(heading).toHaveAttribute("aria-expanded", "true");
+    await page.reload();
+    await expect(heading).toHaveAttribute("aria-expanded", "true");
+  });
+
+  for (const { name, path, chip, own, other, saves } of [
+    { name: "the BEO editor", path: beoEditor, chip: "Summary", own: "Event Summary", other: "Run of Show", saves: `**/api/events/${fallGala().id}` },
+    { name: "the proposal editor", path: proposalEditor, chip: "Details", own: "Event details", other: "CATERING QUOTE", saves: `**/api/leads/${leadIdOf(fallGala().id)}` },
+  ]) {
+    test(`${name}: a save error opens the folded section it comes from, beside the one that was opened`, async ({ page }) => {
+      await seedEditors();
+      await page.route(saves, (route) => (route.request().method() === "GET" ? route.fallback()
+        : route.fulfill({ status: 400, json: { error: { code: "INVALID_REQUEST", message: "Synthetic: this count can't be saved.", requestId: randomUUID() } } })));
+      await page.setViewportSize(phone);
+      await page.goto(path);
+      await page.getByRole("navigation", { name: "Sections" }).getByRole("button", { name: chip, exact: true }).click();
+      const guests = page.getByRole("region", { name: own, exact: true }).getByLabel("# of Guests");
+      await expect(guests).toBeEnabled();
+      await guests.fill("75");
+      // Opening another section leaves the field, which saves it, and folds its section.
+      await openSection(page, other);
+      await expect(page.getByText("Synthetic: this count can't be saved.")).toBeVisible();
+      await expect(guests).toBeVisible();
+      await expect(editorSection(page, own)).toHaveAttribute("aria-expanded", "true");
+      await expect(editorSection(page, other)).toHaveAttribute("aria-expanded", "true");
+    });
+  }
+
+  test("a link to a task opens the folded group it is in, brings the task into view and focuses it", async ({ page }) => {
+    const id = await seedBusyWeek();
+    await page.setViewportSize(phone);
+    await page.goto(`/#/tasks?task=${id}`);
+    const task = allTasks(page).locator(".table-phone-card").filter({ hasText: "Later errand 8 of theirs" });
+    await expect(task).toBeInViewport();
+    await expect(task).toBeFocused();
+    // The person's own choice for the group stays: folded without the link.
+    await page.goto("/#/tasks");
+    await expect(allTasks(page).getByRole("button", { name: "Upcoming 13" })).toHaveAttribute("aria-expanded", "false");
   });
 });

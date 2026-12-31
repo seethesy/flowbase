@@ -15,7 +15,7 @@ import type { AvailabilityData } from "../../../shared/availability";
 import { roleTimes, roleTimeText, type SchedulePerson, type SheetRole } from "../../../shared/schedule";
 import { editsSchedule } from "../../../shared/visibility";
 import { listOptions } from "../../../shared/settings";
-import { addLocalDays, formatBusinessWeekdayDate } from "../../../shared/time";
+import { addLocalDays, formatBusinessWeekdayDate, wholeTimes } from "../../../shared/time";
 import { LabelT, T, useCopy } from "../../app/copy";
 import { FloatingPopover } from "../../app/live-edit/floating-popover";
 import { optimistic } from "../../app/optimistic";
@@ -392,7 +392,7 @@ function ShiftPicker({ time, hours, onSave }: { time: string; hours: string; onS
     <span className="event-staffing-shift">
       <button type="button" className="event-staffing-shift-trigger" aria-label={`Shift ${time || hours}`} aria-haspopup="dialog" aria-expanded={draft !== null}
         title={time || undefined} data-own={time ? "" : undefined} onClick={() => (draft ? save(true) : open())}>
-        <span>{time || hours}</span>
+        <span>{wholeTimes(time || hours)}</span>
       </button>
       {draft && (
         <FloatingPopover className="event-staffing-popover" label="Shift" onClose={() => save(true)}>
@@ -422,7 +422,7 @@ function StaffList({ roles }: { roles: SheetRole[] }) {
         <li key={role.id} className="event-staffing-role" data-role-id={role.id}>
           <span className="event-staffing-role-position" title={role.position}>{role.position}</span>
           <span className="event-staffing-role-person"><PersonOnRole role={role} /></span>
-          <span className="event-staffing-role-time" title={role.time || undefined}>{role.time}</span>
+          <span className="event-staffing-role-time" title={role.time || undefined}>{wholeTimes(role.time)}</span>
           <RoleNoteLine note={role.note} />
         </li>
       ))}

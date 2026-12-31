@@ -1,0 +1,6 @@
+/* The Navigation By Role matrix on a phone (navigation-by-role.tsx). */
+.nav-roles > .fold-group + .fold-group { border-top: 1px solid var(--table-divider); }
+.nav-roles__list { list-style: none; margin: 0 0 var(--space-3); padding: 0; }
+.nav-roles__list > li { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-items); min-height: 44px; }
+.nav-roles__heading { font-weight: 600; }
+.nav-roles__tab { padding-left: var(--space-4); }

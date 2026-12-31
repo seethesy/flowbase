@@ -11,6 +11,7 @@ import { structuredDocumentSchema } from "../../../shared/structured-document";
 import { syntheticProposalTemplate, TEMPLATE_MENU_LINE } from "../../fixtures/proposals/synthetic-proposal-template";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { openSection, sectionNames } from "../section-folds";
 
 // As the seeded Admin: a Word version opens read-only in
 // the document view, with no Save and a note offering New from template
@@ -133,6 +134,8 @@ async function openSmallProposal(page: Page, width: number, height: number) {
   await seedSmallProposal();
   await page.setViewportSize({ width, height });
   await page.goto(`/#/proposals/${small.proposal}/edit`);
+  // On a phone the sections are folded to their names but the open one.
+  if (width <= 640) await openSection(page, "CATERING QUOTE");
   const catering = page.getByRole("region", { name: "CATERING QUOTE" });
   await expect(catering.getByRole("list", { name: "Menu Items" }).getByRole("listitem")).toHaveCount(dishes.length);
   return { catering, drinks: page.getByRole("region", { name: "DRINKS" }) };
@@ -269,13 +272,14 @@ test("New client beside the proposal's client picker is one line, as tall as the
 });
 
 // The structured editor on a phone (390×844): one column, a sticky
-// row of section chips, rows that open a sheet, and a bottom bar with the
-// estimated total, Preview and Save version. Same seeded proposal as above.
+// row of section chips, the sections folded to their names but the open one,
+// rows that open a sheet, and a bottom bar with the estimated total, Preview and
+// Save version. Same seeded proposal as above, with Catering Quote opened.
 const squash = (text: string | null) => (text ?? "").replace(/\s+/g, "").toLowerCase();
 const bottomBar = (page: Page) => page.getByRole("region", { name: "Bottom Bar" });
 const sheet = (page: Page, name: string) => page.getByRole("dialog", { name });
 
-test("on a phone nothing scrolls sideways, every control is a finger tall and the bar never covers the last section", async ({ page }) => {
+test("on a phone, whichever section is open, nothing scrolls sideways, every control is a finger tall and the bar never covers the last section", async ({ page }) => {
   const { catering } = await openSmallProposal(page, 390, 844);
   await expect(page.getByText("Proposal · Editing")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Gala proposal" })).toBeVisible();
@@ -285,21 +289,22 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   await expect(catering.getByRole("complementary")).toHaveCount(0);
   await expect(catering.locator(".doc-phone-total")).toContainText("Food Total");
   await expect(catering.getByLabel("Food Total")).toHaveText("$5,650.00");
-  await expect(page.getByRole("region", { name: "DRINKS" }).getByLabel("Drinks total")).toHaveText("$1,200.00");
-  await expect(page.getByRole("region", { name: "STAFFING" }).getByLabel("Staffing total")).toHaveText("$450.00");
   // Rows: the name, then the course or the price; a custom item's details under it.
   const custom = catering.getByRole("list", { name: "Custom Items" }).getByRole("listitem");
   await expect(custom.getByLabel("Price of Synthetic cocoa bar")).toHaveText("$250.00");
   await expect(custom.getByText("Synthetic marshmallows")).toHaveCSS("font-style", "italic");
+  await expectNoCrowding(catering);
+  await openSection(page, "DRINKS");
+  await expect(page.getByRole("region", { name: "DRINKS" }).getByLabel("Drinks total")).toHaveText("$1,200.00");
+  await openSection(page, "STAFFING");
+  await expect(page.getByRole("region", { name: "STAFFING" }).getByLabel("Staffing total")).toHaveText("$450.00");
   await expect(page.getByRole("region", { name: "STAFFING" }).getByRole("listitem")).toContainText("3 staff × 5 hours × $30.00");
   await expect(page.locator(".doc-handle")).toHaveCount(0);
 
-  // The page is never wider than the screen.
+  // With each section open, the page is never wider than the screen, and every
+  // visible control in the editor and its bar is at least 44 px tall.
   const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(await sideways()).toBe(0);
-
-  // Every visible control in the editor and its bar is at least 44 px tall.
-  const short = await page.locator(".structured-editor").evaluate((root) =>
+  const shortControls = () => page.locator(".structured-editor").evaluate((root) =>
     [...root.querySelectorAll("button, a[href], input, select, textarea, summary, [role='button'], [role='combobox']")]
       .filter((control) => !(control instanceof HTMLInputElement && ["checkbox", "radio", "file", "hidden"].includes(control.type)))
       .filter((control) => {
@@ -307,7 +312,11 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
         return box.width > 0 && box.height > 0 && getComputedStyle(control).visibility !== "hidden" && box.height < 43.5;
       })
       .map((control) => `${control.tagName.toLowerCase()} ${control.getAttribute("aria-label") ?? control.textContent?.trim().slice(0, 40)}`));
-  expect(short).toEqual([]);
+  for (const name of await sectionNames(page)) {
+    await openSection(page, name);
+    expect(await sideways(), name).toBe(0);
+    expect(await shortControls(), name).toEqual([]);
+  }
 
   // The bar stays on screen and, scrolled to the end, sits under the last section.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
@@ -319,8 +328,8 @@ test("on a phone nothing scrolls sideways, every control is a finger tall and th
   }).toBeLessThanOrEqual(0);
   expect(await sideways()).toBe(0);
 
+  await openSection(page, "Event details");
   await expectNoCrowding(page.getByRole("region", { name: "Event details", exact: true }));
-  await expectNoCrowding(catering);
   await expectNoCrowding(bottomBar(page));
 });
 
@@ -345,6 +354,7 @@ test("on a phone the action bar's buttons are a finger tall, it sits just above 
 
 test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM", async ({ page }) => {
   await openSmallProposal(page, 390, 844);
+  await openSection(page, "Event details");
   const details = page.getByRole("region", { name: "Event details", exact: true });
   for (const [label, group] of [["Starts", "Start Time"], ["Ends", "End Time"]]) {
     const row = details.locator(".structured-field").filter({ has: page.getByText(label, { exact: true }) });
@@ -353,13 +363,15 @@ test("on a phone Starts and Ends are a row each, with hour, minute and AM/PM", a
   }
 });
 
-test("on a phone the Drinks chip brings the Drinks tab under the chip row and fills the chip", async ({ page }) => {
-  await openSmallProposal(page, 390, 844);
+test("on a phone the Drinks chip opens Drinks under the chip row, folds the rest and fills the chip", async ({ page }) => {
+  const { catering } = await openSmallProposal(page, 390, 844);
   const chips = page.getByRole("navigation", { name: "Sections" });
   await expect(chips.getByRole("button")).toHaveText(["Details", "Team", "Catering", "Drinks", "Staffing", "Rentals"]);
-  await expect(chips.getByRole("button", { name: "Details" })).toHaveAttribute("aria-current", "true");
+  await expect(chips.getByRole("button", { name: "Catering" })).toHaveAttribute("aria-current", "true");
   await chips.getByRole("button", { name: "Drinks" }).click();
   const drinks = page.getByRole("region", { name: "DRINKS" });
+  await expect(drinks.getByLabel("Drinks total")).toBeVisible();
+  await expect(catering.getByRole("list", { name: "Menu Items" })).toBeHidden();
   await expect.poll(async () => {
     const [row, card] = [await boxOf(chips), await boxOf(drinks)];
     return card.y - (row.y + row.height);
@@ -376,7 +388,7 @@ test("on a phone the Drinks chip brings the Drinks tab under the chip row and fi
     return [Math.round(top.y), Math.round(row.y - top.height)];
   }).toEqual([0, 0]);
   await expect(chips.getByRole("button", { name: "Drinks" })).toHaveAttribute("aria-current", "true");
-  await expect(chips.getByRole("button", { name: "Details" })).not.toHaveAttribute("aria-current", "true");
+  await expect(chips.getByRole("button", { name: "Catering" })).not.toHaveAttribute("aria-current", "true");
 });
 
 test("on a phone a custom item is added with no price, edited and removed in its sheet, and Save version stores it", async ({ page }) => {
@@ -462,6 +474,7 @@ test("on a phone the bar's Estimated total is the preview's Total Cost", async (
   await openSmallProposal(page, 390, 844);
   const total = (await bottomBar(page).getByLabel("Estimated Total").textContent())!;
   expect(total).toMatch(/^\$[\d,]+\.\d\d$/);
+  await openSection(page, "ESTIMATED BREAKDOWN");
   await expect(page.getByRole("region", { name: "ESTIMATED BREAKDOWN" }).getByLabel("Total Cost")).toHaveText(total);
   await bottomBar(page).getByRole("button", { name: "Preview", exact: true }).click();
   const pages = page.locator(".document-preview-pages");

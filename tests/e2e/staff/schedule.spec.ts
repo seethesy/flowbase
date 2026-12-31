@@ -11,7 +11,9 @@ import { builtin, putLayout, row, rowsDoc } from "../settings/page-grid-helpers"
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { emptyLayout } from "../../../shared/layout";
-import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
+import { boxOf } from "../box";
+import { expectScreenWide } from "../screen-wide";
+import { addLocalDays, businessTimeToUtc, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
 
 // Staffing › My schedule and Schedule on the real Worker and database:
 // My shifts and My availability side by side, who sees the Schedule tab,
@@ -323,7 +325,8 @@ test("the Grid shows the week; a role is assigned by drag or by picking, and una
   await expect(rowOf(page, gala).locator(".sheet-view-role", { hasText: "Bartender" }).locator('.record-bubble[data-record-kind="person"]'))
     .toHaveText(kitchenStaff.name);
   await page.getByRole("radio", { name: "Grid" }).click();
-  if (!(await cell.count()) || !(await cell.isVisible())) await page.getByRole("button", { name: "Next Week" }).click();
+  // The Grid comes back on the week it was left on.
+  await expect(cell.locator(".grid-role", { hasText: "Bartender" })).toBeVisible();
   // Unassign by dragging back to Open shifts.
   await dragRole(page, cell.locator(".grid-role", { hasText: "Bartender" }), page.locator(`tr[data-person="open"] td[data-day="${day}"]`));
   await expect(open).toBeVisible();
@@ -785,4 +788,98 @@ test("in Edit a collapsed row is selected on its date and deleted with Delete ro
   await startEditing(page);
   await expectNoCrowding(rowOf(page, gala));
   await expectNoCrowding(sectionOf(page, "Staffing Sheet").locator(".section-heading").first());
+});
+
+// The Grid on a phone: one day at a time.
+test.describe("the Grid at phone width", () => {
+  const galaDay = addLocalDays(today, 3);
+  const strip = (page: Page) => page.getByRole("group", { name: "Day", exact: true });
+  const list = (page: Page) => page.locator(".schedule-day__list");
+  const personLine = (page: Page, id: string) => list(page).locator(`li[data-person="${id}"]`);
+  const heading = (page: Page) => list(page).getByRole("heading", { level: 3 });
+  async function openDay(page: Page, day: string) {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/#/staffing/schedule?view=grid&day=${day}`);
+    await expect(heading(page)).toContainText(formatBusinessWeekdayDate(day));
+  }
+  // One finger from the middle of the day to the left or the right.
+  async function swipe(page: Page, by: number) {
+    const from = { identifier: 0, clientX: 195, clientY: 420 };
+    const to = { ...from, clientX: from.clientX + by };
+    await list(page).dispatchEvent("touchstart", { touches: [from], targetTouches: [from], changedTouches: [from] });
+    await list(page).dispatchEvent("touchend", { touches: [], targetTouches: [], changedTouches: [to] });
+  }
+
+  test("shows one day with no sideways scroll, each day's shifts in the strip, short rows, and people with none folded and marked when off", async ({ page }) => {
+    await seedShifts();
+    await browserDb((db) => db.insert(s.staffTimeOff).values({ userId: kitchenStaff.id, kind: "unavailable", status: "approved", fromDate: galaDay, toDate: galaDay }));
+    await openDay(page, galaDay);
+    await expect(page.locator("table.grid-table")).toHaveCount(0);
+    await expect(strip(page).getByRole("button")).toHaveCount(7);
+    await expect(strip(page).getByRole("button", { pressed: true })).toHaveAccessibleName(`${formatBusinessWeekdayDate(galaDay)}, 2 shifts`);
+    await expect(strip(page).getByRole("button", { name: /, 0 shifts$/ })).toHaveCount(6);
+    await expectScreenWide(page);
+    await expect.poll(() => strip(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(1);
+    for (const day of await strip(page).getByRole("button").all()) {
+      const size = await boxOf(day);
+      expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+    }
+
+    // A person with one shift takes one short row; the shift's button is big enough for a finger.
+    const server = personLine(page, staffUser.id);
+    await expect(server).toContainText("Fall gala");
+    await expect(server).toContainText("Server");
+    expect((await boxOf(server)).height).toBeLessThan(80);
+    expect((await boxOf(server.getByRole("button", { name: /^Server/ }))).height).toBeGreaterThanOrEqual(44);
+
+    // Everyone else is folded away under their number.
+    const fold = list(page).getByRole("button", { name: /^Not Scheduled \d+$/ });
+    await expect(fold).toHaveAttribute("aria-expanded", "false");
+    await expect(personLine(page, kitchenStaff.id)).toHaveCount(0);
+    await fold.click();
+    await expect(personLine(page, kitchenStaff.id)).toContainText("Off");
+    await expect(personLine(page, salesManager.id)).toBeVisible();
+    await expect(personLine(page, salesManager.id)).not.toContainText("Off");
+    const people = Number((await fold.innerText()).replace(/\D/g, ""));
+    await expect(list(page).locator(".schedule-day__rest li")).toHaveCount(people);
+    await expectScreenWide(page);
+  });
+
+  test("a shift is opened and given to someone, a swipe or the strip moves the day, and the day stays through List and Back", async ({ page }) => {
+    await seedShifts();
+    await openDay(page, galaDay);
+    // An open shift gets a person, as in the week Grid.
+    const open = list(page).locator('[data-person="open"]');
+    await open.getByRole("button", { name: /^Bartender/ }).click();
+    await choose(open.getByRole("group", { name: "Assign Role" }).getByLabel("Person", { exact: true }), kitchenStaff.id);
+    await expect(personLine(page, kitchenStaff.id).getByRole("button", { name: /^Bartender/ })).toBeVisible();
+    await expect(open).toHaveCount(0);
+    await expect.poll(() => browserDb(async (db) => (await db.select({ id: s.eventStaffSlots.assigneeId }).from(s.eventStaffSlots)
+      .where(eq(s.eventStaffSlots.position, "Bartender")))[0].id)).toBe(kitchenStaff.id);
+
+    await swipe(page, -140);
+    await expect(heading(page)).toContainText(formatBusinessWeekdayDate(addLocalDays(galaDay, 1)));
+    await expect(list(page)).toContainText("No shifts on this day.");
+    await swipe(page, 140);
+    await expect(heading(page)).toContainText(formatBusinessWeekdayDate(galaDay));
+    // Another day of the strip and back: seven days, the chosen one pressed.
+    await strip(page).getByRole("button", { pressed: false }).first().click();
+    await expect(heading(page)).not.toContainText(formatBusinessWeekdayDate(galaDay));
+    await strip(page).locator(`[data-day="${galaDay}"]`).click();
+    await expect(heading(page)).toContainText(formatBusinessWeekdayDate(galaDay));
+
+    await page.getByRole("radio", { name: "List" }).click();
+    await expect(page.getByRole("table", { name: "Staffing Sheet" })).toBeVisible();
+    await page.getByRole("radio", { name: "Grid" }).click();
+    await expect(heading(page)).toContainText(formatBusinessWeekdayDate(galaDay));
+    await personLine(page, staffUser.id).getByRole("link", { name: "Fall gala" }).click();
+    await expect(page).toHaveURL(new RegExp(`/events/${gala}`));
+    await page.goBack();
+    await expect(heading(page)).toContainText(formatBusinessWeekdayDate(galaDay));
+
+    // Wider, the same day's week is the week Grid.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await expect(page.locator(`tr[data-person="${staffUser.id}"] td[data-day="${galaDay}"] .grid-role`)).toBeVisible();
+    await expect(strip(page)).toHaveCount(0);
+  });
 });

@@ -1,4 +1,4 @@
-import { createContext, useContext, type ReactNode } from "react";
+import { createContext, Fragment, useContext, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { flexRender, type SortingState } from "@tanstack/react-table";
@@ -79,7 +79,7 @@ export type CardSelection<Row> = {
   nameOf: (row: Row) => string;
   toggle: (id: string, from: HTMLElement) => void;
 };
-export function PhoneCards<Row>({ rows, card, shows, ids, rowHref, onRow, rowClassName, rowDetail, selection }: {
+export function PhoneCards<Row>({ rows, card, shows, ids, rowHref, onRow, rowClassName, rowDetail, selection, groups }: {
   rows: { id: string; original: Row }[];
   card: (row: Row, shows: CardShows) => ReactNode;
   shows: CardShows;
@@ -90,25 +90,28 @@ export function PhoneCards<Row>({ rows, card, shows, ids, rowHref, onRow, rowCla
   rowClassName: (row: Row) => string;
   rowDetail?: (row: Row) => ReactNode;
   selection?: CardSelection<Row>;
+  // Lays the cards out itself (DataTable's `phoneGroups`).
+  groups?: (cards: { row: Row; card: ReactNode }[]) => ReactNode;
 }) {
+  const drawn = rows.map(({ id, original }) => {
+    const detail = rowDetail?.(original);
+    const picked = selection?.selected.includes(selection.idOf(original)) ?? false;
+    return { row: original, card: (
+      <Fragment key={id}>
+        <li tabIndex={onRow ? 0 : undefined}
+          {...(rowHref ? rowLinkProps(rowHref(original), () => onRow?.(original))
+            : onRow ? rowOpenProps(() => onRow(original)) : {})}
+          className={["table-phone-card", onRow && "table-row-openable", picked && "is-selected", rowClassName(original)].filter(Boolean).join(" ")}>
+          {selection && <CardCheck name={selection.nameOf(original)} checked={picked} onToggle={(from) => selection.toggle(selection.idOf(original), from)} />}
+          {card(original, shows)}
+        </li>
+        {detail != null && <li className="table-phone-card-detail">{detail}</li>}
+      </Fragment>
+    ) };
+  });
   return (
     <CardIdsContext.Provider value={ids}>
-      <ul className="table-phone-cards">
-        {rows.flatMap(({ id, original }) => {
-          const detail = rowDetail?.(original);
-          const picked = selection?.selected.includes(selection.idOf(original)) ?? false;
-          const drawn = (
-            <li key={id} tabIndex={onRow ? 0 : undefined}
-              {...(rowHref ? rowLinkProps(rowHref(original), () => onRow?.(original))
-                : onRow ? rowOpenProps(() => onRow(original)) : {})}
-              className={["table-phone-card", onRow && "table-row-openable", picked && "is-selected", rowClassName(original)].filter(Boolean).join(" ")}>
-              {selection && <CardCheck name={selection.nameOf(original)} checked={picked} onToggle={(from) => selection.toggle(selection.idOf(original), from)} />}
-              {card(original, shows)}
-            </li>
-          );
-          return detail == null ? [drawn] : [drawn, <li key={`${id}-detail`} className="table-phone-card-detail">{detail}</li>];
-        })}
-      </ul>
+      {groups ? groups(drawn) : <ul className="table-phone-cards">{drawn.map((each) => each.card)}</ul>}
     </CardIdsContext.Provider>
   );
 }

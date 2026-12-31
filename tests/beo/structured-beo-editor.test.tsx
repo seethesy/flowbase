@@ -1,12 +1,13 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, Link, RouterProvider } from "react-router-dom";
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BeoView } from "../../shared/beo";
 import type { FlowEvent } from "../../shared/core-records";
 import type { StructuredBeo, StructuredBeoSave } from "../../shared/structured-beo";
 import { queryClient } from "../../src/app/queryClient";
+import { PHONE_QUERY } from "../../src/components/shared/use-phone";
 import { EventBeoEditorPage } from "../../src/features/beo/event-beo";
 import { TestAuth } from "../auth-provider";
 import { olderBeo, timelineOf } from "../fixtures/beo/older-beo";
@@ -28,7 +29,7 @@ let calls: { method: string; path: string; body: Record<string, unknown> | null 
 const writes = () => calls.filter((call) => call.method !== "GET" && !call.path.endsWith("/edit-lock"));
 beforeEach(() => { calls = []; queryClient.clear(); });
 
-function mount(view: BeoView, { holder = null, structured = olderBeo(view) }: { holder?: Holder | null; structured?: StructuredBeo } = {}) {
+function mount(view: BeoView, { holder = null, structured = olderBeo(view), refuse }: { holder?: Holder | null; structured?: StructuredBeo; refuse?: string } = {}) {
   let heldBy = holder;
   let event = eventOf(view);
   const base = `/api/events/${BEO_IDS.event}`;
@@ -49,6 +50,7 @@ function mount(view: BeoView, { holder = null, structured = olderBeo(view) }: { 
     if (path === `${base}/beo`) return Response.json(view);
     if (path === `${base}/timeline`) return Response.json({ eventId: BEO_IDS.event, days: timelineOf(view), suggestions: [], areas: [], canEdit: true });
     if (path === base) {
+      if (method !== "GET" && refuse) return Response.json({ error: { code: "INVALID_REQUEST", message: refuse, requestId: "a0000000-0000-4000-8000-00000000000d" } }, { status: 400 });
       if (method !== "GET") event = { ...event, guestCount: body!.guestCount as number };
       return Response.json(event);
     }
@@ -196,4 +198,71 @@ it("marks each custom section and locked text with nothing in it, and none that 
   expect(within(container.querySelector<HTMLElement>("#custom-c2")!).getByText("Not Printing")).toBeInTheDocument();
   expect(within(await section("Locked Text")).getAllByText("Not Printing")).toHaveLength(1);
   expect(within(await section("Menu")).queryByText("Not Printing")).not.toBeInTheDocument();
+});
+
+describe("on a phone", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: media === PHONE_QUERY, addEventListener: () => undefined, removeEventListener: () => undefined }));
+  });
+  afterEach(() => { vi.unstubAllGlobals(); });
+  const fold = (name: string) => screen.findByRole("button", { name, expanded: false });
+  const opened = () => screen.queryAllByRole("button", { expanded: true }).filter((button) => button.closest(".doc-card-head")).map((button) => button.textContent);
+  const chip = async (name: string) => within(await screen.findByRole("navigation", { name: "Sections" })).getByRole("button", { name });
+
+  it("folds every section but one to its name; another opens from its name, and is the open one next time", async () => {
+    const { user } = mount(beoView());
+    const page = within(await section("BEO Document"));
+    for (const name of everySection) expect(page.getByRole("region", { name }), name).toBeVisible();
+    expect(opened()).toHaveLength(1);
+    expect(screen.queryByRole("textbox", { name: "Additional Notes" })).toBeNull();
+    await user.click(await fold("Additional Notes"));
+    expect(opened()).toEqual(["Additional Notes"]);
+    const notes = screen.getByRole("textbox", { name: "Additional Notes" });
+    await waitFor(() => expect(notes).toBeEnabled());
+    // What is typed stays while its section is folded.
+    await user.type(notes, "!");
+    await user.click(await fold("Menu"));
+    expect(opened()).toEqual(["Menu"]);
+    await user.click(await fold("Additional Notes"));
+    expect(screen.getByRole("textbox", { name: "Additional Notes" })).toHaveValue("Bring extra ice!");
+
+    cleanup();
+    mount(beoView());
+    expect(await screen.findByRole("textbox", { name: "Additional Notes" })).toBeVisible();
+    expect(opened()).toEqual(["Additional Notes"]);
+  });
+
+  it("folds the open section from its name", async () => {
+    const { user } = mount(beoView());
+    await user.click(await fold("Menu"));
+    await user.click(screen.getByRole("button", { name: "Menu", expanded: true }));
+    expect(opened()).toEqual([]);
+  });
+
+  it("opens a section from its button in the row on top, a custom section inside Custom Sections too", async () => {
+    const structured = olderBeo(beoView());
+    const parking = { id: "c1", title: "Parking", content: { type: "doc" as const, content: [{ type: "paragraph", content: [] }] }, lines: [] };
+    const { user } = mount(beoView(), { structured: { ...structured, context: { ...structured.context, document: { ...structured.context.document, customSections: [parking] } } } });
+    await user.click(await chip("Setup"));
+    expect(opened()).toEqual(["Setup & Decor"]);
+    expect(await chip("Setup")).toHaveAttribute("aria-current", "true");
+    await user.click(await chip("Parking"));
+    expect(opened()).toEqual(["Custom Sections"]);
+    expect(screen.getByLabelText("Title of Custom Section 1")).toBeVisible();
+    expect(await chip("Parking")).toHaveAttribute("aria-current", "true");
+  });
+
+  it("opens the folded section a save error comes from, beside the one that is open", async () => {
+    const { user } = mount(beoView(), { refuse: "Synthetic: the guest count is too high." });
+    await user.click(await chip("Summary"));
+    const guests = await screen.findByLabelText("# of Guests");
+    await waitFor(() => expect(guests).toBeEnabled());
+    await user.clear(guests);
+    await user.type(guests, "80");
+    // Leaving the field for another section saves it, and folds its section.
+    await user.click(await fold("Menu"));
+    expect(await screen.findByText(/Synthetic: the guest count is too high/)).toBeVisible();
+    await waitFor(() => expect(opened()).toEqual(["Event Summary", "Menu"]));
+  });
 });
