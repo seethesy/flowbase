@@ -1,6 +1,7 @@
 import { and, asc, eq, getTableName, inArray, isNull, sql, type AnyColumn, type SQL } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { salespersonRoleKeys } from "../../../shared/role-permissions";
+import { among } from "../../db/among";
 import type { DbLike } from "../../db/client";
 import { clients, clientSalespeople, events, eventSalespeople, leads, leadSalespeople, users } from "../../db/schema";
 import { ApiError } from "../../hono";
@@ -35,7 +36,7 @@ export async function salespeopleOf(db: DbLike, eventIds: readonly string[]): Pr
     .select({ eventId: eventSalespeople.eventId, id: eventSalespeople.userId, name: users.name, email: users.email })
     .from(eventSalespeople)
     .leftJoin(users, eq(users.id, eventSalespeople.userId))
-    .where(inArray(eventSalespeople.eventId, [...new Set(eventIds)]))
+    .where(among(eventSalespeople.eventId, [...new Set(eventIds)]))
     .orderBy(asc(eventSalespeople.eventId), asc(eventSalespeople.position), asc(eventSalespeople.createdAt), asc(eventSalespeople.id));
   for (const row of rows) {
     const list = result.get(row.eventId) ?? [];
@@ -159,7 +160,7 @@ export async function leadSalespeopleOf(db: DbLike, leadIds: readonly string[]):
     .select({ leadId: leadSalespeople.leadId, id: leadSalespeople.userId, name: users.name, email: users.email })
     .from(leadSalespeople)
     .leftJoin(users, eq(users.id, leadSalespeople.userId))
-    .where(inArray(leadSalespeople.leadId, [...new Set(leadIds)]))
+    .where(among(leadSalespeople.leadId, [...new Set(leadIds)]))
     .orderBy(asc(leadSalespeople.leadId), asc(leadSalespeople.position), asc(leadSalespeople.createdAt), asc(leadSalespeople.id));
   for (const row of rows) {
     const list = result.get(row.leadId) ?? [];

@@ -664,6 +664,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/sales/proposal-structured.ts`
   - `worker/records/sales/proposals.ts`
   - `worker/records/sales/sales-overview.ts`
+  - `worker/records/sales/sales-rows.ts`
   - `worker/records/sales/sales.ts`
   - `worker/records/sales/salespeople.ts`
   - `worker/records/sales/signature-view.ts`

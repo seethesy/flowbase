@@ -2,7 +2,7 @@ import { choose, optionTexts } from "../dropdown";
 import { test, expect } from "../auth-fixture";
 import { fallGala, juniper, lead } from "../fixtures";
 import { startEditing, cancelEditing } from "../live-edit";
-import { expectNoCrowding } from "../no-crowding";
+import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { browserDb, seedLeads, seedRecords, leadIdOf } from "../database";
 import { leads, proposals, paymentScheduleItems, payments, proposalMappings, proposalVersionMappings, proposalVersions } from "../../../worker/db/schema";
 import { eq } from "drizzle-orm";
@@ -109,5 +109,17 @@ test("the Sales tracker shows plain values, a finished-and-lost checkbox and its
   await startEditing(page);
   await expectNoCrowding(filterRow);
   await expect(history).toBeVisible();
+  await cancelEditing(page);
+  // The rows after the leads don't come: the table's card says so and offers them again.
+  await page.route(/\/api\/sales\?(?:.*&)?cursor=/, (route) => route.fulfill({ status: 500, json: { error: { code: "INTERNAL", message: "The rest did not load." } } }));
+  await page.reload();
+  const card = page.locator('[data-block-id="table"]');
+  await expect(card.getByText("The rest did not load.")).toBeVisible();
+  await expect(card.getByRole("heading", { name: "1+ rows" })).toBeVisible();
+  await startEditing(page);
+  await card.getByRole("button", { name: "Load More" }).scrollIntoViewIfNeeded();
+  await expect(card.getByRole("button", { name: "Load More" })).toBeVisible();
+  // The table's last columns are reached by scrolling sideways.
+  await expectNoCrowdingInRow(card);
   await cancelEditing(page);
 });

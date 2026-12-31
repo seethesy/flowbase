@@ -181,7 +181,7 @@ import { targetsSchema } from "../../shared/analytics-targets";
 import { cashFlowReportSchema } from "../../shared/cash-flow";
 import { revenueForecastSchema } from "../../shared/revenue-forecast";
 import { scorecardSchema } from "../../shared/scorecard";
-import { salesClientSchema, salesDataSchema, salesOverviewSchema, salesReportSchema, salesViewSchema } from "../../shared/sales";
+import { salesClientSchema, salesOverviewSchema, salesReportSchema, salesRowSchema, salesViewSchema } from "../../shared/sales";
 import {
   importBatchResultSchema,
   importLogSchema,
@@ -312,7 +312,7 @@ export function responseSchema(
     if (id === "overview") return salesOverviewSchema;
     if (id === "views") return action || method === "POST" ? salesViewSchema : salesViewSchema.array();
     if (id === "clients") return salesClientSchema;
-    return salesDataSchema;
+    return salesRowSchema.array();
   }
   if (resource === "time")
     return id === "report" ? timeReportSchema : activityRecordedSchema;

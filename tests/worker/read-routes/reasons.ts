@@ -42,7 +42,6 @@ export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/proposals/:id": { files: ownFiles },
   "/api/proposals/contracts/all": { whole: later },
   "/api/proposals/files": { whole: later },
-  "/api/sales": { whole: later },
   "/api/sales/reports": { whole: "Adds up the leads, proposals and events of any period a person picks." },
   "/api/staff": { whole: "One row for each person and position they are scheduled for, however many shifts there are." },
   "/api/staff-pay": { whole: "The pay exceptions a manager wrote by hand, any of which can change a rate." },

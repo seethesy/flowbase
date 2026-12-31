@@ -42,5 +42,6 @@ export default {
     "/api/email-templates/fill": { queries: [event, lead, `influencerId=${madeUpId(0)}`] },
     "/api/proposals": { queries: [lead, event, "fields=title&take=10"] },
     "/api/proposals/copy-choices": { queries: [lead, `${lead}&q=wedding`] },
+    "/api/sales": { queries: ["kind=lead", "kind=client", "kind=event"] },
   },
 } satisfies Samples;
