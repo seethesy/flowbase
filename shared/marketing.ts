@@ -106,8 +106,9 @@ export function isCanvaLink(value: string): boolean {
 }
 export const canvaLinkSchema = text(1000).refine(isCanvaLink, "Use a Canva link: https://www.canva.com/… or https://canva.link/….");
 
-// The preview picture someone uploads: the browser scales it down and stores
-// it inline, like the company logo (small, so a tab's list stays light).
+// The preview picture someone uploads: the browser scales it down and it is stored
+// inline, like the company logo. No list carries it: a row says whether its design
+// has one, and a tile asks for it by itself.
 export const MAX_PREVIEW_LENGTH = 150_000;
 export const PREVIEW_SIZE = 480;
 export const designPreviewSchema = z
@@ -115,17 +116,25 @@ export const designPreviewSchema = z
   .max(MAX_PREVIEW_LENGTH, "This preview is too large. Try a smaller picture.")
   .regex(/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/, "Use a PNG, JPEG or WebP picture.");
 
+const designFields = {
+  title: text(200).min(1, "Give the design a title."),
+  url: canvaLinkSchema,
+  tab: designTabSchema,
+  eventId: z.string().uuid().nullable(),
+  preview: designPreviewSchema.nullable(),
+};
 export const canvaDesignInputSchema = z
   .object({
-    title: text(200).min(1, "Give the design a title."),
-    url: canvaLinkSchema,
-    tab: designTabSchema.default("overview"),
-    eventId: z.string().uuid().nullable().default(null),
-    preview: designPreviewSchema.nullable().default(null),
+    ...designFields,
+    tab: designFields.tab.default("overview"),
+    eventId: designFields.eventId.default(null),
+    preview: designFields.preview.default(null),
   })
   .strict();
 export type CanvaDesignInput = z.infer<typeof canvaDesignInputSchema>;
-export const canvaDesignPatchSchema = canvaDesignInputSchema.partial().strict();
+// A change holds only what changes. It has no defaults: a `.partial()` of the
+// schema above would fill in, and so store, each one the request leaves out.
+export const canvaDesignPatchSchema = z.object(designFields).partial().strict();
 export type CanvaDesignPatch = z.infer<typeof canvaDesignPatchSchema>;
 
 export const canvaDesignSchema = z.object({
@@ -135,14 +144,20 @@ export const canvaDesignSchema = z.object({
   tab: designTabSchema,
   eventId: z.string().uuid().nullable(),
   eventTitle: z.string().nullable(),
-  preview: z.string().nullable(),
+  hasPreview: z.boolean(),
   updatedAt: z.string(),
 });
 export type CanvaDesign = z.infer<typeof canvaDesignSchema>;
 export const canvaDesignListSchema = z.array(canvaDesignSchema);
 
-// Whether a design shows under a tab's chip on Marketing › Overview
-// (and counts on that tab's "Designs (n)" link): its own tab, and on Events
-// also every design tagged with an event, as the API's ?tab=events lists.
-export const designInTab = (design: Pick<CanvaDesign, "tab" | "eventId">, tab: DesignTab) =>
-  design.tab === tab || (tab === "events" && design.eventId !== null);
+// GET /api/marketing/designs/counts: how many designs there are, and how many show
+// under each tab's chip on Marketing › Overview and on its "Designs (n)" link: the
+// tab's own and, on Events, also every design tagged with an event.
+export const designCountsSchema = z.object({
+  total: z.number().int(),
+  tabs: z.record(designTabSchema, z.number().int()),
+});
+export type DesignCounts = z.infer<typeof designCountsSchema>;
+
+// GET /api/marketing/designs/<id>/preview: the design's picture, or null.
+export const designPictureSchema = z.object({ preview: z.string().nullable() });

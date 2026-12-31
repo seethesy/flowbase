@@ -2,10 +2,8 @@
 // judge. Sorted by route.
 //   whole  reads a table that grows with daily work from start to end
 //   files  a row of a list carries more than one file link, or a picture
-// "Not paged yet." marks a list to page once it is long: error reporting says
-// when one answers more than 1,000 rows. A reason its route no longer needs
-// fails the test too.
-const later = "Not paged yet.";
+// A reason lasts: "Not paged yet." is refused, and so is one its route no longer
+// needs. Error reporting says when an answer has more than 1,000 rows.
 const ownFiles = "A record's own files, opened from its page: each version has a link to show it and one to save it.";
 const gallery = "A gallery: a photo has its small picture in the grid and its large one behind it.";
 const dashboard = "The person's own open leads, and the open tasks they may see: the Dashboard's cards sort and filter all of them.";
@@ -30,10 +28,6 @@ export const reasons: Record<string, { whole?: string; files?: string }> = {
   "/api/documents/:id": { files: ownFiles },
   "/api/home/dashboard": { whole: dashboard },
   "/api/home/dashboard/:part": { whole: dashboard },
-  "/api/marketing/designs": { whole: later, files: "A design's preview is a small picture kept with it, not a file." },
-  "/api/marketing/events": { whole: later },
-  "/api/marketing/orders": { whole: later },
-  "/api/marketing/social-leads": { whole: later },
   "/api/notes/pinned": { whole: "The pages people pinned by hand, a handful in each space." },
   "/api/photos": { files: gallery },
   "/api/proposals": { whole: "A card on all proposals picks from every one the person may see; a lead's own list reads that lead's alone." },

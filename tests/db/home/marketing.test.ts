@@ -7,8 +7,11 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
-import type { CanvaDesign, SocialLinks } from "../../../shared/marketing";
+import { LIST_PAGE } from "../../../shared/list-pages";
+import { designTabs, type CanvaDesign, type DesignCounts, type SocialLinks } from "../../../shared/marketing";
+import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 import { purgeRows } from "../../../worker/records/settings/purge";
+import { everyPage } from "../every-page";
 
 // Marketing's social links and Canva designs through the
 // real API and database. Synthetic people, links and events only.
@@ -109,16 +112,22 @@ describe("Canva designs", () => {
     const [row] = await db.insert(schema.events).values({ title, startsAt: new Date("2026-12-20T23:00:00Z") }).returning();
     return row.id;
   };
+  const picture = "data:image/png;base64,iVBORw0KGgo=";
+  const pictureOf = async (who: ReturnType<typeof as>, id: string) =>
+    (await who.send<{ preview: string | null }>("GET", `/api/marketing/designs/${id}/preview`)).preview;
+  const noDesigns = Object.fromEntries(designTabs.map((tab) => [tab, 0]));
 
   it("lists a tab's designs and an event's, and changes them with marketing.write", async () => {
     const night = await eventId();
     const onOverview = await marketer.send<CanvaDesign>("POST", "/api/marketing/designs", { title: "Spring menu", url: "https://canva.link/abc123" }, 201);
-    expect(onOverview).toMatchObject({ tab: "overview", eventId: null, preview: null });
+    expect(onOverview).toMatchObject({ tab: "overview", eventId: null, hasPreview: false });
     const posterDesign = await marketer.send<CanvaDesign>("POST", "/api/marketing/designs", {
       title: "Movie night poster", url: poster, tab: "socials", eventId: night,
-      preview: "data:image/png;base64,iVBORw0KGgo=",
+      preview: picture,
     }, 201);
-    expect(posterDesign).toMatchObject({ eventTitle: "Synthetic movie night", tab: "socials" });
+    expect(posterDesign).toMatchObject({ eventTitle: "Synthetic movie night", tab: "socials", hasPreview: true });
+    // The row says it has a picture and doesn't carry it, here as in every list.
+    expect(posterDesign).not.toHaveProperty("preview");
 
     const overview = await staff.send<CanvaDesign[]>("GET", "/api/marketing/designs?tab=overview");
     expect(overview.map((design) => design.title)).toEqual(["Spring menu"]);
@@ -134,6 +143,8 @@ describe("Canva designs", () => {
     // ?all=true lists every design, newest first, each with its tab.
     const all = await staff.send<CanvaDesign[]>("GET", "/api/marketing/designs?all=true");
     expect(all.map((design) => [design.title, design.tab])).toEqual([["Movie night poster", "socials"], ["Spring menu", "overview"]]);
+    // Without a tab or an event, the Overview tab's.
+    expect(await staff.send<CanvaDesign[]>("GET", "/api/marketing/designs")).toEqual(overview);
 
     // Staff read but don't change them.
     expect((await staff.call("POST", "/api/marketing/designs", { title: "Mine", url: poster })).status).toBe(403);
@@ -145,6 +156,81 @@ describe("Canva designs", () => {
     expect(await marketer.send<CanvaDesign[]>("GET", `/api/marketing/designs?eventId=${night}`)).toEqual([]);
     await marketer.send("POST", `/api/marketing/designs/${posterDesign.id}/restore`);
     expect(await marketer.send<CanvaDesign[]>("GET", `/api/marketing/designs?eventId=${night}`)).toHaveLength(1);
+  });
+
+  it("answers every design once, and one tab's, the newest first, a full page at a time and without a picture", async () => {
+    const night = await eventId();
+    // Two are added at a time; every tenth is on Events, every third for an event.
+    const made = await db.insert(schema.canvaDesigns).values(Array.from({ length: 600 }, (_, index) => ({
+      title: `Synthetic design ${index}`, url: poster, tab: designTabs[index % designTabs.length], eventId: index % 3 ? null : night, preview: picture,
+      createdAt: new Date(Date.UTC(2026, 3, 1, 12, -Math.floor(index / 2))),
+    }))).returning();
+    await db.insert(schema.canvaDesigns).values({ title: "Removed", url: poster, tab: "events", archivedAt: new Date() });
+    const newestFirst = made.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || (a.id < b.id ? 1 : -1));
+    const inEvents = newestFirst.filter((design) => design.tab === "events" || design.eventId === night);
+    const onOrders = newestFirst.filter((design) => design.tab === "orders");
+    expect(inEvents.length).toBeGreaterThan(200);
+    for (const [query, limit, expected] of [["all=true", 5_000, newestFirst], ["tab=events", 100, inEvents], ["tab=orders", 25, onOrders]] as const) {
+      const walk = () => everyPage<CanvaDesign>((path) => staff.call("GET", path), `/api/marketing/designs?${query}&limit=${limit}`);
+      const { pages, rows } = await walk();
+      expect(rows.map((design) => design.id), query).toEqual(expected.map((design) => design.id));
+      expect(pages.length, query).toBe(Math.ceil(expected.length / Math.min(limit, LIST_PAGE.canvaDesigns)));
+      expect(rows.every((design) => design.hasPreview)).toBe(true);
+      expect(JSON.stringify(rows)).not.toContain("data:image");
+      expect((await walk()).pages).toEqual(pages);
+    }
+    // An event's stay whole.
+    const forEvent = await admin.send<CanvaDesign[]>("GET", `/api/marketing/designs?eventId=${night}&limit=10`);
+    expect(forEvent.map((design) => design.id)).toEqual(newestFirst.filter((design) => design.eventId === night).map((design) => design.id));
+    expect(JSON.stringify(forEvent)).not.toContain("data:image");
+    // The numbers are those of the lists, whatever tab a tagged design is on.
+    expect(await staff.send<DesignCounts>("GET", "/api/marketing/designs/counts")).toEqual({
+      total: 600, tabs: { ...Object.fromEntries(designTabs.map((tab) => [tab, 60])), events: inEvents.length },
+    });
+  });
+
+  it("keeps the picture, the tab and the event a change leaves out, and takes one away when told to", async () => {
+    const night = await eventId();
+    const design = await marketer.send<CanvaDesign>("POST", "/api/marketing/designs", { title: "Poster", url: poster, tab: "socials", eventId: night, preview: picture }, 201);
+    const renamed = await marketer.send<CanvaDesign>("PATCH", `/api/marketing/designs/${design.id}`, { title: "New name" });
+    expect(renamed).toMatchObject({ title: "New name", url: poster, tab: "socials", eventId: night, eventTitle: "Synthetic movie night", hasPreview: true });
+    expect(renamed).not.toHaveProperty("preview");
+    // A browser asks for the picture again when this moves.
+    expect(renamed.updatedAt).not.toBe(design.updatedAt);
+    expect(await pictureOf(marketer, design.id)).toBe(picture);
+
+    const other = "data:image/jpeg;base64,AAAA";
+    await marketer.send("PATCH", `/api/marketing/designs/${design.id}`, { preview: other });
+    expect(await pictureOf(marketer, design.id)).toBe(other);
+    expect(await marketer.send<CanvaDesign>("PATCH", `/api/marketing/designs/${design.id}`, { preview: null })).toMatchObject({ tab: "socials", eventId: night, hasPreview: false });
+    expect(await pictureOf(marketer, design.id)).toBeNull();
+    expect(await marketer.send<CanvaDesign>("PATCH", `/api/marketing/designs/${design.id}`, { eventId: null })).toMatchObject({ tab: "socials", eventId: null, eventTitle: null });
+    // History names the picture without holding it.
+    const history = JSON.stringify(await db.select().from(schema.auditLog));
+    expect(history).toContain('"picture"');
+    expect(history).not.toContain("data:image");
+  });
+
+  it("gives the numbers and a picture to whoever reads Marketing, also of an event they can't open, and to nobody else", async () => {
+    const night = await eventId();
+    const tagged = await marketer.send<CanvaDesign>("POST", "/api/marketing/designs", { title: "Poster", url: poster, tab: "socials", eventId: night, preview: picture }, 201);
+    expect((await staff.call("GET", `/api/events/${night}`)).status).toBe(404);
+    expect(await staff.send<DesignCounts>("GET", "/api/marketing/designs/counts")).toEqual({ total: 1, tabs: { ...noDesigns, socials: 1, events: 1 } });
+    expect(await pictureOf(staff, tagged.id)).toBe(picture);
+
+    // A role whose Marketing level is None.
+    setPolicyMatrix({ ...defaultMatrix, staff: { ...defaultMatrix.staff, marketing_photos: "none" } });
+    try {
+      for (const path of ["/counts", `/${tagged.id}/preview`, "?all=true"])
+        expect((await staff.call("GET", `/api/marketing/designs${path}`)).status, path).toBe(403);
+    } finally {
+      setPolicyMatrix(null);
+    }
+
+    // A removed design has no picture to give, and none is counted.
+    await marketer.send("POST", `/api/marketing/designs/${tagged.id}/archive`);
+    expect((await staff.call("GET", `/api/marketing/designs/${tagged.id}/preview`)).status).toBe(404);
+    expect(await staff.send<DesignCounts>("GET", "/api/marketing/designs/counts")).toEqual({ total: 0, tabs: noDesigns });
   });
 
   it("refuses a link that isn't Canva's, a bad tab and a bad preview", async () => {

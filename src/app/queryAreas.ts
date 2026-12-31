@@ -110,6 +110,10 @@ export const QUERY_AREAS: Record<string, readonly ChangeArea[]> = {
   "lead-events": ["leads", "events"],
   "lead-owners": ["users", "staff"],
   leads: ["leads", "events", "record-notes"],
+  // Marketing's orders, events, social leads, designs and social links. They also
+  // show an event's name, day, status, menu and schedule, a venue's name, a poster,
+  // the names of people, and leads.
+  marketing: ["marketing", "events", "kitchen", "leads", "clients", "documents", "users"],
   movements: ["inventory"],
   // Saving a page in live edit keeps its Notes' docs in step, and a source
   // sending a lead again writes its notes.

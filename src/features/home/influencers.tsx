@@ -6,6 +6,7 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 import { T, useCopy } from "../../app/copy";
 import { Allowed } from "../../app/permissions";
+import { LoadMore, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import {
   created,
@@ -145,7 +146,6 @@ export function MarketingInfluencers() {
   const [adding, setAdding] = useState(false);
   const navigate = useNavigate();
   const influencers = useResource(["influencers", "list"], () => influencersApi.list());
-  const socialLeads = useResource(["marketing", "social-leads"], influencersApi.socialLeads, { enabled: view === "social-leads" });
   const influencersLabel = useCopy("marketing.influencers.view.influencers", "Influencers");
   const socialLeadsLabel = useCopy("marketing.influencers.view.social-leads", "Social Leads");
   return (
@@ -163,15 +163,12 @@ export function MarketingInfluencers() {
         <Block id="list" name="List" h={20} fold={false}>
           {view === "influencers"
             ? <InfluencersTable list={influencers} onAdd={() => setAdding(true)} />
-            : <SocialLeadsTable list={socialLeads} onAdd={() => setAdding(true)} />}
+            : <SocialLeadsTable adding={adding} onAdding={setAdding} />}
         </Block>
       </PageGrid>
       {adding && view === "influencers" && (
         // Saving opens the new influencer's page.
         <InfluencerForm onClose={() => setAdding(false)} onSaved={(saved) => navigate(`/marketing/influencers/${saved.id}`)} />
-      )}
-      {adding && view === "social-leads" && (
-        <NewLeadForm initialSource="Instagram" onClose={() => setAdding(false)} onCreated={() => socialLeads.reload()} />
       )}
     </>
   );
@@ -293,7 +290,8 @@ function InfluencersTable({ list, onAdd }: { list: Loaded<Influencer[]>; onAdd: 
 
 // ---- Social leads -----------------------------------------------------
 
-function SocialLeadsTable({ list, onAdd }: { list: Loaded<SocialLead[]>; onAdd: () => void }) {
+function SocialLeadsTable({ adding, onAdding }: { adding: boolean; onAdding: (adding: boolean) => void }) {
+  const list = useWholeList(["marketing", "social-leads"], influencersApi.socialLeads);
   const [search, setSearch] = useState("");
   const filters = useFilterSet({ search: [search, setSearch, ""] });
   const searchPlaceholder = useCopy("marketing.social-leads.search.placeholder", "Search social leads…");
@@ -359,20 +357,23 @@ function SocialLeadsTable({ list, onAdd }: { list: Loaded<SocialLead[]>; onAdd: 
     <>
       <FilterBar table="marketing.social-leads" state={filters} views={false}
         actions={<Allowed action="leads.create">
-          <Button onClick={onAdd}><Plus size={16} aria-hidden /><T id="marketing.influencers.new-social-lead">New Social Lead</T></Button>
+          <Button onClick={() => onAdding(true)}><Plus size={16} aria-hidden /><T id="marketing.influencers.new-social-lead">New Social Lead</T></Button>
         </Allowed>}>
         <FilterItem id="search" name="Search">
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing.social-leads.search.placeholder" />
         </FilterItem>
       </FilterBar>
-      {list.error ? <ErrorText message={list.error} />
-        : (
-          <DataTable loading={!list.data} search={false} copyKey="marketing.social-leads" data={rows} columns={columns}
-            rowHref={(row) => `/events/${row.id}`}
-            label={<T id="marketing.social-leads.label">social leads</T>}
-            tip={<T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>}
-            empty={{ title: <T id="marketing.social-leads.empty.title">No social leads yet.</T>, icon: UserPlus }} />
-        )}
+      <ErrorText message={list.error} />
+      {(list.data || !list.error) && (
+        <DataTable loading={!list.data} paging={{ ...list, listKey: `${list.listKey}|${term}` }} search={false} copyKey="marketing.social-leads"
+          data={rows} columns={columns}
+          rowHref={(row) => `/events/${row.id}`}
+          label={<T id="marketing.social-leads.label">social leads</T>}
+          tip={<T id="marketing.social-leads.empty.description">A lead whose source is Instagram, Facebook, TikTok or LinkedIn shows here and on Sales › Leads.</T>}
+          empty={{ title: <T id="marketing.social-leads.empty.title">No social leads yet.</T>, icon: UserPlus }} />
+      )}
+      {list.failed && <LoadMore list={list} />}
+      {adding && <NewLeadForm initialSource="Instagram" onClose={() => onAdding(false)} onCreated={() => list.reload()} />}
     </>
   );
 }

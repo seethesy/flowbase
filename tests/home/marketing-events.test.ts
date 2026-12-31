@@ -29,6 +29,9 @@ describe("Marketing › Events order", () => {
     const lastWeek = row("c", { date: "2026-12-11" });
     const lastYear = row("d", { date: "2025-12-11" });
     expect(marketingEventsInOrder([today, nextMonth], [lastWeek, lastYear]).map((event) => event.id)).toEqual(["a", "b", "c", "d"]);
+    // One moved to a coming day between the two reads shows once, as coming.
+    expect(marketingEventsInOrder([today, row("c", { date: "2026-12-20" })], [lastWeek, lastYear]).map((event) => [event.id, event.date]))
+      .toEqual([["a", "2026-12-18"], ["c", "2026-12-20"], ["d", "2025-12-11"]]);
   });
 });
 

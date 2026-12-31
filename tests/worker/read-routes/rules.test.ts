@@ -62,9 +62,15 @@ describe("a new list", () => {
   });
 
   it("passes with its reason, and fails with one it doesn't need", async () => {
-    expect(await said((db) => db.select({ id: leads.id }).from(leads), { reason: { whole: "Not paged yet." } })).toBe("");
-    expect(await said(nothing, { reason: { whole: "Not paged yet." } })).toContain("needs no reason under whole any more");
+    expect(await said((db) => db.select({ id: leads.id }).from(leads), { reason: { whole: "Adds up every lead." } })).toBe("");
+    expect(await said(nothing, { reason: { whole: "Adds up every lead." } })).toContain("needs no reason under whole any more");
     expect(await said(nothing, { reason: { files: "A gallery." } })).toContain("needs no reason under files any more");
+  });
+
+  it("fails with a reason that only puts paging off", async () => {
+    const problem = await said((db) => db.select({ id: leads.id }).from(leads), { reason: { whole: "Not paged yet." } });
+    expect(problem).toContain('GET /api/new-list gives "Not paged yet." under');
+    expect(problem).toContain("useWholeList");
   });
 
   it("fails when a row carries two file links or a picture", async () => {
