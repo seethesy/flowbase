@@ -5,7 +5,7 @@ import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, seedInventory, seedLeads, seedRecords, leadIdOf } from "../database";
 import { chairs, consumable, fallGala, juniper, lead } from "../fixtures";
-import { cardsOnPhone, openCard } from "../cards";
+import { cardInCarousel, cardsOnPhone, cardsOpen, openCard } from "../cards";
 import { cancelEditing, startEditing } from "../live-edit";
 import { pageLoaded } from "../loading";
 import { expectNoCrowding } from "../no-crowding";
@@ -890,20 +890,32 @@ test.describe("what a finger presses on a phone", () => {
   const expectFingerSize = (page: Page, within = "body") =>
     expect.poll(() => page.evaluate(smallTargets, within), { message: "too small for a finger, or too close to the next", timeout: 15_000 }).toEqual([]);
 
-  for (const { name, path, shown } of [
-    { name: "Settings", path: () => "/settings", shown: (page: Page) => page.locator('[data-block-id="general"]') },
-    { name: "Settings, Profile", path: () => "/settings?tab=profile", shown: (page: Page) => page.locator('[data-block-id="staff-facts"]') },
-    { name: "Settings, My Templates", path: () => "/settings?tab=templates", shown: (page: Page) => page.getByRole("button", { name: "Make My Copy of Proposal sent" }) },
-    { name: "the Dashboard", path: () => "/", shown: (page: Page) => page.locator(allTasks).getByRole("link", { name: "Print menus" }) },
-    { name: "Production", path: () => "/production", shown: (page: Page) => page.locator(".production-work > li").filter({ hasText: "Confirm headcount" }) },
-    { name: "the Lead Dashboard", path: () => "/leads/dashboard", shown: (page: Page) => page.getByRole("cell", { name: "Thumbtack", exact: true }) },
-    { name: "Tasks", path: () => "/tasks", shown: (page: Page) => page.getByRole("button", { name: "Approve Count the forks" }) },
-    { name: "Inventory", path: () => "/inventory", shown: (page: Page) => page.locator(".table-phone-card").first() },
-    { name: "an event", path: ({ event }: { event: string }) => `/events/${event}`, shown: glance },
-    { name: "a recipe", path: ({ recipe }: { recipe: string }) => `/recipes/${recipe}`, shown: (page: Page) => page.locator("#recipe-ingredients").getByRole("row", { name: /Olive Oil/ }) },
+  // A finger reaches only the open card of a carousel, so the others are opened
+  // and measured one by one.
+  async function expectClosedCardsFingerSize(page: Page) {
+    const open = await cardsOpen(page);
+    const cards = await page.locator("section[data-card-carousel] [data-carousel-card]").evaluateAll((all) => all.map((card) => card.dataset.carouselCard!));
+    for (const id of cards.filter((card) => !open.includes(card))) {
+      await openCard(page, id);
+      await expectFingerSize(page, `[data-carousel-card="${id}"]`);
+    }
+  }
+
+  // `shown` may be in a card that is closed, where nothing is found by role.
+  for (const { name, path, swipes, shown } of [
+    { name: "Settings", path: () => "/settings", swipes: false, shown: (page: Page) => page.locator('[data-block-id="general"]') },
+    { name: "Settings, Profile", path: () => "/settings?tab=profile", swipes: true, shown: (page: Page) => page.locator('[data-block-id="staff-facts"]') },
+    { name: "Settings, My Templates", path: () => "/settings?tab=templates", swipes: false, shown: (page: Page) => page.getByRole("button", { name: "Make My Copy of Proposal sent" }) },
+    { name: "the Dashboard", path: () => "/", swipes: true, shown: (page: Page) => page.locator(allTasks).locator("a", { hasText: "Print menus" }) },
+    { name: "Production", path: () => "/production", swipes: false, shown: (page: Page) => page.locator(".production-work > li").filter({ hasText: "Confirm headcount" }) },
+    { name: "the Lead Dashboard", path: () => "/leads/dashboard", swipes: true, shown: (page: Page) => cardInCarousel(page, "by-source").locator("td", { hasText: "Thumbtack" }) },
+    { name: "Tasks", path: () => "/tasks", swipes: true, shown: (page: Page) => cardInCarousel(page, "needs-approval").getByLabel("Approve Count the forks") },
+    { name: "Inventory", path: () => "/inventory", swipes: false, shown: (page: Page) => page.locator(".table-phone-card").first() },
+    { name: "an event", path: ({ event }: { event: string }) => `/events/${event}`, swipes: true, shown: glance },
+    { name: "a recipe", path: ({ recipe }: { recipe: string }) => `/recipes/${recipe}`, swipes: true, shown: (page: Page) => page.locator("#recipe-ingredients").getByRole("row", { name: /Olive Oil/ }) },
   ]) {
     test(`${name}: everything to press is a finger's size`, async ({ page }) => {
-      test.setTimeout(60_000);
+      test.setTimeout(90_000);
       const records = await seedWork();
       await page.setViewportSize(phone);
       await page.goto(`/#${path(records)}`);
@@ -911,6 +923,8 @@ test.describe("what a finger presses on a phone", () => {
       await pageLoaded(page);
       await expectFingerSize(page);
       await expectScreenWide(page);
+      expect((await cardsOpen(page)).length > 0).toBe(swipes);
+      await expectClosedCardsFingerSize(page);
     });
   }
 
@@ -932,6 +946,7 @@ test.describe("what a finger presses on a phone", () => {
     await seedWork();
     await page.setViewportSize(phone);
     await page.goto("/#/");
+    await openCard(page, "all-tasks");
     await page.locator(allTasks).getByRole("combobox", { name: "Filter All Tasks By Role" }).click();
     await expect(page.locator(".fb-select-list").getByRole("option").first()).toBeVisible();
     await expectFingerSize(page, ".fb-select-list");
@@ -946,18 +961,21 @@ test.describe("what a finger presses on a phone", () => {
     await page.setViewportSize(phone);
     // The task's name over its event's, inside the card's own space.
     await page.goto("/#/tasks");
+    await openCard(page, "all-tasks");
     const card = page.getByRole("region", { name: "All Tasks" }).locator(".table-phone-card").filter({ hasText: "Print menus" });
     await expect(card).toBeVisible();
     await pageLoaded(page);
     expect((await box(card)).height).toBeLessThanOrEqual(2 * 44 + 26);
     // The same two and the date's line.
     await page.goto("/#/");
+    await openCard(page, "all-tasks");
     const row = page.locator(`${allTasks} .dashboard-task-list > li`).filter({ hasText: "Print menus" });
     await expect(row).toBeVisible();
     await pageLoaded(page);
     expect((await box(row)).height).toBeLessThanOrEqual(2 * 44 + 20);
     // A row with nothing to press stays as tall as its words.
     await page.goto("/#/leads/dashboard");
+    await openCard(page, "by-source");
     const source = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Thumbtack", exact: true }) });
     await expect(source).toBeVisible();
     await pageLoaded(page);
@@ -980,6 +998,7 @@ test.describe("what a finger presses on a phone", () => {
       all.filter((element) => getComputedStyle(element, "::after").content !== "none").length);
     expect(await grown()).toBe(0);
     await page.setViewportSize(phone);
+    await openCard(page, "all-tasks");
     await expect.poll(grown).toBeGreaterThan(0);
     await expect.poll(drawn).toEqual(wide);
   });

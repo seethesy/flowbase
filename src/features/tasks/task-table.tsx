@@ -187,18 +187,20 @@ function TaskRowActions({ task, manage, extra, onDone, onError }: {
   };
   return <div className="task-line-actions">
     {extra}
-    {kind === "pick-up" && !task.assignees.length && <RowIcon tone="pick-up" icon={<UserPlus size={15} aria-hidden="true" />} disabled={running}
-      name={<T id="task-lists.row-actions.pick-up">Pick Up</T>} label={`Pick Up ${task.title}`} onClick={() => void run("claim")} />}
-    {kind === "drop" && <RowIcon tone="drop" icon={<UserMinus size={15} aria-hidden="true" />} disabled={running}
-      name={<T id="task-lists.row-actions.drop">Drop</T>} label={`Drop ${task.title}`} onClick={() => void run("drop")} />}
-    {manage && remove && <RowIcon tone="delete" icon={<Trash2 size={15} aria-hidden="true" />} disabled={running} ownSound
-      name={<T id="task-lists.row-actions.delete">Delete</T>} label={`Delete ${task.title}`} onClick={() => void remove([task.id])} />}
+    <span className="task-row-icons">
+      {kind === "pick-up" && !task.assignees.length && <RowIcon tone="pick-up" icon={<UserPlus size={15} aria-hidden="true" />} disabled={running}
+        name={<T id="task-lists.row-actions.pick-up">Pick Up</T>} label={`Pick Up ${task.title}`} onClick={() => void run("claim")} />}
+      {kind === "drop" && <RowIcon tone="drop" icon={<UserMinus size={15} aria-hidden="true" />} disabled={running}
+        name={<T id="task-lists.row-actions.drop">Drop</T>} label={`Drop ${task.title}`} onClick={() => void run("drop")} />}
+      {manage && remove && <RowIcon tone="delete" icon={<Trash2 size={15} aria-hidden="true" />} disabled={running} ownSound
+        name={<T id="task-lists.row-actions.delete">Delete</T>} label={`Delete ${task.title}`} onClick={() => void remove([task.id])} />}
+    </span>
   </div>;
 }
 
 // A task on a phone, as a card: the title, then its event and due
-// date (an overdue one says so in the warning colour, with no red row), and
-// the row's icons with the list's own extra control on the right.
+// date (an overdue one says so in the warning colour, with no red row), the
+// row's icons on the right and the list's own extra control under them.
 function TaskCard({ task, shows, overdue, action }: { task: TaskSummary; shows: CardShows; overdue: boolean; action: ReactNode }) {
   const due = instantParts(task.dueAt);
   return <>

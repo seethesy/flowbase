@@ -16,7 +16,9 @@ body:has(.jump-links) .page-cards { --stuck: 64px; }
    above it in view. */
 .page-cards :is([data-block-id], [data-hub-section], .jump-target) { scroll-margin-top: var(--stuck); }
 .card-carousel:not([data-single]) :is([data-block-id], [data-hub-section], .jump-target) { scroll-margin-top: calc(var(--stuck) + 54px); }
+/* Over the strip, whose room for shadows reaches the bar's lower edge. */
 .card-carousel__bar {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -32,9 +34,10 @@ body:has(.jump-links) .page-cards { --stuck: 64px; }
   border-radius: 999px;
 }
 
-/* A dot's target is 24px wide with 8px to the next, so that eight fit beside the
-   buttons; on a phone too narrow for that they stand closer. */
-.card-carousel__dots { display: flex; flex: 1 1 auto; justify-content: center; gap: clamp(0px, (100% - 8 * 24px) / 7, 8px); min-width: 0; }
+/* A dot's target is 24px wide with 8px to the next: eight fit beside the
+   buttons. On a phone too narrow for seven or eight those stand closer. */
+.card-carousel__dots { display: flex; flex: 1 1 auto; justify-content: center; gap: 8px; min-width: 0; }
+.card-carousel__dots:has(> :nth-child(7)) { gap: clamp(0px, (100% - 8 * 24px) / 7, 8px); }
 .card-dot {
   display: grid;
   place-items: center;

@@ -127,7 +127,7 @@ function AccountInfo({ client, draft, inputs }: { client: Client; draft: ClientD
           </InfoItem>
         )}
         {fieldAvailable("clients", "assignedSalespersonId") && (
-          <InfoItem label={<T id="clients.client-detail.salespeople">Salespeople</T>} editing={editing} input={input("salespeople")}>
+          <InfoItem group label={<T id="clients.client-detail.salespeople">Salespeople</T>} editing={editing} input={input("salespeople")}>
             <SalespeopleNames people={client.salespeople} empty={none} />
           </InfoItem>
         )}
