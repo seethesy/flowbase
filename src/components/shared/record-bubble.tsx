@@ -90,8 +90,11 @@ function BubblePicture({ id, name }: { id: string | undefined; name: string }) {
 
 type Target = { kind: Exclude<RecordKind, "beo">; id: string; to?: string } | { kind: RecordKind; to: string; id?: string };
 
+// A word this long can be wider than a phone's line, where it ends in "…".
+const longWord = /\S{20}/;
+
 // `oneLine`: the name stays on one line and ends in "…" when it
-// doesn't fit, with the full name on hover.
+// doesn't fit, with the full name on hover (so does a very long word).
 // `draggable={false}` keeps a bubble inside a draggable row from dragging as a
 // link; `onClick` runs before it opens the page (closing a form, or keeping a
 // table row from opening too). `state` goes with the link, for the page it opens.
@@ -100,7 +103,7 @@ export function RecordBubble({ children, className, oneLine, draggable, state, o
   const nested = useContext(InsideLink);
   const to = target.to ?? recordHref(target.kind as Exclude<RecordKind, "beo">, target.id!);
   const classes = ["record-bubble", oneLine && "record-bubble--one-line", className].filter(Boolean).join(" ");
-  const title = oneLine && typeof children === "string" ? children : undefined;
+  const title = typeof children === "string" && (oneLine || longWord.test(children)) ? children : undefined;
   const icon = <>
     {target.kind === "person" && <BubblePicture id={target.id ?? to.match(/^\/staff\/([\w-]+)$/)?.[1]} name={typeof children === "string" ? children : ""} />}
     <Icon aria-hidden="true" className="record-bubble__icon" />

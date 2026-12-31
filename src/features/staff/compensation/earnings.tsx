@@ -115,7 +115,7 @@ function PastPaychecks({ onOpen }: { onOpen: (paycheck: PastPaycheck) => void })
   return <Section title={<T id="compensation.past-paychecks">Past Paychecks</T>}>
     <ErrorText message={past.error} />
     {!past.error && <DataTable copyKey="compensation.past-paychecks" data={past.data ?? []} columns={columns} paging={past} search={false} onRow={onOpen} pageSize={10}
-      label={<T id="compensation.paychecks">paychecks</T>}
+      label={<T id="compensation.paychecks">paychecks</T>} labelOne={<T id="compensation.paychecks-one">paycheck</T>}
       empty={{ icon: Wallet, title: <T id="compensation.past-paychecks.empty">Your paychecks show here once payroll is approved.</T> }}
       phoneCard={(paycheck) => <span className="pay-rows__line">
         <span>{formatBusinessDate(paycheck.paycheckDate)}<small className="pay-note"><T id="compensation.hours-short" values={{ hours: hoursText(paycheck.hours) }}>{"{hours} Hrs"}</T></small></span>

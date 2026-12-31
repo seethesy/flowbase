@@ -611,6 +611,8 @@
   .messages-item {
     max-width: 92%;
   }
+  .messages-item-meta { flex-wrap: wrap; gap: 26px 20px; }
+  .messages-item-actions { gap: 20px; }
   .messages-readers {
     grid-template-columns: 1fr;
   }

@@ -1,0 +1,4 @@
+[
+  { "kind": "Improved", "text": "On a phone, Inventory, Bar Inventory, Staff Directory, Recipes and Ingredients show a card per row instead of a wide table. Tap a card to open it, or check it to select it.", "area": "Other", "keys": ["FLOW-1194"] },
+  { "kind": "New", "text": "Lists shown as cards on a phone have a Sort By control above them.", "area": "Other", "keys": ["FLOW-1194"] }
+]

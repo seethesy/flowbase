@@ -320,7 +320,6 @@
 .pull-schedule .time-input { flex-wrap: nowrap; }
 .pull-schedule .time-input:has(.time-input__error) { flex-wrap: wrap; }
 .pull-schedule .time-input > input { flex: 0 0 48px; width: 48px; min-width: 0; padding-inline: 8px; }
-.pull-schedule .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
 .pull-schedule .time-input__period > button { min-width: 36px; padding-inline: 6px; }
 .pull-add-item {
   position: relative;
@@ -335,7 +334,7 @@
 .pull-suggestions small { flex: none; color: var(--muted); font-size: 11px; }
 /* In a narrow card the notes go on a second line under the item, and the handle
    under the check. */
-@container event-tab-panel (max-width: 340px) {
+@container event-tab-panel (max-width: 360px) {
   .pull-schedule { grid-template-columns: minmax(0, 1fr); }
 }
 @container event-tab-panel (max-width: 400px) {
@@ -359,6 +358,9 @@
   /* Its chip and two buttons never fit beside the title: they have the whole
      row under it. */
   [data-block-id="pull-list"] .section-heading-actions { flex: 1 1 100%; max-width: none; margin-right: -36px; }
+  .pull-schedule .time-input__period > button { min-width: 44px; padding-inline: 4px; }
+  .pull-line-end { gap: 8px; }
+  .pull-line-end .btn-icon { --tap-x: 0px; }
   .pull-table { --pull-grip: 32px; --pull-check: 32px; }
   .pull-check {
     width: 32px;

@@ -61,6 +61,9 @@ export type NavGroup = {
 };
 // Everything under a heading: its tabs, then its pages without one.
 export const groupPlaces = (group: NavGroup): NavTab[] => [...group.tabs, ...(group.pages ?? [])];
+// A heading with one tab of the same name (Messages): the settings that choose
+// who sees each show one row, as hiding the heading hides its tab.
+export const isOneTab = (group: NavGroup) => group.tabs.length === 1 && group.tabs[0].name === group.name;
 
 // The wording key of a nav name.
 export const navKey = (copyId: string) => `nav.${copyId}`;

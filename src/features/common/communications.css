@@ -30,7 +30,6 @@
 .communication-form-field > .time-input { flex-wrap: nowrap; gap: 6px; }
 .communication-form-field > .time-input:has(.time-input__error) { flex-wrap: wrap; }
 .communication-form-field > .time-input > input { width: 48px; min-width: 0; flex: 0 0 48px; padding-inline: 10px; }
-.communication-form-field > .time-input > input::-webkit-calendar-picker-indicator { display: none !important; }
 .communication-form-field .time-input__period > button { min-width: 36px; padding: 0 6px; font-size: 12px; }
 .communication-form-outcome { color: var(--muted); font-size: 12px; }
 
@@ -92,8 +91,7 @@
 .communication-follow-up[data-state="done"] { background: var(--tone-success-bg); color: var(--success); }
 .communication-follow-up a { font-weight: 600; text-decoration: underline; }
 
-/* A narrow card (a phone, or a column squeezed by the layout editor). The time
-   gives up its list arrow so its digits fit; typing still opens the list. */
+/* A narrow card (a phone, or a column squeezed by the layout editor). */
 @container communication-form (max-width: 440px) {
   .communication-form-when { width: 100%; gap: 8px; }
   .communication-form-label { gap: 6px; }
@@ -102,4 +100,14 @@
   .communication-form-field > .time-input > input { width: 34px; flex-basis: 34px; padding-inline: 8px; }
   .communication-form-field .time-input__period > button { min-width: 32px; padding: 0 5px; font-size: 12px; }
   .communication-form-row > .btn { flex: 1 1 100%; justify-content: center; }
+}
+/* On a phone: a second line of kinds has a finger's room, and AM and PM are two
+   buttons 8px apart, as the date and the time stay side by side. */
+@media (max-width: 640px) {
+  .communication-form-kinds .segmented-control { row-gap: 16px; }
+  .communication-form-label { margin-bottom: 8px; }
+  .communication-form-label .btn { --tap-y: 0px; }
+  .communication-form-field > .time-input { gap: 6px; }
+  .communication-form-field .time-input__period { gap: 8px; margin-left: 2px; border: 0; }
+  .communication-form-field .time-input__period > button { --tap-x: 0px; min-width: 28px; padding: 0 2px; border: 1px solid var(--border-dark); border-radius: var(--radius); }
 }

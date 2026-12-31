@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Dropdown } from "../components/ui/Dropdown";
-import { Button, LoadingSkeleton, Section, ErrorText } from "../components/shared";
+import { Button, LoadingSkeleton, Section, ErrorText, usePhone } from "../components/shared";
 import { activeRoleKeys, followsAdmin, isAdminRole, rolesInclude } from "../../shared/access";
 
 // Every assignable role, custom ones too, in the Admin's order.
@@ -30,7 +30,8 @@ import { codeDefault, withBuiltins, type BuiltinBlock } from "./live-edit/layout
 import { layoutQueryKey, T } from "./copy";
 import { LayoutRow } from "./live-edit/layout-row";
 import { queryClient } from "./queryClient";
-import { arrangedGroups, groupPlaces, type NavGroup, type NavTab } from "./navigation";
+import { arrangedGroups, groupPlaces, isOneTab, type NavGroup, type NavTab } from "./navigation";
+import { NavigationByRole } from "./navigation-by-role";
 import { headingBlocked, keyOf, tabBlocked, withCell } from "./live-edit/nav-visibility-editor";
 import { RoundCheck } from "../components/ui/round-check";
 import "./roles-permissions.css";
@@ -337,17 +338,22 @@ export function NavigationVisibilityCard() {
 // tabs under them, a checkbox per role. Unchecking a heading hides every tab
 // under it. A cell the role can't reach anyway is disabled with the reason.
 function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onChange: (next: NavHidden) => void }) {
-  const cell = (hidden: NavHidden, group: NavGroup, tab: NavTab | undefined, role: Role) => {
-    const name = tab ? `${group.name} › ${tab.name}` : group.name;
+  const phone = usePhone();
+  const cellState = (hidden: NavHidden, group: NavGroup, tab: NavTab | undefined, role: Role) => {
     const always = adminAlwaysSees(role, keyOf(group, tab));
     const headingOff = !always && !!tab && (hidden[role] ?? []).includes(group.copyId);
     const blocked = headingOff ? `${group.name} is hidden` : tab ? tabBlocked(group, tab, role) : headingBlocked(group, role);
     const shown = !headingOff && !(hidden[role] ?? []).includes(keyOf(group, tab));
+    return { always, blocked, checked: shown && !blocked };
+  };
+  const cell = (hidden: NavHidden, group: NavGroup, tab: NavTab | undefined, role: Role) => {
+    const name = tab ? `${group.name} › ${tab.name}` : group.name;
+    const { always, blocked, checked } = cellState(hidden, group, tab, role);
     return (
       <span className="perm-nav-cell" title={always ? `Always shown to ${roleLabel(role)}` : (blocked ?? undefined)}>
         <RoundCheck
           aria-label={`${name} for ${roleLabel(role)}`}
-          checked={shown && !blocked}
+          checked={checked}
           disabled={always || !!blocked}
           onChange={(event) => onChange(withCell(hidden, role, keyOf(group, tab), event.target.checked))}
         />
@@ -357,10 +363,12 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
       </span>
     );
   };
+  const groups = arrangedGroups().filter((group) => !group.fixed);
   return (
     <Section title={<T id="roles-permissions.navigation.navigation">Navigation</T>} collapsible>
       <LayoutRow rowKey="navigation.hint"><p className="muted"><T id="roles-permissions.navigation.hint">Choose which roles see each sidebar heading and tab. A role sees a tab only if it is checked here and the role can open it. This only hides navigation: it isn't a security boundary, and what a role can read or write still follows the areas above. Hiding something from Admin hides it in Admin's normal view only: live edit always shows everything to Admin, and Settings, Company Settings and its Navigation tab can't be hidden.</T></p></LayoutRow>
-      {!hidden ? <LoadingSkeleton /> : <div className="table-scroll">
+      {!hidden ? <LoadingSkeleton /> : phone ? <NavigationByRole groups={groups} cell={(group, tab, role) => cell(hidden, group, tab, role)}
+        sees={(group, tab, role) => { const { always, checked } = cellState(hidden, group, tab, role); return always || checked; }} /> : <div className="table-scroll">
         <table className="perm-grid perm-nav-grid table-sticky-first" aria-label="Navigation By Role">
           <thead>
             <tr>
@@ -373,16 +381,14 @@ function NavigationSection({ hidden, onChange }: { hidden: NavHidden | null; onC
             </tr>
           </thead>
           <tbody>
-            {arrangedGroups().filter((group) => !group.fixed).flatMap((group) => [
+            {groups.flatMap((group) => [
               <tr key={group.copyId} className="perm-nav-heading">
                 <th scope="row">{group.name}</th>
                 {activeRoleKeys().map((role) => (
                   <td key={role}>{cell(hidden, group, undefined, role)}</td>
                 ))}
               </tr>,
-              // A heading with one tab of the same name (Messages) is
-              // one row: hiding the heading hides its tab.
-              ...(group.tabs.length === 1 && group.tabs[0].name === group.name ? [] : groupPlaces(group)).map((tab) => (
+              ...(isOneTab(group) ? [] : groupPlaces(group)).map((tab) => (
                 <tr key={keyOf(group, tab)}>
                   <th scope="row" className="perm-nav-tab">
                     {tab.name}

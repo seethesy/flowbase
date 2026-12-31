@@ -5,6 +5,7 @@ import { Plural, T } from "../../app/copy";
 import { CardPlaceholder, useLoadingHold } from "../shared/loading";
 import { EmptyState } from "../shared/empty-state";
 import { ErrorText } from "../shared/error-text";
+import { FactDot } from "../shared/facts";
 import { Button } from "../ui/button";
 
 // What a report has to show: an answer (shared/analytics.ts), or that it is
@@ -88,7 +89,7 @@ export function RecordCount({ status, words, basis }: { status: ReportStatus; wo
   const out = status.leftOut.reduce((all, { count }) => all + count, 0);
   return (
     <p className="report-count">
-      {basis && <>{basis} · </>}
+      {basis && <>{basis}<FactDot /></>}
       <T id="shared.report-state.based-on" values={{ records: words.counted(status.records) }}>{"Based on {records}."}</T>
       {out > 0 && <> <Plural id="shared.report-state.left-out" count={out} one="{count} left out." other="{count} left out." /></>}
     </p>

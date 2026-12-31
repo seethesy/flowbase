@@ -97,7 +97,7 @@ function StaffPayCard({ payroll }: { payroll: Shown | null }) {
       <T id="compensation.payroll.approved-by" values={{ name: payroll.approved.by, when: formatBusinessDateTime(payroll.approved.at) }}>{"Approved by {name}, {when}. These amounts no longer change."}</T>
     </p>}
     <DataTable copyKey="payroll.pay" data={payroll?.people ?? []} columns={columns} loading={!payroll} allRows
-      label={<T id="compensation.staff-hours.people">people</T>}
+      label={<T id="compensation.staff-hours.people">people</T>} labelOne={<T id="compensation.staff-hours.people-one">person</T>}
       empty={{ icon: Wallet, title: <T id="compensation.payroll.empty">Nobody has hours or pay in this pay period yet.</T> }}
       phoneCard={(person) => <span className="pay-card">
         <span className="pay-card__row"><PersonOf person={person} />{person.status && <HoursStatusPill status={person.status} waits />}</span>

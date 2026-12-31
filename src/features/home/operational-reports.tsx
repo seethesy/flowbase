@@ -5,13 +5,13 @@ import { Link } from "react-router-dom";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
-import { PageHeader, Section, Button, LoadingSkeleton, ErrorText, RecordBubble } from "../../components/shared";
+import { PageHeader, Section, Button, LoadingSkeleton, ErrorText, FactDot, RecordBubble } from "../../components/shared";
 import { leadsApi } from "../../services/leads";
 import { timeApi } from "../../services/time-tracking";
 import { activityLabels } from "../../../shared/time-tracking";
 import { eventRows, proposalTotals, workGroupLabels, workGroupOf, workGroups } from "../../../shared/time-reports";
 import { operationalReportsApi } from "../../services/operational-reports";
-import { T } from "../../app/copy";
+import { Plural, T } from "../../app/copy";
 
 const csvCell = (value: string | number) => {
   const safe = typeof value === "string" && /^[\s]*[=+@-]/.test(value) ? `'${value}` : String(value);
@@ -81,7 +81,7 @@ function OperationalReportsContent({ embedded, allowed }: { embedded: boolean; a
     </Block>
       {data && timeData && leadData && (
       <Block id="time" name="Time Per Event and Proposal" h={10}>
-      <Section title={<T id="operational-reports.operational-reports.time-per-event-and-proposal">Time Per Event and Proposal</T>}><p><T id="operational-reports.operational-reports.events-proposals" values={{ count: eventTime.length, count2: proposalTime.length }}>{"{count} events · {count2} proposals"}</T></p>
+      <Section title={<T id="operational-reports.operational-reports.time-per-event-and-proposal">Time Per Event and Proposal</T>}><p><Plural id="operational-reports.operational-reports.timed-events" count={eventTime.length} one="{count} event" other="{count} events" /><FactDot /><Plural id="operational-reports.operational-reports.timed-proposals" count={proposalTime.length} one="{count} proposal" other="{count} proposals" /></p>
         <ul>{eventTime.map((r) => <li key={r.key}><RecordBubble kind="event" id={r.job.id}>{r.job.title}</RecordBubble><T id="operational-reports.operational-reports.min" values={{ round: Math.round(r.seconds / 60) }}>{": {round} min"}</T></li>)}</ul>
         <ul>{proposalTime.map((r) => <li key={r.proposalId}><RecordBubble kind="proposal" id={r.proposalId}>{r.title}</RecordBubble><T id="operational-reports.operational-reports.min" values={{ round: Math.round(r.seconds / 60) }}>{": {round} min"}</T></li>)}</ul>
       </Section>
@@ -95,19 +95,19 @@ function OperationalReportsContent({ embedded, allowed }: { embedded: boolean; a
       {data && timeData && leadData && (
       <Block id="leads" name="Lead Source and Channel" h={10}>
       <Section title={<T id="operational-reports.operational-reports.lead-source-and-channel">Lead Source and Channel</T>}><p><Link to="/leads/dashboard"><T id="operational-reports.operational-reports.explore-lead-dashboard">Explore Lead Dashboard</T></Link></p>
-        <ul>{leadData.bySource.map((r) => <li key={r.source}><T id="operational-reports.operational-reports.leads-converted-estimated-closed-value" values={{ source: r.source, leads: r.leads, converted: r.converted, toFixed: (r.estimatedClosedCents / 100).toFixed(2) }}>{"{source}: {leads} leads, {converted} converted, ${toFixed} estimated closed value"}</T></li>)}</ul>
-        <ul>{leadData.byChannel.map((r) => <li key={r.channel}><T id="operational-reports.operational-reports.leads-converted-estimated-closed-value-2" values={{ channel: r.channel, leads: r.leads, converted: r.converted, toFixed: (r.estimatedClosedCents / 100).toFixed(2) }}>{"{channel}: {leads} leads, {converted} converted, ${toFixed} estimated closed value"}</T></li>)}</ul>
+        <ul>{leadData.bySource.map((r) => <li key={r.source}><Plural id="operational-reports.operational-reports.leads-converted-estimated-closed-value" count={r.leads} values={{ source: r.source, leads: r.leads, converted: r.converted, toFixed: (r.estimatedClosedCents / 100).toFixed(2) }} one="{source}: {leads} lead, {converted} converted, ${toFixed} estimated closed value" other="{source}: {leads} leads, {converted} converted, ${toFixed} estimated closed value" /></li>)}</ul>
+        <ul>{leadData.byChannel.map((r) => <li key={r.channel}><Plural id="operational-reports.operational-reports.leads-converted-estimated-closed-value-2" count={r.leads} values={{ channel: r.channel, leads: r.leads, converted: r.converted, toFixed: (r.estimatedClosedCents / 100).toFixed(2) }} one="{channel}: {leads} lead, {converted} converted, ${toFixed} estimated closed value" other="{channel}: {leads} leads, {converted} converted, ${toFixed} estimated closed value" /></li>)}</ul>
       </Section>
       </Block>
       )}
       {data && timeData && leadData && (
       <Block id="rentals" name="Rental Utilization" h={10}>
-      <Section title={<T id="operational-reports.operational-reports.rental-utilization">Rental Utilization</T>}><ul>{data.rentals.map((r) => <li key={r.itemId}><RecordBubble kind="item" id={r.itemId}>{r.name}</RecordBubble><T id="operational-reports.operational-reports.reservations-units" values={{ reservations: r.reservations, quantity: r.quantity }}>{": {reservations} reservations, {quantity} units"}</T></li>)}</ul></Section>
+      <Section title={<T id="operational-reports.operational-reports.rental-utilization">Rental Utilization</T>}><ul>{data.rentals.map((r) => <li key={r.itemId}><RecordBubble kind="item" id={r.itemId}>{r.name}</RecordBubble>{": "}<Plural id="operational-reports.operational-reports.reservations" count={r.reservations} one="{count} reservation" other="{count} reservations" />{", "}<Plural id="operational-reports.operational-reports.units" count={r.quantity} one="{count} unit" other="{count} units" /></li>)}</ul></Section>
       </Block>
       )}
       {data && timeData && leadData && (
       <Block id="orders" name="Order Spend By Vendor and Month" h={10}>
-      <Section title={<T id="operational-reports.operational-reports.order-spend-by-vendor-and">Order Spend By Vendor and Month</T>}><ul>{data.orders.map((r) => <li key={`${r.vendor}:${r.month}`}><T id="operational-reports.operational-reports.orders" values={{ vendor: r.vendor, month: r.month, orders: r.orders, toFixed: (r.spendCents / 100).toFixed(2) }}>{"{vendor} · {month}: {orders} orders, ${toFixed}"}</T></li>)}</ul></Section>
+      <Section title={<T id="operational-reports.operational-reports.order-spend-by-vendor-and">Order Spend By Vendor and Month</T>}><ul>{data.orders.map((r) => <li key={`${r.vendor}:${r.month}`}><Plural id="operational-reports.operational-reports.orders" count={r.orders} values={{ vendor: r.vendor, month: r.month, orders: r.orders, toFixed: (r.spendCents / 100).toFixed(2) }} one="{vendor} · {month}: {orders} order, ${toFixed}" other="{vendor} · {month}: {orders} orders, ${toFixed}" /></li>)}</ul></Section>
       </Block>
       )}
     </PageGrid>

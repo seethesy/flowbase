@@ -1,5 +1,6 @@
 import { MIN_SHARE, SHARE_TOTAL, sum, type GridDoc, type GridResult, type Names, type PageGridSpec } from "./page-grid";
 import { addColumn, addRow, equalColumns, plainName, refuse, removeColumn, removeRow, withBlocks } from "./page-grid-edit";
+import { counted } from "./plural";
 
 // An organizer's own grid, edited from its Layout tab: how many
 // rows and columns it has, its column widths and its gap. It works on the
@@ -38,7 +39,7 @@ export function setOrganizerRows<D extends GridDoc>(doc: D, count: number, names
     if (!result.ok) return result;
     next = result.doc;
   }
-  return done(next, `The organizer has ${target} ${target === 1 ? "row" : "rows"}.`);
+  return done(next, `The organizer has ${counted(target, "row")}.`);
 }
 
 // Columns: every row gets this many, added or removed at the right; a row
@@ -64,7 +65,7 @@ export function setOrganizerColumns<D extends GridDoc>(doc: D, count: number, na
       if (equal.ok) next = equal.doc;
     }
   }
-  return done(next, `Every row has ${target} ${target === 1 ? "column" : "columns"}.`);
+  return done(next, `Every row has ${counted(target, "column")}.`);
 }
 
 // Exact column widths (basis points, 1% = 100) for every row with that many
@@ -76,7 +77,7 @@ export function setOrganizerWidths<D extends GridDoc>(doc: D, widths: number[]):
   const total = sum(widths);
   if (total !== SHARE_TOTAL) return refuse(`Column widths must total 100%; these total ${total / 100}%.`);
   if (!doc.grid.rows.some((row) => row.cols.length === widths.length))
-    return refuse(`No row has ${widths.length} columns. Set Columns to ${widths.length} first.`);
+    return refuse(`No row has ${counted(widths.length, "column")}. Set Columns to ${widths.length} first.`);
   const grid: PageGridSpec = { rows: doc.grid.rows.map((row) => (row.cols.length === widths.length ? { ...row, cols: [...widths] } : row)) };
   return done(withBlocks(doc, doc.blocks, grid), `Columns are ${widths.map((width) => `${width / 100}%`).join(" / ")}.`);
 }

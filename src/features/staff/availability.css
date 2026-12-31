@@ -81,3 +81,4 @@
 .usual-week-rows { display: grid; gap: 8px; }
 .usual-week-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .usual-week-day { width: 96px; font-weight: 500; }
+@media (max-width: 640px) { .availability-row-actions .link-button + .link-button { margin-left: 22px; } }

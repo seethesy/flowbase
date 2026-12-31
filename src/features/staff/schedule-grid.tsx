@@ -1,7 +1,7 @@
 import { useState, type DragEvent } from "react";
-import { roleWindow, type ScheduleWeek, type WeekRole } from "../../../shared/schedule";
+import { roleWindow, weekStart, type ScheduleWeek, type WeekRole } from "../../../shared/schedule";
 import { dayState, freeLabel, groupPeople, type AvailabilityData } from "../../../shared/availability";
-import { addLocalDays, formatBusinessWeekdayDate, utcToBusinessTime } from "../../../shared/time";
+import { addLocalDays, formatBusinessWeekdayDate, utcToBusinessTime, wholeTimes } from "../../../shared/time";
 import { Plural, T, useCopy } from "../../app/copy";
 import { queryClient } from "../../app/queryClient";
 import { optimistic } from "../../app/optimistic";
@@ -9,7 +9,9 @@ import { useResource } from "../../app/useResource";
 import { ErrorText, LoadingSkeleton, RecordBubble } from "../../components/shared";
 import { Button } from "../../components/ui/button";
 import { Dropdown } from "../../components/ui/Dropdown";
+import { usePhone } from "../../components/shared/use-phone";
 import { scheduleApi } from "../../services/schedule";
+import { ScheduleDay } from "./schedule-day";
 import { UnavailableBadge } from "./staffing-sheet";
 
 // Staffing › Schedule's Grid view: a week of the same roles as the
@@ -19,6 +21,7 @@ import { UnavailableBadge } from "./staffing-sheet";
 // who can't work that day are greyed, and part of the day shows their free hours.
 // The picker groups people by who can work the role; picking
 // anyone is allowed, and a role whose person can't work shows "unavailable".
+// A phone shows one day of the week at a time (schedule-day.tsx).
 
 const ALL = "all";
 const OPEN = "open";
@@ -33,20 +36,15 @@ function RoleChip({ role, availability, onPick }: { role: WeekRole; availability
       onDragStart={(event) => { event.dataTransfer.setData("text/plain", role.id); event.dataTransfer.effectAllowed = "move"; }}
       onClick={(event) => { if (!(event.target as Element).closest("a")) onPick(role); }}>
       <RecordBubble kind="event" id={role.eventId}>{role.eventTitle}</RecordBubble>
-      <button type="button" className="grid-role-line">{role.position}{role.time && <> · {role.time}</>}</button>
+      <button type="button" className="grid-role-line">{role.position}{role.time && <> · {wholeTimes(role.time)}</>}</button>
       {!role.assigneeId && role.personName && <em className="grid-typed">{role.personName}</em>}
       <UnavailableBadge availability={availability} role={role} date={role.date} />
     </div>
   );
 }
 
-export function ScheduleGrid() {
-  const [from, setFrom] = useState(today);
-  const week = useResource(["schedule", "week", from], () => scheduleApi.week(from), { keepPrevious: true });
-  const [position, setPosition] = useState(ALL);
-  const [picking, setPicking] = useState<WeekRole | null>(null);
-  const [error, setError] = useState("");
-  const allRoles = useCopy("schedule-grid.position-filter.all", "All Roles");
+// Who works a role: everyone, grouped by who can, or no one.
+function AssignPicker({ role, week, onAssign, onClose }: { role: WeekRole; week: ScheduleWeek; onAssign: (assigneeId: string | null) => void; onClose: () => void }) {
   const openLabel = useCopy("schedule-grid.pick.open", "Open (No One)");
   const pickLabel = useCopy("schedule-grid.pick.label", "Person");
   const groupLabels = {
@@ -54,6 +52,30 @@ export function ScheduleGrid() {
     part: useCopy("schedule-grid.pick.part", "Part of the Day"),
     off: useCopy("schedule-grid.pick.unavailable", "Unavailable"),
   };
+  return (
+    <div className="grid-pick" role="group" aria-label="Assign Role">
+      <span><strong>{role.eventTitle}</strong> · {role.position}</span>
+      <Dropdown searchable aria-label={pickLabel} value={role.assigneeId ?? OPEN}
+        onValueChange={(value) => onAssign(value && value !== OPEN ? value : null)}
+        options={[{ value: OPEN, label: openLabel, text: openLabel },
+          ...groupPeople(week.staff, week, role.date, roleWindow(role.time)).map((person) => ({
+            value: person.id, text: person.name, group: groupLabels[person.state],
+            label: <>{person.name}{person.hint && <> <small className="grid-pick-hint">{person.hint}</small></>}</> }))]} />
+      <Button variant="outline" onClick={onClose}><T id="schedule-grid.pick.close">Close</T></Button>
+    </div>
+  );
+}
+
+// `day` is the chosen day (null: today), and the week shown is that day's.
+export function ScheduleGrid({ day: chosen, onDay }: { day: string | null; onDay: (day: string | null) => void }) {
+  const phone = usePhone();
+  const day = chosen ?? today();
+  const from = weekStart(day);
+  const week = useResource(["schedule", "week", from], () => scheduleApi.week(from), { keepPrevious: true });
+  const [position, setPosition] = useState(ALL);
+  const [picking, setPicking] = useState<WeekRole | null>(null);
+  const [error, setError] = useState("");
+  const allRoles = useCopy("schedule-grid.position-filter.all", "All Roles");
   if (week.error) return <ErrorText message={week.error} />;
   if (!week.data) return <LoadingSkeleton />;
   const data: ScheduleWeek = week.data;
@@ -94,12 +116,14 @@ export function ScheduleGrid() {
       if (roleId) void assign(roleId, assigneeId);
     },
   });
+  const show = (next: string | null) => { setPicking(null); onDay(next); };
+  const picker = picking && <AssignPicker role={picking} week={data} onAssign={(assigneeId) => void assign(picking.id, assigneeId)} onClose={() => setPicking(null)} />;
   return (
     <div className="schedule-grid">
       <div className="sheet-toolbar">
-        <Button variant="outline" aria-label="Previous Week" onClick={() => setFrom(addLocalDays(data.from, -7))}>‹</Button>
-        <Button variant="outline" onClick={() => setFrom(today())}><T id="schedule-grid.this-week">This Week</T></Button>
-        <Button variant="outline" aria-label="Next Week" onClick={() => setFrom(addLocalDays(data.from, 7))}>›</Button>
+        <Button variant="outline" aria-label="Previous Week" onClick={() => show(addLocalDays(day, -7))}>‹</Button>
+        <Button variant="outline" onClick={() => show(null)}><T id="schedule-grid.this-week">This Week</T></Button>
+        <Button variant="outline" aria-label="Next Week" onClick={() => show(addLocalDays(day, 7))}>›</Button>
         <span className="grid-week" data-testid="grid-week">
           <T id="schedule-grid.week-of" values={{ date: formatBusinessWeekdayDate(data.from) }}>{"Week of {date}"}</T>
         </span>
@@ -107,18 +131,9 @@ export function ScheduleGrid() {
           options={[{ value: ALL, label: allRoles, text: allRoles }, ...positions.map((value) => ({ value, label: value, text: value }))]} />
       </div>
       <ErrorText message={error} />
-      {picking && (
-        <div className="grid-pick" role="group" aria-label="Assign Role">
-          <span><strong>{picking.eventTitle}</strong> · {picking.position}</span>
-          <Dropdown searchable aria-label={pickLabel} value={picking.assigneeId ?? OPEN}
-            onValueChange={(value) => void assign(picking.id, value && value !== OPEN ? value : null)}
-            options={[{ value: OPEN, label: openLabel, text: openLabel },
-              ...groupPeople(data.staff, data, picking.date, roleWindow(picking.time)).map((person) => ({
-                value: person.id, text: person.name, group: groupLabels[person.state],
-                label: <>{person.name}{person.hint && <> <small className="grid-pick-hint">{person.hint}</small></>}</> }))]} />
-          <Button variant="outline" onClick={() => setPicking(null)}><T id="schedule-grid.pick.close">Close</T></Button>
-        </div>
-      )}
+      {phone ? <ScheduleDay week={data.from === from ? data : null} roles={roles} from={from} day={day} today={today()} onDay={show}
+        picking={picking} onPick={setPicking} picker={picker} /> : <>
+      {picker}
       <div className="grid-scroll">
         <table className="grid-table">
           <thead>
@@ -159,7 +174,7 @@ export function ScheduleGrid() {
             })}
           </tbody>
         </table>
-      </div>
+      </div></>}
     </div>
   );
 }

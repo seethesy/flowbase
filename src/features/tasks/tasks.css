@@ -101,19 +101,11 @@ button.back-link {
   align-items: center;
   gap: 8px;
 }
-.task-group + .task-group {
-  margin-top: 16px;
-}
-.task-group-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-.task-group-head h3 {
-  margin: 0 0 4px;
-  font-size: 14px;
-}
+/* A Tasks card's groups on a phone. */
+.task-groups { padding: 0 8px 4px; }
+.task-groups .fold-group + .fold-group { border-top: 1px solid var(--table-divider); }
+.task-groups .table-phone-cards { padding: 5px 0 8px; background: none; }
+.task-group-more { width: 100%; min-height: 44px; margin-bottom: 8px; }
 .task-form {
   display: flex;
   flex-direction: column;
@@ -213,6 +205,7 @@ button.back-link {
   cursor: pointer;
 }
 .task-quick__approval { display: inline-flex; align-items: center; gap: 4px; }
+@media (max-width: 640px) { .task-quick__approval { gap: 14px; } }
 .task-quick__you { color: var(--primary-text); }
 .template-items {
   margin: 0;
@@ -269,7 +262,18 @@ button.back-link {
 /* A task card on a phone. No row colour: an overdue task says
    "Overdue" in the warning colour on its meta line. */
 .task-card-due--overdue { color: var(--warning); font-weight: 600; }
-.table-phone-card .task-line-actions { flex: 0 0 auto; }
+/* A row's icons stay together beside the words, or go under them where the
+   words would be squeezed. */
+.task-row-icons { display: contents; }
+.table-phone-card > .task-line-actions { display: contents; }
+.table-phone-card:has(> .task-line-actions) { flex-wrap: wrap; row-gap: 16px; }
+.table-phone-card:has(> .task-line-actions) > .phone-card-main { flex-basis: 116px; }
+.table-phone-card .task-row-icons { display: flex; flex: none; margin: 0 -10px 0 auto; }
+.table-phone-card .task-row-icons:empty { display: none; }
+/* A choice of a person, or Approve and Send Back, on a line of its own under
+   both. */
+.table-phone-card :is(.task-quick-assign, .task-approval-actions) { order: 1; flex: 0 0 100%; gap: 8px; }
+.table-phone-card .task-quick-assign > .fb-select { flex: 1; min-width: 0; }
 /* A row's Pick Up, Drop and Delete: bare icons at the end of the row, each
    with its name above it on hover and keyboard focus. */
 td > .task-line-actions { justify-content: flex-end; gap: 6px; }

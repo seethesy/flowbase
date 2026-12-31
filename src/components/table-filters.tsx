@@ -4,16 +4,19 @@ import { layoutTables, type LayoutDoc } from "../../shared/layout";
 import { filterControl, tableWhereParam, type TableFilterItem, type TableFilterValue } from "../../shared/table-filters";
 import { T, useCopy } from "../app/copy";
 import { usePageLayoutContext } from "../app/live-edit/layout-context";
-import { FilterItem, flatten, rowItemOut, type FilterItemProps } from "../app/live-edit/layout-row";
+import { FilterItem, flatten, rowItemOut, shownRowItems, type FilterItemProps } from "../app/live-edit/layout-row";
 import { shownTo, useViewerRole } from "../app/live-edit/viewer-role";
 import { Selectable } from "../app/live-edit/selectable";
 import { styleClass, styleVars } from "../app/live-edit/layout-style-view";
 import { usePermissions } from "../app/permissions";
+import type { Actor } from "../../shared/access";
+import { formatBusinessDate } from "../../shared/time";
 import { useResource } from "../app/useResource";
 import { staffApi } from "../services/staff";
 import { Dropdown } from "./ui/Dropdown";
 import { PeoplePicker } from "./ui/people-picker";
 import { FieldLabel } from "./layout-fields";
+import { plainWords, useFilterWords, type FilterWords } from "./filter-words";
 import type { FilterState } from "./filter-row";
 
 // A table's filter bar as the Admin set it up in live edit: the
@@ -123,6 +126,62 @@ export const tableFilterBuiltins = new Map<string, { id: string; name: string }[
 // The row key that holds a table's filter bar as a whole (hidden, its look).
 export const filterBarRowKey = (table: string) => `${table}.filters`;
 
+// One thing a filter bar shows, in the bar's order: a filter, with the values it
+// sets in the bar's FilterState (`field`: an added one, whose value is a pick),
+// or what isn't one (a result count, a button).
+export type BarPart = {
+  key: string;
+  node: ReactNode;
+  filter?: { id: string; name: string; keys: readonly string[]; view?: boolean; field?: string };
+};
+const barFilter = ({ id, name, keys = [id], view }: FilterItemProps) => ({ id, name, keys, view });
+
+// A table's filters in force: the code's and the added ones, without those off
+// the bar or on a field this person can't read.
+function tableBarFilters(table: string, items: ReactElement<FilterItemProps>[], saved: TableFilterItem[] | undefined, actor: Actor | null): BarPart[] {
+  const source = layoutTables[table]?.source ?? null;
+  return arrangedFilters(saved, items.map((item) => ({ id: item.props.id, name: item.props.name }))).flatMap((item): BarPart[] => {
+    if (item.hidden || item.deleted || item.removed) return [];
+    const slot = (node: ReactNode) => <FilterSlot key={item.id} id={item.id}>{node}</FilterSlot>;
+    if (!item.field) {
+      const builtin = items.find((each) => each.props.id === item.id);
+      return builtin ? [{ key: item.id, node: slot(builtin.props.children), filter: barFilter(builtin.props) }] : [];
+    }
+    if (!source || !actor || !canReadField(actor, source, item.field)) return [];
+    return [{
+      key: item.id, node: slot(<AddedFilter table={table} source={source} item={item} />),
+      filter: { id: item.id, name: item.label ?? fieldDef(source, item.field)?.label ?? item.field, keys: [], field: item.field },
+    }];
+  });
+}
+// What isn't a filter stays before or after the filters, as the code has it.
+function aroundFilters(all: ReactNode[]): { before: ReactNode[]; after: ReactNode[] } {
+  const first = all.findIndex(isItem);
+  return first === -1 ? { before: all, after: [] } : { before: all.slice(0, first), after: all.slice(first).filter((child) => !isItem(child)) };
+}
+
+// The parts of a filter bar as this person has it outside live edit, for a
+// phone's filter row, which draws them its own way (phone-filters.tsx). None
+// once the Admin hid the bar.
+export function useBarParts({ table, rowKey, children }: { table?: string; rowKey?: string; children: ReactNode }): BarPart[] {
+  const doc = usePageLayoutContext()?.doc;
+  const { actor } = usePermissions();
+  const role = useViewerRole();
+  const row = doc?.rows?.[table ? filterBarRowKey(table) : rowKey ?? ""];
+  if (row?.hidden) return [];
+  if (table) {
+    const all = flatten(children);
+    const { before, after } = aroundFilters(all);
+    const plain = (place: string) => (node: ReactNode, index: number): BarPart => ({ key: `${place}-${index}`, node });
+    return [...before.map(plain("before")), ...tableBarFilters(table, all.filter(isItem), doc?.tableFilters?.[table], actor), ...after.map(plain("after"))];
+  }
+  return shownRowItems(children, row, role).map(({ child, look }, index) => ({
+    key: isItem(child) ? child.props.id : `part-${index}`,
+    node: look ? <span className={`layout-row-item ${styleClass(look, "label")}`} style={styleVars(look, "label")}>{child}</span> : child,
+    filter: isItem(child) ? barFilter(child.props) : undefined,
+  }));
+}
+
 export function LayoutFilterBar({ table, children }: { table: string; children: ReactNode }) {
   const layout = usePageLayoutContext();
   const { actor } = usePermissions();
@@ -144,21 +203,8 @@ export function LayoutFilterBar({ table, children }: { table: string; children: 
   const className = `filter-bar ${styleClass(look)}`;
   if (!saved && !editing && !look) return <div className="filter-bar">{children}</div>;
   tableFilterBuiltins.set(table, builtins);
-  const arranged = arrangedFilters(saved, builtins);
-  const first = all.findIndex(isItem);
-  const before = first === -1 ? all : all.slice(0, first);
-  const after = first === -1 ? [] : all.slice(first).filter((child) => !isItem(child));
-  const shown = arranged.flatMap((item) => {
-    if (item.hidden || item.deleted || item.removed) return [];
-    if (!item.field) {
-      const builtin = items.find((each) => each.props.id === item.id);
-      return builtin ? [<FilterSlot key={item.id} id={item.id}>{builtin.props.children}</FilterSlot>] : [];
-    }
-    // A field the viewer can't read isn't a filter for them.
-    if (!source || !actor || !canReadField(actor, source, item.field)) return [];
-    return [<FilterSlot key={item.id} id={item.id}><AddedFilter table={table} source={source} item={item} /></FilterSlot>];
-  });
-  const body = <>{before}{shown}{after}</>;
+  const { before, after } = aroundFilters(all);
+  const body = <>{before}{tableBarFilters(table, items, saved, actor).map((part) => part.node)}{after}</>;
   if (!editing || !layout)
     return <div className={className} style={styleVars(look)} data-table-filters={table}>{body}</div>;
   // Selected as a whole in live edit; its inspector holds the filters.
@@ -213,6 +259,7 @@ export function FilterControlFor({
   const toLabel = useCopy("shared.table-filter.to", "{label} to", { label });
   const containsPlaceholder = useCopy("shared.table-filter.contains", "{label} contains…", { label });
   const name = <FieldLabel source={source} field={field} />;
+  useFilterWords(() => typedWords(value));
   if (control === "choices")
     return (
       <Dropdown multiple checkboxes searchable variant="filter" aria-label={label} placeholder={<>{label}</>}
@@ -253,6 +300,15 @@ export function FilterControlFor({
       value={value && "text" in value ? value.text : ""}
       onChange={(event) => set(event.target.value ? { field, text: event.target.value } : null)} />
   );
+}
+
+// A range or a text, in words; the dropdowns report their own choices.
+function typedWords(value: TableFilterValue | undefined): FilterWords | null {
+  if (!value) return null;
+  if ("text" in value) return plainWords(value.text);
+  if ("in" in value || "yesNo" in value) return null;
+  const end = (each: string | number | undefined) => (typeof each === "string" ? formatBusinessDate(each) : each === undefined ? "" : String(each));
+  return plainWords([end(value.from), end(value.to)].join(" – ").trim());
 }
 
 function PeopleFilter({ label, field, value, set }: { label: string; field: string; value: TableFilterValue | undefined; set: (next: TableFilterValue | null) => void }) {

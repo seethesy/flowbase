@@ -138,7 +138,7 @@ export function OrderListsTable() {
               data={rows}
               columns={columns}
               onRow={(list) => navigate(`/inventory/orders/${list.id}`)}
-              label={<T id="purchasing.table.order-lists">order lists</T>}
+              label={<T id="purchasing.table.order-lists">order lists</T>} labelOne={<T id="purchasing.table.order-lists-one">order list</T>}
               exportName="order-lists"
             />
           )}

@@ -1,0 +1,61 @@
+/* A finger's 44px on a phone. What is drawn smaller keeps its look: an unseen
+   layer around it takes the touch, as far past each edge as it needs
+   (--tap-fit). Where two sit too close for that, --tap-up and --tap-down say how
+   far each reaches (-16px: 16px past the inside of its border), or --tap-x and
+   --tap-y are 0px: no further than the drawing, which is then at least 24px,
+   with 8px to the next. `tap-target` gives the layer to a button or a link of a
+   page's own. A layer is cut off where the drawing's own box cuts what
+   overflows: make such a box 44px. */
+@media (max-width: 640px) {
+  :root { --tap-fit: min(0px, calc(50% - 22px)); }
+  :where(
+    .tap-target, .btn, .link-button, .fb-select, .record-bubble, .section-fold, .fold-all, .info-tip-button,
+    .email-text__copy, .table-link, .table-edit-trigger, .time-input__period > button, .time-input__clear, .hint-tip__button, input.round-check, .rich-text input[type="checkbox"],
+    .segmented-control button, .tabs > button, .section-tabs > a, th button, td > :is(a, button), .phone-card-title > a,
+    .section-heading > a, .section-heading-actions > a, .dashboard-card header a, .jump-links a, .mobile-menu, .drawer-mobile-close,
+    .global-search-trigger, .header-avatar
+  ) {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: var(--tap-up, var(--tap-y, var(--tap-fit))) var(--tap-x, var(--tap-fit)) var(--tap-down, var(--tap-y, var(--tap-fit)));
+    }
+  }
+  /* Where the layer would be cut off, by a row that scrolls sideways or a table's
+     edge, the row is as tall as the target. */
+  .section-tabs > a, .tabs > button { min-height: 44px; }
+  .table-card-head:has(> .info-tip) { min-height: 46px; }
+  /* Menu lines. */
+  .fb-select-list .fb-select-option { min-height: 44px; }
+  .fb-select-create :is(input, button) { min-height: 44px; }
+  .dropdown > :is(a, button) { min-height: 44px; }
+  .dropdown > a { display: flex; align-items: center; }
+  .section-tabs > a { display: inline-flex; align-items: center; }
+  .table-scroll > table > thead > tr > th { height: 46px; }
+  .table-scroll:not(.report-table) > table:not(.time-report-table, .sheet-table, .cost-history-table) > tbody > tr > td:has(a, button, input) { height: 45px; }
+  /* A card's icons, and the arrow in an organizer's corner, clear of what is beside them. */
+  .organizer-fold { --fold-room: 44px; }
+  .page-header-right > .fold-all { margin-block: 6px; }
+  .section-heading-actions { gap: 12px; }
+  .section-heading-actions > .card-edit-pencil { margin-right: 4px; }
+  .rich-text-toolbar { gap: 8px; }
+  /* A check with its words beside it: all of the line is its target. */
+  .checkbox-filter { min-height: 44px; }
+  .rich-text li[data-type="taskItem"] { --tap-x: -15px; --tap-y: -5px; gap: 14px; min-height: 32px; }
+  /* AM | PM: two halves of one box, each a finger wide. */
+  .time-input { gap: 8px; }
+  .time-input__period { overflow: visible; }
+  .time-input .time-input__period > button { min-width: 44px; padding-inline: 4px; }
+  .time-input__period > button:first-child { border-radius: calc(var(--radius) - 1px) 0 0 calc(var(--radius) - 1px); }
+  .time-input__period > button:last-child { border-radius: 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px) 0; }
+  .time-input__clear { --tap-x: 0px; }
+  /* Bubbles in a line of text, one under the other. */
+  .error-message:has(> span ~ span > .record-bubble) { --tap-y: 0px; line-height: 32px; }
+  /* Bubbles that wrap: room for a full target on each line. In a table's cell
+     they go under each other, 8px apart. */
+  .record-bubbles { gap: 20px 8px; }
+  td .record-bubbles:has(> :nth-child(2)) { flex-direction: column; align-items: flex-start; gap: 8px; --tap-y: 0px; }
+  /* A cell cut to one line leaves its link the room above and below the line. */
+  .cell-cut:has(a, button) { margin-block: -13px; padding-block: 13px; }
+}

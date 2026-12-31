@@ -163,4 +163,6 @@
   .time-report-table tr.time-day-head { display: block; }
   .time-report-table tr.time-day-head > th { display: block; padding: 12px 8px 4px; }
   .time-lines li { align-items: flex-start; }
+  .time-group-bar { height: 44px; margin-block: -17px; border-radius: 0; background: none; }
+  .time-group-part { padding-block: 17px; background-clip: content-box !important; }
 }

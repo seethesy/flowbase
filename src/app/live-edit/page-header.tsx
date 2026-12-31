@@ -1,10 +1,10 @@
-import { Children, cloneElement, Fragment, isValidElement, lazy, useState, type ReactNode, type ComponentProps } from "react";
+import { Children, cloneElement, Fragment, isValidElement, lazy, type ReactNode, type ComponentProps } from "react";
 import { Allowed, usePermissions } from "../permissions";
 import { canCountItem, canMoveItem } from "../../../shared/policy";
 import { RecordEditActions, recordEditActions, UnsavedLeaveGuard } from "../../components/shared/record-edit";
 import { RecordHeaderActions, recordHeaderActions } from "../../components/shared/record-header";
 import { shownText, T, useLiveEdit } from "../copy";
-import { useRegisterPageTitle } from "./page-title";
+import { usePageTitle } from "./page-title";
 import { usePageLayout, usePageLayoutContext, type PageLayout } from "./layout-state";
 import { useSoleCard } from "./sole-card";
 import { Selectable } from "./selectable";
@@ -12,6 +12,7 @@ import { arrangedRow, rowItemOf } from "./layout-row";
 import { FoldAllSlot, FOLD_ALL_RANK, NoFoldAll } from "../../components/shared/card-fold";
 import { pageFoldAllShown } from "../../../shared/layout";
 import { TrackingNotice } from "../../components/TrackingNotice";
+import "./page-title.css";
 
 export type PageHeaderProps = {
   title: ReactNode;
@@ -83,8 +84,11 @@ function HeaderView({ title, lead, titleAside, subtitle, eyebrow, eyebrowAside, 
   const titleText = shownText(live, title).trim();
   const repeated = shownText(live, pageName).trim().toLocaleLowerCase() === titleText.toLocaleLowerCase();
   const nameShown = state?.pageNameShown ?? !repeated;
-  const [owner] = useState(() => ({}));
-  useRegisterPageTitle(owner, titleText);
+  // On a phone the top bar names the page and stays in view, so the title is
+  // not drawn a second time; it stays when it holds more than the name (a
+  // picture, a page name the Admin turned on, or what page-title.css finds
+  // beside it, such as a status). A screen reader always has it.
+  const inTopBar = usePageTitle(titleText) && !lead && !state?.pageNameShown;
   const all = flatten(children, permissions);
   const isGuard = (child: ReactNode): boolean => isValidElement<{ children?: ReactNode }>(child)
     && (child.type === UnsavedLeaveGuard || (child.type === Allowed && isGuard(child.props.children)));
@@ -106,7 +110,7 @@ function HeaderView({ title, lead, titleAside, subtitle, eyebrow, eyebrowAside, 
     <div className="page-header-right">{foldAllShown && <FoldAllSlot rank={FOLD_ALL_RANK.pageHeading} />}{actions("right")}</div>
   </>;
   if (state?.hidden && !layout?.editing) return <>{guards}</>;
-  const className = `page-heading fixed-page-header${state?.hidden ? " is-hidden" : ""}`;
+  const className = `page-heading fixed-page-header${state?.hidden ? " is-hidden" : ""}${inTopBar ? " is-in-top-bar" : ""}`;
   // On a phone the time tracking notice sits below the page title.
   if (!layout?.editing) return <>{guards}<div className={className} data-page-header={layout?.pageKey}>{body}</div><TrackingNotice placement="header" /></>;
   return <Selectable as="div" kind="header" label="Header" selectionKey={`header:${layout.pageKey}`} className={className}

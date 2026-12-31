@@ -6,6 +6,7 @@ import { choose } from "../dropdown";
 import { eventCard } from "../event-page";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { openSection } from "../section-folds";
 
 // The Pull Lists section of the BEO editor and the event's Pull List card share
 // one set of sections. Invented records.
@@ -63,6 +64,8 @@ test("the editor's pull lists are not crowded at 1280×800 with the page editor 
     return;
   }
   await page.setViewportSize({ width: 390, height: 844 });
-  await openEditor(page, beoId);
+  await page.goto(`/#/events/${fallGala().id}/beo/${beoId}/edit`);
+  await openSection(page, "Pull List");
+  await expect(rental(page).getByRole("combobox", { name: "Add Section to Rental Pull List" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });

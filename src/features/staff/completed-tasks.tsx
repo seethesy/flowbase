@@ -55,7 +55,7 @@ export function CompletedTasksCard({ id }: { id: string }) {
               </ul>
             )}
           {data.counts.all > 0 && (
-            <Link className="completed-tasks__all" to={`/tasks/all?assigneeId=${encodeURIComponent(id)}&status=done`}>
+            <Link className="completed-tasks__all tap-target" to={`/tasks/all?assigneeId=${encodeURIComponent(id)}&status=done`}>
               <T id="staff.completed-tasks.view-all" values={{ count: data.counts.all.toLocaleString("en-US") }}>{"View All {count} in Tasks"}</T>
               <ArrowUpRight size={14} aria-hidden="true" />
             </Link>

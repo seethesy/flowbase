@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { eventStatusLabels, eventStatusSchema } from "./core-records";
 import { id, localDate, timestamp } from "./schema-primitives";
+import { counted } from "./plural";
 
 // Marketing › Events: one tab for the events
 // Marketing runs (movie nights, pop-ups, open houses). An event is listed when
@@ -79,7 +80,7 @@ export function marketingEventMatches(row: MarketingEventRow, search: string): b
   const text = [
     row.title,
     row.venue?.name ?? row.address,
-    row.menuDishes === null ? "" : `${row.menuDishes} dishes`,
+    row.menuDishes === null ? "" : counted(row.menuDishes, "dish", "dishes"),
     eventStatusLabels[row.status],
   ].join(" ").toLowerCase();
   return text.includes(term);

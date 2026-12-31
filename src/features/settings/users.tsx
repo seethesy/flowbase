@@ -272,7 +272,7 @@ export function StaffAccessCard() {
             and grey rows on the first load. */}
         {!resource.error && (!resource.data || resource.data.length > 0) && <><FilterBar table="settings.staff-access">{null}</FilterBar>
           <DataTable copyKey="settings.staff-access" data={resource.data ?? []} loading={!resource.data} columns={columns} stickyFirstColumn pageSize={10}
-            label={<T id="users.user-list.staff-access">Staff Access</T>} /></>}
+            label={<T id="users.user-list.staff-access">Staff Access</T>} labelOne={<T id="users.user-list.staff-access">Staff Access</T>} /></>}
         {resource.data?.length === 0 && <p><T id="users.user-list.no-users-yet">No users yet.</T></p>}
       </Section>
   );

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { id, text, timestamp } from "./schema-primitives";
+import { counted } from "./plural";
 
 // Drink packages and an event's Drinks tab.
 //
@@ -40,7 +41,7 @@ export function drinkQuantity(amount: DrinkAmount, guests: number): number {
 export function drinkAmountText(amount: DrinkAmount): string {
   if (amount.type === "fixed") return `${amount.value} fixed`;
   if (amount.type === "per_guest") return `${amount.value} per guest`;
-  return `1 per ${amount.value} guests`;
+  return `1 per ${counted(amount.value, "guest")}`;
 }
 
 // --- Packages ----------------------------------------------------------

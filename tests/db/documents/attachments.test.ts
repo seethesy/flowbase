@@ -7,7 +7,7 @@ import * as schema from "../../../worker/db/schema";
 import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, Role } from "../../../shared/access";
-import type { Attachment, UploadTicket } from "../../../shared/attachments";
+import type { Attachment, AttachmentCovers, UploadTicket } from "../../../shared/attachments";
 import type { Client, Venue } from "../../../shared/core-records";
 import { defaultMatrix, setPolicyMatrix } from "../../../shared/role-permissions";
 
@@ -202,6 +202,32 @@ it("updates captions and archives files", async () => {
       await admin("GET", `/api/attachments?recordType=venue&recordId=${venue.id}`)
     ).json(),
   ).toEqual([]);
+});
+
+it("gives a list's cards the first photo of each record they may open", async () => {
+  const upload = async (as: typeof admin, recordType: string, recordId: string) => {
+    const ticket = (await (await as("POST", "/api/attachments", photo(recordType, recordId))).json()) as UploadTicket;
+    arrive(ticket);
+    expect((await as("POST", `/api/attachments/${ticket.attachment.id}/complete`)).status).toBe(200);
+    return ticket.attachment.id;
+  };
+  const covers = async (as: typeof admin, recordType: string, ids: string[]) =>
+    (await (await as("GET", `/api/attachments/covers?recordType=${recordType}&ids=${ids.join(",")}`)).json()) as AttachmentCovers;
+  const [pictured, plain] = [await newVenue(), await newVenue()];
+  const first = await upload(admin, "venue", pictured.id);
+  const second = await upload(admin, "venue", pictured.id);
+  const shown = await covers(admin, "venue", [pictured.id, plain.id]);
+  expect(Object.keys(shown.urls)).toEqual([pictured.id]);
+  expect(new URL(shown.urls[pictured.id]).pathname).toContain(`/${first}/thumb.`);
+  expect(shown.urlsExpireAt).not.toBeNull();
+  // An archived photo gives way to the next.
+  await admin("POST", `/api/attachments/${first}/archive`);
+  expect(new URL((await covers(admin, "venue", [pictured.id])).urls[pictured.id]).pathname).toContain(`/${second}/thumb.`);
+  // Another salesperson's client shows no photo.
+  const owned = (await (await sue("POST", "/api/clients", { name: "Sue's client", kind: "person" })).json()) as Client;
+  await upload(sue, "client", owned.id);
+  expect(Object.keys((await covers(sue, "client", [owned.id])).urls)).toEqual([owned.id]);
+  expect((await covers(sam, "client", [owned.id])).urls).toEqual({});
 });
 
 it("lists only visible documents, keeps upload versions and blocks BEO deletion", async () => {

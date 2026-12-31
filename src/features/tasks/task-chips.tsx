@@ -3,7 +3,7 @@ import { CalendarDays, Clock, User } from "lucide-react";
 import { dueDateOf } from "../../../shared/tasks";
 import { businessToday, formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { T, useCopy } from "../../app/copy";
-import { InsideRecordLink, RecordBubble } from "../../components/shared";
+import { FactDot, FactText, InsideRecordLink, RecordBubble } from "../../components/shared";
 import { TimeInput } from "../../components/shared/time-input";
 import { Dropdown } from "../../components/ui/Dropdown";
 import type { ReviewDue } from "./review-rows";
@@ -84,7 +84,7 @@ export function DueChip({ label, value, onChange, fromTemplate = false, onFollow
         }}
         summary={chipSummary(<CalendarDays size={14} aria-hidden="true" />, <T id="tasks.review-list.due">Due</T>,
           value === TEMPLATE ? <T id="tasks.review-list.due-from-template">From Template</T>
-            : due ? <>{day}{due.time && <> · {formatBusinessTime(due.time)}</>}</> : <T id="tasks.review-list.due-none">None</T>)} />
+            : due ? <FactText>{day}{due.time && <><FactDot />{formatBusinessTime(due.time)}</>}</FactText> : <T id="tasks.review-list.due-none">None</T>)} />
     </span>
     {picking && due && <input ref={dateInput} type="date" className="task-chip-date" aria-label={`${label} Date`} value={due.date}
       onChange={(event) => event.target.value && onChange({ date: event.target.value, time: due.time })} />}

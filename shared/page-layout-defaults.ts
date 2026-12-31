@@ -14,6 +14,11 @@ export type PageDefault = {
   level?: boolean;
 };
 
+// A block's code height (its `h`) that never outgrows its content: less than a
+// card's title bar, so the card is as tall as what it holds and the next one
+// follows at the page's gap.
+export const contentHeight = 2;
+
 export const leadPage = {
   columns: {
     above: ["at-a-glance"],

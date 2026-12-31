@@ -73,7 +73,7 @@ function SettingsHistory() {
             {kinds.map((each) => <option key={each} value={each}>{recentChangeKindLabels[each]}</option>)}
           </Dropdown></FilterItem>
         </FilterBar>
-        <DataTable search={false} copyKey="settings.settings-history" data={rows} columns={columns} label={<T id="settings.settings-history.label">changes</T>} paging={history} />
+        <DataTable search={false} copyKey="settings.settings-history" data={rows} columns={columns} label={<T id="settings.settings-history.label">changes</T>} labelOne={<T id="settings.settings-history.label-one">change</T>} paging={history} />
       </>}
     </Section>
   );

@@ -1,10 +1,13 @@
 import type { Locator } from "@playwright/test";
 import { test, expect, signedInUser, type Page } from "../auth-fixture";
+import { boxOf } from "../box";
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { chairs, fallGala, juniper } from "../fixtures";
-import { inspector, startEditing } from "../live-edit";
+import { cancelEditing, inspector, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { selectBlock } from "./page-grid-helpers";
+import { cancelRecord, editRecord } from "../record-page";
+import { cardGaps, seedOrderList, seedRecipe } from "../record-pages";
+import { builtin, GAP, putLayout, row, rowsDoc, selectBlock, stacked, stackRow } from "./page-grid-helpers";
 import * as s from "../../../worker/db/schema";
 import { taskInputSchema, type TaskInput } from "../../../shared/tasks";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
@@ -175,4 +178,79 @@ test("the Schedule's Staffing Parts list names every part in words", async ({ pa
   await expect(page.getByRole("table", { name: "Staffing Sheet" })).toBeVisible();
   await startEditing(page);
   await expectPartNames(page, "staffing.schedule", "Staffing");
+});
+
+// The cards of these pages differ most in how much they hold: each ends where
+// its content does and the next one starts a grid gap below it.
+test.describe("the gap under a card", () => {
+  const pages = [
+    { name: "recipe", key: "recipes.detail", card: "Directions", block: "method", seed: async () => `/#/recipes/${(await seedRecipe({ name: "Synthetic pesto pasta", steps: ["Boil the pasta.", "Toss it with the pesto."] })).id}` },
+    { name: "menu item", key: "recipes.menu-item", card: "Notes", block: "notes", seed: async () => `/#/recipes/${(await seedRecipe({ kind: "menu_item", name: "Synthetic chip bags" })).id}` },
+    { name: "order list", key: "inventory.order-detail", card: "Approval", block: "approval", seed: () => seedOrderList(1) },
+  ];
+  const expectGaps = (page: Page, key: string) =>
+    expect(async () => {
+      const gaps = await cardGaps(page, key);
+      expect(gaps.length).toBeGreaterThan(0);
+      for (const gap of gaps) expect(Math.abs(gap - GAP)).toBeLessThanOrEqual(1);
+    }).toPass({ timeout: 5_000 });
+
+  for (const { name, key, card, block: id, seed } of pages)
+    test(`is the grid gap down each column of the ${name} page, with a card folded, in Edit and at 390 wide, and the page is uncrowded in the editor`, async ({ page }) => {
+      await open(page, await seed());
+      const shown = block(page, id);
+      await expect(shown.getByRole("heading", { name: card, exact: true })).toBeVisible();
+      await expectGaps(page, key);
+      const whole = (await boxOf(shown)).height;
+      await shown.getByRole("button", { name: `Fold ${card}`, exact: true }).click();
+      await expect.poll(async () => (await boxOf(shown)).height).toBeLessThan(whole - 20);
+      await expectGaps(page, key);
+      await shown.getByRole("button", { name: `Unfold ${card}`, exact: true }).click();
+      await expect.poll(async () => Math.abs((await boxOf(shown)).height - whole)).toBeLessThanOrEqual(1);
+      // Edit makes the cards taller or shorter; Cancel puts them back.
+      await editRecord(page, key);
+      await expectGaps(page, key);
+      await cancelRecord(page, key);
+      await expectGaps(page, key);
+      await startEditing(page);
+      await expectNoCrowding(shown.first());
+      await cancelEditing(page);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expect(page.locator(".page-cards")).toBeVisible();
+      await expectGaps(page, key);
+    });
+
+  for (const vendors of [1, 7])
+    test(`is the same between Add Items and ${vendors === 1 ? "one vendor's card" : `the cards of ${vendors} vendors`}`, async ({ page }) => {
+      await open(page, await seedOrderList(vendors));
+      const cards = block(page, "vendors").locator(".order-vendor .panel");
+      const add = block(page, "vendors").getByRole("button", { name: "Add Items", exact: true });
+      for (const width of [1280, 390]) {
+        await page.setViewportSize({ width, height: 800 });
+        await expect(cards).toHaveCount(vendors);
+        await expect(async () => {
+          const boxes = [await boxOf(add), ...(await cards.evaluateAll((panels) => panels.map((panel) => panel.getBoundingClientRect()).map(({ x, y, width, height }) => ({ x, y, width, height }))))];
+          for (const [index, box] of boxes.slice(1).entries()) expect(Math.abs(box.y - (boxes[index].y + boxes[index].height) - GAP), `card ${index + 1} at ${width}`).toBeLessThanOrEqual(1);
+        }).toPass({ timeout: 5_000 });
+      }
+    });
+
+  test("follows a card with a saved height, which keeps it", async ({ page }) => {
+    await open(page, await pages[0].seed());
+    const left = ["ingredients", "method", "notes", "photos", "associated-items"];
+    const right = ["dish", "tags", "scale"];
+    // Directions at 40% of the reference screen, 360 px: more than its two steps take.
+    const saved = await putLayout(page, "recipes.detail", rowsDoc([
+      row([10000], 500),
+      row([6667, 3333], 6000, { stacks: [
+        { x: 0, w: 1, rows: left.map((id) => stackRow([10000], id === "method" ? 4000 : 500)) },
+        { x: 1, w: 1, rows: right.map(() => stackRow([10000], 500)) },
+      ] }),
+    ], [builtin("at-a-glance", 0, 0), ...left.map((id, sub) => stacked(id, 1, 0, sub)), ...right.map((id, sub) => stacked(id, 1, 1, sub))]));
+    expect(saved.status).toBe(200);
+    await page.reload();
+    await expect.poll(async () => Math.abs((await boxOf(block(page, "method"))).height - 360)).toBeLessThanOrEqual(1);
+    await expectGaps(page, "recipes.detail");
+  });
 });

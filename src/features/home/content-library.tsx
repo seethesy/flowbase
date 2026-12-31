@@ -324,19 +324,19 @@ export function ContentLibraryPage() {
   const statusFilter = useFilterSet({ status: [status, (next: string) => setParam("status", next), ""] });
   const filters = (
     <FilterBar state={statusFilter} clear={false}>
-      <FilterItem id="content.status" name="Status Filters" keys={["status"]}>
+      <FilterItem id="content.status" name="Status Filters" keys={["status"]} view>
         <div className="content-status-filters" role="group" aria-label="Status">
-          <button type="button" className={clsx("pill content-filter", !status && "is-on")} aria-pressed={!status} onClick={() => setParam("status", "")}>
+          <button type="button" className={clsx("pill content-filter tap-target", !status && "is-on")} aria-pressed={!status} onClick={() => setParam("status", "")}>
             <T id="content.filter.all">All</T>
           </button>
           {/* Where Marketing › Overview's "Content to review" card opens. */}
-          <button type="button" className={clsx("pill content-filter", status === "new" && "is-on")} aria-pressed={status === "new"} onClick={() => setParam("status", "new")}>
+          <button type="button" className={clsx("pill content-filter tap-target", status === "new" && "is-on")} aria-pressed={status === "new"} onClick={() => setParam("status", "new")}>
             <T id="content.filter.new">New</T>
           </button>
-          <button type="button" className={clsx("pill content-filter", status === "ready_to_post" && "is-on")} aria-pressed={status === "ready_to_post"} onClick={() => setParam("status", "ready_to_post")}>
+          <button type="button" className={clsx("pill content-filter tap-target", status === "ready_to_post" && "is-on")} aria-pressed={status === "ready_to_post"} onClick={() => setParam("status", "ready_to_post")}>
             <T id="content.filter.ready">Ready to Post</T>
           </button>
-          <button type="button" className={clsx("pill content-filter", status === "posted" && "is-on")} aria-pressed={status === "posted"} onClick={() => setParam("status", "posted")}>
+          <button type="button" className={clsx("pill content-filter tap-target", status === "posted" && "is-on")} aria-pressed={status === "posted"} onClick={() => setParam("status", "posted")}>
             <T id="content.filter.posted">Posted</T>
           </button>
         </div>

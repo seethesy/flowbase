@@ -134,7 +134,7 @@ export function BeoList() {
           columns={columns}
           rowHref={(row) => `/events/${row.eventId}/beo/${row.id}`}
           selection={{ rowId: (row) => row.id, ...deletable }}
-          label={<T id="beo-list.table.beos">BEOs</T>}
+          label={<T id="beo-list.table.beos">BEOs</T>} labelOne={<T id="beo-list.table.beos-one">BEO</T>}
           exportName="beos"
           tip={rowLinkTip}
           empty={{ title: <T id="beo-list.table.none">No BEOs yet.</T>, icon: FileText }}

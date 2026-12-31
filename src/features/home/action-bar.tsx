@@ -16,6 +16,7 @@ import { useVoiceCapture } from "./voice-capture";
 import { useDictate } from "./dictate";
 import { useTaskify } from "./taskify";
 import { RecordingStrip, VoiceAnnouncer } from "./voice-panel";
+import { useBarAway } from "./use-bar-away";
 import { fitLabels, useBarPlace } from "./use-bar-place";
 import "./action-bar.css";
 
@@ -28,13 +29,14 @@ import "./action-bar.css";
 // bar never shows a dead button. Minimize turns the bar into a round icon at
 // the same place, which opens it again and drags like the handle; the choice
 // and the place are kept per person on this device. The quick actions shortcut
-// does both, and closes what the bar has open with it (bar-shortcut.ts). Not
+// does both, and closes what the bar has open with it (bar-shortcut.ts). On a
+// phone the bar steps aside while it would be in the way (use-bar-away.ts). Not
 // drawn while the live editor is open; print, offline and sign-in pages have no
 // app shell, so no bar.
 //
 // Pressing a bar button never takes focus or the text selection from the page
-// (actions work on the focused field or the selected text), and the bar works
-// over open drawers and dialogs: they ignore presses on it
+// (actions work on the focused field or the selected text), and on a computer the
+// bar works over open drawers and dialogs: they ignore presses on it
 // (`ignoreActionBar` in src/components/shared/dialog.tsx).
 
 // The pinned event's tasks and pull lists over the page, each loaded when it
@@ -72,6 +74,7 @@ function Bar({ userId }: { userId: string }) {
   const toolbar = useRef<HTMLDivElement>(null);
   const lift = useBottomBarLift(host);
   const { spot, dragging, grab } = useBarPlace(userId, host, collapsed);
+  const away = useBarAway();
   const roving = useRovingFocus(toolbar);
   const toolbarLabel = useCopy("home.action-bar.toolbar", "Quick Actions");
   const collapseLabel = useCopy("home.action-bar.collapse", "Minimize");
@@ -142,7 +145,7 @@ function Bar({ userId }: { userId: string }) {
     // dialog hides the rest of the page from it.
     <>
       <div ref={host} className="action-bar-host" data-action-bar="" aria-live="polite"
-        data-placed={spot ? "" : undefined} data-dragging={dragging ? "" : undefined}
+        data-away={away} data-placed={spot ? "" : undefined} data-dragging={dragging ? "" : undefined}
         data-opens={spot?.down ? "down" : undefined} data-panel={spot?.panel}
         data-taskify-end={spot?.taskifyEnd ? "" : undefined} data-pin-end={spot?.pinEnd ? "" : undefined}
         onPointerOver={() => fitLabels(host.current)} onFocus={(event) => { onFocus(event); fitLabels(host.current); }}

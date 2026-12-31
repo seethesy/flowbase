@@ -30,7 +30,8 @@
 .event-tab-actions { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .event-tab-actions:empty { display: none; }
 @media (max-width: 640px) {
-  .event-tabs [role="tab"] { min-height: 44px; }
+  .event-tabs [role="tab"] { min-width: 44px; min-height: 44px; }
+  .event-tabs__menu, .event-tabs__add { min-width: 44px; justify-content: center; }
   .event-tabs__menu .fb-select, .event-tabs__add .fb-select { min-height: 36px; }
 }
 .event-tab-panel { container: event-tab-panel / inline-size; }

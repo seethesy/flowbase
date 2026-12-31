@@ -1,0 +1,22 @@
+/* Text and dot look like the words around them: a rule for the spans of a card
+   or a heading doesn't reach them. */
+.fact-text,
+.fact-dot { all: unset !important; }
+.fact-dot { white-space: nowrap !important; }
+/* A line of facts (Facts). Each fact carries its dot before it. The
+   line starts one dot's width to the left and that strip is clipped (but for
+   4px, room for a link's focus outline), so the dot of a fact that starts a
+   line never shows. */
+.facts {
+  --dot-width: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 0;
+  margin-left: calc(-1 * var(--dot-width));
+  clip-path: inset(-20px -20px -20px calc(var(--dot-width) - 4px));
+}
+.facts-item { display: flex; align-items: baseline; min-width: 0; max-width: 100%; }
+.facts-item:first-child { padding-left: var(--dot-width); }
+.facts-dot { flex: 0 0 var(--dot-width); text-align: center; }
+.facts-text { min-width: 0; overflow-wrap: anywhere; }

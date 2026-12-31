@@ -163,3 +163,7 @@
 .update-note-more {
   margin: 0;
 }
+@media (max-width: 640px) {
+  .whats-new { gap: 14px; }
+  .help-links a { align-items: center; min-height: 44px; }
+}

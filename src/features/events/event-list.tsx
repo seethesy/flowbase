@@ -248,7 +248,7 @@ export function EventTable({
       {...(variant === "calendar"
         ? { rowHref: (event: FlowEvent) => `/events/${event.id}` }
         : { onRow: (event: FlowEvent) => navigate(`/events/${event.id}`) })}
-      label={<T id="events.event-table.events">events</T>}
+      label={<T id="events.event-table.events">events</T>} labelOne={<T id="events.event-table.events-one">event</T>}
       exportName={exportName}
       exportAll={exportAll}
       selection={selection}

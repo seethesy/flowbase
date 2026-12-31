@@ -1,5 +1,6 @@
 import {
   PHOTO_SIZES,
+  attachmentCoversSchema,
   attachmentNameSchema,
   attachmentSchema,
   checkFile,
@@ -19,6 +20,9 @@ export const attachmentsApi = {
   // The same files by name alone, with no links.
   names: (recordType: AttachmentRecordType, recordId: string) =>
     request(attachmentNameSchema.array(), `/api/attachments/names${query({ recordType, recordId })}`),
+  // The first photo of each record, as one small link each.
+  covers: (recordType: AttachmentRecordType, ids: string[]) =>
+    request(attachmentCoversSchema, `/api/attachments/covers${query({ recordType, ids: ids.join(",") })}`),
   get: (id: string) => request(attachmentSchema, `/api/attachments/${id}`),
   start: (input: UploadRequest) =>
     request(uploadTicketSchema, "/api/attachments", "POST", input),

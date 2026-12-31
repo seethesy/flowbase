@@ -2,6 +2,7 @@ import { eq } from "drizzle-orm";
 import { boxOf } from "../box";
 import type { Locator } from "@playwright/test";
 import { test, expect, signedInUser, type Page } from "../auth-fixture";
+import { openCard } from "../cards";
 import { browserDb } from "../database";
 import { editorBar, saveAndExit, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -15,7 +16,7 @@ import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../sha
 // shifts and My availability share one row and end level whichever holds
 // more; in the page editor the row can be dragged shorter than its content,
 // and then keeps that height while its cards scroll; on a phone the cards
-// stack and the page does not scroll sideways.
+// share a carousel and the page does not scroll sideways.
 
 const KEY = "staffing.my-schedule";
 const desktop = { width: 1280, height: 800 };
@@ -139,7 +140,7 @@ test("in the page editor the cards' row is dragged shorter than its content; sav
   expect(Math.abs((await shifts.boundingBox())!.height - height)).toBeLessThanOrEqual(1);
 });
 
-test("at 390 px wide the two cards stack with no overlap and no sideways scroll", async ({ page }) => {
+test("at 390 px wide the two cards share a carousel, each as wide as it, with no sideways scroll", async ({ page }) => {
   await seedShifts(2);
   await seedUnavailable(5);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -147,10 +148,12 @@ test("at 390 px wide the two cards stack with no overlap and no sideways scroll"
   const shifts = card(page, "My Shifts");
   const availability = card(page, "My Availability");
   await expect(shifts).toContainText("Level event 2");
+  const first = await boxOf(shifts);
+  await expectScreenWide(page);
+  await openCard(page, "time-off");
   await expect(availability.getByRole("table", { name: "Unavailable" }).locator("tbody tr")).toHaveCount(5);
-  const [above, below] = [(await shifts.boundingBox())!, (await availability.boundingBox())!];
-  expect(below.y).toBeGreaterThanOrEqual(above.y + above.height);
-  expect(Math.abs(below.x - above.x)).toBeLessThanOrEqual(1);
-  expect(below.x + below.width).toBeLessThanOrEqual(390);
+  const second = await boxOf(availability);
+  expect(Math.abs(second.x - first.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(second.width - first.width)).toBeLessThanOrEqual(1);
   await expectScreenWide(page);
 });

@@ -23,8 +23,9 @@ import { usePagedList, usePagedSearch } from "../../app/paging";
 import { usePermissions } from "../../app/permissions";
 import { Button, ErrorText, Section, RecordBubble } from "../../components/shared";
 import type { CodeColumns } from "../../app/live-edit/layout-state";
+import { LineTable } from "../../components/shared/line-table";
 import { rowLinkProps } from "../../components/shared/row-link";
-import { T, Plural } from "../../app/copy";
+import { T, Plural, useCopy } from "../../app/copy";
 import { EventStatusName } from "../../components/ui/status-pill";
 import { calendarRange, calendarWhenParts, toCalendarEntries } from "./calendar-entries";
 import { calendarViewOf } from "./calendar-days";
@@ -209,6 +210,7 @@ const weekTitles: Record<WeekRange, ReactNode> = {
 };
 function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: string; filter: CalendarFilter; userId: string }) {
   const navigate = useNavigate();
+  const guests = useCopy("calendar.week-card.guests", "Guests");
   // Both cards read the same two weeks, fetched once.
   const to = addLocalDays(today, 14);
   const weeks = useResource(["calendar", today, to], () => calendarApi.get(today, to), { keepPrevious: true });
@@ -234,7 +236,7 @@ function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: s
           <p className="muted"><T id="calendar.week-card.none">No events.</T></p>
         ) : (
           <div className="table-scroll">
-            <table className="calendar-week-table">
+            <LineTable className="calendar-week-table">
               <thead>
                 <tr>
                   <th><T id="calendar.week-card.day">Day</T></th>
@@ -253,7 +255,7 @@ function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: s
                     <tr key={event.id} className="table-row-openable" tabIndex={0} {...rowLinkProps(path, () => navigate(path))}>
                       <td>{when.date}</td>
                       <td>{when.time}</td>
-                      <td><RecordBubble kind="event" id={event.id} to={path}>{event.title}</RecordBubble></td>
+                      <td data-line="name"><RecordBubble kind="event" id={event.id} to={path}>{event.title}</RecordBubble></td>
                       <td>
                         {group && (
                           <span className={`status-pill status-pill--calendar-${group}`}>
@@ -261,12 +263,12 @@ function WeekCard({ which, today, filter, userId }: { which: WeekRange; today: s
                           </span>
                         )}
                       </td>
-                      <td>{event.guestCount ?? "—"}</td>
+                      <td data-label={guests} data-line={event.guestCount == null ? "none" : undefined}>{event.guestCount ?? "—"}</td>
                     </tr>
                   );
                 })}
               </tbody>
-            </table>
+            </LineTable>
           </div>
         )}
       </Section>

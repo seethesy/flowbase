@@ -462,6 +462,8 @@
   --z-page-bar: 33;
   /* Back to top and Jump to bottom, over the page and its bottom bars: */
   --z-page-jump: 35;
+  /* A phone's top bar, over everything on the page and under the slide-in menu: */
+  --z-page-top: 36;
   /* The app's sticky chrome (sidebar, its scrim and edge, its menus): */
   --z-sticky-scrim: 39;
   --z-sticky: 40;

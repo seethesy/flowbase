@@ -14,7 +14,7 @@ import {
   type ResolveInput,
 } from "../../../shared/reservations";
 import { useResource } from "../../app/useResource";
-import { Button, LoadingSkeleton, Section, ErrorText } from "../../components/shared";
+import { Button, LoadingSkeleton, Section, ErrorText, FactText } from "../../components/shared";
 import { allPages, inventoryApi } from "../../services/core";
 import { planningApi } from "../../services/planning";
 import { preparationApi } from "../../services/preparation";
@@ -333,8 +333,8 @@ function NeedRow({
       </span>
       {need.shortage !== null && need.shortage > 0 && (
         <span className="status-pill status-pill--error planning-badge conflict">
-          <T id="event-planning.need-row.short" values={{ number: number(need.shortage), unit: need.unit }}>{"Short {number} {unit}"}</T>
-          {need.orderBy ? <T id="event-planning.need-row.order-by" values={{ orderBy: date(need.orderBy) }}>{" · order by {orderBy}"}</T> : ""}
+          <FactText><T id="event-planning.need-row.short" values={{ number: number(need.shortage), unit: need.unit }}>{"Short {number} {unit}"}</T>
+          {need.orderBy ? <T id="event-planning.need-row.order-by" values={{ orderBy: date(need.orderBy) }}>{" · order by {orderBy}"}</T> : ""}</FactText>
         </span>
       )}
       {need.shortage === 0 && <span className="status-pill status-pill--success planning-badge ok"><T id="event-planning.need-row.covered">Covered</T></span>}

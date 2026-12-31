@@ -11,6 +11,7 @@ import { SegmentedControl } from "../../components/ui/segmented-control";
 import { PinnedNoteBlock } from "../notes/notes-pages";
 import "./schedule.css";
 import { LayoutItem } from "../../app/live-edit/layout-row";
+import { useScheduleAddress } from "./schedule-address";
 import { ScheduleAvailability } from "./schedule-availability";
 import { ScheduleGrid } from "./schedule-grid";
 import { StaffingSheet } from "./staffing-sheet";
@@ -24,8 +25,6 @@ import { useSheetRowFolds } from "./sheet-row-folds";
 // to My schedule (my-schedule.tsx), which holds each person's own shifts and
 // availability.
 
-type View = "list" | "grid" | "availability";
-
 export function StaffingSchedulePage() {
   const { actor } = usePermissions();
   if (!editsSchedule(actor)) return <Navigate to="/staffing/my-schedule" replace />;
@@ -33,7 +32,7 @@ export function StaffingSchedulePage() {
 }
 
 function SchedulePlanner() {
-  const [view, setView] = useState<View>("list");
+  const { view, setView, day, setDay } = useScheduleAddress();
   // The List opens in View every time; Edit isn't remembered.
   const [editing, setEditing] = useState(false);
   const listLabel = useCopy("schedule.view.list", "List");
@@ -72,7 +71,7 @@ function SchedulePlanner() {
               </Button>
             </> : undefined}>
             {view === "list" ? <StaffingSheet editing={editing} focusEventId={focusEventId} folds={folds} />
-              : view === "grid" ? <ScheduleGrid /> : <ScheduleAvailability />}
+              : view === "grid" ? <ScheduleGrid day={day} onDay={setDay} /> : <ScheduleAvailability />}
           </Section>
         </Block>
         <Block id="pinned-note" name="Notes" h={12}><PinnedNoteBlock /></Block>

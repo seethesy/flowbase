@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import type { z } from "zod";
+import { attachmentCoversSchema, attachmentSchema } from "../../shared/attachments";
 import { placeNotesSchema, tabNoteCountsSchema } from "../../shared/notes";
 import { guideSchema, guideSummarySchema } from "../../shared/help-guides";
 import { canvaDesignListSchema, canvaDesignSchema, designCountsSchema, designPictureSchema, socialLinksSchema } from "../../shared/marketing";
@@ -77,6 +78,11 @@ it("maps the Marketing tabs' notes to their contracts", () => {
   expect(responseSchema("/api/notes/places/tab/marketing.socials", "GET", 200)).toBe(placeNotesSchema);
   // The tabs that hold notes, for Marketing › Notes.
   expect(responseSchema("/api/notes/tabs", "GET", 200)).toBe(tabNoteCountsSchema);
+});
+
+it("maps a file and the lists' photos to their contracts", () => {
+  expect(responseSchema("/api/attachments/covers", "GET", 200)).toBe(attachmentCoversSchema);
+  expect(responseSchema("/api/attachments/d0000000-0000-4000-8000-000000000001", "GET", 200)).toBe(attachmentSchema);
 });
 
 it("maps the help guides to their contracts", () => {

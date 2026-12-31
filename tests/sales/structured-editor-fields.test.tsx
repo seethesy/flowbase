@@ -48,9 +48,9 @@ describe("what a save of the details sends", () => {
 });
 
 describe("the Details fields", () => {
-  function mount(answer: (body: Record<string, unknown>) => Response) {
+  function mount(answer: (body: Record<string, unknown>) => Response | Promise<Response>, { fields = ["location", "guestCount"], of = lead } = {}) {
     const asked: Record<string, unknown>[] = [];
-    const current = { lead };
+    const current = { lead: of };
     vi.mocked(fetch).mockImplementation(async (input, init) => {
       const path = String(input);
       if (path === `/api/leads/${leadId}`) {
@@ -64,7 +64,7 @@ describe("the Details fields", () => {
     });
     const onError = vi.fn();
     const router = createMemoryRouter([{ path: "/", element: (
-      <FieldsEditor block={{ id: "fields", type: "fields", title: "Details", fields: ["location", "guestCount"], schedule: false } as never} context={context} document={context.document}
+      <FieldsEditor block={{ id: "fields", type: "fields", title: "Details", fields, schedule: false } as never} context={context} document={context.document}
         editable onChange={() => undefined} onError={onError} onEventSaved={async () => undefined} pictureUrls={{}} onPictures={() => undefined} customAllowed />
     ) }]);
     render(<QueryClientProvider client={queryClient}><TestAuth role="admin"><RouterProvider router={router} /></TestAuth></QueryClientProvider>);
@@ -89,5 +89,31 @@ describe("the Details fields", () => {
     await waitFor(() => expect(screen.getByLabelText("# of Guests")).toHaveValue(140));
     expect(asked).toEqual([{ guestCount: 120, was: { guestCount: 80 } }]);
     expect(onError).toHaveBeenLastCalledWith(expect.stringContaining("your change wasn't saved"));
+  });
+
+  // Leaving a field by a tap on what is under it starts the save in the middle
+  // of the tap: a part that came or went would move the target from the finger.
+  it("keep every part in its place while a change saves, with nothing to press in them", async () => {
+    const timed = { ...lead, eventDate: "2026-11-14", eventTime: "18:00", eventEndTime: "22:00" };
+    let answer = () => {};
+    const answered = new Promise<void>((resolve) => { answer = resolve; });
+    const { asked } = mount(async (body) => {
+      await answered;
+      return Response.json({ ...timed, ...body });
+    }, { fields: ["guestCount", "time"], of: timed });
+    const guests = await screen.findByLabelText("# of Guests");
+    const clears = () => screen.getAllByRole("button", { name: /^Clear (Start|End) Time$/ });
+    const status = screen.getByRole("status");
+    expect(status).toBeEmptyDOMElement();
+    expect(clears()).toHaveLength(2);
+    fireEvent.change(guests, { target: { value: "120" } });
+    fireEvent.blur(guests);
+    expect(status).toHaveTextContent("Saving to the event…");
+    expect(clears()).toHaveLength(2);
+    for (const clear of clears()) expect(clear).toBeDisabled();
+    answer();
+    await waitFor(() => expect(status).toBeEmptyDOMElement());
+    for (const clear of clears()) expect(clear).toBeEnabled();
+    expect(asked).toEqual([{ guestCount: 120, was: { guestCount: 80 } }]);
   });
 });

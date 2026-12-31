@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { useBackState } from "../../../app/back-state";
-import { T } from "../../../app/copy";
+import { Plural, T } from "../../../app/copy";
 import type { useResource } from "../../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, Section } from "../../../components/shared";
 import { request } from "../../../services/core";
@@ -58,11 +58,11 @@ export function SystemStatusCard({ resource }: { resource: ReturnType<typeof use
           </>}
         </Row>
         <Row name={<T id="settings.system.storage">File Storage</T>} attention={!status.storage}>
-          {status.storage ? <T id="settings.system.storage-detail" values={{ provider: status.storage.provider, bytes: status.storage.bytes.toLocaleString() }}>{"{provider} · {bytes} bytes used"}</T> : <T id="settings.system.storage-unknown">Unable to check storage</T>}
+          {status.storage ? <Plural id="settings.system.storage-detail" count={status.storage.bytes} values={{ provider: status.storage.provider, bytes: status.storage.bytes.toLocaleString() }} one="{provider} · {bytes} byte used" other="{provider} · {bytes} bytes used" /> : <T id="settings.system.storage-unknown">Unable to check storage</T>}
         </Row>
         <Row name={<T id="settings.system.backup">Nightly Backup</T>} attention={!status.backup || status.backup.missed}>
           {status.backup?.missed ? <T id="settings.system.missed" values={{ time: date(status.backup.successful?.at) }}>{"Missed: last {time}"}</T> : <T id="settings.system.last-backup" values={{ time: date(status.backup?.successful?.at) }}>{"Last successful run {time}"}</T>}
-          {status.backup?.successful && <p><T id="settings.system.backup-detail" values={{ bytes: status.backup.successful.dumpBytes.toLocaleString(), files: status.backup.successful.filesCopied }}>{"{bytes} dump bytes · {files} files · encrypted · copy kept off-site"}</T></p>}
+          {status.backup?.successful && <p><Plural id="settings.system.backup-detail" count={status.backup.successful.filesCopied} values={{ bytes: status.backup.successful.dumpBytes.toLocaleString(), files: status.backup.successful.filesCopied }} one="{bytes} dump bytes · {files} file · encrypted · copy kept off-site" other="{bytes} dump bytes · {files} files · encrypted · copy kept off-site" /></p>}
           <p><a href="https://github.com/seethesy/flowbase-ops/actions" target="_blank" rel="noreferrer"><T id="settings.system.open-runs">Open Runs ↗</T></a></p>
         </Row>
         <Row name={<T id="settings.system.restore">Restore Check</T>} attention={status.backup?.restore?.result !== "passed"}>

@@ -1,5 +1,6 @@
 import type { Query, QueryClient, QueryKey } from "@tanstack/react-query";
 import type { ChangeArea } from "../../shared/realtime";
+import { counted } from "../../shared/plural";
 import { reportDiagnostic } from "../observability";
 
 // Why each fetch of a cached query ran, and the guards that keep an idle
@@ -254,7 +255,7 @@ function record(query: Query, fetchMore: boolean) {
   if (list.length > WARN_AFTER && !warned.has(hash)) {
     warned.add(hash);
     const causes = [...new Set(list.map((item) => item.cause))].join(", ");
-    const message = `[refetch] ${entry.request} fetched ${list.length} times in 30 seconds without the person acting (${causes}) on ${entry.screen}`;
+    const message = `[refetch] ${entry.request} fetched ${counted(list.length, "time")} in 30 seconds without the person acting (${causes}) on ${entry.screen}`;
     console.warn(message);
     reportDiagnostic(message, { request: entry.request, screen: entry.screen, causes });
   }

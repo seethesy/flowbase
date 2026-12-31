@@ -25,6 +25,8 @@ import {
 } from "../../shared/navigation-layout";
 import { navLayoutProblem, navLayoutSchema } from "../../shared/navigation-layout-schema";
 import { confirmDialog } from "../components/shared/dialog";
+import { FoldGroup } from "../components/shared/fold-group";
+import { usePhone } from "../components/shared/use-phone";
 import { Button } from "../components/ui/button";
 import { Dropdown } from "../components/ui/Dropdown";
 import { RoundCheck } from "../components/ui/round-check";
@@ -620,8 +622,10 @@ export function NavigationSettings() {
         <ol className="nav-settings-tree" aria-label="Sidebar Headings">
           {shownGroups.map((group, index) => {
             const name = groupName(group);
+            const tabs = group.tabs.filter(listed).length;
             return (
               <li key={group.id} className="nav-settings-heading" aria-label={name} {...dragProps({ group: group.id })}>
+                <PhoneFold name={name} fold={`heading.${group.id}`} count={`${tabs} ${tabs === 1 ? "page" : "pages"}`}>
                 {row(group, undefined, index, shownGroups.length)}
                 <ol className="nav-settings-tabs" aria-label={`Tabs Under ${name}`}>
                   {group.tabs.filter(listed).map((tab, tabIndex, shown) => (
@@ -658,6 +662,7 @@ export function NavigationSettings() {
                     )}
                   </div>
                 )}
+                </PhoneFold>
               </li>
             );
           })}
@@ -736,9 +741,20 @@ export function NavigationSettings() {
           </Button>
         </div>
       </div>
-      <SidebarPreview groups={groups} groupName={groupName} tabName={tabName} hidden={hiddenForEveryone} />
+      <PhoneFold name="Preview" fold="preview">
+        <SidebarPreview groups={groups} groupName={groupName} tabName={tabName} hidden={hiddenForEveryone} />
+      </PhoneFold>
     </div>
   );
+}
+
+// On a phone a heading, with its own row and its tabs, folds to its name and
+// number of pages, and the preview to its name. What is typed stays while folded.
+function PhoneFold({ name, fold, count, children }: { name: string; fold: string; count?: string; children: ReactNode }) {
+  const userId = usePermissions().actor?.userId ?? null;
+  return usePhone()
+    ? <FoldGroup title={name} count={count} keep remember={{ userId, pageKey: "settings.navigation", cardKey: fold }}>{children}</FoldGroup>
+    : <>{children}</>;
 }
 
 // The sidebar as it will read, headings with their tabs; ones hidden for

@@ -164,6 +164,7 @@ a.list-used-in__chip:focus-visible {
   color: var(--muted);
 }
 @media (max-width: 640px) {
+  .list-used-in { gap: 18px 8px; }
   .list-head__field,
   .list-picker__field { width: 100%; }
   .list-picker__field { min-height: 44px; }

@@ -20,7 +20,7 @@ import { utcToBusinessTime } from "../../../shared/time";
 import { date, time } from "./event-format";
 import "./event-preparation.css";
 import { RoundCheck } from "../../components/ui/round-check";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { recipePickOption } from "../kitchen/recipe-kind";
 import { CardActions } from "./event-tabs";
 import { useAction } from "./use-action";
@@ -210,7 +210,7 @@ function KitchenPrintSheet({ event, data }: { event: FlowEvent; data: KitchenMen
   return (
     <article className="kitchen-print-sheet" aria-label="Kitchen Sheet">
       <h2><T id="event-preparation.event-kitchen-menu-section.kitchen-sheet" values={{ title: event.title }}>{"{title} — kitchen sheet"}</T></h2>
-      <p>{date(event.date)}{data.serviceStyle && <T id="event-preparation.kitchen-print-sheet.service-style" values={{ style: data.serviceStyle }}>{" · Service style: {style}"}</T>} · {data.servings === null ? <T id="event-preparation.event-kitchen-menu-section.servings-tbd">Servings TBD</T> : <T id="event-preparation.event-kitchen-menu-section.servings" values={{ servings: data.servings }}>{"{servings} servings"}</T>}</p>
+      <p>{date(event.date)}{data.serviceStyle && <T id="event-preparation.kitchen-print-sheet.service-style" values={{ style: data.serviceStyle }}>{" · Service style: {style}"}</T>} · {data.servings === null ? <T id="event-preparation.event-kitchen-menu-section.servings-tbd">Servings TBD</T> : <Plural id="event-preparation.event-kitchen-menu-section.servings" count={data.servings} values={{ servings: data.servings }} one="{servings} serving" other="{servings} servings" />}</p>
       <p><T id="event-preparation.event-kitchen-menu-section.food-leaves-kitchen">{"Food leaves kitchen: "}</T>{data.leavesKitchenTime ? time(data.leavesKitchenTime) : <T id="event-preparation.event-kitchen-menu-section.tbd">TBD</T>}</p>
       <p><T id="event-preparation.event-kitchen-menu-section.venue-arrival">{"Venue arrival: "}</T>{data.venueArrivalAt ? time(utcToBusinessTime(new Date(data.venueArrivalAt)).time) : <T id="event-preparation.event-kitchen-menu-section.tbd">TBD</T>}</p>
       {data.courses.map((course) => <section key={course.course}>
@@ -413,7 +413,7 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
       <ErrorText message={error} />
       <KitchenPrintSheet event={event} data={data} />
       <p>
-        {data.servings !== null ? <T id="event-preparation.event-kitchen-menu-section.servings" values={{ servings: data.servings }}>{"{servings} servings"}</T> : <T id="event-preparation.event-kitchen-menu-section.servings-not-set">Servings not set</T>}
+        {data.servings !== null ? <Plural id="event-preparation.event-kitchen-menu-section.servings" count={data.servings} values={{ servings: data.servings }} one="{servings} serving" other="{servings} servings" /> : <T id="event-preparation.event-kitchen-menu-section.servings-not-set">Servings not set</T>}
         {data.serviceStyle && <T id="event-preparation.event-kitchen-menu-section.service-style" values={{ style: data.serviceStyle }}>{" · Service style: {style}"}</T>}
         {data.venueArrivalAt && <T id="event-preparation.event-kitchen-menu-section.crew-arrives" values={{ time: time(utcToBusinessTime(new Date(data.venueArrivalAt)).time) }}>{" · Crew arrives {time}"}</T>}
       </p>
@@ -448,7 +448,7 @@ function KitchenMenuView({ event }: { event: FlowEvent }) {
                   <strong><RecordBubble kind="recipe" id={line.recipeId}>{line.name}</RecordBubble></strong>
                   {!line.generated && <AddedTag by={line.addedBy} />}
                   {line.plannedQuantity !== null && line.scalable && (
-                    <small><Link to={`/recipes/${line.recipeId}?servings=${line.plannedQuantity}#scale`}><T id="event-preparation.event-kitchen-menu-section.method-and-ingredients-for-servings" values={{ plannedQuantity: line.plannedQuantity }}>{"Method and ingredients for {plannedQuantity} servings"}</T></Link></small>
+                    <small><Link to={`/recipes/${line.recipeId}?servings=${line.plannedQuantity}#scale`}><Plural id="event-preparation.event-kitchen-menu-section.method-and-ingredients-for-servings" count={line.plannedQuantity} values={{ plannedQuantity: line.plannedQuantity }} one="Method and ingredients for {plannedQuantity} serving" other="Method and ingredients for {plannedQuantity} servings" /></Link></small>
                   )}
                   <small>
                     {[

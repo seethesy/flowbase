@@ -1,5 +1,7 @@
 import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test, type Page } from "../auth-fixture";
+import { boxOf } from "../box";
+import { cardsOnPhone } from "../cards";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, leadIdOf, seedRecords } from "../database";
 import { editEvent, eventBasics, glanceTile, openEventHistory, openLeadPage, saveEvent } from "../event-page";
@@ -140,15 +142,16 @@ test("the page's Edit has no servings, dress code or production lead, and saving
   expect(after).toMatchObject({ servingsCount: 130, dressCode: "Black tie", productionLeadId: lead.id });
 });
 
-test("on a phone the cards stack At a glance, Notes, Guest restrictions, Menu, Staffing, Pull List, Financials with no sideways scroll", async ({ page }) => {
+test("on a phone At a glance comes first, then a carousel for each column and Financials, with no sideways scroll", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
   await page.goto(`/#/events/${fallGala().id}`);
-  const ids = ["at-a-glance", "event-notes", "guest-restrictions", "kitchen-menu", "staff", "pull-list", "financials"];
-  for (const id of ids) await expect(block(page, id)).toBeVisible();
-  const tops = await page.evaluate((all) => all.map((id) => document.querySelector(`[data-block-id="${id}"]`)!.getBoundingClientRect().top), ids);
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  expect(new Set(tops).size).toBe(ids.length);
+  await expect(async () => {
+    expect(await cardsOnPhone(page)).toEqual(["at-a-glance", ["event-notes", "guest-restrictions", "kitchen-menu"], ["staff", "pull-list"], "financials"]);
+    const tops = [];
+    for (const id of ["at-a-glance", "event-notes", "staff", "financials"]) tops.push((await boxOf(block(page, id))).y);
+    expect(tops).toEqual([...tops].sort((a, b) => a - b));
+  }).toPass({ timeout: 10_000 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 

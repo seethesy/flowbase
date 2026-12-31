@@ -20,6 +20,7 @@ import { Check, ChevronDown, Plus } from "lucide-react";
 import { clsx } from "clsx";
 import { T, useCopy } from "../../app/copy";
 import { OWN_SOUND } from "../../app/sounds";
+import { listWords, useFilterWords } from "../filter-words";
 
 // The app's only dropdown. Every screen draws its menus with it, never
 // the browser's native select element: tests/core/dropdown.test.tsx and the lint rule fail
@@ -246,6 +247,8 @@ export function Dropdown(props: DropdownProps) {
   const value: string = multiple ? "" : controlled ? String(props.value) : inner;
   const values: string[] = multiple ? (props.value as string[]) : [value];
   const selected = options.find((option) => option.value === value);
+  useFilterWords(() => listWords((multiple ? options.filter((option) => values.includes(option.value)) : selected ? [selected] : [])
+    .map((option) => ({ node: option.label, text: optionText(option) || option.value }))));
   const matching = useMemo(() => options.map((option, index) => ({ option, index }))
     .filter(({ option }) => !query || optionText(option).toLowerCase().includes(query.toLowerCase())), [options, query]);
 

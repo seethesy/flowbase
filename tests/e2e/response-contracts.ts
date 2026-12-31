@@ -112,7 +112,7 @@ import {
   timeReportSchema,
   activityRecordedSchema,
 } from "../../shared/time-tracking";
-import { attachmentNameSchema, attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
+import { attachmentCoversSchema, attachmentNameSchema, attachmentSchema, uploadTicketSchema } from "../../shared/attachments";
 import { documentRowSchema, documentSchema, documentUploadCancelSchema, documentUploadTicketSchema, madeDocumentsSchema } from "../../shared/documents";
 import { photoFolderSchema, photoSchema } from "../../shared/photos";
 import { contentAlbumSchema, contentChangedSchema, contentItemSchema, contentReviewSchema, eventContentItemSchema, eventContentSchema } from "../../shared/content";
@@ -351,6 +351,7 @@ export function responseSchema(
   if (resource === "beos") return beoListRowSchema.array();
   if (resource === "attachments")
     return id === "names" ? attachmentNameSchema.array()
+      : id === "covers" ? attachmentCoversSchema
       : !id && method === "GET"
       ? attachmentSchema.array()
       : !id && method === "POST"

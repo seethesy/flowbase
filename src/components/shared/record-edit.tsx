@@ -26,6 +26,7 @@ export function InfoItem({
   editing = false,
   input,
   wide = false,
+  group = false,
   required = false,
   note,
   children,
@@ -35,6 +36,9 @@ export function InfoItem({
   input?: ReactNode;
   // Spans the grid's full width (long text).
   wide?: boolean;
+  // The input has buttons of its own: its box is then no label, which would
+  // press the first of them for a click beside it.
+  group?: boolean;
   // Marks the label of a field Save changes needs (with its input only).
   required?: boolean;
   // One short line under the value or the input: what it is for, or why it
@@ -42,13 +46,14 @@ export function InfoItem({
   note?: ReactNode;
   children: ReactNode;
 }) {
+  const Box = group ? "div" : "label";
   if (editing && input !== undefined)
     return (
-      <label className={clsx("info-item info-item--editing", wide && "info-item--wide")}>
+      <Box className={clsx("info-item info-item--editing", wide && "info-item--wide")}>
         <small className={clsx("field-label", required && "is-required")}>{label}</small>
         {input}
         {note && <span className="info-item__note">{note}</span>}
-      </label>
+      </Box>
     );
   return (
     <div className={clsx(editing && "info-item info-item--readonly", wide && "info-item--wide") || undefined} data-readonly={editing || undefined}>

@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { Actor } from "./access";
 import { canReadField, fieldDef, type FieldDef, type SourceKey } from "./fields";
 import { pipelineLabels } from "./pipeline";
+import { counted } from "./plural";
 
 // Conditional visibility. On a record page, a block or a box can
 // carry `showWhen`: conditions on the page record's own fields, combined with
@@ -269,7 +270,7 @@ export function conditionsText(source: SourceKey, conditions: readonly Condition
         : Array.isArray(value)
           ? ` ${value.map(label).join(", ")}`
           : condition.op === "within_days"
-            ? ` ${value} days`
+            ? ` ${counted(Number(value), "day")}`
             : typeof value === "string" && (kind === "pipeline" || kind === "choice")
               ? ` ${label(value)}`
               : kind === "number" && def.type === "money"

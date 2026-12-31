@@ -110,4 +110,17 @@
   .production-work li:has(button) {
     grid-template-columns: 20px auto minmax(0, 1fr);
   }
+  /* The event and its link on a line of their own, then the team and the due
+     time, then a shortage's button: all beside the check, never under it. */
+  .production-facts,
+  .production-work li > .btn { grid-column: 2 / -1; justify-self: start; }
+  .production-event { white-space: normal; }
+  .production-team { grid-column: 2; }
+}
+/* The event's bubble reaches up and the link after it down, a finger's 44px
+   each, also when the link goes under the bubble. */
+@media (max-width: 640px) {
+  .production-facts { row-gap: 8px; }
+  .production-facts .production-event { --tap-up: -17px; --tap-down: -5px; }
+  .production-operations { --tap-up: -4px; --tap-down: -16px; display: inline-block; line-height: 24px; }
 }

@@ -1,0 +1,59 @@
+/* A table's rows as cards on a phone (phone-cards.tsx). The list, a card and its
+   dotted line of facts are in globals.css, as Leads draws them too. */
+.phone-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 0 14px;
+  background: var(--background);
+}
+.phone-sort__label { flex: none; color: var(--muted); font-size: 12px; }
+.phone-sort .fb-select { flex: 0 1 auto; min-height: 44px; }
+.phone-sort__direction { flex: none; width: 44px; min-height: 44px; }
+/* The whole start of the card is the check's, so a finger can't miss it. */
+.phone-card-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -8px -10px -8px -12px;
+  cursor: pointer;
+}
+.table-phone-card.is-selected { border-color: var(--primary); background: var(--row-selected-bg); }
+.phone-card-picture { flex: none; display: block; width: 44px; }
+.phone-card-picture > .avatar { width: 44px; height: 44px; font-size: 14px; }
+.phone-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.phone-card-head > :not(.phone-card-title) { flex: none; }
+.phone-card-title { flex: 0 1 auto; min-width: 0; font-size: 14px; font-weight: 600; color: var(--text); }
+.phone-card-title > a { color: inherit; }
+/* Links with a finger's height, close under the facts. */
+.phone-card-links { display: flex; flex-wrap: wrap; gap: 0 16px; margin-bottom: -8px; font-size: 13px; }
+.phone-card-links > a { display: inline-flex; align-items: center; gap: 6px; min-width: 44px; min-height: 44px; color: var(--primary-text); }
+.phone-card-actions { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.phone-card-actions :is(.btn, .btn-icon) { min-width: 44px; min-height: 44px; }
+/* A record's photo, or its kind's icon while it has none (record-photo.tsx). */
+.record-photo {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: calc(var(--radius) - 2px);
+  object-fit: cover;
+  background: var(--soft);
+  color: var(--muted);
+}
+/* A card's name takes the touches just under it too. With a link among the
+   facts, the name reaches up and the link down, each a finger's 44px. */
+.phone-card-main > a:first-child, .phone-card-main > :first-child a { z-index: var(--z-page); }
+@media (max-width: 640px) {
+  /* One box also where the name wraps, so its target goes around all of it. */
+  .phone-card-title > a { display: inline-block; }
+  .phone-card-main:has(> .facts a) { gap: 8px; }
+  .phone-card-main:has(> .facts a) > :first-child { --tap-up: -17px; --tap-down: -5px; }
+  .phone-card-main:has(> .facts a) > .facts { --tap-up: -5px; --tap-down: -17px; }
+  .phone-card-main:has(> .facts a) .phone-card-title { --tap-up: -16px; --tap-down: -4px; line-height: 24px; }
+  /* Names between the two reach both ways. */
+  .phone-card-main:has(> .facts .salespeople-names a) { gap: 14px; }
+  .phone-card-main > .facts .salespeople-names { --tap-up: var(--tap-fit); --tap-down: var(--tap-fit); }
+}

@@ -1,6 +1,7 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, test } from "../auth-fixture";
 import { businessDay } from "../business-day";
+import { openCard } from "../cards";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
 import { cancelEditing, startEditing } from "../live-edit";
@@ -135,6 +136,7 @@ test("fits a phone: nothing scrolls sideways, in the chart, the table or the pay
   await mockFullReport(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/analytics/overview");
+  await openCard(page, "cash-flow");
   const expectFits = async () => {
     expect(await pageFitsAcross(page)).toBe(true);
     expect(await scrollsSideways(card(page))).toEqual([]);

@@ -87,7 +87,7 @@ function Notes({ report, today }: { report: RevenueForecast; today: string }) {
           <ul className="forecast-weights">
             {weighted.map(({ stage, decided, chance }) => (
               <li key={stage}>
-                <T id="analytics.forecast.weight" values={{ stage: stageName(stage), chance, count: decided }}>{"{stage} {chance}, from {count} decided leads"}</T>
+                <Plural id="analytics.forecast.weight" count={decided} values={{ stage: stageName(stage), chance }} one="{stage} {chance}, from {count} decided lead" other="{stage} {chance}, from {count} decided leads" />
               </li>
             ))}
           </ul>

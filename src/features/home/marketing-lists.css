@@ -7,7 +7,7 @@
    line (a long name ends in "…" before it). */
 .marketing-events__venue { display: inline-block; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }
 .marketing-events__venue > .record-bubble { max-width: 100%; }
-.marketing-events__card-venue { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.marketing-events__card-venue { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marketing-events__card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
 .marketing-events__card-head > .status-pill { flex: none; }
 
@@ -38,3 +38,7 @@
 /* New order's chosen Pickup by person: its bubble, on the line a list would use. */
 .order-form__picked { display: flex; align-items: center; min-height: 40px; min-width: 0; }
 .marketing-events__past td { color: var(--muted); }
+@media (max-width: 640px) {
+  .handle-chips { gap: 20px 8px; }
+  .handle-chip:is(a) { overflow: visible; }
+}

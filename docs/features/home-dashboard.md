@@ -14,7 +14,10 @@ Anyone who can see the Dashboard can arrange it for themselves with **Customize*
 - On read, cards no longer on the Admin's layout drop out, and cards on it that the person has neither placed nor hidden (added since they saved) join the bottom of their first column (`cleanDashboardLayout`). A card the Admin hid or deleted is not on the Admin's layout. A card from another page drops out once that page no longer has it or the person can't open the page, and never joins by itself: a card the Admin adds to another page is on nobody's Dashboard until they add it.
 - With a layout, the Dashboard draws their columns (`DashboardColumns` in `src/features/home/dashboard-columns.tsx`, through `PageGrid`'s `arrange`). Each card is as wide as its column and keeps at least the height the Admin gave it. Without one, the Dashboard is the Admin's layout.
 - Role visibility still applies: a card the person's role can't see, or that has nothing to show this time (Waiting for Your Approval), is neither drawn nor offered in Customize, and keeps its place in the saved layout for when it shows again.
-- On a phone (760px wide or less) the columns stack: the first column's cards, then the second's, then the third's.
+- On a phone (640px wide or less) the cards are one carousel ([Page layouts › Cards on a phone](../page-layouts.md#cards-on-a-phone)): the first column's cards, then the second's, then the third's. Up to 760px the columns stack in the same order.
+- In a card narrower than about 400px (a phone's, or one of three columns) each row of a list (`src/features/home/dashboard-lists.tsx`) is a line of its own: the name across the card, its date, place and numbers under it. A fact with no value is left out there.
+- On a phone (640px wide or less) My Leads, My Tasks, All Tasks, Upcoming Events and Working Staff show their first five lines, then **View All** with the number of rows, which opens the page that lists them all (`FirstLines`). A card added from another page keeps that page's own rows.
+- All Tasks leaves out the tasks My Tasks already shows, at every width, and its number counts what is left (`src/features/home/dashboard-tasks.ts`). It lists them while My Tasks isn't on the Dashboard: hidden by the person, or by the Admin (from the person's role, or on a phone).
 
 ## Cards from other pages
 

@@ -7,6 +7,7 @@ import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { openSection } from "../section-folds";
 import { drawnHeadings, drawnLines } from "./printed-sections";
 import * as s from "../../../worker/db/schema";
 import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
@@ -650,7 +651,8 @@ test("New client beside the BEO's client picker is one line, as tall as the pick
 });
 
 // The BEO editor on a phone (390×844), in the proposal editor's
-// phone layout: a header, a sticky row of section chips, each line a row whose
+// phone layout: a header, a sticky row of section chips, the sections folded to
+// their names but the open one (openPhone opens Food), each line a row whose
 // "⋯", note or "+ Add note" opens its sheet, and a bottom bar.
 const phoneBar = (page: Page) => page.getByRole("region", { name: "Bottom Bar" });
 const sideways = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -668,11 +670,12 @@ async function openPhone(page: Page, options: Parameters<typeof seed>[0] = {}) {
   await seed(options);
   await storage(page);
   await page.goto(beoPage());
+  await openSection(page, "Food");
   await expect(section(page, "Food").getByRole("list", { name: "Appetizers Dishes" }).getByRole("listitem")).toHaveCount(4);
 }
 const noteBox = "Note for the Kitchen and Bar (Optional)";
 
-test("on a phone the BEO editor is one column under section chips; nothing scrolls sideways and every control is a finger tall", async ({ page }) => {
+test("on a phone the BEO editor is one column under section chips; whichever section is open, nothing scrolls sideways and every control is a finger tall", async ({ page }) => {
   await openPhone(page, { lines: true });
   await expect(page.getByText("BEO · Editing")).toBeVisible();
   await expect(page.getByRole("heading", { level: 1, name: "Fall gala" })).toBeVisible();
@@ -693,15 +696,24 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
   await expect(menu.getByText("Kitchen Note for Appetizers")).toBeVisible();
   await expect(menu.getByRole("button", { name: "Override Food" })).toBeVisible();
   await expect(menu.getByRole("list", { name: "Custom Items" })).toContainText("Synthetic cocoa bar");
+  await expectNoCrowding(menu);
   // Drinks under their package; Staff with "count · hours" on the right.
+  await openSection(page, "Drinks");
   await expect(section(page, "Drinks").getByRole("list", { name: "Synthetic soft drinks Drinks" }).getByRole("listitem")).toHaveText(["Synthetic lemonade", "Synthetic iced tea"].map((name) => new RegExp(name)));
+  await expectNoCrowding(section(page, "Drinks"));
+  await openSection(page, "Staff");
   await expect(section(page, "Staff").getByRole("listitem")).toContainText("3 · 5 h");
   await expect(phoneBar(page)).toContainText("No unsaved changes");
   await expect(phoneBar(page).getByRole("button")).toHaveText(["Preview", "Save"]);
 
-  // No sideways scroll, and every control at least 44 px.
-  expect(await sideways(page)).toBe(0);
-  expect(await shortControls(page)).toEqual([]);
+  // No sideways scroll, and every control at least 44 px, with each section
+  // open. This BEO has none of the event's own records to show, so no cleanup,
+  // run of show, layout or pull list.
+  for (const name of ["Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Schedule", "Photos of the Space", "Custom Sections"]) {
+    await openSection(page, name);
+    expect(await sideways(page), name).toBe(0);
+    expect(await shortControls(page), name).toEqual([]);
+  }
   // Scrolled to the end, the bar sits under the last section.
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const bar = (await phoneBar(page).boundingBox())!;
@@ -710,14 +722,13 @@ test("on a phone the BEO editor is one column under section chips; nothing scrol
     return last.y + last.height - bar.y;
   }).toBeLessThanOrEqual(0);
   expect(await sideways(page)).toBe(0);
-  await expectNoCrowding(menu);
-  await expectNoCrowding(section(page, "Drinks"));
   await expectNoCrowding(phoneBar(page));
 });
 
 test("on a phone a drink's note typed in its sheet shows in italics after Done and prints in the preview after Save", async ({ page }) => {
   await openPhone(page, { lines: true });
   const drinks = section(page, "Drinks");
+  await openSection(page, "Drinks");
   await drinks.getByRole("button", { name: "More for Synthetic lemonade" }).click();
   const sheet = page.getByRole("dialog", { name: "Synthetic lemonade" });
   await expect(sheet).toContainText("Synthetic soft drinks · from the proposal");
@@ -743,6 +754,7 @@ test("on a phone a drink's note typed in its sheet shows in italics after Done a
 
 test("on a phone + Add note opens the line's sheet with its note box focused, labelled for who reads it", async ({ page }) => {
   await openPhone(page, { lines: true });
+  await openSection(page, "Staff");
   await section(page, "Staff").getByRole("button", { name: "Add Note to Synthetic server", exact: true }).click();
   const staff = page.getByRole("dialog", { name: "Synthetic server" });
   await expect(staff.getByLabel("Note for the Team (Optional)")).toBeFocused();
@@ -754,21 +766,25 @@ test("on a phone + Add note opens the line's sheet with its note box focused, la
   await section(page, "Staff").getByRole("button", { name: /^Edit Note for Synthetic server/ }).click();
   await expect(staff.getByLabel("Note for the Team (Optional)")).toBeFocused();
   await staff.getByRole("button", { name: "Done" }).click();
+  await openSection(page, "Setup and Decor List");
   await section(page, "Setup and Decor List").getByRole("button", { name: "Add Note to Synthetic linen", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Synthetic linen" }).getByLabel("Note (Optional)")).toBeFocused();
   await page.getByRole("dialog", { name: "Synthetic linen" }).getByRole("button", { name: "Done" }).click();
+  await openSection(page, "Food");
   await section(page, "Food").getByRole("button", { name: "Add Note to Synthetic cocoa bar", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Synthetic cocoa bar" }).getByLabel(noteBox)).toBeFocused();
 });
 
 test("on a phone a note that started from the recipe's says so in its sheet", async ({ page }) => {
   await openPhone(page, { withRecipes: true });
+  await openSection(page, "Drinks");
   await section(page, "Drinks").getByRole("button", { name: /^Edit Note for Synthetic mule/ }).click();
   const sheet = page.getByRole("dialog", { name: "Synthetic mule" });
   await expect(sheet.getByLabel(noteBox)).toHaveValue("Shake hard, double strain");
   await expect(sheet).toContainText("Started from the recipe's note. Prints under this line on the BEO and the kitchen sheet.");
   await sheet.getByRole("button", { name: "Done" }).click();
   // A dish with no note whose recipe has one offers Use recipe note.
+  await openSection(page, "Food");
   await section(page, "Food").getByRole("button", { name: "Add Note to Synthetic dish 1", exact: true }).click();
   const dish = page.getByRole("dialog", { name: "Synthetic dish 1" });
   await dish.getByRole("button", { name: "Use Recipe Note" }).click();

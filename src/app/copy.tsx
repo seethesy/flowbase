@@ -37,6 +37,7 @@ import { wordingLoaded } from "./entrance";
 import { currentCrmName, useCrmName } from "./crm-name";
 import { showSaved } from "./saved-value";
 import { CRM_NAME_PLACEHOLDER, withCrmName } from "../../shared/crm-name";
+import { FactText, gluedDots, hasDot } from "../components/shared/facts";
 
 // Admin live text editing. Every built-in string on a screen is a
 // <T id="area.screen.element">Default text</T> (or useCopy for an input
@@ -460,11 +461,16 @@ export function shownText(live: LiveEdit, node: ReactNode): string {
 }
 
 function interpolate(text: string, crmName: string, values?: Record<string, ReactNode>): ReactNode {
-  if (!values) return withCrmName(text, crmName);
+  if (hasDot(text)) return <FactText>{filled(text, crmName, values)}</FactText>;
+  return filled(text, crmName, values);
+}
+
+function filled(text: string, crmName: string, values?: Record<string, ReactNode>): ReactNode {
+  if (!values) return gluedDots(withCrmName(text, crmName));
   const all: Record<string, ReactNode> = { ...values, [CRM_NAME_PLACEHOLDER]: crmName };
   return splitPlaceholders(text).map((part, index) =>
     "text" in part ? (
-      <Fragment key={index}>{part.text}</Fragment>
+      <Fragment key={index}>{gluedDots(part.text)}</Fragment>
     ) : (
       <Fragment key={index}>{part.name in all ? all[part.name] : `{${part.name}}`}</Fragment>
     ),
@@ -601,10 +607,11 @@ export function LabelT({ id, value, children }: { id: string; value: string; chi
 // parts are <T> or <LabelT> elements. Falsy parts are left out, like .filter(Boolean).
 export function joined(parts: ReactNode[], separator = " · "): ReactNode {
   const shown = parts.filter(Boolean);
-  return shown.map((part, index) => (
+  const list = shown.map((part, index) => (
     <Fragment key={index}>
-      {index > 0 && separator}
+      {index > 0 && gluedDots(separator)}
       {part}
     </Fragment>
   ));
+  return shown.length > 1 && hasDot(separator) ? <FactText>{list}</FactText> : list;
 }

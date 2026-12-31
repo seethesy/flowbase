@@ -41,17 +41,12 @@ import { SkillChips, skillFilterOptions, skillOptions, useAnyLabel } from "./ski
 import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills";
 import { filterSkillIds, matchesSkillFilter } from "../../../shared/skills";
 import { InviteStaffDrawer } from "../settings/users";
-import { assignableRoles, hiddenLabel, mobileLabel, yesNoLabel, yesNoValue } from "./staff-labels";
+import { StaffCard } from "./staff-card";
+import { assignableRoles, hiddenLabel, mobileLabel, shownPositions, statusLabel, yesNoLabel, yesNoValue } from "./staff-labels";
 
 // Staff directory: one list of staff with the positions they can work (a row
 // opens the person's profile, staff-profile.tsx). Phone numbers show to FT+ and to the person; notes to FT+.
 
-const statusLabel = (member: StaffMember) =>
-  member.active
-    ? "Active"
-    : member.status === "pending"
-      ? "Invited"
-      : "Inactive";
 const yesNoMatches = (filter: string, value: boolean | null) =>
   !filter || (filter === "unset" ? value === null : yesNoValue(value) === filter);
 // Any of the picked answers.
@@ -60,10 +55,6 @@ const yesNoMatchesAny = (filters: string[], value: boolean | null) =>
 const yesNoFilterOptions = [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }, { value: "unset", label: "Not set" }];
 // Staff without an account have a blank role.
 const roleOf = (member: StaffMember) => (member.role ? roleLabel(member.role) : "");
-// The profile's positions, or, with none set, the ones the person is
-// scheduled for on the staffing sheet.
-const shownPositions = (member: StaffMember) =>
-  member.positions.length ? member.positions : (member.scheduledPositions ?? []);
 
 // Staffing › Staff directory: Name, Positions, Role (Admin and
 // Technical only), Phone, Email and Status. Clicking a row opens the profile.
@@ -248,7 +239,8 @@ export function StaffDirectory() {
           data={data}
           columns={columns}
           onRow={(member) => navigate(`/staff/${member.id}`)}
-          label={<T id="staff.staff-directory.staff-3">staff</T>}
+          phoneCard={(member, shows) => <StaffCard member={member} shows={shows} />}
+          label={<T id="staff.staff-directory.staff-3">staff</T>} labelOne={<T id="staff.staff-directory.staff-3-one">staff member</T>}
           exportName="staff"
           selection={manage || roles || writesSkills ? {
             rowId: (row) => row.id,

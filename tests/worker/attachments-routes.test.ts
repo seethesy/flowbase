@@ -61,3 +61,16 @@ it("answers 503 when file storage isn't configured", async () => {
   expect(response.status).toBe(503);
   expect((await response.json()).error.code).toBe("STORAGE_NOT_CONFIGURED");
 });
+
+it.each([
+  ["no records", "recordType=venue"],
+  ["a record id that isn't one", "recordType=venue&ids=plan"],
+  ["an unknown record type", `recordType=invoice&ids=${recordId}`],
+  ["more records than a page of cards holds", `recordType=venue&ids=${Array.from({ length: 101 }, () => crypto.randomUUID()).join(",")}`],
+])("refuses card photos for %s", async (_label, query) => {
+  expect((await app.request(`/api/attachments/covers?${query}`, {}, env)).status).toBe(400);
+});
+it("gives no card photos without file storage", async () => {
+  const response = await app.request(`/api/attachments/covers?recordType=venue&ids=${recordId}`, {}, env);
+  expect(await response.json()).toEqual({ urls: {}, urlsExpireAt: null });
+});

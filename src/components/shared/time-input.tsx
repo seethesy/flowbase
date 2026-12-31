@@ -15,6 +15,9 @@ type TimeProps = Omit<ComponentProps<"input">, "type" | "value" | "onChange" | "
   // Minutes between the suggested times, for a field with a step of its own;
   // the business's interval otherwise.
   interval?: number;
+  // `disabled` only while the value saves: Clear keeps its place, so nothing
+  // moves under a finger that is pressing something else.
+  saving?: boolean;
 };
 
 const HOURS = Array.from({ length: 12 }, (_, index) => String(index + 1));
@@ -52,7 +55,7 @@ function emit(onChange: TimeProps["onChange"], value: string) {
 // all three. The parent still receives the stored HH:mm value; a time with a
 // missing or wrong part keeps its last good value, says what is missing and
 // blocks Save (focusInvalidTime). An empty time shows "--" and clears it.
-export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label": label = "Time", disabled, required, className, id, compact = false, interval: step }: TimeProps) {
+export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label": label = "Time", disabled, required, className, id, compact = false, interval: step, saving = false }: TimeProps) {
   const [parts, setParts] = useState<TimeParts>(() => splitTime(value));
   const [checked, setChecked] = useState(false);
   const within = useRef(false);
@@ -130,12 +133,12 @@ export function TimeInput({ value = "", onChange, onBlur, onKeyDown, "aria-label
         aria-pressed={parts.period === period} data-missing={period === "AM" ? isMissing("period") : undefined}
         onClick={() => update({ ...parts, period })} onKeyDown={keys}>{period}</button>)}
     </span>
-    {(compact || !required) && joined !== "" && !disabled && <button type="button" className="time-input__clear"
+    {(compact || !required) && joined !== "" && (!disabled || saving) && <button type="button" className="time-input__clear" disabled={disabled}
       aria-label={`Clear ${label}`} onClick={() => update({ hour: "", minute: "", period: "" })}>
       {compact ? <X size={14} aria-hidden /> : <T id="shared.time-input.clear">Clear</T>}
     </button>}
     {/* The × keeps its place while the time is empty, so nothing moves as it is typed. */}
-    {compact && (joined === "" || disabled) && <span className="time-input__clear" aria-hidden="true" />}
+    {compact && (joined === "" || (disabled && !saving)) && <span className="time-input__clear" aria-hidden="true" />}
     <datalist id={`${listId}-hours`}>{HOURS.map((hour) => <option key={hour} value={hour} />)}</datalist>
     <datalist id={`${listId}-minutes`} data-interval={interval}>{minutes.map((minute) => <option key={minute} value={minute} />)}</datalist>
     {showError && <small className="time-input__error" role="alert">

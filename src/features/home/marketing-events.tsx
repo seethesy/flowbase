@@ -8,7 +8,7 @@ import { Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { LoadMore, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
-import { Button, DataTable, ErrorText, FilterBar, RecordBubble, SearchInput } from "../../components/shared";
+import { Button, DataTable, ErrorText, Facts, FilterBar, RecordBubble, SearchInput, type CardShows } from "../../components/shared";
 import { useFilterSet } from "../../components/filter-row";
 import { StatusPill } from "../../components/ui/status-pill";
 import { marketingApi } from "../../services/marketing";
@@ -16,6 +16,7 @@ import { EventForm } from "../events/event-form";
 import { date as dateLabel, time as timeLabel } from "../events/event-format";
 import { eventStatusLabels, internalEventType } from "../../../shared/core-records";
 import { marketingEventMatches, marketingEventsInOrder, posterLinksEnd, type MarketingEventRow } from "../../../shared/marketing-events";
+import { counted } from "../../../shared/plural";
 import "./marketing-lists.css";
 
 // Marketing › Events: the events flagged "Show on
@@ -80,11 +81,11 @@ export function MarketingEventsTable() {
     {
       id: "menu",
       header: "Menu",
-      accessorFn: (row) => (row.menuDishes === null ? "" : `${row.menuDishes} dishes`),
+      accessorFn: (row) => (row.menuDishes === null ? "" : counted(row.menuDishes, "dish", "dishes")),
       cell: ({ row }) => row.original.menuDishes === null
         ? <Link className="marketing-list__link" to={`/kitchen/events/${row.original.id}`}><T id="marketing-events.menu.add">Add Menu</T></Link>
         : <Link className="marketing-list__link" to={`/kitchen/events/${row.original.id}`}>
-            <T id="marketing-events.menu.dishes" values={{ count: row.original.menuDishes }}>{"{count} dishes"}</T>
+            <Plural id="marketing-events.menu.dishes" count={row.original.menuDishes} one="{count} dish" other="{count} dishes" />
           </Link>,
     },
     {
@@ -94,7 +95,7 @@ export function MarketingEventsTable() {
       cell: ({ row }) => (
         <Link className="marketing-list__link" to={`/events/${row.original.id}/operations?tab=timeline`}>
           {row.original.scheduleCount
-            ? <T id="marketing-events.schedule.entries" values={{ count: row.original.scheduleCount }}>{"{count} entries"}</T>
+            ? <Plural id="marketing-events.schedule.entries" count={row.original.scheduleCount} one="{count} entry" other="{count} entries" />
             : <T id="marketing-events.schedule.add">Add Schedule</T>}
         </Link>
       ),
@@ -119,8 +120,8 @@ export function MarketingEventsTable() {
           search={false} copyKey="marketing.events-table" data={rows} columns={columns}
           rowHref={(row) => `/events/${row.id}`}
           rowClassName={(row) => (comingIds.has(row.id) ? undefined : "marketing-events__past")}
-          phoneCard={(row) => <EventCard row={row} />}
-          label={<T id="marketing-events.label">marketing events</T>}
+          phoneCard={(row, shows) => <EventCard row={row} shows={shows} />}
+          label={<T id="marketing-events.label">marketing events</T>} labelOne={<T id="marketing-events.label-one">marketing event</T>}
           empty={{ title: <T id="marketing-events.empty">No marketing events yet.</T>, icon: CalendarDays }} />
       )}
       {past.failed && <LoadMore list={past} />}
@@ -142,22 +143,22 @@ function VenueText({ row }: { row: MarketingEventRow }) {
 // status at the top right, its date and time on one line, then the venue and
 // guests. The status shares the name's line, so the date and time have the
 // card's full width. A tap anywhere opens the event, as the row does.
-function EventCard({ row }: { row: MarketingEventRow }) {
+function EventCard({ row, shows }: { row: MarketingEventRow; shows: CardShows }) {
+  const venue = shows("venue") && (row.venue?.name ?? row.address);
+  const guests = shows("guests") ? row.guestCount : null;
   return (
     <>
-      <PosterThumb row={row} />
+      {shows("poster") && <PosterThumb row={row} />}
       <span className="phone-card-main">
         <span className="marketing-events__card-head">
           <RecordBubble kind="event" id={row.id} oneLine>{row.title}</RecordBubble>
-          <StatusPill status={row.status} />
+          {shows("status") && <StatusPill status={row.status} />}
         </span>
-        <span className="phone-card-meta"><span>{dateLabel(row.date)}</span><span>{timeRange(row)}</span></span>
-        {(row.venue || row.address || row.guestCount !== null) && (
-          <span className="phone-card-meta">
-            {(row.venue || row.address) && <span className="marketing-events__card-venue">{row.venue?.name ?? row.address}</span>}
-            {row.guestCount !== null && <span><Plural id="marketing-events.card.guests" count={row.guestCount} one="{count} guest" other="{count} guests" /></span>}
-          </span>
-        )}
+        <Facts className="phone-card-meta">{shows("date") && dateLabel(row.date)}{shows("time") && timeRange(row)}</Facts>
+        <Facts className="phone-card-meta">
+          {venue && <span className="marketing-events__card-venue">{venue}</span>}
+          {guests !== null && <Plural id="marketing-events.card.guests" count={guests} one="{count} guest" other="{count} guests" />}
+        </Facts>
       </span>
     </>
   );

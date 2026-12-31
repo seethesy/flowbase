@@ -34,23 +34,28 @@ export async function expectScreenWide(page: Page) {
 // box inside the window, and the page still has no sideways scroll. Answers
 // whether the box had anything to scroll.
 export async function expectLastColumnInside(page: Page, table: Locator) {
-  const edges = await table.evaluate((element) => {
-    let box: Element = document.documentElement;
-    for (let parent = element.parentElement; parent; parent = parent.parentElement)
-      if (["auto", "scroll"].includes(getComputedStyle(parent).overflowX)) { box = parent; break; }
-    const scrolls = box.scrollWidth > box.clientWidth + 1;
-    box.scrollLeft = box.scrollWidth;
-    const heads = element.querySelectorAll("thead th");
-    const last = heads[heads.length - 1]!.getBoundingClientRect();
-    const screen = document.documentElement.clientWidth;
-    const frame = box === document.documentElement ? { left: 0, right: screen } : box.getBoundingClientRect();
-    return { scrolls, last: { left: last.left, right: last.right }, box: { left: frame.left, right: frame.right }, screen };
-  });
-  expect(edges.last.right, "the last column ends inside its scroll box").toBeLessThanOrEqual(edges.box.right + 1);
-  expect(edges.last.right, "the last column shows").toBeGreaterThan(edges.box.left);
-  expect(edges.box.right, "the scroll box ends inside the window").toBeLessThanOrEqual(edges.screen + 1);
+  let scrolls = false;
+  // Again until it holds: the table is drawn anew when the window's width changes.
+  await expect(async () => {
+    const edges = await table.evaluate((element) => {
+      let box: Element = document.documentElement;
+      for (let parent = element.parentElement; parent; parent = parent.parentElement)
+        if (["auto", "scroll"].includes(getComputedStyle(parent).overflowX)) { box = parent; break; }
+      const scrolls = box.scrollWidth > box.clientWidth + 1;
+      box.scrollLeft = box.scrollWidth;
+      const heads = element.querySelectorAll("thead th");
+      const last = heads[heads.length - 1]!.getBoundingClientRect();
+      const screen = document.documentElement.clientWidth;
+      const frame = box === document.documentElement ? { left: 0, right: screen } : box.getBoundingClientRect();
+      return { scrolls, last: { left: last.left, right: last.right }, box: { left: frame.left, right: frame.right }, screen };
+    });
+    expect(edges.last.right, "the last column ends inside its scroll box").toBeLessThanOrEqual(edges.box.right + 1);
+    expect(edges.last.right, "the last column shows").toBeGreaterThan(edges.box.left);
+    expect(edges.box.right, "the scroll box ends inside the window").toBeLessThanOrEqual(edges.screen + 1);
+    scrolls = edges.scrolls;
+  }).toPass({ timeout: 5_000 });
   await expectScreenWide(page);
-  return edges.scrolls;
+  return scrolls;
 }
 
 // A column heading only screen readers get: in the accessibility tree by its

@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { breadcrumbTrail, matchNavigation, pageBelowTab, pageHiddenFrom } from "./navigation";
+import { entryWithCards, leaveOpenCards, RETURN_TO, takeOverReturned } from "./live-edit/carousel/open-cards";
+import { useHashLanding } from "./open-card";
 import { usePermissions } from "./permissions";
 import { FOLD_ALL_RANK, FoldAllSlot } from "../components/shared/card-fold";
 
@@ -55,6 +57,9 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
     } catch { return []; }
   });
   const previous = useRef(path);
+  useEffect(() => leaveOpenCards(location.pathname), [location.pathname]);
+  useEffect(takeOverReturned, [location.key]);
+  useHashLanding();
   useEffect(() => {
     if (previous.current === path) return;
     const from = previous.current;
@@ -81,6 +86,9 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
     const state = { ...(location.state as Record<string, unknown> | null) };
     delete state.navigationTrail;
     delete state.keepTrail;
+    delete state[RETURN_TO];
+    // On a phone the way back also opens the cards that are open now.
+    Object.assign(state, entryWithCards());
     return Object.keys(state).length ? { state } : {};
   };
   // A creation form ("…/new") is left behind once saved: it never becomes a

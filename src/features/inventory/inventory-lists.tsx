@@ -28,6 +28,7 @@ import {
   DataTable,
   ErrorText,
   SelectionDropdown,
+  type CardShows,
 } from "../../components/shared";
 import { ChangeLocation, SetVendor } from "./inventory-bulk";
 import { ItemForm } from "./inventory-item-form";
@@ -42,11 +43,12 @@ import {
 import "./inventory.css";
 import { IngredientStockPill, KitchenHeading, ingredientStockText } from "../kitchen/kitchen-screen";
 import { InventoryHeading, StockPill, stockLabel, stockState } from "./inventory-screen";
+import { IngredientCard, StockCard } from "./inventory-cards";
 import { StartCount } from "./stock-counts";
 import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
-import { T, useCopy, LabelT, joined } from "../../app/copy";
+import { Plural, T, useCopy, LabelT, joined } from "../../app/copy";
 import { FilterItem, LayoutItem } from "../../app/live-edit/layout-row";
 
 // Unit cost in a CSV file: dollars without formatting, blank when unknown.
@@ -224,6 +226,11 @@ function classificationColumns(
     },
   ];
 }
+
+// A card's category: the item's inventory category, else the older category it
+// is filed under (on the Bar list a column of its own), unless its column is hidden.
+const cardCategory = (item: InventoryItem, catalog: Awaited<ReturnType<typeof inventoryCategoriesApi.list>> | undefined, shows: CardShows, olderColumn = "categoryId") =>
+  (shows("categoryId") && catalog?.categories.find((entry) => entry.id === item.categoryId)?.name) || (shows(olderColumn) ? item.category : "");
 
 // The Inventory screen's Inventory tab: the Master inventory
 // list (rentals, decor, supplies and services; bar stock and ingredients have
@@ -430,7 +437,9 @@ export function InventoryList() {
                 data={data}
                 columns={columns}
                 onRow={(item) => navigate(`/inventory/${item.id}`)}
-                label={<T id="inventory-lists.inventory-list.items-3">items</T>}
+                phoneCard={(item, shows) => <StockCard item={item} shows={shows} icon={Package} onHand="quantity"
+                  category={cardCategory(item, catalog.data, shows)} location={locationOf(item)} />}
+                label={<T id="inventory-lists.inventory-list.items-3">items</T>} labelOne={<T id="inventory-lists.inventory-list.items-3-one">item</T>}
                 exportName="inventory"
                 exportAll={items.loadAll}
                 paging={items}
@@ -657,8 +666,7 @@ export function IngredientList() {
               </label>
             </FilterItem>
             <span className="result-count">
-              {data.length}
-              {items.hasMore ? "+" : ""} <T id="inventory-lists.ingredient-list.ingredients-2">ingredients</T>
+              {items.hasMore ? <T id="inventory-lists.ingredient-list.shown-more" values={{ dataCount: data.length }}>{"{dataCount}+ ingredients"}</T> : <Plural id="inventory-lists.ingredient-list.shown" count={data.length} values={{ dataCount: data.length }} one="{dataCount} ingredient" other="{dataCount} ingredients" />}
             </span>
           </FilterBar>
           {items.error ? (
@@ -684,7 +692,8 @@ export function IngredientList() {
             data={data}
             columns={columns}
             onRow={(item) => navigate(`/inventory/${item.id}`)}
-            label={<T id="inventory-lists.ingredient-list.ingredients-2">ingredients</T>}
+            phoneCard={(item, shows) => <IngredientCard item={item} shows={shows} category={cardCategory(item, catalog.data, shows)} />}
+            label={<T id="inventory-lists.ingredient-list.ingredients-2">ingredients</T>} labelOne={<T id="inventory-lists.ingredient-list.ingredients-2-one">ingredient</T>}
             exportName="ingredients"
             exportAll={items.loadAll}
             paging={items}
@@ -705,7 +714,7 @@ export function IngredientList() {
 
 // Bar stock: the Bar Inventory list, counted, flagged below
 // par and costed like ingredients. Bar stock is kept at locations, which no bar
-// screen shows unless Columns turns Location on here.
+// table shows unless Columns turns Location on here; a phone's card shows it.
 export function BarList() {
   const searchNameOrBrandPlaceholder = useCopy("inventory-lists.bar-list.search-name-or-brand.placeholder", "Search name or brand…");
   const distributorPlaceholder = useCopy("inventory-lists.bar-list.distributor.placeholder", "Distributor");
@@ -936,7 +945,7 @@ export function BarList() {
               </label>
             </FilterItem>
             <span className="result-count">
-              {items.hasMore ? <T id="inventory-lists.bar-list.bar-items" values={{ dataCount: data.length }}>{"{dataCount}+ bar items"}</T> : <T id="inventory-lists.bar-list.bar-items-2" values={{ dataCount: data.length }}>{"{dataCount} bar items"}</T>}
+              {items.hasMore ? <T id="inventory-lists.bar-list.bar-items" values={{ dataCount: data.length }}>{"{dataCount}+ bar items"}</T> : <Plural id="inventory-lists.bar-list.bar-items-2" count={data.length} values={{ dataCount: data.length }} one="{dataCount} bar item" other="{dataCount} bar items" />}
             </span>
           </FilterBar>
           {items.error ? (
@@ -964,7 +973,9 @@ export function BarList() {
             data={data}
             columns={columns}
             onRow={(item) => navigate(`/inventory/${item.id}`)}
-            label={<T id="inventory-lists.bar-list.bar-items-3">bar items</T>}
+            phoneCard={(item, shows) => <StockCard item={item} shows={shows} icon={Wine} onHand="onHand"
+              category={cardCategory(item, catalog.data, shows, "category")} location={locationOf(item)} />}
+            label={<T id="inventory-lists.bar-list.bar-items-3">bar items</T>} labelOne={<T id="inventory-lists.bar-list.bar-items-3-one">bar item</T>}
             exportName="bar"
             exportAll={items.loadAll}
             paging={items}

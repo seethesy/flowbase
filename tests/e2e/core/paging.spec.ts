@@ -21,7 +21,7 @@ test("a client beyond the first page is found by searching", async ({ page }) =>
   await expect(page.getByText("100+ clients", { exact: true })).toBeVisible();
   await expect(page.getByText("Zinnia Hall", { exact: true })).toHaveCount(0);
   await page.getByPlaceholder("Search clients or contacts…").fill("Zinnia");
-  await expect(page.getByText("1 clients", { exact: true })).toBeVisible();
+  await expect(page.getByText("1 client", { exact: true })).toBeVisible();
   await page.getByRole("row", { name: /Zinnia Hall/ }).getByRole("cell").first().click();
   await expect(
     page.getByRole("heading", { name: "Zinnia Hall", level: 1 }),

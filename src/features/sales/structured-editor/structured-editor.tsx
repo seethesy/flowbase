@@ -62,6 +62,7 @@ import {
   Chip, ColorKey, EditLockNotice, EditorCard, EditorToolbar, PhoneAdd, PhoneBar, PhoneChips, PhoneHeader, PhoneRow, RowSheet, SectionsRail, SheetActions, SheetField,
   useEditLock, useWiderThan, type ColorKeyEntry, type PhoneChip,
 } from "./editor-chrome";
+import { SectionFolds, useSectionError } from "./section-folds";
 import "./structured-editor.css";
 
 // The structured proposal editor. A proposal is generated from the
@@ -352,6 +353,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
   // Where the document comes from: the phone's header and the desktop's crumbs.
   const made = pdfId ? <T id="structured-editor.head.imported">Imported from a PDF</T> : <T id="structured-editor.head.new">New from template</T>;
   const original = beside && pdf && <PdfBeside version={pdf} />;
+  const chips = proposalChips(blocks, document.customSections);
   const modeSwitch = <ModeSwitch mode={mode} onChange={setMode} />;
   const pages = mode === "layout" && input && (
     <LayoutMode host={{
@@ -381,10 +383,12 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
         {notices}
         {original}
         {modeSwitch}
-        {pages || <>
-          <PhoneChips chips={proposalChips(blocks, document.customSections)} />
-          <div className="structured-editor-blocks">{blockEditors}</div>
-        </>}
+        {pages || (
+          <SectionFolds page="proposals.structured" sections={blocks.map((block) => `block-${block.id}`)} chips={chips}>
+            <PhoneChips chips={chips} />
+            <div className="structured-editor-blocks">{blockEditors}</div>
+          </SectionFolds>
+        )}
         <PhoneBar start={<><T id="structured-editor.phone.estimated-total">Estimated Total</T><strong aria-label="Estimated Total">{formatCents(total)}</strong></>}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.phone.preview">Preview</T></Button>
           <Button shortcut="save" disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
@@ -502,8 +506,9 @@ export type BlockProps = {
 // Each section is a soft card with its kind as a bar on the left
 // edge; its state chips (Prices locked, Locked client text) and totals sit at
 // the top right.
-function BlockEditor(props: BlockProps) {
-  const { block, context, document } = props;
+function BlockEditor(given: BlockProps) {
+  const { block, context, document } = given;
+  const props = { ...given, onError: useSectionError(`block-${block.id}`, given.onError) };
   // Prices sit behind a lock per section, locked each time the editor opens.
   const [locked, setLocked] = useState(true);
   // On a phone a section's total is a row at its end instead.
@@ -687,8 +692,8 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
       case "duration": case "time":
         return (
           <span className="info-item-inputs">
-            <TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} />
-            <TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} />
+            <TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} saving={saving} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} />
+            <TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} saving={saving} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} />
           </span>
         );
       case "eventTitle":
@@ -727,11 +732,11 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
                   <Fragment key={key}>
                     <div className="structured-field">
                       <dt><T id="structured-editor.fields.starts">Starts</T></dt>
-                      <dd><TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} /></dd>
+                      <dd><TimeInput aria-label="Start Time" value={draft.startTime} disabled={disabled} saving={saving} onChange={(change) => set({ startTime: change.target.value })} onBlur={blur} /></dd>
                     </div>
                     <div className="structured-field">
                       <dt><T id="structured-editor.fields.ends">Ends</T></dt>
-                      <dd><TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} /></dd>
+                      <dd><TimeInput aria-label="End Time" value={draft.endTime ?? ""} disabled={disabled} saving={saving} onChange={(change) => set({ endTime: change.target.value || null })} onBlur={blur} /></dd>
                     </div>
                   </Fragment>
                 )
@@ -743,7 +748,7 @@ export function FieldsEditor({ block, context, document, editable, onChange, onE
                 )))}
             </dl>
           )}
-          {saving && <small className="muted" role="status"><T id="structured-editor.fields.saving">Saving to the event…</T></small>}
+          <small className="muted structured-fields-saving" role="status">{saving && <T id="structured-editor.fields.saving">Saving to the event…</T>}</small>
         </>
       )}
       {block.schedule && !document.beo && <ScheduleEditor rows={document.schedule} editable={editable} onChange={(schedule) => onChange({ ...document, schedule })} />}

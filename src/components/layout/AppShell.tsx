@@ -19,6 +19,7 @@ import { rememberRecord } from "../../app/last-record";
 import { useBackScroll } from "../../app/back-state";
 import { DetailDrawer, LoadingSkeleton, RoleText, ToastHost, TopLoadingBar, usePhone } from "../shared";
 import { useMediaQuery } from "../shared/use-phone";
+import { useTabStrip } from "../shared/tab-strip";
 import { FOLD_ALL_RANK, FoldAllProvider, FoldAllSlot } from "../shared/card-fold";
 import { collapseTrail, NavigationTrail, TrailBackLink, useNavigationTrail, type TrailEntry } from "../../app/navigation-trail";
 import { TrackingNotice } from "../TrackingNotice";
@@ -39,6 +40,9 @@ const GuideOverlay = lazy(() => import("../../features/help/guide-tour").then((m
 import { useGuideOverlay } from "../../features/help/guide-state";
 import { ActionBar } from "../../features/home/action-bar";
 import { PageJump } from "./page-jump";
+import { PhonePageName } from "./phone-page-name";
+import "./phone-chrome.css";
+import { useFieldInView } from "./field-in-view";
 import { ShortcutActions } from "./shortcut-actions";
 import { shortcutTo, useShortcutTitle } from "../../app/shortcuts";
 import { T, useCopy, useLiveEdit } from "../../app/copy";
@@ -73,6 +77,7 @@ import { useLoadProfilePictures } from "../../app/profile-pictures";
 import { AvatarFace, PersonAvatar } from "../shared/person-avatar";
 import { entranceReady } from "../../app/entrance";
 import { roles } from "../../../shared/access";
+import { counted } from "../../../shared/plural";
 // Headings, tabs and crumbs share one key per name (nav.<name>), so an
 // edited name reads the same in the sidebar, the tabs and the breadcrumb.
 // Navigation links say which heading they came from,
@@ -127,8 +132,8 @@ export function Breadcrumbs() {
   if (phone) {
     // A phone shows a back arrow and the page's name instead of the
     // breadcrumb. The arrow goes where the back link does, the trail's last
-    // step, else the nearest parent; a heading's first tab is named after its
-    // heading (Events, not Overview).
+    // step, else the nearest parent. Until the page's own title is up, a
+    // heading's first tab is named after its heading (Events, not Overview).
     const visited = trail.filter((entry) => {
       const match = matchNavigation(entry.to);
       return !match || !pageHiddenFrom(match, actor);
@@ -144,7 +149,7 @@ export function Breadcrumbs() {
       <nav className="breadcrumbs breadcrumbs-phone" aria-label="Breadcrumb">
         {back?.to && <Link className="phone-back" to={linkFrom(here, search, back.to)} state={preferredGroup ? { ...back.state, navGroup: preferredGroup } : back.state}
           aria-label={backLabel} title={back.label}><ArrowLeft size={20} aria-hidden="true" /></Link>}
-        <span className="phone-page-name" aria-current="page"><CrumbText crumb={page} name={name} /></span>
+        <PhonePageName><CrumbText crumb={page} name={name} /></PhonePageName>
       </nav>
     );
   }
@@ -375,7 +380,7 @@ function SidebarHeading({ shown, active, collapsed, close }: { shown: NavGroup; 
 function MessagesBadge() {
   const unread = useUnreadMessages();
   if (!unread) return null;
-  return <span className="sidebar-badge" aria-label={`${unread} unread messages`}>{unread > 99 ? "99+" : unread}</span>;
+  return <span className="sidebar-badge" aria-label={counted(unread, "unread message")}>{unread > 99 ? "99+" : unread}</span>;
 }
 function SectionTab({ group, tab, to, active }: { group: NavGroup; tab: NavTab; to: string; active: boolean }) {
   const hidden = useHiddenClass(group, tab);
@@ -410,11 +415,13 @@ function SectionTabs() {
   const { match, search } = useNavMatch();
   // Marketing › Analytics is listed once it holds something.
   useMarketingAnalyticsShown(can("marketing.read") && Boolean(match?.group.tabs.some((tab) => tab.to === MARKETING_ANALYTICS_PATH)));
-  if (!match) return null;
-  const tabs = visibleTabs(match.group, actor);
-  if (tabs.length < 2 && !tabs[0]?.alone && !editing) return null;
+  const tabs = match ? visibleTabs(match.group, actor) : [];
+  const shown = tabs.length > 1 || Boolean(tabs[0]?.alone) || editing;
+  const row = useRef<HTMLElement>(null);
+  useTabStrip(row, match && shown ? [match.tab.to, ...tabs.map((tab) => tab.to)].join(" ") : "");
+  if (!match || !shown) return null;
   return (
-    <nav className="section-tabs" aria-label={`${match.group.name} Pages`}>
+    <nav ref={row} className="section-tabs" aria-label={`${match.group.name} Pages`}>
       {tabs.map((tab) => (
         <Fragment key={tab.to}>
           <SectionTab group={match.group} tab={tab} to={tabLink(tab, match.tab, search)} active={tab.to === match.tab.to} />
@@ -588,6 +595,8 @@ export function AppShell() {
   const guideOverlay = useGuideOverlay();
   // Back returns to a list at the scroll position it was left at.
   useBackScroll();
+  // On a phone a focused field is clear of the keyboard and of the page's bars.
+  useFieldInView();
   const live = useLiveEdit();
   // While editing there is no sidebar at all (the canvas takes its
   // width); the editor's Page menu moves between pages. Ending the edit brings

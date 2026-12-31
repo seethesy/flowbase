@@ -1,6 +1,7 @@
 import { expect } from "@playwright/test";
 import { eq } from "drizzle-orm";
 import { databaseTest, mockBrowserAuth } from "../auth-fixture";
+import { openCard } from "../cards";
 import { browserDb, seedInventory } from "../database";
 import { consumable } from "../fixtures";
 import { seedUsers } from "../../../worker/db/seed";
@@ -52,6 +53,7 @@ databaseTest("records a portal order, then receives part of it on a phone", asyn
   })).toEqual({ stock: 24, cost: 12600, history: [["receiving", "Wine vendor", "case", 12]] });
   // The price is on the item's page with who it is from and what it bought.
   await page.goto(`/#/inventory/${wine.id}`);
+  await openCard(page, "cost-history");
   const price = page.locator('[data-block-id="cost-history"]').getByRole("row").filter({ hasText: "$126.00" });
   await expect(price).toContainText("Wine vendor");
   await expect(price).toContainText("case of 12");

@@ -21,6 +21,7 @@ import {
   type InfluencerPost,
   type InfluencerRole,
 } from "../../../shared/influencers";
+import { plural } from "../../../shared/plural";
 import { eventInfluencersApi, influencersApi } from "../../services/influencers";
 import { PlatformIcon } from "../home/influencers";
 import "../home/influencers.css";
@@ -110,10 +111,10 @@ function PostList({ tag, writer, onRemove }: { tag: EventInfluencer; writer: boo
   if (!tag.posts.length) return null;
   const totals = postTotals(tag.posts);
   const parts = [
-    totals.views !== null && `${formatFollowers(totals.views)} views`,
-    totals.likes !== null && `${formatFollowers(totals.likes)} likes`,
-    totals.comments !== null && `${formatFollowers(totals.comments)} comments`,
-    totals.linkClicks !== null && `${totals.linkClicks.toLocaleString()} link clicks`,
+    totals.views !== null && `${formatFollowers(totals.views)} ${plural(totals.views, "view")}`,
+    totals.likes !== null && `${formatFollowers(totals.likes)} ${plural(totals.likes, "like")}`,
+    totals.comments !== null && `${formatFollowers(totals.comments)} ${plural(totals.comments, "comment")}`,
+    totals.linkClicks !== null && `${totals.linkClicks.toLocaleString()} ${plural(totals.linkClicks, "link click")}`,
   ].filter(Boolean);
   return (
     <>
@@ -122,19 +123,19 @@ function PostList({ tag, writer, onRemove }: { tag: EventInfluencer; writer: boo
           <li key={post.id}>
             <PlatformIcon platform={post.platform} />
             {post.url
-              ? <a href={post.url} target="_blank" rel="noopener noreferrer"><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} Post"}</T> <ExternalLink size={12} aria-hidden /></a>
+              ? <a className="tap-target" href={post.url} target="_blank" rel="noopener noreferrer"><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} Post"}</T> <ExternalLink size={12} aria-hidden /></a>
               : <span><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} Post"}</T></span>}
             {post.postedOn && <small>{formatBusinessDate(post.postedOn)}</small>}
-            {post.views !== null && <small><T id="event-influencers.views" values={{ count: formatFollowers(post.views) }}>{"{count} views"}</T></small>}
-            {post.likes !== null && <small><T id="event-influencers.likes" values={{ count: formatFollowers(post.likes) }}>{"{count} likes"}</T></small>}
-            {post.comments !== null && <small><T id="event-influencers.comments" values={{ count: formatFollowers(post.comments) }}>{"{count} comments"}</T></small>}
-            {post.linkClicks !== null && <small><T id="event-influencers.clicks" values={{ count: post.linkClicks.toLocaleString() }}>{"{count} clicks"}</T></small>}
+            {post.views !== null && <small><Plural id="event-influencers.views" count={post.views} values={{ count: formatFollowers(post.views) }} one="{count} view" other="{count} views" /></small>}
+            {post.likes !== null && <small><Plural id="event-influencers.likes" count={post.likes} values={{ count: formatFollowers(post.likes) }} one="{count} like" other="{count} likes" /></small>}
+            {post.comments !== null && <small><Plural id="event-influencers.comments" count={post.comments} values={{ count: formatFollowers(post.comments) }} one="{count} comment" other="{count} comments" /></small>}
+            {post.linkClicks !== null && <small><Plural id="event-influencers.clicks" count={post.linkClicks} values={{ count: post.linkClicks.toLocaleString() }} one="{count} click" other="{count} clicks" /></small>}
             {writer && <Button variant="destructive-ghost" size="icon" aria-label="Remove Post" onClick={() => onRemove(post)}><Trash2 size={12} aria-hidden /></Button>}
           </li>
         ))}
       </ul>
       {tag.posts.length > 1 && parts.length > 0 && (
-        <p className="event-influencer__totals"><T id="event-influencers.totals" values={{ count: tag.posts.length }}>{"{count} posts:"}</T> {parts.join(" · ")}</p>
+        <p className="event-influencer__totals"><Plural id="event-influencers.totals" count={tag.posts.length} one="{count} post:" other="{count} posts:" /> {parts.join(" · ")}</p>
       )}
     </>
   );

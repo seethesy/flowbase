@@ -6,10 +6,8 @@ import { isValidElement } from "react";
 import { Dropdown } from "../ui/Dropdown";
 import { CardPlaceholder, LinesPlaceholder, PlaceholderBody, PlaceholderPhoneCards, PlaceholderRegion, PlaceholderStatus, TableRefreshBar, placeholderRowCount, placeholderRowHeight, rememberRowCount, useLoadingHold, type CardPlaceholderVariant } from "./loading";
 import { EmptyState, type EmptyAction } from "./empty-state";
-import { createContext, Fragment, lazy, Suspense, useContext, useId, useMemo, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { createContext, Fragment, lazy, Suspense, useContext, useId, useMemo, useState, useRef, useEffect, useLayoutEffect, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 
-import * as Dialog from "@radix-ui/react-dialog";
-import { discardChanges, ignoreActionBar } from "./dialog";
 import { screenScale } from "./screen-scale";
 import {
   Search,
@@ -35,6 +33,7 @@ import { DateTimeCell } from "./date-time-cell";
 import { fromRowControl, rowOpenProps } from "./row-open";
 import { RowNavigator, rowLinkProps } from "./row-link";
 import { useBackState } from "../../app/back-state";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import type { Navigate } from "../../app/use-navigate";
 export { DateTimeCell, DueCell, dateTimeSortKey, instantLabels, instantParts, isOverdue } from "./date-time-cell";
@@ -49,6 +48,7 @@ export { ADDED_CHECK_MS, CREATED_GLOW_MS, announceCreated, created, finishCreate
 export { ListLimit } from "./list-limit";
 export { ToastHost, showToast, dismissToast, TOAST_MS, type ToastMessage } from "./toast";
 export { ErrorText };
+export { FactDot, Facts, FactText } from "./facts";
 import { AddFormScope, HintTip, useInAddForm } from "./add-form";
 export { AddField, AddFormScope, HintTip, MissingBanner, OptionalGroup, PickedBubble, RequiredGroup, RequiredStatus, RequiredTag, useInAddForm, useRequiredFields } from "./add-form";
 export { NoAccess, RecordLoadError } from "./no-access";
@@ -78,15 +78,23 @@ export { TABLE_SEARCH_MIN_ROWS } from "./table-search";
 import { cardCanFold, layoutTables, tableConfigOf } from "../../../shared/layout";
 import { filterRows } from "../../../shared/table-filters";
 import { LayoutFilterBar, setPickedFor, useFiltersOff, useTableFilterValues } from "../table-filters";
-import { clearTableFilters, FilterRowEnd, TableActions, useTableFiltering, type FilterState } from "../filter-row";
+import { clearTableFilters, FilterRowEnd, searchSlotOf, TableActions, useFilterRowSlot, useTableFiltering, type FilterState } from "../filter-row";
+import { PhoneFilterRow } from "../phone-filters";
+import { plainWords, useFilterWords } from "../filter-words";
 import { fieldAvailable } from "../../../shared/field-availability";
 import { useTableWidths } from "./table-widths";
 import { usePhone } from "./use-phone";
+import { useTabStrip } from "./tab-strip";
 export { usePhone, PHONE_QUERY } from "./use-phone";
+import { PhoneCards, PhoneSort, type CardShows } from "./phone-cards";
+import { DetailDrawer, type FormCardSize } from "./detail-drawer";
+export { DetailDrawer, type FormCardSize } from "./detail-drawer";
+export { PhoneCard, type CardShows } from "./phone-cards";
 import { BlockFoldClaimContext, BlockFoldConfigContext, BlockFoldContext, FoldAllContext, HostPageFoldsContext, SectionFoldContext, useCardFold } from "./card-fold";
 import { InsideRecordLink } from "./record-bubble";
 import { formatBusinessDate, formatBusinessTime } from "../../../shared/time";
 import { CellBody, InfoTip, TableScroll } from "./table-scroll";
+import "./tap-targets.css";
 export { cellContent, CellBody, InfoTip, TableScroll } from "./table-scroll";
 export { Button };
 
@@ -272,6 +280,7 @@ export function SearchInput({
   className?: string;
 }) {
   const fallback = useCopy("shared.search-input.placeholder", "Search records…");
+  useFilterWords(() => plainWords(value.trim()));
   if (placeholder === undefined) {
     placeholder = fallback;
     copyId = "shared.search-input.placeholder";
@@ -311,9 +320,12 @@ SearchInput.partName = "Search Box";
 // style and delete, keyed by the block it sits in.
 // The bar is a Table organizer's filter row, inside its organizer:
 // the filters, then Clear (greyed when nothing is set; `state` is what it
-// resets; `clear` false: no Clear and no saved views), then the table's actions on the right: Saved views (per table, of
-// `state`), the page's own `actions`, and the Columns editor and Export CSV of
-// the DataTable whose key is `actionsOf` (default `table`).
+// resets; `clear` false: no Clear and no saved views), then the table's actions
+// on the right: Saved views (per table, of `state`, or the page's own
+// `savedViews` menu), the page's own `actions`, and the Columns editor and Export
+// CSV of the DataTable whose key is `actionsOf` (default `table`).
+// On a phone it is the search box and a Filters button that opens the rest in a
+// sheet (../phone-filters.tsx).
 export function FilterBar({
   table,
   children,
@@ -321,6 +333,7 @@ export function FilterBar({
   clear = true,
   actionsOf,
   views = true,
+  savedViews,
   actions,
   twoRows = false,
 }: {
@@ -330,6 +343,10 @@ export function FilterBar({
   clear?: boolean;
   actionsOf?: string;
   views?: boolean;
+  // A Saved Views menu the page keeps itself, in place of the row's own.
+  savedViews?: ReactNode;
+  // The page's own button for the list (New Event); on a phone too it stays on
+  // the page.
   actions?: ReactNode;
   // The filters, the count and Clear (only once a filter is set) on
   // the first row; Saved views, the table's actions and then `actions` (the
@@ -339,15 +356,23 @@ export function FilterBar({
   const blockId = useLayoutBlockId();
   const rowKey = blockId ? `${blockId}.filters` : undefined;
   useFiltersOff(state, children, { table, rowKey });
+  const editing = Boolean(usePageLayoutContext()?.editing);
+  const key = actionsOf ?? table;
+  if (usePhone() && !editing)
+    return (
+      <PhoneFilterRow table={table} rowKey={rowKey} actionsOf={key} blockId={blockId ?? undefined} state={state} clear={clear} views={views}
+        savedViews={savedViews} actions={actions}>
+        {children}
+      </PhoneFilterRow>
+    );
   const bar = table
     ? <LayoutFilterBar table={table}>{children}</LayoutFilterBar>
     : rowKey ? <FilterRow rowKey={rowKey}>{children}</FilterRow> : <div className="filter-bar">{children}</div>;
-  const key = actionsOf ?? table;
   return (
     // data-block: the organizer (page block) it sits in, for the organizer check.
     <div className={twoRows ? "filter-row filter-row--two-rows" : "filter-row"} data-filter-row={key} data-block={blockId ?? undefined}>
       {bar}
-      <FilterRowEnd table={key} picks={table} state={clear ? state : undefined} views={views} actions={actions} twoRows={twoRows} />
+      <FilterRowEnd table={key} picks={table} state={clear ? state : undefined} views={views} savedViews={savedViews} actions={actions} twoRows={twoRows} />
     </div>
   );
 }
@@ -431,7 +456,9 @@ type DataTableProps<Row extends RowData> = {
   // Ctrl/Cmd-click or a middle-click opens it in a new tab, and Back returns to
   // the table with its sort and page kept. Wins over onRow.
   rowHref?: (record: Row) => string;
+  // What the rows are ("leads"), and one of them ("lead"), for the pager.
   label?: ReactNode;
+  labelOne?: ReactNode;
   // Prefix of the column headers' text keys: <copyKey>.column.<header>.
   copyKey?: string;
   // The table's key in the page layout (layoutTables), when it
@@ -489,9 +516,14 @@ type DataTableProps<Row extends RowData> = {
   // info tip in its header bar, by its title.
   tip?: ReactNode;
   // On a phone (640px and under) the rows show as cards, each drawn
-  // by this, in place of the table's columns. The card opens its record as
-  // the row does; row selection is left to wider screens.
-  phoneCard?: (row: Row) => ReactNode;
+  // by this (a PhoneCard, phone-cards.tsx), in place of the table's columns. The
+  // card opens its record as the row does. The table adds a check to each card
+  // when it selects rows, and a sort control above them. `shows` is false for
+  // the fact of a column hidden in the table.
+  phoneCard?: (row: Row, shows: CardShows) => ReactNode;
+  // Lays those cards out itself, in groups (the Tasks page): given each shown
+  // row's card, and whether the Search box holds any text.
+  phoneGroups?: (cards: { row: Row; card: ReactNode }[], searching: boolean) => ReactNode;
   // A Table organizer's table. Its columns and their settings come
   // from the organizer, not from a page layout's table settings, and it has
   // no header bar of its own (the organizer's title names it). In live edit
@@ -560,8 +592,13 @@ export function DataTable<Row extends RowData>(input: DataTableProps<Row>) {
   const blockId = useLayoutBlockId();
   const tableKey = input.tableKey ?? input.copyKey ?? "shared.data-table";
   const search = useTableSearch(input);
-  // The header bar holds the table's info tip, then its Search box.
-  const bar = input.tip ? <>{<InfoTip>{input.tip}</InfoTip>}{search.box}</> : search.box;
+  // The header bar holds the table's info tip, then its Search box. The tip is
+  // about rows and cells, so cards go without it.
+  const asCards = usePhone() && input.phoneCard !== undefined;
+  // On a phone the box sits in the table's filter row, when it has one.
+  const searchSlot = useFilterRowSlot(searchSlotOf(tableKey));
+  const searchBox = search.box && searchSlot ? createPortal(search.box, searchSlot) : search.box;
+  const bar = input.tip && !asCards ? <>{<InfoTip>{input.tip}</InfoTip>}{searchBox}</> : searchBox;
   const personal = useTableWidths(tableKey);
   // The Admin's added filters, as this viewer set them. A table that
   // pages from the API also sends them (tableWhere), so this only narrows rows
@@ -587,13 +624,14 @@ export function DataTable<Row extends RowData>(input: DataTableProps<Row>) {
     // Columns a table leaves out by default until a column set is
     // saved, and columns of unavailable fields. A Table organizer's
     // widths are the organizer's, the same for everyone.
-    const columns = availableColumns(props.columns).filter((column) => !column.meta?.defaultHidden).map((column) => {
+    const available = availableColumns(props.columns);
+    const columns = available.filter((column) => !column.meta?.defaultHidden).map((column) => {
       const key = column.id ?? (column as { accessorKey?: string }).accessorKey ?? "";
       const width = input.organizer ? undefined : personal.widths[key];
       return width ? { ...column, meta: { ...column.meta, width } } : column;
     });
     const onResize = input.organizer ? input.onColumnResize : layoutTables[tableKey] ? personal.resize : undefined;
-    const view = <DataTableView {...props} tableKey={tableKey} columns={columns} onResize={onResize} defaultPageSize={props.pageSize}
+    const view = <DataTableView {...props} tableKey={tableKey} columns={columns} cardColumns={available} onResize={onResize} defaultPageSize={props.pageSize}
       searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />;
     // A page table's header bar, here too when nothing is saved.
     // The Search box sits in it, or in a bar of its own.
@@ -610,6 +648,7 @@ export function DataTable<Row extends RowData>(input: DataTableProps<Row>) {
         <LayoutColumns copyKey={tableKey} columns={availableColumns(props.columns) as unknown as ColumnDef<RowData>[]}>
           {(columns, editor, resize, options) => (
             <DataTableView {...props} tableKey={tableKey} columns={columns as unknown as ColumnDef<Row, unknown>[]} editor={editor} onResize={resize}
+              cardColumns={options?.saved ? undefined : availableColumns(props.columns)}
               defaultPageSize={options?.pageSize ?? props.pageSize} headerHidden={options?.headerHidden} columnHeader={options?.columnHeader}
               searchQuery={search.query} searching={search.searching} filtered={filtered} onClearFilters={clearFilters} />
           )}
@@ -668,13 +707,16 @@ function recordIdsOf<Row>(data: Row[], rowId?: (row: Row) => string): string[] |
   }
   return ids;
 }
+const columnId = <Row extends RowData,>(column: ColumnDef<Row, unknown>) => column.id ?? (column as { accessorKey?: string }).accessorKey ?? "";
 function DataTableView<Row extends RowData>({
   data,
   columns,
+  cardColumns = columns,
   onRow: onRowCallback,
   rowHref,
   selection,
   label = <T id="shared.data-table.records">records</T>,
+  labelOne = <T id="shared.data-table.record">record</T>,
   exportName,
   exportAll,
   copyKey = "shared.data-table",
@@ -696,9 +738,13 @@ function DataTableView<Row extends RowData>({
   filtered = false,
   onClearFilters,
   phoneCard,
+  phoneGroups,
   columnHeader,
 }: DataTableProps<Row> & {
   editor?: ReactNode;
+  // The columns a phone card may show the facts of, when that is more than the
+  // table's own: with no column set saved, those that only start hidden too.
+  cardColumns?: ColumnDef<Row, unknown>[];
   // What the rows are filtered by (folded, foldText), and whether
   // the Search box holds any text (a paged list's search, too).
   searchQuery?: string;
@@ -727,10 +773,11 @@ function DataTableView<Row extends RowData>({
   const [exportError, setExportError] = useState("");
   // No Open column; the row (a plain cell, or the first cell when it
   // isn't an inline editor) opens it.
+  const mayRead = (column: ColumnDef<Row, unknown>) => !column.meta?.fieldGroup || (actor !== null && canSeeField(actor, column.meta.fieldGroup));
   const renderedColumns: ColumnDef<Row, unknown>[] = columns.map((column) => ({
     ...column,
     // Search leaves out a column whose fields this person can't see.
-    enableGlobalFilter: !column.meta?.fieldGroup || (actor !== null && canSeeField(actor, column.meta.fieldGroup)),
+    enableGlobalFilter: mayRead(column),
     meta: { ...column.meta, edit: column.meta?.edit ?? "none" },
   }));
   // Rows per page, remembered per person and table.
@@ -739,26 +786,28 @@ function DataTableView<Row extends RowData>({
   const [pageIndex, setPageIndex] = useBackState(backName && `${backName}.page`, 0);
   // A row matches when a shown column's text (its CSV text when it
   // has one, as Export writes it) holds what was typed.
-  const columnById = new Map(renderedColumns.map((column) => [column.id ?? (column as { accessorKey?: string }).accessorKey ?? "", column]));
+  const columnById = new Map(renderedColumns.map((column) => [columnId(column), column]));
   // Rows keyed by their record id, so a refresh that adds, removes or reorders
   // rows keeps each row's own state (an open cell editor, focus) on its record.
   const rowKey = selection?.rowId;
   const recordIds = useMemo(() => recordIdsOf(data, rowKey), [data, rowKey]);
+  const cellText = (row: { original: Row; getValue: (id: string) => unknown }, id: string) => {
+    const meta = columnById.get(id)?.meta;
+    const value = row.getValue(id);
+    return valueText(csvDate((meta?.csv ? meta.csv(row.original, value) : value) as CsvValue));
+  };
+  const sortBy = (next: SortingState | ((old: SortingState) => SortingState)) => {
+    setSorting(next);
+    setPageIndex(0);
+  };
   const table = useTable({
     features,
     data,
     columns: renderedColumns,
     getRowId: recordIds ? (_row, index) => recordIds[index] : undefined,
     state: { sorting, pagination: { pageIndex, pageSize }, globalFilter: searchQuery },
-    globalFilterFn: (row, columnId, folded: string) => {
-      const meta = columnById.get(columnId)?.meta;
-      const value = row.getValue(columnId);
-      return textMatches(valueText(csvDate((meta?.csv ? meta.csv(row.original, value) : value) as CsvValue)), folded);
-    },
-    onSortingChange: (updater) => {
-      setSorting(updater);
-      setPageIndex(0);
-    },
+    globalFilterFn: (row, id, folded: string) => textMatches(cellText(row, id), folded),
+    onSortingChange: sortBy,
     onPaginationChange: (updater) => {
       const next = typeof updater === "function" ? updater({ pageIndex, pageSize }) : updater;
       setPageIndex(next.pageIndex);
@@ -835,6 +884,14 @@ function DataTableView<Row extends RowData>({
     return typeof id === "string" && justCreated.has(id) ? "table-row--created" : "";
   };
   const selecting = useTableSelection(selection && rowHref ? { ...selection, ctrlOpens: true } : selection, pageIds);
+  const cardShows = new Set(cardColumns.map(columnId));
+  // A row in words, for a card's check: the text of the first column with a
+  // heading of its own (not a row's check or its buttons).
+  const rowName = (record: Row) => {
+    const row = pageRows.find(({ original }) => original === record);
+    const named = columns.find((column) => column.header && row && cellText(row, columnId(column)));
+    return row && named ? cellText(row, columnId(named)) : "";
+  };
   const exportCsv = async (name: string) => {
     if (!exportAll) return downloadCsv(csvFileName(name), tableCsv(table, actor));
     setExportError("");
@@ -881,25 +938,21 @@ function DataTableView<Row extends RowData>({
           </TableActions>
         )}
       </TableCardHead>
-      {selection && !cards && selecting.bar}
+      {selection && selecting.bar}
       <TableRemoveContext.Provider value={selection?.onDelete ? selecting.remove : null}>
       <TableRowIdContext.Provider value={selection?.onDelete ? (selection.rowId as (row: unknown) => string) : null}>
       {cards && placeholder ? (
         <PlaceholderRegion kind="table"><PlaceholderPhoneCards rows={placeholderRows} /></PlaceholderRegion>
       ) : cards ? (
-        <ul className="table-phone-cards">
-          {pageRows.map((row) => (
-            <li key={row.id} tabIndex={onRow ? 0 : undefined}
-              {...(rowHref ? rowLinkProps(rowHref(row.original), () => onRow?.(row.original))
-                : onRow ? rowOpenProps(() => onRow(row.original)) : {})}
-              className={["table-phone-card", onRow ? "table-row-openable" : "", rowClassName?.(row.original) ?? "", createdClass(row.original)].filter(Boolean).join(" ")}>
-              {cards(row.original)}
-            </li>
-          )).flatMap((card, index) => {
-            const detail = rowDetail?.(pageRows[index].original);
-            return detail == null ? [card] : [card, <li key={`${pageRows[index].id}-detail`} className="table-phone-card-detail">{detail}</li>];
-          })}
-        </ul>
+        <>
+          {total > 1 && <PhoneSort table={table} sorting={sorting} onSort={sortBy} labelOf={(header, meta) => headerText(header, copyKey, meta as ColumnMeta<RowData>)}
+            offers={(id) => columnById.get(id)?.enableGlobalFilter !== false} />}
+          <PhoneCards rows={pageRows} card={cards} shows={(id) => cardShows.has(id)} ids={recordIds ? pageRows.map((row) => row.id) : []}
+            rowHref={rowHref} onRow={onRow} rowDetail={rowDetail}
+            rowClassName={(row) => [rowClassName?.(row), createdClass(row)].filter(Boolean).join(" ")}
+            groups={phoneGroups && ((list) => phoneGroups(list, searching))}
+            selection={selection && { selected: selecting.selected, idOf: selection.rowId, nameOf: rowName, toggle: selecting.toggle }} />
+        </>
       ) : <TableScroll>
         <table ref={tableRef} className={[onResize && "table-with-resize", stickyFirstColumn && "table-sticky-first", fits && "table-fit"].filter(Boolean).join(" ") || undefined}>
           <thead className={headerHidden ? "sr-only" : undefined}>
@@ -1019,7 +1072,7 @@ function DataTableView<Row extends RowData>({
           action={onClearFilters && { label: <T id="shared.data-table.clear-filters">Clear Filters</T>, onClick: onClearFilters }} />
         : <EmptyState {...tableEmpty(empty)} />)}
       {selecting.toast}
-      {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label}
+      {!allRows && <PagerPlace hidden={placeholder}><TablePager pageIndex={pageIndex} pageSize={pageSize} total={total} label={label} labelOne={labelOne}
         more={more} nextDisabled={nextWanted || (arriving && settled && pageIndex + 1 >= pageCount)} onPageSize={(size) => { setPageSize(size); setPageIndex(0); }}
         onPrevious={() => table.previousPage()}
         onNext={() => (table.getCanNextPage() ? table.nextPage() : setNextWanted(true))} /></PagerPlace>}
@@ -1029,147 +1082,6 @@ function DataTableView<Row extends RowData>({
 // The pager keeps its place, unseen, while the first load's grey rows show.
 function PagerPlace({ hidden, children }: { hidden: boolean; children: ReactNode }) {
   return hidden ? <div className="placeholder-pager" aria-hidden="true">{children}</div> : <>{children}</>;
-}
-// A form's centered card sizes. md (560px) for most forms, lg
-// (760px) for forms with two columns or tables, xl (960px) for imports with a
-// drop zone and a review table.
-export type FormCardSize = "md" | "lg" | "xl";
-
-// A side drawer (record previews opened from a table row), or with `card` a
-// form's centered card: the same head, scrolling body and pinned
-// footer, centered over the dimmed page, at most 90% of the window high, and
-// the whole screen on a phone. Esc, the ✕ and a click on the dimmed page close
-// either; a card that was typed in asks first ("Discard your unsaved
-// changes?"). Submitting its form counts as saved; `failed` (the save's error)
-// makes the card ask again. Cancel and a successful save close at once.
-// With `sheet` it is a phone sheet: "bottom" rises from the bottom
-// of the screen with a grip in place of the ✕ (a swipe down on its head closes
-// it, as Esc does); "full" takes the whole screen.
-export function DetailDrawer({
-  open,
-  onClose,
-  title,
-  description,
-  children,
-  wide = false,
-  footer,
-  card,
-  failed,
-  sheet,
-  titleHint,
-  unsaved = false,
-}: {
-  open: boolean;
-  onClose: () => void;
-  title: ReactNode;
-  description?: ReactNode;
-  // A note behind ⓘ beside the title (an add form has no line under it).
-  titleHint?: ReactNode;
-  children: ReactNode;
-  wide?: boolean;
-  // The drawer's own footer (Cancel, then the primary button on the
-  // right), pinned under the scrolling body.
-  footer?: ReactNode;
-  card?: FormCardSize;
-  failed?: ReactNode;
-  sheet?: "bottom" | "full";
-  // The card holds work typing alone doesn't show (rows made by a paste).
-  unsaved?: boolean;
-}) {
-  const previousFocus = useRef<HTMLElement | null>(
-    document.activeElement as HTMLElement,
-  );
-  const content = useRef<HTMLDivElement>(null);
-  const swipe = useRef<{ pointer: number; from: number; by: number } | null>(null);
-  const dirty = useRef(false);
-  const dirtyAtSubmit = useRef(false);
-  const asking = useRef(false);
-  useEffect(() => {
-    if (failed && dirtyAtSubmit.current) dirty.current = true;
-  }, [failed]);
-  const requestClose = () => {
-    if (!card || !(dirty.current || unsaved)) return onClose();
-    if (asking.current) return;
-    asking.current = true;
-    void discardChanges().then((discard) => {
-      asking.current = false;
-      if (discard) onClose();
-    });
-  };
-  const typed = () => { dirty.current = true; };
-  // A bottom sheet follows a finger dragging its head down, and closes when
-  // let go far enough down; otherwise it springs back.
-  const follow = (by: number) => { if (content.current) content.current.style.transform = by ? `translateY(${by}px)` : ""; };
-  const swipeDown = sheet === "bottom" ? {
-    onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
-      if (event.button !== 0) return;
-      swipe.current = { pointer: event.pointerId, from: event.clientY, by: 0 };
-      event.currentTarget.setPointerCapture?.(event.pointerId);
-    },
-    onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => {
-      const drag = swipe.current;
-      if (!drag || drag.pointer !== event.pointerId) return;
-      drag.by = Math.max(0, event.clientY - drag.from);
-      follow(drag.by);
-    },
-    onPointerUp: () => {
-      const by = swipe.current?.by ?? 0;
-      swipe.current = null;
-      follow(0);
-      if (by > 72) requestClose();
-    },
-    onPointerCancel: () => { swipe.current = null; follow(0); },
-  } : {};
-  const kind = sheet ? `drawer drawer-sheet drawer-sheet--${sheet}` : card ? `drawer form-card form-card-${card}` : `drawer ${wide ? "wide" : ""}`;
-  return (
-    <Dialog.Root open={open} onOpenChange={(v) => !v && requestClose()}>
-      <Dialog.Portal>
-        <Dialog.Overlay className={card ? "dialog-overlay form-card-scrim" : "dialog-overlay"} />
-        <Dialog.Content
-          ref={content}
-          onOpenAutoFocus={(event) => {
-            // React autoFocus fields may focus before Radix emits this event.
-            // Retain the render-time opener when focus is already in the drawer.
-            if (
-              !(event.target as HTMLElement).contains(document.activeElement)
-            ) {
-              previousFocus.current = document.activeElement as HTMLElement;
-            }
-          }}
-          onCloseAutoFocus={(e) => {
-            e.preventDefault();
-            previousFocus.current?.focus();
-          }}
-          onInteractOutside={ignoreActionBar}
-          className={kind}
-          {...(card ? {
-            onInput: typed,
-            onChange: typed,
-            onSubmit: () => { dirtyAtSubmit.current = dirty.current; dirty.current = false; },
-          } : {})}
-          // A drawer that passes no description shows none.
-          {...(description ? {} : { "aria-describedby": undefined })}
-        >
-          <div className="drawer-head" {...swipeDown}>
-            {sheet === "bottom" && <span className="drawer-sheet-grip" aria-hidden="true" />}
-            <div>
-              {titleHint
-                ? <div className="drawer-title"><Dialog.Title>{title}</Dialog.Title><HintTip field={title}>{titleHint}</HintTip></div>
-                : <Dialog.Title>{title}</Dialog.Title>}
-              {description && <Dialog.Description>{description}</Dialog.Description>}
-            </div>
-            {sheet !== "bottom" && (
-              <Button variant="ghost" size="icon" aria-label="Close Dialog" onClick={requestClose}>
-                <X size={20} />
-              </Button>
-            )}
-          </div>
-          <div className="drawer-body">{children}</div>
-          {footer && <div className="drawer-foot form-actions">{footer}</div>}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
-  );
 }
 // A drawer footer's contents: a note on the left, Cancel, then the
 // primary button that submits the form `form` (its id). For DetailDrawer's
@@ -1367,8 +1279,10 @@ export function Tabs({
   label?: string;
 }) {
   const prefix = sub ? "subtab" : "tab";
+  const row = useRef<HTMLDivElement>(null);
+  useTabStrip(row, value);
   return (
-    <div className={sub ? "tabs tabs--sub" : "tabs"} role="tablist" aria-label={label}>
+    <div ref={row} className={sub ? "tabs tabs--sub" : "tabs"} role="tablist" aria-label={label}>
       {tabs.map((t) => (
         <button
           key={t}

@@ -22,7 +22,7 @@ import { mayEditKitchenMenu } from "../../../shared/policy";
 import { beoPartsSchema, type BeoParts, type BeoProposalPart, type BeoTimelineRow, type CustomSection, type DrinkPackageCopy, type StructuredDocument } from "../../../shared/structured-document";
 import { formatBusinessDate, formatBusinessDateTime, formatBusinessTime, parseTimeText } from "../../../shared/time";
 import { useCancelEditing } from "../../app/cancel-editing";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { useNavigate } from "../../app/use-navigate";
@@ -49,6 +49,7 @@ import {
   Chip, ColorKey, EditLockNotice, EditorCard, EditorToolbar, PhoneAdd, PhoneBar, PhoneChips, PhoneHeader, PhoneRow, PhoneRowsHead, RowSheet, SectionsRail,
   SheetActions, SheetField, useEditLock, type ColorKeyEntry, type PhoneChip, type RailItem,
 } from "../sales/structured-editor/editor-chrome";
+import { SectionFolds, useSectionError } from "../sales/structured-editor/section-folds";
 import { NumberInput } from "../sales/structured-editor/priced-sections";
 import { RichView } from "../sales/structured-editor/rich-view";
 import { BeoAreaList, BeoCleanup } from "./beo-areas";
@@ -366,6 +367,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     </ConfirmationDialog>
   );
   const readOnlyState = canEdit && !mine && lock.status !== "pending";
+  const chips = beoChips(sections, document.customSections);
 
   if (phone)
     // The BEO's name with Built from, the section chips, then the sections; a
@@ -384,10 +386,12 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
           <Block id="notices" name="Proposal Changed" h={6}>{notices}</Block>
           <Block id="sections" name="BEO Sections" h={40}>
             {modeSwitch}
-            {pages || <>
-              <PhoneChips chips={beoChips(sections, document.customSections)} />
-              {canvas}
-            </>}
+            {pages || (
+              <SectionFolds page="beo.structured" sections={["beo-locked", ...sections.map(({ key }) => `beo-${key}`)]} chips={chips}>
+                <PhoneChips chips={chips} />
+                {canvas}
+              </SectionFolds>
+            )}
           </Block>
         </PageGrid>
         <PhoneBar start={(
@@ -546,7 +550,7 @@ function NotPrinting() {
   return <Chip tone="neutral" icon={<EyeOff size={11} aria-hidden />} title={hint}><T id="structured-beo.not-printing.label">Not Printing</T></Chip>;
 }
 
-function BeoSectionView({ section, values, props, parts, setParts, setOwn, event, onTimeline, recipeNotes, live }: {
+function BeoSectionView({ section, values, props: given, parts, setParts, setOwn, event, onTimeline, recipeNotes, live }: {
   section: BeoEditorSection;
   values: Partial<Record<string, string>>;
   props: Omit<BlockProps, "block">;
@@ -561,13 +565,14 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
   // What saves as it is changed answers with the BEO as it is now.
   live: { canCheckOff: boolean; onView: (view: BeoView) => void; onPhotos: () => void };
 }) {
+  const { key } = section;
+  const props = { ...given, onError: useSectionError(`beo-${key}`, given.onError) };
   const { document, editable } = props;
   // On a phone each line is a row that opens a sheet.
   const phone = usePhone();
   // What only a template in color prints has its controls on a BEO made with one.
   const inColor = Boolean(props.context.template.content.style.colors);
   const servings = inColor ? servingsFor(document, editable, (typed) => setParts({ servings: typed })) : null;
-  const { key } = section;
   const { content } = parts;
   const { part, kind, chip } = originOf(key, parts);
   // Each custom section has its own mark.
@@ -953,7 +958,7 @@ function ProposalPart({ part, props, open, parts, setParts, recipeNotes, serving
     );
     return (
       <div className="structured-beo-part">
-        {guests && <p className="doc-card-hint"><T id="structured-beo.menu.for-guests" values={{ guests }}>{"For {guests} guests"}</T></p>}
+        {guests && <p className="doc-card-hint"><Plural id="structured-beo.menu.for-guests" count={Number(guests)} values={{ guests }} one="For {guests} guest" other="For {guests} guests" /></p>}
         {groups.length === 0 && catering.customItems.length === 0 && <p className="doc-card-hint"><T id="structured-beo.menu.none">No menu items.</T></p>}
         {servings && groups.length > 0 && <ServingsHead />}
         {groups.map((group) => (
@@ -1244,7 +1249,7 @@ function PhoneProposalPart({ part, props, open, parts, setParts, recipeNotes, se
     const customGroup = "Custom Items";
     body = (
       <>
-        {guests && <p className="doc-card-hint"><T id="structured-beo.menu.for-guests" values={{ guests }}>{"For {guests} guests"}</T></p>}
+        {guests && <p className="doc-card-hint"><Plural id="structured-beo.menu.for-guests" count={Number(guests)} values={{ guests }} one="For {guests} guest" other="For {guests} guests" /></p>}
         {groups.length === 0 && catering.customItems.length === 0 && <p className="doc-card-hint"><T id="structured-beo.menu.none">No menu items.</T></p>}
         {groups.map((group) => {
           const course = group || "Other";

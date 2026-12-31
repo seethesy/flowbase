@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import { inventoryChangeSchema, type InventoryChange } from "../../../shared/inventory-changes";
 import { itemInputSchema } from "../../../shared/inventory";
+import { counted } from "../../../shared/plural";
 import { writeAudit } from "../../audit/log";
 import type { Db, DbLike } from "../../db/client";
 import { approvalRequests, masterInventoryItems, inventoryRentalDetails,
@@ -163,7 +164,7 @@ export async function submitInventoryChanges(db: Db, actor: Actor, changes: Inve
     }
     const approvalId = await requestApproval(tx, actor, { subjectType,
       subjectId: changes.find((change): change is Extract<InventoryChange, { itemId: string }> => "itemId" in change)?.itemId ?? crypto.randomUUID(),
-      summary: `${changes.length} Master inventory change${changes.length === 1 ? "" : "s"}`,
+      summary: counted(changes.length, "Master inventory change"),
       link: "/inventory", proposedChange });
     return { applied: false, approvalId };
   });

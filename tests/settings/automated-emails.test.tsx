@@ -8,6 +8,7 @@ import { setupStatusLine, type AutomatedEmails, type ClientEmailSetup } from "..
 import { queryClient } from "../../src/app/queryClient";
 import { dismissToast, ToastHost } from "../../src/components/shared/toast";
 import { TestAuth } from "../auth-provider";
+import { factLine } from "../fact-line";
 
 // Company Settings › Templates › Automated Emails: how sending is set up, a
 // card per email the app sends by itself with its switches, and Send Me a Test.
@@ -75,7 +76,7 @@ describe("the status line", () => {
     { state: "not_set_up", from: "", copyTo: "" },
   ])("says how sending is set up: $state", async (setup) => {
     mount({ setup });
-    const line = await screen.findByText(setupStatusLine(setup));
+    const line = await screen.findByText(factLine(setupStatusLine(setup)));
     expect(line.closest("[data-setup]")).toHaveAttribute("data-setup", setup.state);
   });
 

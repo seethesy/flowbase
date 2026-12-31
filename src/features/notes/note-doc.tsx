@@ -137,7 +137,7 @@ function NoteCardBody({ doc, onSaved, docTitle = true }: { doc: NoteDoc; onSaved
     <div className="note-doc">
       <div className="note-doc-heading">
         {docTitle ? <h3>{doc.title}</h3> : <span />}
-        <Link to={`/notes/${doc.id}`} className="muted"><T id="notes.note-card.open">Open</T></Link>
+        <Link to={`/notes/${doc.id}`} className="muted tap-target"><T id="notes.note-card.open">Open</T></Link>
       </div>
       <NoteText note={note} />
     </div>

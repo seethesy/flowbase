@@ -28,7 +28,7 @@ import {
   SearchInput,
 } from "../../components/shared";
 import { changeLabel, dateTimeLabel, quantityLabel } from "./inventory-labels";
-import { T, useCopy } from "../../app/copy";
+import { Plural, T, useCopy } from "../../app/copy";
 import "./stock-counts.css";
 
 // Count mode: pick the location, then count what
@@ -339,7 +339,7 @@ export function CountMode() {
       >
         <CountSummary lines={current.lines} />
         {current.lines.length - counted > 0
-          ? <p><T id="stock-counts.count-mode.items-weren-t-counted-their" values={{ value: current.lines.length - counted }}>{"{value} items weren't counted; their stock stays as it is."}</T></p>
+          ? <p><Plural id="stock-counts.count-mode.items-weren-t-counted-their" count={current.lines.length - counted} values={{ value: current.lines.length - counted }} one="{value} item wasn't counted; its stock stays as it is." other="{value} items weren't counted; their stock stays as it is." /></p>
           : <p><T id="stock-counts.count-mode.every-item-has-been-counted">Every item has been counted.</T></p>}
       </ConfirmationDialog>
     </>

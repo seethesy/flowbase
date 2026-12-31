@@ -1,6 +1,10 @@
 .order-list-builder { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 16px 0; }
 .order-list-builder label { display: grid; gap: 4px; }
-.order-vendor { margin: 0 0 16px; break-inside: avoid; }
+/* Add Items and the vendor cards stand as far apart as the page's own cards. */
+.order-vendors { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--page-gap, 12px); }
+.order-vendors > p { margin: 0; }
+.order-vendors .panel { margin-bottom: 0; }
+.order-vendor { break-inside: avoid; }
 .order-list-history { padding-left: 20px; display: grid; gap: 6px; }
 .order-vendor h2 { margin-bottom: 4px; }
 .order-vendor table { width: 100%; border-collapse: collapse; }

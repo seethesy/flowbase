@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { asc } from "drizzle-orm";
 import { databaseTest, test, expect, mockBrowserAuth } from "../auth-fixture";
+import * as phoneCards from "../cards";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords } from "../database";
 import { choose } from "../dropdown";
@@ -127,7 +128,8 @@ databaseTest("someone who only checks lines off sees the sections and can't chan
 test("on a phone the sections stay inside the card", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedList(decorAndBuffet);
-  await openCard(page);
+  await page.goto(`/#/events/${fallGala().id}`);
+  await phoneCards.openCard(page, "pull-list");
   await expect(bands(page)).toHaveCount(2);
   expect(await card(page).evaluate((element) => {
     const edge = element.getBoundingClientRect();

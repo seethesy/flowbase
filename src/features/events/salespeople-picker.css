@@ -143,3 +143,12 @@
 .salespeople-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; }
 .salespeople-chip { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .fb-select.salespeople-add { min-height: 22px; padding: 1px 8px; line-height: 18px; }
+/* On a phone names that wrap have room for a finger on each line, the field has
+   a row of its own, and a bubble's two buttons are a finger's 24px, 8px from
+   each other and from the bubble below. */
+@media (max-width: 640px) {
+  .salespeople-names { gap: 20px 8px; }
+  .info-item:has(.salespeople-bubble) { grid-column: 1 / -1; }
+  .salespeople-box, .salespeople-bubble { gap: 8px; }
+  .salespeople-bubble__star, .salespeople-bubble__remove { flex: none; width: 24px; height: 24px; }
+}

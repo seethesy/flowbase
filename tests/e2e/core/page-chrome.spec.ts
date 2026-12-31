@@ -1,6 +1,9 @@
 import { test, expect } from "../auth-fixture";
 import type { Locator, Page } from "@playwright/test";
+import { boxOf } from "../box";
 import { startEditing, cancelEditing } from "../live-edit";
+import { pageLoaded } from "../loading";
+import { expectOnTop } from "../on-top";
 import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { browserDb, seedInventory, seedLeads, seedRecords } from "../database";
 import { chairs, fallGala, juniper, lead } from "../fixtures";
@@ -148,4 +151,101 @@ test("the notifications panel with nothing in it has no date & time toggle", asy
   await page.goto("/#/");
   await page.getByRole("button", { name: /Notifications/ }).first().click();
   await expect(page.getByText("View Date & Time")).toHaveCount(0);
+});
+
+// A phone's top bar names the page and stays in view, the page doesn't draw
+// the same name again, and a long row of tabs shows the open one.
+test.describe("on a phone", () => {
+  const bar = (page: Page) => page.locator(".top-header");
+  const name = (page: Page) => bar(page).locator('[aria-current="page"]');
+  const titles = (page: Page) => page.getByRole("heading", { level: 1 });
+  // How often exactly these words are drawn outside the tabs and the slide-in
+  // menu. A text kept for screen readers sits in a box of a pixel or none.
+  const drawn = (page: Page, words: string) => page.evaluate((text) => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const inPixel = (element: Element | null): boolean => {
+      if (!element) return false;
+      const { width, height } = element.getBoundingClientRect();
+      return (getComputedStyle(element).display !== "contents" && (width <= 1 || height <= 1)) || inPixel(element.parentElement);
+    };
+    let count = 0;
+    for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+      const parent = node.parentElement;
+      if (!parent || node.textContent?.trim() !== text || parent.closest(".section-tabs, aside.sidebar")) continue;
+      if (parent.checkVisibility({ visibilityProperty: true }) && !inPixel(parent)) count += 1;
+    }
+    return count;
+  }, words);
+  const companyTabs = (page: Page) => page.getByRole("navigation", { name: "Company Settings Pages" });
+  // How far the open tab is inside its row: past either edge is below zero.
+  const roomAround = async (page: Page) => {
+    const [row, tab] = [await boxOf(companyTabs(page)), await boxOf(companyTabs(page).locator('[aria-current="page"]'))];
+    return Math.round(Math.min(tab.x - row.x, row.x + row.width - tab.x - tab.width));
+  };
+
+  test.beforeEach(({ page }) => page.setViewportSize({ width: 390, height: 844 }));
+
+  for (const [path, title] of [
+    ["/leads", "Leads"], ["/events/overview", "Events Calendar"], ["/inventory", "Master Inventory"], ["/staffing/my-schedule", "My Schedule"],
+  ]) {
+    test(`${title} is named once, in the top bar, and is the page's one main heading`, async ({ page }) => {
+      await page.goto(`/#${path}`);
+      await expect(name(page)).toHaveText(title);
+      await expect(titles(page)).toHaveText([title]);
+      await pageLoaded(page);
+      await expect.poll(() => drawn(page, title)).toBe(1);
+    });
+  }
+
+  test("the name stays in view over the page while it scrolls, and the header's buttons are at the top of the page", async ({ page }) => {
+    await seedLeads(Array.from({ length: 12 }, (_, index) => lead({ name: `Synthetic guest ${index + 1}` })));
+    await page.goto("/#/leads");
+    await expect(page.getByText("Synthetic guest 12", { exact: true }).first()).toBeAttached();
+    await pageLoaded(page);
+    // Right under the tabs.
+    const tabs = page.getByRole("navigation", { name: "Sales Pages" });
+    await expect.poll(async () => {
+      const [row, button] = [await boxOf(tabs), await boxOf(header(page).getByRole("button", { name: "New Lead", exact: true }))];
+      return Math.round(button.y - row.y - row.height);
+    }).toBeLessThanOrEqual(32);
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(400);
+    await expect(tabs).not.toBeInViewport();
+    await expect.poll(async () => Math.round((await boxOf(bar(page))).y)).toBe(0);
+    await expect(name(page)).toHaveText("Leads");
+    await expectOnTop(name(page));
+  });
+
+  test("a record's title stays in the page with its status, and only the top bar names a record without one", async ({ page }) => {
+    await seedRecords({ clients: [juniper()], events: [fallGala()] });
+    const line = header(page).locator(".record-title-line");
+    await page.goto(`/#/events/${fallGala().id}`);
+    await expect(name(page)).toHaveText(fallGala().title);
+    await expect(titles(page)).toHaveText([fallGala().title]);
+    await expect.poll(async () => (await boxOf(line)).width).toBeGreaterThan(100);
+    await page.goto(`/#/clients/${juniper().id}`);
+    await expect(name(page)).toHaveText(juniper().name);
+    await expect(titles(page)).toHaveText([juniper().name]);
+    await expect.poll(async () => (await boxOf(line)).width).toBeLessThanOrEqual(1);
+  });
+
+  test("the open tab of a long row is in view, and the row fades where there are more tabs", async ({ page }) => {
+    const row = companyTabs(page);
+    for (const [tab, fade] of [["company", "end"], ["templates", "both"], ["navigation", "start"]]) {
+      await page.goto(`/#/company-settings/${tab}`);
+      await expect(row.locator('[aria-current="page"]')).toHaveAttribute("href", new RegExp(`/company-settings/${tab}$`));
+      await expect.poll(() => roomAround(page), tab).toBeGreaterThanOrEqual(0);
+      await expect(row).toHaveAttribute("data-more-tabs", fade);
+      await expect(row).toHaveCSS("mask-image", /linear-gradient/);
+    }
+    // Opened from its address, not by moving along the row.
+    await page.reload();
+    await expect.poll(() => roomAround(page)).toBeGreaterThanOrEqual(0);
+    await expect(row).toHaveAttribute("data-more-tabs", "start");
+    // The fade follows the row as it is scrolled.
+    await row.evaluate((element) => { element.scrollLeft = 0; });
+    await expect(row).toHaveAttribute("data-more-tabs", "end");
+    await row.evaluate((element) => { element.scrollLeft = 60; });
+    await expect(row).toHaveAttribute("data-more-tabs", "both");
+  });
 });

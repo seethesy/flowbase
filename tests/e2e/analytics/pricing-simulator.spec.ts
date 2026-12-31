@@ -1,5 +1,6 @@
 import { asc, eq } from "drizzle-orm";
 import { expect, test, type Page } from "../auth-fixture";
+import { openCard } from "../cards";
 import { browserDb, leadIdOf, seedInventory, seedRecords } from "../database";
 import { choose } from "../dropdown";
 import { chairs, fallGala, juniper } from "../fixtures";
@@ -145,7 +146,10 @@ test("its controls don't crowd at 1280×800, with the page editor open too, or o
   await expectNoCrowding(card(page));
   await cancelEditing(page);
 
+  // The page draws its cards anew for a phone.
   await page.setViewportSize({ width: 390, height: 844 });
+  await openCard(page, "pricing-simulator");
+  await startFromProposal(page);
   await card(page).getByRole("radio", { name: "Typed Values", exact: true }).click();
   await expect(slider(page, "Fixed Cost")).toBeVisible();
   await expectNoCrowding(card(page));

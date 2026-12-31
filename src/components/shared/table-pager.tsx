@@ -9,7 +9,9 @@ type TablePagerProps = {
   pageIndex: number;
   pageSize: number;
   total: number;
+  // What the rows are ("leads"), and one of them ("lead").
   label: ReactNode;
+  labelOne: ReactNode;
   more?: boolean;
   nextDisabled?: boolean;
   onPageSize: (size: number) => void;
@@ -17,7 +19,7 @@ type TablePagerProps = {
   onNext: () => void;
 };
 
-export function TablePager({ pageIndex, pageSize, total, label, more = false, nextDisabled = false,
+export function TablePager({ pageIndex, pageSize, total, label, labelOne, more = false, nextDisabled = false,
   onPageSize, onPrevious, onNext }: TablePagerProps) {
   const rowsPerPage = useCopy("shared.data-table.rows-per-page", "Rows Per Page");
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -33,7 +35,7 @@ export function TablePager({ pageIndex, pageSize, total, label, more = false, ne
       </label>
       <span>{more
         ? <T id="shared.data-table.of-more" values={{ first, last, total, label }}>{"{first}–{last} of {total}+ {label}"}</T>
-        : <T id="shared.data-table.of" values={{ first, last, total, label }}>{"{first}–{last} of {total} {label}"}</T>}</span>
+        : <T id="shared.data-table.of" values={{ first, last, total, label: total === 1 ? labelOne : label }}>{"{first}–{last} of {total} {label}"}</T>}</span>
     </div>
     <div>
       <Button variant="outline" size="icon" aria-label="Previous Page" disabled={pageIndex === 0} onClick={onPrevious}>

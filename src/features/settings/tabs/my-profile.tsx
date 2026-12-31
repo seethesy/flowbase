@@ -3,6 +3,7 @@ import { useLocation } from "react-router-dom";
 import { NOTIFICATIONS_CARD } from "../../../../shared/settings-tabs";
 import { useAuth } from "../../../app/auth";
 import { holdScroll } from "../../../app/back-state";
+import { openCardOf } from "../../../app/open-card";
 import { T, useLiveEdit } from "../../../app/copy";
 import { Button } from "../../../components/shared";
 import { EmailSettings } from "../../home/notification-settings";
@@ -38,7 +39,11 @@ function useNotificationsLink(cards: string[] | null): boolean {
   useEffect(() => {
     if (!asked || edited.current === key) return;
     const at = alone ? "[data-notifications-alone]" : `[data-block-id="${BLOCK}"]`;
-    return holdScroll(() => document.querySelector(at)?.scrollIntoView({ block: "start" }));
+    return holdScroll(() => {
+      const card = document.querySelector(at);
+      openCardOf(card);
+      card?.scrollIntoView({ block: "start" });
+    });
   }, [asked, alone, key]);
   return alone;
 }

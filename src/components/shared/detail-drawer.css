@@ -1,0 +1,10 @@
+/* A bottom sheet's ✕, at the right of its head, which stacks its grip and title. */
+.drawer-sheet--bottom .drawer-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+}
+.drawer-sheet--bottom .drawer-head:has(> .drawer-close) > div { padding-right: 40px; }

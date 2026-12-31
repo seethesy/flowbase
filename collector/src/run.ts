@@ -9,6 +9,7 @@ import {
   type CollectorRun,
   type CollectorRunStatus,
 } from "../../shared/collector.ts";
+import { counted } from "../../shared/plural.ts";
 import { stopIfBlocked } from "./blocked.ts";
 import { leadRecordId, type Ingest } from "./ingest.ts";
 import type { SiteState, StateStore } from "./state.ts";
@@ -192,7 +193,7 @@ async function runSite(
     } catch (error) {
       // The rest wait for the next run; the last successful run stays where it was.
       if (!(error instanceof PageLimitReached)) throw error;
-      const left = `${due.length - collected.length} leads left for the next run.`;
+      const left = `${counted(due.length - collected.length, "lead")} left for the next run.`;
       message =
         error.reason === "time" ? `Time limit reached; ${left}` : `Page limit reached; ${left}`;
     }

@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { expect, test, type Page } from "../auth-fixture";
 import { businessDay } from "../business-day";
+import { openCard } from "../cards";
 import { browserDb } from "../database";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
@@ -134,6 +135,7 @@ test("on a phone nothing scrolls sideways: the chart, the table and a list of le
   await mockFullForecast(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/analytics/overview");
+  await openCard(page, "forecast");
   await expect(card(page).locator("svg.recharts-surface")).toBeVisible();
   for (const name of lines) await expect(card(page).getByRole("button", { name })).toBeVisible();
   expect(await pageFitsAcross(page)).toBe(true);

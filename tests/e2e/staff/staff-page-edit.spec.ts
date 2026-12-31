@@ -1,6 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
-import type { Locator, Page } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { databaseTest, test, expect, mockBrowserAuth, signedInUser } from "../auth-fixture";
+import { cardsOnPhone } from "../cards";
 import { browserDb } from "../database";
 import { answerDialog } from "../dialog";
 import { choose, optionTexts } from "../dropdown";
@@ -33,7 +34,6 @@ async function openProfile(page: Page, person: { id: string; name: string }) {
   await expect(page.getByRole("heading", { name: escaped(person.name), level: 1 })).toBeVisible();
   await expect(block(page, contact)).toBeVisible();
 }
-const topsOf = (locators: Locator[]) => Promise.all(locators.map(async (each) => (await each.boundingBox())!.y));
 
 test("the header says who the person is; positions, skills and drives are on Work, phone and email on Contact, and there is no At a glance", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -209,15 +209,10 @@ test("a profile doesn't crowd at 1280×800, in Edit and with the page editor ope
   }
 });
 
-test("on a phone the cards stack in order: Contact, Work, Availability, then the others", async ({ page }) => {
+test("on a phone Contact, Work, Availability and Completed Tasks share a carousel, and the other column's cards the next", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/settings?tab=profile");
-  const order = [contact, work, "staff-availability", "completed-tasks", "staff-notes", proposals].map((id) => block(page, id));
-  for (const card of order) await expect(card).toBeVisible();
-  const tops = await topsOf(order);
-  expect(tops).toEqual([...tops].sort((a, b) => a - b));
-  const lefts = await Promise.all(order.map(async (each) => Math.round((await each.boundingBox())!.x)));
-  expect(new Set(lefts).size).toBe(1);
+  await expect.poll(() => cardsOnPhone(page)).toEqual([[contact, work, "staff-availability", "completed-tasks"], ["staff-notes", proposals], "notification-preferences"]);
   await editCard(page, contact);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
