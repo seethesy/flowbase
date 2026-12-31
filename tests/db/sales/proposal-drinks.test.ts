@@ -113,7 +113,7 @@ describe("drinks on the proposal", () => {
   });
 
   it("puts each package and its items on the BEO, and leaves Drinks out while its tab is removed", async () => {
-    const { event, premium } = await world();
+    const { event, premium, red } = await world();
     await setDrinks(event.id, [premium.id]);
     // Drinks is on by itself when the proposal has a bar package; removed, it leaves the BEO.
     await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: false });
@@ -121,7 +121,8 @@ describe("drinks on the proposal", () => {
     await send("PUT", `/api/events/${event.id}/tabs/drinks`, { on: true });
     const beo = await send<BeoView>("GET", `/api/events/${event.id}/beo`);
     expect(beo.content.drinks).toEqual({ shown: true, others: [],
-      packages: [{ name: "Premium Open Bar", items: [{ name: "Synthetic house red", quantity: 18, unit: "each", backupFor: null }] }] });
+      packages: [{ id: premium.id, name: "Premium Open Bar", servings: null,
+        items: [{ ref: `bar:${red.id}`, note: "", name: "Synthetic house red", quantity: 18, unit: "each", backupFor: null }] }] });
   });
 
   it("takes no pull list lines from the proposal's Drinks lines", async () => {
