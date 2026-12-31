@@ -446,3 +446,8 @@
 .availability-cell:hover { filter: brightness(0.97); }
 .availability-cell-text { display: grid; gap: 2px; overflow-wrap: anywhere; }
 .availability-cell-text small { color: var(--muted); }
+/* On a phone a row's date and its arrow have a finger's room above the event. */
+@media (max-width: 640px) {
+  .sheet-table--view .sheet-date-line { min-height: 44px; }
+  .sheet-table--view .sheet-event { padding-top: 10px; }
+}

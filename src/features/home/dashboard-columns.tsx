@@ -373,7 +373,7 @@ function CustomizeCard({ id, column, name, lifted, placeholder, className, style
     <div ref={ref} className={`page-grid-block dashboard-customize-card ${className}${lifted ? " is-lifted" : ""}${placeholder ? " is-placeholder" : ""}`}
       data-block-id={id} style={style} role="group" aria-label={name}>
       <div className="dashboard-card-tools">
-        <button type="button" className="dashboard-drag-handle" data-drag-handle={id} {...drag.attributes} {...drag.listeners}
+        <button type="button" className="dashboard-drag-handle tap-target" data-drag-handle={id} {...drag.attributes} {...drag.listeners}
           ref={drag.setActivatorNodeRef} aria-label={`Move ${name}`} aria-pressed={lifted} onKeyDown={onKeyDown}>
           <GripVertical size={16} aria-hidden="true" />
         </button>

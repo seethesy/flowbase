@@ -404,7 +404,7 @@ function invoiceColumns(viewPdf: (invoice: InvoiceListRow) => Promise<void>, pay
     { id: "paidOn", header: "Paid on", accessorFn: (invoice) => invoice.paidAt ?? "", cell: ({ row }) => formatBusinessDate(row.original.paidAt) || "—" },
     {
       id: "actions", header: "Actions", enableSorting: false,
-      cell: ({ row: { original: invoice } }) => <div className="invoice-actions">{invoice.status === "pending" ? <Link to={`/sales/invoices/${invoice.id}`}><T id="invoices.review">Review</T></Link> : <Button variant="outline" onClick={() => void viewPdf(invoice)}><T id="invoices.view-pdf">View PDF</T></Button>}
+      cell: ({ row: { original: invoice } }) => <div className="invoice-actions">{invoice.status === "pending" ? <Link className="tap-target" to={`/sales/invoices/${invoice.id}`}><T id="invoices.review">Review</T></Link> : <Button variant="outline" onClick={() => void viewPdf(invoice)}><T id="invoices.view-pdf">View PDF</T></Button>}
         {invoice.status !== "paid" && <><Button disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => send(invoice)}>{invoice.status === "sent" ? <T id="invoices.resend">Resend</T> : <T id="invoices.send">Send</T>}</Button><Button variant="outline" disabled={invoice.needsLines || invoice.balanceDue <= 0} onClick={() => pay(invoice)}><T id="invoices.mark-paid">Mark Paid</T></Button></>}
       </div>,
     },

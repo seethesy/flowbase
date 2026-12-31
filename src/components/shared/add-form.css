@@ -139,3 +139,11 @@
 
 /* A drawer's title with its note behind ⓘ beside it. */
 .drawer-title { display: flex; align-items: center; gap: 6px; }
+/* On a phone the ⓘ has a finger's 44px between the field over it and its own. */
+@media (max-width: 640px) {
+  .add-field:has(> .add-field__label > .hint-tip) { margin-top: 20px; }
+  .add-field__label > .hint-tip { --tap-up: -20px; --tap-down: -6px; }
+  .form-grid:has(.form-field--tipped) .form-field { margin-bottom: 22px; }
+  .form-field--tipped > .hint-tip { --tap-up: -22px; --tap-down: -4px; }
+  .form-field--tipped .fb-select { --tap-up: 0px; --tap-down: -7px; }
+}

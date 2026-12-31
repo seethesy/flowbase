@@ -4,13 +4,14 @@ import { eq } from "drizzle-orm";
 import { boxOf } from "../box";
 import { test, expect, signedInUser } from "../auth-fixture";
 import { browserDb, seedInventory, seedLeads, seedRecords, leadIdOf } from "../database";
-import { consumable, fallGala, juniper, lead } from "../fixtures";
+import { chairs, consumable, fallGala, juniper, lead } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { pageLoaded } from "../loading";
 import { expectNoCrowding } from "../no-crowding";
 import { expectHiddenHeading, expectLastColumnInside, expectScreenWide } from "../screen-wide";
 import { businessDay } from "../business-day";
 import { openSection } from "../section-folds";
+import { smallTargets } from "../tap-targets";
 import * as s from "../../../worker/db/schema";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { timelineKinds } from "../../../shared/event-timeline";
@@ -495,12 +496,19 @@ test.describe("names, times and notes in lists on a phone", () => {
       expect(lines.length === 1 || lines.every((line) => letters(line) >= 4), lines.join(" / ")).toBe(true);
     }
   }
-  // Nothing drawn in a card is wider than the box it is in.
+  // Nothing drawn in a card is wider than the box it is in. What a finger reaches
+  // around a small button isn't drawn, so it ends at the button here.
   async function expectInsideCard(card: Locator) {
-    await expect.poll(() => card.evaluate((root) => [root, ...root.querySelectorAll<HTMLElement>("*")]
-      .filter((element) => element.clientWidth > 1 && !["hidden", "clip"].includes(getComputedStyle(element).overflowX))
-      .filter((element) => element.scrollWidth > element.clientWidth + 1)
-      .map((element) => `${element.tagName.toLowerCase()}.${element.className}`)), "wider than their box").toEqual([]);
+    await expect.poll(() => card.evaluate((root) => {
+      const { style } = document.documentElement;
+      style.setProperty("--tap-fit", "0px");
+      const wider = [root, ...root.querySelectorAll<HTMLElement>("*")]
+        .filter((element) => element.clientWidth > 1 && !["hidden", "clip"].includes(getComputedStyle(element).overflowX))
+        .filter((element) => element.scrollWidth > element.clientWidth + 1)
+        .map((element) => `${element.tagName.toLowerCase()}.${element.className}`);
+      style.removeProperty("--tap-fit");
+      return wider;
+    }), "wider than their box").toEqual([]);
   }
   async function expectCutWord(name: Locator, word: string) {
     await expect(name).toHaveAttribute("title", word);
@@ -666,7 +674,7 @@ test.describe("the longest pages on a phone", () => {
 
   for (const { name, path, seed, shown } of [
     { name: "the Tasks page", path: "/#/tasks", seed: seedBusyWeek, shown: (page: Page) => allTasks(page).getByRole("button", { name: "Overdue 4" }) },
-    { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, shown: (page: Page) => page.locator('[data-block-id="all-tasks"]').getByRole("link", { name: "View All 12" }) },
+    { name: "the Dashboard", path: "/#/", seed: seedBusyWeek, shown: (page: Page) => page.locator(".dashboard-card--all-tasks").getByRole("link", { name: "View All 12" }) },
     { name: "the BEO editor", path: beoEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "Run of Show") },
     { name: "the proposal editor", path: proposalEditor, seed: seedEditors, shown: (page: Page) => editorSection(page, "CATERING QUOTE") },
     { name: "the Navigation settings", path: "/#/company-settings/navigation", seed: async () => undefined, shown: (page: Page) => page.getByRole("list", { name: "Sidebar Headings" }).getByRole("button", { name: /\d+ pages?$/ }).first() },
@@ -744,5 +752,134 @@ test.describe("the longest pages on a phone", () => {
     // The person's own choice for the group stays: folded without the link.
     await page.goto("/#/tasks");
     await expect(allTasks(page).getByRole("button", { name: "Upcoming 13" })).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+// What a finger presses is at least 44px, or 24px with 8px to the next where
+// two sit too close for that (tap-targets.ts measures it on the page).
+test.describe("what a finger presses on a phone", () => {
+  const allTasks = ".dashboard-card--all-tasks";
+
+  // A day's work that fills the pages: an event with tasks late, today and
+  // waiting for approval, leads, items and a recipe.
+  async function seedWork() {
+    const day = businessDay();
+    const helper = seedUsers.find((user) => user.role === "kitchen_lead")!.id;
+    const event = { ...fallGala(), date: day.date(2), startsAt: day.at("18:00", 2).toISOString() };
+    const items = ["Free-Range Chicken Breast Fillets with the Skin Left On", "Extra Virgin Olive Oil"].map((name) => consumable(name, { unit: "lb" }));
+    await seedRecords({ clients: [juniper()], events: [event] });
+    await seedTask({ title: "Call the florist about the arch and the table garlands", type: "production", eventId: event.id, dueAt: day.at("09:00", -1).toISOString() });
+    await seedTask({ title: "Confirm headcount", type: "production", eventId: event.id, assigneeIds: [signedInUser.id], ...dueOf(day.today) });
+    await seedTask({ title: "Print menus", eventId: event.id, assigneeIds: [helper], ...dueOf(day.today) });
+    await seedTask({ title: "Fold napkins", ...dueOf(day.today) });
+    await seedTask({ title: "Count the forks", eventId: event.id, assigneeIds: [helper], needsApproval: true, status: "awaiting_approval", ...dueOf(day.today) });
+    const receivedAt = day.at("09:00", -1).toISOString();
+    await seedLeads([
+      lead({ name: "Casey Example", eventName: "Harbor gala", status: "pitching", assignedSalespersonId: signedInUser.id, receivedAt }),
+      lead({ name: "Robin Example", eventName: "Spring lunch", source: "Thumbtack", receivedAt }),
+    ]);
+    await seedInventory({ items: [chairs(), ...items] });
+    const recipe = await browserDb((db) => createRecipe(db, { userId: signedInUser.id, role: "admin" }, recipeInputSchema.parse({
+      name: "Synthetic Tuscan Chicken", category: "Mains", steps: ["Roast."], yield: { servings: 10, portionSize: "6 oz" },
+      lines: items.map((item, index) => ({ itemId: item.id, quantity: 2, unit: "lb", prepNote: index ? "" : "Trim first" })),
+    })));
+    return { event: event.id, recipe: recipe.id };
+  }
+
+  const expectFingerSize = (page: Page, within = "body") =>
+    expect.poll(() => page.evaluate(smallTargets, within), { message: "too small for a finger, or too close to the next", timeout: 15_000 }).toEqual([]);
+
+  for (const { name, path, shown } of [
+    { name: "Settings", path: () => "/settings", shown: (page: Page) => page.locator('[data-block-id="general"]') },
+    { name: "Settings, Profile", path: () => "/settings?tab=profile", shown: (page: Page) => page.locator('[data-block-id="staff-facts"]') },
+    { name: "Settings, My Templates", path: () => "/settings?tab=templates", shown: (page: Page) => page.getByRole("button", { name: "Make My Copy of Proposal sent" }) },
+    { name: "the Dashboard", path: () => "/", shown: (page: Page) => page.locator(allTasks).getByRole("link", { name: "Print menus" }) },
+    { name: "Production", path: () => "/production", shown: (page: Page) => page.locator(".production-work > li").filter({ hasText: "Confirm headcount" }) },
+    { name: "the Lead Dashboard", path: () => "/leads/dashboard", shown: (page: Page) => page.getByRole("cell", { name: "Thumbtack", exact: true }) },
+    { name: "Tasks", path: () => "/tasks", shown: (page: Page) => page.getByRole("button", { name: "Approve Count the forks" }) },
+    { name: "Inventory", path: () => "/inventory", shown: (page: Page) => page.locator(".table-phone-card").first() },
+    { name: "an event", path: ({ event }: { event: string }) => `/events/${event}`, shown: glance },
+    { name: "a recipe", path: ({ recipe }: { recipe: string }) => `/recipes/${recipe}`, shown: (page: Page) => page.locator("#recipe-ingredients").getByRole("row", { name: /Olive Oil/ }) },
+  ]) {
+    test(`${name}: everything to press is a finger's size`, async ({ page }) => {
+      test.setTimeout(60_000);
+      const records = await seedWork();
+      await page.setViewportSize(phone);
+      await page.goto(`/#${path(records)}`);
+      await expect(shown(page)).toBeVisible();
+      await pageLoaded(page);
+      await expectFingerSize(page);
+      await expectScreenWide(page);
+    });
+  }
+
+  test("a button of 20px is named", async ({ page }) => {
+    await page.setViewportSize(phone);
+    await page.goto("/#/settings");
+    await expect(page.locator('[data-block-id="general"]')).toBeVisible();
+    await pageLoaded(page);
+    await page.locator("#main-content").evaluate((main) => {
+      const button = document.createElement("button");
+      button.setAttribute("aria-label", "Synthetic");
+      button.style.cssText = "display: block; width: 20px; height: 20px; min-height: 0; margin: 60px; padding: 0; border: 0";
+      main.prepend(button);
+    });
+    await expect.poll(() => page.evaluate(smallTargets, "body")).toContain('button "Synthetic" is 20×20');
+  });
+
+  test("the lines of the slide-in menu and of an open list are a finger's size", async ({ page }) => {
+    await seedWork();
+    await page.setViewportSize(phone);
+    await page.goto("/#/");
+    await page.locator(allTasks).getByRole("combobox", { name: "Filter All Tasks By Role" }).click();
+    await expect(page.locator(".fb-select-list").getByRole("option").first()).toBeVisible();
+    await expectFingerSize(page, ".fb-select-list");
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Open Navigation" }).click();
+    await expect(page.locator(".sidebar.mobile-open").getByRole("link", { name: "Kitchen", exact: true })).toBeVisible();
+    await expectFingerSize(page, ".sidebar");
+  });
+
+  test("a row of a list is no taller than the targets in it need", async ({ page }) => {
+    await seedWork();
+    await page.setViewportSize(phone);
+    // The task's name over its event's, inside the card's own space.
+    await page.goto("/#/tasks");
+    const card = page.getByRole("region", { name: "All Tasks" }).locator(".table-phone-card").filter({ hasText: "Print menus" });
+    await expect(card).toBeVisible();
+    await pageLoaded(page);
+    expect((await box(card)).height).toBeLessThanOrEqual(2 * 44 + 26);
+    // The same two and the date's line.
+    await page.goto("/#/");
+    const row = page.locator(`${allTasks} .dashboard-task-list > li`).filter({ hasText: "Print menus" });
+    await expect(row).toBeVisible();
+    await pageLoaded(page);
+    expect((await box(row)).height).toBeLessThanOrEqual(2 * 44 + 20);
+    // A row with nothing to press stays as tall as its words.
+    await page.goto("/#/leads/dashboard");
+    const source = page.getByRole("row").filter({ has: page.getByRole("cell", { name: "Thumbtack", exact: true }) });
+    await expect(source).toBeVisible();
+    await pageLoaded(page);
+    expect((await box(source)).height).toBeLessThan(45);
+  });
+
+  test("a wide screen has nothing unseen around its buttons, and a phone draws them the same size", async ({ page }) => {
+    await seedWork();
+    await page.setViewportSize(desktop);
+    await page.goto("/#/");
+    const customize = page.getByRole("button", { name: "Customize", exact: true });
+    const check = page.getByRole("checkbox", { name: "Complete Print menus" });
+    await expect(check).toBeVisible();
+    await pageLoaded(page);
+    const drawn = async () => [await box(customize), await box(check)].map(({ width, height }) => [Math.round(width), Math.round(height)]);
+    const wide = await drawn();
+    expect(wide).toEqual([[expect.any(Number), 38], [16, 16]]);
+    // How many have something unseen around them that takes a touch.
+    const grown = () => page.locator(".btn, .record-bubble, .round-check").evaluateAll((all) =>
+      all.filter((element) => getComputedStyle(element, "::after").content !== "none").length);
+    expect(await grown()).toBe(0);
+    await page.setViewportSize(phone);
+    await expect.poll(grown).toBeGreaterThan(0);
+    await expect.poll(drawn).toEqual(wide);
   });
 });

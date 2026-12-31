@@ -45,3 +45,7 @@
 .recipe-beo-note { white-space: pre-wrap; }
 /* A recipe's allergen and dietary tag checks wrap with room between them. */
 .recipe-tag-choices { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 8px; }
+@media (max-width: 640px) {
+  .recipe-tag-choices { row-gap: 0; }
+  .stock-table .inline-row:has(> label > .round-check) { gap: 16px; }
+}

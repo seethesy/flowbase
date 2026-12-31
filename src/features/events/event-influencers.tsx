@@ -123,7 +123,7 @@ function PostList({ tag, writer, onRemove }: { tag: EventInfluencer; writer: boo
           <li key={post.id}>
             <PlatformIcon platform={post.platform} />
             {post.url
-              ? <a href={post.url} target="_blank" rel="noopener noreferrer"><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} Post"}</T> <ExternalLink size={12} aria-hidden /></a>
+              ? <a className="tap-target" href={post.url} target="_blank" rel="noopener noreferrer"><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} Post"}</T> <ExternalLink size={12} aria-hidden /></a>
               : <span><T id="event-influencers.post" values={{ platform: influencerPlatformLabels[post.platform] }}>{"{platform} Post"}</T></span>}
             {post.postedOn && <small>{formatBusinessDate(post.postedOn)}</small>}
             {post.views !== null && <small><Plural id="event-influencers.views" count={post.views} values={{ count: formatFollowers(post.views) }} one="{count} view" other="{count} views" /></small>}

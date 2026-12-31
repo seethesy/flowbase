@@ -43,3 +43,16 @@
   background: var(--soft);
   color: var(--muted);
 }
+/* A card's name takes the touches just under it too. With a link among the
+   facts, the name reaches up and the link down, each a finger's 44px. */
+.phone-card-main > a:first-child, .phone-card-main > :first-child a { z-index: var(--z-page); }
+@media (max-width: 640px) {
+  .phone-card-main:has(> .facts a) { gap: 8px; }
+  .phone-card-main:has(> .facts a) > :first-child { --tap-up: -17px; --tap-down: -5px; }
+  .phone-card-main:has(> .facts a) > .facts { --tap-up: -5px; --tap-down: -17px; }
+  .phone-card-main:has(> .facts a) .phone-card-title { --tap-up: -16px; --tap-down: -4px; line-height: 24px; }
+  .phone-card-main:has(> .facts a) .phone-card-title > a { display: inline-block; }
+  /* Names between the two reach both ways. */
+  .phone-card-main:has(> .facts .salespeople-names a) { gap: 14px; }
+  .phone-card-main > .facts .salespeople-names { --tap-up: var(--tap-fit); --tap-down: var(--tap-fit); }
+}

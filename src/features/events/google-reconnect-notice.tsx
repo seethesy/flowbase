@@ -13,7 +13,7 @@ export function GoogleReconnectNotice() {
   return (
     <p role="status" className="calendar-google-notice">
       <T id="calendar.google.needs-reconnecting">Google Calendar needs reconnecting.</T>{" "}
-      <Link to={mySettingsLink}><T id="calendar.google.reconnect-in-my-settings">Reconnect in Settings</T></Link>
+      <Link className="tap-target" to={mySettingsLink}><T id="calendar.google.reconnect-in-my-settings">Reconnect in Settings</T></Link>
     </p>
   );
 }

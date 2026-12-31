@@ -117,3 +117,10 @@
   .production-event { white-space: normal; }
   .production-team { grid-column: 2; }
 }
+/* The event's bubble reaches up and the link after it down, a finger's 44px
+   each, also when the link goes under the bubble. */
+@media (max-width: 640px) {
+  .production-facts { row-gap: 8px; }
+  .production-facts .production-event { --tap-up: -17px; --tap-down: -5px; }
+  .production-operations { --tap-up: -4px; --tap-down: -16px; display: inline-block; line-height: 24px; }
+}
