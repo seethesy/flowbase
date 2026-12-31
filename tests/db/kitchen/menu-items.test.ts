@@ -13,7 +13,7 @@ import type { InventoryItem, ItemInput } from "../../../shared/inventory";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
 import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
 import { piecesText } from "../../../shared/pieces";
-import type { ClientRecipe, Recipe, RecipeCounts, RecipeInput } from "../../../shared/recipes";
+import type { ClientRecipe, Recipe, RecipeCounts, RecipeInput, RecipeKind } from "../../../shared/recipes";
 import { tuscanChicken, tuscanIngredients, type TuscanIds } from "../../fixtures/tuscan-chicken";
 
 // Menu items in the recipe book, through the real API and Postgres: the
@@ -125,7 +125,7 @@ describe("the recipe type", () => {
       expect(response.status, JSON.stringify(extra)).toBe(400);
     }
     expect((await admin.call("PUT", `/api/recipes/${created.id}`, menuItem({ steps: ["Open the bag"] }))).status).toBe(400);
-    // A saved row keeps its type.
+    // A save keeps the type; only a switch changes it.
     expect((await admin.call("PUT", `/api/recipes/${created.id}`, { ...menuItem(), kind: "recipe" })).status).toBe(400);
     // Only a menu item links to stock.
     const stock = await chipsInStock();
@@ -306,5 +306,119 @@ describe("pieces per guest", () => {
     }
     expect((await admin.send<Recipe>("PUT", `/api/recipes/${saved.id}`, menuItem())).piecesPerGuest).toBe(1.5);
     expect((await admin.send<Recipe>("PUT", `/api/recipes/${saved.id}`, menuItem({ piecesPerGuest: null }))).piecesPerGuest).toBeNull();
+  });
+});
+
+describe("switching the type", () => {
+  const switchTo = (recipe: Pick<Recipe, "id" | "updatedAt">, kind: RecipeKind, as = admin) =>
+    as.call("POST", `/api/recipes/${recipe.id}/kind`, { kind, updatedAt: recipe.updatedAt });
+  const switched = async (recipe: Pick<Recipe, "id" | "updatedAt">, kind: RecipeKind) =>
+    admin.send<Recipe>("POST", `/api/recipes/${recipe.id}/kind`, { kind, updatedAt: recipe.updatedAt });
+  // What both types hold, which a switch keeps.
+  const kept = {
+    name: "Synthetic herb rolls", category: "Sides", subcategory: "Bread", otherCategories: [{ category: "Mains", subcategory: "" }],
+    description: "Served warm.", finishingNote: "Brush with butter", beoNote: "In baskets", piecesPerGuest: 2,
+    allergens: ["Milk"], allergenNote: "In the butter", dietaryTags: ["Vegetarian"],
+  };
+
+  it("makes a recipe a menu item without its ingredients, directions and yield, and keeps the rest", async () => {
+    const recipe = await create({ ...tuscanChicken(ids), ...kept });
+    expect(recipe.lines.length && recipe.steps.length && recipe.yield).toBeTruthy();
+    const item = await createItem(chips);
+    await admin.send("PUT", `/api/recipes/${recipe.id}/associated-items`,
+      [{ item: item.name, subitem: null, quantity: 1, basis: "event", perGuests: null, countOnce: false, buffer: { mode: "default" } }]);
+    const after = await switched(recipe, "menu_item");
+    expect(after).toMatchObject({ ...kept, id: recipe.id, kind: "menu_item", lines: [], steps: [], yield: null, stock: null, costEachCents: null, createdAt: recipe.createdAt });
+    expect(await admin.send<unknown[]>("GET", `/api/recipes/${recipe.id}/associated-items`)).toHaveLength(1);
+    // The history says what went, after everything from before.
+    const history = await admin.send<HistoryEntry[]>("GET", `/api/recipes/${recipe.id}/history`);
+    expect(history[0].changes).toMatchObject({
+      kind: { before: "recipe", after: "menu_item" }, lines: { after: [] }, steps: { before: recipe.steps, after: [] }, yield: { before: recipe.yield, after: null },
+    });
+    expect((history[0].changes.lines.before as unknown[]).length).toBe(recipe.lines.length);
+    expect(history.at(-1)?.action).toBe("create");
+  });
+
+  it("makes a menu item a recipe with nothing to cook yet, without its stock link or typed cost", async () => {
+    const stock = await chipsInStock();
+    const linked = await create(menuItem({ ...kept, stockItemId: stock.id }));
+    expect(await switched(linked, "recipe")).toMatchObject({ ...kept, kind: "recipe", lines: [], steps: [], yield: null, stock: null, costEachCents: null });
+    const typed = await create(menuItem({ name: "Dinner rolls", costEachCents: 35 }));
+    const recipe = await switched(typed, "recipe");
+    // The cost doesn't come back with the type.
+    expect((await switched(recipe, "menu_item")).costEachCents).toBeNull();
+  });
+
+  it("recomputes what upcoming events need, keeps their menu line, and leaves past and finished events as they are", async () => {
+    const recipe = await create(tuscanChicken(ids, { name: "Synthetic roast", yield: { servings: 10, portionSize: "" }, lines: [{ itemId: ids.chicken, quantity: 1, unit: "each" }] }));
+    const [owner] = await db.insert(schema.clients).values({ name: "Synthetic client", kind: "organization" }).returning();
+    const eventAt = async (title: string, startsAt: string) => {
+      const [event] = await db.insert(schema.events).values({ clientId: owner.id, title, startsAt: new Date(startsAt), status: "preparation", guestCount: 20 }).returning();
+      await admin.send("POST", `/api/events/${event.id}/kitchen-menu/lines`, { recipeId: recipe.id, plannedQuantity: 20 }, 201);
+      return event.id;
+    };
+    const upcoming = await eventAt("Synthetic picnic", "2099-05-15T16:00:00.000Z");
+    const past = await eventAt("Synthetic lunch", "2020-05-15T16:00:00.000Z");
+    const finished = await eventAt("Synthetic dinner", "2099-05-16T16:00:00.000Z");
+    await db.update(schema.events).set({ status: "finished" }).where(eq(schema.events.id, finished));
+    const needs = async (eventId: string) => (await db.select({ itemId: schema.eventRequirements.itemId, quantity: schema.eventRequirements.quantity })
+      .from(schema.eventRequirements).where(and(eq(schema.eventRequirements.eventId, eventId), isNull(schema.eventRequirements.archivedAt))));
+    const facts = async (eventId: string) => {
+      const [line] = (await admin.send<KitchenMenu>("GET", `/api/events/${eventId}/kitchen-menu`)).courses.flatMap((course) => course.lines);
+      const { inputs } = await admin.send<{ inputs: unknown }>("GET", `/api/analytics/pricing-simulator/baseline?event=${eventId}`);
+      return { id: line.id, name: line.name, course: line.course, plannedQuantity: line.plannedQuantity, inputs };
+    };
+    const cooked = [{ itemId: ids.chicken, quantity: 2 }];
+    for (const id of [upcoming, past, finished]) expect(await needs(id)).toEqual(cooked);
+    const before = await facts(upcoming);
+    const item = await switched(recipe, "menu_item");
+    expect(await needs(upcoming)).toEqual([]);
+    expect(await facts(upcoming)).toEqual(before);
+    expect([await needs(past), await needs(finished)]).toEqual([cooked, cooked]);
+    // Nobody is asked for a menu item's yield.
+    const questions = JSON.stringify(await admin.send("GET", `/api/events/${upcoming}/readiness`));
+    expect(questions).not.toContain("What is the yield");
+    // Back to a recipe, the events wait for its ingredients.
+    await switched(item, "recipe");
+    expect(await needs(upcoming)).toEqual([]);
+  });
+
+  it("is refused to people who can't edit recipes and for a version nobody was warned about", async () => {
+    const recipe = await create(tuscanChicken(ids));
+    expect((await switchTo(recipe, "menu_item", partTimeStaff)).status).toBe(403);
+    const edited = await admin.send<Recipe>("PUT", `/api/recipes/${recipe.id}`, tuscanChicken(ids, { steps: ["Roast", "Rest"] }));
+    const stale = await switchTo(recipe, "menu_item");
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({ code: "STALE" });
+    expect(await read(recipe.id)).toEqual(edited);
+  });
+
+  it("never leaves a menu item with ingredients when two people switch and save at once", async () => {
+    // Two connections, so the requests really meet in the database.
+    const both = postgres(url, { max: 4 });
+    try {
+      const app = createApp({ withDb: (_env, run) => run(drizzle(both, { schema })), resolveActor: async () => ({ userId: "c1380000-0000-4000-8000-000000000002", role: "admin", employmentType: "full_time" }) });
+      const send = (method: string, path: string, body: unknown) =>
+        app.request(path, { method, body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }, env);
+      for (let turn = 0; turn < 5; turn += 1) {
+        const recipe = await create(tuscanChicken(ids, { name: `Synthetic race ${turn}` }));
+        const toMenuItem = { kind: "menu_item", updatedAt: recipe.updatedAt };
+        const statuses = (await Promise.all([
+          send("PUT", `/api/recipes/${recipe.id}`, tuscanChicken(ids, { name: recipe.name, steps: ["Roast"] })),
+          send("POST", `/api/recipes/${recipe.id}/kind`, toMenuItem),
+          send("POST", `/api/recipes/${recipe.id}/kind`, toMenuItem),
+        ])).map((response) => response.status);
+        expect(statuses.every((status) => [200, 400, 409].includes(status)), statuses.join(" ")).toBe(true);
+        const after = await read(recipe.id);
+        const live = await db.select({ id: schema.recipeLines.id }).from(schema.recipeLines)
+          .where(and(eq(schema.recipeLines.recipeId, recipe.id), isNull(schema.recipeLines.archivedAt)));
+        // Whoever came first, the row is wholly one type.
+        expect({ lines: live.length, steps: after.steps, servings: after.yield?.servings ?? null }).toEqual(after.kind === "menu_item"
+          ? { lines: 0, steps: [], servings: null }
+          : { lines: recipe.lines.length, steps: ["Roast"], servings: 100 });
+      }
+    } finally {
+      await both.end();
+    }
   });
 });

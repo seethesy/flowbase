@@ -5,8 +5,8 @@ import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { usePermissions } from "../../app/permissions";
 import { RecordHeaderActions } from "../../components/shared/record-header";
 import { LayoutItem } from "../../app/live-edit/layout-row";
-import { EditingMark, PageEditActions, PartlySaved, RecordTitleInput, usePageEdit } from "../../components/shared/page-edit";
-import { useEffect, useState, type ReactNode } from "react";
+import { EditingMark, PageEditActions, PartlySaved, RecordTitleInput, usePageEdit, type PageEdit } from "../../components/shared/page-edit";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { AlertTriangle } from "lucide-react";
@@ -27,7 +27,7 @@ import {
   recipeChecks, recipeDraftOf, recipeInputOf, RecipeDishFields, RecipeIngredientFields, RecipeMethodFields, RecipeNoteFields, RecipeTagFields,
   type RecipeDraft, type RecipeDraftEdit,
 } from "./recipe-form";
-import { RecipeKindPill } from "./recipe-kind";
+import { RecipeKindSwitch } from "./recipe-kind-switch";
 import { EmptySection, jumpLinks, NotesSection, PhotosSection, sectionIds, type RecipeResource } from "./recipe-sections";
 import { MenuItemPage } from "./menu-item-detail";
 import "../inventory/inventory.css";
@@ -269,6 +269,12 @@ const recipeColumns = { above: ["at-a-glance"], columns: [["ingredients", "metho
 export function RecipeDetail() {
   const { id = "" } = useParams();
   const recipe = useResource(["recipes", id], () => recipesApi.get(id));
+  // The menu item just switched to a recipe here: its page opens in Edit.
+  const [switched, setSwitched] = useState("");
+  const onSwitched = (next: Recipe) => {
+    setSwitched(next.kind === "recipe" ? next.id : "");
+    recipe.replace(next);
+  };
   const back = (
     <TrailBackLink to="/recipes">
       <T id="recipes.recipe-detail.recipe-book">← Recipe Book</T>
@@ -280,11 +286,35 @@ export function RecipeDetail() {
       title={<T id="recipes.recipe-detail.no-access">You can't open this recipe</T>} />;
   if (!recipe.data) return <RecordPlaceholder pageKey="recipes.detail" columns={recipeColumns} />;
   return recipe.data.kind === "menu_item"
-    ? <MenuItemPage key={id} item={recipe} back={back} />
-    : <RecipePage key={id} recipe={recipe} back={back} />;
+    ? <MenuItemPage key={id} item={recipe} back={back} onSwitched={onSwitched} />
+    : <RecipePage key={id} recipe={recipe} back={back} onSwitched={onSwitched} startInEdit={switched === id} />;
 }
 
-function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode }) {
+// A recipe that was a menu item a moment ago has nothing to cook from yet: its
+// page opens in Edit, once, at Ingredients.
+function useStartAtIngredients(wanted: boolean, edit: Pick<PageEdit<RecipePageDraft>, "ready" | "editing" | "start">) {
+  const step = useRef<"start" | "focus" | "done">("start");
+  const { ready, editing, start } = edit;
+  useEffect(() => {
+    if (!wanted || step.current === "done") return;
+    if (step.current === "start" && ready) {
+      step.current = "focus";
+      start();
+    } else if (step.current === "focus" && editing) {
+      step.current = "done";
+      const card = document.getElementById(sectionIds.ingredients);
+      card?.scrollIntoView({ block: "center" });
+      card?.querySelector<HTMLElement>(".card-edit-form button")?.focus({ preventScroll: true });
+    }
+  }, [wanted, ready, editing, start]);
+}
+
+function RecipePage({ recipe, back, onSwitched, startInEdit }: {
+  recipe: RecipeResource;
+  back: ReactNode;
+  onSwitched: (next: Recipe) => void;
+  startInEdit: boolean;
+}) {
   const id = recipe.data!.id;
   const [searchParams] = useSearchParams();
   const requested = Number(searchParams.get("servings"));
@@ -330,6 +360,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
     },
     what: "recipe",
   });
+  useStartAtIngredients(startInEdit, edit);
   const r = recipe.data!;
   const { draft } = edit;
   // An empty section's add action starts the page's Edit.
@@ -346,7 +377,7 @@ function RecipePage({ recipe, back }: { recipe: RecipeResource; back: ReactNode 
           ? <RecordTitleInput label="Recipe Name" value={draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
           : r.name}
         titleAside={<>
-        <RecipeKindPill kind="recipe" />
+        <RecipeKindSwitch recipe={r} canEdit={edit.canEdit && !edit.editing} onSwitched={onSwitched} onError={edit.setError} />
         {r.archivedAt && <span className="badge error"><T id="recipes.recipe-detail.archived">Archived</T></span>}
         <RecipeFlags recipe={r} />
       </>}>

@@ -17,12 +17,11 @@ const kindIcons: Record<RecipeKind, ReactNode> = {
 
 // "Recipe" in green or "Menu item" in grey, always with its word.
 export function RecipeKindPill({ kind }: { kind: RecipeKind }) {
-  return (
-    <span className={`pill recipe-kind-pill ${kind === "recipe" ? "pill--success" : "pill--neutral"}`} data-kind={kind}>
-      {kindIcons[kind]}
-      <LabelT id="recipes.kind" value={kind}>{recipeKindLabels[kind]}</LabelT>
-    </span>
-  );
+  return <span className={kindPillClass(kind)} data-kind={kind}><RecipeKindName kind={kind} /></span>;
+}
+export const kindPillClass = (kind: RecipeKind) => `pill recipe-kind-pill ${kind === "recipe" ? "pill--success" : "pill--neutral"}`;
+export function RecipeKindName({ kind }: { kind: RecipeKind }) {
+  return <>{kindIcons[kind]}<LabelT id="recipes.kind" value={kind}>{recipeKindLabels[kind]}</LabelT></>;
 }
 
 // What is on hand of a linked stock item, e.g. "96 on hand" (in its stock

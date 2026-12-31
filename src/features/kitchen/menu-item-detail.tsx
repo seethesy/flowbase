@@ -26,7 +26,8 @@ import { centsLabel } from "../inventory/inventory-labels";
 import { menuItemChecks, menuItemDraftOf, menuItemInputOf, MenuItemFields, type MenuItemDraft } from "./menu-item-form";
 import { NoteFields } from "./recipe-form";
 import { markedList } from "./recipe-list";
-import { onHandLabel, RecipeKindPill } from "./recipe-kind";
+import { onHandLabel } from "./recipe-kind";
+import { RecipeKindSwitch } from "./recipe-kind-switch";
 import { jumpLinks, NotesSection, PhotosSection, sectionIds, type RecipeResource } from "./recipe-sections";
 import "../inventory/inventory.css";
 
@@ -79,7 +80,7 @@ function Facts({ item, onLink }: { item: Recipe; onLink?: () => void }) {
   return <GlanceTiles tiles={tiles} />;
 }
 
-export function MenuItemPage({ item, back }: { item: RecipeResource; back: ReactNode }) {
+export function MenuItemPage({ item, back, onSwitched }: { item: RecipeResource; back: ReactNode; onSwitched: (next: Recipe) => void }) {
   const id = item.data!.id;
   const navigate = useNavigate();
   const associated = useResource(["associated-items", "recipe", id], () => associatedItemsApi.list("recipe", id));
@@ -131,7 +132,7 @@ export function MenuItemPage({ item, back }: { item: RecipeResource; back: React
             ? <RecordTitleInput label="Menu Item Name" value={draft.name} onChange={(name) => edit.set("name", name)} {...edit.field("name", true)} />
             : m.name}
           titleAside={<>
-            <RecipeKindPill kind="menu_item" />
+            <RecipeKindSwitch recipe={m} canEdit={edit.canEdit && !edit.editing} onSwitched={onSwitched} onError={edit.setError} />
             {m.archivedAt && <span className="badge error"><T id="recipes.menu-item.archived">Archived</T></span>}
             {!m.active && <span className="badge error"><T id="recipes.recipe-flags.inactive">Inactive</T></span>}
           </>}>

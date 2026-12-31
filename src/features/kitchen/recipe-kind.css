@@ -2,6 +2,10 @@
    beside the word), a picker entry, the Notes list and a menu item's
    inputs. */
 .recipe-kind-pill { gap: var(--space-1); }
+/* The pill as a menu: its arrow inside the pill, after the word. */
+.recipe-kind-switch { gap: 0; }
+.recipe-kind-switch .recipe-kind-pill { padding-right: 24px; }
+.recipe-kind-switch .fb-select__chevron { margin-left: -22px; color: inherit; pointer-events: none; }
 .recipe-kind-option { display: inline-flex; align-items: center; gap: var(--gap-control); }
 /* A picker entry: the name, then its type pill at the right. */
 .recipe-pick { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); width: 100%; min-width: 0; }

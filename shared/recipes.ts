@@ -40,7 +40,8 @@ export const dietaryTagHints: Readonly<Record<string, string>> = {
 // A row of the recipe book is a Recipe (cooked: ingredients, yield,
 // directions) or a Menu item (served as it is, like a bag of chips or a canned
 // drink: none of those, and an optional link to one stock item). One list,
-// one set of ids and addresses; the type is chosen when the row is made.
+// one set of ids and addresses; the type is chosen when the row is made and
+// switched on its page (recipe-switch.ts).
 export const recipeKinds = ["recipe", "menu_item"] as const;
 export const recipeKindSchema = z.enum(recipeKinds);
 export type RecipeKind = z.infer<typeof recipeKindSchema>;
@@ -92,8 +93,9 @@ export const menuCategoryLabel = (entry: { category: string; subcategory: string
   entry.subcategory ? `${entry.category} › ${entry.subcategory}` : entry.category;
 
 export const recipeInputSchema = z.object({
-  // Chosen when the row is made (Recipe when left out); a saved row keeps
-  // its type, and an update that names another type is refused.
+  // Chosen when the row is made (Recipe when left out). A save keeps the
+  // type, and one that names another type is refused: recipe-switch.ts is what
+  // changes it.
   kind: recipeKindSchema.optional(),
   name: z.string().trim().min(1, "Name is required.").max(200),
   category: listLabel,

@@ -11,6 +11,7 @@ import { authFetch } from "./auth";
 import { usageApiFailed } from "../app/usage";
 import { reportDiagnostic } from "../observability";
 import { apiErrorSchema } from "../../shared/api";
+import type { RecipeSwitch } from "../../shared/recipe-switch";
 import type { Version } from "../../shared/schema-primitives";
 import { inventoryChangeResultSchema, pendingInventoryChangeSchema,
   type InventoryChangeInput } from "../../shared/inventory-changes";
@@ -486,6 +487,9 @@ export const recipesApi = {
     request(recipeSchema, "/api/recipes", "POST", input),
   update: (id: string, input: RecipeInput) =>
     request(recipeSchema, at("recipes", id), "PUT", input),
+  // Recipe to Menu Item or back, from the version the person saw.
+  switchKind: (id: string, input: RecipeSwitch) =>
+    request(recipeSchema, at("recipes", id, "kind"), "POST", input),
   setArchived: (id: string, archived: boolean) =>
     request(
       recipeSchema,

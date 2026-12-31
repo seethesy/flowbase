@@ -242,7 +242,8 @@ export const recipesImporter = defineImportModule<RecipeImportRow>({
   },
   wouldChange: async (db, actor, recordId, row) => {
     const stored = await getRecipe(db, actor, recordId);
-    if (stored.archivedAt) return false;
+    // Deleted, or switched to a menu item: the file no longer describes it.
+    if (stored.archivedAt || stored.kind !== "recipe") return false;
     const wanted = await compose(db, null, row, stored, false);
     return owned(wanted) !== owned(stored);
   },

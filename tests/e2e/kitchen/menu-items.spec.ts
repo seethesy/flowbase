@@ -5,7 +5,7 @@ import { browserDb, seedInventory, seedRecords } from "../database";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { block, cancelRecord, editRecord, saveRecord } from "../record-page";
+import { block, cancelRecord, editRecord, expectEditing, saveRecord } from "../record-page";
 import { seedUsers } from "../../../worker/db/seed";
 import { createRecipe } from "../../../worker/records/kitchen/recipes";
 import { recipeInputSchema, type RecipeInput } from "../../../shared/recipes";
@@ -128,6 +128,56 @@ test("a menu item page has the jump links Notes, Photos and Associated items and
   // No ingredients, yield or directions on a menu item.
   await expect(page.getByRole("heading", { name: "Ingredients" })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Directions" })).toHaveCount(0);
+});
+
+// The type beside the name, as a menu with both types.
+const typeMenu = (page: Page) => page.locator(".record-page-heading").getByRole("combobox", { name: "Type", exact: true });
+
+test("switching a recipe to a menu item names what it deletes; Cancel changes nothing, and Delete and Switch keeps the rest", async ({ page }) => {
+  const basil = consumable("Synthetic basil", { unit: "oz" });
+  const garlic = consumable("Synthetic garlic");
+  await seedInventory({ items: [basil, garlic] });
+  const recipe = await make({
+    name: "Synthetic pesto cups", category: "Appetizers", finishingNote: "Serve chilled", allergens: ["Milk"],
+    lines: [{ itemId: basil.id, quantity: 4, unit: "oz", prepNote: "" }, { itemId: garlic.id, quantity: 2, unit: "each", prepNote: "" }],
+    steps: ["Blend.", "Fill.", "Chill."], yield: { servings: 40, portionSize: "1 cup" },
+  });
+  await page.goto(`/#/recipes/${recipe.id}`);
+  await expect(page.locator("#recipe-directions").getByRole("listitem")).toHaveCount(3);
+  await choose(typeMenu(page), { label: "Menu Item" });
+  const question = page.getByRole("dialog", { name: "Switch to a menu item?" });
+  await expect(question).toContainText("This deletes 2 ingredients, 3 directions and the yield of Synthetic pesto cups.");
+  await expect(question).toContainText("It leaves the Client Recipe Book");
+  await question.getByRole("button", { name: "Cancel", exact: true }).click();
+  await expect(question).toHaveCount(0);
+  await expect(page.locator(".record-page-heading .recipe-kind-pill")).toHaveText("Recipe");
+  await expect(page.locator("#recipe-directions").getByRole("listitem")).toHaveCount(3);
+
+  await choose(typeMenu(page), { label: "Menu Item" });
+  await question.getByRole("button", { name: "Delete and Switch", exact: true }).click();
+  await expect(page.locator(".record-page-heading .recipe-kind-pill")).toHaveText("Menu Item");
+  await expect(page).toHaveURL(new RegExp(`#/recipes/${recipe.id}$`));
+  await expect(page.getByRole("heading", { name: "Synthetic pesto cups", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ingredients", exact: true })).toHaveCount(0);
+  await expect(page.locator("#recipe-notes")).toContainText("Serve chilled");
+  await expect(page.locator('[data-glance="allergens"]')).toContainText("Milk");
+});
+
+test("switching a menu item with nothing to delete opens it in Edit at its empty ingredients", async ({ page }) => {
+  const item = await make({ kind: "menu_item", name: "Synthetic soda cans", category: "Sides", finishingNote: "Serve chilled" });
+  await page.goto(`/#/recipes/${item.id}`);
+  await expect(page.locator("#recipe-notes")).toContainText("Serve chilled");
+  await choose(typeMenu(page), { label: "Recipe" });
+  await expectEditing(page, "recipes.detail");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  const ingredients = page.locator("#recipe-ingredients");
+  await expect(ingredients).toBeInViewport();
+  await expect(ingredients.getByRole("group", { name: /^Ingredient Line/ })).toHaveCount(0);
+  await expect(ingredients.getByRole("button", { name: "Add Ingredient" })).toBeFocused();
+  await expect(page.locator("#recipe-notes").getByRole("textbox", { name: /^Finishing Note/ })).toHaveValue("Serve chilled");
+  // While the page is in Edit the type is a plain label.
+  await expect(typeMenu(page)).toHaveCount(0);
+  await expect(page.locator(".record-page-heading .recipe-kind-pill")).toHaveText("Recipe");
 });
 
 test("a menu's dish picker finds a recipe and a menu item in one list, and the menu item shows with its tags", async ({ page, isMobile }) => {
