@@ -4,7 +4,9 @@ import type { BoxItem, Layout, LayoutItem, TextItem } from "../../shared/doc-lay
 import type { DocImage } from "../../shared/doc-model";
 import { renderPdf } from "../../shared/doc-pdf";
 import { baseBeoContent, plainBeoContent } from "../../shared/document-template";
-import { buildProposalModel, type RenderInput } from "../../shared/proposal-model";
+import { buildProposalModel, layoutToChange, type RenderInput } from "../../shared/proposal-model";
+import { withLines } from "../../shared/section-layout";
+import { beoLineKey } from "../../shared/structured-beo";
 import { sampleBeo, sampleBeoContent } from "../../src/features/documents/render/sample-beo";
 import { colorsIn } from "../fixtures/documents/pdf-colors";
 import { grayPicture, picture, pixelsOf } from "../fixtures/documents/pixels";
@@ -66,12 +68,19 @@ const admins = () => {
   content.style.colors = { ...content.style.colors!, header: "#5b1f7a", heading: "#0b6e8f", tint: "#ffe28a", highlight: "#ffd1f0" } as NonNullable<typeof content.style.colors>;
   return content;
 };
+// Dishes someone gave a color and a highlight in Layout.
+const styled = () => {
+  const input = beoOf();
+  const layout = withLines(layoutToChange(input), input.document.catering.menuItems.map(beoLineKey.menu), { color: "#b42318", highlight: "#fff2a8" });
+  return { ...input, document: { ...input.document, layout } };
+};
 const kinds: [string, () => RenderInput][] = [
   ["a short BEO", () => beoOf(short)],
   ["a full BEO", () => beoOf()],
   ["a BEO too full for its first page", () => beoOf(crowded)],
   ["a BEO of the plain template", () => beoOf({ content: plainBeoContent() })],
   ["a BEO in an Admin's own colors", () => beoOf({ content: admins() })],
+  ["a BEO with colored and highlighted lines", styled],
 ];
 
 describe("a BEO in black and white", () => {
