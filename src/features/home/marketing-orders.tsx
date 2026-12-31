@@ -5,6 +5,7 @@ import { ExternalLink, Plus, ShoppingBag } from "lucide-react";
 import type { ColumnDef } from "../../components/shared/table-features";
 import { T, LabelT, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
+import { LoadMore, useWholeList } from "../../app/paging";
 import { useResource } from "../../app/useResource";
 import {
   FormPlaceholder,
@@ -55,7 +56,7 @@ export function MarketingOrdersTable() {
   const filters = useFilterSet({ search: [search, setSearch, ""] });
   const searchPlaceholder = useCopy("marketing-orders.search.placeholder", "Search orders…");
   // Archived orders aren't listed; open ones come first, then the rest, newest first.
-  const orders = useResource(["marketing", "orders"], () => marketingApi.orders(), { keepPrevious: true });
+  const orders = useWholeList(["marketing", "orders"], marketingApi.orders);
   const [open, setOpen] = useState<MarketingOrder | "new" | null>(null);
   // ?order=<id> opens that order once, even when the filters hide it.
   const wanted = params.get("order");
@@ -152,13 +153,15 @@ export function MarketingOrdersTable() {
           <SearchInput value={search} onChange={setSearch} placeholder={searchPlaceholder} copyId="marketing-orders.search.placeholder" />
         </FilterItem>
       </FilterBar>
-      {orders.error ? <ErrorText message={orders.error} />
-        : (
-          <DataTable loading={!orders.data} search={false} copyKey="marketing.orders-table" data={rows} columns={columns}
-            onRow={(order) => setOpen(order)}
-            label={<T id="marketing-orders.label">orders</T>}
-            empty={{ title: <T id="marketing-orders.empty">No orders yet.</T>, icon: ShoppingBag }} />
-        )}
+      <ErrorText message={orders.error} />
+      {(orders.data || !orders.error) && (
+        <DataTable loading={!orders.data} paging={{ ...orders, listKey: `${orders.listKey}|${term}` }} search={false} copyKey="marketing.orders-table"
+          data={rows} columns={columns}
+          onRow={(order) => setOpen(order)}
+          label={<T id="marketing-orders.label">orders</T>}
+          empty={{ title: <T id="marketing-orders.empty">No orders yet.</T>, icon: ShoppingBag }} />
+      )}
+      {orders.failed && <LoadMore list={orders} />}
       {open === "new" && <NewOrderForm onClose={close} onSaved={saved} />}
       {open && open !== "new" && (open.canEdit
         ? <OrderForm key={open.id} order={open} onClose={close} onSaved={saved} />

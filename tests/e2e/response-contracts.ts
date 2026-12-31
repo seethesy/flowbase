@@ -204,8 +204,8 @@ import {
   socialLeadListSchema,
   unpostedTagsSchema,
 } from "../../shared/influencers";
-import { marketingEventListSchema } from "../../shared/marketing-events";
-import { marketingOrderSchema } from "../../shared/marketing-orders";
+import { marketingEventListSchema, marketingEventRowSchema } from "../../shared/marketing-events";
+import { marketingOrderSchema, openOrdersSchema } from "../../shared/marketing-orders";
 
 export function responseSchema(
   path: string,
@@ -667,8 +667,10 @@ export function responseSchema(
     if (id === "socials") return socialLinksSchema;
     // The Social leads view.
     if (id === "social-leads") return socialLeadListSchema;
-    // The Events tab's rows; orders (the list, or one order).
-    if (id === "events") return marketingEventListSchema;
+    // The Events tab's coming rows, and a page of the past ones.
+    if (id === "events") return action === "past" ? marketingEventRowSchema.array() : marketingEventListSchema;
+    // Orders: the list, one order, or the Open Orders card's.
+    if (id === "orders" && action === "open") return openOrdersSchema;
     if (id === "orders") return !action && method === "GET" ? marketingOrderSchema.array() : marketingOrderSchema;
     const [, , , , , designAction] = path.split("/");
     if (designAction === "archive" || designAction === "restore") return z.object({ id: z.string().uuid() });

@@ -71,3 +71,9 @@ export const marketingOrderSchema = z.object({
   updatedAt: timestamp,
 });
 export type MarketingOrder = z.infer<typeof marketingOrderSchema>;
+
+// GET /api/marketing/orders/open: the orders neither picked up nor canceled, for
+// the Open Orders card. How many there are, and the few to pick up soonest.
+export const OPEN_ORDERS_SHOWN = 5;
+export const openOrdersSchema = z.object({ count: z.number().int().nonnegative(), orders: z.array(marketingOrderSchema) });
+export type OpenOrders = z.infer<typeof openOrdersSchema>;

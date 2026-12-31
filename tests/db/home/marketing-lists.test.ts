@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import postgres from "postgres";
 import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
@@ -11,11 +11,22 @@ import type { Actor, Role } from "../../../shared/access";
 import type { FlowEvent } from "../../../shared/core-records";
 import type { EventCardState } from "../../../shared/event-cards";
 import type { MarketingEventRow } from "../../../shared/marketing-events";
-import type { MarketingOrder } from "../../../shared/marketing-orders";
+import { LIST_PAGE } from "../../../shared/list-pages";
+import { isOpenOrder, type MarketingOrder, type OpenOrders } from "../../../shared/marketing-orders";
+import { addLocalDays } from "../../../shared/time";
 import type { Vendor } from "../../../shared/vendors";
 import { createJobRegistry } from "../../../worker/jobs/cron";
 import { runDueJobs, type JobRegistry } from "../../../worker/jobs/queue";
 import type { EmailProvider } from "../../../worker/notifications/email";
+import { everyPage } from "../every-page";
+import { photoVariants, storePhotos } from "../stored-photos";
+
+// Every file link the Worker signs, counted on its way to the request's own count.
+const signed = vi.hoisted(() => ({ links: 0 }));
+vi.mock("../../../worker/attachments/link-count", async (original) => {
+  const actual = await original<typeof import("../../../worker/attachments/link-count")>();
+  return { ...actual, linkSigned: () => { signed.links += 1; actual.linkSigned(); } };
+});
 
 // Marketing › Events, Partners and Orders
 // through the real API and database. Synthetic people, events, vendors and
@@ -84,25 +95,38 @@ afterAll(async () => {
   await client.end();
 });
 
+// A list walked to its end, asking for more rows a page than any list gives; and
+// how many rows its pages then hold.
+const walk = <Row,>(who: ReturnType<typeof as>, path: string, limit = 5_000) =>
+  everyPage<Row>((page) => who.call("GET", page), `${path}${path.includes("?") ? "&" : "?"}limit=${limit}`);
+const pageSizes = (rows: number, largest: number) =>
+  Array.from({ length: Math.ceil(rows / largest) }, (_, page) => Math.min(largest, rows - page * largest));
+// Sorts by the first of these numbers and texts that differ.
+const inOrder = <Row,>(rows: Row[], keys: (row: Row) => (string | number)[]) =>
+  rows.map((row) => ({ row, by: keys(row) })).sort((a, b) => {
+    const at = a.by.findIndex((key, index) => key !== b.by[index]);
+    return at < 0 ? 0 : a.by[at] < b.by[at] ? -1 : 1;
+  }).map(({ row }) => row);
+
 const newEvent = (body: Record<string, unknown> = {}) =>
-  admin.send<FlowEvent>("POST", "/api/events", { title: "Movie night", date: "2027-01-15", startTime: "19:00", eventType: "Internal", marketing: true, ...body }, 201);
+  admin.send<FlowEvent>("POST", "/api/events", { title: "Movie night", date: "2030-01-15", startTime: "19:00", eventType: "Internal", marketing: true, ...body }, 201);
 
 describe("Marketing › Events", () => {
   it("lists only flagged events, upcoming first, past on request", async () => {
     const night = await newEvent();
     expect(night).toMatchObject({ internal: true, marketing: true, status: "preparation", posterAttachmentId: null });
-    const later = await newEvent({ title: "Pop-up", date: "2027-02-01" });
+    const later = await newEvent({ title: "Pop-up", date: "2030-02-01" });
     const gone = await newEvent({ title: "Last winter's night", date: "2026-01-10" });
     await newEvent({ title: "Staff training", marketing: false });
 
     const upcoming = await marketer.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events");
     expect(upcoming.rows.map((row) => row.title)).toEqual(["Movie night", "Pop-up"]);
     expect(upcoming.rows[0]).toMatchObject({
-      id: night.id, date: "2027-01-15", startTime: "19:00", status: "preparation", internal: true,
+      id: night.id, date: "2030-01-15", startTime: "19:00", status: "preparation", internal: true,
       poster: null, menuDishes: null, scheduleCount: 0, designCount: 0,
     });
-    const past = await marketer.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events?past=true");
-    expect(past.rows.map((row) => row.id)).toEqual([gone.id]);
+    const past = await marketer.send<MarketingEventRow[]>("GET", "/api/marketing/events/past");
+    expect(past.map((row) => row.id)).toEqual([gone.id]);
     // Status and internal filters, and a date range.
     const done = await admin.send<FlowEvent>("POST", `/api/events/${later.id}/status`, { status: "finished" });
     expect(done.status).toBe("finished");
@@ -110,12 +134,98 @@ describe("Marketing › Events", () => {
     expect(finished.rows.map((row) => row.id)).toEqual([later.id]);
     const none = await marketer.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events?internal=hidden");
     expect(none.rows).toEqual([]);
-    const january = await marketer.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events?from=2027-01-01&to=2027-01-31");
+    const january = await marketer.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events?from=2030-01-01&to=2030-01-31");
     expect(january.rows.map((row) => row.id)).toEqual([night.id]);
     // marketing.read is everyone's, but the viewer's event scope still applies:
     // Staff see only the events they work. A bad filter is refused.
     expect((await casey.send<{ rows: MarketingEventRow[] }>("GET", "/api/marketing/events")).rows).toEqual([]);
     expect((await marketer.call("GET", "/api/marketing/events?from=yesterday")).status).toBe(400);
+    expect((await marketer.call("GET", "/api/marketing/events/past?from=yesterday")).status).toBe(400);
+  });
+
+  // Every second one is Casey's, two start at the same time, every third is
+  // finished, every fifth internal; and some that the list leaves out.
+  const manyPast = async (length: number) => {
+    const values = Array.from({ length }, (_, index): typeof schema.events.$inferInsert => ({
+      title: `Past night ${index}`, marketing: true, startsAt: new Date(Date.UTC(2026, 5, 1 - Math.floor(index / 2), 23)),
+      status: index % 3 ? "preparation" : "finished", internal: index % 5 === 0, productionLeadId: index % 4 < 2 ? people.casey : people.drew,
+    }));
+    const made = await db.insert(schema.events).values(values).returning();
+    await db.insert(schema.events).values([
+      { ...values[0], title: "Not on Marketing", marketing: false }, { ...values[0], title: "Archived", archivedAt: new Date() },
+      { ...values[0], title: "Coming", startsAt: new Date("2030-03-01T23:00:00Z") },
+    ]);
+    return inOrder(made, (event) => [-event.startsAt.getTime(), event.id]);
+  };
+  const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
+
+  it("answers every past event once, the most recent first, 300 a page at most", async () => {
+    const events = await manyPast(700);
+    expect(LIST_PAGE.pastMarketingEvents).toBeLessThanOrEqual(300);
+    for (const [who, expected] of [[admin, events], [casey, events.filter((event) => event.productionLeadId === people.casey)]] as const) {
+      const { pages, rows } = await walk<MarketingEventRow>(who, "/api/marketing/events/past");
+      expect(ids(rows)).toEqual(ids(expected));
+      expect(pages.map((page) => page.length)).toEqual(pageSizes(expected.length, LIST_PAGE.pastMarketingEvents));
+      expect((await walk<MarketingEventRow>(who, "/api/marketing/events/past")).pages).toEqual(pages);
+    }
+  });
+
+  it("filters the past and the coming events by status, days and internal, the past ones in pages", async () => {
+    const past = await manyPast(120);
+    const coming = await db.insert(schema.events).values(Array.from({ length: 40 }, (_, index) => ({
+      title: `Coming night ${index}`, marketing: true, startsAt: new Date(Date.UTC(2030, 0, 1 + index, 23)),
+      status: index % 3 ? "preparation" as const : "finished" as const, internal: index % 5 === 0,
+    }))).returning();
+    const day = (event: { startsAt: Date }) => event.startsAt.toISOString().slice(0, 10);
+    const cases: [string, (event: (typeof past)[number]) => boolean][] = [
+      ["status=finished", (event) => event.status === "finished"],
+      ["status=finished&status=preparation", () => true],
+      ["internal=only", (event) => event.internal],
+      ["internal=hidden", (event) => !event.internal],
+      ["from=2026-04-20&to=2026-05-20", (event) => day(event) >= "2026-04-20" && day(event) <= "2026-05-20"],
+      ["from=2030-01-05&to=2030-01-20&status=finished&internal=hidden", (event) => day(event) >= "2030-01-05" && day(event) <= "2030-01-20" && event.status === "finished" && !event.internal],
+    ];
+    for (const [query, fits] of cases) {
+      const paged = await walk<MarketingEventRow>(marketer, `/api/marketing/events/past?${query}`, 25);
+      expect(ids(paged.rows), query).toEqual(ids(past.filter(fits)));
+      expect(paged.pages.every((page) => page.length <= 25)).toBe(true);
+      const ahead = (await marketer.send<{ rows: MarketingEventRow[] }>("GET", `/api/marketing/events?${query}`)).rows.filter((row) => row.title !== "Coming");
+      expect(ids(ahead), query).toEqual(ids(coming.filter(fits)));
+    }
+  });
+
+  it("signs one link for each poster that is a picture and none for a PDF, 300 a page at most", async () => {
+    const events = await manyPast(420);
+    // Every fourth event of the 120 oldest has a PDF, and every other one a picture.
+    const isPdf = (index: number) => index >= 300 && index % 4 === 0;
+    const posters = await storePhotos(db, people.admin, events.map((event, index) => ({
+      recordType: "event", recordId: event.id, fileName: isPdf(index) ? "poster.pdf" : "poster.jpg",
+      variants: isPdf(index)
+        ? [{ name: "original" as const, key: `synthetic/${index}/poster.pdf`, contentType: "application/pdf", size: 90_000 }]
+        : photoVariants(String(index), ["thumb", "display"]),
+    })));
+    await db.execute(sql`update events set poster_attachment_id = attachments.id from attachments where attachments.record_id = events.id and attachments.id = any(${`{${posters.join(",")}}`}::uuid[])`);
+
+    const captureError = vi.fn();
+    const app = createApp({ withDb, captureError, resolveActor: async () => ({ userId: people.admin, role: "admin" }) });
+    const files = {
+      ...env, STORAGE_BUCKET: "files", SUPABASE_S3_ENDPOINT: "https://test.storage.supabase.co/storage/v1/s3", SUPABASE_S3_REGION: "us-east-1",
+      SUPABASE_S3_ACCESS_KEY_ID: "key", SUPABASE_S3_SECRET_ACCESS_KEY: "secret",
+    } as Bindings;
+    const links: number[] = [];
+    const { pages, rows } = await everyPage<MarketingEventRow>(async (path) => {
+      signed.links = 0;
+      const response = await app.request(path, {}, files);
+      links.push(signed.links);
+      return response;
+    }, "/api/marketing/events/past?limit=5000");
+    expect(rows).toHaveLength(420);
+    expect(rows.map(({ poster }) => [poster?.kind, poster?.fileName, poster?.url?.split("?")[0].split("/synthetic/")[1] ?? null, Boolean(poster?.urlsExpireAt)]))
+      .toEqual(rows.map((_, index) => (isPdf(index) ? ["document", "poster.pdf", null, false] : ["photo", "poster.jpg", `${index}/thumb.jpg`, true])));
+    expect(links).toEqual(pages.map((page) => page.filter((row) => row.poster?.kind === "photo").length));
+    expect(links[0]).toBe(LIST_PAGE.pastMarketingEvents);
+    expect(Math.max(...links)).toBeLessThanOrEqual(300);
+    expect(captureError).not.toHaveBeenCalled();
   });
 
   it("lists an event once it is shown on Marketing, and takes it off again, each in the event's History", async () => {
@@ -172,8 +282,8 @@ describe("Marketing › Events", () => {
     expect((await marketer.send<{ fileName: string }[]>("GET", names)).map((file) => file.fileName)).not.toContain("invoice.pdf");
 
     await db.insert(schema.eventTimelineEntries).values([
-      { eventId: night.id, kind: "event", startsAt: new Date("2027-01-16T00:00:00Z"), endsAt: new Date("2027-01-16T00:30:00Z"), activity: "Doors open" },
-      { eventId: night.id, kind: "event", startsAt: new Date("2027-01-16T00:30:00Z"), endsAt: new Date("2027-01-16T02:30:00Z"), activity: "Film" },
+      { eventId: night.id, kind: "event", startsAt: new Date("2030-01-16T00:00:00Z"), endsAt: new Date("2030-01-16T00:30:00Z"), activity: "Doors open" },
+      { eventId: night.id, kind: "event", startsAt: new Date("2030-01-16T00:30:00Z"), endsAt: new Date("2030-01-16T02:30:00Z"), activity: "Film" },
     ]);
     const dishes = await db.insert(schema.recipes).values([
       { name: "Popcorn", category: "snack" }, { name: "Sliders", category: "main" }, { name: "Brownies", category: "dessert" },
@@ -270,6 +380,80 @@ describe("Marketing › Orders", () => {
     await marketer.send<MarketingOrder>("POST", `/api/marketing/orders/${done.id}/archive`, {});
     expect((await marketer.send<MarketingOrder[]>("GET", "/api/marketing/orders")).map((each) => each.id)).toEqual([signs.id, flyers.id]);
     expect((await marketer.send<MarketingOrder[]>("GET", "/api/marketing/orders?archived=true")).map((each) => each.id)).toEqual([done.id]);
+  });
+
+  // Several placed on a day, some with no day placed, and two added at a time; for
+  // every third an event, for every fourth a person.
+  const manyOrders = async (length: number, eventId: string | null = null) => {
+    const statuses = ["placed", "picked_up", "ready", "canceled", "not_placed"] as const;
+    const made = await db.insert(schema.marketingOrders).values(Array.from({ length }, (_, index) => ({
+      title: `Synthetic order ${index}`, status: statuses[index % 5], placedOn: index % 7 ? addLocalDays("2026-04-01", index % 90) : null,
+      createdAt: new Date(Date.UTC(2026, 5, 1, 12, Math.floor(index / 2))),
+      pickupById: index % 4 ? null : people.casey, eventId: index % 3 ? null : eventId,
+      archivedAt: index % 10 === 9 ? new Date() : null,
+    }))).returning();
+    return inOrder(made, (order) => [
+      isOpenOrder(order.status) ? 0 : 1, -Date.parse(order.placedOn ?? "2026-06-01"), -order.createdAt.getTime(), order.id,
+    ]);
+  };
+  const ids = (rows: { id: string }[]) => rows.map((row) => row.id);
+
+  it("answers every order once, open ones first and then the newest placed, a full page at a time", async () => {
+    const all = await manyOrders(1_334);
+    const live = all.filter((order) => !order.archivedAt);
+    expect(live.length).toBeGreaterThan(1_200);
+    // Everyone who reads Marketing gets every order.
+    for (const who of [admin, casey]) {
+      const { pages, rows } = await walk<MarketingOrder>(who, "/api/marketing/orders");
+      expect(ids(rows)).toEqual(ids(live));
+      expect(pages.map((page) => page.length)).toEqual(pageSizes(live.length, LIST_PAGE.marketingOrders));
+      expect((await walk<MarketingOrder>(who, "/api/marketing/orders")).pages).toEqual(pages);
+    }
+  });
+
+  it("filters the orders by status, archived, event and pickup person, in pages", async () => {
+    const night = await newEvent();
+    const all = await manyOrders(200, night.id);
+    const cases: [string, (order: (typeof all)[number]) => boolean][] = [
+      ["status=placed", (order) => !order.archivedAt && order.status === "placed"],
+      ["status=placed&status=canceled", (order) => !order.archivedAt && ["placed", "canceled"].includes(order.status)],
+      ["archived=true", (order) => Boolean(order.archivedAt)],
+      [`eventId=${night.id}`, (order) => !order.archivedAt && order.eventId === night.id],
+      [`pickupBy=${people.casey}`, (order) => !order.archivedAt && order.pickupById === people.casey],
+      [`status=ready&pickupBy=${people.casey}&eventId=${night.id}`, (order) => !order.archivedAt && order.status === "ready" && order.pickupById === people.casey && order.eventId === night.id],
+    ];
+    for (const [query, fits] of cases) {
+      const { pages, rows } = await walk<MarketingOrder>(marketer, `/api/marketing/orders?${query}`, 15);
+      expect(all.filter(fits).length, query).toBeGreaterThan(0);
+      expect(ids(rows), query).toEqual(ids(all.filter(fits)));
+      expect(pages.every((page) => page.length <= 15)).toBe(true);
+    }
+    const [named] = (await walk<MarketingOrder>(marketer, `/api/marketing/orders?eventId=${night.id}&pickupBy=${people.casey}`)).rows;
+    expect(named).toMatchObject({ event: { id: night.id, title: "Movie night" }, pickupBy: { id: people.casey, name: "Casey Staff" } });
+  });
+
+  it("answers how many orders are open and the five to pick up soonest", async () => {
+    // By title: the pickup date, and the minute it was added.
+    const open: [string, string | null, number][] = [
+      ["No date, added first", null, 0], ["Eighth", "2027-02-08", 1], ["Second, added later", "2027-01-05", 9], ["Second", "2027-01-05", 3],
+      ["First", "2027-01-02", 8], ["Fourth", "2027-01-20", 2], ["Fifth", "2027-02-01", 4], ["Sixth", "2027-02-02", 5], ["Seventh", "2027-02-03", 6],
+      ["Ninth", "2027-02-09", 7], ["Tenth", "2027-02-10", 10], ["No date, added last", null, 11],
+    ];
+    const at = (minute: number) => new Date(Date.UTC(2026, 11, 1, 15, minute));
+    await db.insert(schema.marketingOrders).values([
+      ...open.map(([title, pickupDate, minute]) => ({ title, pickupDate, status: "ready" as const, createdAt: at(minute) })),
+      { title: "Picked up", pickupDate: "2027-01-01", status: "picked_up" as const },
+      { title: "Canceled", pickupDate: "2027-01-01", status: "canceled" as const },
+      { title: "Archived", pickupDate: "2027-01-01", status: "ready" as const, archivedAt: new Date() },
+    ]);
+    const card = await casey.send<OpenOrders>("GET", "/api/marketing/orders/open");
+    expect(card.count).toBe(12);
+    expect(card.orders.map((each) => each.title)).toEqual(["First", "Second", "Second, added later", "Fourth", "Fifth"]);
+    // Those with no pickup date come last, the one added first before the other.
+    await db.update(schema.marketingOrders).set({ status: "picked_up" }).where(sql`pickup_date > '2027-01-10'`);
+    const rest = await casey.send<OpenOrders>("GET", "/api/marketing/orders/open");
+    expect(rest.count).toBe(5);
+    expect(rest.orders.map((each) => each.title)).toEqual(["First", "Second", "Second, added later", "No date, added first", "No date, added last"]);
   });
 
   it("tells the pickup person when the order is ready, not when named, who may then mark it picked up", async () => {

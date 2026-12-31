@@ -229,6 +229,29 @@ async function seedOverview() {
   return events;
 }
 
+test("Open Orders counts every open order and lists the five to pick up soonest, from one answer", async ({ page }) => {
+  // By title: the pickup date, and the minute it was added.
+  const open: [string, string | null, number][] = [
+    ["No date, added last", null, 11], ["No date, added first", null, 0], ["Third", "2027-01-12", 1], ["Second, added later", "2027-01-05", 9],
+    ["Second", "2027-01-05", 3], ["First", "2027-01-02", 8], ...Array.from({ length: 6 }, (_, n): [string, null, number] => [`No date ${n}`, null, 2 + n]),
+  ];
+  await browserDb((db) => db.insert(s.marketingOrders).values([
+    ...open.map(([title, pickupDate, minute]) => ({ title: `${title} (synthetic)`, pickupDate, status: "ready" as const, createdAt: new Date(Date.UTC(2026, 11, 1, 15, minute)) })),
+    { title: "Picked up (synthetic)", pickupDate: "2027-01-01", status: "picked_up" as const },
+  ]));
+  const asked = new Set<string>();
+  page.on("request", (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/api/marketing/orders")) asked.add(pathname);
+  });
+  const [answer] = await Promise.all([page.waitForResponse("**/api/marketing/orders/open"), page.goto("/#/marketing/overview")]);
+  expect(((await answer.json()) as { orders: unknown[] }).orders).toHaveLength(5);
+  const card = overviewCard(page, "Open Orders");
+  await expect(card.locator(".marketing-card__count")).toHaveText("12");
+  await expect(card.getByRole("listitem")).toContainText(["First", "Second", "Second, added later", "Third", "No date, added first"].map((title) => `${title} (synthetic)`));
+  expect([...asked]).toEqual(["/api/marketing/orders/open"]);
+});
+
 test("Marketing › Overview shows four cards of what is coming up, and no Notes card", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   const events = await seedOverview();

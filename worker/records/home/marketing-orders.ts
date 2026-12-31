@@ -1,10 +1,14 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
+import { LIST_PAGE } from "../../../shared/list-pages";
 import {
+  OPEN_ORDERS_SHOWN,
   closedOrderStatuses,
+  isOpenOrder,
   trackingUrl,
   type MarketingOrder,
   type MarketingOrderStatus,
+  type OpenOrders,
   type marketingOrderInputSchema,
 } from "../../../shared/marketing-orders";
 import { writeAudit } from "../../audit/log";
@@ -13,6 +17,7 @@ import { events, marketingOrders, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { emitDomainEvent } from "../../jobs/queue";
 import { can } from "../../policy";
+import { keyset, type Page, type PageRequest } from "../core/paging";
 import { findVisibleEvent } from "../events/events";
 import type { z } from "zod";
 
@@ -30,7 +35,19 @@ const snapshot = (row: Row) => ({
   status: row.status, pickupById: row.pickupById, pickupDate: row.pickupDate, eventId: row.eventId, costCents: row.costCents, notes: row.notes,
 });
 
-const toOrder = (actor: Actor, row: Row, pickupBy: { id: string; name: string } | null, event: { id: string; title: string } | null): MarketingOrder => ({
+// The day an order is listed by: the day it was placed, or the day it was added.
+const listedDay = sql<string>`to_char(coalesce(${marketingOrders.placedOn}, ${marketingOrders.createdAt}::date), 'YYYY-MM-DD')`;
+
+// Orders with the names of the person picking up and of the event.
+const orderRows = (db: DbLike) =>
+  db
+    .select({ order: marketingOrders, day: listedDay, pickupByName: users.name, eventTitle: events.title })
+    .from(marketingOrders)
+    .leftJoin(users, eq(users.id, marketingOrders.pickupById))
+    .leftJoin(events, eq(events.id, marketingOrders.eventId));
+type OrderRow = Awaited<ReturnType<typeof orderRows>>[number];
+
+const toOrder = (actor: Actor, { order: row, pickupByName, eventTitle }: OrderRow): MarketingOrder => ({
   id: row.id,
   title: row.title,
   placed: row.placed,
@@ -39,9 +56,9 @@ const toOrder = (actor: Actor, row: Row, pickupBy: { id: string; name: string } 
   trackingNumber: row.trackingNumber,
   trackingUrl: trackingUrl(row.trackingNumber),
   status: row.status,
-  pickupBy,
+  pickupBy: row.pickupById ? { id: row.pickupById, name: pickupByName ?? "" } : null,
   pickupDate: row.pickupDate,
-  event,
+  event: row.eventId ? { id: row.eventId, title: eventTitle ?? "" } : null,
   costCents: row.costCents,
   notes: row.notes,
   canEdit: can(actor, "marketing.write"),
@@ -51,46 +68,49 @@ const toOrder = (actor: Actor, row: Row, pickupBy: { id: string; name: string } 
   updatedAt: row.updatedAt.toISOString(),
 });
 
-async function toOrders(db: DbLike, actor: Actor, rows: Row[]): Promise<MarketingOrder[]> {
-  if (!rows.length) return [];
-  const userIds = [...new Set(rows.map((row) => row.pickupById).filter((id): id is string => Boolean(id)))];
-  const eventIds = [...new Set(rows.map((row) => row.eventId).filter((id): id is string => Boolean(id)))];
-  const [people, tagged] = await Promise.all([
-    userIds.length ? db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, userIds)) : [],
-    eventIds.length ? db.select({ id: events.id, title: events.title }).from(events).where(inArray(events.id, eventIds)) : [],
-  ]);
-  const personById = new Map(people.map((person) => [person.id, person]));
-  const eventById = new Map(tagged.map((event) => [event.id, event]));
-  return rows.map((row) => toOrder(actor, row,
-    row.pickupById ? personById.get(row.pickupById) ?? { id: row.pickupById, name: "" } : null,
-    row.eventId ? eventById.get(row.eventId) ?? { id: row.eventId, title: "" } : null));
-}
-
-// Open orders first (not Picked up or Canceled), then by the date placed (the
-// newest first), then the newest added.
+// A page of the orders, open ones first (not Picked up or Canceled), then by the
+// date placed (the newest first), then the newest added.
 export async function listMarketingOrders(
   db: Db,
   actor: Actor,
   filter: { archived?: boolean; statuses?: MarketingOrderStatus[]; pickupById?: string; eventId?: string } = {},
-): Promise<MarketingOrder[]> {
-  const rows = await db
-    .select()
-    .from(marketingOrders)
+  request: PageRequest = {},
+): Promise<Page<MarketingOrder>> {
+  const list = keyset<OrderRow>([
+    {
+      column: sql`case when ${inArray(marketingOrders.status, [...closedOrderStatuses])} then 1 else 0 end`,
+      type: "number", of: ({ order }) => (isOpenOrder(order.status) ? 0 : 1),
+    },
+    { column: listedDay, type: "text", desc: true, of: ({ day }) => day },
+    { column: marketingOrders.createdAt, type: "timestamp", desc: true, of: ({ order }) => order.createdAt },
+    { column: marketingOrders.id, type: "uuid", of: ({ order }) => order.id },
+  ], request, LIST_PAGE.marketingOrders);
+  const rows = await orderRows(db)
     .where(
       and(
         filter.archived ? isNotNull(marketingOrders.archivedAt) : isNull(marketingOrders.archivedAt),
         filter.statuses?.length ? inArray(marketingOrders.status, filter.statuses) : undefined,
         filter.pickupById ? eq(marketingOrders.pickupById, filter.pickupById) : undefined,
         filter.eventId ? eq(marketingOrders.eventId, filter.eventId) : undefined,
+        list.where,
       ),
     )
-    .orderBy(
-      asc(sql`case when ${inArray(marketingOrders.status, [...closedOrderStatuses])} then 1 else 0 end`),
-      desc(sql`coalesce(${marketingOrders.placedOn}, ${marketingOrders.createdAt}::date)`),
-      desc(marketingOrders.createdAt),
-      asc(marketingOrders.id),
-    );
-  return toOrders(db, actor, rows);
+    .orderBy(...list.orderBy)
+    .limit(list.limit);
+  return list.page(rows, (kept) => kept.map((row) => toOrder(actor, row)));
+}
+
+// Marketing › Overview's Open Orders card: how many are open, and the few to pick
+// up soonest, those without a pickup date last, the one added first among equals.
+export async function listOpenOrders(db: Db, actor: Actor): Promise<OpenOrders> {
+  const open = and(isNull(marketingOrders.archivedAt), notInArray(marketingOrders.status, [...closedOrderStatuses]));
+  const [[counted], rows] = await Promise.all([
+    db.select({ orders: count() }).from(marketingOrders).where(open),
+    orderRows(db).where(open)
+      .orderBy(sql`${marketingOrders.pickupDate} asc nulls last`, asc(marketingOrders.createdAt), asc(marketingOrders.id))
+      .limit(OPEN_ORDERS_SHOWN),
+  ]);
+  return { count: counted.orders, orders: rows.map((row) => toOrder(actor, row)) };
 }
 
 async function findOrder(db: DbLike, id: string, archived = false) {
@@ -104,10 +124,9 @@ async function findOrder(db: DbLike, id: string, archived = false) {
 }
 
 export async function getMarketingOrder(db: Db, actor: Actor, id: string): Promise<MarketingOrder> {
-  const [row] = await db.select().from(marketingOrders).where(eq(marketingOrders.id, id));
+  const [row] = await orderRows(db).where(eq(marketingOrders.id, id));
   if (!row) throw notFound("Order");
-  const [order] = await toOrders(db, actor, [row]);
-  return order;
+  return toOrder(actor, row);
 }
 
 // The person picking up must be active staff with an account; the event one

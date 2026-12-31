@@ -413,12 +413,20 @@ test("New order with a UPS tracking link and a pickup person; the pickup person 
 // New order button is checked with the editor open, the form at the same
 // size without it.
 test("Marketing › Orders at 1280×800 with the editor open, and New order's Required box", async ({ page }) => {
+  await seedRecords({ clients: [juniper()], events: [fallGala()] });
+  await browserDb((db) => db.insert(s.marketingOrders).values([
+    { title: "200 synthetic movie night flyers", orderedFrom: "Synthetic print shop", status: "ready", placedOn: "2026-12-01", trackingNumber: "1Z999AA10123456784",
+      pickupById: staffUser().id, pickupDate: "2026-12-12", eventId: fallGala().id, costCents: 12_050 },
+    { title: "Synthetic banner", status: "not_placed" },
+  ]));
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/marketing/orders");
   const opener = page.getByRole("button", { name: "New Order" });
   await expect(opener).toBeVisible();
+  await expect(table(page).locator("tbody tr")).toHaveCount(2);
   await startEditing(page);
   await expectNoCrowding(opener.locator("xpath=ancestor::*[contains(@class,'filter-row')][1]"));
+  await expectNoCrowding(table(page));
   await cancelEditing(page);
   await opener.click();
   const dialog = page.getByRole("dialog", { name: "New Order" });
