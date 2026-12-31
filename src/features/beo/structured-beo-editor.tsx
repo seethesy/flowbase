@@ -865,8 +865,8 @@ function LineRow({ as: Tag = "li", note, children, tools, servings, open = false
   return (
     <Tag className={`structured-beo-line${open ? " doc-row" : ""}${servings ? " has-servings" : ""}`}>
       <span className="structured-beo-line-main">{children}</span>
-      {servings}
       {note.control && <span className="structured-beo-line-note">{note.control}</span>}
+      {servings}
       {note.body && <div className="structured-beo-line-body">{note.body}</div>}
       {tools}
     </Tag>

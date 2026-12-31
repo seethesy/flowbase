@@ -210,7 +210,7 @@ test("a timeline row added in the BEO is on the event's timeline, the BEO's Sche
   await expect(page.getByText("Synthetic sparkler send-off").first()).toBeVisible();
 });
 // Staff has nothing in it, so the BEO is without it until it has a line.
-test("a staff line added to an empty Staff prints it between the sections either side of it", async ({ page, isMobile }) => {
+test("a staff line added to an empty Staff prints it in its place", async ({ page, isMobile }) => {
   test.skip(isMobile, "The structured editor is checked on desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed();
@@ -218,7 +218,7 @@ test("a staff line added to an empty Staff prints it between the sections either
   const beo = `/#/events/${fallGala().id}/beo/${ids.beo}`;
   const documentCard = page.locator('[data-block-id="document"]');
   await page.goto(beo);
-  expect(await drawnHeadings(documentCard)).toEqual(["GUEST RESTRICTIONS", "EVENT SUMMARY", "MENU", "TIMELINE"]);
+  expect(await drawnHeadings(documentCard)).toEqual(["EVENT SUMMARY", "FOOD", "SCHEDULE", "DRINKS"]);
 
   await page.goto(beoPage());
   const staff = section(page, "Staff");
@@ -233,7 +233,7 @@ test("a staff line added to an empty Staff prints it between the sections either
   await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
 
   await page.goto(beo);
-  await expect.poll(() => drawnHeadings(documentCard)).toEqual(["GUEST RESTRICTIONS", "EVENT SUMMARY", "MENU", "STAFF", "TIMELINE"]);
+  await expect.poll(() => drawnHeadings(documentCard)).toEqual(["EVENT SUMMARY", "FOOD", "SCHEDULE", "DRINKS", "STAFF"]);
   expect((await drawnLines(documentCard)).join(" ")).toContain("Synthetic server");
 });
 
@@ -370,12 +370,13 @@ test("a line with a note and a line without are not crowded at 1280×800 with th
   await expectNoCrowding(section(page, "Drinks"));
 });
 
-// A line starts with its recipe's BEO note and prints it in
-// italics right under it.
+// A line starts with its recipe's BEO note and prints it beside it, or under it
+// when they don't fit on one line.
 const previewText = (page: Page, text: string) => page.locator("svg.document-preview-page text").filter({ hasText: new RegExp(`^${text}$`) });
-const yOf = async (locator: ReturnType<typeof previewText>) => Number(await locator.first().getAttribute("y"));
+const at = async (locator: ReturnType<typeof previewText>, axis: "x" | "y") => Number(await locator.first().getAttribute(axis));
+const yOf = (locator: ReturnType<typeof previewText>) => at(locator, "y");
 
-test("a new BEO's recipe drink has the recipe's note; the preview prints it in italics under the drink and nothing under a dish with none", async ({ page }) => {
+test("a new BEO's recipe drink has the recipe's note; the preview prints it beside the drink and nothing under a dish with none", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await seed({ withRecipes: true });
   await storage(page);
@@ -388,11 +389,10 @@ test("a new BEO's recipe drink has the recipe's note; the preview prints it in i
   await page.getByRole("button", { name: "Preview" }).click();
   const note = previewText(page, "Shake hard, double strain");
   await expect(note.first()).toBeVisible();
-  await expect(note.first()).toHaveAttribute("font-style", "italic");
-  // Directly under the drink, lined up with its text.
+  // On the drink's own line, after it.
   const drink = previewText(page, "Synthetic mule");
-  expect(await yOf(note)).toBeGreaterThan(await yOf(drink));
-  await expect(note.first()).toHaveAttribute("x", (await drink.first().getAttribute("x")) ?? "no x");
+  expect(await yOf(note)).toBe(await yOf(drink));
+  expect(await at(note, "x")).toBeGreaterThan(await at(drink, "x"));
   // Dishes with no note: no empty line between them.
   const [first, second, third] = await Promise.all(["Synthetic dish 2", "Synthetic dish 3", "Synthetic dish 4"].map((name) => yOf(previewText(page, name))));
   expect(Math.abs((second - first) - (third - second))).toBeLessThan(0.5);
@@ -449,12 +449,12 @@ test("an overridden Menu has one compact row per dish with its controls at the e
   const [name, remove] = await sameRow(dish.getByLabel("Menu Item Synthetic dish 2"), dish.getByRole("button", { name: "Remove Synthetic dish 2" }));
   expect(remove.x).toBeGreaterThan(name.x + name.width);
   await sameRow(dish.getByLabel("Menu Item Synthetic dish 2"), dish.getByRole("button", { name: "Add Note to Synthetic dish 2" }));
-  // Five dishes take under half the 500 px they took with the controls on a line of their own.
+  // A dish with its servings, and where they are from, takes two lines of text and no more.
   const heights = await Promise.all([0, 1, 2, 3, 4].map(async (at) => (await boxOf(rows.nth(at))).height));
-  expect(heights.reduce((sum, height) => sum + height, 0)).toBeLessThan(250);
-  // Tab goes name, note, Move up, Move down, Remove.
+  expect(heights.reduce((sum, height) => sum + height, 0)).toBeLessThan(340);
+  // Tab goes name, note, servings, Move up, Move down, Remove.
   await dish.getByLabel("Menu Item Synthetic dish 2").focus();
-  for (const name of ["Add Note to Synthetic dish 2", "Move Synthetic dish 2 Up", "Move Synthetic dish 2 Down", "Remove Synthetic dish 2"]) {
+  for (const name of ["Add Note to Synthetic dish 2", "Servings of Synthetic dish 2", "Move Synthetic dish 2 Up", "Move Synthetic dish 2 Down", "Remove Synthetic dish 2"]) {
     await page.keyboard.press("Tab");
     await expect(page.locator(":focus")).toHaveAccessibleName(name);
   }
@@ -476,7 +476,7 @@ test("moving and removing an overridden dish works as before and takes its note 
   await menu.getByRole("button", { name: "Override Food" }).click();
   await addNote(page, "Synthetic dish 2", "Synthetic: plate on slate");
   await menu.getByRole("button", { name: "Move Synthetic dish 2 Down" }).click();
-  const names = () => menu.locator(".structured-beo-line input").evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
+  const names = () => menu.locator(".structured-beo-line-main input").evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
   await expect.poll(names).toEqual(["Synthetic dish 1", "Synthetic dish 3", "Synthetic dish 2", "Synthetic dish 4", "Synthetic dish 5", "Synthetic dish 6", "Synthetic dish 7", "Synthetic dish 8"]);
   await expect(menu.locator(".structured-beo-line").nth(2)).toContainText("Synthetic: plate on slate");
   await menu.getByRole("button", { name: "Remove Synthetic dish 3" }).click();
@@ -554,7 +554,7 @@ test("each BEO card has a kind bar and a state chip at its top right, and no col
     expect(look.width, name).toBe("1px");
     expect(look.bar, name).toMatch(/4px 0px 0px 0px inset/);
   }
-  expect(new Set([looks["Event Summary"].bar, looks.Menu.bar, looks.Photos.bar, looks["Custom Sections"].bar]).size).toBe(4);
+  expect(new Set([looks["Event Summary"].bar, looks.Food.bar, looks["Photos of the Space"].bar, looks["Custom Sections"].bar]).size).toBe(4);
   // Overriding a part changes its chip.
   await section(page, "Staff").getByRole("button", { name: "Override Staff" }).click();
   await expect(section(page, "Staff").locator(".doc-card-aside .doc-chip").first()).toHaveText("Overridden");
@@ -603,20 +603,20 @@ test("the seed BEO editor is compact at 1280: Menu and Drinks from the proposal 
     const card = await boxOf(part);
     expect(override.x).toBeGreaterThan(heading.x + heading.width);
     expect(card.x + card.width - (override.x + override.width)).toBeLessThanOrEqual(24);
-    // Each line is one line of plain text: no box, no input.
+    // Each line is one line of plain text, with a box for its servings alone.
     const lines = part.locator(".structured-beo-line");
     expect(await lines.count()).toBeGreaterThan(1);
     await expect(part.locator(".structured-beo-line.doc-row")).toHaveCount(0);
-    await expect(lines.locator("input")).toHaveCount(0);
+    await expect(lines.locator(".structured-beo-line-main input")).toHaveCount(0);
     for (const line of await lines.all()) {
-      expect((await boxOf(line)).height, name).toBeLessThanOrEqual(26);
+      expect((await boxOf(line.locator(".structured-beo-line-main"))).height, name).toBeLessThanOrEqual(30);
       // No border drawn (the reset gives every element a zero-width solid one).
       expect(await line.evaluate((element) => getComputedStyle(element).borderTopWidth), name).toBe("0px");
     }
   }
   // The whole BEO document fits a budget well under the old card-in-card look.
   const height = await page.getByRole("region", { name: "BEO Document" }).evaluate((element) => element.getBoundingClientRect().height);
-  expect(height).toBeLessThanOrEqual(2_400);
+  expect(height).toBeLessThanOrEqual(3_000);
 });
 
 test("the header, Event summary and Menu are not crowded at 1280×800 with the editor open", async ({ page }) => {
@@ -732,13 +732,12 @@ test("on a phone a drink's note typed in its sheet shows in italics after Done a
   await phoneBar(page).getByRole("button", { name: "Save", exact: true }).click();
   await expect(phoneBar(page)).toContainText("No unsaved changes", { timeout: 30_000 });
   expect((await storedBeo()).beo?.lineNotes).toEqual({ "drink:drinks-synthetic:custom:0": "Synthetic: no ice" });
-  // The preview takes the whole screen; the note prints in italics under its drink.
+  // The preview takes the whole screen; the note prints beside its drink.
   await phoneBar(page).getByRole("button", { name: "Preview" }).click();
   await expect(page.getByRole("button", { name: "Back to Editor" })).toBeVisible();
   const note = previewText(page, "Synthetic: no ice");
   await expect(note.first()).toBeVisible();
-  await expect(note.first()).toHaveAttribute("font-style", "italic");
-  expect(await yOf(note)).toBeGreaterThan(await yOf(previewText(page, "Synthetic lemonade")));
+  expect(await yOf(note)).toBe(await yOf(previewText(page, "Synthetic lemonade")));
   expect(await sideways(page)).toBe(0);
 });
 

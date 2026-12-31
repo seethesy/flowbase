@@ -113,6 +113,8 @@ describe("the base BEO", () => {
       for (const words of ["Your Company Name", "Booking Manager", "Sam Sample", "(202) 555-0100", "sam@example.com", `Page ${number} of 3`, "BEO · Harbor Lights Gala"]) expect(text).toContain(words);
       expect(items[0]).toMatchObject({ kind: "rect", x: 0, y: 0, w: 612 });
     }
+    // Nobody has the event yet.
+    expect(pageText(await draw(beoOf(undefined, (input) => { delete input.salesperson; input.values = { ...input.values, salesperson: "" }; })), 1)).not.toContain("Booking Manager");
   });
 
   it("marks a key moment with a filled dot and a highlight, and prints what happens after the event under the schedule", async () => {

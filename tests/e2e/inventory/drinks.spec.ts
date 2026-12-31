@@ -25,6 +25,8 @@ test("builds a drink package with lines, backups and amounts, and warns about an
   const form = page.getByRole("form", { name: "Drink package" });
   await form.getByLabel("Package Name").fill("Synthetic Open Bar");
   await form.getByLabel("Price", { exact: true }).fill("18.50");
+  // A package priced per guest can have the number of servings a BEO works out; its price is its own.
+  await form.getByLabel("Servings Per Guest Per Hour").fill("2");
 
   await form.getByRole("button", { name: "Add Line" }).click();
   await choose(form.getByRole("combobox", { name: "Item of Line 1" }), { label: "Synthetic prosecco" });
@@ -41,7 +43,7 @@ test("builds a drink package with lines, backups and amounts, and warns about an
   await expect(page.getByRole("list", { name: "Drink Packages" })).toContainText("Synthetic Open Bar");
 
   const [saved] = await browserDb((db) => db.select().from(s.drinkPackages));
-  expect(saved).toMatchObject({ name: "Synthetic Open Bar", type: "non_alcoholic", pricing: { mode: "per_guest", priceCents: 1850 } });
+  expect(saved).toMatchObject({ name: "Synthetic Open Bar", type: "non_alcoholic", pricing: { mode: "per_guest", priceCents: 1850 }, servingsPerGuestPerHour: 2 });
   expect(saved.lines).toEqual([
     { itemId: prosecco.id, backups: [cava.id], amount: { type: "per_guests", value: 6 } },
     { itemId: lager.id, backups: [], amount: { type: "per_guest", value: 1.5 } },

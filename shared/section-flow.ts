@@ -55,13 +55,14 @@ export function flowSections({ sections, layout, width, gap, opening, dropsBreak
     }
     const [one, other] = [placeOf(layout, left.id), right && placeOf(layout, right.id)];
     const share = shareOf(one.share);
-    newPage = strongest(newPage, one.newPage, other?.newPage ?? "off");
     const half = one.width === "half";
     let sides = [drawn(left, one, half ? share : null), right && drawn(right, other!, 1 - share)];
     if (!sides[0] && !sides[1]) {
       without = true;
       continue;
     }
+    // A section that is left out takes the new page it starts with it.
+    newPage = strongest(newPage, sides[0] ? one.newPage : "off", sides[1] ? other!.newPage : "off");
     // One of two alone has the width of both.
     if (right && !(sides[0] && sides[1])) sides = [sides[0] && drawn(left, one, null), sides[1] && drawn(right, other!, null)];
     if (newPage !== "off" && body.length) body.push({ kind: "pageBreak", ...(named && { id: `page:${left.id}` }), ...(newPage === "soft" && { soft: true }) });

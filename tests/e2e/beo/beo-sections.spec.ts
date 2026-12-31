@@ -7,7 +7,8 @@ import { browserDb, seedRecords } from "../database";
 import { startEditing } from "../live-edit";
 import { mockAttachmentsApi } from "../mock-api";
 import { expectNoCrowding } from "../no-crowding";
-import { setTime } from "../time-input";
+import { setTime, shownTime } from "../time-input";
+import { drawnLines, drawnPages } from "./printed-sections";
 
 // The BEO editor on a BEO that was imported or made from its event: the same
 // editor as a BEO built from a proposal, with everything the BEO holds in it.
@@ -132,6 +133,44 @@ test("the BEO's own times and notes are saved with Save, a custom section beside
   expect(rows).toEqual([{ id: beoId, notes: "Synthetic: bring dry ice", breakdown: "23:00" }]);
   const log = await browserDb((db) => db.select({ to: s.beoChanges.newValue }).from(s.beoChanges).where(eq(s.beoChanges.beoId, beoId)));
   expect(log.map((one) => one.to)).toContain("Synthetic: bring dry ice");
+});
+
+test("Food Ready By set here is the kitchen's time, and the kitchen's is the BEO's; a key moment and Post Event print under Schedule", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The structured editor is checked on desktop.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const beoId = await seedBeo();
+  const document = page.locator('[data-block-id="document"]');
+  const readyBy = async () => { const lines = await drawnLines(document); return lines[lines.indexOf("Food Ready By") + 1]; };
+  await page.goto(`/#/events/${gala().id}/beo/${beoId}`);
+  expect(await readyBy()).toBe("TBD");
+
+  await page.goto(editorOf(beoId));
+  const summary = section(page, "Event Summary");
+  await expect(section(page, "Additional Notes").getByRole("textbox")).toBeEnabled();
+  await setTime(summary, "Food Ready By", "15:30");
+  // It is the event's menu's own time, so it is saved at once.
+  await expect.poll(() => browserDb((db) => db.select({ at: s.kitchenMenus.leavesKitchenAt }).from(s.kitchenMenus))).toEqual([{ at: new Date("2026-09-17T19:30:00.000Z") }]);
+  await page.goto(`/#/kitchen/events/${gala().id}`);
+  await expect(page.locator('[data-event-line="ready"]')).toHaveText("Food ready by 3:30 PM");
+
+  // The kitchen moves it.
+  await browserDb((db) => db.update(s.kitchenMenus).set({ leavesKitchenAt: new Date("2026-09-17T20:00:00.000Z") }));
+  await page.goto(editorOf(beoId));
+  await page.reload();
+  await expect.poll(() => shownTime(section(page, "Event Summary"), "Food Ready By")).toBe("4:00 PM");
+  const schedule = section(page, "Schedule");
+  const key = schedule.getByRole("button", { name: "Key Moment: Timeline Row 1" });
+  await key.click();
+  await expect(key).toHaveAttribute("aria-pressed", "true");
+  await schedule.getByRole("textbox", { name: "Post Event" }).fill("Synthetic: rack and wash");
+  await saveButton(page).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+
+  await page.goto(`/#/events/${gala().id}/beo/${beoId}`);
+  await expect.poll(readyBy).toBe("4:00 PM");
+  expect((await drawnLines(document)).join(" ")).toContain("Post Event: Synthetic: rack and wash");
+  // The key moment's title is bold; what comes under it isn't.
+  await expect(drawnPages(document).locator("text").filter({ hasText: /^Guests arrive$/ }).first()).toHaveAttribute("font-weight", "700");
 });
 
 test("a second person sees who is editing this BEO and can take over", async ({ page }) => {

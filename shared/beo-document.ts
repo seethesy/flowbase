@@ -1,6 +1,6 @@
 import { ANNOTATED_GROUP, areaPhotoGroups, beoDrinkCourses, displayTimeRange, isDrinkCourse, type BeoAreaKind, type BeoContent, type BeoOwnText } from "./beo";
 import { beoContacts, beoDetails, beoMoreDetails } from "./beo-model";
-import { blockTitle, fillTokens, tokensIn, type BlockOf, type PublishedTemplate, type RichDoc, type TemplateBlock } from "./document-template";
+import { blockTitle, fillTokens, tokensIn, type BlockOf, type PublishedTemplate, type RichDoc, type RichNode, type TemplateBlock } from "./document-template";
 import { timelineWhoLabel, type EventTimeline } from "./event-timeline";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
 import { beoPartsSchema, structuredDocumentSchema, type BeoAreaPhoto, type BeoParts, type BeoTimelineRow, type CustomSection, type StructuredDocument } from "./structured-document";
@@ -313,7 +313,8 @@ export const restrictionsInFood = (blocks: readonly TemplateBlock[], document: S
   !tabRemoved("menu", document) && foodPrints(document, values) && beoSectionList(blocks, document, { inColor: true }).some((entry) => entry.key === "menu");
 // A text whose fields all came to nothing: a booking manager nobody is yet.
 export const onlyLabels = (content: RichDoc, values: Values) => {
-  const all = tokensIn(JSON.stringify(content));
+  const texts = (node: Pick<RichNode, "text" | "content">): string[] => [node.text ?? "", ...(node.content ?? []).flatMap(texts)];
+  const all = texts(content).flatMap(tokensIn);
   return all.length > 0 && !all.some((token) => fillTokens(`{${token}}`, values).trim());
 };
 

@@ -134,6 +134,11 @@ describe("a section's place", () => {
     expect(width).toBe(532);
   });
 
+  it("starts no page for a section that prints nothing", () => {
+    const layout = lay([drawn("a"), { id: "b", draw: () => [] }, drawn("c")], { sections: { b: { newPage: "on" } } });
+    expect(at(layout, "c").on).toBe(1);
+  });
+
   it("starts a page always, or only when a full page hasn't just moved sections to one", () => {
     expect(at(lay([drawn("a"), drawn("b")], { sections: { b: { newPage: "on" } } }), "b").on).toBe(2);
     const soft: DocumentLayoutInput = { sections: { a: { width: "half" }, b: { width: "half" }, c: { newPage: "soft" } }, leaving: ["b"] };

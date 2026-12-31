@@ -71,7 +71,7 @@ test("Edit saves the BEO's components and times, which the BEO page then shows",
   await page.locator(".back-link").click();
   await expect(page).toHaveURL(/\/beo\/[0-9a-f-]+$/);
   const pages = page.locator('[data-block-id="document"] svg.document-preview-page');
-  for (const text of ["food, drinks, staffing", "3:00 PM–5:00 PM", "11:00 PM–11:59 PM"]) await expect(pages.getByText(text).first()).toBeVisible();
+  for (const text of ["food, drinks, staffing", "3:00 PM – 5:00 PM", "11:00 PM – 11:59 PM"]) await expect(pages.getByText(text).first()).toBeVisible();
 });
 
 // The page's cards, header and glance, on a BEO whose event has a venue.

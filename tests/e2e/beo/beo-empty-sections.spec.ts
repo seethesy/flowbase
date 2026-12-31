@@ -10,7 +10,8 @@ import { expectPdfPrinted, stubPdfFramePrint } from "../print";
 import { beoHeadings, blobBytes, drawnHeadings, drawnLines, keepBlobs, pdfHeadings } from "./printed-sections";
 
 // A section with nothing in it is on none of the BEO's pages or files, and its
-// card in the BEO editor says so. Invented names only.
+// card in the BEO editor says so. Drinks alone always prints, and says that there
+// are none. Invented names only.
 
 // A BEO with something in its Event summary and cleanup checklist alone: no
 // staff, timeline or equipment, an area that is only a name, and placeholders.
@@ -26,9 +27,9 @@ async function seedBeo(text: Partial<typeof s.beos.$inferInsert> = {}) {
 const beoPage = (beoId: string) => `/#/events/${fallGala().id}/beo/${beoId}`;
 const documentCard = (page: Page) => page.locator('[data-block-id="document"]');
 const section = (page: Page, name: string) => page.getByRole("region", { name, exact: true });
-const empty = ["Food", "Drinks", "Staff", "Setup and Decor List", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes"];
+const empty = ["Food", "Staff", "Setup and Decor List", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Additional Notes"];
 // The guest restrictions print whatever they hold: not reviewed is something to read.
-const filled = ["Event Summary", "Cleanup Checklist"];
+const filled = ["Event Summary", "Drinks", "Cleanup Checklist"];
 const mark = (page: Page, name: string) => section(page, name).getByText("Not Printing", { exact: true });
 
 test("empty sections are on none of the BEO page, the print view, Print, Open PDF, the PDF and Word", async ({ page, isMobile }) => {
@@ -36,7 +37,7 @@ test("empty sections are on none of the BEO page, the print view, Print, Open PD
   // Drawing the pages in the browser takes longer than a usual step.
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1280, height: 800 });
-  const printed = ["GUEST RESTRICTIONS", "EVENT SUMMARY", "CLEANUP CHECKLIST"];
+  const printed = ["GUEST RESTRICTIONS", "EVENT SUMMARY", "DRINKS", "CLEANUP CHECKLIST"];
   const beoId = await seedBeo();
   await stubPdfFramePrint(page);
   await keepBlobs(page);
@@ -44,7 +45,7 @@ test("empty sections are on none of the BEO page, the print view, Print, Open PD
   const card = documentCard(page);
   const lines = await drawnLines(card);
   expect(await drawnHeadings(card)).toEqual(printed);
-  expect(lines[0]).toBe("Fall gala");
+  expect(lines).toEqual(expect.arrayContaining(["BANQUET EVENT ORDER", "Fall gala", "No Drinks Added"]));
   expect(lines.join(" ")).not.toContain("Ballroom");
 
   await card.getByRole("button", { name: "Print", exact: true }).click();
@@ -102,7 +103,7 @@ test("the BEO editor shows every section, the empty ones marked as not printing 
 
   // Each prints in its own place.
   await page.goto(beoPage(beoId));
-  await expect.poll(() => drawnHeadings(documentCard(page))).toEqual(["GUEST RESTRICTIONS", "EVENT SUMMARY", "SETUP / DECOR", "CLEANUP CHECKLIST", "ADDITIONAL NOTES"]);
+  await expect.poll(() => drawnHeadings(documentCard(page))).toEqual(["GUEST RESTRICTIONS", "EVENT SUMMARY", "DRINKS", "SETUP AND DECOR LIST", "ADDITIONAL NOTES", "CLEANUP CHECKLIST"]);
 });
 
 test("the editor's marked cards are not crowded at 1280×800 with the page editor open", async ({ page, isMobile }) => {
