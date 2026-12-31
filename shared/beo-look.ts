@@ -93,7 +93,7 @@ export class BeoLook {
   }
   private tag(label: string, alert = false): DocInline {
     const { name, tint, alert: red, alertTint } = this.colors;
-    return { kind: "tag", text: label, size: 6.3, plain: true, color: alert ? red : name, fill: alert ? alertTint : tint };
+    return { kind: "tag", text: label, size: 6.3, plain: true, color: alert ? red : name, fill: alert ? alertTint : tint, ...(alert && { warns: true }) };
   }
   // A dish or a drink: its note and tags beside it when they all fit on its line,
   // else the note under it.
@@ -125,7 +125,7 @@ export class BeoLook {
     };
   }
   private open(key: string) {
-    return this.words(key, "OPEN", { bold: true, color: this.colors.alert });
+    return this.words(key, "OPEN", { bold: true, color: this.colors.alert, boxed: true });
   }
   // A picture no larger than a place for it.
   private picture(photo: BeoAreaPhoto | { id: string; caption: string }, width: number, height: number, alt = ""): DocImage | null {

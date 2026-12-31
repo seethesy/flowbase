@@ -4,6 +4,7 @@ import { expect, test, type Page } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
+import { choose } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { expectPdfPrinted, stubPdfFramePrint } from "../print";
@@ -48,7 +49,7 @@ test("empty sections are on none of the BEO page, the print view, Print, Open PD
   expect(lines).toEqual(expect.arrayContaining(["BANQUET EVENT ORDER", "Fall gala", "No Drinks Added"]));
   expect(lines.join(" ")).not.toContain("Ballroom");
 
-  await card.getByRole("button", { name: "Print", exact: true }).click();
+  await choose(card.getByRole("combobox", { name: "Print", exact: true }), "color");
   await expectPdfPrinted(page);
   expect(await pdfHeadings(await blobBytes(page, (await page.locator("iframe.print-pdf-frame").getAttribute("src"))!))).toEqual(printed);
   // Print made the PDF, so Open PDF is its link.

@@ -19,6 +19,8 @@ export type DocRun = {
   spacing?: number;
   // A highlighted run (the template's sub-heading pink).
   highlight?: string;
+  // Stands in an outlined box where no color tells it apart (a place nobody has yet).
+  boxed?: boolean;
   // A web address the PDF opens when the text is pressed.
   link?: string;
   // The text it is part of (a dish's name, a line's note) and where in it the run
@@ -39,7 +41,7 @@ export type DocImage = {
 // A word in bold beside its picture, never split from it. With a fill it is a
 // tag: a rounded label, outlined unless it is plain; without one, a small heading.
 // A Word file has the word alone, outlined and shaded.
-export type DocTag = { kind: "tag"; text: string; icon?: TagIcon; color: string; fill?: string; size?: number; plain?: boolean };
+export type DocTag = { kind: "tag"; text: string; icon?: TagIcon; color: string; fill?: string; size?: number; plain?: boolean; warns?: boolean };
 // A box to tick on paper, ticked or not.
 export type DocCheck = { kind: "check"; on: boolean };
 export type DocInline = DocRun | DocLineBreak | DocImage | DocTag | DocCheck;

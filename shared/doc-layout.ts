@@ -18,15 +18,17 @@ export const LETTER = { width: 612, height: 792 } as const;
 export type TextItem = {
   kind: "text"; x: number; y: number; text: string; face: Face; size: number; color: string; width: number; link?: string;
   // Space between its letters, and the text it is part of with where in it this starts.
-  spacing?: number; src?: string; at?: number; chars?: number;
+  spacing?: number; src?: string; at?: number; chars?: number; boxed?: boolean;
 };
-export type RectItem = { kind: "rect"; x: number; y: number; w: number; h: number; fill: string };
+// `banner`: the band across the top of a page, with the page's side margins. `head`:
+// a table heading's.
+export type RectItem = { kind: "rect"; x: number; y: number; w: number; h: number; fill: string; banner?: { left: number; right: number }; head?: boolean };
 export type LineItem = { kind: "line"; x1: number; y1: number; x2: number; y2: number; color: string; width: number };
-export type ImageItem = { kind: "image"; x: number; y: number; w: number; h: number; image: DocImage; opacity: number };
+export type ImageItem = { kind: "image"; x: number; y: number; w: number; h: number; image: DocImage; opacity: number; onBanner?: boolean };
 export type ArrowItem = { kind: "arrow"; x: number; y: number; size: number; color: string };
 export type DotItem = { kind: "dot"; x: number; y: number; r: number; color: string };
-// A filled, outlined box with rounded corners (a tag, a framed table).
-export type BoxItem = { kind: "box"; x: number; y: number; w: number; h: number; r: number; fill: string; color: string; width: number; dashed?: boolean };
+// A filled, outlined box with rounded corners (a tag, a framed table, a timeline's dot).
+export type BoxItem = { kind: "box"; x: number; y: number; w: number; h: number; r: number; fill: string; color: string; width: number; dashed?: boolean; tag?: "plain" | "warns"; dot?: boolean };
 // A picture drawn in one colour, from its top left corner.
 export type IconItem = { kind: "icon"; x: number; y: number; size: number; icon: TagIcon; color: string };
 export type LayoutItem = TextItem | RectItem | LineItem | ImageItem | ArrowItem | DotItem | BoxItem | IconItem;
@@ -53,6 +55,8 @@ export type Layout = {
   flow: DocBlock[];
   sections: SectionBox[];
   breaks: BreakMark[];
+  // Holds no color (doc-gray.ts).
+  gray?: boolean;
 };
 
 const DEFAULT_PAGE: DocPage = { margins: { top: 72, right: 72, bottom: 72, left: 72 }, font: "Times New Roman", fontSize: 11 };
@@ -284,7 +288,7 @@ class Flow {
     if (segment.highlight)
       this.push({ kind: "rect", x, y: baseline - size * this.metrics.ascent - 1, w: width, h: size * (this.metrics.ascent + 0.28) + 1, fill: segment.highlight });
     this.push({
-      kind: "text", x, y: baseline, text: segment.text, face: segment.face, size, color, width, ...(segment.link && { link: segment.link }), ...(segment.spacing && { spacing: segment.spacing }),
+      kind: "text", x, y: baseline, text: segment.text, face: segment.face, size, color, width, ...(segment.link && { link: segment.link }), ...(segment.spacing && { spacing: segment.spacing }), ...(segment.boxed && { boxed: true }),
       ...(segment.src !== undefined && { src: segment.src, at: segment.at, chars: segment.chars }),
     });
     const across = (y: number) => this.push({ kind: "line", x1: x, y1: y, x2: x + width, y2: y, color, width: Math.max(0.5, size / 18) });
@@ -293,10 +297,10 @@ class Flow {
   }
 
   // A tag's box, its picture level with the middle of its capitals, and its word.
-  private tag({ size, color, width }: Segment, { icon, fill, plain, pieces }: PlacedTag, x: number, baseline: number) {
+  private tag({ size, color, width }: Segment, { icon, fill, plain, warns, pieces }: PlacedTag, x: number, baseline: number) {
     const middle = baseline - size * 0.34;
     const height = size * 1.3 + 2 * (plain ? PLAIN_RISE : TAG_RISE);
-    if (fill) this.push({ kind: "box", x, y: middle - height / 2, w: width, h: height, r: height / 2, fill, color, width: plain ? 0 : 1 });
+    if (fill) this.push({ kind: "box", x, y: middle - height / 2, w: width, h: height, r: height / 2, fill, color, width: plain ? 0 : 1, tag: warns ? "warns" : "plain" });
     let at = x + (fill ? tagPad({ plain }) : 0);
     if (icon) {
       this.push({ kind: "icon", x: at, y: middle - size / 2, size, icon, color });
@@ -523,7 +527,7 @@ class Flow {
   private cell(block: DocTable, { one, x: offset, w }: PlacedCell, top: number, height: number, lines: readonly CellLine[]) {
     const pad = padOf(block);
     const x = this.s.frame.left + offset;
-    if (one.fill) this.push({ kind: "rect", x, y: top, w, h: height, fill: one.fill });
+    if (one.fill) this.push({ kind: "rect", x, y: top, w, h: height, fill: one.fill, ...(one.header && { head: true }) });
     this.s.y = top + pad.y;
     for (const { line, block: inside, indent, marker, after } of lines) {
       if (marker !== false) this.marker(inside, line, x + pad.x + indent, marker);
@@ -571,7 +575,7 @@ class Flow {
       const first = row.cells[0]?.lines[0]?.line;
       if (row.dot && first) {
         const middle = y + padOf(block).y + first.ascent - (first.segments[0]?.size ?? this.settings.fontSize) * 0.34;
-        this.push({ kind: "box", x: x - RAIL.r, y: middle - RAIL.r, w: 2 * RAIL.r, h: 2 * RAIL.r, r: RAIL.r, fill: row.dot === "filled" ? dot : "ffffff", color: row.dot === "filled" ? dot : line, width: 1.1 });
+        this.push({ kind: "box", x: x - RAIL.r, y: middle - RAIL.r, w: 2 * RAIL.r, h: 2 * RAIL.r, r: RAIL.r, fill: row.dot === "filled" ? dot : "ffffff", color: row.dot === "filled" ? dot : line, width: 1.1, dot: true });
       }
       y += row.height;
     }
@@ -1078,7 +1082,7 @@ export function layoutDocument(model: DocModel, metrics: Metrics): Layout {
       const h = h0 * scale;
       extra.push({ kind: "image", x: (LETTER.width - w) / 2, y: (LETTER.height - h) / 2, w, h, image: watermark.image, opacity: watermark.opacity });
     }
-    if (banner) extra.push(...bannerItems(banner, bannerHeight, left, metrics));
+    if (banner) extra.push(...bannerItems(banner, bannerHeight, margins, metrics));
     if (page.number === 1 || !model.headerFirstPageOnly) extra.push(...headerAt(banner ? (bannerHeight - headerHeight) / 2 : headerFrame.top).pages[0].items);
     page.items.unshift(...extra);
     page.items.push(...footerItems(model, settings, metrics, page.number, flow.pages.length));
@@ -1091,13 +1095,13 @@ export function layoutDocument(model: DocModel, metrics: Metrics): Layout {
 
 const onBand = (one: DocParagraph, color: string): DocParagraph => ({ ...one, spaceAfter: 0, content: one.content.map((part) => (part.kind === "text" ? { ...part, color } : part)) });
 // The band, with the logo and the company's name beside it.
-function bannerItems({ fill, color, logo, name }: NonNullable<DocModel["banner"]>, height: number, left: number, metrics: Metrics): LayoutItem[] {
-  const items: LayoutItem[] = [{ kind: "rect", x: 0, y: 0, w: LETTER.width, h: height, fill }];
+function bannerItems({ fill, color, logo, name }: NonNullable<DocModel["banner"]>, height: number, { left, right }: DocPage["margins"], metrics: Metrics): LayoutItem[] {
+  const items: LayoutItem[] = [{ kind: "rect", x: 0, y: 0, w: LETTER.width, h: height, fill, banner: { left, right } }];
   let x = left;
   if (logo) {
     const h = Math.min(BANNER.logo, (logo.height / logo.width) * 130);
     const w = (logo.width / logo.height) * h;
-    items.push({ kind: "image", x, y: (height - h) / 2, w, h, image: logo, opacity: 1 });
+    items.push({ kind: "image", x, y: (height - h) / 2, w, h, image: logo, opacity: 1, onBanner: true });
     x += w + 8;
   }
   const face = faceOf("heading", true);

@@ -38,14 +38,14 @@ export const tagPad = (tag: { plain?: boolean }) => (tag.plain ? PLAIN_PAD : TAG
 export const headingSize = (level: number, base: number) => [20, 14, 12, 11.5, 11, 11][level - 1] ?? base;
 
 type Style = {
-  face: Face; size: number; color: string; underline: boolean; strike?: boolean; highlight?: string; link?: string; spacing?: number;
+  face: Face; size: number; color: string; underline: boolean; strike?: boolean; highlight?: string; boxed?: boolean; link?: string; spacing?: number;
   // The text it is part of, where in it this starts and how many of its characters it is.
   src?: string; at?: number; chars?: number;
 };
 export type Segment = Style & { text: string; width: number; tag?: PlacedTag; check?: boolean };
 // A tag in a line: its text in the faces that draw it, after its picture (a tag
 // longer than the column goes on in another, which has none).
-export type PlacedTag = { icon: TagIcon | null; fill?: string; plain?: boolean; pieces: Segment[] };
+export type PlacedTag = { icon: TagIcon | null; fill?: string; plain?: boolean; warns?: boolean; pieces: Segment[] };
 export type Line = {
   segments: Segment[]; width: number; height: number; ascent: number;
   image?: { image: DocImage; w: number; h: number };
@@ -110,7 +110,7 @@ export function breakLines(block: Pick<DocParagraph, "heading" | "band" | "conte
       let take = rest.length;
       while (take > 1 && !fits(rest.slice(0, take))) take -= 1;
       const pieces = piecesOf({ ...style, text: rest.slice(0, take) });
-      push({ ...style, text: rest.slice(0, take), width: beside + pieces.reduce((sum, piece) => sum + piece.width, 0), tag: { icon, fill: part.fill, ...(part.plain && { plain: true }), pieces } });
+      push({ ...style, text: rest.slice(0, take), width: beside + pieces.reduce((sum, piece) => sum + piece.width, 0), tag: { icon, fill: part.fill, ...(part.plain && { plain: true }), ...(part.warns && { warns: true }), pieces } });
       rest = rest.slice(take);
     }
   };
@@ -119,7 +119,7 @@ export function breakLines(block: Pick<DocParagraph, "heading" | "band" | "conte
     const face = faceOf(family, part.bold ?? (block.heading ? block.heading <= 2 : false), part.italic);
     const style: Style = {
       face, size, color: part.color ?? settings.color ?? "000000", underline: Boolean(part.underline), highlight: part.highlight,
-      ...(part.strike && { strike: true }), ...(part.link && { link: part.link }), ...(part.spacing && { spacing: part.spacing }), ...(part.src !== undefined && { src: part.src }),
+      ...(part.strike && { strike: true }), ...(part.boxed && { boxed: true }), ...(part.link && { link: part.link }), ...(part.spacing && { spacing: part.spacing }), ...(part.src !== undefined && { src: part.src }),
     };
     // Words with the spaces after them, so a line breaks between words.
     let at = part.at ?? 0;
@@ -164,7 +164,7 @@ const textWidth = (metrics: Metrics, text: string, { face, size, spacing }: Pick
   metrics.width(text, face, size) + (spacing ? spacing * Array.from(text).length : 0);
 
 const sameStyle = (a: Segment, b: Segment) =>
-  a.face === b.face && a.size === b.size && a.color === b.color && a.underline === b.underline && Boolean(a.strike) === Boolean(b.strike) && a.highlight === b.highlight
+  a.face === b.face && a.size === b.size && a.color === b.color && a.underline === b.underline && Boolean(a.strike) === Boolean(b.strike) && a.highlight === b.highlight && a.boxed === b.boxed
   && a.link === b.link && a.spacing === b.spacing && a.src === b.src && (a.src === undefined || (a.at ?? 0) + (a.chars ?? 0) === b.at);
 // Neighbouring words in the same style become one text run.
 function mergeSegments(segments: Segment[]) {

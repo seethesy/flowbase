@@ -92,6 +92,7 @@ export const liveEditRenames: LiveEditRenames = {
     "invoices.event-date": "invoices.table.column.event-date",
     "invoices.number": "invoices.table.column.number",
     "invoices.status-label": "invoices.table.column.status",
+    "event-beo.event-beo-section.print": "beo-print-menu.label",
     "kitchen-screen.bulk.set-vendor": "inventory-lists.bulk-vendor.set-vendor",
     "lead-detail.glance-edit.email": "record-boxes.email",
     "lead-detail.glance-edit.phone": "record-boxes.phone",

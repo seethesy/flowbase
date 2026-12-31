@@ -1,10 +1,16 @@
+import { readFile } from "node:fs/promises";
 import type { Page } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 import { eq } from "drizzle-orm";
 import { databaseTest, expect, mockBrowserAuth, test } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { consumable, fallGala, juniper } from "../fixtures";
 import { browserDb, seedInventory, seedRecords } from "../database";
+import { choose } from "../dropdown";
+import { expectPdfPrinted, stubPdfFramePrint } from "../print";
+import { colorsIn } from "../../fixtures/documents/pdf-colors";
+import { blobBytes, keepBlobs } from "./printed-sections";
 
 // The printed BEO: its sections in order and contacts by role. The print view
 // draws the pages that the PDF has.
@@ -41,6 +47,32 @@ test("the print view shows every part of the BEO in order", async ({ page }) => 
   const text = lines.join(" ");
   for (const part of ["food, drinks, staffing", "3:00 PM – 5:00 PM", "Ballroom", "stage on the north wall", "Strip linens", "Synthetic chafers", "buffet", "Synthetic: bring extra ice", "(202) 555-0101"])
     expect(text).toContain(part);
+});
+
+test("the print view prints in color or black and white, and its files stay in color", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Printing is the same on every viewport.");
+  // Drawing the pages' PDF takes longer than a usual step.
+  test.setTimeout(120_000);
+  await seedBeo();
+  await stubPdfFramePrint(page);
+  await keepBlobs(page);
+  await page.goto(printView());
+  await printed(page);
+  await choose(page.getByRole("combobox", { name: "Print", exact: true }), "black-and-white");
+  await expectPdfPrinted(page);
+  const gray = await colorsIn(await blobBytes(page, (await page.locator("iframe.print-pdf-frame").getAttribute("src"))!));
+  expect(gray.operators.filter((one) => !["g", "G"].includes(one))).toEqual([]);
+
+  const menu = page.locator(".offline-page .download-menu");
+  const download = async (format: string) => {
+    await menu.getByLabel("Download BEO Fall gala", { exact: true }).click();
+    const [file] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), menu.getByRole("button", { name: format }).click()]);
+    return readFile((await file.path())!);
+  };
+  expect((await colorsIn(await download("PDF"))).operators).toContain("rg");
+  const word = strFromU8(unzipSync(await download("Word (.docx)"))["word/document.xml"]);
+  const fills = [...word.matchAll(/w:fill="([0-9a-f]{6})"/gi)].map(([, hex]) => hex.toLowerCase());
+  expect(fills.some((hex) => hex.slice(0, 2) !== hex.slice(2, 4) || hex.slice(2, 4) !== hex.slice(4))).toBe(true);
 });
 
 test("a phone-sized print view does not overflow", async ({ page }) => {

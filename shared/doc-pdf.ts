@@ -1,6 +1,7 @@
-import { LineCapStyle, PDFDocument, PDFString, StandardFonts, rgb, setCharacterSpacing, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import { LineCapStyle, PDFDocument, PDFString, StandardFonts, grayscale, rgb, setCharacterSpacing, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
 import { FALLBACK_FONT, fallbackPieces, POOR_GLYPHS, type DocImage, type DocModel, type DocPage } from "./doc-model";
 import { BOX_DASH, boxPath, fallbackFace, ICON_STROKE, LETTER, layoutDocument, type Face, type FaceFamily, type FaceStyle, type Layout, type Metrics } from "./doc-layout";
+import { inGray, type GrayPicture } from "./doc-gray";
 import { TAG_ICON_SIZE, tagIconPaths } from "./restriction-icons";
 
 // The PDF of a structured document, drawn from its page layout with
@@ -69,7 +70,10 @@ export async function embedFonts(pdf: PDFDocument, families: Layout["fonts"], lo
   return { faces, metrics };
 }
 
-const color = (hex: string) => rgb(parseInt(hex.slice(0, 2), 16) / 255, parseInt(hex.slice(2, 4), 16) / 255, parseInt(hex.slice(4, 6), 16) / 255);
+const share = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16) / 255;
+const inColor = (hex: string) => rgb(share(hex, 0), share(hex, 2), share(hex, 4));
+// Black ink alone, so a color printer mixes no color into it.
+const inBlack = (hex: string) => grayscale(share(hex, 0));
 
 async function embedImage(pdf: PDFDocument, image: DocImage, cache: Map<DocImage, PDFImage | null>) {
   if (!cache.has(image)) {
@@ -93,6 +97,7 @@ function linkTo(pdf: PDFDocument, page: PDFPage, url: string, [left, bottom, rig
 export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts) {
   const images = new Map<DocImage, PDFImage | null>();
   const flip = (y: number) => LETTER.height - y;
+  const color = layout.gray ? inBlack : inColor;
   for (const laid of layout.pages) {
     const page = pdf.addPage([LETTER.width, LETTER.height]);
     for (const item of laid.items) {
@@ -153,9 +158,10 @@ export async function forWord(model: DocModel, load: FontLoader): Promise<DocMod
 }
 
 // `crmName` is what made the file, in its metadata; the company's name is on its
-// pages.
-export async function renderPdf(model: DocModel, load: FontLoader, crmName: string, title = "Proposal") {
-  const { pdf, fonts, layout } = await prepare(model, load);
+// pages. With `gray`, which turns its pictures gray, it is in black and white.
+export async function renderPdf(model: DocModel, load: FontLoader, crmName: string, title = "Proposal", gray?: GrayPicture) {
+  const { pdf, fonts, layout: laid } = await prepare(model, load);
+  const layout = gray ? await inGray(laid, gray) : laid;
   pdf.setTitle(title);
   pdf.setCreator(crmName);
   pdf.setProducer(crmName);

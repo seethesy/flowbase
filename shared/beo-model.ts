@@ -164,7 +164,7 @@ export function restrictionBlocks(value: GuestRestrictions, size = TAG_SIZE): Do
     const column = (tone: TagTone, title: string, labels: string[]) => cell([
       paragraph([{ kind: "tag", text: title.toUpperCase(), icon: columnIcons[tone], color: toneColors[tone].color, size: Math.min(10, size) }]),
       paragraph(labels.length
-        ? labels.flatMap((label, index): DocInline[] => [...(index ? [text("  ")] : []), { kind: "tag", text: label, icon: tagIcon(tone, label), size, ...toneColors[tone] }])
+        ? labels.flatMap((label, index): DocInline[] => [...(index ? [text("  ")] : []), { kind: "tag", text: label, icon: tagIcon(tone, label), size, ...toneColors[tone], ...(tone === "allergy" && { warns: true }) }])
         : restrictionText.none),
     ]);
     return [{
