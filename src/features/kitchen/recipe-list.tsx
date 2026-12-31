@@ -164,6 +164,8 @@ export function RecipeList() {
       meta: { edit: "number", editValue: (row) => row.yield?.servings.toString() ?? "",
         canEdit: (row) => row.kind === "recipe" && can("recipes.write"),
         onEdit: (row, value) => edit(row, { yield: value ? { servings: Number(value), portionSize: row.yield?.portionSize ?? "" } : null }) } },
+    // Hidden until someone shows it; an export of the list carries it then.
+    { id: "piecesPerGuest", header: "Pieces per Guest", accessorFn: (recipe) => recipe.piecesPerGuest ?? "—", meta: { defaultHidden: true } },
     // Allergens and dietary tags show as chips; they're edited on the
     // recipe, with its ingredients.
     {
@@ -197,9 +199,9 @@ export function RecipeList() {
       cell: ({ row }) => <RecipeFlags recipe={row.original} />,
     },
   ];
-  // The preview's order: Dish, Type, Category, Subcategory, Stock, Yield, Cost
+  // The order: Dish, Type, Category, Subcategory, Stock, Yield, Pieces per guest, Cost
   // per serving, Allergens, Dietary, Updated, then flags.
-  const order = ["name", "kind", "category", "subcategory", "stock", "yield", "perServing", "allergens", "dietary", "updated", "flags"];
+  const order = ["name", "kind", "category", "subcategory", "stock", "yield", "piecesPerGuest", "perServing", "allergens", "dietary", "updated", "flags"];
   const keyOf = (column: ColumnDef<Recipe, unknown>) => {
     const named = column as { id?: string; accessorKey?: string };
     return named.id ?? named.accessorKey ?? "";

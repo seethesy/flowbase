@@ -3,6 +3,7 @@ import { usePermissions } from "../../app/permissions";
 import { Fragment, useState } from "react";
 import { Plus } from "lucide-react";
 import { type InventoryItem } from "../../../shared/inventory";
+import { MAX_PIECES_PER_GUEST, piecesPerGuestOf, piecesPerGuestProblem } from "../../../shared/pieces";
 import { dietaryTagHints, type Recipe, type RecipeInput } from "../../../shared/recipes";
 import { listOptions } from "../../../shared/settings";
 import { unitLabel, unitSchema, type Unit } from "../../../shared/units";
@@ -112,6 +113,7 @@ export type RecipeDraft = {
   beoNote: string;
   servings: string;
   portionSize: string;
+  piecesPerGuest: string;
   lines: LineDraft[];
   steps: string;
   finishingNote: string;
@@ -132,6 +134,7 @@ export const recipeDraftOf = (recipe: Recipe): RecipeDraft => ({
   beoNote: recipe.beoNote,
   servings: recipe.yield ? String(recipe.yield.servings) : "",
   portionSize: recipe.yield?.portionSize ?? "",
+  piecesPerGuest: String(recipe.piecesPerGuest ?? ""),
   lines: recipe.lines.map((line) => ({
     key: line.id,
     id: line.id,
@@ -150,12 +153,26 @@ export const recipeDraftOf = (recipe: Recipe): RecipeDraft => ({
 });
 
 const newRecipeDraft = (category: string): RecipeDraft => ({
-  name: "", category, subcategory: "", otherCategories: [], description: "", beoNote: "", servings: "", portionSize: "",
+  name: "", category, subcategory: "", otherCategories: [], description: "", beoNote: "", servings: "", portionSize: "", piecesPerGuest: "",
   lines: [], steps: "", finishingNote: "", allergens: [], allergenNote: "", dietaryTags: [], active: true,
 });
 
+// Pieces per guest, on a recipe and a menu item.
+export const piecesCheck: EditCheck<{ piecesPerGuest: string }> = (draft) => {
+  const message = piecesPerGuestProblem(draft.piecesPerGuest);
+  return message !== null && { field: "piecesPerGuest", message };
+};
+export function PiecesField({ value, onChange, field }: { value: string; onChange: (value: string) => void; field: ReturnType<RecipeDraftEdit["field"]> }) {
+  return (
+    <FormField label={<T id="recipes.recipe-form.pieces-per-guest">Pieces per Guest</T>} hint={<T id="recipes.recipe-form.pieces-per-guest-hint">For food counted in pieces, e.g. 2 for passed shrimp</T>}>
+      <input type="number" min="0" max={MAX_PIECES_PER_GUEST} step="0.01" aria-label="Pieces per Guest" value={value}
+        onChange={(e) => onChange(e.target.value)} {...field} />
+    </FormField>
+  );
+}
+
 // What Save changes checks, in reading order: the name (the page's title),
-// Ingredients line by line, then Dish's yield.
+// Ingredients line by line, then Dish's yield and pieces per guest.
 export const recipeChecks: EditCheck<RecipeDraft>[] = [
   (draft) => !draft.name.trim() && { field: "name", message: "Name is required." },
   (draft) => {
@@ -168,6 +185,7 @@ export const recipeChecks: EditCheck<RecipeDraft>[] = [
   },
   (draft) => draft.servings.trim() !== "" && !(Number(draft.servings) > 0) &&
     { field: "servings", message: "Dish › Yield (Servings): enter servings above zero." },
+  piecesCheck,
 ];
 
 // The draft as the recipe API takes it. A category picked again keeps its
@@ -196,6 +214,7 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
       .filter(Boolean),
     finishingNote: draft.finishingNote,
     yield: draft.servings.trim() ? { servings: Number(draft.servings), portionSize: draft.portionSize } : null,
+    piecesPerGuest: piecesPerGuestOf(draft.piecesPerGuest),
     allergens: draft.allergens,
     allergenNote: draft.allergenNote,
     dietaryTags: draft.dietaryTags,
@@ -208,7 +227,7 @@ export function recipeInputOf(draft: RecipeDraft, recipe: Recipe | undefined, sh
 export type RecipeDraftEdit = Pick<PageEdit<RecipeDraft>, "set" | "update" | "field"> & { draft: RecipeDraft };
 
 // Dish: category, subcategory, other menu categories, description, yield,
-// portion size and Active. The page's title holds the name, and New recipe its
+// portion size, pieces per guest and Active. The page's title holds the name, and New recipe its
 // Required box.
 export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
   const { draft, set, field } = edit;
@@ -275,6 +294,7 @@ export function RecipeDishFields({ edit }: { edit: RecipeDraftEdit }) {
             onChange={(e) => set("portionSize", e.target.value)}
           />
         </FormField>
+        <PiecesField value={draft.piecesPerGuest} onChange={(value) => set("piecesPerGuest", value)} field={field("piecesPerGuest")} />
       </div>
       <label className="checkbox-filter">
         <RoundCheck

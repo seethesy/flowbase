@@ -14,6 +14,7 @@ import {
   type KitchenOverviewRow,
 } from "../../../shared/kitchen-overview";
 import { hasContent } from "../../../shared/beo-document";
+import { linePieces } from "../../../shared/pieces";
 import { mayEditKitchenMenu } from "../../../shared/policy";
 import { beoLineKey, drinkLineKeys } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
@@ -225,6 +226,9 @@ export async function getKitchenEventMenu(db: DbLike, actor: Actor, eventId: str
       allergens: recipe.allergens,
       dietaryTags: recipe.dietaryTags,
       servings: line.plannedQuantity,
+      pieces: linePieces(recipe.piecesPerGuest, {
+        guests: event.guestCount, servings: line.plannedQuantity, plannedGuests: line.plannedGuests, typed: line.pieces,
+      }),
       notes: line.notes,
       beoNote: notes.dish(recipe.id),
     })),

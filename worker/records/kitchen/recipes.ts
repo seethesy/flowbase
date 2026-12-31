@@ -168,6 +168,7 @@ async function toRecipes(
         row.yieldServings === null
           ? null
           : { servings: row.yieldServings, portionSize: row.portionSize },
+      piecesPerGuest: row.piecesPerGuest,
       allergens: row.allergens,
       allergenNote: row.allergenNote,
       dietaryTags: row.dietaryTags,
@@ -335,6 +336,7 @@ async function recipeSnapshot(db: DbLike, id: string) {
       row.yieldServings === null
         ? null
         : { servings: row.yieldServings, portionSize: row.portionSize },
+    piecesPerGuest: row.piecesPerGuest,
     allergens: row.allergens,
     allergenNote: row.allergenNote,
     dietaryTags: row.dietaryTags,
@@ -471,6 +473,7 @@ const recipeValues = (input: RecipeInputParsed, actor: Actor) => ({
   ...(input.beoNote !== undefined && { beoNote: input.beoNote }),
   yieldServings: input.yield?.servings ?? null,
   portionSize: input.yield?.portionSize ?? "",
+  ...(input.piecesPerGuest !== undefined && { piecesPerGuest: input.piecesPerGuest }),
   allergens: input.allergens,
   allergenNote: input.allergenNote,
   dietaryTags: input.dietaryTags,

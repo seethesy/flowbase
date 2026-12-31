@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { conversionsOf, type InventoryItem } from "./inventory";
+import { piecesPerGuestSchema } from "./pieces";
 import { id, text, timestamp } from "./schema-primitives";
 import { convert, unitSchema, units, type Unit } from "./units";
 
@@ -112,6 +113,9 @@ export const recipeInputSchema = z.object({
   beoNote: text(1000).optional(),
   // Optional; a dish with no yield can't be scaled.
   yield: yieldSchema.nullable().default(null),
+  // For food counted in pieces on an event; null for none, and left out the
+  // stored number stays.
+  piecesPerGuest: piecesPerGuestSchema.nullable().optional(),
   // Set by hand on the dish.
   allergens: z.array(listLabel).max(20).default([]),
   // Shown beside the allergen tags, e.g. "Dairy (in the dressing)".
@@ -262,6 +266,7 @@ export const recipeSchema = z.object({
   // Never in the client projection below.
   beoNote: z.string().default(""),
   yield: z.object({ servings: z.number(), portionSize: z.string() }).nullable(),
+  piecesPerGuest: z.number().nullable().default(null),
   allergens: z.array(z.string()),
   allergenNote: z.string(),
   dietaryTags: z.array(z.string()),

@@ -8,8 +8,11 @@ import { createApp } from "../../../worker/app";
 import type { RunWithDb } from "../../../worker/hono";
 import type { Actor, EmploymentType, Role } from "../../../shared/access";
 import type { HistoryEntry } from "../../../shared/audit";
+import type { BeoView } from "../../../shared/beo";
 import type { InventoryItem, ItemInput } from "../../../shared/inventory";
 import type { KitchenMenu } from "../../../shared/kitchen-menu";
+import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
+import { piecesText } from "../../../shared/pieces";
 import type { ClientRecipe, Recipe, RecipeCounts, RecipeInput } from "../../../shared/recipes";
 import { tuscanChicken, tuscanIngredients, type TuscanIds } from "../../fixtures/tuscan-chicken";
 
@@ -222,5 +225,86 @@ describe("menus and recipe books", () => {
     await create(menuItem());
     const book = await admin.send<ClientRecipe[]>("GET", "/api/recipes/client");
     expect(book.map((dish) => dish.id)).toEqual([recipe.id]);
+  });
+});
+
+describe("pieces per guest", () => {
+  // An event with a recipe and a menu item on its menu, both in pieces or neither.
+  const upcoming = { status: "preparation" as const, guestCount: 100 };
+  async function eventWith(perGuest: number | null, stockItemId: string) {
+    const skewers = await create(tuscanChicken(ids, { name: `Synthetic skewers ${perGuest}`, yield: { servings: 10, portionSize: "" },
+      lines: [{ itemId: ids.chicken, quantity: 1, unit: "each", enteredCostCents: 500 }], piecesPerGuest: perGuest }));
+    const snack = await create(menuItem({ name: `Synthetic chips ${perGuest}`, stockItemId, piecesPerGuest: perGuest }));
+    const [owner] = await db.insert(schema.clients).values({ name: `Synthetic client ${perGuest}`, kind: "organization" }).returning();
+    const [event] = await db.insert(schema.events).values({ ...upcoming, clientId: owner.id, title: "Synthetic picnic", startsAt: new Date("2027-05-15T16:00:00.000Z") }).returning();
+    const lines = `/api/events/${event.id}/kitchen-menu/lines`;
+    await admin.send("POST", lines, { recipeId: skewers.id }, 201);
+    await admin.send("POST", lines, { recipeId: snack.id, plannedQuantity: 60 }, 201);
+    return { event, skewers, snack, lines };
+  }
+  const menuLines = async (eventId: string) =>
+    (await admin.send<KitchenMenu>("GET", `/api/events/${eventId}/kitchen-menu`)).courses.flatMap((course) => course.lines);
+  const menuPieces = async (eventId: string, recipeId: string) => (await menuLines(eventId)).find((line) => line.recipeId === recipeId)?.pieces;
+
+  it("show the same number on the event's menu, the Kitchen BEO and the BEO", async () => {
+    const stock = await chipsInStock();
+    const { event, skewers, snack } = await eventWith(2, stock.id);
+    const beo = await admin.send<BeoView>("POST", `/api/events/${event.id}/beo`, {}, 201);
+    const sheet = await admin.send<KitchenEventMenu>("GET", `/api/kitchen/events/${event.id}`);
+    const places = [await menuLines(event.id), sheet.dishes, beo.content.foodSetup.courses.flatMap((course) => course.lines)];
+    for (const place of places) {
+      const said = (id: string) => place.filter((line) => line.recipeId === id).map((line) => line.pieces && piecesText(line.pieces));
+      expect(said(skewers.id)).toEqual(["200 pieces"]);
+      // Planned for sixty of the hundred.
+      expect(said(snack.id)).toEqual(["120 pieces"]);
+    }
+  });
+
+  it("follow the guests until someone types a number, which stays until they go back", async () => {
+    const stock = await chipsInStock();
+    const { event, skewers, snack, lines } = await eventWith(2, stock.id);
+    const guests = (guestCount: number | null) => db.update(schema.events).set({ guestCount }).where(eq(schema.events.id, event.id));
+    const lineOf = async (id: string) => (await menuLines(event.id)).find((line) => line.recipeId === id)!;
+    await guests(120);
+    expect(await menuPieces(event.id, skewers.id)).toEqual({ perGuest: 2, recommended: 240, typed: null });
+    expect(await menuPieces(event.id, snack.id)).toMatchObject({ recommended: 120 });
+    const { id, plannedQuantity } = await lineOf(skewers.id);
+    await admin.send("PATCH", `${lines}/${id}`, { pieces: 150 });
+    await guests(130);
+    expect(await lineOf(skewers.id)).toMatchObject({ plannedQuantity, pieces: { recommended: 260, typed: 150 } });
+    await admin.send("PATCH", `${lines}/${id}`, { pieces: null });
+    expect(await menuPieces(event.id, skewers.id)).toMatchObject({ recommended: 260, typed: null });
+    await guests(null);
+    expect(piecesText((await menuPieces(event.id, skewers.id))!)).toBe("2 per guest");
+    expect((await admin.call("PATCH", `${lines}/${id}`, { pieces: 1.5 })).status).toBe(400);
+  });
+
+  it("change no ingredient need, cost or price", async () => {
+    const stock = await chipsInStock();
+    const plain = await eventWith(null, stock.id);
+    const counted = await eventWith(2, stock.id);
+    for (const line of await menuLines(counted.event.id)) await admin.send("PATCH", `${counted.lines}/${line.id}`, { pieces: 999 });
+    const figures = async ({ event, skewers, snack }: typeof plain) => ({
+      needs: await db.select({ itemId: schema.eventRequirements.itemId, quantity: schema.eventRequirements.quantity }).from(schema.eventRequirements)
+        .where(and(eq(schema.eventRequirements.eventId, event.id), isNull(schema.eventRequirements.archivedAt))),
+      costs: [(await read(skewers.id)).cost, (await read(snack.id)).costEachCents],
+      price: (await admin.send<{ inputs: unknown }>("GET", `/api/analytics/pricing-simulator/baseline?event=${event.id}`)).inputs,
+      servings: (await menuLines(event.id)).map((line) => line.plannedQuantity),
+    });
+    const before = await figures(plain);
+    expect(before.needs).toEqual([{ itemId: ids.chicken, quantity: 10 }]);
+    expect(await figures(counted)).toEqual(before);
+    expect((await menuLines(plain.event.id)).map((line) => line.pieces)).toEqual([null, null]);
+  });
+
+  it("are refused at 0, below it and above 50, and stay when a save leaves them out", async () => {
+    const saved = await create(menuItem({ piecesPerGuest: 1.5 }));
+    for (const piecesPerGuest of [0, -1, 51]) {
+      const response = await admin.call("PUT", `/api/recipes/${saved.id}`, menuItem({ piecesPerGuest }));
+      expect(response.status).toBe(400);
+      expect(JSON.stringify(await response.json())).toContain("Pieces per Guest: enter a number above 0 and up to 50");
+    }
+    expect((await admin.send<Recipe>("PUT", `/api/recipes/${saved.id}`, menuItem())).piecesPerGuest).toBe(1.5);
+    expect((await admin.send<Recipe>("PUT", `/api/recipes/${saved.id}`, menuItem({ piecesPerGuest: null }))).piecesPerGuest).toBeNull();
   });
 });

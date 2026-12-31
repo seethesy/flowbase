@@ -204,6 +204,7 @@ async function compose(db: DbLike, actor: Actor | null, row: RecipeImportRow, st
     steps: row.steps,
     finishingNote: row.finishingNote,
     yield: stored?.yield ?? null,
+    piecesPerGuest: row.piecesPerGuest ?? stored?.piecesPerGuest ?? null,
     allergens: row.allergens,
     dietaryTags: stored?.dietaryTags ?? [],
     active: stored?.active ?? true,
@@ -211,9 +212,9 @@ async function compose(db: DbLike, actor: Actor | null, row: RecipeImportRow, st
 }
 
 // What the import owns, for "would this change anything".
-const owned = (recipe: Pick<RecipeInputParsed, "name" | "category" | "subcategory" | "otherCategories" | "description" | "steps" | "finishingNote" | "allergens" | "allergenNote"> & { lines: { itemId: string; prepNote: string }[] }) =>
+const owned = (recipe: Pick<RecipeInputParsed, "piecesPerGuest" | "name" | "category" | "subcategory" | "otherCategories" | "description" | "steps" | "finishingNote" | "allergens" | "allergenNote"> & { lines: { itemId: string; prepNote: string }[] }) =>
   JSON.stringify([recipe.name, recipe.category, recipe.subcategory, recipe.otherCategories, recipe.description, recipe.steps,
-    recipe.finishingNote, recipe.allergens, recipe.allergenNote, recipe.lines.map((line) => [line.itemId, line.prepNote])]);
+    recipe.finishingNote, recipe.piecesPerGuest, recipe.allergens, recipe.allergenNote, recipe.lines.map((line) => [line.itemId, line.prepNote])]);
 
 export const recipesImporter = defineImportModule<RecipeImportRow>({
   key: "recipes",

@@ -4,6 +4,7 @@ import { useNavigate } from "../../app/use-navigate";
 import { Printer } from "lucide-react";
 import { kitchenDisplayLabels } from "../../../shared/kitchen-menu";
 import type { KitchenEventDish, KitchenEventDrink, KitchenEventMenu } from "../../../shared/kitchen-overview";
+import { piecesText } from "../../../shared/pieces";
 import { restrictionsLine, shortBusinessDay } from "../../../shared/guest-restrictions";
 import { formatBusinessWeekdayDate } from "../../../shared/time";
 import { LabelT, Plural, T } from "../../app/copy";
@@ -106,7 +107,7 @@ export function dishColumns(dishes: readonly KitchenEventDish[]) {
   return {
     display: dishes.some((dish) => dish.display),
     tags: dishes.some((dish) => dish.allergens.length + dish.dietaryTags.length > 0),
-    servings: dishes.some((dish) => dish.servings !== null),
+    servings: dishes.some((dish) => dish.servings !== null || dish.pieces),
   };
 }
 
@@ -171,7 +172,7 @@ function DishTable({ dishes, kitchenNotes, links }: { dishes: KitchenEventDish[]
                   {shown.servings && (
                     <td className="kitchen-event-number">
                       <CellLabel><T id="kitchen-event-menu.menu.servings">Servings</T></CellLabel>
-                      {dish.servings ?? <T id="kitchen-event-menu.menu.to-be-decided">TBD</T>}
+                      {dish.pieces ? piecesText(dish.pieces) : dish.servings ?? <T id="kitchen-event-menu.menu.to-be-decided">TBD</T>}
                     </td>
                   )}
                 </tr>

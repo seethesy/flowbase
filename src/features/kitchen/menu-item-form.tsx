@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { InventoryItem } from "../../../shared/inventory";
+import { piecesPerGuestOf } from "../../../shared/pieces";
 import type { Recipe, RecipeInput } from "../../../shared/recipes";
 import { listOptions } from "../../../shared/settings";
 import { canSeeField } from "../../../shared/visibility";
@@ -13,7 +14,7 @@ import { Dropdown } from "../../components/ui/Dropdown";
 import { allPages, inventoryApi, recipesApi } from "../../services/core";
 import { useBusinessSettings } from "../../services/settings";
 import { centsLabel } from "../inventory/inventory-labels";
-import { TagFields, type RecipeNotes, type RecipeTags } from "./recipe-form";
+import { piecesCheck, PiecesField, TagFields, type RecipeNotes, type RecipeTags } from "./recipe-form";
 import { onHandLabel } from "./recipe-kind";
 import "../inventory/inventory.css";
 
@@ -30,6 +31,7 @@ export type MenuItemDraft = RecipeTags & RecipeNotes & {
   stockItemId: string;
   // Dollars as typed; used while no stock item is linked.
   costEach: string;
+  piecesPerGuest: string;
 };
 
 const dollars = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2));
@@ -40,6 +42,7 @@ export const menuItemDraftOf = (item: Recipe): MenuItemDraft => ({
   category: item.category,
   stockItemId: item.stock?.itemId ?? "",
   costEach: item.stock ? "" : dollars(item.costEachCents),
+  piecesPerGuest: String(item.piecesPerGuest ?? ""),
   allergens: item.allergens,
   allergenNote: item.allergenNote,
   dietaryTags: item.dietaryTags,
@@ -51,6 +54,7 @@ export const menuItemChecks: EditCheck<MenuItemDraft>[] = [
   (draft) => !draft.name.trim() && { field: "name", message: "Name is required." },
   (draft) => !draft.stockItemId && draft.costEach.trim() !== "" && !(Number(draft.costEach) >= 0) &&
     { field: "costEach", message: "Cost each: enter an amount of $0 or more." },
+  piecesCheck,
 ];
 
 // The draft as the recipe API takes it. A saved menu item keeps its
@@ -70,6 +74,7 @@ export function menuItemInputOf(draft: MenuItemDraft, item: Recipe | undefined, 
     allergens: draft.allergens,
     allergenNote: draft.allergenNote,
     dietaryTags: draft.dietaryTags,
+    piecesPerGuest: piecesPerGuestOf(draft.piecesPerGuest),
     stockItemId: draft.stockItemId || null,
     ...(showCost && !draft.stockItemId && { costEachCents: toCents(draft.costEach) }),
   };
@@ -142,6 +147,7 @@ export function MenuItemFields({ edit, item, showCost }: { edit: MenuItemDraftEd
             onChange={(e) => set("costEach", e.target.value)} {...field("costEach")} />
         </FormField>
       ))}
+      <PiecesField value={draft.piecesPerGuest} onChange={(value) => set("piecesPerGuest", value)} field={field("piecesPerGuest")} />
     </div>
     <TagFields value={draft} onChange={(change) => {
       if (change.allergens) set("allergens", change.allergens);
@@ -160,7 +166,7 @@ export function MenuItemForm({ onClose, onSaved }: { onClose: () => void; onSave
   const categories = listOptions(settings.lists.recipe_category).map((option) => option.label);
   const [draft, setDraft] = useState<MenuItemDraft>(() => ({
     name: "", category: categories.includes("Additional items") ? "Additional items" : (categories[0] ?? ""),
-    stockItemId: "", costEach: "", allergens: [], allergenNote: "", dietaryTags: [], finishingNote: "", beoNote: "",
+    stockItemId: "", costEach: "", piecesPerGuest: "", allergens: [], allergenNote: "", dietaryTags: [], finishingNote: "", beoNote: "",
   }));
   const [problem, setProblem] = useState<EditProblem | null>(null);
   const [error, setError] = useState("");

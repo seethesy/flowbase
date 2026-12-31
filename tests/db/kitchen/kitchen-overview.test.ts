@@ -169,7 +169,7 @@ describe("Kitchen › Overview", () => {
     });
     expect(page.dishes).toEqual([{
       id: expect.any(String), recipeId: rib.id, name: "Short rib", category: "Mains", display: "plated",
-      allergens: ["Milk"], dietaryTags: [], servings: null, notes: "Sauce on the side", beoNote: "",
+      allergens: ["Milk"], dietaryTags: [], servings: null, pieces: null, notes: "Sauce on the side", beoNote: "",
     }]);
 
     // None entered.

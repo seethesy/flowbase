@@ -58,6 +58,12 @@ describe("a BEO's servings", () => {
     expect(line(document, "Whipped Feta Crostini").given).toBe("TBD");
   });
 
+  it("start as the pieces of a dish that is counted in pieces", () => {
+    const document = made();
+    document.beo!.content!.foodSetup.courses[0].lines[0].pieces = { perGuest: 2, recommended: 480, typed: null };
+    expect(line(document, "Whipped Feta Crostini").given).toBe("480 pieces");
+  });
+
   it("are what someone typed until it is cleared, whatever the guests are", () => {
     const document = made();
     const [bar, coffee] = ["Signature Cocktail Bar", "Coffee and Tea Service"].map((name) => line(document, name));

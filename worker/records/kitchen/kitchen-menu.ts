@@ -17,6 +17,7 @@ import {
   type KitchenLineValue,
   type KitchenMenu,
 } from "../../../shared/kitchen-menu";
+import { linePieces } from "../../../shared/pieces";
 import { can, mayEditKitchenMenu } from "../../../shared/policy";
 import { businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 import { convert, type Unit } from "../../../shared/units";
@@ -131,6 +132,9 @@ export async function syncKitchenRequirements(tx: DbLike, actor: Actor | null, e
   await requestEventRecompute(tx, eventId);
 }
 
+const guestsOf = async (tx: DbLike, eventId: string) =>
+  (await tx.select({ guests: events.guestCount }).from(events).where(eq(events.id, eventId)))[0]?.guests ?? null;
+
 async function generatedRows(db: DbLike, menuId: string) {
   const rows = await db
     .select({ line: kitchenMenuLines, name: recipes.name })
@@ -185,6 +189,7 @@ const snapshot = (row: LineRow, name: string) => ({
   recipe: name,
   course: row.course,
   plannedQuantity: row.plannedQuantity,
+  pieces: row.pieces,
   notes: row.notes,
   display: row.display,
   removed: row.archivedAt !== null,
@@ -205,6 +210,7 @@ export async function generateKitchenMenu(
   if ((await removedTabsOf(tx, eventId)).has("food")) return { added: 0, changed: 0, removed: 0, kept: 0 };
   const menu = await ensureMenu(tx, actor, eventId);
   const generated = await generatedKitchenLines(tx, eventId);
+  const plannedGuests = await guestsOf(tx, eventId);
   const plan = planRegeneration(
     await generatedRows(tx, menu.id),
     generated,
@@ -219,6 +225,7 @@ export async function generateKitchenMenu(
     recipeId: value.recipeId,
     course: value.course,
     plannedQuantity: value.plannedQuantity,
+    plannedGuests,
     notes: value.notes,
   });
 
@@ -390,6 +397,9 @@ export async function kitchenMenusOf(db: DbLike, actor: Actor, menuEvents: MenuE
         course: line.course,
         plannedQuantity: line.plannedQuantity,
         tbd: line.plannedQuantity === null,
+        pieces: linePieces(recipe.piecesPerGuest, {
+          guests: event.guestCount, servings: line.plannedQuantity, plannedGuests: line.plannedGuests, typed: line.pieces,
+        }),
         notes: line.notes,
         display: line.display as KitchenDisplay,
         allergens: recipe.allergens,
@@ -459,6 +469,7 @@ export async function addKitchenLine(db: Db, actor: Actor, eventId: string, inpu
         menuId: menu.id, recipeId,
         course: single?.course?.trim() || recipe.category,
         plannedQuantity: single?.plannedQuantity === undefined ? (event?.servings ?? event?.guests ?? null) : single.plannedQuantity,
+        plannedGuests: event?.guests ?? null,
         notes: single?.notes ?? "",
         // Postgres now() is constant in a transaction. Keep the package order.
         createdAt: sql`statement_timestamp() + ${index} * interval '1 microsecond'`,
@@ -474,8 +485,10 @@ export async function addKitchenLine(db: Db, actor: Actor, eventId: string, inpu
   return getKitchenMenu(db, actor, eventId);
 }
 
+// Display is how the dish is served, and typed pieces stand beside the line's
+// servings, so neither alone marks a generated line edited: Regenerate keeps both.
 const planningChange = (input: KitchenLineUpdate) =>
-  Object.keys(input).some((key) => key !== "display");
+  Object.keys(input).some((key) => key !== "display" && key !== "pieces");
 
 export async function updateKitchenLine(
   db: Db,
@@ -491,9 +504,7 @@ export async function updateKitchenLine(
     const { line: before, name } = await findLine(tx, eventId, lineId);
     const [row] = await tx
       .update(kitchenMenuLines)
-      // Display is how the dish is served, not a planning change, so
-      // it alone doesn't mark a generated line edited.
-      .set({ ...input, edited: before.sourceKey !== null && planningChange(input) ? true : before.edited, updatedBy: actor.userId })
+      .set({ ...input, ...(input.plannedQuantity !== undefined && { plannedGuests: await guestsOf(tx, eventId) }), edited: before.sourceKey !== null && planningChange(input) ? true : before.edited, updatedBy: actor.userId })
       .where(eq(kitchenMenuLines.id, lineId))
       .returning();
     await writeAudit(tx, actor, {
