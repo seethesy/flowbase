@@ -167,6 +167,18 @@ test("a menu item unlinked from its stock item keeps the cost typed for it", asy
   await expect(fact(page, "stock")).toContainText("Not linked");
 });
 
+test("a menu item with nothing filled in keeps each card with one line and its add action", async ({ page }) => {
+  const item = await make({ kind: "menu_item", name: "Synthetic soda cans", category: "Sides" });
+  await page.goto(`/#/recipes/${item.id}`);
+  await expect(summary(page).getByRole("button", { name: "Add Photos" })).toBeVisible();
+  await expect(summary(page).getByRole("button", { name: "Link Stock Item" })).toBeVisible();
+  await expect(block(page, "associated-items")).toContainText("No associated items yet.");
+  await expect(block(page, "associated-items").getByRole("button", { name: "Add Associated Item", exact: true })).toBeVisible();
+  await expect(block(page, "notes")).toContainText("No notes yet.");
+  await block(page, "notes").getByRole("button", { name: "Add a Note" }).click();
+  await expect(block(page, "notes").getByRole("textbox", { name: "BEO Note" })).toBeVisible();
+});
+
 test("pieces per guest set on a menu item size its line on an event's menu", async ({ page, isMobile }) => {
   test.skip(isMobile, "The Menu card is checked on desktop.");
   await page.setViewportSize({ width: 1280, height: 800 });
