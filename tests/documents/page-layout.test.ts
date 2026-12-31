@@ -1,12 +1,12 @@
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import type { BeoContent } from "../../shared/beo";
-import type { Layout } from "../../shared/doc-layout";
-import { plainText } from "../../shared/doc-model";
-import { forWord, prepare } from "../../shared/doc-pdf";
+import { layoutDocument, type Layout } from "../../shared/doc-layout";
+import { keepsWithNext, plainText, type DocBlock, type DocParagraph } from "../../shared/doc-model";
+import { familiesOf, forWord, metricsOf, prepare } from "../../shared/doc-pdf";
 import { baseBeoContent, rich, type RichNode, type TemplateContent } from "../../shared/document-template";
 import { buildProposalModel, documentSections, layoutToChange, type RenderInput } from "../../shared/proposal-model";
-import { emptyLayout, movedTo, withBreak, withLines, withOrder, withoutPlaces, withPlace, type DocumentLayout } from "../../shared/section-layout";
+import { emptyLayout, movedTo, withBreak, withLines, withOrder, withoutPlaces, withPlace, type DocumentLayout, type LineStyle } from "../../shared/section-layout";
 import { readDocx } from "../../src/features/documents/export/docx-reader";
 import { writeDocxBytes } from "../../src/features/documents/export/docx-writer";
 import { linesOfSections, runsByLine } from "../../src/features/documents/layout-mode/page-lines";
@@ -254,11 +254,27 @@ describe("a template with a layout of its own", () => {
 
 describe("a heading", () => {
   it("is never the last line of a page", async () => {
-    for (let count = 1; count <= 24; count += 1) {
-      const input = sampleInput({ customSections: [{ id: "fill", title: "Fill", content: rich.doc(...Array.from({ length: count }, (_, index) => rich.p(`Filler ${index + 1}`)), { ...rich.p("A heading"), attrs: { look: "heading" } } as RichNode, rich.p("What it is over")) }] });
-      const { lines } = await pagesOf(withLayout(input, (base) => withPlace(base, idOf(input, "Fill"), { newPage: "on", fit: "roomy" })));
-      expect(find(lines, "A heading").page).toBe(find(lines, "What it is over").page);
+    const pages = new Set<number>();
+    const filled = (count: number) => sampleInput({ customSections: [{ id: "fill", title: "Fill", content: rich.doc(...Array.from({ length: count }, (_, index) => rich.p(`Filler ${index + 1}`)), { ...rich.p("A heading"), attrs: { look: "heading" } } as RichNode, rich.p("What it is over")) }] });
+    const metrics = await metricsOf(familiesOf(buildProposalModel(filled(1))), nodeFonts);
+    for (let count = 20; count <= 45; count += 1) {
+      const input = filled(count);
+      const lines = drawnLines(layoutDocument(buildProposalModel(withLayout(input, (base) => withPlace(base, idOf(input, "Fill"), { newPage: "on", fit: "roomy" }))), metrics));
+      const { page } = find(lines, "A heading");
+      expect(page, `${count} lines above`).toBe(find(lines, "What it is over").page);
+      pages.add(page);
     }
+    // From the foot of one page to the top of the next.
+    expect(pages.size).toBe(2);
+  });
+
+  it("is a line of the event too, once it is made one", () => {
+    const input = beo();
+    const dish = keyOf(input, "Smoked Salmon Blini");
+    const paragraphs = (blocks: readonly DocBlock[]): DocParagraph[] => blocks.flatMap((block) =>
+      (block.kind === "paragraph" ? [block] : block.kind === "section" ? paragraphs(block.blocks) : block.kind === "rows" ? block.rows.flatMap(({ left, right }) => paragraphs([left, right].flatMap((one) => one ?? []))) : []));
+    const kept = (change: LineStyle) => keepsWithNext(paragraphs(buildProposalModel(withLayout(input, (base) => withLines(base, [dish], change))).body).find((block) => plainText([block]).startsWith("Smoked Salmon Blini")));
+    expect(kept({ bold: true })).toBe(false);
+    expect(kept({ look: "subheading" })).toBe(true);
   });
 });
-

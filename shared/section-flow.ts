@@ -1,5 +1,5 @@
 import type { DocBlock, DocCell, DocImage, DocInline, DocPageBreak, DocParagraph, DocRow, DocRows, DocRun, DocSection, DocTable } from "./doc-model";
-import { fitSpace, inOrder, inPairsOf, lineNow, placeOf, shareOf, type DocumentLayout, type LineStyle, type SectionPlace } from "./section-layout";
+import { fitSpace, inOrder, inPairsOf, isHeadingLook, lineNow, placeOf, shareOf, type DocumentLayout, type LineStyle, type SectionPlace } from "./section-layout";
 
 // A document's sections put where its layout has them: in order, side by side, in
 // columns, at the top of a page or whole on one; and its lines in the look someone
@@ -177,7 +177,8 @@ function lined(blocks: readonly DocBlock[], section: string, layout: DocumentLay
   const keys = new Set(next.flatMap(keysOf));
   if (Object.keys(layout.lines).length) {
     const style = (block: DocParagraph) => styledParagraph(block, layout.lines, look);
-    next = next.map((block) => (block.kind === "paragraph" ? style(block) : block.kind === "table" ? inCells(block, style) : block));
+    const headed = (block: DocParagraph) => ({ ...style(block), ...(isHeadingLook(layout.lines[keyOf(block) ?? ""]?.look) && { keepWithNext: true }) });
+    next = next.map((block) => (block.kind === "paragraph" ? headed(block) : block.kind === "table" ? inCells(block, style) : block));
   }
   for (const one of layout.breaks) {
     const key = lineNow(one, keys);

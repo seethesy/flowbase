@@ -34,6 +34,7 @@ const defaultPlace: SectionPlace = sectionPlaceSchema.parse({});
 
 export const textLooks = ["body", "heading", "subheading", "small"] as const;
 export type TextLook = (typeof textLooks)[number];
+export const isHeadingLook = (look: unknown) => look === "heading" || look === "subheading";
 export const textAligns = ["left", "center", "right", "justify"] as const;
 export type TextAlign = (typeof textAligns)[number];
 export const MAX_INDENT = 8;

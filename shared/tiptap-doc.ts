@@ -12,6 +12,7 @@ import type {
 } from "./doc-model";
 import { attachmentOf } from "./rich-text";
 import type { LineLook } from "./section-flow";
+import { isHeadingLook } from "./section-layout";
 
 // The editor's document (TipTap JSON) to and from the shared document
 // model, which the .docx reader and writer speak. Lists are flat
@@ -230,6 +231,8 @@ class Reader {
         : node.attrs?.look === "small" ? { size: look.small, color: look.quiet } : {};
     const content = this.inlines(node.content, at + 1, style);
     const paragraph: DocParagraph = { kind: "paragraph", content: content.length ? content : this.empty(at + 1, style) };
+    // A line that looks like a heading stays with what it is over, as a heading does.
+    if (look && isHeadingLook(node.attrs?.look)) paragraph.keepWithNext = true;
     if (node.type === "heading") paragraph.heading = Math.min(6, Math.max(1, Number(node.attrs?.level) || 1)) as DocParagraph["heading"];
     const align = alignOf(node);
     if (align) paragraph.align = align;
@@ -263,7 +266,7 @@ class Reader {
       row: {
         cells: placed(row.content, rowAt + 1).map(([cell, cellAt]): DocCell => ({
           // A cell holds paragraphs (and list items); anything else is flattened.
-          blocks: this.blocks(cell.content, cellAt + 1).filter((block): block is DocParagraph => block.kind === "paragraph"),
+          blocks: this.blocks(cell.content, cellAt + 1).flatMap((block) => (block.kind === "paragraph" ? [inCell(block)] : [])),
           ...(Number(cell.attrs?.colspan) > 1 && { colSpan: Number(cell.attrs?.colspan) }),
           ...(Number(cell.attrs?.rowspan) > 1 && { rowSpan: Number(cell.attrs?.rowspan) }),
           ...(cell.type === "tableHeader" && { header: true }),
@@ -314,6 +317,9 @@ class Reader {
     });
   }
 }
+
+// In a cell it is the row that stays whole, not its lines with the next row.
+const inCell = (block: DocParagraph): DocParagraph => ({ ...block, keepWithNext: undefined });
 
 const RULE_COLOR = "6b7280";
 // How wide a picture is put in a text, in pixels.
