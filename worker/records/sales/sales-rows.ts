@@ -86,7 +86,7 @@ async function activityOf(db: DbLike, ids: { client: string[]; lead: string[]; e
     logged.length ? db.select({
       leadId: communications.leadId, clientId: communications.clientId, eventId: communications.eventId,
       at: max(communications.occurredAt),
-      followUp: sql<Date | null>`min(${tasks.dueAt}) filter (where ${tasks.status} <> 'done' and ${tasks.archivedAt} is null)`.mapWith(tasks.dueAt),
+      followUp: sql<Date | null>`min(${tasks.dueAt}) filter (where ${tasks.archivedAt} is null and ${tasks.status} <> 'done')`.mapWith(tasks.dueAt),
     }).from(communications).leftJoin(tasks, eq(tasks.id, communications.followUpTaskId))
       .where(and(isNull(communications.archivedAt), or(...logged))).groupBy(communications.leadId, communications.clientId, communications.eventId) : [],
   ]);
