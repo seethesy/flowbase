@@ -5,7 +5,7 @@ import { createMemoryRouter, Link, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BeoView } from "../../shared/beo";
 import type { FlowEvent } from "../../shared/core-records";
-import { baseBeoContent } from "../../shared/document-template";
+import { baseBeoContent, weddingBeoContent } from "../../shared/document-template";
 import type { StructuredBeo, StructuredBeoSave } from "../../shared/structured-beo";
 import { queryClient } from "../../src/app/queryClient";
 import { PHONE_QUERY } from "../../src/components/shared/use-phone";
@@ -179,6 +179,48 @@ it("takes Run of the Show off the BEO, offers it again, and brings it back with 
   expect(screen.queryByRole("region", { name: "Run of the Show" })).not.toBeInTheDocument();
   await choose(user, "Run of the Show");
   expect(within(await section("Run of the Show")).getByRole("textbox", { name: "Cue 1" })).toHaveValue("Toast to the hosts");
+});
+
+describe("the Template choice", () => {
+  const wedding = { id: "70000000-0000-4000-8000-000000000001", templateId: "70000000-0000-4000-8000-000000000002", name: "Wedding BEO", documentType: "beo", number: 1, content: weddingBeoContent() } as const;
+  const mountWith = (canEdit: boolean) => {
+    const view = beoView();
+    const older = olderBeo(view);
+    const { template } = older.context;
+    const mounted = mount(view, { structured: { ...older, canEdit } });
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const path = String(input);
+      if (path.endsWith("/beo/templates")) return Response.json({ templates: [{ id: template.templateId, name: template.name }, { id: wedding.templateId, name: wedding.name }], startsFrom: template.templateId });
+      if (path.endsWith(`/beo/templates/${wedding.templateId}`)) return Response.json({ template: wedding, pictures: {} });
+      return answer(input, init);
+    });
+    return { ...mounted, template };
+  };
+
+  it("says what another template changes, applies it once it is accepted, and is saved with the BEO", async () => {
+    const { user, template } = mountWith(true);
+    const choice = await screen.findByRole("combobox", { name: "Template" });
+    expect(choice).toHaveTextContent(template.name);
+    await user.click(choice);
+    await user.click(await screen.findByRole("option", { name: "Wedding BEO" }));
+    const dialog = await screen.findByRole("dialog", { name: "Change to Wedding BEO?" });
+    expect(within(dialog).getByRole("list", { name: "What Changes" })).toHaveTextContent("Rental Division List");
+    expect(choice).toHaveTextContent(template.name);
+    await user.click(within(dialog).getByRole("button", { name: "Use This Template" }));
+    expect(await screen.findByRole("combobox", { name: "Template" })).toHaveTextContent("Wedding BEO");
+    expect(writes()).toEqual([]);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(writes()).toHaveLength(1));
+    expect(writes()[0].body!.document).toMatchObject({ templateId: wedding.templateId, templateVersionId: wedding.id, templateVersion: 1 });
+  });
+
+  it("isn't there for someone who can't change the BEO", async () => {
+    mountWith(false);
+    await section("BEO Document");
+    expect(screen.queryByRole("combobox", { name: "Template" })).toBeNull();
+    expect(calls.some((call) => call.path.endsWith("/beo/templates"))).toBe(false);
+  });
 });
 
 it("changes the event's guest count from an older BEO", async () => {

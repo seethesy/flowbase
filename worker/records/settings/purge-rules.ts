@@ -337,6 +337,8 @@ export const kept: Record<string, string> = {
   "client_emails.template_id": "the email keeps the template's name beside it",
   "collector_runs.run_id": OTHER,
   "document_templates.live_version_id": OTHER,
+  "beos.template_id": OTHER,
+  "document_templates.event_type_ids": "a type that is gone matches no event, and the list of templates leaves it out",
   "hours_entries.payroll_id": OTHER,
   "hours_entries.position_id": OTHER,
   "invoices.document_id": "the invoice's own number for its PDF",

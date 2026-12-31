@@ -8,6 +8,7 @@ import {
 } from "../../shared/beo";
 import { beoListRowSchema, type BeoListQuery } from "../../shared/beo-list";
 import { beoImportResultSchema, type BeoImportInput } from "../../shared/beo-import";
+import { beoTemplateChoicesSchema, beoTemplateSchema, type BeoCreateInput } from "../../shared/document-template";
 import { cachedBeo, isNetworkError } from "../offline/db";
 import { structuredBeoSchema, type StructuredBeoSave } from "../../shared/structured-beo";
 import type { StructuredDocument } from "../../shared/structured-document";
@@ -44,7 +45,11 @@ export const beoApi = {
       return { ...cached.beo, canEdit: false, canCheckOff: false };
     }
   },
-  generate: (eventId: string) => view(beo(eventId), "POST"),
+  // `templateId`: another template than the one the event's type has.
+  generate: (eventId: string, input: BeoCreateInput = {}) => view(beo(eventId), "POST", input),
+  // The templates it can have, and one of them as published.
+  templates: (eventId: string) => request(beoTemplateChoicesSchema, beo(eventId, "/templates")),
+  template: (eventId: string, templateId: string) => request(beoTemplateSchema, beo(eventId, `/templates/${templateId}`)),
   // The BEO's document for its page and editor, Review changes (a newer
   // proposal version; nothing written), and Save.
   structured: async (eventId: string) => {

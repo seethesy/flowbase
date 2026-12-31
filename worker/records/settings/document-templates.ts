@@ -13,6 +13,7 @@ import {
   type templateCopySchema,
   type templateCreateSchema,
   type templateDraftSchema,
+  type templateEventTypesSchema,
   type TemplateSummary,
   type TemplateVersion,
 } from "../../../shared/document-template";
@@ -21,7 +22,7 @@ import { placedPictures } from "../../../shared/rich-text";
 import { pictureUrls } from "../../attachments/records";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
-import { documentTemplates, documentTemplateVersions, proposalVersions, users } from "../../db/schema";
+import { documentTemplates, documentTemplateVersions, listValues, proposalVersions, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { ensureBaseTemplates, published } from "./live-templates";
@@ -156,6 +157,7 @@ export async function listTemplates(db: Db, actor: Actor): Promise<TemplateSumma
     .orderBy(asc(documentTemplates.documentType), desc(documentTemplates.isDefault), asc(documentTemplates.name));
   const versions = await versionsOf(db, rows.map((row) => row.id));
   const names = await namesOf(db, rows);
+  const types = rows.some((row) => row.eventTypeIds.length) ? await eventTypes(db) : [];
   return rows.map((row) => {
     const live = versions.get(row.id)?.find((version) => version.id === row.liveVersionId);
     return {
@@ -164,6 +166,7 @@ export async function listTemplates(db: Db, actor: Actor): Promise<TemplateSumma
       documentType: row.documentType,
       isDefault: row.isDefault,
       ...names(row),
+      eventTypeIds: types.filter((type) => row.eventTypeIds.includes(type.id)).map((type) => type.id),
       liveNumber: live?.number ?? null,
       unpublished: !live || !sameContent(templateContentSchema.parse(row.draft), templateContentSchema.parse(live.content)),
     };
@@ -352,6 +355,36 @@ export async function setDefaultTemplate(db: Db, actor: Actor, id: string, env: 
     return after;
   });
   return present(db, actor, row, env);
+}
+
+// The event types there are, in the list's order.
+const eventTypes = (db: DbLike) => db.select({ id: listValues.id, label: listValues.label }).from(listValues)
+  .where(and(eq(listValues.listKey, "event_type"), isNull(listValues.archivedAt))).orderBy(asc(listValues.sortOrder), asc(listValues.label));
+
+// The event types whose new BEOs start from a template. A type has one template, so
+// one that had another has this one now. BEOs that exist keep theirs.
+export async function setTemplateEventTypes(db: Db, actor: Actor, id: string, { eventTypeIds }: z.output<typeof templateEventTypesSchema>): Promise<TemplateSummary[]> {
+  await db.transaction(async (tx) => {
+    // One such change at a time: every BEO template, always in the same order.
+    const templates = await tx.select().from(documentTemplates)
+      .where(and(eq(documentTemplates.documentType, "beo"), isNull(documentTemplates.archivedAt))).orderBy(asc(documentTemplates.id)).for("update");
+    const target = await findEditable(tx, actor, id);
+    if (target.documentType !== "beo") throw new ApiError(400, "VALIDATION_ERROR", "Only a BEO template is chosen by the type of event.");
+    if (eventTypeIds.length && !target.liveVersionId) throw new ApiError(409, "NOT_PUBLISHED", "Publish this template before new BEOs start from it.");
+    const types = await eventTypes(tx);
+    if (eventTypeIds.some((one) => !types.some((type) => type.id === one))) throw notFound("Event type");
+    const names = (ids: readonly string[]) => types.filter((type) => ids.includes(type.id)).map((type) => type.label);
+    for (const template of templates) {
+      const next = template.id === id ? types.map((type) => type.id).filter((one) => eventTypeIds.includes(one)) : template.eventTypeIds.filter((one) => !eventTypeIds.includes(one));
+      if (names(next).join() === names(template.eventTypeIds).join()) continue;
+      await tx.update(documentTemplates).set({ eventTypeIds: next, updatedBy: actor.userId }).where(eq(documentTemplates.id, template.id));
+      await writeAudit(tx, actor, {
+        entityType: "document_template", entityId: template.id, action: "update",
+        before: { eventTypes: names(template.eventTypeIds) }, after: { eventTypes: names(next) },
+      });
+    }
+  });
+  return listTemplates(db, actor);
 }
 
 // Delete a personal template (its owner). Proposal versions made from it keep

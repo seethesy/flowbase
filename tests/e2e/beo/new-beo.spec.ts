@@ -1,4 +1,5 @@
-import { choose } from "../dropdown";
+import { eq } from "drizzle-orm";
+import { choose, optionTexts } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
 import { cancelEditing, startEditing } from "../live-edit";
 import { test, expect, databaseTest, mockBrowserAuth } from "../auth-fixture";
@@ -90,6 +91,73 @@ test("New BEO at 1280×800: the button with the editor open, and the form's Requ
   await expectNoCrowding(required);
   await expectNoCrowding(drawer.locator(".add-field__label"));
   await expect(drawer.getByRole("button", { name: "Create BEO" })).toBeInViewport();
+});
+
+// The event's type decides which template its new BEO starts from; New BEO says which
+// one before it is made.
+test("a wedding's new BEO starts with the program and the Rental Division List, unless another template is picked", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The rail is checked on desktop.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const date = addLocalDays(utcToBusinessTime(new Date()).date, 10);
+  const wedding = { ...fallGala(), title: "Synthetic garden party", eventType: "Wedding", date };
+  await seedRecords({ clients: [juniper()], events: [wedding] });
+  await page.goto("/#/beos");
+  await page.getByRole("button", { name: "New BEO" }).click();
+  const drawer = page.getByRole("dialog", { name: "New BEO" });
+  const template = drawer.getByRole("combobox", { name: "Template" });
+  await expect(template).toBeDisabled();
+  await choose(drawer.getByRole("combobox", { name: "Event" }), wedding.id);
+  await expect(template).toHaveText("Wedding BEO");
+  expect(await optionTexts(template)).toEqual(["Base default BEO", "Wedding BEO"]);
+  await expectNoCrowding(drawer.getByRole("region", { name: "Optional" }));
+  await drawer.getByRole("button", { name: "Create BEO" }).click();
+  await expect(page).toHaveURL(new RegExp(`#/events/${wedding.id}/beo/`));
+
+  await page.goto(`${page.url()}/edit`);
+  const show = page.getByRole("region", { name: "Run of the Show", exact: true });
+  const cues = show.getByRole("textbox", { name: /^Cue \d+$/ });
+  await expect(cues).toHaveCount(14);
+  await expect(cues.first()).toHaveValue("Guests Seated");
+  await expect(cues.last()).toHaveValue("Send-Off");
+  await expect(page.getByRole("navigation", { name: "Sections" }).getByRole("link").filter({ hasText: /Run of the Show|Rental Division List/ })).toHaveCount(2);
+});
+
+test("changing a BEO's template says what changes, adds the sections and keeps what was typed", async ({ page, isMobile }) => {
+  test.skip(isMobile, "The rail is checked on desktop.");
+  await page.setViewportSize({ width: 1280, height: 800 });
+  const event = { ...fallGala(), date: addLocalDays(utcToBusinessTime(new Date()).date, 10) };
+  await seedRecords({ clients: [juniper()], events: [event] });
+  const beo = await browserDb(async (db) => (await db.insert(s.beos).values({ eventId: event.id, additionalNotes: "Synthetic: extra ice" }).returning())[0]);
+  await page.goto(`/#/events/${event.id}/beo/${beo.id}/edit`);
+  const show = page.getByRole("region", { name: "Run of the Show", exact: true });
+  const notes = page.getByRole("region", { name: "Additional Notes", exact: true }).getByRole("textbox");
+  await notes.fill("Synthetic: ice at the side door");
+  await expect(show).toHaveCount(0);
+
+  const template = page.getByRole("combobox", { name: "Template", exact: true });
+  await expect(template).toHaveText("Base default BEO");
+  await choose(template, { label: "Wedding BEO" });
+  const dialog = page.getByRole("dialog", { name: "Change to Wedding BEO?" });
+  await expect(dialog.getByRole("list", { name: "What Changes" })).toContainText("Adds Run of the Show, Rental Division List.");
+  // Cancel leaves the BEO as it was.
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(template).toHaveText("Base default BEO");
+  await choose(template, { label: "Wedding BEO" });
+  await dialog.getByRole("button", { name: "Use This Template" }).click();
+
+  await expect(template).toHaveText("Wedding BEO");
+  await expect(show.getByRole("textbox", { name: "Cue 1", exact: true })).toHaveValue("Guests Seated");
+  await expect(notes).toHaveValue("Synthetic: ice at the side door");
+  await page.locator(".structured-editor").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("No unsaved changes", { exact: true })).toBeVisible({ timeout: 30_000 });
+  await page.reload();
+  await expect(template).toHaveText("Wedding BEO");
+  await expect(notes).toHaveValue("Synthetic: ice at the side door");
+  await startEditing(page);
+  await expectNoCrowding(page.locator(".structured-editor-head"));
+  await expectNoCrowding(show);
+  expect(await browserDb((db) => db.select({ notes: s.beos.additionalNotes }).from(s.beos).where(eq(s.beos.id, beo.id)))).toEqual([{ notes: "Synthetic: ice at the side door" }]);
 });
 
 databaseTest("a role without events.write sees no New BEO button", async ({ page }) => {

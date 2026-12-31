@@ -1057,6 +1057,9 @@
     "beo-list.new-beo.description": [],
     "beo-list.new-beo.event-missing": [],
     "beo-list.new-beo.save": [],
+    "beo-list.new-beo.template": [],
+    "beo-list.new-beo.template-hint": [],
+    "beo-list.new-beo.template-placeholder": [],
     "beo-list.new-beo.title": [],
     "beo-list.table.beos": [],
     "beo-list.table.beos-one": [],
@@ -7632,6 +7635,25 @@
     "structured-beo.tag.field": [],
     "structured-beo.tag.locked": [],
     "structured-beo.tag.photos": [],
+    "structured-beo.template.adds": [
+      "names"
+    ],
+    "structured-beo.template.at-end": [
+      "names"
+    ],
+    "structured-beo.template.cancel": [],
+    "structured-beo.template.changes": [],
+    "structured-beo.template.keeps": [],
+    "structured-beo.template.label": [],
+    "structured-beo.template.leaves-out": [
+      "names"
+    ],
+    "structured-beo.template.places": [],
+    "structured-beo.template.same": [],
+    "structured-beo.template.title": [
+      "name"
+    ],
+    "structured-beo.template.use": [],
     "structured-beo.timeline.actions": [],
     "structured-beo.timeline.add": [],
     "structured-beo.timeline.add-built": [],
@@ -8236,6 +8258,11 @@
     "templates.builder.preview-switch": [],
     "templates.builder.publish": [],
     "templates.builder.save": [],
+    "templates.event-types.default-hint": [],
+    "templates.event-types.hint": [],
+    "templates.event-types.label": [],
+    "templates.event-types.none": [],
+    "templates.event-types.publish-first": [],
     "templates.list.default": [],
     "templates.list.files-link": [],
     "templates.list.live": [

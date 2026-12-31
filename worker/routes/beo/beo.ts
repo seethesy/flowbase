@@ -16,6 +16,8 @@ import { listBeos } from "../../records/beo/beo-list";
 import { offlineBeos } from "../../records/beo/beo-offline";
 import { offlineBeosInputSchema } from "../../../shared/offline-beos";
 import { createBeo, getBeo } from "../../records/beo/beo";
+import { beoTemplate, beoTemplateChoices } from "../../records/beo/beo-templates";
+import { beoCreateSchema } from "../../../shared/document-template";
 import { getStructuredBeo, resyncStructuredBeo, saveStructuredBeo } from "../../records/beo/beo-structured";
 import { structuredBeoSaveSchema } from "../../../shared/structured-beo";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
@@ -73,9 +75,20 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
     const id = eventId(c);
     return c.json(await record(c, (db, actor) => releaseBeoEditLock(db, actor, id)));
   });
+  // The templates it can have, and one of them as published.
+  routes.get("/:id/beo/templates", read, async (c) => {
+    const id = eventId(c);
+    return c.json(await record(c, (db, actor) => beoTemplateChoices(db, actor, id)));
+  });
+  routes.get("/:id/beo/templates/:templateId", read, async (c) => {
+    const id = eventId(c);
+    const templateId = idParam(c, "Template", "templateId");
+    return c.json(await record(c, (db, actor) => beoTemplate(db, actor, c.env ?? {}, id, templateId)));
+  });
   routes.post("/:id/beo", read, async (c) => {
     const id = eventId(c);
-    return c.json(await record(c, (db, actor) => createBeo(db, actor, id)), 201);
+    const input = await parseBody(c, beoCreateSchema.default({}));
+    return c.json(await record(c, (db, actor) => createBeo(db, actor, id, input)), 201);
   });
 
   // Setup and layout areas (147).

@@ -3,7 +3,7 @@ import { useBlocker } from "react-router-dom";
 import { ArrowDown, ArrowLeft, ArrowUp, EyeOff, Lock, MoreHorizontal, Plus, Star, Trash2, X } from "lucide-react";
 import type { BeoContent, BeoOwnText, BeoView } from "../../../shared/beo";
 import type { FlowEvent } from "../../../shared/core-records";
-import { blockTitle, type BlockOf, type TemplateBlock } from "../../../shared/document-template";
+import { blockTitle, type BeoTemplate, type BlockOf, type PublishedTemplate, type TemplateBlock } from "../../../shared/document-template";
 import { timelineWhoLabel, type EventTimeline, type TimelineEntry, type TimelineWho, type TimelineWhoInput } from "../../../shared/event-timeline";
 import {
   BEO_LINE_NOTE_MAX,
@@ -60,6 +60,7 @@ import { EventContacts, EventDrinks, EventMenu, EventStaff, Tbd } from "./beo-ev
 import { BeoPullSections } from "./beo-pull-sections";
 import { RentalDivisionRows, RunOfShowRows } from "./beo-row-lists";
 import { canRemove, sectionOfCard, withAdded, withRemoved, type AddedSection } from "./section-places";
+import { BeoTemplateChoice } from "./template-choice";
 import { ServingsBox, servingsFor, ServingsHead, servingsNow, ServingsRate, type Servings } from "./beo-servings";
 import "../sales/structured-editor/structured-editor.css";
 import "./event-beo.css";
@@ -97,6 +98,8 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const navigate = useNavigate();
   const [data, setData] = useState<StructuredBeo | null>(null);
   const [document, setDocument] = useState<StructuredDocument | null>(null);
+  // Every template version the BEO had while it was open here: Undo can go back to one.
+  const [templates, setTemplates] = useState<Record<string, PublishedTemplate>>({});
   const [error, setError] = useState("");
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -115,6 +118,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     turn.current += 1;
     setData(loaded);
     setDocument(loaded.context.document);
+    setTemplates((current) => ({ ...current, [loaded.context.template.id]: loaded.context.template }));
     setPictureUrls(loaded.context.pictures);
     dirtyRef.current = false;
     setDirty(false);
@@ -183,7 +187,8 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   }, [view, refreshNow]);
 
   const lockedHint = useCopy("structured-beo.locked.label", "Locked text · edited only in Company Settings › Templates");
-  const input = useMemo(() => (data && document ? renderInputOf(data.context, document, pictures) : null), [data, document, pictures]);
+  const context = useMemo(() => data && { ...data.context, template: (document && templates[document.templateVersionId]) ?? data.context.template }, [data, document, templates]);
+  const input = useMemo(() => (context && document ? renderInputOf(context, document, pictures) : null), [context, document, pictures]);
   const model = useMemo(() => (preview && input ? buildProposalModel(input) : null), [preview, input]);
   // One column on a phone, with section chips and a bottom bar.
   const phone = usePhone();
@@ -228,7 +233,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   };
 
   if (error && !data) return <ErrorText message={error} />;
-  if (!data || !document) return <LoadingSkeleton />;
+  if (!data || !document || !context) return <LoadingSkeleton />;
   const parts = partsOf(document);
 
   if (preview && phone)
@@ -239,7 +244,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
           <Button variant="ghost" size="icon" aria-label="Back to Editor" onClick={() => setPreview(false)}><ArrowLeft size={18} aria-hidden /></Button>
           <strong className="structured-preview-title"><T id="structured-beo.head.preview">Preview</T></strong>
           <span className="structured-preview-actions">
-            <DownloadMenu label={`${data.context.eventTitle} BEO`} onDownload={exportFile} />
+            <DownloadMenu label={`${context.eventTitle} BEO`} onDownload={exportFile} />
           </span>
         </div>
         <DocumentPreview model={model} />
@@ -257,13 +262,13 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     );
 
   const props: Omit<BlockProps, "block"> = {
-    context: data.context, document, editable, onChange: change, onError: setError, onEventSaved: refresh,
+    context, document, editable, onChange: change, onError: setError, onEventSaved: refresh,
     pictureUrls, onPictures: (more) => setPictureUrls((current) => ({ ...current, ...more })), customAllowed: true,
   };
   // The fields as they print.
-  const values = renderValues(data.context);
-  const inColor = Boolean(data.context.template.content.style.colors);
-  const sections = beoEditorSections(data.context.template.content.blocks, document, values, { inColor });
+  const values = renderValues(context);
+  const inColor = Boolean(context.template.content.style.colors);
+  const sections = beoEditorSections(context.template.content.blocks, document, values, { inColor });
   const overriddenNote = <T id="structured-beo.rail.overridden">Overridden</T>;
   const rail: RailItem[] = sections.map(({ key }) => {
     const { kind } = originOf(key, parts);
@@ -276,7 +281,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const readOnly = !canEdit || lock.status === "held" || lock.status === "lost" || lock.status === "refused";
   const builtFrom = parts.builtFrom && (
     <Chip kind="proposal">
-      <T id="structured-beo.head.built-from" values={{ version: parts.builtFrom.versionNumber, title: data.context.proposalTitle }}>{"Built From Proposal v{version}"}</T>
+      <T id="structured-beo.head.built-from" values={{ version: parts.builtFrom.versionNumber, title: context.proposalTitle }}>{"Built From Proposal v{version}"}</T>
     </Chip>
   );
   const lockNotice = (
@@ -311,7 +316,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const canvas = (
     <div className="structured-editor-blocks structured-beo-page" role="region" aria-label="BEO Document"
       onFocusCapture={({ target }) => { workedIn.current = target.closest("[id^='custom-'], [id^='beo-']")?.id ?? null; }}>
-      <LockedHeader blocks={data.context.template.content.blocks} document={document} values={values} pictures={pictureUrls} hint={lockedHint} />
+      <LockedHeader blocks={context.template.content.blocks} document={document} values={values} pictures={pictureUrls} hint={lockedHint} />
       {sections.map((section) => (
         <BeoSectionView key={section.key} section={section} values={values} props={props} parts={parts} setParts={setParts} setOwn={setOwn} event={event}
           onTimeline={refreshNow} onRemove={() => { const id = input && sectionOfCard(input, `beo-${section.key}`); if (id) removeSection(id); }} recipeNotes={recipeNotes} live={{ canCheckOff: view.canCheckOff, onView, onPhotos: refreshNow }} />
@@ -329,6 +334,14 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
     <AddSection document={document} editable={editable} onAdd={(section) => add(section, sectionOfCard(input, workedIn.current)).card} />
   );
   const modeSwitch = <ModeSwitch mode={mode} onChange={setMode} />;
+  const changeTemplate = (next: StructuredDocument, chosen: BeoTemplate) => {
+    setTemplates((current) => ({ ...current, [chosen.template.id]: chosen.template }));
+    setPictureUrls((current) => ({ ...current, ...chosen.pictures }));
+    history.change(next, "template");
+  };
+  const templateChoice = data.canEdit && input && (
+    <BeoTemplateChoice eventId={eventId} now={context.template} input={input} editable={editable} onChange={changeTemplate} onError={setError} />
+  );
   const pages = mode === "layout" && input && (
     <LayoutMode host={{
       input, of: "document", editable, history: history.controls, eventId,
@@ -389,8 +402,9 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
       <div className={`structured-editor structured-beo structured-editor--phone${readOnly ? " is-read-only" : ""}`}>
         <PageGrid pageKey="beo.structured">
           <Block id="head" name="Editor Bar" h={4}>
-            <PhoneHeader label={<T id="structured-beo.phone.label">BEO · Editing</T>} title={data.context.eventTitle}>
+            <PhoneHeader label={<T id="structured-beo.phone.label">BEO · Editing</T>} title={context.eventTitle}>
               {builtFrom}
+              {templateChoice}
             </PhoneHeader>
             {lockNotice}
             <ErrorText message={error} />
@@ -434,18 +448,18 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
             crumbs={
               <nav aria-label="BEO" className="structured-editor-crumbs structured-beo-title">
                 <T id="structured-beo.head.crumb">BEO</T>{" › "}
-                {data.context.eventTitle}
+                {context.eventTitle}
               </nav>
             }
             badges={builtFrom}
-            view={modeSwitch}
+            view={<>{modeSwitch}{templateChoice}</>}
             state={readOnlyState
               ? <T id="structured-beo.head.read-only">Read-only</T>
               : dirty ? <T id="structured-beo.phone.unsaved">Unsaved changes</T> : <T id="structured-beo.head.saved">No unsaved changes</T>}
             actions={
               <>
                 <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-beo.head.preview">Preview</T></Button>
-                <DownloadMenu label={`${data.context.eventTitle} BEO`} onDownload={exportFile} />
+                <DownloadMenu label={`${context.eventTitle} BEO`} onDownload={exportFile} />
                 {data.canEdit && (
                   <Button shortcut="save" disabled={!editable || !dirty} onClick={() => void save()} data-usage="beo.save">
                     {saving ? <T id="structured-beo.head.saving">Saving…</T> : <T id="structured-beo.head.save-beo">Save</T>}

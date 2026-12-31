@@ -4,7 +4,7 @@ import { boolean, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from
 import { beoAreaKinds, type RentalDivisionRow } from "../../../shared/beo";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 import { events } from "./events";
-import { proposals, proposalVersions } from "./sales";
+import { documentTemplates, proposals, proposalVersions } from "./sales";
 import type { StructuredDocument } from "../../../shared/structured-document";
 
 // The banquet event order: one per event. Its content is assembled
@@ -51,6 +51,9 @@ export const beos = pgTable(
     // the BEO page. Null for a BEO generated from the event alone.
     sourceProposalId: uuid("source_proposal_id").references(() => proposals.id),
     sourceVersionId: uuid("source_version_id").references(() => proposalVersions.id),
+    // The template it was made from, or was last changed to. Null: the default BEO
+    // template, for a BEO from before there were several.
+    templateId: uuid("template_id").references(() => documentTemplates.id),
     // The BEO's own structured document (shared/structured-document.ts,
     // documentType "beo", as ownBeoDocument keeps it); null until it is built
     // from a proposal or first saved in the editor (shared/beo-document.ts).

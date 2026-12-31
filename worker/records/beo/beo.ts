@@ -43,7 +43,7 @@ import { findVisibleEvent, getEvent, getEvents, lockVisibleEvent } from "../even
 import { kitchenMenusOf } from "../kitchen/kitchen-menu";
 import { pullListsOf } from "../events/pull-list";
 import { beoDrinksOf } from "../events/drinks";
-import { findDefaultTemplate } from "../settings/live-templates";
+import { companyTemplate, newBeoTemplate } from "../settings/live-templates";
 import { requestBeoPdf, setBeoPdfArchived } from "./beo-documents";
 
 // The banquet event order (144, 148): one per event, always current. The
@@ -483,11 +483,11 @@ async function beoSources(db: DbLike, actor: Actor, rows: BeoRow[]): Promise<Map
 }
 
 // Generates the BEO. Asking again answers the BEO that is already there.
-export async function createBeo(db: Db, actor: Actor, eventId: string): Promise<BeoView> {
+export async function createBeo(db: Db, actor: Actor, eventId: string, { templateId }: { templateId?: string } = {}): Promise<BeoView> {
   if (!can(actor, "events.write")) throw forbidden();
   await db.transaction(async (tx) => {
     await lockVisibleEvent(tx, actor, eventId);
-    await ensureBeoDraft(tx, actor.userId, eventId);
+    await ensureBeoDraft(tx, actor.userId, eventId, templateId);
   });
   return getBeo(db, actor, eventId);
 }
@@ -495,17 +495,19 @@ export async function createBeo(db: Db, actor: Actor, eventId: string): Promise<
 // Used by the planning job and the explicit BEO action. A retry preserves the
 // existing BEO, its edits and its log. `userId` owns the new BEO; null when no
 // person stands behind it (the system booked an event that has no salesperson),
-// and it is then nobody's.
-export async function ensureBeoDraft(tx: DbLike, userId: string | null, eventId: string) {
+// and it is then nobody's. `templateId`: a template someone chose, in place of the one
+// for the event's type.
+export async function ensureBeoDraft(tx: DbLike, userId: string | null, eventId: string, templateId?: string) {
   if (await findBeo(tx, eventId, true)) return false;
   // Assembly only reads, as an Admin; the id is used for nothing.
   const actor: Actor = { userId: userId ?? "00000000-0000-0000-0000-000000000000", role: "admin" };
-  const [row] = await tx.insert(beos)
-    .values({ eventId, snapshot: {}, createdBy: userId, updatedBy: userId })
-    .returning();
   const event = await getEvent(asDb(tx), actor, eventId);
+  const template = templateId ? await companyTemplate(tx, "beo", templateId) : await newBeoTemplate(asDb(tx), event.eventType);
+  if (templateId && !template) throw notFound("Template");
+  const [row] = await tx.insert(beos)
+    .values({ eventId, templateId: template?.templateId, snapshot: {}, createdBy: userId, updatedBy: userId })
+    .returning();
   await seedParts(tx, { userId }, row, event.areas.map((area) => area.name));
-  const template = await findDefaultTemplate(asDb(tx), "beo");
   if (template) await saveOptional(tx, { userId }, row, { runOfShow: { enabled: false, rows: [] }, rentalDivision: { enabled: false, rows: [] } }, startingOptional(template.content.blocks));
   await startBeoLog(tx, actor, eventId);
   return true;

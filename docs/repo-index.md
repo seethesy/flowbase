@@ -93,6 +93,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/print-sample.tsx`
   - `src/features/beo/section-places.ts`
   - `src/features/beo/structured-beo-editor.tsx`
+  - `src/features/beo/template-choice.tsx`
 - `worker/routes/beo/`
   - `worker/routes/beo/beo.ts`
 - `worker/records/beo/`
@@ -107,6 +108,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/beo/beo-parts.ts`
   - `worker/records/beo/beo-render.ts`
   - `worker/records/beo/beo-structured.ts`
+  - `worker/records/beo/beo-templates.ts`
   - `worker/records/beo/beo.ts`
 - Tables: `worker/db/schema/beo.ts`
 - Also owns
@@ -1369,6 +1371,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/beo-look.ts`
   - `shared/beo-model.ts`
   - `shared/beo-servings.ts`
+  - `shared/beo-template-switch.ts`
   - `shared/block-visibility.ts`
   - `shared/contrast.ts`
   - `shared/dark-colors.ts`

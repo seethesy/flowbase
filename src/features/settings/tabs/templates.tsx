@@ -65,6 +65,7 @@ import { SaveMessages, useSaveState } from "./common";
 import { EmailTemplatesSection } from "./email-templates";
 import { StartingLines } from "./starting-lines";
 import { SubTabs } from "./sub-tabs";
+import { TemplateEventTypes } from "./template-event-types";
 import { sureToDeleteTemplate, TemplateTags } from "./template-parts";
 import "../../sales/structured-editor/structured-editor.css";
 import "./templates.css";
@@ -433,6 +434,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
           </div>
         </div>
         <SaveMessages error={save.error} notice={save.notice} />
+        {template.documentType === "beo" && can("settings.manage") && <TemplateEventTypes template={template} onChanged={onChanged} />}
         {problems.length > 0 && <ul role="alert" className="error-message">{[...new Set(problems)].map((problem) => <li key={problem}>{problem}</li>)}</ul>}
         {/* The Blocks and Style panels are inside the page's sub-tab panel,
             which has the id these tabs name (sub-panel). */}

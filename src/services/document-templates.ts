@@ -5,6 +5,7 @@ import {
   type TemplateCopyInput,
   type TemplateCreateInput,
   type TemplateDraftInput,
+  type TemplateEventTypesInput,
 } from "../../shared/document-template";
 import { at, request, requestOrNone } from "./core";
 
@@ -17,6 +18,8 @@ export const documentTemplatesApi = {
   save: (id: string, input: TemplateDraftInput) => request(documentTemplateSchema, at("document-templates", id), "PUT", input),
   publish: (id: string) => request(documentTemplateSchema, at("document-templates", id, "publish"), "POST", {}),
   makeDefault: (id: string) => request(documentTemplateSchema, at("document-templates", id, "default"), "POST", {}),
+  // The event types whose new BEOs start from it.
+  setEventTypes: (id: string, input: TemplateEventTypesInput) => request(templateSummarySchema.array(), at("document-templates", id, "event-types"), "PUT", input),
   // A personal proposal template from scratch; Make My Copy of a company one, or
   // a duplicate of one's own; delete a personal one; Make company template (the
   // Admin).

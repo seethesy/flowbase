@@ -4,7 +4,7 @@ import { invoiceRowSchema, invoiceSchema } from "../../shared/invoices";
 import { invoiceSendPreviewSchema } from "../../shared/invoice-email";
 import { noteDocSchema, noteDocSummarySchema, placeNotesSchema, tabNoteCountsSchema } from "../../shared/notes";
 import { versionContentSchema, versionEntrySchema } from "../../shared/version-history";
-import { documentTemplateSchema, proposalTemplateChoiceSchema, templateSummarySchema } from "../../shared/document-template";
+import { beoTemplateChoicesSchema, beoTemplateSchema, documentTemplateSchema, proposalTemplateChoiceSchema, templateSummarySchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDocumentSchema, structuredDrinksSchema, structuredRentalsSchema } from "../../shared/structured-document";
 import { z } from "zod";
 import { deletedSkillsSchema, skillCatalogSchema, skillCategorySchema, skillSchema, staffSkillSchema } from "../../shared/skills";
@@ -500,6 +500,8 @@ export function responseSchema(
       if (path.endsWith("/structured/edit-lock")) return proposalEditLockSchema;
       return structuredBeoSchema;
     }
+    // The templates it can have, and one of them.
+    if (action === "beo" && path.includes("/beo/templates")) return path.endsWith("/templates") ? beoTemplateChoicesSchema : beoTemplateSchema;
     if (action === "beo") return path.endsWith("/scene") && method === "GET" ? beoSceneSchema : beoViewSchema;
     // Holds, conflicts and consumable needs.
     if (action === "reservations")
@@ -738,7 +740,7 @@ export function responseSchema(
   }
   if (resource === "document-templates") {
     if (action === "archive") return z.null();
-    return !id && method === "GET" ? templateSummarySchema.array() : documentTemplateSchema;
+    return action === "event-types" || (!id && method === "GET") ? templateSummarySchema.array() : documentTemplateSchema;
   }
   // Influencers, their events and activity.
   if (resource === "influencers") {
