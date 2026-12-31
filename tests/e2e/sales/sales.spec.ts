@@ -114,7 +114,7 @@ test("the Sales tracker shows plain values, a finished-and-lost checkbox and its
   // The rows after the leads don't come: the table's card says so and offers them again.
   await page.route(/\/api\/sales\?(?:.*&)?cursor=/, (route) => route.fulfill({ status: 500, json: { error: { code: "INTERNAL", message: "The rest did not load.", requestId: randomUUID() } } }));
   await page.reload();
-  const card = page.locator('[data-block-id="table"]');
+  const card = page.locator(".panel").filter({ has: page.getByRole("table") });
   await expect(card.getByText("The rest did not load.")).toBeVisible();
   await expect(card.getByRole("heading", { name: "1+ rows" })).toBeVisible();
   await startEditing(page);
