@@ -196,13 +196,13 @@ test("a new Card, Note and Table each get the next free title, shown at their to
   // Each new element is selected with its inspector in front; the
   // rail brings the Add panel's tab back.
   for (const [tile, where] of [["Card", "row 2, column 1"], ["Note", "row 2, column 2"]] as const) {
-    // The new organizer is selected, so Esc sends the next one to the page.
-    await page.keyboard.press("Escape");
     await (await openPanel(page, "Add")).getByRole("button", { name: tile, exact: true }).click();
     await emptyCell(page, where).click();
+    // The new organizer is selected, so Esc sends the next one to the page.
+    await expect(page.locator(".page-zoom [data-selected='true']")).toHaveCount(1);
+    await page.keyboard.press("Escape");
   }
   // No empty cell left: it goes into a new row at the bottom at once.
-  await page.keyboard.press("Escape");
   await (await openPanel(page, "Add")).getByRole("button", { name: "Table", exact: true }).click();
   await expect(blockFrames(page)).toHaveCount(5);
   await saveAndExit(page);

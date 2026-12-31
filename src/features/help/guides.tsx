@@ -368,7 +368,7 @@ function GuideEditor({ id }: { id: string }) {
               </Button>
               <ErrorText message={error} />
               <div className="card-edit-actions">
-                <Button type="button" variant="ghost" onClick={() => navigate(creating ? "/help/guides" : `/help/guides/${id}`)}>
+                <Button type="button" variant="ghost" shortcut="cancel-editing" data-drops="" onClick={() => navigate(creating ? "/help/guides" : `/help/guides/${id}`)}>
                   <T id="help.editor.cancel">Cancel</T>
                 </Button>
                 <Button shortcut="save" type="submit" disabled={busy || (!creating && !guide.data)}>{busy ? <T id="help.editor.saving">Saving…</T> : <T id="help.editor.save">Save Guide</T>}</Button>

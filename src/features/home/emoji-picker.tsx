@@ -71,7 +71,9 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
       if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      setOpen(false);
     };
     document.addEventListener("pointerdown", outside);
     document.addEventListener("keydown", escape);

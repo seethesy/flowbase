@@ -33,7 +33,7 @@ export function SaveOnBlur({ value, onSave, multiline, grow, fillRow, autoFocus,
   const save = () => { if (text.trim() !== value.trim()) onSave(text.trim()); };
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     if (event.key === "Enter" && !multiline) { event.preventDefault(); (event.target as HTMLInputElement).blur(); }
-    if (event.key === "Escape") { setText(value); }
+    if (event.key === "Escape" && text !== value) { event.preventDefault(); setText(value); }
   };
   if (grow) {
     return <AutoGrowTextarea {...props} ref={growing} fillRow={fillRow} autoFocus={autoFocus} value={text}

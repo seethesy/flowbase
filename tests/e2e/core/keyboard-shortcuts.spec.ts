@@ -1,11 +1,14 @@
-import { test, expect, type Page } from "../auth-fixture";
-import { seedRecords } from "../database";
+import { eq } from "drizzle-orm";
+import { test, expect, signedInUser, type Page } from "../auth-fixture";
+import { browserDb, seedRecords } from "../database";
 import { fallGala, juniper } from "../fixtures";
-import { cancelEditing, startEditing } from "../live-edit";
+import { cancelEditing, discardQuestion, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
-import { eventHeader } from "../event-page";
+import { editEvent, eventBasics, eventHeader } from "../event-page";
+import { block, editRecord, expectEditing, recordHeader } from "../record-page";
 import { openAs } from "../notes-card";
 import { shortcutIds, shortcuts } from "../../../shared/shortcuts";
+import { recipes, users } from "../../../worker/db/schema";
 
 // Keyboard shortcuts on the running app: each one on a Windows PC's and a Mac's
 // keys, where they do nothing, and where they are listed.
@@ -13,6 +16,7 @@ const path = `/#/events/${fallGala().id}`;
 const seed = () => seedRecords({ clients: [juniper()], events: [fallGala()] });
 const onMac = (page: Page) => page.addInitScript(() => Object.defineProperty(navigator, "platform", { get: () => "MacIntel" }));
 const shell = (page: Page) => page.locator(".app-shell");
+const barIcon = (page: Page) => page.getByRole("button", { name: /^Open the Actions bar/ });
 const newTask = (page: Page) => page.getByRole("dialog", { name: "New Task" });
 // Loaded, with nothing focused.
 async function open(page: Page, address: string, heading: string | RegExp) {
@@ -47,6 +51,8 @@ for (const [device, mod] of [["Windows", "Control"], ["Mac", "Meta"]] as const)
     await page.keyboard.press(`${mod}+b`);
     await expect(shell(page)).toHaveAttribute("data-sidebar", "open");
 
+    await page.keyboard.press(`${mod}+j`);
+    await expect(barIcon(page)).toBeVisible();
     await page.keyboard.press(`${mod}+j`);
     await expect(page.locator("[data-action-bar] [data-bar-button]").first()).toBeFocused();
 
@@ -110,6 +116,87 @@ test("saves the form that is open, and nothing with none open, without the brows
   await page.keyboard.press("Control+s");
   await expect(newTask(page)).toHaveCount(0);
   await expect(page.locator("#main-content").getByText("Bring dinner plates").first()).toBeVisible();
+});
+
+test("a person's own keys open and close quick actions, once however long they are held", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Shortcuts need a keyboard.");
+  await browserDb((db) => db.update(users).set({ shortcuts: { "quick-actions": "mod+e" } }).where(eq(users.id, signedInUser.id)));
+  await page.goto("/#/settings");
+  await expect(page.locator('[data-shortcut-row="quick-actions"] td').nth(1)).toHaveText("Ctrl+E");
+  await page.keyboard.down("Control");
+  await page.keyboard.down("e");
+  await expect(barIcon(page)).toBeVisible();
+  for (let repeat = 0; repeat < 3; repeat++) await page.keyboard.down("e");
+  await expect(barIcon(page)).toBeVisible();
+  await page.keyboard.up("e");
+  await page.keyboard.press("e");
+  await expect(page.locator("[data-action-bar] [data-bar-button]").first()).toBeFocused();
+  await page.keyboard.up("Control");
+});
+
+const recipePage = "recipes.detail";
+async function openRecipe(page: Page) {
+  const [recipe] = await browserDb((db) => db.insert(recipes).values({ name: "Synthetic pesto", category: "Mains" }).returning());
+  await page.goto(`/#/recipes/${recipe.id}`);
+  await expect(page.getByRole("heading", { name: "Synthetic pesto", level: 1 })).toBeVisible();
+}
+
+test("Escape cancels a recipe's Edit: at once with nothing changed, asking with something, and after what is open over it", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Escape needs a keyboard.");
+  await openRecipe(page);
+  const edit = recordHeader(page, recipePage).getByRole("button", { name: "Edit", exact: true });
+  // Outside Edit it leaves the page as it is.
+  await page.keyboard.press("Escape");
+  await expect(edit).toBeVisible();
+  await editRecord(page, recipePage);
+  await page.keyboard.press("Escape");
+  await expect(edit).toBeVisible();
+  await expect(discardQuestion(page)).toHaveCount(0);
+
+  await editRecord(page, recipePage);
+  const description = block(page, "dish").getByRole("textbox", { name: "Description", exact: true });
+  await description.fill("Basil and pine nuts");
+  // An open list closes first.
+  await block(page, "dish").getByRole("combobox", { name: "Category", exact: true }).click();
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toHaveCount(0);
+  await expectEditing(page, recipePage);
+  await expect(discardQuestion(page)).toHaveCount(0);
+  // So does a dialog.
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog", { name: "Search Your Workspace" });
+  await expect(search).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveCount(0);
+  await expectEditing(page, recipePage);
+  await expect(discardQuestion(page)).toHaveCount(0);
+  // Then it asks, and in the question it keeps editing.
+  await page.keyboard.press("Escape");
+  await expect(discardQuestion(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(discardQuestion(page)).toHaveCount(0);
+  await expect(description).toHaveValue("Basil and pine nuts");
+  await page.keyboard.press("Escape");
+  await discardQuestion(page).getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(edit).toBeVisible();
+});
+
+test("Escape cancels an event's Edit, asking about a changed name", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Escape needs a keyboard.");
+  await seed();
+  await page.goto(path);
+  await editEvent(page);
+  await page.keyboard.press("Escape");
+  await expect(eventBasics(page)).toHaveCount(0);
+  await editEvent(page);
+  const name = eventHeader(page).getByLabel("Event Name", { exact: true });
+  await name.fill("Winter gala");
+  await page.keyboard.press("Escape");
+  await expect(discardQuestion(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(discardQuestion(page)).toHaveCount(0);
+  await expect(name).toHaveValue("Winter gala");
 });
 
 test("E does nothing on an event the person can't edit", async ({ page, browser, isMobile }) => {

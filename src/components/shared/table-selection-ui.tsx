@@ -151,6 +151,7 @@ export function useTableSelection(options: SelectionOptions | undefined, ids: st
       event.preventDefault();
       void remove(selected);
     } else if (event.key === "Escape" && selected.length) {
+      event.preventDefault();
       clear();
     }
   };

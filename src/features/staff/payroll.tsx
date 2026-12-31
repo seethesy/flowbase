@@ -303,7 +303,7 @@ function ExceptionForm({ names, from, to, onCancel, onSaved }: {
       <FormField label="Note"><input value={note} maxLength={1000} onChange={(e) => setNote(e.target.value)} /></FormField>
       <div className="form-actions">
         <Button shortcut="save" type="submit" disabled={saving}><T id="payroll.exception-form.save">Save Exception</T></Button>
-        <Button type="button" variant="outline" onClick={onCancel}><T id="payroll.exception-form.cancel">Cancel</T></Button>
+        <Button type="button" variant="outline" shortcut="cancel-editing" data-drops="" onClick={onCancel}><T id="payroll.exception-form.cancel">Cancel</T></Button>
       </div>
     </form>
   );

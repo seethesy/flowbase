@@ -80,7 +80,7 @@ function NoteRow({ note, onDelete }: { note: NoteDocSummary; onDelete: () => Pro
           >
             <input aria-label={`New Title for ${note.title}`} value={renaming} maxLength={200} autoFocus onChange={(event) => setRenaming(event.target.value)} />
             <Button shortcut="save" type="submit" disabled={!renaming.trim()}><T id="notes.list.save-title">Save</T></Button>
-            <Button type="button" variant="ghost" onClick={() => setRenaming(null)}><T id="notes.list.cancel">Cancel</T></Button>
+            <Button type="button" variant="ghost" shortcut="cancel-editing" data-drops="" onClick={() => setRenaming(null)}><T id="notes.list.cancel">Cancel</T></Button>
           </form>
         )}
         {note.pinned && <span className="status-pill"><T id="notes.list.pinned">Pinned</T></span>}

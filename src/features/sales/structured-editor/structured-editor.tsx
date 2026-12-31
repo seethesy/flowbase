@@ -17,6 +17,7 @@ import { formatCents, parseDollars } from "../../../../shared/proposal-pricing";
 import { drinksTotalCents, estimatedBreakdown, rentalLineCents, staffingLineCents, withoutBlankCustomLines, type CustomSection, type DocumentPhoto, type ScheduleRow, type StructuredContext, type StructuredDocument } from "../../../../shared/structured-document";
 import { formatBusinessDateTime } from "../../../../shared/time";
 import { isInternalEventType, type FlowEvent } from "../../../../shared/core-records";
+import { useCancelEditing } from "../../../app/cancel-editing";
 import { T, useCopy } from "../../../app/copy";
 import { queryClient } from "../../../app/queryClient";
 import { useResource } from "../../../app/useResource";
@@ -222,6 +223,8 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
   const blocker = useBlocker(({ currentLocation, nextLocation }) => dirtyRef.current && currentLocation.pathname !== nextLocation.pathname);
 
   const editable = mine && !!document && !saving;
+  // Escape: from the preview back to the editor, from the editor to the proposal.
+  useCancelEditing(editable ? () => (preview ? setPreview(false) : navigate(proposalPath(proposalId))) : null);
   const change = (changed: StructuredDocument) => {
     const next = document ? withoutStalePdfTotal(changed, document) : changed;
     setDocument(next);

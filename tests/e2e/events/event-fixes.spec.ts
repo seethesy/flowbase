@@ -47,7 +47,6 @@ test("the page's Edit changes the salespeople, Production Lead and Assistants on
   await pickSalespeople(card, ["Jordan Ellis"]);
   await choose(card.getByRole("combobox", { name: "Production Lead" }), { label: kitchenLead.name });
   await choose(card.getByRole("combobox", { name: "Assistants" }), [staffer.id]);
-  await page.keyboard.press("Escape");
   await expectNoCrowding(card);
   await saveEvent(page);
   await expect.poll(async () => {

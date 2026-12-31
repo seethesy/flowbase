@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { CopyProvider, Plural, T, useCopy } from "../../src/app/copy";
 import { LiveEditLayer } from "../../src/app/live-edit/live-edit";
 import { allowEditorMove } from "../../src/app/live-edit/edit-navigation";
-import { EditorControls, saveAndExit, saveButton, startEditing } from "./editor-controls";
+import { discardChanges, EditorControls, saveAndExit, saveButton, startEditing } from "./editor-controls";
 import { queryClient } from "../../src/app/queryClient";
 import { comparePlaceholders, copySlug, placeholderError, placeholderLabel, placeholderNames } from "../../shared/copy";
 
@@ -257,12 +257,15 @@ describe("live edit mode", () => {
     expect(writes[0].body).toEqual([{ key: "test.screen.rows.other", text: "Several rows", placeholders: ["count"] }]);
   });
 
-  it("discards every pending edit on Cancel", () => {
+  it("asks before Cancel drops the pending edits", async () => {
     const { writes } = mount();
     startEditing();
     fireEvent.click(screen.getByText("Inbox"));
     typeText("Lead inbox");
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Keep Editing" }));
+    expect(screen.queryByRole("button", { name: "Edit Page" })).toBeNull();
+    await discardChanges();
     expect(screen.getByRole("heading", { name: "Inbox" })).toBeInTheDocument();
     expect(screen.queryByRole("dialog", { name: "Edit Text" })).toBeNull();
     expect(screen.getByRole("button", { name: "Edit Page" })).toBeInTheDocument();

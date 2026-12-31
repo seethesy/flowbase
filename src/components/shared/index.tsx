@@ -163,7 +163,7 @@ export function EditableCell<Row>({
     <Dropdown multiple checkboxes searchable autoFocus openOnMount value={draft ? draft.split(",") : []} variant="field" aria-label={label}
       options={options ?? []} onValueChange={(next) => setDraft(next.join(","))} />
     <button type="button" onClick={() => void commit()}><T id="shared.data-table.save">Save</T></button>
-    <button type="button" onClick={close}><T id="shared.data-table.cancel">Cancel</T></button>
+    <button type="button" data-shortcut="cancel-editing" data-drops="" onClick={close}><T id="shared.data-table.cancel">Cancel</T></button>
   </div>;
   if (edit === "select") return <Dropdown
     autoFocus openOnMount value={draft} variant="field" options={options ?? []} aria-label={label}
@@ -175,7 +175,7 @@ export function EditableCell<Row>({
   if (edit === "datetime") {
     const join = (date: string, time: string) => (date && time ? `${date}T${time}` : date);
     const keys = (event: KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === "Escape") { cancelled.current = true; close(); }
+      if (event.key === "Escape") { event.preventDefault(); cancelled.current = true; close(); }
       if (event.key === "Enter") { event.preventDefault(); event.currentTarget.blur(); }
     };
     return <span className="table-edit-datetime"
@@ -191,7 +191,7 @@ export function EditableCell<Row>({
     onChange={(event) => setDraft(event.target.value)}
     onBlur={() => void commit()}
     onKeyDown={(event) => {
-      if (event.key === "Escape") { cancelled.current = true; close(); }
+      if (event.key === "Escape") { event.preventDefault(); cancelled.current = true; close(); }
       if (event.key === "Enter") { event.currentTarget.blur(); }
     }}
   />;

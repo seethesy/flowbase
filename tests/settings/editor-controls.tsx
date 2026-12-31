@@ -37,6 +37,12 @@ export async function selectElement(name: string | RegExp) {
   fireEvent.keyDown(element, { key: "Enter" });
 }
 export const startEditing = () => fireEvent.click(screen.getByRole("button", { name: "Edit Page" }));
+// Leaves the editor with changes waiting: Cancel asks, and Discard drops them.
+export async function discardChanges() {
+  fireEvent.click(within(screen.getByRole("toolbar", { name: "Page Editor" })).getByRole("button", { name: "Cancel" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Discard" }));
+  await screen.findByRole("button", { name: "Edit Page" });
+}
 export const saveButton = () => screen.getByRole("button", { name: "Save Changes" });
 // Save changes ▾ › Save and exit.
 export function saveAndExit() {

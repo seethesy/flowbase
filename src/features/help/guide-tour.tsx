@@ -102,7 +102,9 @@ function Walkthrough({ tour }: { tour: Extract<TourState, { kind: "tour" }> }) {
 
   useEffect(() => {
     const escape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") endOverlay();
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      endOverlay();
     };
     document.addEventListener("keydown", escape);
     return () => document.removeEventListener("keydown", escape);
@@ -199,6 +201,7 @@ function PickMode({ pick }: { pick: Extract<TourState, { kind: "pick" }> }) {
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
+      event.preventDefault();
       setOverlay(null);
       navigate(pick.returnTo);
     };

@@ -164,7 +164,7 @@ function Editor({ draft, saving, dirty, onChange, onSave, onCancel }: {
         <T id="events.guest-restrictions.none">No Restrictions Reported By the Client</T>
       </label>
       <div className="guest-restrictions__actions">
-        <Button variant="outline" aria-label="Cancel Guest Restrictions" disabled={saving} onClick={onCancel}>
+        <Button variant="outline" shortcut="cancel-editing" data-drops="" aria-label="Cancel Guest Restrictions" disabled={saving} onClick={onCancel}>
           <T id="events.guest-restrictions.cancel">Cancel</T>
         </Button>
         <Button ownSound shortcut="save" aria-label="Save Guest Restrictions" disabled={saving || !dirty} onClick={onSave}>
