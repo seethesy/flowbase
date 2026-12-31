@@ -1,6 +1,6 @@
 import { contrastRatio, MIN_CONTRAST } from "./contrast";
-import type { RichDoc, RichNode, TemplateStyle } from "./document-template";
-import { MAX_INDENT } from "./section-layout";
+import type { RichDoc, RichNode, TemplateBlock, TemplateContent, TemplateStyle } from "./document-template";
+import { insertPictures, MAX_INDENT, type DocumentLayout } from "./section-layout";
 
 // What a rich text may hold: the blocks and the styles the document editors offer,
 // each with the values they can have. Anything else someone pastes or sends is
@@ -99,6 +99,13 @@ export const attachedPictures = (doc: RichDoc): string[] => {
   const of = (node: RichNode): string[] => (node.type === "image" ? [attachmentOf(node.attrs?.src) ?? ""].filter(Boolean) : (node.content ?? []).flatMap(of));
   return doc.content.flatMap(of);
 };
+
+// Every picture someone put between a document's lines or in its texts, its template's included.
+export const placedPictures = (content: Pick<TemplateContent, "blocks" | "layout">, document?: { layout: DocumentLayout | null; customSections: readonly { content: RichDoc }[] }): string[] => [
+  ...insertPictures(document?.layout ?? content.layout),
+  ...(document?.customSections ?? []).flatMap((section) => attachedPictures(section.content)),
+  ...(content.blocks as readonly TemplateBlock[]).flatMap((block) => (block.kind === "locked" ? attachedPictures(block.content) : [])),
+];
 
 // --- Colors ---------------------------------------------------------------------------
 

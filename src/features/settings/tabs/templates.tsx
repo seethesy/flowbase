@@ -48,8 +48,11 @@ import { Dropdown } from "../../../components/ui/Dropdown";
 import { RoundCheck } from "../../../components/ui/round-check";
 import { uploadAttachment } from "../../../services/attachments";
 import { documentTemplatesApi } from "../../../services/document-templates";
+import { changedTemplate, type LayoutHost } from "../../documents/layout-mode/host";
+import { useDocumentHistory } from "../../documents/layout-mode/history";
+import { LayoutMode } from "../../documents/layout-mode/layout-mode";
 import { DocumentPreview } from "../../documents/render/document-preview";
-import { buildProposalModel } from "../../../../shared/proposal-model";
+import { buildProposalModel, type RenderInput } from "../../../../shared/proposal-model";
 import { sampleBeo } from "../../documents/render/sample-beo";
 import { SAMPLE_EVENT_VALUES, SAMPLE_SALESPERSON, sampleDocument, sampleInvoice } from "../../documents/render/sample";
 import { loadPictures } from "../../documents/render/structured-files";
@@ -258,7 +261,7 @@ function NewTemplate({ onCreated, onClose, templates }: { onCreated: (id: string
   );
 }
 
-const builderTabs = ["Blocks", "Style"] as const;
+const builderTabs = ["Blocks", "Style", "Layout"] as const;
 type BuilderTab = (typeof builderTabs)[number];
 // The builder's width from which the preview fits beside it (the page 1440
 // wide and up, with the list beside the builder).
@@ -311,6 +314,11 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
     return parsed.success ? [] : parsed.error.issues.map((issue) => issue.message);
   }, [content]);
 
+  const history = useDocumentHistory(content, (next) => {
+    setContent(next);
+    setDirty(true);
+  });
+
   if (loaded.error) return <ErrorText message={loaded.error} />;
   if (!template || !content) return <LoadingSkeleton />;
 
@@ -318,11 +326,7 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
   const block = blocks.find((one) => one.id === selectedBlock) ?? null;
   // Someone else's personal template (the Admin reading it) can't change here.
   const mine = template.canEdit;
-  const edit = (next: TemplateContent) => {
-    if (!mine) return;
-    setContent(next);
-    setDirty(true);
-  };
+  const edit = (next: TemplateContent) => { if (mine) history.change(next, "content"); };
   const setBlocks = (next: TemplateBlock[]) => edit({ ...content, blocks: next });
   const updateBlock = (changed: TemplateBlock) => setBlocks(blocks.map((one) => (one.id === changed.id ? changed : one)));
   // Two sections side by side are listed one after the other and move together.
@@ -384,7 +388,9 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
     onPromoted(made.id);
   }, "Made a company template.");
 
-  const showPanel = roomy && panel;
+  // Layout shows the pages itself, on the builder's whole width; an invoice has none.
+  const tabs = builderTabs.filter((one) => one !== "Layout" || template.documentType !== "invoice");
+  const showPanel = roomy && panel && tab !== "Layout";
   const kindLabel = (kind: BlockKind) => blockKindLabelFor(kind, template.documentType);
   const nameOf = (one: TemplateBlock) => listName(one, template.documentType);
   const besideName = (one: TemplateBlock) => { const other = besideOf(blocks, layout, one.id); return other && nameOf(other); };
@@ -430,8 +436,8 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
         {/* The Blocks and Style panels are inside the page's sub-tab panel,
             which has the id these tabs name (sub-panel). */}
         <div className="template-builder-bar">
-          <Tabs sub label="Template Builder" copyKey="templates.builder" tabs={[...builderTabs]} value={tab} onChange={(next) => setTab(next as BuilderTab)} />
-          {roomy
+          <Tabs sub label="Template Builder" copyKey="templates.builder" tabs={[...tabs]} value={tab} onChange={(next) => setTab(next as BuilderTab)} />
+          {tab === "Layout" ? null : roomy
             ? <label className="template-check template-preview-switch"><RoundCheck role="switch" aria-label="Preview" checked={panel} onChange={(event) => setPanel(event.target.checked)} /> <T id="templates.builder.preview-switch">Preview</T></label>
             : <Button variant="outline" disabled={problems.length > 0} onClick={() => setPreview(true)}><Eye size={14} aria-hidden /><T id="templates.builder.preview">Preview</T></Button>}
         </div>
@@ -481,10 +487,17 @@ export function TemplateBuilder({ id, onChanged, onRemoved, onPromoted, asksToLe
                 </Dropdown>}
               </section>
               <section className="template-settings" aria-label="Block Settings">
-                {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} inColor={Boolean(content.style.colors)} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
+                {block ? <fieldset className="template-settings-fields" disabled={!mine}><BlockSettings block={block} documentType={template.documentType} style={content.style} pictureUrls={pictureUrls} onChange={updateBlock} /></fieldset> : <p className="muted"><T id="templates.settings.pick">Pick a block to see its settings.</T></p>}
                 <Versions template={template} />
               </section>
             </div>
+            {tab === "Layout" && (
+              <div role="tabpanel" aria-labelledby="subtab-Layout">
+                <TemplateLayout template={template} content={content} pictureUrls={pictureUrls} editable={mine && !save.busy} history={history.controls}
+                  onChange={(made, step) => { if (mine && history.now.current) history.change(changedTemplate(history.now.current, made), step); }}
+                  onPictures={(urls) => setPictureUrls((current) => ({ ...current, ...urls }))} />
+              </div>
+            )}
             <div className="template-builder-style" role="tabpanel" aria-labelledby="subtab-Style" hidden={tab !== "Style"}>
               {/* A personal copy's style follows its company template. */}
               {template.styleFrom
@@ -521,7 +534,8 @@ function withPart(block: TemplateBlock, part: PricedSection | EventPart): Templa
     : { id: block.id, kind: "event", part, heading };
 }
 
-function BlockSettings({ block, documentType, inColor, onChange }: { block: TemplateBlock; documentType: DocumentType; inColor: boolean; onChange: (block: TemplateBlock) => void }) {
+function BlockSettings({ block, documentType, style, pictureUrls, onChange }: { block: TemplateBlock; documentType: DocumentType; style: TemplateStyle; pictureUrls: Record<string, string>; onChange: (block: TemplateBlock) => void }) {
+  const inColor = Boolean(style.colors);
   const heading = (value: string) => (
     <Labelled label={<T id="templates.settings.heading">Heading</T>}>
       <input aria-label="Heading" value={value} maxLength={120} onChange={(event) => onChange({ ...block, heading: event.target.value } as TemplateBlock)} />
@@ -552,10 +566,10 @@ function BlockSettings({ block, documentType, inColor, onChange }: { block: Temp
           {documentType === "proposal" && !block.repeat && (
             <label className="template-check"><RoundCheck checked={Boolean(block.signatureLines)} onChange={(event) => onChange({ ...block, signatureLines: event.target.checked })} /> <T id="templates.settings.signature-lines">Signature Lines</T></label>
           )}
-          <RichField key={block.id} label={`Text of ${block.name || "locked text"}`} value={block.content} tokens onChange={(content) => onChange({ ...block, content })} />
+          <RichField key={block.id} label={`Text of ${block.name || "locked text"}`} value={block.content} style={style} pictures={pictureUrls} tokens onChange={(content) => onChange({ ...block, content })} />
           <details>
             <summary><T id="templates.settings.as-printed">How It Reads</T></summary>
-            <RichView doc={block.content} tokens="chips" />
+            <RichView doc={block.content} pictures={pictureUrls} tokens="chips" />
           </details>
         </>
       )}
@@ -790,39 +804,61 @@ function Versions({ template }: { template: DocumentTemplate }) {
   );
 }
 
-function SamplePreview({ template, content, pictureUrls }: { template: DocumentTemplate; content: TemplateContent; pictureUrls: Record<string, string> }) {
+// The pictures of a template, once they are here.
+function useTemplatePictures(pictureUrls: Record<string, string>) {
   const [pictures, setPictures] = useState<Map<string, DocImage> | null>(null);
   useEffect(() => {
     let live = true;
     void loadPictures(pictureUrls).then((loaded) => { if (live) setPictures(loaded); });
     return () => { live = false; };
   }, [pictureUrls]);
+  return pictures;
+}
+// A BEO or a proposal template filled in for the invented event.
+function sampleInput(template: DocumentTemplate, content: TemplateContent, pictures: ReadonlyMap<string, DocImage>): RenderInput {
+  const version = { id: "00000000-0000-4000-8000-000000000000", templateId: template.id, number: template.liveVersion?.number ?? 1 };
+  const picture = (one: TemplateStyle["logo"]) => (one ? pictures.get(one.attachmentId) ?? null : null);
+  const own = { logo: picture(content.style.logo), watermark: picture(content.style.watermark), inserts: pictures };
+  // The Your fields use the same invented person.
+  const people = { salesperson: SAMPLE_SALESPERSON, you: SAMPLE_SALESPERSON };
+  if (template.documentType === "beo") {
+    const sample = sampleBeo({ ...version, content });
+    return { ...sample, ...people, images: { ...sample.images, ...own } };
+  }
+  return { template: { content }, document: sampleDocument(version), values: SAMPLE_EVENT_VALUES, title: SAMPLE_EVENT_VALUES.eventTitle, guestCount: 45, ...people, images: { ...own, photos: new Map() } };
+}
+const NotDrawn = () => <p className="muted template-preview-problems"><T id="templates.preview.problems">The preview shows again once the problems above are fixed.</T></p>;
+
+function SamplePreview({ template, content, pictureUrls }: { template: DocumentTemplate; content: TemplateContent; pictureUrls: Record<string, string> }) {
+  const pictures = useTemplatePictures(pictureUrls);
   // undefined: the draft has problems (listed above the builder) and can't be drawn.
   const model = useMemo(() => {
     if (!pictures) return null;
     const checked = templateContentSchema.safeParse(content);
     if (!checked.success) return undefined;
-    const parsed = checked.data;
-    if (template.documentType === "invoice") return buildInvoiceModel(sampleInvoice(parsed));
-    const version = { id: "00000000-0000-4000-8000-000000000000", templateId: template.id, number: template.liveVersion?.number ?? 1 };
-    const picture = (one: TemplateStyle["logo"]) => (one ? pictures.get(one.attachmentId) ?? null : null);
-    if (template.documentType === "beo") {
-      const sample = sampleBeo({ ...version, content: parsed });
-      return buildProposalModel({ ...sample, salesperson: SAMPLE_SALESPERSON, you: SAMPLE_SALESPERSON, images: { ...sample.images, logo: picture(parsed.style.logo), watermark: picture(parsed.style.watermark) } });
-    }
-    const document = sampleDocument(version);
-    return buildProposalModel({
-      template: { content: parsed },
-      document,
-      values: SAMPLE_EVENT_VALUES,
-      title: SAMPLE_EVENT_VALUES.eventTitle,
-      guestCount: 45,
-      salesperson: SAMPLE_SALESPERSON,
-      // The Your fields use the same invented person.
-      you: SAMPLE_SALESPERSON,
-      images: { logo: picture(parsed.style.logo), watermark: picture(parsed.style.watermark), photos: new Map() },
-    });
+    return template.documentType === "invoice" ? buildInvoiceModel(sampleInvoice(checked.data)) : buildProposalModel(sampleInput(template, checked.data, pictures));
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the parts of the template the sample is made from
   }, [pictures, content, template.id, template.documentType, template.liveVersion?.number]);
-  if (model === undefined) return <p className="muted template-preview-problems"><T id="templates.preview.problems">The preview shows again once the problems above are fixed.</T></p>;
+  if (model === undefined) return <NotDrawn />;
   return <DocumentPreview model={model} />;
+}
+
+// The Layout tab: the same controls a document has, for how the documents made from
+// this template start.
+function TemplateLayout({ template, content, pictureUrls, editable, history, onChange, onPictures }: {
+  template: DocumentTemplate; content: TemplateContent; pictureUrls: Record<string, string>; editable: boolean;
+} & Pick<LayoutHost, "history" | "onChange" | "onPictures">) {
+  const pictures = useTemplatePictures(pictureUrls);
+  const input = useMemo(() => (pictures && templateContentSchema.safeParse(content).success ? sampleInput(template, content, pictures) : null), [pictures, content, template]);
+  if (!pictures) return <LoadingSkeleton />;
+  if (!input) return <NotDrawn />;
+  return (
+    <LayoutMode host={{
+      input, of: "template", editable, history, onChange, onPictures, eventId: null,
+      upload: async (file) => {
+        const { id, urls } = await uploadAttachment(file, { recordType: "document", recordId: template.id, group: "template", caption: "Template image" });
+        return { id, url: urls.display ?? urls.original ?? urls.thumb };
+      },
+    }} />
+  );
 }

@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import type { DocModel } from "../../../../shared/doc-model";
 import { imageSrc } from "../../../../shared/tiptap-doc";
 import { T } from "../../../app/copy";
 import { ErrorText, LoadingSkeleton } from "../../../components/shared";
 import { browserFonts, PREVIEW_FAMILY, previewFontFaces } from "./fonts";
-import { BOX_DASH, ICON_STROKE, LETTER, boxPath, type Layout, type LayoutItem } from "../../../../shared/doc-layout";
-import { prepare } from "../../../../shared/doc-pdf";
+import { BOX_DASH, ICON_STROKE, LETTER, boxPath, layoutDocument, type Layout, type LayoutItem, type LayoutPage, type Metrics } from "../../../../shared/doc-layout";
+import { familiesOf, metricsOf, prepare } from "../../../../shared/doc-pdf";
 import { TAG_ICON_SIZE, tagIconPaths } from "../../../../shared/restriction-icons";
 import "./document-preview.css";
 
@@ -28,7 +28,28 @@ export function useDocumentLayout(model: DocModel | null) {
   return state;
 }
 
-function Item({ item, fonts, sources }: { item: LayoutItem; fonts: Layout["fonts"]; sources: Map<unknown, string> }) {
+// The same for pages someone is typing on: once its fonts are here, a model is laid
+// out in the render it changed in.
+const measures = new Map<string, Metrics>();
+export function useLiveLayout(model: DocModel): { layout: Layout | null; metrics: Metrics | null; error: string } {
+  const families = familiesOf(model);
+  const key = Object.values(families).join("|");
+  const [, setLoaded] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    if (measures.has(key)) return;
+    let live = true;
+    metricsOf(familiesOf(model), browserFonts)
+      .then((metrics) => { measures.set(key, metrics); if (live) setLoaded(key); })
+      .catch((cause: Error) => { if (live) setError(cause.message); });
+    return () => { live = false; };
+  }, [key, model]);
+  const metrics = measures.get(key) ?? null;
+  const layout = useMemo(() => (metrics ? layoutDocument(model, metrics) : null), [model, metrics]);
+  return { layout, metrics, error };
+}
+
+function Item({ item, fonts, sources }: { item: LayoutItem; fonts: Layout["fonts"]; sources: Sources }) {
   switch (item.kind) {
     case "text": {
       const [face, style] = item.face.split("-") as [keyof Layout["fonts"], string];
@@ -57,24 +78,32 @@ function Item({ item, fonts, sources }: { item: LayoutItem; fonts: Layout["fonts
   }
 }
 
-export function LayoutPages({ layout }: { layout: Layout }) {
-  // One data URL per picture, however many pages show it.
-  const sources = useMemo(() => {
-    const made = new Map<unknown, string>();
-    for (const page of layout.pages)
+type Sources = Map<unknown, string>;
+// One data URL per picture, however many pages show it.
+export function usePictureSources(layout: Layout | null): Sources {
+  const [made] = useState<Sources>(() => new Map());
+  return useMemo(() => {
+    for (const page of layout?.pages ?? [])
       for (const item of page.items) if (item.kind === "image" && !made.has(item.image)) made.set(item.image, imageSrc(item.image));
     return made;
-  }, [layout]);
+  }, [layout, made]);
+}
+
+export const LayoutSheet = memo(function LayoutSheet({ page, of, fonts, sources }: { page: LayoutPage; of: number; fonts: Layout["fonts"]; sources: Sources }) {
+  return (
+    <svg className="document-preview-page" viewBox={`0 0 ${LETTER.width} ${LETTER.height}`} role="img" aria-label={`Page ${page.number} of ${of}`} data-page={page.number}>
+      <rect width={LETTER.width} height={LETTER.height} fill="#ffffff" />
+      {page.items.map((item, index) => <Item key={index} item={item} fonts={fonts} sources={sources} />)}
+    </svg>
+  );
+});
+
+export function LayoutPages({ layout }: { layout: Layout }) {
+  const sources = usePictureSources(layout);
   return (
     <div className="document-preview-pages theme-light">
       <style>{previewFontFaces}</style>
-      {layout.pages.map((page) => (
-        <svg key={page.number} className="document-preview-page" viewBox={`0 0 ${LETTER.width} ${LETTER.height}`} role="img"
-          aria-label={`Page ${page.number} of ${layout.pages.length}`} data-page={page.number}>
-          <rect width={LETTER.width} height={LETTER.height} fill="#ffffff" />
-          {page.items.map((item, index) => <Item key={index} item={item} fonts={layout.fonts} sources={sources} />)}
-        </svg>
-      ))}
+      {layout.pages.map((page) => <LayoutSheet key={page.number} page={page} of={layout.pages.length} fonts={layout.fonts} sources={sources} />)}
     </div>
   );
 }

@@ -4,7 +4,7 @@ import { renderPdf } from "../../../shared/doc-pdf";
 import { generatedFileName } from "../../../shared/file-names";
 import { imageSize } from "../../../shared/image-size";
 import { buildProposalModel, type RenderInput } from "../../../shared/proposal-model";
-import { insertPictures } from "../../../shared/section-layout";
+import { placedPictures } from "../../../shared/rich-text";
 import type { Actor } from "../../../shared/access";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
@@ -31,7 +31,7 @@ export async function savedBeoInput(db: DbLike, env: Partial<Bindings>, beo: typ
     ...[logo, watermark].flatMap((one) => (one ? [one.attachmentId] : [])),
     ...document.photos.map((photo) => photo.attachmentId),
     ...areaPhotos.map((photo) => photo.attachmentId),
-    ...insertPictures(document.layout),
+    ...placedPictures(template.content, document),
   ]);
   const [salesperson] = event.assignedSalespersonId ? await profileOf(db, event.assignedSalespersonId) : [];
   return {

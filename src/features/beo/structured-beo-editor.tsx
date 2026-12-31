@@ -32,11 +32,15 @@ import { Dialog } from "../../components/shared/dialog";
 import { TimeInput } from "../../components/shared/time-input";
 import { usePhone } from "../../components/shared/use-phone";
 import { eventTimelineApi } from "../../services/event-timeline";
+import { uploadPhoto } from "../../services/photos";
 import { preparationApi } from "../../services/preparation";
 import { beoApi } from "../../services/beo";
 import { DownloadMenu } from "../documents/export/download-menu";
 import type { ExportFormat } from "../documents/export/file-names";
 import type { DocImage } from "../../../shared/doc-model";
+import { changedDocument, keepingPlaces } from "../documents/layout-mode/host";
+import { useDocumentHistory } from "../documents/layout-mode/history";
+import { LayoutMode, ModeSwitch, type EditorMode } from "../documents/layout-mode/layout-mode";
 import { DocumentPreview } from "../documents/render/document-preview";
 import { buildProposalModel, renderValues } from "../../../shared/proposal-model";
 import { loadPictures, renderInputOf } from "../documents/render/structured-files";
@@ -93,6 +97,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [mode, setMode] = useState<EditorMode>("content");
   const [reviewing, setReviewing] = useState(false);
   // Review changes: the BEO as the re-sync makes it, worked out when the review opens.
   const [resynced, setResynced] = useState<StructuredDocument | null>(null);
@@ -142,11 +147,13 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   const editable = Boolean(canEdit && mine && document && !saving);
   // Escape: from the preview back to the editor, from the editor to the BEO.
   useCancelEditing(editable && view.id ? () => (preview ? setPreview(false) : navigate(`/events/${eventId}/beo/${view.id}`)) : null);
-  const change = (next: StructuredDocument) => {
+  // Undo keeps what the event has now: only the BEO's own work goes back.
+  const history = useDocumentHistory(document, (next) => {
     setDocument(next);
     dirtyRef.current = true;
     setDirty(true);
-  };
+  }, withEventRecords);
+  const change = (next: StructuredDocument, step = "content") => history.change(document ? keepingPlaces(document, next) : next, step);
   const setParts = (next: Partial<BeoParts>) => document && change({ ...document, beo: { ...partsOf(document), ...next } });
   const setOwn = (next: Partial<BeoOwnText>) => document && change(withOwnText(document, next));
   // The BEO as it is now. With unsaved work here, only the event's records and
@@ -297,12 +304,27 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
   );
   const canvas = (
     <div className="structured-editor-blocks structured-beo-page" role="region" aria-label="BEO Document">
-      <LockedHeader blocks={data.context.template.content.blocks} document={document} values={values} hint={lockedHint} />
+      <LockedHeader blocks={data.context.template.content.blocks} document={document} values={values} pictures={pictureUrls} hint={lockedHint} />
       {sections.map((section) => (
         <BeoSectionView key={section.key} section={section} values={values} props={props} parts={parts} setParts={setParts} setOwn={setOwn} event={event}
           onTimeline={refreshNow} recipeNotes={recipeNotes} live={{ canCheckOff: view.canCheckOff, onView, onPhotos: refreshNow }} />
       ))}
     </div>
+  );
+  const addCustom = data.canEdit && (
+    <Button variant="ghost" className="structured-rail-add" disabled={!editable || document.customSections.length >= 30}
+      onClick={() => change({ ...document, customSections: [...document.customSections, blankCustomSection()] })}>
+      <Plus size={14} aria-hidden /><T id="structured-beo.rail.add-custom">Custom Section</T>
+    </Button>
+  );
+  const modeSwitch = <ModeSwitch mode={mode} onChange={setMode} />;
+  const pages = mode === "layout" && input && (
+    <LayoutMode host={{
+      input, of: "document", editable, history: history.controls, eventId, footer: addCustom,
+      onChange: (made, step) => { if (history.now.current) history.change(changedDocument(history.now.current, made), step); },
+      upload: async (file) => { const { id, urls } = await uploadPhoto(file, { area: "marketing", eventId, label: "" }); return { id, url: urls.display ?? urls.thumb }; },
+      onPictures: (more) => setPictureUrls((current) => ({ ...current, ...more })),
+    }} />
   );
   const reviewDialog = (
     <Dialog open={reviewing} onClose={() => setReviewing(false)} size="md"
@@ -361,8 +383,11 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
           </Block>
           <Block id="notices" name="Proposal Changed" h={6}>{notices}</Block>
           <Block id="sections" name="BEO Sections" h={40}>
-            <PhoneChips chips={beoChips(sections, document.customSections)} />
-            {canvas}
+            {modeSwitch}
+            {pages || <>
+              <PhoneChips chips={beoChips(sections, document.customSections)} />
+              {canvas}
+            </>}
           </Block>
         </PageGrid>
         <PhoneBar start={(
@@ -396,6 +421,7 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
               </nav>
             }
             badges={builtFrom}
+            view={modeSwitch}
             state={readOnlyState
               ? <T id="structured-beo.head.read-only">Read-only</T>
               : dirty ? <T id="structured-beo.phone.unsaved">Unsaved changes</T> : <T id="structured-beo.head.saved">No unsaved changes</T>}
@@ -416,18 +442,14 @@ export function StructuredBeoEditor({ event, view, onView }: { event: FlowEvent;
         </Block>
         <Block id="notices" name="Proposal Changed" h={6}>{notices}</Block>
         <Block id="sections" name="BEO Sections" h={40}>
-          <ColorKey entries={beoKey} />
-          <div className="structured-editor-body">
-            <SectionsRail items={rail} sections={document.customSections} editable={editable}
-              onSections={(customSections) => change({ ...document, customSections })}
-              footer={data.canEdit && (
-                <Button variant="ghost" className="structured-rail-add" disabled={!editable || document.customSections.length >= 30}
-                  onClick={() => change({ ...document, customSections: [...document.customSections, blankCustomSection()] })}>
-                  <Plus size={14} aria-hidden /><T id="structured-beo.rail.add-custom">Custom Section</T>
-                </Button>
-              )} />
-            {canvas}
-          </div>
+          {pages || <>
+            <ColorKey entries={beoKey} />
+            <div className="structured-editor-body">
+              <SectionsRail items={rail} sections={document.customSections} editable={editable}
+                onSections={(customSections) => change({ ...document, customSections })} footer={addCustom} />
+              {canvas}
+            </div>
+          </>}
         </Block>
       </PageGrid>
       {reviewDialog}
@@ -607,7 +629,7 @@ function BeoSectionView({ section, values, props, parts, setParts, setOwn, event
       const block = section.blocks.find((one) => one.kind === "photos");
       return card(<PhotosEditor {...props} block={block ?? { id: "photos", kind: "photos", heading: "", maxPhotos: 60, perRow: 3 }} />);
     }
-    case "custom": return card(<CustomSections document={document} editable={editable} onChange={props.onChange} priced={false}
+    case "custom": return card(<CustomSections {...props} priced={false}
       mark={(one) => beoCustomEmpty(one, values) && <NotPrinting />} />);
     case "menu":
     case "drinks":
@@ -774,7 +796,7 @@ function FoodReadyBy({ eventId, time, editable, onSaved, onError }: {
 
 // The locked header text (edited only in Company settings › Templates): a card with
 // the Locked text chip, the hint as its tooltip.
-function LockedHeader({ blocks, document, values, hint }: { blocks: TemplateBlock[]; document: StructuredDocument; values: Partial<Record<string, string>>; hint: string }) {
+function LockedHeader({ blocks, document, values, pictures, hint }: { blocks: TemplateBlock[]; document: StructuredDocument; values: Partial<Record<string, string>>; pictures: Record<string, string>; hint: string }) {
   const locked = blocks.filter((block) => block.kind === "locked");
   if (!locked.length) return null;
   const title = locked.map((block) => blockTitle(block)).join(" · ");
@@ -784,7 +806,7 @@ function LockedHeader({ blocks, document, values, hint }: { blocks: TemplateBloc
       {locked.map((block) => block.kind === "locked" && (
         <Fragment key={block.id}>
           {!beoSectionPrints({ key: "locked", block }, document, values) && <div><NotPrinting /></div>}
-          <RichView doc={block.content} values={values} />
+          <RichView doc={block.content} values={values} pictures={pictures} />
         </Fragment>
       ))}
     </EditorCard>

@@ -3,7 +3,7 @@ import type { Actor } from "../../../shared/access";
 import { beoOwnTextSchema } from "../../../shared/beo";
 import { beoOwnText, beoValues, ownBeoDocument, withEventRecords } from "../../../shared/beo-document";
 import { beoLineChanges, pruneServings } from "../../../shared/beo-servings";
-import { insertPictures } from "../../../shared/section-layout";
+import { placedPictures } from "../../../shared/rich-text";
 import {
   beoRecipeIds,
   beoSectionChanges,
@@ -163,7 +163,7 @@ export async function getStructuredBeo(db: Db, actor: Actor, env: Partial<Bindin
         ...[template.content.style.logo, template.content.style.watermark].flatMap((one) => (one ? [one.attachmentId] : [])),
         ...document.photos.map((photo) => photo.attachmentId),
         ...(document.beo?.areaPhotos ?? []).map((photo) => photo.attachmentId),
-        ...insertPictures(document.layout),
+        ...placedPictures(template.content, document),
       ]),
       company: (await getCachedSettings(db)).company.name,
     },

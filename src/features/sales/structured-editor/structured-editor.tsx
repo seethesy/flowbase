@@ -42,6 +42,9 @@ import { countOf, draftOf, type EventDraft } from "../../events/event-form";
 import { DownloadMenu } from "../../documents/export/download-menu";
 import { saveBlob } from "../../documents/export/download";
 import { proposalFileName, type ExportFormat } from "../../documents/export/file-names";
+import { changedDocument, keepingPlaces } from "../../documents/layout-mode/host";
+import { useDocumentHistory } from "../../documents/layout-mode/history";
+import { LayoutMode, ModeSwitch, type EditorMode } from "../../documents/layout-mode/layout-mode";
 import { DocumentPreview } from "../../documents/render/document-preview";
 import { breakdownLabels, buildProposalModel, renderValues } from "../../../../shared/proposal-model";
 import { loadPictures, renderInputOf, structuredFiles } from "../../documents/render/structured-files";
@@ -130,6 +133,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [mode, setMode] = useState<EditorMode>("content");
   const [offer, setOffer] = useState<StructuredDraft | null>(null);
   const [pictureUrls, setPictureUrls] = useState<Record<string, string>>({});
   const [pictures, setPictures] = useState<Map<string, DocImage>>(new Map());
@@ -225,13 +229,13 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
   const editable = mine && !!document && !saving;
   // Escape: from the preview back to the editor, from the editor to the proposal.
   useCancelEditing(editable ? () => (preview ? setPreview(false) : navigate(proposalPath(proposalId))) : null);
-  const change = (changed: StructuredDocument) => {
-    const next = document ? withoutStalePdfTotal(changed, document) : changed;
+  const history = useDocumentHistory(document, (next) => {
     setDocument(next);
     dirtyRef.current = true;
     setDirty(true);
     writeStructuredDraft(key, next);
-  };
+  });
+  const change = (changed: StructuredDocument, step = "content") => history.change(document ? keepingPlaces(document, withoutStalePdfTotal(changed, document)) : changed, step);
   // The event's values after a field was saved to the event.
   const refreshValues = useCallback(async () => {
     const latest = context?.versionId && !fresh ? await proposalsApi.structured(proposalId) : await proposalsApi.newStructured(proposalId, startFrom);
@@ -348,6 +352,21 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
   // Where the document comes from: the phone's header and the desktop's crumbs.
   const made = pdfId ? <T id="structured-editor.head.imported">Imported from a PDF</T> : <T id="structured-editor.head.new">New from template</T>;
   const original = beside && pdf && <PdfBeside version={pdf} />;
+  const modeSwitch = <ModeSwitch mode={mode} onChange={setMode} />;
+  const pages = mode === "layout" && input && (
+    <LayoutMode host={{
+      input, of: "document", editable, history: history.controls, eventId: context.eventId,
+      onChange: (made, step) => { if (history.now.current) history.change(changedDocument(history.now.current, made), step); },
+      upload: async (file) => { const { id, urls } = await uploadPhoto(file, { area: "marketing", eventId: context.eventId ?? undefined, label: "" }); return { id, url: urls.display ?? urls.thumb }; },
+      onPictures: (more) => setPictureUrls((current) => ({ ...current, ...more })),
+      footer: custom && (
+        <Button variant="ghost" className="structured-rail-add" disabled={!editable || document.customSections.length >= 30}
+          onClick={() => change({ ...document, customSections: [...document.customSections, blankCustomSection()] })}>
+          <Plus size={14} aria-hidden /><T id="structured-editor.custom.add">Add Custom Section</T>
+        </Button>
+      ),
+    }} />
+  );
   if (phone)
     return (
       <div ref={setFrame} className={`structured-editor structured-editor--phone${readOnly ? " is-read-only" : ""}`}>
@@ -361,8 +380,11 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
         </PhoneHeader>
         {notices}
         {original}
-        <PhoneChips chips={proposalChips(blocks, document.customSections)} />
-        <div className="structured-editor-blocks">{blockEditors}</div>
+        {modeSwitch}
+        {pages || <>
+          <PhoneChips chips={proposalChips(blocks, document.customSections)} />
+          <div className="structured-editor-blocks">{blockEditors}</div>
+        </>}
         <PhoneBar start={<><T id="structured-editor.phone.estimated-total">Estimated Total</T><strong aria-label="Estimated Total">{formatCents(total)}</strong></>}>
           <Button variant="outline" onClick={() => setPreview(true)}><T id="structured-editor.phone.preview">Preview</T></Button>
           <Button shortcut="save" disabled={!editable || (!dirty && !unsaved)} onClick={() => void save()}>
@@ -384,6 +406,7 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
               : made}
           </nav>
         }
+        view={modeSwitch}
         state={dirty ? <T id="structured-editor.head.unsaved">Draft · unsaved changes</T> : <T id="structured-editor.head.saved">No unsaved changes</T>}
         actions={
           <>
@@ -396,21 +419,23 @@ export function StructuredEditor({ proposalId, fresh, userId, pdf }: { proposalI
         }
       />
       {notices}
-      <ColorKey entries={proposalKey} />
-      <div className={`structured-editor-body${rail ? " has-summary-rail" : ""}${original ? " has-pdf" : ""}`}>
-        <SectionsRail
-          items={blocks.map((block) => ({ id: block.id, href: `#block-${block.id}`, label: blockTitle(block), kind: block.kind, custom: block.kind === "custom" }))}
-          sections={document.customSections} editable={editable}
-          onSections={(customSections) => change({ ...document, customSections })} />
-        <div className="structured-editor-blocks">{blockEditors}</div>
-        {rail && (
-          <div className="structured-summary-rail">
-            {summaries.food && <FoodSummary context={context} document={document} />}
-            {summaries.drinks && <DrinksSummary document={document} />}
-          </div>
-        )}
-        {original}
-      </div>
+      {pages || <>
+        <ColorKey entries={proposalKey} />
+        <div className={`structured-editor-body${rail ? " has-summary-rail" : ""}${original ? " has-pdf" : ""}`}>
+          <SectionsRail
+            items={blocks.map((block) => ({ id: block.id, href: `#block-${block.id}`, label: blockTitle(block), kind: block.kind, custom: block.kind === "custom" }))}
+            sections={document.customSections} editable={editable}
+            onSections={(customSections) => change({ ...document, customSections })} />
+          <div className="structured-editor-blocks">{blockEditors}</div>
+          {rail && (
+            <div className="structured-summary-rail">
+              {summaries.food && <FoodSummary context={context} document={document} />}
+              {summaries.drinks && <DrinksSummary document={document} />}
+            </div>
+          )}
+          {original}
+        </div>
+      </>}
       {leave}
     </div>
   );
@@ -493,7 +518,7 @@ function BlockEditor(props: BlockProps) {
   switch (block.kind) {
     case "locked":
       return card(
-        <RichView doc={block.content} values={renderValues(context)} />,
+        <RichView doc={block.content} values={renderValues(context)} pictures={props.pictureUrls} />,
         <Chip kind="locked" icon={<Lock size={11} aria-hidden />} title={lockedHint}><T id="structured-editor.key.locked">Locked Client Text</T></Chip>,
       );
     case "fields":
@@ -751,7 +776,7 @@ export const blankCustomSection = (): CustomSection => ({ id: newId("custom"), t
 
 // A BEO's custom sections have no priced lines (`priced` false).
 // `mark` is shown beside a section's title (the BEO says which don't print).
-export function CustomSections({ document, editable, onChange, priced = true, mark }: Pick<BlockProps, "document" | "editable" | "onChange"> & {
+export function CustomSections({ context, document, editable, onChange, pictureUrls, priced = true, mark }: Pick<BlockProps, "context" | "document" | "editable" | "onChange" | "pictureUrls"> & {
   priced?: boolean;
   mark?: (section: CustomSection) => ReactNode;
 }) {
@@ -759,6 +784,7 @@ export function CustomSections({ document, editable, onChange, priced = true, ma
   // lines are rows that open a sheet.
   const phone = usePhone();
   const sections = document.customSections;
+  const text = { style: context.template.content.style, pictures: pictureUrls };
   const update = (index: number, change: Partial<CustomSection>) =>
     onChange({ ...document, customSections: sections.map((section, at) => (at === index ? { ...section, ...change } : section)) });
   return (
@@ -773,8 +799,8 @@ export function CustomSections({ document, editable, onChange, priced = true, ma
               onClick={() => onChange({ ...document, customSections: sections.filter((_, at) => at !== index) })}><Trash2 size={14} aria-hidden /></Button>
           </div>
           {phone
-            ? <PhoneRichText label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable} onChange={(content) => update(index, { content })} />
-            : <RichField label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable}
+            ? <PhoneRichText {...text} label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable} onChange={(content) => update(index, { content })} />
+            : <RichField {...text} label={`Text of ${section.title || `custom section ${index + 1}`}`} value={section.content} disabled={!editable}
               onChange={(content) => update(index, { content })} />}
           {priced && (phone
             ? <PhoneCustomLines section={section} editable={editable} onChange={(lines) => update(index, { lines })} />
@@ -829,14 +855,14 @@ function CustomLines({ section, editable, onChange }: { section: CustomSection; 
 
 // A phone shows a section's text as it reads; a tap opens the same
 // editor as on desktop, full width.
-type RichNodeLike = { text?: string; content?: RichNodeLike[] };
-const hasText = (node: RichNodeLike): boolean => Boolean(node.text?.trim()) || (node.content ?? []).some(hasText);
-function PhoneRichText({ label, value, disabled, onChange }: { label: string; value: CustomSection["content"]; disabled: boolean; onChange: (value: CustomSection["content"]) => void }) {
+type RichNodeLike = { type?: string; text?: string; content?: RichNodeLike[] };
+const hasText = (node: RichNodeLike): boolean => Boolean(node.text?.trim()) || node.type === "image" || (node.content ?? []).some(hasText);
+function PhoneRichText({ label, value, style, pictures, disabled, onChange }: Pick<Parameters<typeof RichField>[0], "label" | "value" | "style" | "pictures" | "onChange"> & { disabled: boolean }) {
   const [open, setOpen] = useState(false);
-  if (open && !disabled) return <RichField label={label} value={value} onChange={onChange} />;
+  if (open && !disabled) return <RichField label={label} value={value} style={style} pictures={pictures} onChange={onChange} />;
   return (
     <button type="button" className="doc-phone-rich" aria-label={label} disabled={disabled} onClick={() => setOpen(true)}>
-      {hasText(value as RichNodeLike) ? <RichView doc={value} /> : <span className="muted"><T id="structured-editor.phone.add-text">Tap to add text</T></span>}
+      {hasText(value as RichNodeLike) ? <RichView doc={value} pictures={pictures} /> : <span className="muted"><T id="structured-editor.phone.add-text">Tap to add text</T></span>}
     </button>
   );
 }

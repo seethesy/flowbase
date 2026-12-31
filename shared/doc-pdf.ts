@@ -146,10 +146,12 @@ export async function drawLayout(pdf: PDFDocument, layout: Layout, fonts: Fonts)
 // The model laid out with these fonts (a new PDF document holds them).
 export async function prepare(model: DocModel, load: FontLoader) {
   const pdf = await PDFDocument.create();
-  const families: Layout["fonts"] = { body: model.page?.font ?? "Times New Roman", heading: model.page?.headingFont ?? model.page?.font ?? "Times New Roman", fallback: FALLBACK_FONT };
-  const fonts = await embedFonts(pdf, families, load);
+  const fonts = await embedFonts(pdf, familiesOf(model), load);
   return { pdf, fonts, layout: layoutDocument(model, fonts.metrics) };
 }
+// The fonts a model is written in, and what measures text in them.
+export const familiesOf = ({ page }: DocModel): Layout["fonts"] => ({ body: page?.font ?? "Times New Roman", heading: page?.headingFont ?? page?.font ?? "Times New Roman", fallback: FALLBACK_FONT });
+export const metricsOf = async (families: Layout["fonts"], load: FontLoader): Promise<Metrics> => (await embedFonts(await PDFDocument.create(), families, load)).metrics;
 
 // The model a Word file is written from. Sections side by side stand as the pages
 // have them, so the file and the PDF move the same ones to the next page.

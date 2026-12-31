@@ -4,6 +4,7 @@ import { blockTitle, fillTokens, tokensIn, type BlockOf, type PublishedTemplate,
 import { timelineWhoLabel, type EventTimeline } from "./event-timeline";
 import { beoLineKey, drinkLineKeys } from "./structured-beo";
 import { beoPartsSchema, structuredDocumentSchema, type BeoAreaPhoto, type BeoParts, type BeoTimelineRow, type CustomSection, type StructuredDocument } from "./structured-document";
+import { attachedPictures } from "./rich-text";
 import { tiptapToModel } from "./tiptap-doc";
 import { formatBusinessDate, formatBusinessTime } from "./time";
 
@@ -228,11 +229,11 @@ function richLines(content: RichDoc, values: Values) {
 function lockedEmpty(block: BlockOf<"locked">, values: Values) {
   const lines = richLines(block.content, values);
   const body = lines.filter((line) => !line.heading && line.typed);
-  return !(body.length ? body : lines).some((line) => line.filled);
+  return !attachedPictures(block.content).length && !(body.length ? body : lines).some((line) => line.filled);
 }
 // A custom section is its text; its title alone is a heading over nothing.
 export const beoCustomEmpty = (section: Pick<CustomSection, "content">, values: Values = {}) =>
-  !richLines(section.content, values).some((line) => line.filled);
+  !attachedPictures(section.content).length && !richLines(section.content, values).some((line) => line.filled);
 
 // The menu groups' kitchen notes that print, by group: under the group's dishes,
 // or the whole menu's (its group is "") when no dish has one.

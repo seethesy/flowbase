@@ -35,6 +35,7 @@ const defaultPlace: SectionPlace = sectionPlaceSchema.parse({});
 export const textLooks = ["body", "heading", "subheading", "small"] as const;
 export type TextLook = (typeof textLooks)[number];
 export const textAligns = ["left", "center", "right", "justify"] as const;
+export type TextAlign = (typeof textAligns)[number];
 export const MAX_INDENT = 8;
 // The look of one line of text; what isn't set is the template's.
 export const lineStyleSchema = z.object({

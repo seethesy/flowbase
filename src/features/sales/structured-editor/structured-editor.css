@@ -13,6 +13,13 @@
 .rich-field-content:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 .rich-field-content p { margin: 0 0 4px; }
 .rich-field-content table td, .rich-field-content table th { border: 1px solid var(--border); padding: 2px 6px; min-width: 40px; }
+/* What Layout mode gives a text: a line's style, pictures, dividers, page breaks. */
+:is(.rich-field-content, .rich-view) [data-look="heading"] { font-size: 1.25em; font-weight: 700; }
+:is(.rich-field-content, .rich-view) [data-look="subheading"] { font-size: 1.1em; font-weight: 700; }
+:is(.rich-field-content, .rich-view) [data-look="small"] { color: var(--muted); font-size: 0.85em; }
+:is(.rich-field-content, .rich-view) img { max-width: 100%; height: auto; }
+:is(.rich-field-content, .rich-view) hr { margin: 6px 0; border: 0; border-top: 1px solid var(--border-dark); }
+.rich-field-content [data-page-before] { border-top: 1px dashed var(--primary); }
 .template-token { display: inline-block; padding: 0 4px; border-radius: 4px; background: var(--soft); color: var(--doc-field); font-weight: 600; }
 .structured-preview { display: flex; flex-direction: column; gap: var(--space-2); background: var(--soft); border-radius: var(--radius); padding: var(--space-2); }
 .structured-preview-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); position: sticky; top: 0; z-index: var(--z-page-sticky); background: var(--soft); padding: var(--space-1) 0; }

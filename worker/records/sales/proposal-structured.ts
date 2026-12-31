@@ -21,7 +21,7 @@ import type { Db } from "../../db/client";
 import type { DbLike } from "../../db/client";
 import { barInventoryItems, events, inventoryRentalDetails, masterInventoryItems, proposalVersions, recipes, users } from "../../db/schema";
 import { ApiError } from "../../hono";
-import { insertPictures } from "../../../shared/section-layout";
+import { placedPictures } from "../../../shared/rich-text";
 import { getCachedSettings } from "../settings/settings";
 import { choosablePublishedTemplate, defaultPublishedTemplate, proposalTemplateChoices, publishedTemplateVersion } from "../settings/document-templates";
 import { draftValuesFor } from "./proposal-drafts";
@@ -75,7 +75,7 @@ const pictures = (db: Db, actor: Actor, env: Partial<Bindings>, template: Publis
   pictureUrls(db, actor, env, [
     ...[template.content.style.logo, template.content.style.watermark].flatMap((one) => (one ? [one.attachmentId] : [])),
     ...document.photos.map((photo) => photo.attachmentId),
-    ...insertPictures(document.layout),
+    ...placedPictures(template.content, document),
   ]);
 
 export async function getStructuredProposal(db: Db, actor: Actor, env: Partial<Bindings>, id: string): Promise<StructuredContext> {

@@ -1,0 +1,98 @@
+/* Layout mode of the document editors: the rows of controls, the Sections list and
+   the pages with what is chosen on them. */
+.doc-layout-mode { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.doc-layout-bars { position: sticky; top: 0; z-index: var(--z-page-sticky); display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.doc-layout-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px var(--space-3); }
+.doc-layout-bar:last-child { min-height: 45px; }
+.doc-layout-tools { display: flex; flex: none; flex-wrap: inherit; align-items: center; gap: 6px; }
+.doc-layout-bar + .doc-layout-bar { border-top: 1px solid var(--border); }
+.doc-layout-bar-rule { flex: none; width: 1px; height: 22px; background: var(--border); }
+.doc-layout-bar-name { flex: none; overflow: hidden; max-width: 130px; font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.doc-layout-bar .doc-layout-tool { flex: none; min-height: 32px; padding: 5px 7px; border: 1px solid transparent; gap: 5px; font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+.doc-layout-bar .doc-layout-tool.btn-icon { width: 30px; }
+.doc-layout-bar .doc-layout-tool.is-on { border-color: var(--primary-soft-strong); background: var(--soft); color: var(--primary-text-strong); }
+.doc-layout-bar .segmented-control { flex: none; }
+.doc-layout-bar .fb-select { flex: none; min-height: 32px; font-size: 0.8125rem; }
+.doc-layout-style { width: 122px; }
+.doc-layout-size { width: 82px; }
+.doc-layout-fit { width: 88px; }
+.doc-layout-section-menu { width: 168px; }
+.doc-layout-color-menu { padding-inline: 7px; }
+.doc-layout-color-menu .doc-layout-swatch { width: 10px; height: 10px; border-radius: 3px; }
+.doc-layout-bar .doc-layout-color-menu:disabled { opacity: 0.5; }
+.doc-layout-color { display: inline-flex; align-items: center; gap: var(--space-2); }
+.doc-layout-swatch { flex: none; width: 14px; height: 14px; border: 1px solid var(--border-dark); border-radius: 4px; }
+.doc-layout-bar > .doc-layout-bar-name { width: 130px; }
+.doc-layout-reset { margin-left: auto; }
+.doc-layout-note { margin: 0; font-size: 0.75rem; }
+.doc-layout-note:empty { display: none; }
+
+.doc-layout-body { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.doc-layout-sections { position: sticky; top: calc(var(--doc-layout-bars, 96px) + var(--space-3)); overflow: auto; max-height: calc(100dvh - var(--doc-layout-bars, 96px) - var(--space-3) * 2); display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.doc-layout-sections h3 { margin: 0; font-size: 0.875rem; }
+.doc-layout-sections ol { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.doc-layout-section-row { display: flex; align-items: center; gap: 6px; padding: 2px 6px 2px 2px; border-radius: 6px; }
+.doc-layout-section-row.is-chosen { background: var(--soft); font-weight: 600; }
+.doc-layout-section-row.is-empty .doc-layout-section-name { color: var(--muted); }
+.doc-layout-section-row[data-drop-target] { box-shadow: inset 0 2px 0 var(--primary); }
+.doc-layout-section-row small { flex: none; font-weight: 400; }
+.doc-layout-section-name { flex: 1 1 auto; overflow: hidden; min-width: 0; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 0.8125rem; text-align: left; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.doc-layout-section-name:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+.doc-layout-handle-room { flex: none; width: 18px; }
+
+/* The pages, on a desk. */
+.doc-layout-pages { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-4); min-width: 0; padding: var(--space-4); border-radius: var(--radius); background: var(--surface-muted); cursor: text; }
+.doc-layout-sheet { position: relative; width: min(100%, 816px); }
+.doc-layout-sheet .document-preview-page { display: block; width: 100%; }
+.doc-layout-lines { position: absolute; inset: 0; outline: none; }
+.doc-layout-line { position: absolute; border-radius: 2px; }
+.doc-layout-line:hover { box-shadow: 0 0 0 2px var(--primary-soft-strong); }
+.doc-layout-line[aria-selected="true"] { background: var(--primary-soft-strong); box-shadow: 0 0 0 2px var(--primary-soft-strong); }
+.doc-layout-lines:focus-visible .doc-layout-line[aria-selected="true"] { box-shadow: 0 0 0 1.5px var(--primary); }
+/* A typed text is one of the lines too; its own cursor shows where it is chosen. */
+.doc-layout-line[aria-label^="Text of"]:hover, .doc-layout-line[aria-label^="Text of"][aria-selected="true"] { background: none; box-shadow: none; }
+.doc-layout-lines:focus-visible .doc-layout-line[aria-label^="Text of"][aria-selected="true"] { box-shadow: 0 0 0 1.5px var(--primary); }
+.doc-layout-section, .doc-layout-selection, .doc-layout-object, .doc-layout-cursor { position: absolute; pointer-events: none; }
+.doc-layout-section { margin: -5px; padding: 5px; box-sizing: content-box; border: 1.5px solid var(--primary); border-radius: 6px; }
+.doc-layout-selection { background: var(--primary); opacity: 0.28; }
+.doc-layout-object { outline: 2px solid var(--primary); outline-offset: 2px; scroll-margin: 200px 0 40px; }
+.doc-layout-cursor { width: 0; border-left: 1.5px solid var(--primary-text-strong); scroll-margin: 200px 0 40px; animation: doc-layout-blink 1.1s steps(1) infinite; }
+.doc-layout-cursor.is-hidden { border-left-color: transparent; animation: none; }
+.doc-layout-section { scroll-margin: 200px 0 40px; }
+@keyframes doc-layout-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .doc-layout-cursor { animation: none; } }
+
+/* What takes the keys, out of sight where the cursor is. */
+.doc-layout-text-holder { position: absolute; overflow: hidden; width: 240px; height: 18px; opacity: 0; pointer-events: none; }
+.doc-layout-text { outline: none; font-size: 16px; }
+
+.doc-layout-break { position: absolute; display: flex; justify-content: center; height: 0; border-top: 1px dashed var(--primary); }
+.doc-layout-break-name { display: inline-flex; align-items: center; gap: 4px; height: 20px; margin-top: -10px; padding: 0 3px 0 9px; border: 1px solid var(--primary); border-radius: 999px; background: var(--surface); color: var(--primary-text-strong); font-size: 0.6875rem; font-weight: 600; white-space: nowrap; }
+.doc-layout-break-name button { display: inline-grid; place-items: center; width: 16px; height: 16px; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; cursor: pointer; }
+.doc-layout-break-name button:hover:not(:disabled) { background: var(--soft); }
+.doc-layout-break-name button:focus-visible { outline: 2px solid var(--primary); }
+.doc-layout-break.is-ignored { opacity: 0.5; }
+
+.doc-layout-edge { position: absolute; width: 0; cursor: col-resize; touch-action: none; }
+.doc-layout-edge::before { position: absolute; inset: 0 -4px; content: ""; }
+.doc-layout-edge::after { position: absolute; inset: 0 -1px; background: transparent; content: ""; }
+.doc-layout-edge:hover::after, .doc-layout-edge.is-moving::after, .doc-layout-edge:focus-visible::after { background: var(--primary); }
+.doc-layout-edge:focus-visible { outline: none; }
+
+/* Insert Table. */
+.doc-layout-table-size { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--space-4); }
+.doc-layout-table-grid { display: grid; grid-template-columns: repeat(8, 16px); gap: 2px; cursor: pointer; }
+.doc-layout-table-grid span { height: 12px; border: 1px solid var(--border-dark); border-radius: 2px; }
+.doc-layout-table-grid span.is-on { border-color: var(--primary); background: var(--soft); }
+.doc-layout-table-boxes { display: flex; flex-direction: column; gap: var(--space-3); }
+.doc-layout-table-boxes label { display: flex; flex-direction: column; gap: 4px; font-size: 0.8125rem; }
+.doc-layout-table-boxes input { width: 96px; }
+
+/* On a phone the pages have the width, and each row of controls goes sideways. */
+@media (max-width: 640px) {
+  .doc-layout-body { grid-template-columns: minmax(0, 1fr); }
+  .doc-layout-bar { flex-wrap: nowrap; overflow-x: auto; padding: 6px var(--space-2); scrollbar-width: none; }
+  .doc-layout-bar .doc-layout-tool, .doc-layout-bar .fb-select, .doc-layout-bar .segmented-control button { min-height: 44px; }
+  .doc-layout-bar .doc-layout-tool.btn-icon { width: 44px; }
+  .doc-layout-pages { padding: var(--space-2); }
+}

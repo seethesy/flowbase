@@ -110,10 +110,12 @@ const isText = (part: DocInline): part is DocRun => part.kind === "text";
 // The key of a paragraph: its first text's.
 const keyOf = (block: DocParagraph) => block.content.find((part): part is DocRun => isText(part) && part.src !== undefined)?.src;
 
-// Every text of a section with a key: its own, or its place in the section.
+// Every text of a section with a key: its own, that of the text it is beside, or its
+// place in the section.
 function keyed(blocks: readonly DocBlock[], section: string): DocBlock[] {
   const name = (block: DocParagraph, place: string): DocParagraph => {
-    const mark = (parts: DocInline[]) => parts.map((part) => (isText(part) && part.src === undefined ? { ...part, src: place, at: 0 } : part));
+    const beside = (parts: DocInline[], index: number) => [...parts.slice(index), ...parts.slice(0, index).reverse()].find((part): part is DocRun => isText(part) && part.src !== undefined)?.src;
+    const mark = (parts: DocInline[]) => parts.map((part, index) => (isText(part) && part.src === undefined ? { ...part, src: beside(parts, index) ?? place, at: 0 } : part));
     return { ...block, content: mark(block.content), ...(block.oneLine && { oneLine: mark(block.oneLine) }), ...(block.end && { end: mark(block.end) }) };
   };
   return blocks.map((block, index) => {
