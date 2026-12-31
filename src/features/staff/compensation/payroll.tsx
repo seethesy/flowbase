@@ -19,7 +19,7 @@ import { csvFileName, downloadCsv, toCsv } from "../../../services/csv";
 import { HoursStatusPill, None, OverPill, PayTile, PersonOf } from "./parts";
 import { LineAmount, LineHours, LineName, LineRate, shownLines, type ShownLine } from "./pay-lines";
 import { PayExceptionsCard } from "./pay-exceptions";
-import { NoSchedule, PeriodPicker, usePeriodParam } from "./period-picker";
+import { NoScheduleCard, PeriodPicker, usePeriodParam } from "./period-picker";
 import "./compensation.css";
 
 // Compensation › Payroll: what everyone is owed for a pay period at each pay rate,
@@ -52,7 +52,7 @@ function PayrollScreen() {
     <PageGrid pageKey="staff.payroll">
       {(!data || shown) && <Block id="totals" name="Totals" h={4}>{shown ? <PayrollTiles payroll={shown} /> : <LoadingSkeleton compact />}</Block>}
       <Block id="pay" name="Staff Pay" h={20}>
-        {data && !shown ? <section className="panel"><NoSchedule /></section> : <StaffPayCard payroll={shown} />}
+        {data && !shown ? <NoScheduleCard title={<T id="compensation.payroll.staff-pay">Staff Pay</T>} /> : <StaffPayCard payroll={shown} />}
       </Block>
       {data && <Block id="exceptions" name="Pay Exceptions" h={12}>
         <PayExceptionsCard period={shown?.view.period ?? null} edit={edit} onChanged={reload} />

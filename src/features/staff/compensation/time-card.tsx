@@ -36,7 +36,7 @@ export function TimeCard({ hours, onChanged }: { hours: MyHours & { view: NonNul
     {phone
       ? <TimeCards groups={groups} onEdit={approved ? undefined : setEditing} />
       : <TimeTable groups={groups} onEdit={approved ? undefined : setEditing}>
-        {!approved && <AddTime key={`${period.start}:${hours.positionId}`} blank={blank} {...fields} onAdded={onChanged} />}
+        {!approved && <AddTime key={period.start} blank={blank} {...fields} onAdded={onChanged} />}
       </TimeTable>}
     {!hours.rows.length && (phone || approved) && <EmptyState icon={Clock} title={<T id="compensation.time.empty">No time in this pay period yet.</T>} />}
     {editing === "new" && <TimeForm {...fields} start={blank} onClose={() => setEditing(null)}

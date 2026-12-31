@@ -212,8 +212,8 @@ describe("Payroll", () => {
     const [row] = (await hoursOf("casey")).rows;
     await save("casey", { change: [{ id: row.id, ...await typed({ date: "2026-11-03", start: "09:00", end: "15:00" }) }] });
     expect((await approve()).people[0].pay.totalCents).toBe(12_000);
-    const { rows } = await as("admin").send<{ rows: RecentChange[] }>("GET", "/api/settings/history?kind=pay");
-    const lines = rows.filter((entry) => entry.subject.includes("Nov 2")).map((entry) => recentChangeLines(entry).join("; ")).reverse();
+    const rows = await as("admin").send<RecentChange[]>("GET", "/api/settings/history?kind=pay");
+    const lines = rows.filter((entry) => entry.subject.startsWith("Payroll: Nov 2,")).map((entry) => recentChangeLines(entry).join("; ")).reverse();
     expect(lines).toHaveLength(3);
     expect(lines[0]).toContain("$100.00");
     expect(lines[1]).toContain("Forgot an hour");

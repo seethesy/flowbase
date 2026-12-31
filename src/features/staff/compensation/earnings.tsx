@@ -28,19 +28,17 @@ export function EarningsPage() {
   const { data } = earnings;
   const shown = data?.view && data.pay ? { view: data.view, pay: data.pay } : null;
   return <>
-    <PageHeader pageKey="compensation.earnings" foldAll={false} eyebrow={<T id="compensation.eyebrow">Compensation</T>} title={<T id="compensation.earnings.title">Earnings</T>}
+    <PageHeader pageKey="compensation.earnings" eyebrow={<T id="compensation.eyebrow">Compensation</T>} title={<T id="compensation.earnings.title">Earnings</T>}
       titleAside={<PeriodPicker view={data?.view} onChange={setPeriod} />} />
     <ErrorText message={earnings.error} />
     <PageGrid pageKey="compensation.earnings" columns={{ above: ["totals"], columns: [["this-period"], ["past-paychecks"]] }}>
-      <Block id="totals" name="Totals" h={4} fold={false}>
-        {!data ? <LoadingSkeleton compact /> : shown ? <EarningsTotals {...shown} /> : <section className="panel"><NoSchedule /></section>}
-      </Block>
-      <Block id="this-period" name="This Pay Period" h={14} fold={false}>
+      {(!data || shown) && <Block id="totals" name="Totals" h={4}>{shown ? <EarningsTotals {...shown} /> : <LoadingSkeleton compact />}</Block>}
+      <Block id="this-period" name="This Pay Period" h={14}>
         <Section title={<T id="compensation.this-period">This Pay Period</T>}>
-          {!data ? <LoadingSkeleton compact /> : <ThisPeriod pay={shown?.pay ?? null} waiting={data.waiting} />}
+          {!data ? <LoadingSkeleton compact /> : !shown ? <NoSchedule /> : <ThisPeriod pay={shown.pay} waiting={data.waiting} />}
         </Section>
       </Block>
-      <Block id="past-paychecks" name="Past Paychecks" h={14} fold={false}><PastPaychecks onOpen={(paycheck) => setPeriod(paycheck.start)} /></Block>
+      <Block id="past-paychecks" name="Past Paychecks" h={14}><PastPaychecks onOpen={(paycheck) => setPeriod(paycheck.start)} /></Block>
     </PageGrid>
   </>;
 }
@@ -67,12 +65,12 @@ function EarningsTotals({ view, pay }: Shown) {
   </div>;
 }
 
-function ThisPeriod({ pay, waiting }: { pay: PayResult | null; waiting: readonly WaitingEvent[] }) {
+function ThisPeriod({ pay, waiting }: { pay: PayResult; waiting: readonly WaitingEvent[] }) {
   const phone = usePhone();
-  const lines = pay ? shownLines(pay) : [];
+  const lines = shownLines(pay);
   const total = <T id="compensation.total-before-taxes">Total Before Taxes</T>;
   return <>
-    {!lines.length || !pay ? <EmptyState icon={Wallet} title={<T id="compensation.earnings.empty">No hours in this pay period yet.</T>} />
+    {!lines.length ? <EmptyState icon={Wallet} title={<T id="compensation.earnings.empty">No hours in this pay period yet.</T>} />
       : phone ? <ul className="pay-rows" data-testid="this-period">
         {lines.map((shown) => <li key={shown.key} className="pay-rows__line">
           <span className="pay-rows__parts"><LineRate shown={shown} times /><span className="pay-quiet"><LineName shown={shown} /></span></span><strong><LineAmount shown={shown} /></strong>

@@ -471,10 +471,10 @@ describe("email preferences", () => {
     expect(preferences.every((p) => !p.email && !p.sms)).toBe(true);
     expect(preferences.filter((p) => p.urgent).map((p) => p.type)).toEqual(["staff_assigned"]);
     const sections = (list: NotificationPreferences) => [...new Set(list.preferences.map((p) => p.section))];
-    expect(sections({ textsOff, preferences })).toEqual(["tasks", "schedule", "operations", "messages"]);
-    expect(sections(await preferencesOf(admin)).sort()).toEqual(["messages", "operations", "sales", "schedule", "tasks"]);
+    expect(sections({ textsOff, preferences })).toEqual(["tasks", "schedule", "operations", "messages", "pay"]);
+    expect(sections(await preferencesOf(admin)).sort()).toEqual(["messages", "operations", "pay", "sales", "schedule", "tasks"]);
     const engineers = await preferencesOf(eve);
-    expect(sections(engineers).sort()).toEqual(["developer", "messages", "operations", "sales", "schedule", "tasks"]);
+    expect(sections(engineers).sort()).toEqual(["developer", "messages", "operations", "pay", "sales", "schedule", "tasks"]);
     // On by email until someone unticks them.
     expect(engineers.preferences.filter((p) => p.email).map((p) => p.type)).toEqual(["inquiry_received", "proposal_answered", "system_health"]);
     const invalid = await drew.call("PUT", "/api/notifications/preferences", {

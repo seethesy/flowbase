@@ -16,7 +16,7 @@ import { addRate as addStaffRate, as, db, on, people, positionId, riley, setRate
 const rates = () => as("admin").send<PayRates>("GET", "/api/pay-settings/rates");
 const position = async (label: string) => (await rates()).positions.find((each) => each.name === label)!;
 const addRate = (...rate: Parameters<typeof addStaffRate>) => addStaffRate<StaffRate>(...rate);
-const history = async () => (await as("admin").send<{ rows: RecentChange[] }>("GET", "/api/settings/history?kind=pay")).rows;
+const history = () => as("admin").send<RecentChange[]>("GET", "/api/settings/history?kind=pay");
 const paid = async (person: { id: string; name: string }, label: string, day: string) =>
   rateIn(await payBook(db), { userId: person.id, name: person.name }, await positionId(label), day)?.rateCents ?? null;
 
@@ -137,7 +137,7 @@ it("writes one history entry per change with the old and the new amount, which o
     ["Staff Pay Rate: Casey Crew", "changed", "Avery Admin", ["Rate: $29.00 → $30.00"]],
     ["Staff Pay Rate: Casey Crew", "deleted", "Avery Admin", ["Rate: $30.00 → —"]],
     ["Pay Schedule", "changed", "Avery Admin",
-      ["First Day of a Pay Period: — → Nov 2, 2026", "Hours Due (Days After It Ends): — → 2", "Paycheck Date (Days After It Ends): — → 5"]],
+      ["Hours Due (Days After It Ends): — → 2", "First Day of a Pay Period: — → Nov 2, 2026", "Paycheck Date (Days After It Ends): — → 5"]],
   ]);
   // A role given Company Settings without Staff Pay is told nothing about it.
   const seen = await recentChanges(db, { userId: people.manager.id, role: "sales_manager" });

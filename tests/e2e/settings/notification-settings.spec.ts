@@ -31,7 +31,7 @@ const headings = (page: Page) => card(page).getByRole("heading", { level: 3 });
 
 test("a box saves as it is ticked and is still so after a reload, with no Save button", async ({ page }) => {
   await page.goto("/#/settings");
-  await expect(headings(page)).toHaveText(["Tasks", "My Schedule", "Sales", "Operations", "Messages"]);
+  await expect(headings(page)).toHaveText(["Tasks", "My Schedule", "Hours and Pay", "Sales", "Operations", "Messages"]);
   await expect(card(page).getByRole("button", { name: /save/i })).toHaveCount(0);
   for (const on of [true, false]) {
     await tick(page, "Task Assigned Email", on);
@@ -63,7 +63,7 @@ test("Unselect All Text clears every Text box and leaves Email alone, also after
 test("each role reads only its own sections, and Developer only the Software Engineer", async ({ browser }) => {
   const partTime = await openAs(browser, "part_time_staff");
   await partTime.goto("/#/settings");
-  await expect(headings(partTime)).toHaveText(["Tasks", "My Schedule", "Operations", "Messages"]);
+  await expect(headings(partTime)).toHaveText(["Tasks", "My Schedule", "Hours and Pay", "Operations", "Messages"]);
   await expect(box(partTime, "Approval Requested Email")).toHaveCount(0);
   await expect(box(partTime, "Order Ready for Pickup Email")).toBeVisible();
   await partTime.context().close();

@@ -13,6 +13,7 @@ const saved = (page: Page, path: RegExp, method: string) =>
   page.waitForResponse((response) => path.test(new URL(response.url()).pathname) && response.request().method() === method && response.ok());
 
 test("an Admin sets a position's rate, color and Approves Hours, and a person's own rate", async ({ page }) => {
+  await mockBrowserAuth(page);
   await page.goto("/#/company-settings/compensation");
   const positions = card(page, "Position Pay Rates");
   const rate = positions.getByRole("textbox", { name: "Server Pay Rate" });
@@ -65,6 +66,7 @@ test("an Admin sets a position's rate, color and Approves Hours, and a person's 
 });
 
 test("the pay schedule shows its paycheck dates before it is saved, and refuses a paycheck before the hours are due", async ({ page }) => {
+  await mockBrowserAuth(page);
   await page.clock.setFixedTime(new Date("2026-11-10T15:00:00Z"));
   await page.goto("/#/company-settings/compensation");
   const schedule = card(page, "Pay Schedule");
@@ -85,6 +87,7 @@ test("the pay schedule shows its paycheck dates before it is saved, and refuses 
 });
 
 test("fits 1280px with the editor open, and a phone", async ({ page }) => {
+  await mockBrowserAuth(page);
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/#/company-settings/compensation");
   const cards = ["Pay Schedule", "Position Pay Rates", "Staff Pay Rates"].map((name) => card(page, name));

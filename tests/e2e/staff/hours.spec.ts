@@ -40,7 +40,7 @@ test("someone adds their time in the table, corrects it and sends it", async ({ 
   await expect(row).toContainText("Not Submitted");
   await expect(page.getByTestId("hours-totals")).toContainText("8.50");
 
-  // Time over it is refused, naming the row in the way.
+  // The line keeps the day. Time over that row is refused, naming it.
   await setTime(line, "In", "22:00");
   await setTime(line, "Out", "23:00");
   await line.getByRole("button", { name: "Add", exact: true }).click();

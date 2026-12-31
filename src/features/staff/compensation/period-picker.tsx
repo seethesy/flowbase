@@ -7,7 +7,7 @@ import { formatBusinessDate, withoutYear } from "../../../../shared/time";
 import type { PeriodView } from "../../../../shared/work-hours";
 import { T, useCopy } from "../../../app/copy";
 import { usePermissions } from "../../../app/permissions";
-import { Button, EmptyState } from "../../../components/shared";
+import { Button, EmptyState, Section } from "../../../components/shared";
 import { Dropdown } from "../../../components/ui/Dropdown";
 import "./compensation.css";
 
@@ -51,7 +51,9 @@ export function DuePill({ view }: { view: PeriodView }) {
   return <span className="pill pill--warning"><T id="compensation.due" values={{ date: withoutYear(formatBusinessDate(view.period.dueDate)) }}>{"Due {date}"}</T></span>;
 }
 
-// Before anyone has set the pay schedule there are no periods to show.
+// Before anyone has set the pay schedule there are no periods to show: the page's
+// main card says so.
+export const NoScheduleCard = ({ title }: { title: ReactNode }) => <Section title={title}><NoSchedule /></Section>;
 export function NoSchedule() {
   const sets = usePermissions().can("staff.pay.write");
   return <EmptyState icon={CalendarDays} title={<T id="compensation.no-schedule">Pay periods aren't set up yet.</T>}

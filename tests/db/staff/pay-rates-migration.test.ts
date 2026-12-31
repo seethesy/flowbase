@@ -32,7 +32,7 @@ it("keeps every pay row as a rate of the person's own, and matches a second rate
     await tx`insert into staff_pay_exceptions (staff_full_name, project, amount_cents, created_at) values ('Casey Crew', 'Warehouse move', 9000, '2026-03-10T17:00:00Z')`;
     for (const statement of rates) await tx.unsafe(statement);
     const rows = await tx`select r.user_id, r.staff_name, v.label as position, r.unplaced_label, r.pay_type, r.rate_cents, r.effective_from::text as "from"
-      from staff_rates r left join list_values v on v.id = r.position_id order by r.effective_from, r.position_id nulls first, r.unplaced_label nulls first`;
+      from staff_rates r left join list_values v on v.id = r.position_id order by r.effective_from, lower(r.staff_name), r.position_id nulls first, r.unplaced_label nulls first`;
     expect(rows.map((row) => [row.user_id, row.staff_name, row.position, row.unplaced_label, row.pay_type, row.rate_cents, row.from])).toEqual([
       [people.casey.id, "casey crew", null, null, "hourly", 2500, "2026-03-05"],
       [people.casey.id, "casey crew", "Bartender", null, "hourly", 2900, "2026-03-05"],
@@ -42,7 +42,7 @@ it("keeps every pay row as a rate of the person's own, and matches a second rate
       [null, "Someone Gone", null, null, "salary", 5200000, "2026-03-07"],
       [expect.any(String), "Riley Runner", null, "", "hourly", 1900, "2026-03-08"],
       [people.second.id, "Sidney Second", null, null, "hourly", null, "2026-03-09"],
-    ].sort((a, b) => String(a[6]).localeCompare(String(b[6]))));
+    ]);
     const [exception] = await tx`select user_id, pay_date::text as pay_date, amount_cents from staff_pay_exceptions`;
     expect(exception).toEqual({ user_id: people.casey.id, pay_date: "2026-03-10", amount_cents: 9000 });
     // The rows they came from stay until a later release drops them.

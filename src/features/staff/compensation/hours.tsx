@@ -12,7 +12,7 @@ import { ApiRequestError } from "../../../services/core";
 import { ApproveCard } from "./approve-card";
 import { ConfirmCard } from "./confirm-card";
 import { dayText, PayTile, RowRate } from "./parts";
-import { DuePill, NoSchedule, PeriodPicker, usePeriodParam } from "./period-picker";
+import { DuePill, NoScheduleCard, PeriodPicker, usePeriodParam } from "./period-picker";
 import { TimeCard } from "./time-card";
 import "./compensation.css";
 
@@ -45,7 +45,7 @@ export function HoursPage() {
       </Block>}
       {data && view && <Block id="totals" name="Totals" h={4}><HoursTiles view={view} rows={data.rows} /></Block>}
       <Block id="time" name="Time" h={20}>
-        {!data ? <LoadingSkeleton /> : view ? <TimeCard hours={{ ...data, view }} onChanged={reload} /> : <section className="panel"><NoSchedule /></section>}
+        {!data ? <LoadingSkeleton /> : view ? <TimeCard hours={{ ...data, view }} onChanged={reload} /> : <NoScheduleCard title={<T id="compensation.time.title">Time</T>} />}
       </Block>
     </PageGrid>
   </>;

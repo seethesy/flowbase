@@ -13,7 +13,7 @@ import type { ColumnDef } from "../../../components/shared/table-features";
 import { staffHoursApi } from "../../../services/compensation";
 import { csvFileName, downloadCsv, toCsv } from "../../../services/csv";
 import { HoursStatusPill, OverPill, PayTile, PersonOf } from "./parts";
-import { NoSchedule, PeriodPicker, usePeriodParam } from "./period-picker";
+import { NoScheduleCard, PeriodPicker, usePeriodParam } from "./period-picker";
 import { PersonHours } from "./person-hours";
 import "./compensation.css";
 
@@ -42,7 +42,7 @@ function StaffHoursScreen() {
     <PageGrid pageKey="compensation.staff-hours">
       {(!data || view) && <Block id="totals" name="Totals" h={4}>{data && view ? <StaffTiles view={view} people={data.people} /> : <LoadingSkeleton compact />}</Block>}
       <Block id="staff-hours" name="Staff Hours" h={24}>
-        {data && !view ? <section className="panel"><NoSchedule /></section>
+        {data && !view ? <NoScheduleCard title={<T id="compensation.staff-hours.staff">Staff</T>} />
           : <StaffTable key={view?.period.start} hours={data} list={list} loading={!data} onChanged={() => hours.reload()} />}
       </Block>
     </PageGrid>
