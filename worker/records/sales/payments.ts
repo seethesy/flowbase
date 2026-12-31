@@ -1,15 +1,15 @@
-import { syncInvoicePayments } from "./invoices";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, lte, sql } from "drizzle-orm";
-import { alias } from "drizzle-orm/pg-core";
+import { eventsWithPayments, syncInvoicePayments } from "./invoices";
+import { and, asc, desc, eq, getTableColumns, isNotNull, isNull, lte, sql, type AnyColumn, type SQL } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
+import { LIST_PAGE } from "../../../shared/list-pages";
 import {
-  byDueDate,
   formatCents,
-  allocatePayments,
   parsePaymentLine,
   paymentTotals,
   type EventPayments,
+  type PaymentListRow,
   type PaymentSuggestion,
   type paymentInputSchema,
   type scheduleItemInputSchema,
@@ -34,9 +34,8 @@ import { emitDomainEvent } from "../../jobs/queue";
 import { can } from "../../policy";
 import { findVisibleEvent, visibleEvents } from "../events/events";
 import { getSettings } from "../settings/settings";
-import { salespersonIdsSql } from "./salespeople";
 import { leadNotLost, proposalsOfEvents } from "./proposal-lead";
-import { groupBy } from "../core/paging";
+import { keyset, type Page, type PageRequest } from "../core/paging";
 
 // The payment schedule and payment log and the reminders and overdue
 // flag that follow them. Money is integer cents. A reference never holds
@@ -50,6 +49,20 @@ type ItemInput = z.output<typeof scheduleItemInputSchema>;
 type PaymentInput = z.output<typeof paymentInputSchema>;
 
 const todayOf = (now: Date) => utcToBusinessTime(now).date;
+
+// The order an event's scheduled payments take the money received in: the
+// earliest due first, and those due on one day as they were added.
+const scheduleOrder = [asc(paymentScheduleItems.dueDate), asc(paymentScheduleItems.createdAt), asc(paymentScheduleItems.id)];
+// In a query: what of one scheduled payment is still owed, or 0 or less once it
+// is paid. The money received covers the schedule in that order (shared/payments.ts
+// allocatePayments), so it is what the event's schedule up to and including the
+// payment adds up to past what was received, and never more than its own amount.
+// Compared in Postgres, where the times keep their microseconds.
+const owedCentsSql = (item: { [column in "id" | "eventId" | "date" | "createdAt" | "amountCents"]: AnyColumn }) =>
+  sql<string>`least(${item.amountCents},
+    (select sum(earlier.amount_cents) from ${paymentScheduleItems} earlier where earlier.event_id = ${item.eventId} and earlier.archived_at is null
+      and (earlier.due_date, earlier.created_at, earlier.id) <= (${item.date}, ${item.createdAt}, ${item.id}))
+    - (select coalesce(sum(received.amount_cents), 0) from ${payments} received where received.event_id = ${item.eventId} and received.archived_at is null))`;
 
 async function visibleEventForPayments(db: DbLike, actor: Actor, eventId: string) {
   const event = await findVisibleEvent(db, actor, eventId);
@@ -80,7 +93,8 @@ async function paymentsOf(
           eq(paymentScheduleItems.eventId, eventId),
           isNull(paymentScheduleItems.archivedAt),
         ),
-      ),
+      )
+      .orderBy(...scheduleOrder),
     db
       .select({
         payment: payments,
@@ -93,10 +107,9 @@ async function paymentsOf(
       .orderBy(desc(payments.receivedOn), desc(payments.createdAt)),
     getSettings(db),
   ]);
-  const sorted = [...items].sort(byDueDate);
   const receivedCents = received.reduce((sum, r) => sum + r.payment.amountCents, 0);
-  const totals = paymentTotals(sorted, receivedCents, today);
-  const itemById = new Map(sorted.map((i) => [i.id, i]));
+  const totals = paymentTotals(items, receivedCents, today);
+  const itemById = new Map(items.map((i) => [i.id, i]));
 
   let suggestions: PaymentSuggestion[] = [];
   if (can(actor, "proposals.read")) {
@@ -186,35 +199,39 @@ export async function getEventPayments(db: Db, actor: Actor, eventId: string) {
   return paymentsOf(db, actor, eventId);
 }
 
-export async function listPaymentsAcrossEvents(db: Db, actor: Actor) {
-  const visible = await db.select({ id: events.id, title: events.title, clientName: clients.name,
-    salespersonId: events.assignedSalespersonId, salespersonIds: salespersonIdsSql })
-    .from(events).leftJoin(clients, eq(clients.id, events.clientId))
-    .where(and(visibleEvents(actor), isNull(events.archivedAt)));
-  const permitted = visible.filter((event) => canSeePayments(actor, { assignedSalespersonId: event.salespersonId, salespersonIds: event.salespersonIds }));
-  if (!permitted.length) return [];
-  const ids = permitted.map((event) => event.id);
-  const [schedule, received] = await Promise.all([
-    db.select().from(paymentScheduleItems).where(and(inArray(paymentScheduleItems.eventId, ids), isNull(paymentScheduleItems.archivedAt))),
-    db.select().from(payments).where(and(inArray(payments.eventId, ids), isNull(payments.archivedAt))),
-  ]);
-  const itemsByEvent = groupBy(schedule, (item) => item.eventId);
-  const paidByEvent = groupBy(received, (payment) => payment.eventId);
-  const today = todayOf(new Date());
-  const rows = permitted.flatMap((event) => {
-    const items = (itemsByEvent.get(event.id) ?? []).sort(byDueDate);
-    const paid = paidByEvent.get(event.id) ?? [];
-    const allocated = allocatePayments(items, paid.reduce((sum, payment) => sum + payment.amountCents, 0), today);
-    return [
-      ...allocated.map((item) => ({ id: item.id, eventId: event.id, eventTitle: event.title, clientName: event.clientName,
-        type: "scheduled" as const, kind: item.kind, dueDate: item.dueDate, amountCents: item.amountCents,
-        paidCents: item.paidCents, balanceCents: item.remainingCents })),
-      ...paid.map((payment) => ({ id: payment.id, eventId: event.id, eventTitle: event.title, clientName: event.clientName,
-        type: "received" as const, kind: null, dueDate: payment.receivedOn, amountCents: payment.amountCents,
-        paidCents: payment.amountCents, balanceCents: 0 })),
-    ];
-  });
-  return rows.sort((a, b) => (b.dueDate ?? "").localeCompare(a.dueDate ?? ""));
+// Sales › Payment: the scheduled payments and the payments received of every
+// event whose payments the actor may see, a page at a time, the latest day first
+// (the day due or the day received). Nobody is refused: who sees no event's
+// payments has none. What of a scheduled payment is still owed counts its event's
+// whole schedule and every payment.
+export async function listPaymentsAcrossEvents(db: Db, actor: Actor, request: PageRequest = {}): Promise<Page<PaymentListRow>> {
+  type Row = Pick<PaymentListRow, "id" | "eventId" | "eventTitle" | "clientName" | "kind" | "amountCents" | "balanceCents"> & { date: string; createdAt: Date };
+  const pageOf = (row: { [column in "date" | "createdAt" | "id"]: AnyColumn }) => keyset<Row>([
+    { column: sql`${row.date}::text`, type: "text", desc: true, of: (each) => each.date },
+    { column: row.createdAt, type: "timestamp", desc: true, of: (each) => each.createdAt },
+    { column: row.id, type: "uuid", desc: true, of: (each) => each.id },
+  ], request, LIST_PAGE.payments);
+  // The page's rows are among the first of each of the two.
+  const firstOf = (table: typeof paymentScheduleItems | typeof payments, date: typeof paymentScheduleItems.dueDate | typeof payments.receivedOn, kind: SQL) => {
+    const page = pageOf({ date, createdAt: table.createdAt, id: table.id });
+    return db.select({ id: table.id, eventId: table.eventId, eventTitle: events.title, clientName: clients.name, kind: sql<PaymentListRow["kind"]>`${kind}`.as("scheduled_kind"),
+      date, amountCents: table.amountCents, createdAt: table.createdAt })
+      .from(table)
+      .innerJoin(events, eq(events.id, table.eventId))
+      .leftJoin(clients, eq(clients.id, events.clientId))
+      .where(and(visibleEvents(actor), eventsWithPayments(actor), isNull(events.archivedAt), isNull(table.archivedAt), page.where))
+      .orderBy(...page.orderBy).limit(page.limit);
+  };
+  const money = unionAll(firstOf(paymentScheduleItems, paymentScheduleItems.dueDate, sql`${paymentScheduleItems.kind}`), firstOf(payments, payments.receivedOn, sql`null`)).as("money");
+  const list = pageOf(money);
+  const rows: Row[] = await db.select({ id: money.id, eventId: money.eventId, eventTitle: money.eventTitle, clientName: money.clientName,
+    kind: money.kind, date: money.date, amountCents: money.amountCents, createdAt: money.createdAt,
+    balanceCents: sql<number>`case when ${money.kind} is null then 0 else greatest(${owedCentsSql(money)}, 0) end`.mapWith(Number) })
+    .from(money).orderBy(...list.orderBy).limit(list.limit);
+  return list.page(rows, (kept) => kept.map(({ id, eventId, eventTitle, clientName, kind, date, amountCents, balanceCents }) => ({
+    id, eventId, eventTitle, clientName, type: kind ? "scheduled" as const : "received" as const, kind, dueDate: date,
+    amountCents, paidCents: amountCents - balanceCents, balanceCents,
+  })));
 }
 
 function requireRecord(actor: Actor) {
@@ -487,23 +504,14 @@ export const PAYMENT_REMINDER_BATCH = 200;
 // told. The notification payload is the generic one (recipientIds, title, body,
 // link), so the notification fan-out delivers it unchanged.
 //
-// The query picks exactly the items to remind about: what has been received covers
-// the schedule oldest due date first (shared/payments.ts allocatePayments), so an
-// item is owed money while its event's schedule up to and including it adds up to
-// more than that; an item whose reminder is already queued is left out.
+// The query picks exactly the items to remind about: those with money still owed
+// (owedCentsSql) whose reminder isn't queued already.
 export async function emitPaymentReminders(db: DbLike, now = new Date()) {
   const today = todayOf(now);
   const { defaults } = await getSettings(db);
   const until = addLocalDays(today, defaults.paymentReminderDays);
 
-  const earlier = alias(paymentScheduleItems, "earlier_items");
-  // Compared in Postgres, where the times keep their microseconds.
-  const scheduledCents = sql`(select sum(${earlier.amountCents}) from ${paymentScheduleItems} ${sql.identifier("earlier_items")}
-    where ${earlier.eventId} = ${paymentScheduleItems.eventId} and ${earlier.archivedAt} is null
-      and (${earlier.dueDate}, ${earlier.createdAt}, ${earlier.id}) <= (${paymentScheduleItems.dueDate}, ${paymentScheduleItems.createdAt}, ${paymentScheduleItems.id}))`;
-  const receivedCents = sql`(select coalesce(sum(${payments.amountCents}), 0) from ${payments}
-    where ${payments.eventId} = ${paymentScheduleItems.eventId} and ${payments.archivedAt} is null)`;
-  const owedCents = sql<string>`least(${paymentScheduleItems.amountCents}, ${scheduledCents} - ${receivedCents})`;
+  const owedCents = owedCentsSql({ ...getTableColumns(paymentScheduleItems), date: paymentScheduleItems.dueDate });
   // Each reminder goes out once per due date; the item keeps the date it was sent for.
   const notYetReminded = sql`(case when ${paymentScheduleItems.dueDate} < ${today}::date
     then ${paymentScheduleItems.overdueRemindedFor} else ${paymentScheduleItems.dueRemindedFor} end) is distinct from ${paymentScheduleItems.dueDate}`;

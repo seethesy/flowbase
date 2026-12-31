@@ -16,7 +16,8 @@ import {
   type ProposalInput,
   type ProposalUploadInput,
 } from "../../shared/proposals";
-import { at, query, request } from "./core";
+import { LIST_PAGE } from "../../shared/list-pages";
+import { at, query, request, requestPage } from "./core";
 import { usageStep } from "../app/usage";
 import { putToStorage } from "./attachments";
 import { beoViewSchema } from "../../shared/beo";
@@ -57,7 +58,8 @@ export const proposalsApi = {
   remove: (id: string) => request(proposalDeleteResultSchema, at("proposals", id), "DELETE"),
   // Make it its event's Active proposal.
   activate: (id: string) => request(proposalDetailSchema, at("proposals", id, "activate"), "POST", {}),
-  files: () => request(proposalLibraryFileSchema.array(), "/api/proposals/files"),
+  // One portion of the Proposals page's rows, the latest upload first.
+  files: (cursor?: string) => requestPage(proposalLibraryFileSchema, `/api/proposals/files${query({ limit: String(LIST_PAGE.proposals), cursor })}`),
   // Whether the Admin has uploaded a proposal template.
   templateStatus: () => request(proposalTemplateStatusSchema, "/api/proposals/template"),
   mapping: (id: string) => request(proposalMappingSchema.nullable(), at("proposals", id, "mapping")),

@@ -15,6 +15,7 @@ import { CHANGED_EVENT, CHANGES_CHANNEL, POLL_FALLBACK_MS, type ChangeArea } fro
 import { affectedBy, markStale } from "../../src/app/queryAreas";
 import { queryClient } from "../../src/app/queryClient";
 import { BACKGROUND_FLOOR_MS, resetRefetchCauses } from "../../src/app/refetch-causes";
+import { routeAreas } from "../../worker/realtime";
 
 // One shared "changed" ping subscription (ADR-11) makes visible
 // screens refetch through the API; a 30-second poll covers Realtime outages.
@@ -259,6 +260,35 @@ it("refetches only the screens a ping's areas cover", async () => {
   await waitFor(() => expect(kitchen.hook.result.current.data).toBe(2));
   await waitFor(() => expect(inventory.hook.result.current.data).toBe(2));
   expect(leads.loads.count).toBe(2);
+  stop();
+});
+
+// What each of the Sales lists shows, by the writes that change it: the browser
+// hears of a write as the areas its address stands for.
+const EVENT = "/api/events/1";
+it.each<[name: string, key: [string, ...string[]], changedBy: string[]]>([
+  ["Payment", ["payments", "all"], [`${EVENT}/payments`, EVENT, "/api/clients/1"]],
+  ["Contracts", ["contracts", "all"], ["/api/leads/1/status", "/api/proposals/event/1/addendums", EVENT, "/api/clients/1"]],
+  ["Invoices", ["invoices"], [`${EVENT}/payments`, "/api/invoices/1/send", "/api/invoices/1"]],
+  ["an event's own invoices", ["invoices", "event-1"], [`${EVENT}/payments`, "/api/invoices/1/send"]],
+])("fetches %s again after a write that changes it, and not after one to an inventory item or a task", async (_name, [key, ...rest], changedBy) => {
+  const { state, transport } = fakeTransport();
+  const stop = startLiveUpdates(transport);
+  const { loads, hook } = screen(key, ...rest);
+  await waitFor(() => expect(hook.result.current.data).toBe(1));
+  act(() => state.connect(true));
+  const hear = async (path: string) => {
+    const areas = routeAreas(path);
+    expect(areas, path).not.toBeNull();
+    act(() => state.ping(areas));
+    await vi.advanceTimersByTimeAsync(BACKGROUND_FLOOR_MS + 1_000);
+  };
+  for (const path of ["/api/inventory/items/1", "/api/tasks/1"]) await hear(path);
+  expect(loads.count).toBe(1);
+  for (const [index, path] of changedBy.entries()) {
+    await hear(path);
+    await waitFor(() => expect(loads.count, path).toBe(index + 2));
+  }
   stop();
 });
 

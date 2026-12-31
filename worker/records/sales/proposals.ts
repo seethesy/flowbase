@@ -9,6 +9,7 @@ import { structuredDocumentSchema, structuredPricing, type DocumentPart, type St
 import type { ProposalPricing } from "../../../shared/proposal-pricing";
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
+import { LIST_PAGE } from "../../../shared/list-pages";
 import type { APP_EMAIL_METHOD } from "../../../shared/client-emails";
 import type { ProposalSentInput } from "../../../shared/contracts";
 import { DOWNLOAD_URL_SECONDS, UPLOAD_URL_SECONDS } from "../../../shared/attachments";
@@ -43,6 +44,7 @@ import {
   proposalStageHistory,
   proposalVersions,
   users,
+  type ProposalDraft,
   type ProposalFile,
   leads,
 } from "../../db/schema";
@@ -53,7 +55,7 @@ import { findVisibleEvent } from "../events/events";
 import { auditLead, leadSnapshot } from "../leads/lead-audit";
 import { liveEventOfLead, liveEventOfLeadSql, proposalLead, refuseLostLead, requireVisibleProposalLead, visibleProposals } from "./proposal-lead";
 import { syncProposalRentalHolds } from "../inventory/reservations";
-import { indexBy } from "../core/paging";
+import { indexBy, keyset, type Page, type PageRequest } from "../core/paging";
 import { markPlanningStale } from "../events/planning-stale";
 import { draftUnfinished } from "../../../shared/proposal-drafts";
 import { signaturesOf } from "./signature-view";
@@ -311,17 +313,40 @@ export async function countProposals(db: DbLike, actor: Actor): Promise<number> 
   return row.count;
 }
 
-// The Proposals library: for each lead the actor can open, the most
-// recently uploaded ready version among its live proposals. It names each file,
-// which the page's search looks in, and carries no link: opening the proposal
-// makes them.
+// The Proposals page: every proposal the actor can open, a page at a time, the
+// latest upload (or, without one, creation) first, each with its latest uploaded
+// version when it has one. It names each file, which the page's search looks in,
+// and carries no link: opening the proposal makes them.
 export async function listProposalFiles(
   db: Db,
   actor: Actor,
-): Promise<ProposalLibraryFile[]> {
-  // Every proposal the caller can open, with its latest uploaded
-  // version when it has one.
-  const listed = await db
+  request: PageRequest = {},
+): Promise<Page<ProposalLibraryFile>> {
+  type Row = Pick<ProposalLibraryFile, "proposalId" | "title" | "active" | "versionId" | "versionNumber"> & {
+    leadStatus: ProposalLibraryFile["lead"]["status"]; assignedSalespersonId: string | null; createdAt: Date; uploadedAt: Date | null;
+    docxName: string | null; pdfName: string | null; draft: ProposalDraft | null; final: boolean;
+    leadId: string; leadEventName: string; leadName: string; eventId: string | null; hasBeo: boolean;
+  };
+  const latest = db
+    .select({
+      id: proposalVersions.id,
+      number: proposalVersions.number,
+      completedAt: proposalVersions.completedAt,
+      docxName: sql<string | null>`${proposalVersions.docx} ->> 'fileName'`.as("docx_name"),
+      pdfName: sql<string | null>`${proposalVersions.pdf} ->> 'fileName'`.as("pdf_name"),
+      draft: proposalVersions.draft,
+    })
+    .from(proposalVersions)
+    .where(and(eq(proposalVersions.proposalId, proposals.id), eq(proposalVersions.status, "ready")))
+    .orderBy(desc(proposalVersions.completedAt), desc(proposalVersions.number))
+    .limit(1)
+    .as("latest");
+  const list = keyset<Row>([
+    { column: sql`coalesce(${latest.completedAt}, ${proposals.createdAt})`, type: "timestamp", desc: true, of: (row) => row.uploadedAt ?? row.createdAt },
+    { column: proposals.createdAt, type: "timestamp", desc: true, of: (row) => row.createdAt },
+    { column: proposals.id, type: "uuid", desc: true, of: (row) => row.proposalId },
+  ], request, LIST_PAGE.proposals);
+  const rows: Row[] = await db
     .select({
       proposalId: proposals.id,
       title: proposals.title,
@@ -329,64 +354,48 @@ export async function listProposalFiles(
       assignedSalespersonId: proposals.assignedSalespersonId,
       active: proposals.active,
       createdAt: proposals.createdAt,
+      versionId: latest.id,
+      versionNumber: latest.number,
+      uploadedAt: latest.completedAt,
+      docxName: latest.docxName,
+      pdfName: latest.pdfName,
+      draft: latest.draft,
+      // The client signed a contract for this exact version.
+      final: sql<boolean>`exists (select 1 from ${contracts} c where c.version_id = ${latest.id} and c.archived_at is null)`,
       leadId: leads.id,
       leadEventName: leads.eventName,
       leadName: leads.name,
       eventId: liveEventOfLeadSql(leads.id),
+      hasBeo: sql<boolean>`exists (select 1 from ${beos} b join ${events} e on e.id = b.event_id where e.lead_id = ${leads.id} and e.status <> 'canceled' and b.archived_at is null)`,
     })
     .from(proposals)
     .innerJoin(leads, eq(leads.id, proposals.leadId))
-    .where(openProposals(actor))
-    .orderBy(desc(proposals.createdAt), desc(proposals.id));
-  if (!listed.length) return [];
-  const versions = await db
-    .select({
-      proposalId: proposalVersions.proposalId,
-      versionId: proposalVersions.id,
-      number: proposalVersions.number,
-      completedAt: proposalVersions.completedAt,
-      docx: proposalVersions.docx,
-      pdf: proposalVersions.pdf,
-      draft: proposalVersions.draft,
-    })
-    .from(proposalVersions)
-    .where(and(eq(proposalVersions.status, "ready"), inArray(proposalVersions.proposalId, listed.map((row) => row.proposalId))))
-    .orderBy(desc(proposalVersions.completedAt), desc(proposalVersions.number));
-  // Newest first, so the first row per proposal is the one shown.
-  const latestOf = indexBy(versions, (row) => row.proposalId);
-  const versionIds = [...latestOf.values()].map((row) => row.versionId);
-  // Final: the client signed a contract for this exact version.
-  const signed = new Set(versionIds.length ? (await db.select({ versionId: contracts.versionId }).from(contracts)
-    .where(and(inArray(contracts.versionId, versionIds), isNull(contracts.archivedAt))))
-    .map((row) => row.versionId) : []);
-  // The events that have their BEO already, for whoever could make one.
-  const eventIds = can(actor, "events.write") ? listed.flatMap((row) => row.eventId ?? []) : [];
-  const withBeo = new Set(eventIds.length ? (await db.select({ eventId: beos.eventId }).from(beos)
-    .where(and(inArray(beos.eventId, eventIds), isNull(beos.archivedAt)))).map((row) => row.eventId) : []);
-  const named = (stored: ProposalFile | null | undefined) => (stored ? { fileName: stored.fileName } : null);
-  const rows = listed.map((row): ProposalLibraryFile => {
-    const version = latestOf.get(row.proposalId);
+    .leftJoinLateral(latest, sql`true`)
+    .where(and(openProposals(actor), list.where))
+    .orderBy(...list.orderBy)
+    .limit(list.limit);
+  const named = (fileName: string | null) => (fileName === null ? null : { fileName });
+  const makesBeos = can(actor, "events.write");
+  return list.page(rows, (kept) => kept.map((row): ProposalLibraryFile => {
     const name = leadTitle(row.leadEventName, row.leadName);
     return {
       proposalId: row.proposalId,
       title: row.title,
       lead: { id: row.leadId, name, status: row.leadStatus },
       event: row.eventId ? { id: row.eventId, name } : null,
-      versionId: version?.versionId ?? null,
-      versionNumber: version?.number ?? null,
-      uploadedAt: version?.completedAt?.toISOString() ?? null,
+      versionId: row.versionId,
+      versionNumber: row.versionNumber,
+      uploadedAt: row.uploadedAt?.toISOString() ?? null,
       createdAt: row.createdAt.toISOString(),
-      docx: named(version?.docx),
-      pdf: named(version?.pdf),
-      final: version ? signed.has(version.versionId) : false,
-      unfinished: version?.draft ? draftUnfinished(version.draft) : false,
+      docx: named(row.docxName),
+      pdf: named(row.pdfName),
+      final: row.final,
+      unfinished: row.draft ? draftUnfinished(row.draft) : false,
       active: row.active,
       canDelete: mayDeleteProposal(actor, row),
-      mayGenerateBeo: Boolean(version && row.eventId && eventIds.includes(row.eventId) && !withBeo.has(row.eventId)),
+      mayGenerateBeo: Boolean(makesBeos && row.versionId && row.eventId && !row.hasBeo),
     };
-  });
-  // Latest upload (or, without one, creation) first.
-  return rows.sort((a, b) => (b.uploadedAt ?? b.createdAt).localeCompare(a.uploadedAt ?? a.createdAt));
+  }));
 }
 
 // The salesperson a proposal is assigned to: whoever the caller names when they

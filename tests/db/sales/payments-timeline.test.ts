@@ -11,10 +11,12 @@ import type { HistoryEntry } from "../../../shared/audit";
 import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { EventHub } from "../../../shared/event-hub";
 import type { EventTimeline } from "../../../shared/event-timeline";
-import { paymentHistory, type EventPayments } from "../../../shared/payments";
+import { LIST_PAGE } from "../../../shared/list-pages";
+import { paymentHistory, type EventPayments, type PaymentListRow } from "../../../shared/payments";
 import { addLocalDays, utcToBusinessTime } from "../../../shared/time";
 import { countingDb } from "../counting-db";
 import { emitPaymentReminders, PAYMENT_REMINDER_BATCH } from "../../../worker/records/sales/payments";
+import { eventNumber, expectPortions, latestFirst, manyEvents } from "./portions";
 
 // The event timeline, payment schedule and log and payment
 // reminders and overdue through the real API and database.
@@ -304,6 +306,69 @@ describe("payment schedule and log", () => {
     expect(of("Fall gala")).toEqual([["scheduled", "2027-02-10", 10_000, 10_000], ["scheduled", "2027-01-10", 20_000, 0], ["received", "2026-11-01", 30_000, 0]]);
     expect(of("Picnic")).toEqual([["scheduled", "2027-02-10", 0, 20_000], ["scheduled", "2027-01-10", 10_000, 10_000], ["received", "2026-11-01", 10_000, 0]]);
     expect(rows.map((row) => row.dueDate)).toEqual(rows.map((row) => row.dueDate).sort().reverse());
+  });
+
+  it("gives the money to the scheduled payment added first when two are due on one day, on the event's page and in the list", async () => {
+    const event = await newEvent("Fall gala");
+    const item = (label: string, createdAt: string, dueDate = "2027-01-10") => ({ eventId: event.id, kind: "installment" as const, label, amountCents: 20_000, dueDate, createdAt: sql`${createdAt}::timestamptz` });
+    // Added a microsecond apart, and stored the other way round.
+    await db.insert(schema.paymentScheduleItems).values([
+      item("Second", "2026-10-01T12:00:00.000002Z"), item("Later", "2026-09-01T12:00:00Z", "2027-02-10"), item("First", "2026-10-01T12:00:00.000001Z"),
+    ]);
+    await sam.send("POST", `/api/events/${event.id}/payments`, { method: "check", amountCents: 25_000, receivedOn: "2026-11-01" });
+    const { schedule } = await paymentsOf(event);
+    expect(schedule.map((row) => [row.label, row.paidCents, row.remainingCents])).toEqual([["First", 20_000, 0], ["Second", 5_000, 15_000], ["Later", 0, 20_000]]);
+    const rows = await sam.send<PaymentListRow[]>("GET", "/api/events/payments/all");
+    for (const row of schedule) expect(rows.find((each) => each.id === row.id)).toMatchObject({ paidCents: row.paidCents, balanceCents: row.remainingCents });
+    // The reminders count the same way: First is paid.
+    await emitPaymentReminders(db, new Date("2027-01-08T17:00:00Z"));
+    const jobs = await db.select().from(schema.jobs).where(eq(schema.jobs.type, "event:payment.due"));
+    expect(jobs.map((job) => (job.payload as { body: string }).body)).toEqual(["$150.00 is still owed (Second)."]);
+  });
+
+  it("answers more rows than two portions hold in portions, each scheduled payment with what its event's page says", async () => {
+    // Four rows an event: two scheduled payments due on one day of 2025, one in
+    // 2027, and a payment received in 2026 that covers the first and half of the second.
+    await manyEvents(db, 303, { mine: people.sam, theirs: people.admin });
+    await db.execute(sql`update events set production_lead_id = ${people.casey}`);
+    await db.execute(sql`
+      insert into payment_schedule_items (event_id, kind, label, amount_cents, due_date, created_at)
+      select e.id, 'installment', label, 20000, due + ${eventNumber} % 40, timestamptz '2025-01-01 12:00:00Z' + added * interval '1 microsecond'
+      from events e, (values ('Second', date '2025-03-01', 2), ('First', date '2025-03-01', 1), ('Last', date '2027-03-01', 1)) as item (label, due, added)
+    `);
+    await db.execute(sql`insert into payments (event_id, method, amount_cents, received_on) select e.id, 'check', 30000, date '2026-03-01' + ${eventNumber} % 40 from events e`);
+    // What was removed, and an archived event's, isn't listed or counted.
+    await db.execute(sql`insert into payments (event_id, method, amount_cents, received_on, archived_at) select e.id, 'cash', 50000, '2026-03-01', now() from events e where ${eventNumber} < 5`);
+    await db.execute(sql`insert into payment_schedule_items (event_id, kind, amount_cents, due_date, archived_at) select e.id, 'deposit', 50000, '2025-01-01', now() from events e where ${eventNumber} < 5`);
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.title, "Event 10"));
+
+    const [events, items, received] = [await db.select().from(schema.events), await db.select().from(schema.paymentScheduleItems), await db.select().from(schema.payments)];
+    const eventOf = new Map(events.map((event) => [event.id, event]));
+    const live = [...items.map((row) => ({ ...row, at: row.dueDate })), ...received.map((row) => ({ ...row, at: row.receivedOn }))]
+      .filter((row) => !row.archivedAt && !eventOf.get(row.eventId)!.archivedAt);
+    expect(live).toHaveLength(302 * 4);
+    const path = "/api/events/payments/all";
+    const idOf = (row: PaymentListRow) => row.id;
+    const { pages } = await expectPortions((asked) => admin.call("GET", asked), path, LIST_PAGE.payments, idOf, latestFirst(live));
+    const owned = live.filter((row) => eventOf.get(row.eventId)!.assignedSalespersonId === people.sam);
+    await expectPortions((asked) => sam.call("GET", asked), path, LIST_PAGE.payments, idOf, latestFirst(owned));
+
+    // The last portion holds the oldest scheduled payments; the rest of their
+    // events' rows are in the portions before it.
+    const last = pages.at(-1)!;
+    expect(new Set(last.map((row) => row.type))).toEqual(new Set(["scheduled"]));
+    expect(new Set(last.map((row) => row.paidCents))).toEqual(new Set([10_000, 20_000]));
+    for (const eventId of new Set([last[0], last[Math.floor(last.length / 2)], last.at(-1)!].map((row) => row.eventId))) {
+      const own = await admin.send<EventPayments>("GET", `/api/events/${eventId}/payments`);
+      expect(own.schedule.map((row) => [row.label, row.paidCents, row.remainingCents])).toEqual([["First", 20_000, 0], ["Second", 10_000, 10_000], ["Last", 0, 20_000]]);
+      const shown = pages.flat().filter((row) => row.eventId === eventId && row.type === "scheduled");
+      expect(new Map(shown.map((row) => [row.id, [row.paidCents, row.balanceCents]]))).toEqual(new Map(own.schedule.map((row) => [row.id, [row.paidCents, row.remainingCents]])));
+    }
+
+    // Casey leads the production of every event and sees no event's payments.
+    const casey = signedInAs("casey");
+    expect((await casey.call("GET", `/api/events/${last[0].eventId}`)).status).toBe(200);
+    expect(await casey.send<PaymentListRow[]>("GET", path)).toEqual([]);
   });
 
   it("rejects a full card number in the reference", async () => {

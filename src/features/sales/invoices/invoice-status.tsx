@@ -16,7 +16,7 @@ export function InvoiceStatus({ status }: { status: Invoice["status"] }) {
 }
 export function useEventInvoices(eventId: string) {
   const allowed = usePermissions().can("payments.record");
-  const resource = useResource(["invoices", eventId], () => invoicesApi.list(eventId), { enabled: allowed });
+  const resource = useResource(["invoices", eventId], () => invoicesApi.ofEvent(eventId), { enabled: allowed });
   return { allowed, resource };
 }
 export function EventInvoiceStatus({ eventId }: { eventId: string }) {

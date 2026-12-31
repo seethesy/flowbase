@@ -20,6 +20,9 @@ import type { Bindings } from "../../../worker/bindings";
 import { leadOfEvent } from "../lead-of-event";
 import { countingDb } from "../counting-db";
 import { baseInvoiceContent } from "../../../shared/document-template";
+import { LIST_PAGE } from "../../../shared/list-pages";
+import { createApp } from "../../../worker/app";
+import { eventNumber, expectPortions, latestFirst, manyEvents } from "./portions";
 
 const client = postgres(process.env.DATABASE_URL!, { max: 1 });
 const db = drizzle(client, { schema });
@@ -30,6 +33,8 @@ beforeEach(async () => {
   await db.insert(schema.users).values({ id: actor.userId, email: "invoice-admin@example.com", name: "Invoice Admin", role: "admin", mobile: "2025550100", status: "active" });
 });
 afterAll(async () => { await db.execute(sql`truncate events, users, document_templates, settings, jobs, attachments cascade`); await client.end(); });
+// The first page of every event's invoices.
+const listed = async (as = actor, on: Parameters<typeof listInvoicesPage>[0] = db) => (await listInvoicesPage(on, as)).rows;
 async function event(structured = true) {
   const [row] = await db.insert(schema.events).values({ title: "Example gala", startsAt: new Date("2026-12-31T18:00:00Z"), status: "preparation", contactName: "Alex Example", contactEmail: "alex@example.com", paymentMethod: "zelle", guestCount: 10 }).returning();
   const [proposal] = await db.insert(schema.proposals).values({ leadId: await leadOfEvent(db, row.id), title: "Example quote", active: true }).returning();
@@ -43,7 +48,7 @@ it("creates when the event finishes, with proposal totals and deposit, and queue
   const row = await event();
   await recordPayment(db, actor, row.id, { amountCents: 50000, method: "zelle", receivedOn: "2026-12-01", reference: "", note: "" });
   await overrideEventStatus(db, actor, row.id, { status: "finished", reason: "Complete" });
-  const [invoice] = await listInvoices(db, actor);
+  const [invoice] = await listed();
   expect(invoice).toMatchObject({ status: "pending", amountTotal: 110000, paidToDate: 50000, balanceDue: 60000, number: "INV-1231", needsLines: false });
   expect((await getInvoice(db, actor, invoice.id)).content.lines[0].description).toContain("Garden salad");
   const registry = new JobRegistry(); registerInvoiceDocuments(registry);
@@ -107,7 +112,7 @@ it("manual finish and re-finish create only one; dates collide with numbered suf
   await overrideEventStatus(db, actor, first.id, { status: "preparation", reason: "Reopen" });
   await overrideEventStatus(db, actor, first.id, { status: "finished", reason: "Complete" });
   await overrideEventStatus(db, actor, second.id, { status: "finished", reason: "Complete" });
-  const rows = await listInvoices(db, actor);
+  const rows = await listed();
   expect(rows).toHaveLength(2);
   expect(rows.map((row) => row.number).sort()).toEqual(["INV-1231", "INV-1231-2"]);
   expect(rows.find((row) => row.eventId === second.id)).toMatchObject({ needsLines: true, status: "pending", amountTotal: 0 });
@@ -128,7 +133,7 @@ it("partial/full payments and reversals update invoice status; pending edits que
   const [payment] = await db.select().from(schema.payments).where(eq(schema.payments.eventId, row.id));
   await archivePayment(db, actor, row.id, payment.id);
   expect(await getInvoice(db, actor, invoice.id)).toMatchObject({ status: "pending", balanceDue: payment.amountCents });
-  await expect(listInvoices(db, actorFor(actor.userId, "part_time_staff"))).rejects.toMatchObject({ status: 403 });
+  await expect(listed(actorFor(actor.userId, "part_time_staff"))).rejects.toMatchObject({ status: 403 });
 });
 
 // One balance, from the server, for the list, the page and Mark paid,
@@ -138,7 +143,7 @@ it("the list and the invoice read the same balance: total minus payments recorde
   const invoice = await db.transaction((tx) => ensureEventInvoice(tx, actor, row.id));
   // A stale stored balance, as an out-of-band edit could leave it.
   await db.update(schema.invoices).set({ amountTotal: 742500, balanceDue: 242500 }).where(eq(schema.invoices.id, invoice.id));
-  const balances = async () => [(await listInvoices(db, actor))[0].balanceDue, (await getInvoice(db, actor, invoice.id)).balanceDue];
+  const balances = async () => [(await listed())[0].balanceDue, (await getInvoice(db, actor, invoice.id)).balanceDue];
   expect(await balances()).toEqual([742500, 742500]);
   await recordPayment(db, actor, row.id, { amountCents: 500000, method: "zelle", receivedOn: "2026-12-01", reference: "", note: "" });
   expect(await balances()).toEqual([242500, 242500]);
@@ -234,15 +239,15 @@ describe("the invoices list", () => {
     await db.insert(schema.eventSalespeople).values({ eventId: shared.eventId, userId: sam.userId, position: 1 });
     // A removed payment doesn't count.
     await db.insert(schema.payments).values({ eventId: early.eventId, method: "cash", amountCents: 5000, receivedOn: "2026-10-01", archivedAt: new Date() });
-    expect((await listInvoices(db, actor)).map((row) => [row.id, row.paidToDate, row.balanceDue])).toEqual([
+    expect((await listed()).map((row) => [row.id, row.paidToDate, row.balanceDue])).toEqual([
       [late.id, 0, 100000], [shared.id, 100000, 0], [early.id, 25000, 75000],
     ]);
-    expect((await listInvoices(db, sam)).map((row) => row.id)).toEqual([shared.id, early.id]);
-    expect((await listInvoices(db, rae)).map((row) => row.id)).toEqual([shared.id]);
+    expect((await listed(sam)).map((row) => row.id)).toEqual([shared.id, early.id]);
+    expect((await listed(rae)).map((row) => row.id)).toEqual([shared.id]);
     expect((await listInvoices(db, actor, early.eventId)).map((row) => row.id)).toEqual([early.id]);
     // The list and the invoice say the same; only the invoice carries its
     // lines, its template and the company with its logo.
-    for (const rows of [await listInvoices(db, sam), (await listInvoicesPage(db, sam, undefined, { limit: 10 })).rows, await listInvoices(db, sam, early.eventId)])
+    for (const rows of [await listed(sam), await listInvoices(db, sam, early.eventId)])
       for (const row of rows) {
         const opened = await getInvoice(db, sam, row.id);
         expect(opened).toMatchObject(row);
@@ -257,9 +262,8 @@ describe("the invoices list", () => {
     const live = await invoiceOn("2026-10-01", sam.userId);
     const archived = await invoiceOn("2026-10-02", sam.userId);
     await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.id, archived.eventId));
-    expect((await listInvoices(db, actor)).map((row) => row.id)).toEqual([live.id]);
-    expect((await listInvoices(db, sam)).map((row) => row.id)).toEqual([live.id]);
-    expect((await listInvoicesPage(db, actor, undefined, { limit: 10 })).rows.map((row) => row.id)).toEqual([live.id]);
+    expect((await listed()).map((row) => row.id)).toEqual([live.id]);
+    expect((await listed(sam)).map((row) => row.id)).toEqual([live.id]);
     expect((await unpaidInvoices(db, actor, 10)).map((row) => row.id)).toEqual([live.id]);
     expect((await listInvoices(db, actor, archived.eventId)).map((row) => row.id)).toEqual([archived.id]);
     expect((await getInvoice(db, actor, archived.id)).id).toBe(archived.id);
@@ -268,10 +272,10 @@ describe("the invoices list", () => {
   it("takes one query however many invoices there are", async () => {
     const counted = countingDb(client);
     await invoiceOn("2026-10-01", sam.userId);
-    expect(await counted.during(() => listInvoices(counted.db, sam))).toHaveLength(1);
+    expect(await counted.during(() => listed(sam, counted.db))).toHaveLength(1);
     for (const day of ["02", "03", "04", "05"]) await invoiceOn(`2026-10-${day}`, sam.userId, 1000);
-    expect(await counted.during(() => listInvoices(counted.db, sam))).toHaveLength(1);
-    expect(await counted.during(() => listInvoices(counted.db, actor))).toHaveLength(1);
+    expect(await counted.during(() => listed(sam, counted.db))).toHaveLength(1);
+    expect(await counted.during(() => listed(actor, counted.db))).toHaveLength(1);
   });
 
   it("reads the same list a page at a time, two events on one date included", async () => {
@@ -284,7 +288,34 @@ describe("the invoices list", () => {
       ids.push(...page.rows.map((row) => row.id));
       cursor = page.next ?? undefined;
     } while (cursor);
-    expect(ids).toEqual((await listInvoices(db, sam)).map((row) => row.id));
+    expect(ids).toEqual((await listed(sam)).map((row) => row.id));
     expect(new Set(ids).size).toBe(5);
+  });
+
+  it("answers more invoices than two portions hold in portions, to an Admin and to a salesperson, and one event's own whole", async () => {
+    await manyEvents(db, 1_202, { mine: sam.userId, theirs: rae.userId });
+    await db.execute(sql`
+      insert into invoices (event_id, number, amount_total, balance_due, document_id, content, template, company, event_title, event_date, client_name, recipient, created_at)
+      select e.id, 'INV-MANY-' || ${eventNumber}, 100000, 100000, e.id, '{"lines":[],"adjustments":[],"paymentText":""}', '{}', '{"name":"Example Catering","address":"","logo":null}',
+        e.title, e.starts_at::date, 'Example Client', '', now() - (${eventNumber} % 3) * interval '1 minute'
+      from events e
+    `);
+    await db.update(schema.events).set({ archivedAt: new Date() }).where(eq(schema.events.title, "Event 10"));
+    await db.update(schema.invoices).set({ archivedAt: new Date() }).where(eq(schema.invoices.eventTitle, "Event 11"));
+    const every = await db.select({ id: schema.invoices.id, at: schema.invoices.eventDate, createdAt: schema.invoices.createdAt, title: schema.invoices.eventTitle, eventId: schema.invoices.eventId, owner: schema.events.assignedSalespersonId })
+      .from(schema.invoices).innerJoin(schema.events, eq(schema.events.id, schema.invoices.eventId));
+    const live = every.filter((row) => row.title !== "Event 10" && row.title !== "Event 11");
+    expect(live).toHaveLength(1_200);
+    const asked = (as: typeof actor) => {
+      const app = createApp({ withDb: (_env, run) => run(db), resolveActor: async () => as });
+      return (path: string) => app.request(path, {}, { ASSETS: { fetch } });
+    };
+    const idOf = (row: { id: string }) => row.id;
+    await expectPortions(asked(actor), "/api/invoices", LIST_PAGE.invoices, idOf, latestFirst(live));
+    await expectPortions(asked(sam), "/api/invoices", LIST_PAGE.invoices, idOf, latestFirst(live.filter((row) => row.owner === sam.userId)));
+    // An archived event's own invoice still shows on the event.
+    const own = await asked(actor)(`/api/invoices?eventId=${every.find((row) => row.title === "Event 10")!.eventId}`);
+    expect(((await own.json()) as { eventTitle: string }[]).map((row) => row.eventTitle)).toEqual(["Event 10"]);
+    expect(own.headers.get("X-Has-More")).toBeNull();
   });
 });
