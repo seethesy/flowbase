@@ -253,7 +253,7 @@
   },
   "sentences": [
     "${area.label} for ${roleLabel(role)}: Write, locked",
-    "${nameOf(one)}, ${kindLabel(one.kind)}, block ${index + 1} of ${blocks.length}",
+    "${nameOf(one)}, ${kindLabel(one.kind)}, block ${index + 1} of ${blocks.length}${besideName(one) ? `, beside ${besideName(one)}` : \"\"}",
     "${row.name} for ${roleLabel(role)}: Visible, locked",
     "${row.unread} unread",
     "${unread} unread messages",

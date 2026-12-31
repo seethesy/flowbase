@@ -748,7 +748,7 @@ function StyleSettings({ templateId, documentType, style, pictureUrls, onPicture
           <Labelled label={<T id="templates.style.headings">Section Headings</T>}>{band("heading", "Section Heading Colour")}</Labelled>
           <Labelled label={<T id="templates.style.tint">Table Heads and Tags</T>}>{band("tint", "Table Head and Tag Colour")}</Labelled>
           <Labelled label={<T id="templates.style.alert">Open Positions and Allergies</T>}>{band("alert", "Open Position and Allergy Colour")}</Labelled>
-          <Labelled label={<T id="templates.style.band-logo">Logo (In the Header Band)</T>}>{picture("logo")}</Labelled>
+          <Labelled label={<T id="templates.style.band-logo">Logo (in the Header Band)</T>}>{picture("logo")}</Labelled>
         </>
       ) : (
         <>

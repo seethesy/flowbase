@@ -76,9 +76,11 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/beo-library.tsx`
   - `src/features/beo/beo-list.tsx`
   - `src/features/beo/beo-page.tsx`
+  - `src/features/beo/beo-print-menu.tsx`
   - `src/features/beo/beo-print.tsx`
   - `src/features/beo/beo-pull-sections.tsx`
   - `src/features/beo/beo-run-of-show.tsx`
+  - `src/features/beo/beo-servings.tsx`
   - `src/features/beo/delete-beo.tsx`
   - `src/features/beo/event-beo.tsx`
   - `src/features/beo/generate-from-proposal.tsx`
@@ -1301,11 +1303,15 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/beo-document.ts`
   - `shared/beo-from-proposal.ts`
   - `shared/beo-import.ts`
+  - `shared/beo-look.ts`
   - `shared/beo-model.ts`
+  - `shared/beo-servings.ts`
   - `shared/block-visibility.ts`
   - `shared/contrast.ts`
   - `shared/dark-colors.ts`
   - `shared/demo-fixtures.ts`
+  - `shared/doc-gray.ts`
+  - `shared/doc-lines.ts`
   - `shared/drinks.ts`
   - `shared/email-templates.ts`
   - `shared/event-cards.ts`
@@ -1329,6 +1335,8 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/role-manager.ts`
   - `shared/sales-reports.ts`
   - `shared/schema-primitives.ts`
+  - `shared/section-flow.ts`
+  - `shared/section-layout.ts`
   - `shared/shortcut-rules.ts`
   - `shared/shortcuts.ts`
   - `shared/signatures.ts`
