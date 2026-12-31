@@ -74,6 +74,9 @@ describe("All Tasks beside My Tasks", () => {
     queryClient.clear();
     serve({ ...answer, myTasks: Array.from({ length: 7 }, (_, n) => ({ ...mine, id: `7a000000-0000-4000-8000-0000000001${n}0`, title: `Task ${n + 1}` })) });
     render(<MemoryRouter><TestAuth><Dashboard /></TestAuth></MemoryRouter>);
+    // The Dashboard's cards are in a carousel: My Tasks is opened first.
+    await screen.findByText("Task 5");
+    fireEvent.click(screen.getByRole("button", { name: "Open Card 2 of 5: My Tasks 7" }));
     expect(await screen.findByRole("link", { name: "Task 5" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Task 6" })).toBeNull();
     expect(screen.getByRole("link", { name: "View All 7" })).toHaveAttribute("href", "/tasks?mine=true&fromDashboard=1");
