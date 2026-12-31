@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 import { PHONE_QUERY } from "../components/shared/use-phone";
-import { entryKey, holdScroll, readBackState, writeBackState } from "./back-state";
+import { entryKey, holdScroll, writeBackState } from "./back-state";
 import { OPEN_CARD_EVENT } from "./live-edit/carousel/card-track";
+import { keptHere, LANDED } from "./live-edit/carousel/open-cards";
 
 // On a phone a card can be out of view in its carousel, where it can't take the
 // focus and scrolling to it shows nothing. Call this with an element before
@@ -12,10 +13,10 @@ export function openCardOf(element: Element | null | undefined) {
   element?.dispatchEvent(new CustomEvent(OPEN_CARD_EVENT, { bubbles: true }));
 }
 
-// Whether this visit's link to a part of the page was already followed: Back and
-// a reload leave the page where the person left it.
-const landing = (target: string) => `landed.${target}`;
-export const hasLanded = (target: string) => Boolean(readBackState(entryKey(), landing(target)));
+// Whether this visit's link to a part of the page was already followed: Back, the
+// page's own Back link and a reload leave the page where the person left it.
+const landing = (target: string) => `${LANDED}${target}`;
+export const hasLanded = (target: string) => Boolean(keptHere(landing(target)));
 export const setLanded = (target: string) => writeBackState(entryKey(), landing(target), true);
 
 // How long a page may still be filling in after a link landed on it.

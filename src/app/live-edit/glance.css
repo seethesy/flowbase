@@ -33,7 +33,7 @@
   .glance-line { line-height: 24px; }
   .glance-line:not(:first-child), .glance-tile > span:not([class]) + span > .glance-line, .glance-tile > .field-value + span > .glance-line:first-child { margin-top: 8px; }
   .glance-tile:has(.glance-line) { row-gap: 0; --tap-y: 0px; }
-  .glance-tile:has(> .field-value > a) + .glance-tile:has(> .field-value > a) { margin-top: 8px; }
+  .glance-tile:has(> .field-value > :is(a, .btn)) + .glance-tile:has(> .field-value > :is(a, .btn)) { margin-top: 8px; }
 }
 @media (max-width: 359px) {
   .glance-tile { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }

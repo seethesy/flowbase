@@ -1,4 +1,5 @@
 import { test, expect, databaseTest, mockBrowserAuth, type Page } from "../auth-fixture";
+import { openCard } from "../cards";
 import { browserDb } from "../database";
 import { answerDialog } from "../dialog";
 import { cancelEditing, startEditing } from "../live-edit";
@@ -85,13 +86,14 @@ test("each page fits 1280px with the editor open, and a phone", async ({ page })
   await seedHours(server.id, [{ date: thisPeriod, start: "09:00", end: "17:30" }, { date: day.date(-2), start: "16:00", end: "23:30", position: "Bartender" }]);
   await seedWorkedEvent([{ userId: helper.id, position: "Server" }]);
   await confirmHours(helper, { start: "14:00", end: "22:00", position: "Server" });
-  const pages = [
+  // `swipes`: the block ids of the cards that are in a carousel on a phone.
+  const pages: { path: string; cards: string[]; swipes?: string[] }[] = [
     { path: "hours", cards: ["Approve Hours", "Time"] },
-    { path: "earnings", cards: ["This Pay Period", "Past Paychecks"] },
+    { path: "earnings", cards: ["This Pay Period", "Past Paychecks"], swipes: ["this-period", "past-paychecks"] },
     { path: "staff-hours", cards: ["Staff"] },
     { path: "payroll", cards: ["Staff Pay", "Pay Exceptions"] },
   ];
-  for (const { path, cards } of pages) {
+  for (const { path, cards, swipes } of pages) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto(`/#/compensation/${path}`);
     for (const name of cards) await expect(card(page, name)).toBeVisible();
@@ -100,7 +102,10 @@ test("each page fits 1280px with the editor open, and a phone", async ({ page })
     for (const name of cards) await expectNoCrowding(card(page, name));
     await cancelEditing(page);
     await page.setViewportSize({ width: 390, height: 844 });
-    for (const name of cards) await expectNoCrowding(card(page, name));
+    for (const [index, name] of cards.entries()) {
+      if (swipes) await openCard(page, swipes[index]);
+      await expectNoCrowding(card(page, name));
+    }
     await expectScreenWide(page);
   }
 });
@@ -121,6 +126,7 @@ databaseTest("Staff see their own earnings and paychecks on a phone", async ({ p
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/#/compensation/earnings");
   await expect(page.getByTestId("this-period")).toContainText("$60.00");
+  await openCard(page, "past-paychecks");
   const past = card(page, "Past Paychecks");
   await expect(past).toContainText(formatBusinessDate(day.date(-2)));
   await expect(past).toContainText("$170.00");

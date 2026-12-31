@@ -13,6 +13,12 @@ export async function pageLoaded(page: Page) {
   await expect.poll(() => page.evaluate(() => [...document.images].every((image) => image.loading === "lazy" || image.complete))).toBe(true);
 }
 
+// The page changed to has faded in. Until then a press doesn't reach it, and
+// Playwright scrolls the page while it tries again.
+export async function pageArrived(page: Page) {
+  await expect(page.locator("html:is(.page-waiting, .page-arriving)")).toHaveCount(0);
+}
+
 // Starts a spec's own watch for loading states once nothing on the page is
 // loading any more, so the watch never sees the end of the load before it.
 export async function watchOnceLoaded<T>(page: Page, start: (page: Page) => Promise<T> | T): Promise<T> {

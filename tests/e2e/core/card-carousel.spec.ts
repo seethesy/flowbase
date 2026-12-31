@@ -5,7 +5,7 @@ import { cardAtRest, cardInCarousel, cardsOnPhone, cardsOpen, carouselOf, openCa
 import { browserDb, seedInventory, seedRecords } from "../database";
 import { glanceTile } from "../event-page";
 import { chairs, fallGala, juniper } from "../fixtures";
-import { pageLoaded } from "../loading";
+import { pageArrived, pageLoaded } from "../loading";
 import { fakeRealtime } from "../realtime";
 import { block, editRecord, recordHeader } from "../record-page";
 import { cardGaps, seedRecipe, seedRecordPages } from "../record-pages";
@@ -287,7 +287,7 @@ test.describe("links, saves and Back", () => {
     for (const [address, id, heading] of [
       [`${event}?tab=pull-list`, "pull-list", "Pull List"],
       [`${event}#guest-restrictions`, "guest-restrictions", "Guest Restrictions"],
-      [`${item}#stock`, "stock", "Stock"],
+      [`${item}#stock`, "stock", "Stock By Location"],
     ]) {
       await page.goto(address);
       await cardAtRest(cardInCarousel(page, id));
@@ -324,7 +324,9 @@ test.describe("links, saves and Back", () => {
       await expect.poll(async () => Math.abs((await scrollY(page)) - 160)).toBeLessThanOrEqual(2);
     };
     await back();
-    for (const goBack of [() => page.goBack(), () => page.locator(".back-link").click()]) {
+    const byLink = () => page.locator(".back-link").click();
+    for (const goBack of [() => page.goBack(), byLink, byLink]) {
+      await pageArrived(page);
       await client.click();
       await expect(page.getByRole("heading", { name: juniper().name, level: 1 })).toBeVisible();
       await goBack();

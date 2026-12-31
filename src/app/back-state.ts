@@ -29,6 +29,16 @@ export const backStateKey = (entry: string, name: string) => `${PREFIX}${entry}.
 // state (useBackState).
 export const readBackState = <T,>(entry: string, name: string) => (entry === NO_KEY ? undefined : read<T>(backStateKey(entry, name)));
 export const writeBackState = (entry: string, name: string, value: unknown) => { if (entry !== NO_KEY) write(backStateKey(entry, name), value); };
+// Gives an entry what another keeps under names that start with one of `names`,
+// except where it keeps something of its own.
+export function copyBackState(from: string, to: string, names: readonly string[]) {
+  const start = backStateKey(from, "");
+  let kept: string[] = [];
+  try { kept = Object.keys(sessionStorage).filter((key) => key.startsWith(start)); } catch { /* storage blocked */ }
+  for (const name of kept.map((key) => key.slice(start.length))) {
+    if (names.some((each) => name.startsWith(each)) && readBackState(to, name) === undefined) writeBackState(to, name, readBackState(from, name));
+  }
+}
 
 function read<T>(key: string): T | undefined {
   try {
@@ -97,7 +107,7 @@ export function holdScroll(place: () => void): () => void {
 // put back when Back or Forward returns to the entry (once the page is tall
 // enough, as its rows load), or the app's own back link does on a phone to a
 // page with card carousels (`returnTo`, the entry it left). Any other
-// navigation starts at the top.
+// navigation leaves the window's scroll alone.
 export function useBackScroll() {
   const location = useLocation();
   const navigation = useNavigationType();
@@ -121,16 +131,20 @@ export function useBackScroll() {
       cancelAnimationFrame(frame);
     };
   }, []);
-  const returned = (location.state as { returnTo?: string } | null)?.returnTo;
-  const from = navigation === "POP" ? location.key : navigation === "PUSH" ? returned : undefined;
+  const returned = navigation === "PUSH" ? (location.state as { returnTo?: string } | null)?.returnTo : undefined;
+  const from = navigation === "POP" ? location.key : returned;
   useLayoutEffect(() => {
     if (!from) return;
     const target = read<Record<string, number>>(SCROLL)?.[from];
-    if (!target) return;
+    if (!target) {
+      // Left at the top. The browser sees to that for Back, not for a link.
+      if (returned && window.scrollY) window.scrollTo(0, 0);
+      return;
+    }
     // Held for the whole time: the page can shrink while the list reloads
     // (clamping the scroll) and grow again once its rows arrive.
     return holdScroll(() => {
       if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target);
     });
-  }, [location.key, from]);
+  }, [location.key, from, returned]);
 }

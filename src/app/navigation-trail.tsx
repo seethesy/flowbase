@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { breadcrumbTrail, matchNavigation, pageBelowTab, pageHiddenFrom } from "./navigation";
-import { entryWithCards, leaveOpenCards, RETURN_TO } from "./live-edit/carousel/open-cards";
+import { entryWithCards, leaveOpenCards, RETURN_TO, takeOverReturned } from "./live-edit/carousel/open-cards";
 import { useHashLanding } from "./open-card";
 import { usePermissions } from "./permissions";
 import { FOLD_ALL_RANK, FoldAllSlot } from "../components/shared/card-fold";
@@ -58,6 +58,7 @@ export function NavigationTrail({ children }: { children: ReactNode }) {
   });
   const previous = useRef(path);
   useEffect(() => leaveOpenCards(location.pathname), [location.pathname]);
+  useEffect(takeOverReturned, [location.key]);
   useHashLanding();
   useEffect(() => {
     if (previous.current === path) return;

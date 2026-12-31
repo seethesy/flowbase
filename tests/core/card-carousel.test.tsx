@@ -1,15 +1,15 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
-import { createHashRouter, Outlet, RouterProvider, useSearchParams } from "react-router-dom";
+import { createHashRouter, Link, Outlet, RouterProvider, useSearchParams } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { codeColumnsGrid, newRow } from "../../shared/page-grid";
-import { keyHistoryEntry } from "../../src/app/back-state";
+import { keyHistoryEntry, useBackScroll } from "../../src/app/back-state";
 import { CopyProvider } from "../../src/app/copy";
 import { leaveOpenCards } from "../../src/app/live-edit/carousel/open-cards";
 import { Block, PageGrid } from "../../src/app/live-edit/page-grid";
 import { RecordPageLayout } from "../../src/app/live-edit/record-page";
-import { NavigationTrail } from "../../src/app/navigation-trail";
+import { NavigationTrail, TrailBackLink } from "../../src/app/navigation-trail";
 import { openCardOf, useLanding } from "../../src/app/open-card";
 import { queryClient } from "../../src/app/queryClient";
 import { PHONE_QUERY } from "../../src/components/shared/use-phone";
@@ -272,6 +272,53 @@ describe("the open card", () => {
     router = createHashRouter([{ path: "/lead", element: <Lead /> }]);
     render(<QueryClientProvider client={queryClient}><TestAuth role="admin"><CopyProvider canEdit={false}><RouterProvider router={router} /></CopyProvider></TestAuth></QueryClientProvider>);
     await waitFor(() => expect(carousels().map(drawn)).toEqual(["notes emails [details]", "history [payload]"]));
+  });
+
+  // There by a link on the page, and back by the other page's own back link.
+  const Away = () => <TrailBackLink to="/other">All</TrailBackLink>;
+  const thereAndBack = async () => {
+    fireEvent.click(screen.getByRole("link", { name: "Elsewhere" }));
+    await waitFor(() => expect(carousels()).toEqual([]));
+    fireEvent.click(document.querySelector(".back-link")!);
+    await waitFor(() => expect(carousels()).not.toEqual([]));
+  };
+
+  it("comes back with the page's own back link, however often, also on a page a link had opened at another card", async () => {
+    const Page = () => {
+      const tab = useSearchParams()[0].get("tab");
+      useLanding(tab, true, () => document.querySelector(`[data-block-id="${tab}"]`));
+      return <><Link to="/other">Elsewhere</Link><Lead /></>;
+    };
+    await open(<Page />, "/lead?tab=emails", [{ path: "/other", element: <Away /> }]);
+    await waitFor(() => expect(drawn(carousels()[0])).toBe("notes [emails] details"));
+    press(carousels()[0], "Next Card");
+    press(carousels()[1], "Next Card");
+    for (let trip = 1; trip <= 3; trip += 1) {
+      await thereAndBack();
+      expect(carousels().map(drawn), `trip ${trip}`).toEqual(["notes emails [details]", "history [payload]"]);
+    }
+  });
+
+  it("comes back at the same place on the page, the top too", async () => {
+    let at = 0;
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() => at);
+    vi.stubGlobal("scrollTo", (_: number, top: number) => { at = top; });
+    const Page = () => { useBackScroll(); return <><Link to="/other">Elsewhere</Link><Lead /></>; };
+    const Other = () => { useBackScroll(); return <Away />; };
+    await open(<Page />, "/lead", [{ path: "/other", element: <Other /> }]);
+    for (const place of [0, 300, 0]) {
+      // The person moves the page.
+      fireEvent.wheel(window);
+      at = place;
+      window.dispatchEvent(new Event("scroll"));
+      await new Promise((done) => requestAnimationFrame(done));
+      fireEvent.click(screen.getByRole("link", { name: "Elsewhere" }));
+      await waitFor(() => expect(carousels()).toEqual([]));
+      at = 500;
+      fireEvent.click(document.querySelector(".back-link")!);
+      await waitFor(() => expect(carousels()).not.toEqual([]));
+      expect(at).toBe(place);
+    }
   });
 
   it("is the one a link names, by a part's id, by the card's own or by ?tab=", async () => {
