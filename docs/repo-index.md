@@ -642,6 +642,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/sales/last-opened.ts`
   - `src/features/sales/lead-draft.ts`
   - `src/features/sales/new-proposal.tsx`
+  - `src/features/sales/options/`
   - `src/features/sales/pricing.tsx`
   - `src/features/sales/proposal-docx.ts`
   - `src/features/sales/proposal-editor/`
@@ -1268,6 +1269,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/clients/:id` | `ClientDetail` | `src/features/sales/clients.tsx` | sales |
 | `/proposals` | `ProposalLibrary` | `src/features/sales/proposal-library.tsx` | sales |
 | `/proposals/:id/edit` | `ProposalEditorPage` | `src/features/sales/proposal-editor/proposal-editor.tsx` | sales |
+| `/proposals/:id/options` | `ProposalOptionsPage` | `src/features/sales/options/options-page.tsx` | sales |
 | `/proposals/:id` | `ProposalPage` | `src/features/sales/proposal-page.tsx` | sales |
 | `/sales/overview` | `SalesOverview` | `src/features/sales/sales-overview.tsx` | sales |
 | `/sales/pipeline` | `SalesPipeline` | `src/features/sales/sales-pipeline.tsx` | sales |

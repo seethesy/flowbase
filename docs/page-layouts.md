@@ -340,7 +340,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   or one row of cards) offers no Collapse / Expand and its cards don't fold,
   since collapsing there would only hide the whole page. These are Staffing ›
   Schedule, Staff Directory and My Schedule, Sales › Time Tracking (with the
-  report grids in its two sub-tabs), Leads and Proposals, and Events › BEOs
+  report grids in its two sub-tabs), Leads, Proposals and a proposal's Compare
+  Options, and Events › BEOs
   (`singleRowPages` in `shared/layout.ts`; a new single-row page adds its key
   there). An Admin turns either back on in live editing: the header's **Show
   collapse all** and a card's **Can Collapse**. A card someone had left
@@ -447,8 +448,8 @@ edit always shows the grid.
 
 - **Which pages**: the Dashboard, the record pages, the Overview and report
   pages, Help, a person's own pages and an Admin's own pages. Pages of one list,
-  forms, the Calendar, Schedule, Timeline and Messages, and the document pages
-  and editors keep their cards one under another. They are named once, with the
+  forms, the Calendar, Schedule, Timeline and Messages, Compare Options, and the
+  document pages and editors keep their cards one under another. They are named once, with the
   reason, in `stackedOnPhone` in `shared/layout.ts` (every `settings.*` and
   `imports.*` page too); a new page of that kind adds its key there. A grid
   inside a card has no carousel. A BEO's Details on a phone are a carousel of

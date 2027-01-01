@@ -26,6 +26,7 @@ import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
 import { contractSchema } from "../../shared/contracts";
+import { proposalOptionsSchema } from "../../shared/proposal-options";
 import { signatureTicketSchema, type SignatureStartInput } from "../../shared/signatures";
 
 // Proposals and their versions.
@@ -50,6 +51,16 @@ export const proposalsApi = {
   // The Drinks section worked out for drinks not saved yet.
   structuredDrinks: (id: string, eventDrinks: EventDrinksInput) =>
     request(structuredDrinksSchema, at("proposals", id, "structured/drinks"), "POST", { eventDrinks }),
+  // The proposal's options, with one of them (the first when none is named)
+  // compared with the current version. Every change of one answers the same.
+  options: (id: string, optionId?: string | null) =>
+    request(proposalOptionsSchema, `${at("proposals", id, "options")}${query({ option: optionId ?? undefined })}`),
+  createOption: (id: string, input: { name: string; from?: string }) =>
+    request(proposalOptionsSchema, at("proposals", id, "options"), "POST", input),
+  renameOption: (id: string, optionId: string, name: string) =>
+    request(proposalOptionsSchema, at("proposals", id, `options/${optionId}/name`), "PUT", { name }),
+  removeOption: (id: string, optionId: string) => request(proposalOptionsSchema, at("proposals", id, `options/${optionId}`), "DELETE"),
+  restoreOption: (id: string, optionId: string) => request(proposalOptionsSchema, at("proposals", id, `options/${optionId}/restore`), "POST", {}),
   // The document editor's lock.
   editLock: (id: string, takeOver = false) =>
     request(proposalEditLockSchema, at("proposals", id, "edit-lock"), "POST", { takeOver }),

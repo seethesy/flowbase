@@ -4964,6 +4964,7 @@
     "nav.collector-health": [],
     "nav.company": [],
     "nav.company-settings": [],
+    "nav.compare-options": [],
     "nav.compensation": [],
     "nav.connections": [],
     "nav.content": [],
@@ -5563,6 +5564,58 @@
     "proposal-history.versions": [],
     "proposal-more.review.heading": [],
     "proposal-more.review.hint": [],
+    "proposal-options.added": [],
+    "proposal-options.back": [],
+    "proposal-options.baseline": [
+      "number"
+    ],
+    "proposal-options.card.per-guest": [
+      "amount"
+    ],
+    "proposal-options.changes-only": [],
+    "proposal-options.comparison": [],
+    "proposal-options.current": [
+      "number"
+    ],
+    "proposal-options.delete.body": [],
+    "proposal-options.delete.confirm": [],
+    "proposal-options.delete.title": [
+      "name"
+    ],
+    "proposal-options.deleted": [],
+    "proposal-options.empty": [],
+    "proposal-options.guests.one": [
+      "count"
+    ],
+    "proposal-options.guests.other": [
+      "count"
+    ],
+    "proposal-options.included": [],
+    "proposal-options.menu.delete": [],
+    "proposal-options.menu.duplicate": [],
+    "proposal-options.menu.rename": [],
+    "proposal-options.name": [],
+    "proposal-options.new": [],
+    "proposal-options.new.cancel": [],
+    "proposal-options.new.create": [],
+    "proposal-options.new.from": [],
+    "proposal-options.new.hint": [],
+    "proposal-options.new.name-missing": [],
+    "proposal-options.new.title": [],
+    "proposal-options.no-change": [],
+    "proposal-options.not-included": [],
+    "proposal-options.note": [],
+    "proposal-options.rename.save": [],
+    "proposal-options.rename.title": [],
+    "proposal-options.same-price": [],
+    "proposal-options.table.change": [],
+    "proposal-options.table.line": [],
+    "proposal-options.table.no-changes": [],
+    "proposal-options.table.no-lines": [],
+    "proposal-options.table.per-guest": [],
+    "proposal-options.table.subtotal": [],
+    "proposal-options.table.total": [],
+    "proposal-options.title": [],
     "proposal-page.back": [],
     "proposal-page.document.edit": [],
     "proposal-page.document.no-version": [],
@@ -5604,6 +5657,7 @@
     "proposal-page.signature.signed": [],
     "proposal-page.signature.viewed": [],
     "proposal-page.signature.voided": [],
+    "proposal-page.toolbar.compare-options": [],
     "proposal-page.toolbar.new-from-template": [],
     "proposal-page.toolbar.send-for-signature": [],
     "proposal-page.toolbar.upload-new-version": [],
@@ -8758,6 +8812,7 @@
     "page-header.custom.",
     "payroll.exceptions.",
     "payroll.pay.",
+    "proposal-options.section.",
     "purchasing.table.",
     "readiness.filter.",
     "readiness.state.",
@@ -9334,6 +9389,13 @@
     "proposals.library": {
       "blocks": [
         "files"
+      ],
+      "fieldCards": []
+    },
+    "proposals.options": {
+      "blocks": [
+        "comparison",
+        "options"
       ],
       "fieldCards": []
     },

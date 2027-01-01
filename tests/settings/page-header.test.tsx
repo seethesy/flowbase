@@ -120,7 +120,7 @@ it("a page whose code turns Collapse off, and a single-row page, show it once th
   expect(await screen.findByRole("button", { name: "Collapse" })).toBeVisible();
 });
 it("single-row pages default to no Collapse and cards that don't collapse; a saved choice wins", () => {
-  expect([...singleRowPages].sort()).toEqual(["beos.library", "leads.inbox", "proposals.library", "sales.time-tracking", "staff.list", "staffing.my-schedule", "staffing.schedule"]);
+  expect([...singleRowPages].sort()).toEqual(["beos.library", "leads.inbox", "proposals.library", "proposals.options", "sales.time-tracking", "staff.list", "staffing.my-schedule", "staffing.schedule"]);
   for (const pageKey of singleRowPages) {
     expect(pageFoldAllShown(pageKey, undefined), pageKey).toBe(false);
     expect(pageFoldAllShown(pageKey, true), pageKey).toBe(true);

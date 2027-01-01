@@ -1,32 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { compareOption, documentWithOption, optionLinesOf, optionTotals, type OptionLines, type ProposalComparison } from "../../shared/proposal-options";
 import { rich, type Adjustment } from "../../shared/document-template";
-import { structuredDocumentSchema, structuredPricing, type StructuredDocumentInput } from "../../shared/structured-document";
+import { structuredPricing } from "../../shared/structured-document";
+import { fullBar, GUESTS, linen, lines, pricedProposal, service, uuid, v3 } from "../fixtures/proposal-options";
 
-// A proposal beside one of its options. The invented proposal: a buffet, a cake,
-// a wine and beer bar, linens and a 10% service charge for 100 guests.
-const GUESTS = 100;
-const uuid = (index: number) => `51000000-0000-4000-8000-${String(index).padStart(12, "0")}`;
-const service: Adjustment = { id: "service", label: "Service charge", type: "fee", mode: "percent", amount: 10, appliesTo: "all" };
-const wine = { id: `drinks-${uuid(1)}`, packageId: uuid(1), name: "Wine and beer", alcoholic: true, lines: ["House red", "Lager"], priceCents: 90_000 };
-const fullBar = { id: `drinks-${uuid(2)}`, packageId: uuid(2), name: "Full bar", alcoholic: true, lines: ["Gin", "House red", "Lager"], priceCents: 120_000 };
-const linen = { id: `rental-${uuid(3)}`, itemId: uuid(3), item: "Ivory linen", category: "Linens", unitPriceCents: 3_000, quantity: 10 };
-const document = (change: Partial<StructuredDocumentInput> = {}) => structuredDocumentSchema.parse({
-  templateId: uuid(8), templateVersionId: uuid(9), templateVersion: 1,
-  values: { guestCount: String(GUESTS) },
-  catering: {
-    perGuestCents: 3_000,
-    menuItems: [{ id: "m1", recipeId: uuid(4), name: "Lemon cake", group: "Dessert" }, { id: "m2", recipeId: uuid(5), name: "Green salad", group: "Starters" }],
-    customItems: [{ id: "cake", name: "Cake table", priceCents: 30_000, details: "" }],
-  },
-  drinks: [wine],
-  rentals: [linen],
-  customSections: [{ id: "decor", title: "Decor", content: rich.doc(rich.p("Set up by noon.")), lines: [{ id: "candles", name: "Candles", amountCents: 10_000 }] }],
-  adjustments: [service],
-  ...change,
-});
-const v3 = document();
-const lines = optionLinesOf(v3, []);
+// A proposal beside one of its options.
 const current = { lines, guestCount: GUESTS };
 const compare = (option: Partial<OptionLines>, guestCount = GUESTS) => compareOption(uuid(7), current, { lines: { ...lines, ...option }, guestCount });
 const rows = (comparison: ProposalComparison) => comparison.sections.flatMap((section) => section.rows);
@@ -132,13 +110,13 @@ describe("an option beside the current version", () => {
 
 describe("an option's price", () => {
   it("is what a version with the same lines costs", () => {
-    const edited = document({ drinks: [fullBar], rentals: [{ ...linen, quantity: 12 }], fees: [{ id: "delivery", name: "Delivery", amountCents: 15_000 }] });
+    const edited = pricedProposal({ drinks: [fullBar], rentals: [{ ...linen, quantity: 12 }], fees: [{ id: "delivery", name: "Delivery", amountCents: 15_000 }] });
     const version = structuredPricing(edited, edited.adjustments!, GUESTS);
     expect(optionTotals(optionLinesOf(edited, []), GUESTS)).toEqual({ totalCents: version.totalCents, perGuestCents: Math.round(version.totalCents / GUESTS) });
   });
 
   it("takes the template's charges while the version has none of its own", () => {
-    expect(optionLinesOf(document({ adjustments: null }), [service]).adjustments).toEqual([service]);
+    expect(optionLinesOf(pricedProposal({ adjustments: null }), [service]).adjustments).toEqual([service]);
   });
 });
 
