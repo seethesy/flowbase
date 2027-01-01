@@ -343,8 +343,6 @@ export const kept: Record<string, string> = {
   "paychecks.payroll_id": OTHER,
   "position_pay.position_id": OTHER,
   "position_rates.position_id": OTHER,
-  "position_skills.position_id": OTHER,
-  "position_skills.skill_id": OTHER,
   "staff_pay_exceptions.payroll_id": OTHER,
   "staff_rates.position_id": OTHER,
   "staff_time_off.approval_id": OTHER,
