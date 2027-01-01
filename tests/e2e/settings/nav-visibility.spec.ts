@@ -2,12 +2,14 @@ import { test, expect, mockBrowserAuth, type Page } from "../auth-fixture";
 import { seedUsers } from "../../../worker/db/seed";
 import { startEditing, cancelEditing, saveAndExit } from "../live-edit";
 
-// Which roles see each sidebar heading and tab, on the real Worker and
-// database. Each scenario starts from an empty database: nothing hidden.
+// Which roles see each sidebar heading and tab, set by a Software Engineer on the
+// real Worker and database. Each scenario starts from an empty database: nothing
+// hidden.
+test.use({ signInAs: "software_engineer" });
 const partTime = seedUsers.find((user) => user.role === "part_time_staff")!;
 
 const openNavigation = async (page: Page) => {
-  await page.goto("/#/company-settings/navigation");
+  await page.goto("/#/developer/navigation");
   await expect(page.getByRole("list", { name: "Sidebar Headings" })).toBeVisible();
 };
 const saveNavigation = async (page: Page) => {
@@ -20,10 +22,10 @@ const rolesOf = async (page: Page, label: string) => {
   return page.getByRole("group", { name: `Visible to ${label}`, exact: true });
 };
 
-test("Admin hides Sales › Network and Time Tracking from Part-time Staff", async ({ page, browser }) => {
+test("a Software Engineer hides Sales › Network and Time Tracking from Part-time Staff", async ({ page, browser }) => {
   // The address that chose it in a grid opens Navigation.
   await page.goto("/#/company-settings/staff?tab=navigation");
-  await expect(page).toHaveURL(/#\/company-settings\/navigation$/);
+  await expect(page).toHaveURL(/#\/developer\/navigation$/);
   // Admin's own view can be changed: it hides things from Admin's normal view only.
   const admin = (await rolesOf(page, "Sales")).getByRole("checkbox", { name: /^Admin/ });
   await expect(admin).toBeChecked();
@@ -60,7 +62,7 @@ test("Admin hides Sales › Network and Time Tracking from Part-time Staff", asy
   // The API still answers by area permissions: tests/db/settings/permissions.test.ts.
   await context.close();
 
-  // Admin still sees everything.
+  // The Software Engineer still sees everything.
   await page.goto("/#/sales/network?view=venues");
   await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Sales" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Not available for your role" })).toHaveCount(0);

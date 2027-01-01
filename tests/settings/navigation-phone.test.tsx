@@ -8,7 +8,7 @@ import { queryClient } from "../../src/app/queryClient";
 import { PHONE_QUERY } from "../../src/components/shared/use-phone";
 import { TestAuth } from "../auth-provider";
 
-// Company Settings › Navigation: on a phone each heading folds to its name and a
+// Developer › Navigation: on a phone each heading folds to its name and a
 // number of pages, and every page, with a tab or without, has who sees it.
 const onPhone = () => vi.stubGlobal("matchMedia", (media: string) => ({ media, matches: media === PHONE_QUERY, addEventListener: () => undefined, removeEventListener: () => undefined }));
 beforeEach(() => { localStorage.clear(); queryClient.clear(); });

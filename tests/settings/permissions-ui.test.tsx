@@ -119,11 +119,11 @@ it("hides protected controls without a signed-in profile", () => {
   );
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
-it("shows Company settings › Imports only to the Admin", async () => {
+it("shows Developer › Imports only to a Software Engineer", async () => {
   const { ImportsCard, ImportPage } = await import("../../src/features/settings/imports");
   vi.mocked(fetch).mockClear();
   vi.mocked(fetch).mockResolvedValue(Response.json([]));
-  for (const role of ["technical", "kitchen_lead"] as const) {
+  for (const role of ["admin", "sales_manager", "technical", "kitchen_lead"] as const) {
     const { unmount } = render(
       <TestAuth role={role}>
         <MemoryRouter>
@@ -132,10 +132,7 @@ it("shows Company settings › Imports only to the Admin", async () => {
         </MemoryRouter>
       </TestAuth>,
     );
-    expect(screen.getAllByRole("alert").map((alert) => alert.textContent)).toEqual([
-      "Only an Admin can import spreadsheets.",
-      "Only an Admin can import spreadsheets.",
-    ]);
+    expect(screen.getAllByRole("heading", { name: "You don't have access to Imports." })).toHaveLength(2);
     expect(screen.queryByRole("list", { name: "Importers" })).not.toBeInTheDocument();
     unmount();
   }

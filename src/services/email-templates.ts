@@ -17,7 +17,6 @@ export const emailTemplatesApi = {
   update: (id: string, input: EmailTemplateInput) => request(emailTemplateSchema, path(id), "PUT", input),
   archive: (id: string) => requestOrNone(z.null(), path(id, "archive"), "POST", {}),
   // Make company template (the Admin).
-  promote: (id: string) => request(emailTemplateSchema, path(id, "promote"), "POST", {}),
   fill: (target: EmailTarget) => request(emailFillSchema, target.influencerId
     ? `/api/email-templates/fill?influencerId=${encodeURIComponent(target.influencerId)}`
     : target.leadId

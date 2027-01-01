@@ -4,11 +4,13 @@ import { test, expect, type Page } from "../auth-fixture";
 import { choose } from "../dropdown";
 import { browserDb } from "../database";
 import * as s from "../../../worker/db/schema";
+import { seedUsers } from "../../../worker/db/seed";
 
-// Data import framework on the real Worker and database, signed in as
-// the seeded Admin, through the browser tests' rental importer
+// Data import framework on the real Worker and database, signed in as the
+// Software Engineer who runs imports, through the browser tests' rental importer
 // (tests/fixtures/rental-importer.ts). Imported quantities enter the ledger as
 // count movements linked to the import.
+test.use({ signInAs: "software_engineer" });
 
 // A category heading row (SEATING), two good rows and one without a name.
 const csv = [
@@ -31,7 +33,7 @@ async function chooseFile(page: Page) {
 test("checks rows in a dry run, then imports them and skips the row with an error", async ({
   page,
 }) => {
-  await page.goto("/#/company-settings/imports");
+  await page.goto("/#/developer/imports");
   await page.getByRole("link", { name: "Test rentals" }).click();
   await expect(page).toHaveURL(/#\/settings\/imports\/test_rentals$/);
   await expect(
@@ -72,7 +74,7 @@ test("checks rows in a dry run, then imports them and skips the row with an erro
   ).toHaveCount(2);
   await expect(
     page.getByRole("table", { name: "Recent Imports" }),
-  ).toContainText("Test Admin");
+  ).toContainText(seedUsers.find((user) => user.role === "software_engineer")!.name);
 
   const { items, movements, log } = await browserDb(async (db) => ({
     items: await db.select().from(s.allInventoryItems),
@@ -166,8 +168,8 @@ test("a workbook with several sheets asks which one to import", async ({ page })
   expect((await browserDb((db) => db.select().from(s.importLogs)))[0].fileName).toBe("Rentals.xlsx › Rentals");
 });
 
-test("Company settings › Imports offers Leads as not available yet", async ({ page }) => {
-  await page.goto("/#/company-settings/imports");
+test("Developer › Imports offers Leads as not available yet", async ({ page }) => {
+  await page.goto("/#/developer/imports");
   const leads = page.getByRole("list", { name: "Importers" }).getByRole("listitem").filter({ hasText: "Leads" });
   await expect(leads).toContainText("Importer not available yet");
   await expect(leads.getByRole("link")).toHaveCount(0);
@@ -179,7 +181,7 @@ test("a row of Recent imports opens that import's page with its record", async (
     module: "test_rentals", fileName: "synthetic-rentals.csv", status: "completed",
     rowCount: 4, created: 2, updated: 1, skipped: 0, failed: 1, completedAt: new Date(),
   }).returning());
-  await page.goto("/#/company-settings/imports");
+  await page.goto("/#/developer/imports");
   const row = page.getByRole("table", { name: "Recent Imports" }).getByRole("row", { name: /synthetic-rentals\.csv/ });
   // The hint is the table's info tip, its text shown on hover.
   await page.getByRole("button", { name: "About This Table" }).first().hover();
@@ -196,5 +198,5 @@ test("a row of Recent imports opens that import's page with its record", async (
   await expect(record).toContainText("Errors1");
   await expect(record).toContainText("Done");
   await page.getByRole("link", { name: "All Imports" }).click();
-  await expect(page).toHaveURL(/#\/company-settings\/imports$/);
+  await expect(page).toHaveURL(/#\/developer\/imports$/);
 });

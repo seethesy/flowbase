@@ -899,6 +899,7 @@ export const settingsFieldCards: Record<string, string[]> = {
   "settings.company": ["company"],
   "settings.defaults": ["defaults"],
   "settings.sms": ["sms-settings"],
+  "settings.sms-outbox": ["text-limit"],
   "settings.inventory": ["ratio-defaults", "pull-list-buffer"],
 };
 
@@ -984,7 +985,7 @@ export const removedFields: Partial<Record<SourceKey, readonly string[]>> = {
   events: leadOwnedEventFields,
   // A proposal's notes are its Notes card's, and its status is its lead's.
   proposals: ["approvalStatus", "notes", "stage"],
-  "settings-fields": ["beo-approval-warning", "beo-key-fields", "invite-email", "invite-mobile", "invite-role"],
+  "settings-fields": ["beo-approval-warning", "beo-key-fields", "invite-email", "invite-mobile", "invite-role", "monthly-sms-cap"],
 };
 
 // Fields a record type keeps for its lists, exports and imports and never shows

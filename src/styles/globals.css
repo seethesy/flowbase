@@ -1720,6 +1720,11 @@ tbody tr.table-row-openable {
 .tabs.tabs--sub > button[aria-selected="true"] {
   background: color-mix(in srgb, var(--primary) 12%, transparent);
 }
+/* The switch between a sub-tab's sections, above the page. */
+.page-sections {
+  display: flex;
+  margin-bottom: 16px;
+}
 .detail-grid {
   display: grid;
   grid-template-columns: 1fr 1.25fr;
@@ -6992,7 +6997,7 @@ button.layout-delete.layout-delete--words {
   display: inline-flex;
   width: 14px;
 }
-/* Company settings › Navigation. */
+/* Developer › Navigation. */
 .nav-settings {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 220px;

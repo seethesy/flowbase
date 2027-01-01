@@ -50,18 +50,19 @@ const signedInAs = (actor: Actor) => {
     return json as T;
   };
 };
-const admin = signedInAs({ userId: "c3000000-0000-4000-8000-000000000001", role: "admin" });
+// Who runs imports.
+const engineer = signedInAs({ userId: "c3000000-0000-4000-8000-000000000001", role: "software_engineer" });
 
 const sheetRows = (csv = eventsCsv): ImportRow[] => {
   const sheet = parseCsv(csv);
   return mapRows(sheet, autoMap(sheet[headingIndex(sheet)], eventImportFields)).map(({ rowNumber, values }) => ({ rowNumber, values }));
 };
 const goodRows = () => sheetRows().filter((row) => row.rowNumber !== 7);
-const dryRun = (rows: ImportRow[]) => admin<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module: "events", rows });
+const dryRun = (rows: ImportRow[]) => engineer<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module: "events", rows });
 async function runImport(rows: ImportRow[], fileName = "Events - Sheet1.csv") {
-  const log = await admin<ImportLog>("POST", "/api/imports", { module: "events", fileName, rowCount: rows.length }, 201);
-  const results = (await admin<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, { rows })).results;
-  return { log: await admin<ImportLog>("POST", `/api/imports/${log.id}/complete`), results };
+  const log = await engineer<ImportLog>("POST", "/api/imports", { module: "events", fileName, rowCount: rows.length }, 201);
+  const results = (await engineer<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, { rows })).results;
+  return { log: await engineer<ImportLog>("POST", `/api/imports/${log.id}/complete`), results };
 }
 const eventNamed = async (title: string) => {
   const [event] = await db.select().from(events).where(eq(events.title, title));

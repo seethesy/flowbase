@@ -89,9 +89,6 @@ const adminOnly = [
   // Admin live layout editing: change page layouts, columns, field
   // boxes, custom cards and their colors. Every Admin has it.
   "layout.edit",
-  // Company settings › Imports: every spreadsheet importer. Outside the Roles &
-  // permissions areas, so the matrix can't grant it to another role.
-  "imports.run",
   // Help guides: write, reorder, publish and delete the
   // "How do I…" guides. Outside the Roles & permissions areas: Admin only.
   "help.manage",
@@ -112,6 +109,11 @@ export const engineerOnly = [
   // restore) and each role's level in each area. Everyone reads both, for
   // pickers and their own access; giving a person a role is users.manage.
   "roles.manage",
+  // Developer › Imports: every spreadsheet importer.
+  "imports.run",
+  // Developer › Navigation: the sidebar's arrangement, and which roles see each
+  // heading and tab. Everyone reads both, to draw their own sidebar.
+  "navigation.manage",
 ] as const;
 // Contact details and staff notes, and item and recipe costs: every
 // built-in role but Part Time Staff by default, through the "Contact details"

@@ -1,19 +1,22 @@
 import type { BusinessDefaults } from "../../../shared/settings";
 
-// The Company tab's Defaults and SMS settings cards and the Records tab's
-// Per-guest ratio defaults card edit one settings document through
+// Company's Defaults and Text Messages, Setup › Inventory's Per-Guest Ratio
+// Defaults and Developer's Monthly Text Limit edit one settings document through
 // PUT /api/settings/defaults. Each card owns some of its fields and saves only
 // those, onto the latest saved defaults, so a save never changes another card's
 // values, saved meanwhile or still being edited.
 
-export type DefaultsCard = "defaults" | "sms" | "ratios";
-const smsFields = ["urgentNotificationTypes", "monthlySmsCap"] as const satisfies readonly (keyof BusinessDefaults)[];
+export type DefaultsCard = "defaults" | "sms" | "text-limit" | "ratios";
+const smsFields = ["urgentNotificationTypes"] as const satisfies readonly (keyof BusinessDefaults)[];
+// The server takes it from a Software Engineer only.
+const textLimitFields = ["monthlySmsCap"] as const satisfies readonly (keyof BusinessDefaults)[];
 const ratioFields = ["ratioDefaults"] as const satisfies readonly (keyof BusinessDefaults)[];
-const others = new Set<keyof BusinessDefaults>([...smsFields, ...ratioFields, "pullListBufferPercent"]);
+const others = new Set<keyof BusinessDefaults>([...smsFields, ...textLimitFields, ...ratioFields, "pullListBufferPercent"]);
 
-// The fields a card owns; Defaults owns every field the other two don't.
+// The fields a card owns; Defaults owns every field the others don't.
 export function cardFields(card: DefaultsCard, defaults: BusinessDefaults): (keyof BusinessDefaults)[] {
   if (card === "sms") return [...smsFields];
+  if (card === "text-limit") return [...textLimitFields];
   if (card === "ratios") return [...ratioFields];
   return (Object.keys(defaults) as (keyof BusinessDefaults)[]).filter((key) => !others.has(key));
 }

@@ -64,15 +64,16 @@ import { AutomatedEmailsPage } from "./automated-emails";
 import { SaveMessages, useSaveState } from "./common";
 import { EmailTemplatesSection } from "./email-templates";
 import { StartingLines } from "./starting-lines";
-import { SubTabs } from "./sub-tabs";
+import { PageSections } from "./sub-tabs";
 import { TemplateEventTypes } from "./template-event-types";
 import { sureToDeleteTemplate, TemplateTags } from "./template-parts";
 import "../../sales/structured-editor/structured-editor.css";
 import "./templates.css";
 
-// Company Settings › Templates, in sub-tabs: Templates and, for the people who
-// keep the company's email templates (email_templates.manage), Automated
-// emails (automated-emails.tsx). Someone with only the first sees no tab row.
+// Company Settings › Company › Templates, in sections: Templates and, for the
+// people who keep the company's email templates (email_templates.manage),
+// Automated Emails (automated-emails.tsx). Someone with only the first sees no
+// switch. Only the company's: a person's own are in Settings › My Templates.
 //
 // Templates (Admin). The templates (left), the selected
 // template's blocks in order (center) and the selected block's settings
@@ -127,14 +128,17 @@ const inListOrder = (rows: TemplateSummary[]) =>
 
 export function TemplatesTab() {
   const { can } = usePermissions();
-  return <SubTabs copyKey="settings.templates" tabs={[
-    { tab: "templates", name: "Templates", page: <TemplatesPage /> },
-    ...(can("email_templates.manage") ? [{ tab: "automated-emails", name: "Automated Emails", page: <AutomatedEmailsPage /> }] : []),
+  const label = useCopy("settings.templates.sections", "Template Pages");
+  const templates = useCopy("settings.templates.tab.templates", "Templates");
+  const automated = useCopy("settings.templates.tab.automated-emails", "Automated Emails");
+  return <PageSections label={label} sections={[
+    { tab: "templates", name: templates, page: <TemplatesPage /> },
+    ...(can("email_templates.manage") ? [{ tab: "automated-emails", name: automated, page: <AutomatedEmailsPage /> }] : []),
   ]} />;
 }
 
 function TemplatesPage() {
-  const { actor, can } = usePermissions();
+  const { can } = usePermissions();
   // The Admin keeps the company's document templates; everyone here, the email
   // templates.
   const documents = can("settings.manage");
@@ -145,17 +149,11 @@ function TemplatesPage() {
   const roomy = useWiderThan(frame, TWO_COLUMNS_MIN);
   const screenWide = useSyncExternalStore(watchScreen, wideScreen, () => true);
   const wide = roomy && screenWide;
-  const personalHeading = useCopy("templates.list.personal", "Personal Proposal Templates");
   const company = inListOrder((list.data ?? []).filter((one) => !one.owner));
-  // Everyone else's personal proposal templates; the Admin's own are in My Templates.
-  const personal = inListOrder((list.data ?? []).filter((one) => one.owner && one.owner.id !== actor?.userId));
   // The page opens on the first template listed (the default proposal).
   const current = selected ?? company[0]?.id ?? null;
   const picked = (id: string | null) => { list.reload(); setSelected(id); };
-  const groups: TemplateGroup[] = [
-    ...documentTypes.map((type) => ({ key: type, heading: documentTypeLabels[type], rows: company.filter((one) => one.documentType === type) })),
-    ...(personal.length ? [{ key: "personal", heading: personalHeading, rows: personal, showOwner: true }] : []),
-  ];
+  const groups: TemplateGroup[] = documentTypes.map((type) => ({ key: type, heading: documentTypeLabels[type], rows: company.filter((one) => one.documentType === type) }));
   return (
     <div ref={setFrame} className="templates-page">
       <PageGrid pageKey="settings.templates" columns={wide ? twoColumns : undefined}>
@@ -186,7 +184,7 @@ function TemplatesPage() {
   );
 }
 
-type TemplateGroup = { key: string; heading: string; rows: TemplateSummary[]; showOwner?: boolean };
+type TemplateGroup = { key: string; heading: string; rows: TemplateSummary[] };
 
 // The wide page's list: compact one-line rows under the type headings.
 function TemplateLists({ groups, current, onPick }: { groups: TemplateGroup[]; current: string | null; onPick: (id: string) => void }) {
@@ -199,11 +197,8 @@ function TemplateLists({ groups, current, onPick }: { groups: TemplateGroup[]; c
             {group.rows.map((one) => (
               <li key={one.id}>
                 <button type="button" className={`template-list-item${one.id === current ? " is-selected" : ""}`} aria-current={one.id === current || undefined}
-                  title={group.showOwner && one.owner ? `${one.name} · ${one.owner.name}` : one.name} onClick={() => onPick(one.id)}>
-                  <span className="template-list-name">
-                    {one.name}
-                    {group.showOwner && one.owner && <small className="muted"> · {one.owner.name}</small>}
-                  </span>
+                  title={one.name} onClick={() => onPick(one.id)}>
+                  <span className="template-list-name">{one.name}</span>
                   <TemplateTags template={one} />
                 </button>
               </li>
@@ -225,7 +220,7 @@ function TemplatePicker({ groups, current, onPick }: { groups: TemplateGroup[]; 
         ...(group.heading && { group: group.heading }),
         label: (
           <span className="template-picker-option">
-            <span className="template-list-name">{one.name}{group.showOwner && one.owner && <small className="muted"> · {one.owner.name}</small>}</span>
+            <span className="template-list-name">{one.name}</span>
             <TemplateTags template={one} />
           </span>
         ),

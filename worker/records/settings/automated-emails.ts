@@ -28,7 +28,7 @@ import { ensureSeededEmailTemplates } from "./email-templates";
 import { getCachedSettings } from "./settings";
 import { errorFields } from "../../errors";
 
-// Company Settings › Templates › Automated Emails: the switches for the emails
+// Company Settings › Company › Templates › Automated Emails: the switches for the emails
 // the app sends to clients itself, the company template each one uses, and
 // Send Me a Test. The switches are one settings row, read at the moment an
 // email would go out; a source with no entry is off, so one added later starts

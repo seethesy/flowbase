@@ -1,7 +1,7 @@
 import { and, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../shared/settings";
 import { adminRoles } from "../../shared/access";
-import { companySettingsLink } from "../../shared/settings-tabs";
+import { companySettingsLink, developerLink } from "../../shared/settings-tabs";
 import type { NotificationType } from "../../shared/notifications";
 import type { DbLike } from "../db/client";
 import { notificationPreferences, notifications, settings, smsOutbox, users } from "../db/schema";
@@ -68,14 +68,18 @@ export async function routeSms(
     count++;
   }
   if (fallback.size) {
-    const activeAdmins = await db.select({ id: users.id }).from(users)
+    const activeAdmins = await db.select({ id: users.id, role: users.role }).from(users)
       .where(and(inArray(users.role, adminRoles), eq(users.status, "active"), isNull(users.archivedAt)));
     const sourceKey = `sms-cap:${start.toISOString()}`;
     for (const admin of activeAdmins) {
+      // Only a Software Engineer changes the limit (developer.read).
+      const changes = admin.role === "software_engineer";
       const [alert] = await db.insert(notifications).values({ userId: admin.id,
-        type: "production_alert", title: "Monthly SMS cap reached",
-        body: "Urgent messages are falling back to email. Review the SMS cap in Company settings › Company › SMS.",
-        link: companySettingsLink("company", "sms"), sourceKey })
+        type: "production_alert", title: "Monthly text limit reached",
+        body: `Urgent messages are falling back to email. ${changes
+          ? "Review the Monthly Text Limit in Developer › Connections › SMS Outbox."
+          : "A Software Engineer can raise the monthly text limit."}`,
+        link: changes ? developerLink("connections", "sms") : companySettingsLink("sms"), sourceKey })
         .onConflictDoNothing({ target: [notifications.sourceKey, notifications.userId] })
         .returning({ id: notifications.id });
       if (alert) await enqueueJob(db, { type: "notification.email",

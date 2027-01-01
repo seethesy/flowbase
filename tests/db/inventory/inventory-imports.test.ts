@@ -55,7 +55,7 @@ const env = { ASSETS: { fetch } };
 const actor = (
   userId: string,
   employmentType: Actor["employmentType"] = "full_time",
-  role: Actor["role"] = "admin",
+  role: Actor["role"] = "software_engineer",
 ): Actor => ({ userId, role: employmentType === "part_time" ? "part_time_staff" : role, employmentType });
 const signedInAs = (who: Actor) => {
   const app = createApp({ withDb, resolveActor: async () => who });
@@ -76,7 +76,8 @@ const signedInAs = (who: Actor) => {
     return json as T;
   };
 };
-const admin = signedInAs(actor("c1000000-0000-4000-8000-000000000001"));
+// Who runs imports.
+const engineer = signedInAs(actor("c1000000-0000-4000-8000-000000000001"));
 
 const sheetRows = (
   csv: string,
@@ -94,9 +95,9 @@ const barRows = () => sheetRows(barInventoryCsv, barInventoryFields, "bar");
 const kitchenRows = () => sheetRows(kitchenInventoryCsv, kitchenInventoryFields, "kitchen");
 
 const dryRun = (module: string, rows: ImportRow[]) =>
-  admin<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module, rows });
+  engineer<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module, rows });
 async function runImport(module: string, rows: ImportRow[], fileName: string) {
-  const log = await admin<ImportLog>(
+  const log = await engineer<ImportLog>(
     "POST",
     "/api/imports",
     { module, fileName, rowCount: rows.length },
@@ -106,13 +107,13 @@ async function runImport(module: string, rows: ImportRow[], fileName: string) {
   for (let start = 0; start < rows.length; start += 100)
     results.push(
       ...(
-        await admin<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, {
+        await engineer<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, {
           rows: rows.slice(start, start + 100),
         })
       ).results,
     );
   return {
-    log: await admin<ImportLog>("POST", `/api/imports/${log.id}/complete`),
+    log: await engineer<ImportLog>("POST", `/api/imports/${log.id}/complete`),
     results,
   };
 }
@@ -172,15 +173,15 @@ describe("Master Inventory importer", () => {
     const [recipe] = await db.insert(schema.recipes).values({ name: "Sample dish", category: "Mains" }).returning({ id: schema.recipes.id });
     const chosen = { item: "Sample Microphone", subitem: "wireless", quantity: 1, basis: "event", perGuests: null, countOnce: true, buffer: { mode: "default" } };
     const path = `/api/recipes/${recipe.id}/associated-items`;
-    expect(await admin("PUT", path, [chosen])).toMatchObject([{ ...chosen, archived: false }]);
-    expect(await admin("GET", path)).toMatchObject([{ ...chosen, archived: false }]);
-    await admin("PUT", path, [chosen, chosen], 400);
+    expect(await engineer("PUT", path, [chosen])).toMatchObject([{ ...chosen, archived: false }]);
+    expect(await engineer("GET", path)).toMatchObject([{ ...chosen, archived: false }]);
+    await engineer("PUT", path, [chosen, chosen], 400);
     const microphone = await itemNamed("Sample Microphone – wireless");
     await db.update(masterInventoryItems).set({ archivedAt: new Date() }).where(eq(masterInventoryItems.id, microphone.id));
-    expect(await admin("GET", path)).toMatchObject([{ ...chosen, archived: true }]);
+    expect(await engineer("GET", path)).toMatchObject([{ ...chosen, archived: true }]);
   });
   it("is listed with its row rules", async () => {
-    const modules = await admin<{ key: string; transforms: unknown[] }[]>(
+    const modules = await engineer<{ key: string; transforms: unknown[] }[]>(
       "GET",
       "/api/imports/modules",
     );
@@ -235,7 +236,7 @@ describe("Master Inventory importer", () => {
     for (const variant of ["wireless", "wired", "clip-on"])
       expect(await itemNamed(`Sample Microphone – ${variant}`)).toMatchObject({ kind: "rental", item: "Sample Microphone", subitem: variant });
     expect(chafer).toMatchObject({ item: "Sample Wire Chafer", subitem: "" });
-    const lookup = await admin<{ item: string; hasSubitems: boolean; subitems: string[] }[]>("GET", "/api/inventory/master-items");
+    const lookup = await engineer<{ item: string; hasSubitems: boolean; subitems: string[] }[]>("GET", "/api/inventory/master-items");
     expect(lookup.find((entry) => entry.item === "Sample Microphone")).toEqual({ item: "Sample Microphone", hasSubitems: true, subitems: ["clip-on", "wired", "wireless"] });
     expect(lookup.find((entry) => entry.item === "Sample Wire Chafer")).toEqual({ item: "Sample Wire Chafer", hasSubitems: false, subitems: [] });
     expect(await db.select().from(allInventoryItems).where(eq(allInventoryItems.name, "Sample Cutting Board"))).toHaveLength(1);
@@ -309,11 +310,13 @@ describe("Master Inventory importer", () => {
     expect(log).toMatchObject({ created: rows.length - 1, failed: 1 });
   });
 
-  it("is not available to anyone but the Admin, even with inventory write", async () => {
+  it("is not available to anyone but a Software Engineer, even with inventory write", async () => {
     const partTime = signedInAs(actor("c1000000-0000-4000-8000-000000000002", "part_time", "staff"));
     expect(await partTime("POST", "/api/imports/dry-run", { module: "master_inventory", rows: masterRows() }, 403)).toMatchObject({ error: { code: "FORBIDDEN" } });
-    const technical = signedInAs(actor("c1000000-0000-4000-8000-000000000003", "full_time", "technical"));
-    expect(await technical("POST", "/api/imports/dry-run", { module: "master_inventory", rows: masterRows() }, 403)).toMatchObject({ error: { code: "FORBIDDEN" } });
+    for (const role of ["admin", "sales_manager", "technical"] as const) {
+      const other = signedInAs(actor("c1000000-0000-4000-8000-000000000003", "full_time", role));
+      expect(await other("POST", "/api/imports/dry-run", { module: "master_inventory", rows: masterRows() }, 403), role).toMatchObject({ error: { code: "FORBIDDEN" } });
+    }
   });
 });
 
@@ -459,7 +462,7 @@ describe("Kitchen Inventory importer", () => {
   });
 });
 
-describe("Company settings › Imports lists", () => {
+describe("Developer › Imports lists", () => {
   it("Master, Bar and Kitchen each fill their own table and nothing crosses", async () => {
     await runImport("kitchen_inventory", kitchenRows(), "Kitchen.csv");
     expect(await db.select().from(masterInventoryItems)).toEqual([]);

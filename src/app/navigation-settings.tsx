@@ -40,7 +40,7 @@ import { developerGroup, navigationGroups, navKey, savedNavigationLayout, second
 import { usePermissions } from "./permissions";
 import { showSaved } from "./saved-value";
 
-// Company settings › Navigation, where an Admin arranges the sidebar (it
+// Developer › Navigation, where a Software Engineer arranges the sidebar (it
 // replaces the editor's Menu panel, now the sidebar is hidden while
 // editing). A tree of headings and their tabs: drag (or the arrow
 // buttons and "Heading") to reorder tabs and move them under another heading,
@@ -48,9 +48,9 @@ import { showSaved } from "./saved-value";
 // choose who sees each, and each page without a tab, and its
 // icon (nav-icons.ts). A preview of the sidebar sits beside it. Save writes
 // the same documents the Menu panel did: the arrangement, the
-// built-in names' wording and who sees what. Settings, the Dashboard, Company
-// settings and its Navigation tab can't be hidden from Admin. Admin configuration chrome: its wording isn't wrapped
-// in <T> (like roles-permissions.tsx).
+// built-in names' wording and who sees what. Settings, the Dashboard and Company
+// settings can't be hidden from Admin, and Developer isn't listed. Configuration
+// chrome: its wording isn't wrapped in <T> (like roles-permissions.tsx).
 // Hidden means one thing, the role lists live edit's "Who sees
 // this" eye sets: Hide hides it from every role, Show shows it to every role,
 // and each row says who sees it. Rows refresh when either setting changes
@@ -136,7 +136,6 @@ const seenText = (off: boolean, roles: string[]) => (off ? "Hidden for everyone"
 export function NavigationSettings() {
   useNavigationVersion();
   const live = useLiveEdit();
-  const { can } = usePermissions();
   const client = useQueryClient();
   const [draft, setDraft] = useState<Draft>(savedDraft);
   const [base, setBase] = useState<Draft>(savedDraft);
@@ -159,9 +158,7 @@ export function NavigationSettings() {
     setLoaded(savedStamp());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- Only when what is saved changes.
   }, [latest]);
-  if (!live.canEditLayout) return <p className="muted">Only an Admin who can edit pages arranges the navigation.</p>;
   const groups = draft.groups;
-  const canChooseRoles = can("users.manage");
   const unlisted = groups.flatMap((group) => group.tabs.filter((tab) => !listed(tab)).map((tab) => ({ group, tab })));
 
   // ---- names --------------------------------------------------------------------
@@ -310,8 +307,8 @@ export function NavigationSettings() {
     tabs: group.tabs.map((tab) => codeTab(group.id, tab) ? { ...codeTab(group.id, tab)!, ...(tab.from ? { home: tab.from } : {}) } : { copyId: tab.id, name: tabName(group, tab), to: "" }),
     ...(group.custom ? { custom: true } : {}),
   });
-  // Whether Admin always sees it: the Dashboard with its tabs, the Company
-  // settings heading and its Navigation tab, wherever that tab sits.
+  // Whether Admin always sees it: the Dashboard with its tabs, and the Company
+  // Settings heading.
   const adminSees = (group: MergedGroup, tab?: MergedTab) =>
     required(group) || adminAlwaysSees("admin", tab ? homeKey(group.id, tab) : group.id);
   // A tab's entry in its heading; a page without a tab has only its code entry.
@@ -551,27 +548,23 @@ export function NavigationSettings() {
         <button type="button" className="nav-settings-step" aria-label={`Move ${label} Down`} disabled={index === count - 1} onClick={() => (tab ? stepTab(group.id, tabKey(tab), 1) : moveGroup(group.id, 1))}>
           <ArrowDown size={13} aria-hidden="true" />
         </button>
-        {canChooseRoles && (
-          <Button variant="ghost" aria-label={`Visible to: ${label}`} aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
-            <Users size={14} aria-hidden="true" /> Visible to
-          </Button>
-        )}
+        <Button variant="ghost" aria-label={`Visible to: ${label}`} aria-expanded={open === id} onClick={() => setOpen(open === id ? null : id)}>
+          <Users size={14} aria-hidden="true" /> Visible to
+        </Button>
         <Button
           variant="ghost"
           aria-label={`${removed ? "Show" : "Hide"} ${label}`}
-          disabled={!canChooseRoles || (locked && !removed) || (lastVisibleTab && !removed)}
+          disabled={(locked && !removed) || (lastVisibleTab && !removed)}
           title={
-            !canChooseRoles
-              ? "Only an Admin who manages users chooses who sees it."
-              : locked
-                ? "Always shown to Admin."
-                : lastVisibleTab && !removed
-                  ? "A heading keeps at least one tab."
-                  : removed
-                    ? "Show it to every role"
-                    : builtinTab
-                      ? "Hide it from every role. Built-in tabs can be hidden, not deleted."
-                      : "Hide it from every role"
+            locked
+              ? "Always shown to Admin."
+              : lastVisibleTab && !removed
+                ? "A heading keeps at least one tab."
+                : removed
+                  ? "Show it to every role"
+                  : builtinTab
+                    ? "Hide it from every role. Built-in tabs can be hidden, not deleted."
+                    : "Hide it from every role"
           }
           onClick={() => setShown(group, tab, removed)}
         >
@@ -604,7 +597,7 @@ export function NavigationSettings() {
             onClose={() => setPicker(null)}
           />
         )}
-        {open === id && canChooseRoles && visibleTo(group, tab, label)}
+        {open === id && visibleTo(group, tab, label)}
       </div>
     );
   };
@@ -631,7 +624,7 @@ export function NavigationSettings() {
                     </li>
                   ))}
                 </ol>
-                {canChooseRoles && pagesOf(group).length > 0 && (
+                {pagesOf(group).length > 0 && (
                   <ul className="nav-settings-tabs" aria-label={`Pages of ${name} Without a Tab`}>{pagesOf(group).map((page) => pageRow(group, page))}</ul>
                 )}
                 {adding === group.id ? (

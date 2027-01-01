@@ -10,24 +10,27 @@ import { DefaultsCard, SmsSettingsCard } from "./defaults";
 import { messageOf, SaveMessages, useSaveState } from "./common";
 import { SettingsFields, type SettingsField } from "../settings-fields";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
-import { SubTabs } from "./sub-tabs";
 
-// Company settings › Company (Admin): three sub-tabs, each its own page
-// layout with one Save: Company (the profile), Defaults and SMS. Leaving one
-// with unsaved changes asks first. The Admin's own notifications are in My
-// settings, as everyone's are.
-export function CompanyTab() {
-  return <SubTabs copyKey="settings.company" tabs={[
-    { tab: "company", name: "Company", page: <PageGrid pageKey="settings.company">
-      <Block id="company" name="Company" h={14}><CompanySettings /></Block>
-    </PageGrid> },
-    { tab: "defaults", name: "Defaults", page: <PageGrid pageKey="settings.defaults">
-      <Block id="defaults" name="Defaults" h={16}><DefaultsCard /></Block>
-    </PageGrid> },
-    { tab: "sms", name: "SMS", page: <PageGrid pageKey="settings.sms">
-      <Block id="sms-settings" name="SMS Settings" h={10}><SmsSettingsCard /></Block>
-    </PageGrid> },
-  ]} />;
+// Company settings › Company: the company's profile, the defaults and which
+// notifications also go out as texts, each its own page layout with one Save.
+// Leaving one with unsaved changes asks first. Templates, the fourth sub-tab, is
+// templates.tsx.
+export function CompanyProfileTab() {
+  return <PageGrid pageKey="settings.company">
+    <Block id="company" name="Company" h={14}><CompanySettings /></Block>
+  </PageGrid>;
+}
+
+export function DefaultsTab() {
+  return <PageGrid pageKey="settings.defaults">
+    <Block id="defaults" name="Defaults" h={16}><DefaultsCard /></Block>
+  </PageGrid>;
+}
+
+export function TextMessagesTab() {
+  return <PageGrid pageKey="settings.sms">
+    <Block id="sms-settings" name="SMS Settings" h={10}><SmsSettingsCard /></Block>
+  </PageGrid>;
 }
 
 // Reads an image file, scales it to fit 600 × 240 and re-encodes it, so only a

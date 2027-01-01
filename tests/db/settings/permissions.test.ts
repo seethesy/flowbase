@@ -197,8 +197,8 @@ describe("navigation by role", () => {
     expect(await response.json()).toEqual({ hidden: emptyNavHidden() });
   });
 
-  it("Admin hides Network (Venues) and Time Tracking for Part-time Staff; the API still answers by area", async () => {
-    const saved = await admin("PUT", "/api/permissions/navigation", { hidden });
+  it("a Software Engineer hides Network (Venues) and Time Tracking for Part-time Staff; the API still answers by area", async () => {
+    const saved = await engineer("PUT", "/api/permissions/navigation", { hidden });
     expect(saved.status).toBe(200);
     expect((await saved.json()).hidden.part_time_staff).toEqual(["sales.network", "sales.time-tracking"]);
     expect((await (await partTime("GET", "/api/permissions/navigation")).json()).hidden.part_time_staff).toEqual([
@@ -209,14 +209,19 @@ describe("navigation by role", () => {
     expect((await partTime("GET", "/api/venues")).status).toBe(200);
   });
 
-  it("keys must exist and only Admin saves; Admin's own list hides from Admin's normal view", async () => {
+  it("keys must exist and only a Software Engineer saves; Admin's own list hides from Admin's normal view", async () => {
     expect(
-      (await admin("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), staff: ["sales.nowhere"] } })).status,
+      (await engineer("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), staff: ["sales.nowhere"] } })).status,
     ).toBe(400);
-    expect((await admin("PUT", "/api/permissions/navigation", { hidden: { staff: [] } })).status).toBe(400);
-    expect((await staff("PUT", "/api/permissions/navigation", { hidden })).status).toBe(403);
+    expect((await engineer("PUT", "/api/permissions/navigation", { hidden: { staff: [] } })).status).toBe(400);
+    for (const save of [signedInAs("admin"), signedInAs("sales_manager"), staff]) {
+      expect((await save("PUT", "/api/permissions/navigation", { hidden })).status).toBe(403);
+      expect((await save("PUT", "/api/permissions/navigation-layout", { version: 1, groups: [] })).status).toBe(403);
+      expect((await save("DELETE", "/api/permissions/navigation-layout")).status).toBe(403);
+      expect((await save("POST", "/api/permissions/navigation-layout/tabs", {})).status).toBe(403);
+    }
     expect(await db.select().from(schema.roleNavHidden)).toEqual([]);
-    const own = await admin("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), admin: ["marketing.seo"] } });
+    const own = await engineer("PUT", "/api/permissions/navigation", { hidden: { ...emptyNavHidden(), admin: ["marketing.seo"] } });
     expect(own.status).toBe(200);
     expect((await own.json()).hidden.admin).toEqual(["marketing.seo"]);
   });
@@ -224,13 +229,13 @@ describe("navigation by role", () => {
   it("a page hidden from a role stays hidden until it is taken off that role's list", async () => {
     await db.insert(schema.roleNavHidden).values({ role: "part_time_staff", hidden: ["sales.network"] });
     expect((await (await partTime("GET", "/api/permissions/navigation")).json()).hidden.part_time_staff).toEqual(["sales.network"]);
-    expect((await admin("PUT", "/api/permissions/navigation", { hidden: emptyNavHidden() })).status).toBe(200);
+    expect((await engineer("PUT", "/api/permissions/navigation", { hidden: emptyNavHidden() })).status).toBe(200);
     expect((await (await partTime("GET", "/api/permissions/navigation")).json()).hidden).toEqual(emptyNavHidden());
   });
 
   it("is audit-logged with each changed role's list before and after", async () => {
-    await admin("PUT", "/api/permissions/navigation", { hidden });
-    await admin("PUT", "/api/permissions/navigation", { hidden });
+    await engineer("PUT", "/api/permissions/navigation", { hidden });
+    await engineer("PUT", "/api/permissions/navigation", { hidden });
     const audit = await db.select().from(schema.auditLog).where(eq(schema.auditLog.entityType, "role_nav_hidden"));
     expect(audit).toHaveLength(1);
     expect(audit[0].changes).toEqual({ part_time_staff: { before: [], after: ["sales.network", "sales.time-tracking"] } });

@@ -130,7 +130,7 @@ const settingFields: Record<string, string | null> = {
   productionEscalationHours: "Production Escalation Hours",
   balanceWarningDays: "Balance Warning Days",
   urgentNotificationTypes: "Urgent Notification Types (SMS)",
-  monthlySmsCap: "Monthly SMS Cap",
+  monthlySmsCap: "Monthly Text Limit",
   hideCompletedTasksAfterDays: "Hide Completed Tasks After N Days",
   "freeTierLimits.workerRequests": "Usage Limit: Worker Requests",
   "freeTierLimits.dbQueries": "Usage Limit: Database Queries",

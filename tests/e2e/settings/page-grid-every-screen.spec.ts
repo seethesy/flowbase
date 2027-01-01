@@ -26,8 +26,8 @@ const screens = [
   "/recipes", "/kitchen/overview", "/kitchen/menus", "/recipes/client", "/events/overview",
   "/beos", "/production", "/vendors", "/staff", "/staffing/my-schedule", "/staffing/schedule", "/compensation/hours", "/compensation/earnings", "/compensation/staff-hours", "/compensation/payroll",
   "/marketing", "/kitchen/photos", "/documents", "/settings?tab=profile", "/settings?tab=templates", "/tasks", "/tasks/all", "/tasks/templates", "/sops",
-  "/settings", "/company-settings/staff", "/company-settings/lists", "/company-settings/events", "/company-settings/inventory",
-  "/company-settings/imports", "/company-settings/history", "/developer/roles", "/developer/analytics", "/developer/connections",
+  "/settings", "/company-settings/staff", "/company-settings/setup?tab=lists", "/company-settings/setup?tab=events", "/company-settings/setup?tab=inventory",
+  "/developer/imports", "/company-settings/history", "/developer/roles", "/developer/analytics", "/developer/connections",
   // The Company and Developer › Connections sub-tabs, each its own
   // page layout, and Time Tracking's Operational reports.
   "/company-settings/company", "/company-settings/company?tab=defaults", "/company-settings/company?tab=sms",

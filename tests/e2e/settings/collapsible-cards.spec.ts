@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "../auth-fixture";
 import { cancelEditing, startEditing, phoneToggle } from "../live-edit";
+import { openAs } from "../notes-card";
 
 // Every Settings card with a title bar has a fold arrow at its top right.
 // Settings cards start open; a fold is remembered on this device.
@@ -7,24 +8,26 @@ import { cancelEditing, startEditing, phoneToggle } from "../live-edit";
 const card = (page: Page, title: string) =>
   page.locator("section.panel", { has: page.getByRole("heading", { name: title, exact: true }) });
 
-test("every Settings card folds to its title bar and back, by mouse and keyboard", async ({ page }) => {
+test("every Settings card folds to its title bar and back, by mouse and keyboard", async ({ page, browser }) => {
   for (const [path, titles] of [
-    // Company's cards are on sub-tabs.
     ["/company-settings/company", ["Company Profile"]],
     ["/settings", ["My Notifications"]],
     ["/company-settings/company?tab=defaults", ["Defaults"]],
     ["/company-settings/company?tab=sms", ["SMS Settings"]],
-    // Records' cards on their new tabs.
-    ["/company-settings/lists", ["Lists"]],
-    ["/company-settings/events", ["Fields"]],
-    ["/company-settings/inventory", ["Per-Guest Ratio Defaults", "Categories and Types", "Locations"]],
-    ["/company-settings/imports", ["Imports"]],
+    ["/company-settings/setup?tab=lists", ["Lists"]],
+    ["/company-settings/setup?tab=events", ["Fields"]],
+    ["/company-settings/setup?tab=inventory", ["Per-Guest Ratio Defaults", "Categories and Types", "Locations"]],
     ["/company-settings/history", ["Deleted Records", "Recent Changes"]],
   ] as const) {
     await page.goto(`/#${path}`);
     for (const title of titles)
       await expect(card(page, title).getByRole("button", { name: `Fold ${title}` })).toHaveAttribute("aria-expanded", "true");
   }
+  // The Developer pages' cards, which only a Software Engineer opens.
+  const engineer = await openAs(browser, "software_engineer");
+  await engineer.goto("/#/developer/imports");
+  await expect(card(engineer, "Imports").getByRole("button", { name: "Fold Imports" })).toHaveAttribute("aria-expanded", "true");
+  await engineer.context().close();
   await page.goto("/#/company-settings/company");
 
   const company = card(page, "Company Profile");

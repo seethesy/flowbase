@@ -302,7 +302,7 @@ function Sidebar({
             )}
             {secondaryPages.map(({ copyId, name, to }) => {
               const Icon = to === "/settings" ? Settings : CircleHelp;
-              // An import's page (/settings/imports/…) is Company settings'.
+              // An import's page (/settings/imports/…) is Developer's.
               const active = !match && (pathname === to || pathname.startsWith(`${to}/`));
               // An icon button's name is short: Settings, Help.
               const shown = !drawer && to === "/help" ? "Help" : name;
@@ -349,7 +349,7 @@ function Sidebar({
 function SidebarHeading({ shown, active, collapsed, close }: { shown: NavGroup; active: boolean; collapsed: boolean; close: () => void }) {
   const group = arrangedGroups(true).find((each) => each.copyId === shown.copyId) ?? shown;
   const hidden = useHiddenClass(group);
-  // The icon chosen in Company settings › Navigation, else the built-in one.
+  // The icon chosen in Developer › Navigation, else the built-in one.
   const Icon = groupIcon(group);
   const { match, search } = useNavMatch();
   const title = useShortcutTitle(shortcutTo(shown.tabs[0].to), shown.name);
@@ -372,7 +372,7 @@ function SidebarHeading({ shown, active, collapsed, close }: { shown: NavGroup; 
         {shown.copyId === "messages" && <MessagesBadge />}
         {hidden && <NavEdit kind="hidden" group={group} />}
       </Link>
-      {/* Which roles see a heading is set in Company settings › Navigation. */}
+      {/* Which roles see a heading is set in Developer › Navigation. */}
     </>
   );
 }
@@ -431,7 +431,7 @@ function SectionTabs() {
   );
 }
 // The navigation's live-edit "Hidden" badge, loaded only in edit
-// mode. Headings and tabs are arranged in Company settings › Navigation.
+// mode. Headings and tabs are arranged in Developer › Navigation.
 const NavEditPieces = lazy(() => import("../../app/live-edit/nav-editor").then((module) => ({
   default: ({ group, tab }: { kind: "hidden"; group?: NavGroup; tab?: NavTab }) => <module.HiddenBadge group={group!} tab={tab} />,
 })));

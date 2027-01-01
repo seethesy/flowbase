@@ -80,6 +80,7 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "sales.past-events/table": { tables: ["events.event-table"] },
   "settings.company/company": { fieldCards: ["company"] },
   "settings.defaults/defaults": { fieldCards: ["defaults"] },
+  "settings.sms-outbox/text-limit": { fieldCards: ["text-limit"] },
   "settings.sms/sms-settings": { fieldCards: ["sms-settings"] },
   "settings.compensation/position-rates": { tables: ["settings.compensation.position-rates"] },
   "settings.compensation/staff-rates": { tables: ["settings.compensation.staff-rates"] },
@@ -236,7 +237,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("notes.list", "mixed", ["notes-list"]),
   // Marketing › Notes' Tab notes: the Notes card of the Marketing tab picked in it.
   ...parts("notes.list", "notes", ["tab-notes"]),
-  // Company settings › Fields: one Available toggle per field.
+  // Company settings › Setup › Events › Fields: one Available toggle per field.
   ...parts("marketing.photos", "photos", ["gallery"]),
   // Help & resources and Page not found.
   ...parts("help.page", "no-source", ["how-to", "contact", "whats-new", "tracking"]),
@@ -258,7 +259,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("beo.detail", "record", ["at-a-glance"]),
   // The proposal document editor.
   ...parts("proposals.editor", "form", ["document"]),
-  // Company settings › Templates, the template list and the builder.
+  // Company settings › Company › Templates, the template list and the builder.
   // And the email templates.
   ...parts("settings.templates", "form", ["templates", "builder", "email-templates"]),
   ...parts("settings.my-templates", "form", ["my-proposal-templates", "my-email-templates"]),
@@ -300,20 +301,19 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("compensation.earnings", "report", ["totals", "this-period"]),
   ...parts("compensation.staff-hours", "report", ["totals"]),
   ...parts("staff.payroll", "report", ["totals"]),
-  // Company Settings › Compensation: the pay schedule and its preview.
+  // Company Settings › Setup › Compensation: the pay schedule and its preview.
   ...parts("settings.compensation", "controls", ["pay-schedule"]),
-  // Company Settings › Templates › Automated Emails: how sending is set up,
+  // Company Settings › Company › Templates › Automated Emails: how sending is set up,
   // and each email's switches.
   ...parts("settings.automated-emails", "controls", ["status", "inquiry-received", "proposal-delivery"]),
-  // Event cards and Drink packages: editors with their own
-  // controls, on the tabs that replaced Records.
+  // Setup's Lists and Events, and Drink packages: editors with their own controls.
   ...parts("settings.lists", "controls", ["lists"]),
-  ...parts("settings.events", "controls", ["fields", "event-cards", "cost-categories"]),
+  ...parts("settings.events", "controls", ["fields", "event-cards"]),
   ...parts("settings.automatic-tasks", "controls", ["automatic-tasks"]),
   ...parts("kitchen.packages", "controls", ["food-packages", "drink-packages"]),
   // Each outside service's status and setup steps.
   ...parts("settings.connections", "controls", ["docusign", "square", "eventbrite", "bark", "eventective", "zoominfo", "lead-mailbox"]),
-  // Company settings › Navigation, an editor with its own Save.
+  // Developer › Navigation, an editor with its own Save.
   ...parts("settings.navigation", "controls", ["navigation"]),
   ...parts("settings.usage", "report", ["current-usage", "limits"]),
   // Developer › App analytics: the range and role filters, the collection switch and the report.

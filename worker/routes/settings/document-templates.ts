@@ -4,7 +4,7 @@ import { requireAnyPermission, requirePermission } from "../../auth";
 import { idParam, parseBody, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
 import { archiveTemplate, copyTemplate, createPersonalTemplate, createTemplate, getTemplate, listTemplates, promoteTemplate, publishTemplate, saveTemplateDraft, setDefaultTemplate, setTemplateEventTypes } from "../../records/settings/document-templates";
 
-// /api/document-templates: Company settings › Templates and Settings › My
+// /api/document-templates: Company settings › Company › Templates and Settings › My
 // Templates. Company templates are the Admin's (settings.manage); anyone who
 // writes proposals (proposals.write) keeps personal proposal templates, checked
 // per template in the record functions. A structured proposal reads its template version

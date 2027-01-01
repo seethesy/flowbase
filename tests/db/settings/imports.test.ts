@@ -40,7 +40,7 @@ const withDb: RunWithDb = (_env, run) => run(db);
 const env = { ASSETS: { fetch } };
 
 const people = {
-  admin: "c1000000-0000-4000-8000-000000000001",
+  engineer: "c1000000-0000-4000-8000-000000000001",
   staff: "c1000000-0000-4000-8000-000000000002",
 };
 const signedInAs = (
@@ -79,7 +79,8 @@ const signedInAs = (
   };
   return { actor, call, send };
 };
-const admin = signedInAs(people.admin, "admin");
+// Who runs imports.
+const engineer = signedInAs(people.engineer, "software_engineer");
 const partTimeStaff = signedInAs(people.staff, "staff", "part_time");
 
 let warehouse: Section;
@@ -108,7 +109,7 @@ const tables = (overrides: Record<string, string> = {}) =>
 
 // One full run: log, batches, complete.
 async function runImport(rows: ImportRow[], fileName = "rentals.csv") {
-  const log = await admin.send<ImportLog>(
+  const log = await engineer.send<ImportLog>(
     "POST",
     "/api/imports",
     { module: "test_rentals", fileName, rowCount: rows.length },
@@ -116,14 +117,14 @@ async function runImport(rows: ImportRow[], fileName = "rentals.csv") {
   );
   const results: ImportBatchResult["results"] = [];
   for (let start = 0; start < rows.length; start += 100) {
-    const batch = await admin.send<ImportBatchResult>(
+    const batch = await engineer.send<ImportBatchResult>(
       "POST",
       `/api/imports/${log.id}/rows`,
       { rows: rows.slice(start, start + 100) },
     );
     results.push(...batch.results);
   }
-  const done = await admin.send<ImportLog>(
+  const done = await engineer.send<ImportLog>(
     "POST",
     `/api/imports/${log.id}/complete`,
   );
@@ -142,7 +143,7 @@ beforeEach(async () => {
   await db.execute(
     sql`truncate table event_inventory_links, pull_list_pullers, closeout_lines, event_closeouts, event_financials, event_cost_lines, event_planning_outputs, pull_list_lines, pull_list_groups, pull_lists, beo_checklist_items, beo_run_of_show, beo_areas, beo_changes, beos, kitchen_menu_lines, kitchen_menus, event_planning_steps, event_planning, consumable_allocations, event_requirements, event_bar_tiers, reservation_conflicts, reservations, recipe_lines, recipes, import_keys, import_logs, audit_log, stock_count_lines, stock_counts, stock_movements, inventory_stock, inventory_cost_history, inventory_bar_details, inventory_consumable_details, inventory_rental_details, inventory_service_details, master_inventory_items, bar_inventory_items, kitchen_ingredients, inventory_locations, ingest_receipts, jobs`,
   );
-  warehouse = await admin.send<Section>(
+  warehouse = await engineer.send<Section>(
     "POST",
     "/api/inventory/sections",
     { name: "Warehouse", kind: "location" },
@@ -156,8 +157,8 @@ afterAll(async () => {
 });
 
 describe("importers", () => {
-  it("lists the importers to the Admin", async () => {
-    const modules = await admin.send<ImportModuleInfo[]>(
+  it("lists the importers to a Software Engineer", async () => {
+    const modules = await engineer.send<ImportModuleInfo[]>(
       "GET",
       "/api/imports/modules",
     );
@@ -178,7 +179,7 @@ describe("importers", () => {
     ).toBe(403);
     expect(
       (
-        await admin.call("POST", "/api/imports/dry-run", {
+        await engineer.call("POST", "/api/imports/dry-run", {
           module: "nothing",
           rows: [chairs()],
         })
@@ -187,9 +188,8 @@ describe("importers", () => {
   });
 });
 
-describe("Admin only", () => {
-  // Technical and Kitchen Lead once could import (inventory.write).
-  for (const role of ["technical", "kitchen_lead", "sales_manager"] as const)
+describe("Software Engineer only", () => {
+  for (const role of ["admin", "sales_manager", "technical", "kitchen_lead"] as const)
     it(`refuses every import endpoint to ${role}`, async () => {
       const user = signedInAs(people.staff, role);
       const { log } = await runImport([chairs()]);
@@ -212,14 +212,14 @@ describe("dry run", () => {
   it("reports creates, updates, unchanged rows, errors and possible duplicates without writing", async () => {
     await runImport([chairs()]);
     // An item of the same name that no import created.
-    await admin.send(
+    await engineer.send(
       "POST",
       "/api/inventory/items",
       { kind: "rental", subtype: "furniture", name: '60" Round Table' },
       201,
     );
     const before = (await items()).length;
-    const plans = await admin.send<ImportRowPlan[]>(
+    const plans = await engineer.send<ImportRowPlan[]>(
       "POST",
       "/api/imports/dry-run",
       {
@@ -266,11 +266,11 @@ describe("commit", () => {
       updated: 0,
       skipped: 0,
       failed: 0,
-      createdBy: people.admin,
+      createdBy: people.engineer,
     });
     expect(log.completedAt).not.toBeNull();
     expect(results.map((result) => result.outcome)).toEqual(["created", "created"]);
-    const listed = await admin.send<ImportLog[]>(
+    const listed = await engineer.send<ImportLog[]>(
       "GET",
       "/api/imports?module=test_rentals",
     );
@@ -278,7 +278,7 @@ describe("commit", () => {
     // A finished import takes no more rows.
     expect(
       (
-        await admin.call("POST", `/api/imports/${log.id}/rows`, {
+        await engineer.call("POST", `/api/imports/${log.id}/rows`, {
           rows: [chairs()],
         })
       ).status,
@@ -323,7 +323,7 @@ describe("commit", () => {
   it("a row with an error is reported and skipped without blocking the other rows", async () => {
     // An item outside the import already uses TB-060, so creating it fails in
     // the database step, after the row's own checks passed.
-    await admin.send(
+    await engineer.send(
       "POST",
       "/api/inventory/items",
       { kind: "rental", subtype: "furniture", code: "TB-060", name: "Old table" },
@@ -356,7 +356,7 @@ describe("commit", () => {
   });
 
   it("a batch request takes at most 100 rows", async () => {
-    const log = await admin.send<ImportLog>(
+    const log = await engineer.send<ImportLog>(
       "POST",
       "/api/imports",
       { module: "test_rentals", fileName: "big.csv", rowCount: 101 },
@@ -366,18 +366,18 @@ describe("commit", () => {
       row(index + 2, { code: `IT-${index}`, name: `Item ${index}` }),
     );
     expect(
-      (await admin.call("POST", `/api/imports/${log.id}/rows`, { rows: many }))
+      (await engineer.call("POST", `/api/imports/${log.id}/rows`, { rows: many }))
         .status,
     ).toBe(400);
     expect(
       (
-        await admin.call("POST", "/api/imports/dry-run", {
+        await engineer.call("POST", "/api/imports/dry-run", {
           module: "test_rentals",
           rows: many,
         })
       ).status,
     ).toBe(400);
-    const { results } = await admin.send<ImportBatchResult>(
+    const { results } = await engineer.send<ImportBatchResult>(
       "POST",
       `/api/imports/${log.id}/rows`,
       { rows: many.slice(0, 100) },
@@ -399,7 +399,7 @@ describe("imported stock", () => {
       linkId: log.id,
       reason: "Imported from rentals.csv",
     });
-    const item = await admin.send<InventoryItem>(
+    const item = await engineer.send<InventoryItem>(
       "GET",
       `/api/inventory/items/${chairId}`,
     );
@@ -425,7 +425,7 @@ describe("imported stock", () => {
   it("a re-import sets the section back to the file's quantity with a count for the difference", async () => {
     const { results } = await runImport([chairs()]);
     const chairId = results[0].recordId!;
-    await admin.send(
+    await engineer.send(
       "POST",
       `/api/inventory/items/${chairId}/movements`,
       { type: "damage_loss", sectionId: warehouse.id, quantity: 2, reason: "Broken" },
@@ -439,7 +439,7 @@ describe("imported stock", () => {
     expect(recount).toMatchObject([
       { type: "count", quantity: 2, reason: "Imported from recount.csv" },
     ]);
-    const item = await admin.send<InventoryItem>(
+    const item = await engineer.send<InventoryItem>(
       "GET",
       `/api/inventory/items/${chairId}`,
     );
@@ -460,7 +460,7 @@ describe("imported stock", () => {
     expect(audit).toMatchObject({
       entityType: "stock_movement",
       action: "create",
-      createdBy: people.admin,
+      createdBy: people.engineer,
     });
     expect(audit.changes).toMatchObject({
       itemId: { before: null, after: chairId },
@@ -469,13 +469,13 @@ describe("imported stock", () => {
     });
 
     // A transfer is two movements, so two audit rows.
-    const cafe = await admin.send<Section>(
+    const cafe = await engineer.send<Section>(
       "POST",
       "/api/inventory/sections",
       { name: "Cafe", kind: "location" },
       201,
     );
-    await admin.send(
+    await engineer.send(
       "POST",
       `/api/inventory/items/${chairId}/transfers`,
       { fromSectionId: warehouse.id, toSectionId: cafe.id, quantity: 20 },
@@ -494,7 +494,7 @@ describe("imported stock", () => {
       .transaction(async (tx) => {
         rolledBack = await recordMovement(
           tx,
-          admin.actor,
+          engineer.actor,
           await findItem(tx, chairId),
           {
             type: "adjust",

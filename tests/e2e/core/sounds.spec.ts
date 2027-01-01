@@ -85,7 +85,7 @@ test("a link drawn as a button plays Pop, then the page change", async ({ page }
   await expect(link).toBeVisible();
   await forget(page);
   await link.click();
-  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
+  await expect(page).toHaveURL(/#\/company-settings\/company\?tab=templates$/);
   await expectHeard(page, ["pop", "page"]);
 });
 

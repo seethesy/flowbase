@@ -348,8 +348,7 @@ export const getRouter = () =>
         { path: "/tasks/:id", element: <TaskDetail /> },
         { path: "/sops", element: <SopLibrary /> },
         { path: "/sops/:id", element: <SopDetail /> },
-        // Imports are on Company settings; their list is the Imports
-        // tab's card.
+        // Imports are on Developer; their list is the Imports tab's card.
         { path: "/settings/imports/files/proposals", element: <ProposalFileImport /> },
         { path: "/settings/imports/files/beos", element: <BeoFileImport /> },
         // One import's page, with its record.

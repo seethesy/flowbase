@@ -9,6 +9,8 @@ import { NoAccess } from "../../components/shared/no-access";
 import { developerLink, developerViews, mySettingsLink, type DeveloperView } from "../../../shared/settings-tabs";
 import { ConnectionsTab } from "./tabs/connections";
 import { AppAnalyticsTab } from "./tabs/app-analytics";
+import { NavigationTab } from "./tabs/navigation";
+import { ImportsTab } from "./tabs/records";
 import { RolesAccessTab } from "./tabs/roles-access";
 import "./settings.css";
 
@@ -20,6 +22,8 @@ const titles: Record<DeveloperView, ReactNode> = {
   roles: <T id="settings.roles.title">Roles & Access</T>,
   analytics: <T id="settings.analytics.title">App Analytics</T>,
   connections: <T id="settings.connections.title">Connections</T>,
+  imports: <T id="settings.imports.title">Imports</T>,
+  navigation: <T id="settings.navigation.title">Navigation</T>,
 };
 
 // Says in the page's header who sees it.
@@ -32,6 +36,8 @@ export function DeveloperPage() {
     roles: <RolesAccessTab />,
     analytics: <AppAnalyticsTab />,
     connections: <ConnectionsTab />,
+    imports: <ImportsTab />,
+    navigation: <NavigationTab />,
   };
   const opens = (view: DeveloperView) => developerGroup.tabs.some((tab) => tab.to === developerLink(view) && canSee(tab, actor));
   const view = developerViews.find((each) => each === requested);

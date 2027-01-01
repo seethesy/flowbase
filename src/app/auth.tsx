@@ -286,8 +286,8 @@ export function AuthGate({ children }: { children: ReactNode }) {
             })
             .catch(() => undefined);
         });
-        // The Admin just saved the matrix in this browser (Company settings › Roles &
-        // permissions): re-render everything that asks `can`.
+        // The Admin just saved the matrix in this browser (Developer › Roles &
+        // Access): re-render everything that asks `can`.
         const onPolicyChanged = () => {
           if (!active) return;
           setUser((shown) => (shown ? { ...shown } : shown));

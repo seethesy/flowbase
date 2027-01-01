@@ -5,10 +5,12 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { builtinRoleInfos } from "../../shared/access";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
-import { newRow } from "../../shared/page-grid";
+import { defaultBoxGrid, newRow } from "../../shared/page-grid";
 import { defaultMatrix } from "../../shared/role-permissions";
 import { CopyProvider } from "../../src/app/copy";
 import { queryClient } from "../../src/app/queryClient";
+import { TextMessagesTab } from "../../src/features/settings/tabs/company";
+import { EventsSettingsTab } from "../../src/features/settings/tabs/records";
 import { RolesAccessTab } from "../../src/features/settings/tabs/roles-access";
 import { StaffTab } from "../../src/features/settings/tabs/staff";
 import { StaffDirectory } from "../../src/features/staff/staff";
@@ -64,6 +66,22 @@ it("opens Staff on its table when the saved layout names the cards that invited 
   expect(cards()).toEqual([]);
   expect(screen.queryByText(/Time tracking is on/)).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("opens Text Messages without the Monthly Text Limit when its saved fields arrange one", async () => {
+  layouts["settings.sms"] = { ...saved("sms-settings"), fieldBoxes: { "sms-settings": defaultBoxGrid(["monthly-sms-cap", "urgent-types"]) } };
+  open("/company-settings/company?tab=sms", <TextMessagesTab />);
+  await waitFor(() => expect(document.querySelector('[data-field-card="sms-settings"]')).toBeInTheDocument());
+  expect(screen.getByRole("group", { name: "Urgent Notification Types (SMS)" })).toBeInTheDocument();
+  expect(screen.queryByText(/Monthly Text/)).toBeNull();
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("opens Setup › Events without Cost Categories when the saved layout names it", async () => {
+  layouts["settings.events"] = saved("cost-categories", "event-cards", "fields");
+  open("/company-settings/setup?tab=events", <EventsSettingsTab />);
+  await waitFor(() => expect(cards()).toEqual(["Event Cards", "Fields"]));
+  expect(screen.queryByText("Cost Categories")).toBeNull();
 });
 
 it("opens the Staff directory when its saved header arranges buttons it doesn't have, and sends whoever adds people to Company Settings", async () => {

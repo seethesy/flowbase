@@ -23,7 +23,7 @@ export const settingsFields: SourceDef = {
     ["readiness", "Readiness Checks Start"],
     ["payment-terms", "Default Payment Terms"],
     ["cleanup-template", "BEO Cleanup Checklist Template"], ["urgent-types", "Urgent Notification Types"],
-    ["monthly-sms-cap", "Monthly SMS Cap"], ["ratio-rows", "Per-Guest Ratios"],
+    ["text-limit", "Monthly Text Limit"], ["ratio-rows", "Per-Guest Ratios"],
     ["pull-list-buffer-percent", "Pull List Buffer"],
   ].map(([key, label]) => ({ key, label, type: key === "company-phone" ? "phone" as const : "text" as const,
     ...((key === "company-name" || key === "crm-name") && { required: true }) })),

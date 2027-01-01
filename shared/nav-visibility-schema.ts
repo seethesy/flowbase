@@ -17,14 +17,14 @@ export const navHiddenSchema = z
 export const navVisibilitySchema = z.object({ hidden: navHiddenSchema });
 
 // Why a setting can't be saved, or null. Every key must be a heading or tab that
-// exists. Admin may hide them from their own normal view, except Company
-// settings and its Navigation tab; the Settings gear and live edit aren't
-// headings or tabs, so they can't be hidden.
+// exists. They may be hidden from Admin's normal view, except Company
+// settings; the Settings gear, Developer and live edit aren't in the list, so they
+// can't be hidden.
 export function navHiddenProblem(hidden: NavHidden, known: ReadonlySet<string>): string | null {
   for (const role of Object.keys(hidden))
     for (const key of hidden[role] ?? []) {
       if (!known.has(key)) return `There is no heading or tab "${key}".`;
-      if (adminAlwaysSees(role, key)) return "Company Settings and its Navigation tab always show to Admin.";
+      if (adminAlwaysSees(role, key)) return "Company Settings always shows to Admin.";
     }
   return null;
 }

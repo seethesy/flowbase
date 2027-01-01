@@ -4,13 +4,14 @@ import { copySlug, type CopyOverrides } from "../../shared/copy";
 import { SEARCH_MIN_LENGTH } from "../../shared/search";
 import { companySettingsLink, myProfileLink, myTemplatesLink } from "../../shared/settings-tabs";
 import { keepsOwnTemplates } from "../../shared/visibility";
-import { arrangedGroups, navKey, otherPages, visiblePlaces } from "./navigation";
+import { arrangedGroups, navKey, otherPages, settingsViewOf, visiblePlaces } from "./navigation";
+import { settingsPages, settingsPagesOf } from "./settings-pages";
 
 // The app's pages, as search offers them: every tab the person sees, every page
 // they may open that has no tab, Clients and Venues (views of Network), the
-// pages at the foot of the sidebar, Settings' other tabs, and Company Settings ›
-// Staff by its two buttons. Names are the ones on screen, an Admin's changes
-// included.
+// pages at the foot of the sidebar, Settings' other tabs, Company Settings'
+// sub-tabs, and its Staff page by its two buttons. Names are the ones on screen,
+// an Admin's changes included.
 
 export type SearchPage = {
   to: string;
@@ -35,8 +36,13 @@ export function searchablePages(actor: Actor | null, names: CopyOverrides): Sear
     for (const tab of visiblePlaces(group, actor)) {
       const name = tab.custom ? tab.name : named(tab.copyId, tab.name);
       pages.push({ to: tab.to, name, place, ...(tab.copyId === "overview" ? { opensPlace: true } : {}) });
-      if (tab.to === companySettingsLink("staff") && can(actor, "users.manage"))
-        for (const [copyId, button] of addPeople) pages.push({ to: tab.to, name: names[copyId] ?? button, place: `${place} › ${name}` });
+      const inside = `${place} › ${name}`;
+      // Company settings' tabs that hold several pages: each page but the one
+      // that has the tab's own name.
+      const view = settingsViewOf(group, tab);
+      for (const page of view ? settingsPagesOf(view, actor) : [])
+        if (page !== view) pages.push({ to: companySettingsLink(page), name: viewName(`settings.${view}`, settingsPages[page].name) ?? settingsPages[page].name, place: inside });
+      if (view === "staff") for (const [copyId, button] of addPeople) pages.push({ to: tab.to, name: names[copyId] ?? button, place: inside });
       if (tab.to !== "/sales/network") continue;
       if (can(actor, "clients.read")) pages.push({ to: "/sales/network?view=clients", name: viewName("sales.network", "Clients") ?? "Clients", place });
       if (can(actor, "venues.read")) pages.push({ to: "/sales/network?view=venues", name: viewName("sales.network", "Venues") ?? "Venues", place });

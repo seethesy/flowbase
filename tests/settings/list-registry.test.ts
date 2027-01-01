@@ -12,7 +12,7 @@ import {
   searchLists,
 } from "../../src/features/settings/lists/list-registry";
 
-// Company settings › Lists' registry: every list has a section and a Used In
+// Company settings › Setup › Lists' registry: every list has a section and a Used In
 // entry, and the picker's search finds lists by name, section and extra words.
 const found = (query: string) => searchLists(query).map(({ section, lists }) => [section.name, lists.map(listName)]);
 

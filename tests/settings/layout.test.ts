@@ -74,11 +74,12 @@ describe("field registry", () => {
     }
   });
 
-  it("lets an Admin read every field", () => {
-    for (const source of sourceKeys)
-      expect(readableFields(admin, source).map((field) => field.key)).toEqual(
-        fieldRegistry[source].fields.map((field) => field.key),
-      );
+  it("lets a Software Engineer read every field, and an Admin all but the import log's", () => {
+    for (const source of sourceKeys) {
+      const every = fieldRegistry[source].fields.map((field) => field.key);
+      expect(readableFields(as("software_engineer"), source).map((field) => field.key), source).toEqual(every);
+      expect(readableFields(admin, source).map((field) => field.key), source).toEqual(source === "settings-imports" ? [] : every);
+    }
   });
 
   it("shows a salesperson a lead's budget only on their own leads", () => {

@@ -15,10 +15,12 @@ import type { Client, FlowEvent } from "../../../shared/core-records";
 import type { DeleteResult, PurgeResult } from "../../../shared/deletions";
 import type { Lead } from "../../../shared/leads";
 import { areas, levelsFor, setPolicyMatrix, type Matrix } from "../../../shared/role-permissions";
+import { defaultBusinessDefaults, type BusinessSettings } from "../../../shared/settings";
 import type { StaffMember } from "../../../shared/staff";
 import type { User } from "../../../shared/users";
 import { registerApprovalSubject, requestApproval } from "../../../worker/records/inventory/approvals";
 import { invalidatePolicy } from "../../../worker/records/settings/permissions";
+import { invalidateSettings } from "../../../worker/records/settings/settings";
 import { inviteUser, resolveUser } from "../../../worker/records/settings/users";
 
 // The Software Engineer role on the real API and database: what it reaches, who
@@ -214,7 +216,7 @@ describe("giving and taking the role", () => {
 
 describe("the role's permissions", () => {
   it("answers what Developer's pages read for a Software Engineer and for nobody else", async () => {
-    const reads = ["/api/app-usage/report", "/api/admin/system-status", "/api/admin/connections", "/api/admin/sms-outbox",
+    const reads = ["/api/imports", "/api/imports/modules", "/api/app-usage/report", "/api/admin/system-status", "/api/admin/connections", "/api/admin/sms-outbox",
       "/api/admin/usage", "/api/admin/collector-health", "/api/admin/backup-runs", "/api/admin/jobs", "/api/admin/ingest-receipts"];
     for (const role of roles)
       for (const path of reads) {
@@ -231,6 +233,22 @@ describe("the role's permissions", () => {
     }
     expect((await as("engineer").call("PUT", "/api/admin/collector-health/bark", limits)).status).toBe(200);
     await db.delete(schema.collectorSites);
+  });
+
+  it("lets only a Software Engineer change the monthly text limit, and an Admin save every other default", async () => {
+    await db.delete(schema.settings);
+    const saved = defaultBusinessDefaults;
+    const refused = await as("admin").call("PUT", "/api/settings/defaults", { ...saved, monthlySmsCap: saved.monthlySmsCap + 1 });
+    expect(refused.status).toBe(403);
+    expect((await as("admin").call("PUT", "/api/settings/defaults", { ...saved, idleCutoffMinutes: 7 })).status).toBe(200);
+    expect((await as("engineer").call("PUT", "/api/settings/defaults", { ...saved, idleCutoffMinutes: 7, monthlySmsCap: 25 })).status).toBe(200);
+    // What an Admin saves next has to leave the new limit as it is.
+    expect((await as("admin").call("PUT", "/api/settings/defaults", { ...saved, idleCutoffMinutes: 9 })).status).toBe(403);
+    expect((await as("admin").call("PUT", "/api/settings/defaults", { ...saved, idleCutoffMinutes: 9, monthlySmsCap: 25 })).status).toBe(200);
+    const { defaults } = await as("admin").send<BusinessSettings>("GET", "/api/settings");
+    expect(defaults).toMatchObject({ idleCutoffMinutes: 9, monthlySmsCap: 25 });
+    await db.delete(schema.settings);
+    invalidateSettings();
   });
 
   it("no role's sidebar list holds Developer's keys", async () => {

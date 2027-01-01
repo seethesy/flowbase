@@ -1067,6 +1067,7 @@ App-wide code every area uses.
   - `src/app/roles-permissions.tsx`
   - `src/app/router.tsx`
   - `src/app/saved-value.ts`
+  - `src/app/settings-pages.ts`
   - `src/app/shortcut-press.ts`
   - `src/app/shortcut-setting.ts`
   - `src/app/shortcuts.ts`

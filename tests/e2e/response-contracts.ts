@@ -577,7 +577,7 @@ export function responseSchema(
     if (id === "history") return recentChangeSchema.array();
     if (id === "company") return companyProfileSchema;
     if (id === "defaults") return businessDefaultsSchema;
-    // Company settings › Fields.
+    // Company settings › Setup › Events › Fields.
     if (id === "fields") return fieldAvailabilitySchema;
     if (id === "lists" && path.split("/")[5] === "order")
       return listValueSchema.array();
@@ -612,7 +612,7 @@ export function responseSchema(
   // Compensation: hours, earnings, everyone's hours and payroll.
   const compensation = compensationContract(path, method);
   if (compensation) return compensation;
-  // Company Settings › Compensation.
+  // Company Settings › Setup › Compensation.
   if (resource === "pay-settings") {
     if (id === "schedule") return paySettingsScheduleSchema;
     if (id === "positions") return positionPaySchema;
@@ -730,7 +730,7 @@ export function responseSchema(
     if (path.endsWith("/archive") || path.endsWith("/restore")) return noteDocSummarySchema;
     return noteDocSchema;
   }
-  // Company settings › Templates.
+  // Company settings › Company › Templates.
   if (resource === "invoices") {
     // The invoice page's History card.
     if (action === "history") return historyEntrySchema.array();
@@ -751,7 +751,7 @@ export function responseSchema(
     if (action === "activity") return influencerActivityListSchema;
     return !id && method === "GET" ? influencerListSchema : influencerSchema;
   }
-  // Company Settings › Templates › Automated Emails; Send Me a Test answers
+  // Company Settings › Company › Templates › Automated Emails; Send Me a Test answers
   // where the test went.
   if (resource === "automated-emails") return action === "test" ? testEmailSentSchema : automatedEmailsSchema;
   // Email templates and drafting from an event or an influencer.

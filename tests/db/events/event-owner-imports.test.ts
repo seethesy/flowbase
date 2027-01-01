@@ -34,7 +34,7 @@ const withDb: RunWithDb = (_env, run) => run(db);
 const env = { ASSETS: { fetch } };
 
 const ids = {
-  admin: "d6860000-0000-4000-8000-000000000001",
+  engineer: "d6860000-0000-4000-8000-000000000001",
   wrenna: "d6860000-0000-4000-8000-000000000002",
   orsolya: "d6860000-0000-4000-8000-000000000003",
   pell: "d6860000-0000-4000-8000-000000000004",
@@ -43,7 +43,7 @@ const ids = {
   gone: "d6860000-0000-4000-8000-000000000007",
 };
 const people: [keyof typeof ids, string, string, "active" | "deactivated"][] = [
-  ["admin", "Admin Sample", "admin", "active"],
+  ["engineer", "Engineer Sample", "software_engineer", "active"],
   ["wrenna", "Wrenna Testowner", "salesperson", "active"],
   ["orsolya", "Orsolya Example", "marketing", "active"],
   ["pell", "Pell Sample", "sales_manager", "active"],
@@ -66,17 +66,18 @@ const signedInAs = (actor: Actor) => {
     return json as T;
   };
 };
-const admin = signedInAs({ userId: ids.admin, role: "admin" });
+// Who runs imports.
+const engineer = signedInAs({ userId: ids.engineer, role: "software_engineer" });
 
 const sheetRows = (): ImportRow[] => {
   const sheet = parseCsv(eventOwnersCsv);
   return mapRows(sheet, autoMap(sheet[headingIndex(sheet)], eventOwnerImportFields)).map(({ rowNumber, values }) => ({ rowNumber, values }));
 };
-const dryRun = (rows: ImportRow[]) => admin<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module: "event-owners", rows });
+const dryRun = (rows: ImportRow[]) => engineer<ImportRowPlan[]>("POST", "/api/imports/dry-run", { module: "event-owners", rows });
 async function runImport(rows: ImportRow[]) {
-  const log = await admin<ImportLog>("POST", "/api/imports", { module: "event-owners", fileName: "events-export.csv", rowCount: rows.length }, 201);
-  const results = (await admin<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, { rows })).results;
-  return { log: await admin<ImportLog>("POST", `/api/imports/${log.id}/complete`), results };
+  const log = await engineer<ImportLog>("POST", "/api/imports", { module: "event-owners", fileName: "events-export.csv", rowCount: rows.length }, 201);
+  const results = (await engineer<ImportBatchResult>("POST", `/api/imports/${log.id}/rows`, { rows })).results;
+  return { log: await engineer<ImportLog>("POST", `/api/imports/${log.id}/complete`), results };
 }
 // The Decision for row 2, as the review sends it.
 const decide = (rows: ImportRow[], userId: string) =>
@@ -197,11 +198,11 @@ describe("Event owners importer", () => {
   });
 
   it("Marketing users are lead owners and can be assigned", async () => {
-    const owners = await admin<{ id: string }[]>("GET", "/api/leads/owners");
+    const owners = await engineer<{ id: string }[]>("GET", "/api/leads/owners");
     expect(owners.map((owner) => owner.id)).toEqual(expect.arrayContaining([ids.orsolya, ids.wrenna, ids.pell]));
     expect(owners.map((owner) => owner.id)).not.toContain(ids.gone);
     const leadId = await leadOfEvent(db, event.lunch);
-    await admin("POST", "/api/leads/assign", { leadIds: [leadId], assignedSalespersonId: ids.orsolya });
+    await engineer("POST", "/api/leads/assign", { leadIds: [leadId], assignedSalespersonId: ids.orsolya });
     expect((await db.select({ owner: leads.assignedSalespersonId }).from(leads).where(eq(leads.id, leadId)))[0].owner).toBe(ids.orsolya);
   });
 });

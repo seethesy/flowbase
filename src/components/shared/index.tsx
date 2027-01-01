@@ -1273,8 +1273,8 @@ export function Tabs({
   onChange: (v: string) => void;
   // Prefix of the tab names' text keys: <copyKey>.tab.<name>.
   copyKey?: string;
-  // A second row of tabs inside a tab's page (Company settings › Company's
-  // Company, Defaults and SMS): smaller pills, their own ids and
+  // A second row of tabs inside a tab's page (Company settings › Setup's
+  // Lists, Events and Inventory): smaller pills, their own ids and
   // panel (`sub-panel`).
   sub?: boolean;
   // The tab list's accessible name, when a page has two rows of tabs.

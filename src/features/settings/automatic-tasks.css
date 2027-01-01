@@ -1,4 +1,4 @@
-/* Company settings › Events › Automatic tasks: one bordered card per task template. */
+/* Company settings › Setup › Events › Automatic tasks: one bordered card per task template. */
 .auto-templates { display: grid; gap: 12px; }
 .auto-template {
   border: var(--hairline);

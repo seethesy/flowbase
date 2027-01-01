@@ -9,7 +9,7 @@ import * as s from "../../../worker/db/schema";
 import { edit, editBlock } from "../settings/page-grid-helpers";
 
 // The event's Cards menu shows or hides each card on that event, for
-// everyone; Company settings › Records › Event cards sets the defaults.
+// everyone; Company settings › Setup › Events › Event cards sets the defaults.
 const KEY = "events.detail";
 const cardsMenu = (page: Page) => page.getByRole("combobox", { name: "Cards", exact: true });
 const heading = (page: Page, name: string) => page.getByRole("heading", { name, exact: true });
@@ -59,9 +59,9 @@ databaseTest("shows the event's choice to everyone; a user without Events write 
   // The API's 403 for a user without Events write: tests/db/events/drinks-and-cards.test.ts.
 });
 
-test("Company settings › Records › Event cards sets which cards an event shows until the event says otherwise", async ({ page }) => {
+test("Company settings › Setup › Events › Event cards sets which cards an event shows until the event says otherwise", async ({ page }) => {
   await seedRecords({ clients: [juniper()], events: [fallGala()] });
-  await page.goto("/#/company-settings/events");
+  await page.goto("/#/company-settings/setup?tab=events");
   const settings = page.locator("section.panel", { has: heading(page, "Event Cards") });
   await settings.scrollIntoViewIfNeeded();
   // Defaults: every card on. The Menu and Pull List cards' tabs aren't cards.

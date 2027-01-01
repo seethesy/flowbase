@@ -211,7 +211,7 @@ export function RecipeList() {
     <>
       <KitchenHeading tab="recipes">
         <Button asChild variant="outline"><Link to="/recipes/client"><T id="recipes.recipe-list.client-recipe-book">Client Recipe Book</T></Link></Button>
-        {/* the Recipes importer, for whoever may run imports (Admin). */}
+        {/* the Recipes importer, for whoever may run imports (a Software Engineer). */}
         <Allowed action="imports.run">
           <Button asChild variant="outline"><Link to="/settings/imports/recipes"><T id="recipes.recipe-list.import-recipes">Import Recipes</T></Link></Button>
         </Allowed>

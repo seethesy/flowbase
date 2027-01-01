@@ -152,8 +152,8 @@ test("live editing hides a Dashboard card from a role, and shows it again", asyn
   await context.close();
 });
 
-// A Sales Manager's only Company settings tab is Templates, for the Clients
-// email templates; Staff and Developer's pages are not there,
+// A Sales Manager's only Company settings page is Company › Templates, for the
+// clients' email templates; Staff, Setup and Developer's pages are not there,
 // even by their address.
 databaseTest("a Sales Manager's Company settings is Templates alone", async ({ page }) => {
   await mockBrowserAuth(page, { userId: salesManager.id });
@@ -162,6 +162,10 @@ databaseTest("a Sales Manager's Company settings is Templates alone", async ({ p
     [rolesTab, "You don't have access to Developer."],
     ["/#/company-settings/connections?tab=usage", "You don't have access to Developer."],
     ["/#/settings/collector", "You don't have access to Developer."],
+    ["/#/company-settings/imports", "You don't have access to Developer."],
+    ["/#/company-settings/navigation", "You don't have access to Developer."],
+    ["/#/company-settings/lists", "You don't have access to this part of Company Settings."],
+    ["/#/company-settings/company?tab=defaults", "You don't have access to this part of Company Settings."],
   ]) {
     await page.goto(path);
     await expect(page.getByTestId("no-access")).toContainText(message);
@@ -169,10 +173,12 @@ databaseTest("a Sales Manager's Company settings is Templates alone", async ({ p
       await expect(page.getByRole("heading", { name, exact: true })).toHaveCount(0);
   }
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Company Settings" }).click();
-  await expect(page).toHaveURL(/#\/company-settings\/templates$/);
-  await expect(page.getByRole("heading", { name: "Templates", level: 1 })).toBeVisible();
-  // One tab alone needs no row of tabs.
+  await expect(page).toHaveURL(/#\/company-settings\/company$/);
+  await expect(page.getByRole("heading", { name: "Company", level: 1 })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Email Templates" })).toBeVisible();
+  // One tab alone needs no row of tabs, and one page no row of sub-tabs.
   await expect(page.getByRole("navigation", { name: "Company Settings Pages" })).toHaveCount(0);
+  await expect(page.getByRole("tablist", { name: "Sections" })).toHaveCount(0);
 });
 
 // Only a Software Engineer gives and takes the Software Engineer role; an Admin

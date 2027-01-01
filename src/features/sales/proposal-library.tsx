@@ -140,7 +140,7 @@ export function ProposalLibrary() {
       <Info size={14} aria-hidden="true" />
       <span>
         <T id="proposals.library.no-structured-template">No default proposal template yet, so the proposal editor has nothing to start from.</T>{" "}
-        <Link to={companySettingsLink("templates")}><T id="proposals.library.set-up-template">Set one up in Company Settings › Templates</T></Link>
+        <Link to={companySettingsLink("templates")}><T id="proposals.library.set-up-template">Set one up in Company Settings › Company › Templates</T></Link>
       </span>
     </p>}
     <ErrorText message={files.error} />

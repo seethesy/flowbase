@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
@@ -10,7 +10,6 @@ import {
   type EmailAudience,
   type EmailField,
   type EmailTemplate,
-  type EmailTemplateGroup,
 } from "../../../../shared/email-templates";
 import { T, useCopy } from "../../../app/copy";
 import { usePermissions } from "../../../app/permissions";
@@ -27,12 +26,10 @@ import { emailTemplatesApi } from "../../../services/email-templates";
 import { useSaveState } from "./common";
 import "../../common/email-draft.css";
 
-// Company settings › Templates › Email templates: the company's, kept by the
-// Admin and Sales Managers (Clients, email_templates.manage) and by anyone who
-// may change Marketing (Influencers, marketing.write). The Admin also sees
-// everyone else's personal templates (Others' templates), read-only, and may
-// Make company template from one. A person's own are in Settings › My Templates
-// (my-templates.tsx), on the same card (EmailTemplateCard).
+// Company Settings › Company › Templates › Email Templates: the company's, kept
+// by the Admin and Sales Managers (Clients, email_templates.manage) and by anyone
+// who may change Marketing (Influencers, marketing.write). A person's own are in
+// Settings › My Templates (my-templates.tsx), on the same card (EmailTemplateCard).
 
 // The audiences the person may keep templates for: those whose emails they draft.
 export const emailTemplateAudiences = (can: (action: Action) => boolean): EmailAudience[] =>
@@ -65,7 +62,7 @@ export const sureToDeleteEmailTemplate = () =>
 // The address that opens one template's editor here (Automated Emails links
 // each email to its template this way).
 const EDIT_PARAM = "email-template";
-export const emailTemplateEditLink = (id: string) => `${companySettingsLink("templates")}?${EDIT_PARAM}=${encodeURIComponent(id)}`;
+export const emailTemplateEditLink = (id: string) => `${companySettingsLink("templates")}&${EDIT_PARAM}=${encodeURIComponent(id)}`;
 
 export function EmailTemplatesSection() {
   const { actor, can } = usePermissions();
@@ -86,26 +83,8 @@ export function EmailTemplatesSection() {
       return updated;
     }, { replace: true });
   };
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState("");
   if (!audiences.length) return null;
-  const groups: { group: EmailTemplateGroup; title: ReactNode }[] = [
-    { group: "company", title: <T id="email-templates.group.company">Company Templates</T> },
-    // Only the Admin is sent others' personal templates.
-    ...(can("settings.manage") ? [{ group: "others" as const, title: <T id="email-templates.group.others">Others' Templates</T> }] : []),
-  ];
-  const promote = async (one: EmailTemplate) => {
-    setBusy(one.id);
-    setError("");
-    try {
-      await emailTemplatesApi.promote(one.id);
-      list.reload();
-    } catch (cause) {
-      setError((cause as Error).message);
-    } finally {
-      setBusy("");
-    }
-  };
+  const rows = list.data?.filter((one) => one.group === "company" && audiences.includes(one.audience));
   return (
     <section className="email-templates" aria-label="Email Templates">
       <div className="email-templates-head">
@@ -122,42 +101,30 @@ export function EmailTemplatesSection() {
           </Button>
         )}
       </div>
-      <ErrorText message={error} />
-      {list.error ? <ErrorText message={list.error} /> : !list.data ? <LoadingSkeleton compact /> : groups.map(({ group, title }) => {
-        const rows = list.data!.filter((one) => one.group === group && audiences.includes(one.audience));
-        return (
-          <div key={group} className="email-templates-group" role="group" aria-label={group === "company" ? "Company Templates" : "Others' Templates"}>
-            <h3>{title}</h3>
-            {rows.length ? (
-              <ul>
-                {rows.map((one) => (
-                  <li key={one.id}>
-                    <div>
-                      <strong>{one.name}</strong>
-                      <small className="muted">
-                        <EmailTemplateNote template={one} audiences={audiences} />
-                        {group === "others" && <>{" · "}<T id="email-templates.personal" values={{ owner: one.ownerName ?? "its owner" }}>{"Personal ({owner})"}</T></>}
-                      </small>
-                    </div>
+      {list.error ? <ErrorText message={list.error} /> : !rows ? <LoadingSkeleton compact /> : (
+        <div className="email-templates-group" role="group" aria-label="Company Templates">
+          <h3><T id="email-templates.group.company">Company Templates</T></h3>
+          {rows.length ? (
+            <ul>
+              {rows.map((one) => (
+                <li key={one.id}>
+                  <div>
+                    <strong>{one.name}</strong>
+                    <small className="muted"><EmailTemplateNote template={one} audiences={audiences} /></small>
+                  </div>
+                  {one.canEdit && (
                     <div className="email-templates-actions">
-                      {group === "others" && (
-                        <Button variant="ghost" aria-label={`Make Company Template From ${one.name}`} disabled={busy === one.id} onClick={() => void promote(one)}>
-                          <T id="email-templates.make-company">Make Company Template</T>
-                        </Button>
-                      )}
-                      {one.canEdit && (
-                        <Button variant="ghost" aria-label={`Edit ${one.name}`} onClick={() => setEditing({ template: one })}>
-                          <T id="email-templates.edit">Edit</T>
-                        </Button>
-                      )}
+                      <Button variant="ghost" aria-label={`Edit ${one.name}`} onClick={() => setEditing({ template: one })}>
+                        <T id="email-templates.edit">Edit</T>
+                      </Button>
                     </div>
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="muted"><T id="email-templates.none">No templates yet.</T></p>}
-          </div>
-        );
-      })}
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : <p className="muted"><T id="email-templates.none">No templates yet.</T></p>}
+        </div>
+      )}
       {editing && (
         <EmailTemplateCard editing={editing} audiences={company} startShared
           onClose={() => setEditing(null)}

@@ -84,7 +84,7 @@ export const SCHEDULE_EDITOR_ROLES = [...adminRoles, "sales_manager"] as const;
 export const editsSchedule = (actor: Pick<Actor, "role"> | null | undefined) =>
   actor != null && (SCHEDULE_EDITOR_ROLES as readonly string[]).includes(actor.role);
 
-// Who gets Company settings › Templates: the Admin (document templates) and
+// Who gets Company settings › Company › Templates: the Admin (document templates) and
 // whoever keeps an audience's company email templates. Here for the sidebar too.
 export const keepsCompanyTemplates = (actor: Actor) =>
   (["settings.manage", "email_templates.manage", "marketing.write"] as const).some((action) => can(actor, action));

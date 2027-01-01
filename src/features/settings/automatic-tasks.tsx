@@ -27,7 +27,7 @@ import {
 } from "./automatic-tasks-draft";
 import "./automatic-tasks.css";
 
-// Company settings › Events › Suggested tasks: one card per active task template,
+// Company settings › Setup › Events › Suggested tasks: one card per active task template,
 // saying which events it is suggested for (Generate tasks) and who gets each
 // item's task. Changing them needs tasks.templates; without it the page reads
 // only. The template's name, items, SOP and proposal matches are edited at

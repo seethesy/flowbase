@@ -33,7 +33,7 @@ layout a page renders exactly as its code does.
 | The editor panel's Add and Deleted tabs (Reset Wording, saved edits that match no screen) | `src/app/live-edit/editor-panels.tsx` |
 | Selecting from the outside in: organizer, then element | `src/app/live-edit/selection-step.ts` |
 | The editor's Page Menu and canvas navigation | `src/app/live-edit/page-menu.tsx`, `edit-navigation.ts`, `src/app/last-record.ts` |
-| Company Settings › Navigation and the icon library | `src/app/navigation-settings.tsx`, `src/app/nav-icons.ts`, `shared/nav-icon-names.ts` |
+| Developer › Navigation and the icon library | `src/app/navigation-settings.tsx`, `src/app/nav-icons.ts`, `shared/nav-icon-names.ts` |
 | Element registry: names, tabs, toolbar actions, style options | `src/app/live-edit/element-kinds.ts` |
 | Shared inspector controls (`ColorField`, `SizePick`, `SpacingField`, `Stepper`, `Choice`) | `src/app/live-edit/inspector-controls.tsx`, `color-palette.tsx` |
 | Style tab (`StylePanel`) and how a style renders (`styleClass`, `styleVars`) | `src/app/live-edit/layout-style.tsx`, `layout-style-view.ts` |
@@ -1402,15 +1402,15 @@ Each page grid registers its `PageTools` (nested grids too).
 - The sidebar's arrangement is one document, `NavLayoutDoc`
   (`shared/navigation-layout.ts`) under `app.navigation`, delivered with
   `GET /api/permissions` and saved with `PUT /api/permissions/navigation-layout`
-  (`layout.edit`, audit-logged, validated by `navLayoutProblem`). `mergeNav`
+  (`navigation.manage`, audit-logged, validated by `navLayoutProblem`). `mergeNav`
   puts its order first and appends code headings and tabs it doesn't name,
   except the ones marked `untabbed`: pages of a heading with no tab (Sales'
   Contracts, Pricing and others). Those keep their address, breadcrumb and
   "Who sees" key, are found by search, and get a tab only where the document
   names them. Developer (`developerGroup`, `fixed`) is outside the document:
   `arrangedGroups` puts it last, for a Software Engineer.
-- **Company Settings › Navigation** (Admin, `layout.edit`) arranges it, out
-  of the editor: a tree of headings and tabs dragged or arrowed into order, a
+- **Developer › Navigation** (Software Engineer, `navigation.manage`) arranges
+  it, out of the editor: a tree of headings and tabs dragged or arrowed into order, a
   name field per row (blank goes back to the default; a built-in's name is its
   wording `nav.<id>`), Hide/Show, "Visible to" role checks, an icon picker
   (about 45 lucide icons from `navIcons`, with search and Default) and a live
@@ -1437,10 +1437,10 @@ Each page grid registers its `PageTools` (nested grids too).
   Sales Manager"); hidden from every role that could open it, it reads
   "Hidden for everyone" and the preview leaves it out. The document's
   `removed` flag is no longer set; a built-in removed before shows as hidden
-  for everyone until Show. Company Settings and its Navigation tab always show
-  to Admin, so neither has Hide and Admin's checks on them are locked
-  (`adminAlwaysSees` in `shared/nav-visibility.ts`).
-- Company Settings › Navigation re-reads both settings when either changes (in live
+  for everyone until Show. Company Settings always shows to Admin, so
+  it has no Hide and Admin's check on it is locked (`adminAlwaysSees` in
+  `shared/nav-visibility.ts`).
+- Developer › Navigation re-reads both settings when either changes (in live
   edit, another tab or browser) while it has nothing unsaved (`setNavHidden`
   bumps the navigation version). Save first runs `navLayoutProblem` in the
   browser, then reads `GET /api/permissions` again: if the arrangement or
@@ -1464,11 +1464,12 @@ Each page grid registers its `PageTools` (nested grids too).
   every role's list. Tabs of their own removed with the old Hide are listed
   under Hidden Tabs, with Show and Delete.
 - **Who Sees This**: per role, hidden nav keys in `role_nav_hidden`
-  (`GET /api/permissions/navigation`, `PUT` Admin only). Keys are `copyId`s
+  (`GET /api/permissions/navigation`; `PUT` and live edit's eye need
+  `navigation.manage`, a Software Engineer's). Keys are `copyId`s
   (`sales`, `sales.venues`). It only narrows a tab's own rule; hiding a heading
   hides its tabs. Hiding from Admin affects Admin's normal view only; live
-  edit shows everything dimmed with a "Hidden" badge, and Settings and the
-  Dashboard can't be hidden from Admin. The section tabs keep their eye
+  edit shows everything dimmed with a "Hidden" badge, and Settings, the
+  Dashboard and Company Settings can't be hidden from Admin. The section tabs keep their eye
   buttons while editing. A hidden page by URL shows "Not available
   for your role" with a link to the role's first visible page.
 

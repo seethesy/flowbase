@@ -1,12 +1,13 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { addedRecordsCards, companySettingsLink, companySettingsViews, developerLink, developerViews, movedSettingsAddress, recordsTabs, settingsAddress, settingsCardLink } from "../../shared/settings-tabs";
+import { companySettingsLink, companySettingsPages, companySettingsViews, developerLink, developerViews, movedSettingsAddress, movedSettingsPages, recordsTabs, settingsAddress, settingsCardLink, type CompanySettingsPageName } from "../../shared/settings-tabs";
 import { settingsFieldCards } from "../../shared/layout";
 import { developerGroup } from "../../src/app/navigation";
 import manifest from "../../shared/generated/live-edit-keys.json";
 
-// Company settings › Records split into Lists, Events, Inventory and Imports.
-const recordsCards = ["categories", "cost-categories", "event-cards", "fields", "imports", "lists", "locations", "pull-list-buffer", "ratio-defaults"];
+// What was one Records page is Lists, Events and Inventory under Company
+// Settings › Setup, and Developer › Imports.
+const recordsCards = ["categories", "event-cards", "fields", "imports", "lists", "locations", "pull-list-buffer", "ratio-defaults"];
 
 describe("Records tabs", () => {
   it("puts every Records card on exactly one tab", () => {
@@ -18,7 +19,7 @@ describe("Records tabs", () => {
   it("holds the expected cards on each tab", () => {
     expect(Object.fromEntries(recordsTabs.map((tab) => [tab.view, [...tab.blocks].sort()]))).toEqual({
       lists: ["lists"],
-      events: ["cost-categories", "event-cards", "fields"],
+      events: ["event-cards", "fields"],
       inventory: ["categories", "locations", "pull-list-buffer", "ratio-defaults"],
       imports: ["imports"],
     });
@@ -32,9 +33,12 @@ describe("Records tabs", () => {
   });
 
   it("links a card to the tab that holds it", () => {
-    expect(settingsCardLink("locations")).toBe("/company-settings/inventory");
-    expect(settingsCardLink("event-cards")).toBe("/company-settings/events");
-    expect(settingsCardLink("unknown")).toBe("/company-settings/lists");
+    expect(settingsCardLink("locations")).toBe("/company-settings/setup?tab=inventory");
+    expect(settingsCardLink("event-cards")).toBe("/company-settings/setup?tab=events");
+    expect(settingsCardLink("imports")).toBe("/developer/imports");
+    expect(settingsCardLink("unknown")).toBe("/company-settings/setup?tab=lists");
+    // Cost categories are a list.
+    expect(settingsCardLink("cost-categories")).toBe("/company-settings/setup?tab=lists");
     expect(settingsCardLink("drink-packages")).toBe("/kitchen/packages");
   });
 
@@ -45,23 +49,103 @@ describe("Records tabs", () => {
     for (const tab of recordsTabs) {
       const row = sql.split("\n").find((line) => line.trim().startsWith(`('${tab.pageKey}'`));
       expect(row, tab.pageKey).toBeDefined();
-      expect(arrays(row!).map((ids) => ids.filter((id) => id !== "drink-packages")), tab.pageKey).toEqual([tab.blocks.filter((block) => !addedRecordsCards.includes(block)), [...tab.fieldCards], [...tab.tables]]);
+      expect(arrays(row!).map((ids) => ids.filter((id) => id !== "drink-packages")), tab.pageKey).toEqual([[...tab.blocks], [...tab.fieldCards], [...tab.tables]]);
     }
   });
 });
 
+describe("Company Settings' pages", () => {
+  it("gives every page one address, naming its sub-tab when its tab holds several", () => {
+    expect(companySettingsPages).toEqual({
+      company: ["company", "defaults", "sms", "templates"],
+      staff: ["staff"],
+      setup: ["lists", "events", "inventory", "compensation"],
+      history: ["history"],
+    });
+    const pages = companySettingsViews.flatMap((view): readonly CompanySettingsPageName[] => companySettingsPages[view]);
+    expect(Object.fromEntries(pages.map((page) => [page, companySettingsLink(page)]))).toEqual({
+      company: "/company-settings/company",
+      defaults: "/company-settings/company?tab=defaults",
+      sms: "/company-settings/company?tab=sms",
+      templates: "/company-settings/company?tab=templates",
+      staff: "/company-settings/staff",
+      lists: "/company-settings/setup?tab=lists",
+      events: "/company-settings/setup?tab=events",
+      inventory: "/company-settings/setup?tab=inventory",
+      compensation: "/company-settings/setup?tab=compensation",
+      history: "/company-settings/history",
+    });
+    expect(companySettingsLink("events", "automatic-tasks")).toBe("/company-settings/setup?tab=events&section=automatic-tasks");
+  });
+});
+
+// Every tab, and tab and sub-tab, name an old link can hold, and where it opens:
+// under /company-settings/<view>, and as /settings?view=<view>.
+const oldTabs: [view: string, search: string, to: string][] = [
+  ["analytics", "", "/developer/analytics"],
+  ["compensation", "", "/company-settings/setup?tab=compensation"],
+  ["connections", "", "/developer/connections"],
+  ["connections", "?tab=integrations", "/developer/connections?tab=integrations"],
+  ["connections", "?tab=status", "/developer/connections?tab=status"],
+  ["connections", "?tab=collector", "/developer/connections?tab=collector"],
+  ["connections", "?tab=sms", "/developer/connections?tab=sms"],
+  ["connections", "?tab=usage&from=help", "/developer/connections?tab=usage&from=help"],
+  ["events", "", "/company-settings/setup?tab=events"],
+  ["events", "?tab=fields", "/company-settings/setup?tab=events"],
+  ["events", "?tab=automatic-tasks", "/company-settings/setup?tab=events&section=automatic-tasks"],
+  ["imports", "", "/developer/imports"],
+  ["inventory", "", "/company-settings/setup?tab=inventory"],
+  ["lists", "", "/company-settings/setup?tab=lists"],
+  ["lists", "?list=venue-types", "/company-settings/setup?list=venue-types&tab=lists"],
+  ["navigation", "", "/developer/navigation"],
+  ["staff", "?tab=navigation", "/developer/navigation"],
+  ["staff", "?tab=roles", "/developer/roles"],
+  ["templates", "", "/company-settings/company?tab=templates"],
+  ["templates", "?tab=templates", "/company-settings/company?tab=templates"],
+  ["templates", "?tab=automated-emails", "/company-settings/company?tab=templates&section=automated-emails"],
+  ["templates", "?template=abc", "/company-settings/company?template=abc&tab=templates"],
+];
+// The tabs that are where they were, with the sub-tab names they hold or held.
+const keptTabs: [view: string, search: string][] = [
+  ["company", ""],
+  ["company", "?tab=company"],
+  ["company", "?tab=defaults"],
+  ["company", "?tab=sms"],
+  ["staff", ""],
+  ["staff", "?tab=people"],
+  ["history", ""],
+  ["setup", "?tab=events"],
+];
+
 describe("old Settings addresses", () => {
-  it("opens every company view under Company settings", () => {
-    expect(companySettingsViews).toHaveLength(10);
-    for (const view of companySettingsViews) expect(settingsAddress(`?view=${view}`), view).toBe(`/company-settings/${view}`);
+  it.each(oldTabs)("opens %s%s where the page is now", (view, search, to) => {
+    expect(movedSettingsAddress(view, search)).toBe(to);
+    expect(settingsAddress(`?view=${view}${search.replace("?", "&")}`)).toBe(to);
   });
 
-  it("keeps the sub-tab and any other parameter", () => {
-    expect(settingsAddress("?view=events&tab=automatic-tasks")).toBe(companySettingsLink("events", "automatic-tasks"));
-    expect(settingsAddress("?view=connections&tab=usage")).toBe("/developer/connections?tab=usage");
-    expect(settingsAddress("?view=company&tab=defaults")).toBe("/company-settings/company?tab=defaults");
-    expect(settingsAddress("?view=templates&from=help")).toBe("/company-settings/templates?from=help");
-    // Someone whose own templates were there.
+  it("has an old address for every moved tab", () => {
+    const named = oldTabs.map(([view, search]) => {
+      const tab = new URLSearchParams(search).get("tab");
+      return Object.hasOwn(movedSettingsPages, `${view}/${tab}`) ? `${view}/${tab}` : view;
+    });
+    expect([...new Set(named)].sort()).toEqual(Object.keys(movedSettingsPages).sort());
+  });
+
+  it.each(keptTabs)("leaves %s%s where it is", (view, search) => {
+    expect(movedSettingsAddress(view, search)).toBeNull();
+    expect(settingsAddress(`?view=${view}${search.replace("?", "&")}`)).toBe(`/company-settings/${view}${search}`);
+  });
+
+  it("opens a moved page once: no new address is an old one", () => {
+    for (const to of Object.values(movedSettingsPages).filter((each) => each.startsWith("/company-settings/"))) {
+      const [path, search] = to.split("?");
+      expect(movedSettingsAddress(path.split("/")[2], `?${search}`), to).toBeNull();
+    }
+    for (const view of ["nothing-here", undefined]) expect(movedSettingsAddress(view, "?tab=sms"), view).toBeNull();
+  });
+
+  it("opens My Templates for someone whose own templates were there", () => {
+    expect(settingsAddress("?view=templates&from=help")).toBe("/company-settings/company?from=help&tab=templates");
     expect(settingsAddress("?view=templates&from=help", true)).toBe("/settings?from=help&tab=templates");
   });
 
@@ -71,12 +155,13 @@ describe("old Settings addresses", () => {
     expect(settingsAddress("?view=notifications&google=connected")).toBe("/settings?google=connected");
   });
 
-  it("opens Lists for the records view, or the tab holding the card it names", () => {
-    expect(settingsAddress("?view=records")).toBe("/company-settings/lists");
-    expect(settingsAddress("?view=records&card=imports")).toBe("/company-settings/imports");
+  it("opens Lists for the records view, or the page holding the card it names", () => {
+    expect(settingsAddress("?view=records")).toBe("/company-settings/setup?tab=lists");
+    expect(settingsAddress("?view=records&card=imports")).toBe("/developer/imports");
+    expect(settingsAddress("?view=records&card=locations")).toBe("/company-settings/setup?tab=inventory");
     expect(settingsAddress("?view=records&card=drink-packages")).toBe("/kitchen/packages");
     expect(settingsAddress("?view=inventory&card=drink-packages")).toBe("/kitchen/packages");
-    expect(settingsAddress("?view=records&card=unknown")).toBe("/company-settings/lists");
+    expect(settingsAddress("?view=records&card=unknown")).toBe("/company-settings/setup?tab=lists");
   });
 
   it("leaves Settings' own address alone and opens it for a view there is none of", () => {
@@ -86,40 +171,32 @@ describe("old Settings addresses", () => {
   });
 });
 
+// The migration that moves what is saved by address, and the map, agree.
+describe("saved addresses", () => {
+  const file = readdirSync("drizzle").find((name) => name.endsWith("_company_settings_tabs.sql"))!;
+  const sql = readFileSync(`drizzle/${file}`, "utf8");
+
+  it("carries each moved tab's Help guides to the page's new address", () => {
+    const rows = [...sql.matchAll(/\('(\/company-settings\/[^']+)', '([^']+)'\)/g)].map((row) => [row[1], row[2]]);
+    expect(rows.length).toBeGreaterThan(0);
+    for (const [from, to] of rows) expect(movedSettingsAddress(from.split("/")[2]), from).toBe(to);
+  });
+});
+
 describe("Developer's addresses", () => {
   it("gives each tab its own, in the order the tabs show", () => {
-    expect(developerViews.map((view) => developerLink(view))).toEqual(["/developer/roles", "/developer/analytics", "/developer/connections"]);
+    expect(developerViews.map((view) => developerLink(view))).toEqual([
+      "/developer/roles", "/developer/analytics", "/developer/connections", "/developer/imports", "/developer/navigation",
+    ]);
     expect(developerViews.map((view) => developerLink(view))).toEqual(developerGroup.tabs.map((tab) => tab.to));
     expect(developerLink("connections", "status")).toBe("/developer/connections?tab=status");
   });
 
-  // Every tab and sub-tab name an old link can hold, and where it opens.
-  it.each([
-    ["connections", "", "/developer/connections"],
-    ["connections", "?tab=integrations", "/developer/connections?tab=integrations"],
-    ["connections", "?tab=status", "/developer/connections?tab=status"],
-    ["connections", "?tab=collector", "/developer/connections?tab=collector"],
-    ["connections", "?tab=sms", "/developer/connections?tab=sms"],
-    ["connections", "?tab=usage&from=help", "/developer/connections?tab=usage&from=help"],
-    ["analytics", "", "/developer/analytics"],
-  ])("opens %s%s of Company Settings and of the older Settings page there", (view, search, to) => {
-    expect(movedSettingsAddress(view, search)).toBe(to);
-    expect(settingsAddress(`?view=${view}${search.replace("?", "&")}`)).toBe(to);
-  });
-
-  it("leaves Company settings' own tabs where they are", () => {
-    for (const view of [...companySettingsViews, "nothing-here", undefined]) expect(movedSettingsAddress(view, "?tab=sms"), view).toBeNull();
-  });
-
-  it("opens Roles & Access and Navigation for Staff's old sub-tabs", () => {
-    expect(movedSettingsAddress("staff", "?tab=roles")).toBe("/developer/roles");
-    expect(movedSettingsAddress("staff", "?tab=navigation")).toBe("/company-settings/navigation");
-    expect(movedSettingsAddress("staff", "?tab=people")).toBeNull();
-  });
-
-  it("keeps each tab's page keys, so its saved layouts still apply", () => {
+  it("keeps each page's layout key, so its saved layout still applies", () => {
     const layout = (manifest as { layout: Record<string, unknown> }).layout;
-    for (const key of ["settings.roles", "settings.analytics", "settings.connections", "settings.operations", "settings.collector", "settings.sms-outbox", "settings.usage"])
+    for (const key of ["settings.roles", "settings.analytics", "settings.connections", "settings.operations", "settings.collector", "settings.sms-outbox", "settings.usage", "settings.imports", "settings.navigation"])
+      expect(layout[key], key).toBeDefined();
+    for (const key of ["settings.company", "settings.defaults", "settings.sms", "settings.templates", "settings.automated-emails", "settings.staff", "settings.lists", "settings.events", "settings.automatic-tasks", "settings.inventory", "settings.compensation", "settings.history"])
       expect(layout[key], key).toBeDefined();
   });
 });

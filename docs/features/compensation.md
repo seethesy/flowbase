@@ -1,6 +1,6 @@
 ## Compensation
 
-What people worked and what they are paid for it. The **Compensation** heading has four tabs: **Hours** and **Earnings** for everyone, each person's own, and **Staff Hours** and **Payroll** for people with the Staff Pay area (`staff.pay.read` to open them, `staff.pay.write` to change anything; Admin and Software Engineer until a Software Engineer grants it, [Roles and permissions](roles-and-permissions.md)). Pay rates and the pay schedule are set on Company Settings › Compensation (same area). [Time tracking](time-tracking.md) is something else: it measures work in the app and pays nobody.
+What people worked and what they are paid for it. The **Compensation** heading has four tabs: **Hours** and **Earnings** for everyone, each person's own, and **Staff Hours** and **Payroll** for people with the Staff Pay area (`staff.pay.read` to open them, `staff.pay.write` to change anything; Admin and Software Engineer until a Software Engineer grants it, [Roles and permissions](roles-and-permissions.md)). Pay rates and the pay schedule are set on Company Settings › Setup › Compensation (same area). [Time tracking](time-tracking.md) is something else: it measures work in the app and pays nobody.
 
 Screens are in `src/features/staff/compensation/`, server code in `worker/records/staff/`, rules both sides share in `shared/pay-rates.ts`, `pay-periods.ts`, `work-hours.ts`, `event-hours.ts`, `hours-approvals.ts`, `pay-run.ts` and `compensation.ts`. Hours are stored as start and end times and counted in hundredths of an hour, money in cents, days and times in New York time. The four tabs show the period in their address (`?period=<first day>`), so a link opens the same one; without it they open the period today is in.
 
@@ -75,6 +75,6 @@ Every change to a rate, the schedule, a row, an event's hours, an exception or a
 | `GET /api/staff-hours?period=`, `POST …/save`, `POST …/approve` | Everyone's hours; one person's changes `{userId, add, change, remove}`; approve `{ids}` |
 | `GET /api/payroll?period=`, `POST …/approve`, `POST …/reopen` | A period's payroll; approve `{period, leaveOut}`; reopen `{period, reason}` |
 | `/api/staff-pay/exceptions` | List, add, change and delete pay exceptions |
-| `/api/pay-settings/rates`, `/schedule`, `/positions/<id>`, `/staff-rates` | Company Settings › Compensation |
+| `/api/pay-settings/rates`, `/schedule`, `/positions/<id>`, `/staff-rates` | Company Settings › Setup › Compensation |
 
-The table `staff_pay` holds the pay that people's own rates were made from and is no longer read. Saved pay without a matching position waits on Company Settings › Compensation for someone to pick one.
+The table `staff_pay` holds the pay that people's own rates were made from and is no longer read. Saved pay without a matching position waits on Company Settings › Setup › Compensation for someone to pick one.

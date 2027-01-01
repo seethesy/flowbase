@@ -425,7 +425,7 @@ export const helpGuides = pgTable(
   },
   (table) => [index("help_guides_sort_idx").on(table.sortOrder)],
 ).enableRLS();
-// Company settings › Fields: per record type, the registry field keys the
+// Company settings › Setup › Events › Fields: per record type, the registry field keys the
 // Admin made unavailable. No row means every field is available.
 export const fieldAvailability = pgTable(
   "field_availability",

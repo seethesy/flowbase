@@ -111,14 +111,13 @@ describe("navigation by role", () => {
     expect(navHides(hiding(["sales"]), "part_time_staff", "sales", "time-tracking")).toBe(true);
   });
 
-  it("always shows Admin Company settings and its Navigation tab, where the lists are kept", () => {
+  it("always shows Admin Company settings, whatever else is hidden from it", () => {
     const known = new Set(manifest.nav);
-    for (const key of ["company-settings", "company-settings.navigation"])
-      expect(navHiddenProblem({ ...emptyNavHidden(), admin: [key] }, known), key).toBe("Company Settings and its Navigation tab always show to Admin.");
+    expect(navHiddenProblem({ ...emptyNavHidden(), admin: ["company-settings"] }, known)).toBe("Company Settings always shows to Admin.");
     expect(navHiddenProblem({ ...emptyNavHidden(), admin: ["company-settings.history"], sales_manager: ["company-settings"] }, known)).toBeNull();
-    // A list saved with them all the same still leaves Admin the way back.
-    setNavHidden({ ...emptyNavHidden(), admin: ["company-settings", "company-settings.navigation", "company-settings.history"], sales_manager: ["company-settings"] });
-    expect(tabs(admin, "Company Settings")).toContain("Navigation");
+    // A list saved with it all the same still leaves Admin the heading.
+    setNavHidden({ ...emptyNavHidden(), admin: ["company-settings", "company-settings.history"], sales_manager: ["company-settings"] });
+    expect(tabs(admin, "Company Settings")).toEqual(["Company", "Staff", "Setup"]);
     expect(tabs(admin, "Company Settings")).not.toContain("History");
     expect(headings(actor("sales_manager"))).not.toContain("Company Settings");
   });

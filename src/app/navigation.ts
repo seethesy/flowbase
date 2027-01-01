@@ -4,9 +4,10 @@ import { useSyncExternalStore } from "react";
 import { adminAlwaysSees, navHidden, navHides, navShowingAll, navTabKey, onNavHiddenChanged, setNavShowingAll } from "../../shared/nav-visibility";
 import type { NavIconName } from "../../shared/nav-icon-names";
 import { customTabPath, mergeNav, untabbedPages, type NavLayoutDoc, type NavRemoval } from "../../shared/navigation-layout";
-import { canSeePayments, editsSchedule, keepsCompanyTemplates } from "../../shared/visibility";
-import { companySettingsLink, developerLink } from "../../shared/settings-tabs";
+import { canSeePayments, editsSchedule } from "../../shared/visibility";
+import { COMPANY_SETTINGS_PATH, companySettingsLink, companySettingsPages, companySettingsViews, developerLink, type CompanySettingsView } from "../../shared/settings-tabs";
 import { analyticsLink, reportFilterKeys } from "../../shared/analytics-tabs";
+import { opensSettingsView, settingsPages } from "./settings-pages";
 
 // The app's navigation map. The sidebar headings, the tabs at the top
 // of each heading's pages and the header breadcrumb all read it, so a
@@ -37,7 +38,7 @@ export type NavTab = {
   // The Overview that opens a heading (withOverview): never a reason on its
   // own to show the heading.
   opener?: boolean;
-  // A page of the heading with no tab until an Admin adds it in Company settings ›
+  // A page of the heading with no tab until one is added in Developer ›
   // Navigation. It keeps its address, breadcrumb and "Who sees this" key.
   untabbed?: true;
   // Query keys this page shares with the other tabs that name them (Analytics'
@@ -56,7 +57,7 @@ export type NavGroup = {
   removed?: NavRemoval;
   icon?: NavIconName;
   // Outside the Admin's arrangement (developerGroup): always last, never moved,
-  // renamed, hidden or shown from Company settings › Navigation.
+  // renamed, hidden or shown from Developer › Navigation.
   fixed?: true;
 };
 // Everything under a heading: its tabs, then its pages without one.
@@ -268,49 +269,39 @@ export const navigationGroups: NavGroup[] = [
     ],
   },
   // How the business works; each person's own settings are the gear
-  // (secondaryPages). Always in sight of Admin, with its Navigation tab
-  // (adminAlwaysSees in shared/nav-visibility.ts).
+  // (secondaryPages). Always in sight of Admin (adminAlwaysSees in
+  // shared/nav-visibility.ts). Company and Setup hold several pages each, as
+  // sub-tabs: settings-pages.ts says who opens which.
   {
     copyId: "company-settings",
     name: "Company Settings",
     tabs: [
-      { copyId: "company", name: "Company", to: companySettingsLink("company"), visible: "settings.manage" },
-      // People with an account and the role each has.
-      { copyId: "staff", name: "Staff", to: companySettingsLink("staff"), visible: "users.manage" },
-      // The pay schedule and pay rates (the Staff Pay area).
-      { copyId: "compensation", name: "Compensation", to: companySettingsLink("compensation"), visible: "staff.pay.read" },
-      { copyId: "lists", name: "Lists", to: companySettingsLink("lists"), visible: "settings.manage" },
-      { copyId: "events", name: "Events", to: companySettingsLink("events"), visible: "settings.manage" },
-      { copyId: "inventory", name: "Inventory", to: companySettingsLink("inventory"), visible: "settings.manage" },
-      // An importer's page, one import's and the bulk file imports sit below it.
-      { copyId: "imports", name: "Imports", to: companySettingsLink("imports"), also: ["/settings/imports"],
-        visible: (actor) => can(actor, "settings.manage") && can(actor, "imports.run") },
-      // Structured proposal and BEO templates (Admin) and the company's email
-      // templates. A person's own are in Settings › My Templates.
-      { copyId: "templates", name: "Templates", to: companySettingsLink("templates"), visible: keepsCompanyTemplates },
-      { copyId: "history", name: "History", to: companySettingsLink("history"), visible: "settings.manage" },
-      // Whoever may arrange the sidebar.
-      { copyId: "navigation", name: "Navigation", to: companySettingsLink("navigation"),
-        visible: (actor) => can(actor, "layout.edit") && can(actor, "copy.edit") },
+      { copyId: "company", name: "Company", to: companySettingsLink("company"), visible: opensSettingsView("company") },
+      { copyId: "staff", name: "Staff", to: companySettingsLink("staff"), visible: opensSettingsView("staff") },
+      { copyId: "setup", name: "Setup", to: `${COMPANY_SETTINGS_PATH}/setup`, visible: opensSettingsView("setup") },
+      { copyId: "history", name: "History", to: companySettingsLink("history"), visible: opensSettingsView("history") },
     ],
   },
 ];
 
 // Developer: what only whoever maintains the app needs (the Software Engineer).
-// Not one of the headings above, which the Admin arranges and shows by role, so
-// Company settings › Navigation and its saved lists never hold it. A new tab
-// goes in this order: Roles & access, App analytics, Connections, Imports,
-// Navigation, Feedback.
+// Not one of the headings above, which are arranged and shown by role on its
+// Navigation tab, so the saved lists never hold it. A new tab goes in this order:
+// Roles & Access, App Analytics, Connections, Imports, Navigation, Feedback.
 export const developerGroup: NavGroup = {
   copyId: "developer",
   name: "Developer",
   fixed: true,
   tabs: [
-    // Counts and timings of how the app is used.
     { copyId: "roles-access", name: "Roles & Access", to: developerLink("roles"), visible: "roles.manage" },
+    // Counts and timings of how the app is used.
     { copyId: "app-analytics", name: "App Analytics", to: developerLink("analytics"), visible: "usage.analytics" },
     // Outside services' status and setup steps.
     { copyId: "connections", name: "Connections", to: developerLink("connections"), visible: "developer.read" },
+    // An importer's page, one import's and the bulk file imports sit below it.
+    { copyId: "imports", name: "Imports", to: developerLink("imports"), also: ["/settings/imports"], visible: "imports.run" },
+    // The sidebar's arrangement, and who sees each heading and tab.
+    { copyId: "navigation", name: "Navigation", to: developerLink("navigation"), visible: "navigation.manage" },
   ],
 };
 
@@ -418,7 +409,7 @@ const subPages: Record<string, NavLabel> = {
   "/settings/collector": { copyId: "collector-health", label: "Collector Health" },
   "/settings/usage": { copyId: "usage", label: "Usage" },
   "/settings/operations": { copyId: "operations", label: "Operations" },
-  // The bulk file imports, below Company settings › Imports.
+  // The bulk file imports, below Developer › Imports.
   "/settings/imports/files/proposals": { copyId: "import-proposals", label: "Import Proposals" },
   "/settings/imports/files/beos": { copyId: "import-beos", label: "Import BEOs" },
   // Help › Manage guides, and a guide being written.
@@ -508,7 +499,7 @@ const beoPage = /^(\/events\/([^/]+)\/beo\/[^/]+)(\/edit)?$/;
 const beoNoun: NavLabel = { copyId: "beo", label: "BEO" };
 // Path segments with no page of their own: count mode (/inventory/counts/:id)
 // sits under Inventory now the Counts list is gone; the bulk file imports and
-// one import's page under Company settings › Imports, which lists them.
+// one import's page under Developer › Imports, which lists them.
 const passThrough = new Set(["/inventory/counts", "/settings/imports/files", "/settings/imports/log"]);
 // Pages below a record: an event's Operations, a proposal's, BEO's or guide's editor.
 const recordChildren: Record<string, NavLabel> = { operations: { copyId: "operations", label: "Operations" }, edit: { copyId: "edit", label: "Edit" } };
@@ -520,7 +511,7 @@ export function canSee(tab: NavTab, actor: Actor | null) {
   return typeof tab.visible === "function" ? tab.visible(actor) : can(actor, tab.visible);
 }
 // Whether the Admin hid this tab, or its heading, from the actor's role in
-// Company settings › Navigation. It only narrows: a tab that isn't
+// Developer › Navigation. It only narrows: a tab that isn't
 // hidden still needs canSee.
 // A tab moved under another heading keeps its own key.
 export function navHiddenFor(group: NavGroup, tab: NavTab, actor: Actor | null) {
@@ -556,9 +547,21 @@ export const visibleGroups = (actor: Actor | null) =>
     .map((group) => ({ ...group, tabs: visibleTabs(group, actor) }))
     .filter((group) => group.tabs.some((tab) => !tab.opener));
 
-// The headings whose pages a button or a help guide can point at: every one,
-// with Developer only for a person who opens it (`developer`).
-export const linkableGroups = (developer: boolean) => arrangedGroups().filter((group) => developer || !group.fixed);
+// The pages a button or a help guide can point at, by name ("Events › BEOs"):
+// every heading's tabs and its pages without one, and each page of a Company
+// settings tab that holds several. Developer's only for a person who opens it
+// (`developer`).
+export const linkablePages = (developer: boolean): { to: string; label: string }[] =>
+  arrangedGroups().filter((group) => developer || !group.fixed).flatMap((group) => groupPlaces(group).flatMap((tab) => {
+    const label = `${group.name} › ${tab.name}`;
+    const view = settingsViewOf(group, tab);
+    return view
+      ? companySettingsPages[view].map((page) => ({ to: companySettingsLink(page), label: (page as string) === view ? label : `${label} › ${settingsPages[page].name}` }))
+      : [{ to: tab.to, label }];
+  }));
+// The Company settings tab a built-in tab is, wherever it was put.
+export const settingsViewOf = (group: NavGroup, tab: NavTab): CompanySettingsView | undefined =>
+  (!tab.custom && (tab.home ?? group.copyId) === "company-settings" ? companySettingsViews.find((view) => view === tab.copyId) : undefined);
 
 // The first page a role may open: its landing page when the Dashboard's
 // Overview is hidden from it.

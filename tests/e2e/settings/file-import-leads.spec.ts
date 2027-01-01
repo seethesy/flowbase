@@ -16,7 +16,9 @@ import { syntheticBulletedProposal } from "../../fixtures/documents/synthetic-pr
 // the full proposal review from the row and the summary with
 // "Created lead", downloadable as CSV. Synthetic files only (ADR-27).
 // E2E has no file storage: completing an upload makes the version row the
-// worker would, so the reviewed mapping saves on it.
+// worker would, so the reviewed mapping saves on it. Signed in as a
+// Software Engineer, who runs imports.
+test.use({ signInAs: "software_engineer" });
 
 async function mockProposalStorage(page: Page) {
   let next = 0;

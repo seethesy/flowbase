@@ -17,9 +17,9 @@ import { SaveMessages, useSaveState } from "./common";
 import { SettingsFieldBox, SettingsFields } from "../settings-fields";
 import { LayoutRow } from "../../../app/live-edit/layout-row";
 
-// The business defaults as three cards: Defaults and SMS settings,
-// each its own sub-tab of the Company tab, Per-guest ratio defaults
-// on the Inventory tab. Each keeps its
+// The business defaults as four cards: Defaults and SMS Settings, each its own
+// sub-tab of Company, Per-Guest Ratio Defaults on Setup › Inventory, and the
+// Monthly Text Limit on Developer › Connections. Each keeps its
 // own draft and saves only its own fields onto the latest saved defaults
 // (defaults-draft.ts), so saving one never saves, wipes or overwrites another's.
 
@@ -167,8 +167,8 @@ export function DefaultsCard() {
   );
 }
 
-// Company settings › Company › SMS: which notifications also go out by SMS,
-// and the monthly cap (moved from Defaults).
+// Company settings › Company › Text Messages: which notifications also go out as
+// texts. How many may go out is TextLimitCard, below.
 export function SmsSettingsCard() {
   const { draft, set, save, submit, dirty } = useCardDraft("sms");
   // The Developer notifications show only to a Software Engineer; for anyone
@@ -199,10 +199,7 @@ export function SmsSettingsCard() {
               {notificationCatalog[type].label}
             </label>
           ))}
-        </fieldset></SettingsFieldBox>
-        <SettingsFieldBox id="monthly-sms-cap"><NumberField value={draft.monthlySmsCap} onChange={(value) => set("monthlySmsCap", value)}
-          label={<T id="settings.default-settings.monthly-sms-cap">Monthly SMS Cap</T>}
-          hint={<T id="settings.default-settings.monthly-sms-cap-hint">Texts sent per calendar month; 0 sends none.</T>} /></SettingsFieldBox></SettingsFields>
+        </fieldset></SettingsFieldBox></SettingsFields>
         <div className="form-actions">
           <LayoutRow rowKey="sms-settings.actions"><Button shortcut="save" type="submit" disabled={save.busy}>
             <T id="settings.sms-settings.save">Save SMS Settings</T>
@@ -213,7 +210,29 @@ export function SmsSettingsCard() {
   );
 }
 
-// Records tab: the quantity a new inventory item in a category starts with.
+// Developer › Connections › SMS Outbox: how many texts may go out in a calendar
+// month. Urgent notifications past it go by email.
+export function TextLimitCard() {
+  const { draft, set, save, submit, dirty } = useCardDraft("text-limit");
+  return (
+    <Section title={<T id="settings.text-limit.title">Monthly Text Limit</T>} collapsible>
+      <form className="settings-form" noValidate onSubmit={(e) => submit(e, "Monthly text limit saved.")}>
+        {dirty && <UnsavedLeaveGuard dirty />}
+        <SaveMessages error={save.error} notice={save.notice} />
+        <SettingsFields cardKey="text-limit"><SettingsFieldBox id="text-limit"><NumberField value={draft.monthlySmsCap} onChange={(value) => set("monthlySmsCap", value)}
+          label={<T id="settings.text-limit.texts">Texts Per Calendar Month</T>}
+          hint={<T id="settings.text-limit.hint">Urgent notifications past the limit go by email. 0 sends no texts.</T>} /></SettingsFieldBox></SettingsFields>
+        <div className="form-actions">
+          <LayoutRow rowKey="text-limit.actions"><Button shortcut="save" type="submit" disabled={save.busy || !dirty}>
+            <T id="settings.text-limit.save">Save</T>
+          </Button></LayoutRow>
+        </div>
+      </form>
+    </Section>
+  );
+}
+
+// Setup › Inventory: the quantity a new inventory item in a category starts with.
 export function RatioDefaultsCard() {
   const categoryPlaceholder = useCopy("settings.default-settings.category.placeholder", "Category");
   const quantityPlaceholder = useCopy("settings.default-settings.quantity.placeholder", "Quantity");
