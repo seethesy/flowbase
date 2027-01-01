@@ -1,6 +1,6 @@
 import { Plus, ShoppingCart } from "lucide-react";
 import { TrailBackLink } from "../../app/navigation-trail";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { LayoutItem } from "../../app/live-edit/layout-row";
 import { Link, useParams } from "react-router-dom";
@@ -16,6 +16,7 @@ import { GlanceTiles, RecordPageLayout } from "../../app/live-edit/record-page";
 import { orderListsApi } from "../../services/order-lists";
 import { vendorsApi } from "../../services/vendors";
 import { allPages } from "../../services/core";
+import type { InventoryList } from "../../../shared/inventory";
 import { isPartnerType } from "../../../shared/vendors";
 import { labelFromKey } from "../../../shared/start-case";
 import { datesOutOfOrder, isPlaced, listDates, mergeOrderLines, monthDay, ORDER_LIST_TITLE_MAX, orderListName, outstanding, unassignedVendor,
@@ -133,6 +134,9 @@ export function OrderListDetail() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [adding, setAdding] = useState(false);
+  // The Add Items tables with quantities typed but not added: closing asks first.
+  const [typedIn, setTypedIn] = useState<Partial<Record<InventoryList, boolean>>>({});
+  const noteTyped = useCallback((list: InventoryList, typed: boolean) => setTypedIn((current) => ({ ...current, [list]: typed })), []);
   const [suggesting, setSuggesting] = useState(false);
   const changes = useWholeList(["order-list", id, "history"], (cursor) => orderListsApi.history(id, cursor));
   const data = list.data;
@@ -342,11 +346,12 @@ export function OrderListDetail() {
     </Block>
     </PageGrid>
     </RecordPageLayout>
-    {adding && draft && <DetailDrawer card="lg" open onClose={() => setAdding(false)} title={<T id="order-lists.add-items.title">Add Items</T>}
+    {adding && draft && <DetailDrawer card="lg" open holdsWork={Object.values(typedIn).some(Boolean)} onClose={() => setAdding(false)}
+      title={<T id="order-lists.add-items.title">Add Items</T>}
       description={<T id="order-lists.add-items.every-item">Every item you can order, with its stock and par. Add to Order List puts each on this list; Save Changes keeps them.</T>}>
-      {can("inventory.read") && <ReorderTable list="master" onPick={pick} />}
-      {can("inventory.read") && <ReorderTable list="bar" onPick={pick} />}
-      {can("recipes.read") && <ReorderTable list="kitchen" onPick={pick} />}
+      {can("inventory.read") && <ReorderTable list="master" onPick={pick} onTyped={noteTyped} />}
+      {can("inventory.read") && <ReorderTable list="bar" onPick={pick} onTyped={noteTyped} />}
+      {can("recipes.read") && <ReorderTable list="kitchen" onPick={pick} onTyped={noteTyped} />}
     </DetailDrawer>}
     {suggesting && draft && <UpdateSuggestions from={draft.from} to={draft.to} lines={draft.lines.map(lineOf)}
       onApply={applySuggestions} onClose={() => setSuggesting(false)} />}

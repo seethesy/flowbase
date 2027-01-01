@@ -1510,7 +1510,9 @@ Each page grid registers its `PageTools` (nested grids too).
   (imports with a drop zone and review table); at most 90% of the window high,
   the body scrolling; the whole screen at phone width. Esc, ✕ and a click on
   the dimmed page close it, first asking "Discard your unsaved changes?" when
-  something was typed; focus stays inside and returns to the opener. Record
+  something was typed (a card that knows its own unsaved work, such as an order
+  list's Add Items, asks only while it holds some: `holdsWork`); focus stays
+  inside and returns to the opener. Record
   previews from a table row stay side drawers (`DetailDrawer` without `card`).
   Required-field messages show only after the first Save.
 - **Check boxes**: `RoundCheck` is a 16 px rounded square, the same

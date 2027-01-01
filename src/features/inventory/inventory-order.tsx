@@ -1,5 +1,5 @@
 import { ClipboardPlus, PackageCheck } from "lucide-react";
-import { useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { ColumnDef } from "../../components/shared/table-features";
 import type { InventoryItem, InventoryList } from "../../../shared/inventory";
@@ -46,8 +46,11 @@ const titles: Record<InventoryList, ReactNode> = {
 // other item starts without one and needs it before it is added. The bar also has
 // Change Location. An order list's Add items shows these tables with `onPick`,
 // starting at All Items: the lines go to that page's unsaved Edit instead, saved
-// with its Save changes.
-export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (lines: OrderLine[]) => void }) {
+// with its Save changes. `onTyped` hears whether quantities typed here wait to be
+// added.
+export function ReorderTable({ list, onPick, onTyped }: {
+  list: InventoryList; onPick?: (lines: OrderLine[]) => void; onTyped?: (list: InventoryList, typed: boolean) => void;
+}) {
   const { can } = usePermissions();
   const [view, setView] = useState<"below" | "all">(onPick ? "all" : "below");
   const all = view === "all";
@@ -60,6 +63,8 @@ export function ReorderTable({ list, onPick }: { list: InventoryList; onPick?: (
     inventoryApi.list({ list, orderable: true, belowPar: !all, search: term }, cursor),
   );
   const [typed, setTyped] = useState<TypedQuantities>({});
+  const waiting = Object.values(typed).some((value) => value.trim() !== "");
+  useEffect(() => onTyped?.(list, waiting), [list, onTyped, waiting]);
   const [missing, setMissing] = useState<string[]>([]);
   const inputs = useRef(new Map<string, HTMLInputElement>());
   const [error, setError] = useState("");

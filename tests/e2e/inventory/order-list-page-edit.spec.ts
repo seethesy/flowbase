@@ -169,9 +169,13 @@ test("Add items finds an item above par and adds it in the quantity typed", asyn
   await expect(row).toContainText("50 each");
   await expect(row).toContainText("10 each");
   await row.getByRole("spinbutton", { name: "Order Quantity for Synthetic foil" }).fill("4");
+  // A quantity not added yet is asked about before the dialog closes; an added one isn't.
+  await drawer.getByRole("button", { name: "Close Dialog" }).click();
+  await answerDialog(page, "Keep Editing");
   await row.getByRole("button", { name: "Add Synthetic foil to Order List" }).click();
   await expect(drawer.getByText("Added to the list. Save changes to keep it.")).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(drawer).toHaveCount(0);
   await expect(quantity(page, "Synthetic foil")).toHaveValue("4");
   await saveRecord(page, pageKey);
   expect((await listRow()).lines.find((line) => line.itemName === "Synthetic foil")).toMatchObject({ quantity: 4, byHand: true });

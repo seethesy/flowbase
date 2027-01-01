@@ -43,8 +43,8 @@ function server(items: InventoryItem[]) {
   });
   return { sent, asked };
 }
-const open = (onPick?: (lines: OrderLine[]) => void) => {
-  render(<TestAuth role="admin"><MemoryRouter><ReorderTable list="master" onPick={onPick} /></MemoryRouter></TestAuth>);
+const open = (onPick?: (lines: OrderLine[]) => void, onTyped?: (list: string, typed: boolean) => void) => {
+  render(<TestAuth role="admin"><MemoryRouter><ReorderTable list="master" onPick={onPick} onTyped={onTyped} /></MemoryRouter></TestAuth>);
   return userEvent.setup();
 };
 const view = (name: string) => screen.getByRole("radio", { name });
@@ -109,11 +109,15 @@ it("adds an item above par and one below par together from the selection bar", a
 it("starts an order list's own Add Items at All Items and hands the lines over unsaved", async () => {
   const { sent } = server([napkins, foil]);
   const picked = vi.fn();
-  const user = open(picked);
+  const typed = vi.fn();
+  const user = open(picked, typed);
   await user.type(await screen.findByRole("spinbutton", { name: "Order Quantity for Test foil" }), "5");
+  // A typed quantity waits until it is added, and then no longer does.
+  expect(typed).toHaveBeenLastCalledWith("master", true);
   expect(view("All Items")).toBeChecked();
   await user.click(addButton("Test foil"));
   await waitFor(() => expect(picked).toHaveBeenCalledWith([expect.objectContaining({ itemId: foil.id, quantity: 5 })]));
+  await waitFor(() => expect(typed).toHaveBeenLastCalledWith("master", false));
   expect(sent[0].url).toBe("/api/order-lists/suggested-lines");
 });
 

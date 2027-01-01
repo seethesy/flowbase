@@ -35,6 +35,7 @@ export function DetailDrawer({
   closeButton = sheet !== "bottom",
   titleHint,
   unsaved = false,
+  holdsWork,
   returnFocus,
 }: {
   open: boolean;
@@ -55,6 +56,9 @@ export function DetailDrawer({
   closeButton?: boolean;
   // The card holds work typing alone doesn't show (rows made by a paste).
   unsaved?: boolean;
+  // Whether the card holds work that closing would lose, when the screen knows:
+  // typing alone then doesn't count (a search, a quantity already added).
+  holdsWork?: boolean;
   // Where the keyboard goes on closing, when it isn't back to what opened it.
   returnFocus?: () => HTMLElement | null | undefined;
 }) {
@@ -70,7 +74,7 @@ export function DetailDrawer({
     if (failed && dirtyAtSubmit.current) dirty.current = true;
   }, [failed]);
   const requestClose = () => {
-    if (!card || !(dirty.current || unsaved)) return onClose();
+    if (!card || !(holdsWork ?? (dirty.current || unsaved))) return onClose();
     if (asking.current) return;
     asking.current = true;
     void discardChanges().then((discard) => {
