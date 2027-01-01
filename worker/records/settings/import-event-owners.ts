@@ -73,7 +73,7 @@ async function currentOwnerName(db: DbLike, id: string | null) {
 export const eventOwnersImporter = defineImportModule<EventOwnerImportRow>({
   key: "event-owners",
   label: "Event owners",
-  // Developer › Imports is Admin only.
+  // Developer › Imports is for a Software Engineer only.
   permission: "imports.run",
   fields: eventOwnerImportFields,
   parse: parseEventOwnerRow,

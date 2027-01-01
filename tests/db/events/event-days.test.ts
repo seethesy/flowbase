@@ -36,8 +36,10 @@ const people = {
 };
 const actor: Actor = { userId: people.admin, role: "admin" };
 const app = createApp({ withDb, resolveActor: async () => actor });
+// Imports are a Software Engineer's.
+const importer = createApp({ withDb, resolveActor: async () => ({ ...actor, role: "software_engineer" }) });
 const call = (method: string, path: string, body?: unknown) =>
-  app.request(path, {
+  (path.startsWith("/api/imports") ? importer : app).request(path, {
     method,
     ...(body !== undefined && { body: JSON.stringify(body), headers: { "Content-Type": "application/json" } }),
   }, { ASSETS: { fetch } });

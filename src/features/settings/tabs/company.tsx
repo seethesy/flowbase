@@ -20,7 +20,7 @@ import { useCompanyCard } from "../use-company-card";
 // first. Templates, the fourth sub-tab, is templates.tsx.
 export function CompanyProfileTab() {
   return <PageGrid pageKey="settings.company">
-    <Block id="company" name="Company" h={14}><CompanyProfileCard /><InvoicesCard /></Block>
+    <Block id="company" name="Company" h={14}><div className="settings-cards settings-cards--column"><CompanyProfileCard /><InvoicesCard /></div></Block>
   </PageGrid>;
 }
 

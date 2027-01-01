@@ -28,7 +28,7 @@ import { paletteSchema } from "../../shared/layout-palette";
 import { scheduleWeekSchema, sheetEventSchema, shiftRowSchema, staffingSheetSchema } from "../../shared/schedule";
 import { personAvailabilitySchema, unavailableSchema } from "../../shared/availability";
 import { navVisibilitySchema } from "../../shared/nav-visibility-schema";
-import { authConfigSchema, trackingNoticeSchema, userSchema } from "../../shared/users";
+import { authConfigSchema, staffAccessSchema, trackingNoticeSchema, userSchema } from "../../shared/users";
 import { versionNoticeSchema } from "../../shared/changelog";
 import { appearanceSchema } from "../../shared/appearance";
 import { soundsSchema } from "../../shared/sounds";
@@ -307,7 +307,7 @@ export function responseSchema(
   if (resource === "auth")
     return id === "config" ? authConfigSchema : id === "tracking-notice" ? trackingNoticeSchema : id === "version-notice" ? versionNoticeSchema : id === "appearance" ? appearanceSchema : id === "sounds" ? soundsSchema : id === "animations" ? animationsSchema : id === "profile-pictures" ? profilePicturesSchema : id === "shortcuts" ? shortcutsSchema : userSchema;
   if (resource === "admin" && id === "users")
-    return method === "GET" ? userSchema.array() : userSchema;
+    return method === "GET" ? staffAccessSchema.array() : userSchema;
   if (resource === "search") return searchResultSchema.array();
   if (resource === "production") {
     if (id === "overview") return productionOverviewSchema;

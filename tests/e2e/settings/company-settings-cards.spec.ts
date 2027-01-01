@@ -2,6 +2,7 @@ import { test, expect, type Page } from "../auth-fixture";
 import { eq } from "drizzle-orm";
 import { browserDb } from "../database";
 import { settings } from "../../../worker/db/schema";
+import { saveCodeLayout } from "./default-styling-helpers";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
 import { expectScreenWide } from "../screen-wide";
@@ -29,6 +30,7 @@ const savedLogo = () => browserDb(async (db) =>
   ((await db.select().from(settings).where(eq(settings.key, "company")))[0]?.value as { logo: string | null } | undefined)?.logo);
 
 test("every page's headings, fields and buttons have room at 1280×800 with the editor open", async ({ page }) => {
+  test.setTimeout(120_000); // ten pages
   await page.setViewportSize({ width: 1280, height: 800 });
   for (const path of pages) {
     await opened(page, path);
@@ -45,17 +47,23 @@ test("every page's headings, fields and buttons have room at 1280×800 with the 
 test("Company is one column, with the logo in the Company Profile card", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await opened(page, "company");
-  await expect(panel(page).locator("section.panel h2")).toHaveText(["Company Profile", "Invoices"]);
-  const [profile, invoices] = await Promise.all([card(page, "Company Profile").boundingBox(), card(page, "Invoices").boundingBox()]);
-  expect(Math.abs(profile!.x - invoices!.x)).toBeLessThan(1);
-  expect(Math.abs(profile!.width - invoices!.width)).toBeLessThan(1);
-  expect(invoices!.y).toBeGreaterThan(profile!.y + profile!.height);
+  const oneUnderTheOther = async () => {
+    await expect(panel(page).locator("section.panel h2")).toHaveText(["Company Profile", "Invoices"]);
+    const [profile, invoices] = await Promise.all([card(page, "Company Profile").boundingBox(), card(page, "Invoices").boundingBox()]);
+    expect(Math.abs(profile!.x - invoices!.x)).toBeLessThan(1);
+    expect(Math.abs(profile!.width - invoices!.width)).toBeLessThan(1);
+    expect(invoices!.y - profile!.y - profile!.height).toBeGreaterThanOrEqual(12);
+  };
+  await oneUnderTheOther();
   // Beside the fields, not under them.
   const fields = card(page, "Company Profile");
   const [address, picture] = await Promise.all([
     fields.getByRole("textbox", { name: "Company Address" }).boundingBox(), fields.getByRole("group", { name: "Logo" }).boundingBox(),
   ]);
   expect(picture!.x).toBeGreaterThan(address!.x + address!.width);
+  // The same once an Admin has saved the page's layout.
+  await saveCodeLayout(page, "/company-settings/company");
+  await oneUnderTheOther();
 });
 
 test("a logo is uploaded, kept after a reload, and removed", async ({ page }) => {
@@ -116,6 +124,7 @@ test("a hint opens on hover, focus and a press", async ({ page }) => {
 });
 
 test("on a phone every page is one column and nothing scrolls sideways", async ({ page }) => {
+  test.setTimeout(120_000); // ten pages
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of pages) {
     await opened(page, path);

@@ -80,7 +80,7 @@ test("an empty or too long name is refused on the field, and nothing is saved", 
   for (const [value, message] of [["", "Enter the CRM name."], ["x".repeat(41), "Use 40 characters or fewer for the CRM name."]]) {
     await field(page).fill(value);
     await save(page).click();
-    await expect(page.locator("#crm-name-error")).toHaveText(message);
+    await expect(page.locator(".add-field", { has: field(page) }).locator(".add-field__error")).toHaveText(message);
     await expect(field(page)).toHaveAccessibleDescription(message);
   }
   expect(await browserDb((db) => db.select().from(settings)).then((rows) => rows.filter((row) => row.key === "company"))).toEqual([]);

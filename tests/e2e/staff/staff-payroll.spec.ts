@@ -43,7 +43,7 @@ test("an Admin adds a staff member without an account: no email and a blank role
   await drawer.getByLabel("Name", { exact: true }).fill("Robin Runner");
   await drawer.getByLabel("Phone Number", { exact: true }).fill("2025550142");
   const created = page.waitForResponse((response) => response.url().endsWith("/api/staff") && response.request().method() === "POST");
-  await drawer.getByRole("button", { name: "Create Staff" }).click();
+  await drawer.getByRole("button", { name: "Create Staff", exact: true }).click();
   expect((await created).status()).toBe(201);
   // The toast's Open is their page.
   await page.locator(".app-toast").getByRole("link", { name: "Open" }).click();

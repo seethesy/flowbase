@@ -251,7 +251,7 @@ async function catchUpEvent(tx: DbLike, actor: Actor, before: LeadRow | null) {
 export const eventsImporter = defineImportModule<EventImportRow>({
   key: "events",
   label: "Events",
-  // Developer › Imports is Admin only.
+  // Developer › Imports is for a Software Engineer only.
   permission: "imports.run",
   fields: eventImportFields,
   parse: parseEventRow,

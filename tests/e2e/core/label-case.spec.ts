@@ -130,7 +130,7 @@ for (const { name, path, seed, dialog, open, ready } of pages) {
       // No button's or tab's label takes a second line, and the header's buttons keep their room.
       expect(labels.filter((one) => one.control && one.lines > 1).map((one) => one.text)).toEqual([]);
       const header = page.locator("[data-page-header]").first();
-      const buttons = header.locator(".page-header-right");
+      const buttons = header.locator(".page-header-right:not(:empty)");
       await expectNoCrowding((await buttons.count()) ? buttons.first() : header);
       await cancelEditing(page);
     });

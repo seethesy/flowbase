@@ -63,7 +63,7 @@ test("Create Staff adds someone with no sign-in, and they are in the table at on
   const form = await openCreate(page);
   await form.getByLabel("Name", { exact: true }).fill("Robin Runner");
   await form.getByLabel("Phone Number", { exact: true }).fill("2025550142");
-  await form.getByRole("button", { name: "Create Staff" }).click();
+  await form.getByRole("button", { name: "Create Staff", exact: true }).click();
   await expect(form).toBeHidden();
   await expect(page.locator(".app-toast")).toContainText("Staff member created · Robin Runner");
   const row = table(page).getByRole("row", { name: /Robin Runner/ });
@@ -151,7 +151,7 @@ test("Create Staff asks for a name under the field and keeps its no-invite note 
   await expect(form.getByText(note)).toBeVisible();
   // Nothing red before the first press.
   await expect(form.getByText("Enter the staff member's name.")).toHaveCount(0);
-  await form.getByRole("button", { name: "Create Staff" }).click();
+  await form.getByRole("button", { name: "Create Staff", exact: true }).click();
   await expect(form.getByText("Enter the staff member's name.")).toBeVisible();
   await expect(form.getByRole("textbox", { name: "Name", exact: true })).toHaveAttribute("aria-invalid", "true");
   await expect(form.getByRole("textbox", { name: "Name", exact: true })).toBeFocused();
@@ -257,5 +257,5 @@ test("Invite User and Create Staff don't crowd at 1280×800", async ({ page }) =
   await expectNoCrowding(add.locator(".drawer-title"));
   await expectNoCrowding(add.getByRole("region", { name: "Required" }));
   await expectNoCrowding(add.locator(".form-actions"));
-  await expect(add.getByRole("button", { name: "Create Staff" })).toBeInViewport();
+  await expect(add.getByRole("button", { name: "Create Staff", exact: true })).toBeInViewport();
 });

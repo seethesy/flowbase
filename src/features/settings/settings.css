@@ -59,14 +59,15 @@
 .settings-checks--inline { display: flex; flex-wrap: wrap; gap: 6px var(--space-4); }
 .settings-checks--grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 6px var(--space-3); }
 .settings-checks__note { color: var(--muted); font-size: 12px; }
-/* Several cards in one block, two beside each other where they fit. Readiness
-   Checks, five fields long, takes a row. */
+/* Several cards in one block, two beside each other where they fit, or one under
+   the other. Readiness Checks, five fields long, takes a row. */
 .settings-cards {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(320px, 40%)), 1fr));
   align-items: start;
   gap: var(--space-4);
 }
+.settings-cards--column { grid-template-columns: minmax(0, 1fr); }
 .settings-cards > .panel { margin: 0; }
 .settings-cards > .panel:has([data-readiness-kind]) { grid-column: 1 / -1; }
 /* On a phone an ⓘ's 44px reach over the gap above it. */
