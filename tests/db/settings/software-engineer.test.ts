@@ -130,7 +130,7 @@ describe("giving and taking the role", () => {
       .rejects.toMatchObject({ status: 403, message: "Only a Software Engineer can give the Software Engineer role." });
     for (const who of ["admin", "tech"] as const)
       expect((await as(who).call("PATCH", `/api/staff/${people.casey}`, { role: "software_engineer" })).status, who).toBe(403);
-    await admin.send<RoleInfo>("POST", "/api/roles", { key: "event_captain", label: "Event Captain", basedOn: "staff" }, 201);
+    await as("engineer").send<RoleInfo>("POST", "/api/roles", { key: "event_captain", label: "Event Captain", basedOn: "staff" }, 201);
     try {
       await db.update(schema.users).set({ role: "event_captain" }).where(eq(schema.users.id, people.casey));
       expect((await admin.call("POST", "/api/roles/event_captain/reassign-and-archive", { targetRole: "software_engineer" })).status).toBe(403);

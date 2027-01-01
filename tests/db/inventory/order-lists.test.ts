@@ -310,7 +310,7 @@ it("keeps all 8 lines and their quantities when the dates change, and refuses a 
   // One date alone is checked against the other as saved.
   const refused = await put(lead, list.id, { to: "2027-01-05" });
   expect(refused.status).toBe(400);
-  expect((await refused.json()).error).toMatchObject({ message: "End date must be on or after start date.", field: "to" });
+  expect(await refused.json()).toMatchObject({ error: { message: "End date must be on or after start date." }, field: "to" });
   expect((await put(staff, list.id, { title: "Not theirs" })).status).toBe(403);
   expect(await stored(list.id)).toMatchObject({ fromDate: "2027-01-06", toDate: "2027-01-20", title: "" });
 });
