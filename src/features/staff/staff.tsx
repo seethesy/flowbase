@@ -1,15 +1,15 @@
 import { Block, PageGrid } from "../../app/live-edit/page-grid";
 import { useState } from "react";
-import { BadgeMinus, BadgePlus, UserCog } from "lucide-react";
+import { BadgeMinus, BadgePlus, UserCog, Users } from "lucide-react";
 import { useNavigate } from "../../app/use-navigate";
 import type { ColumnDef } from "../../components/shared/table-features";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { activeRoleKeys, roleKeySchema } from "../../../shared/access";
 import type { StaffMember } from "../../../shared/staff";
+import { companySettingsLink } from "../../../shared/settings-tabs";
 import { staffApi } from "../../services/staff";
 import {
-  Button,
   DataTable,
   FilterBar,
   PageHeader,
@@ -24,7 +24,6 @@ import { useListLabels } from "../common/list-fields";
 import { roleLabel } from "../../services/users";
 import "../settings/settings.css";
 import { RoundCheck } from "../../components/ui/round-check";
-import { Dropdown } from "../../components/ui/Dropdown";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
 import { T, useCopy } from "../../app/copy";
 import { useDeletable } from "../../app/live-edit/deletable";
@@ -32,13 +31,12 @@ import "./staff.css";
 import { SkillChips, skillFilterOptions, skillOptions, useAnyLabel } from "./skills";
 import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills";
 import { filterSkillIds, matchesSkillFilter } from "../../../shared/skills";
-import { InviteStaffDrawer } from "../settings/users";
-import { AddStaffForm } from "./add-staff-form";
 import { StaffCard } from "./staff-card";
 import { assignableRoles, hiddenLabel, mobileLabel, shownPositions, statusLabel, yesNoLabel, yesNoValue } from "./staff-labels";
 
 // Staff directory: one list of staff with the positions they can work (a row
-// opens the person's profile, staff-profile.tsx). Phone numbers show to FT+ and to the person; notes to FT+.
+// opens the person's profile, staff-profile.tsx), for finding someone: people are
+// added in Company Settings › Staff. Phone numbers show to FT+ and to the person; notes to FT+.
 
 const yesNoMatches = (filter: string, value: boolean | null) =>
   !filter || (filter === "unset" ? value === null : yesNoValue(value) === filter);
@@ -67,8 +65,6 @@ export function StaffDirectory() {
     drives: [drives, setDrives, []], hasCar: [hasCar, setHasCar, []], inactive: [inactive, setInactive, false],
     skills: [skillFilter, setSkillFilter, []],
   });
-  const [adding, setAdding] = useState(false);
-  const [inviting, setInviting] = useState(false);
   const [bulkError, setBulkError] = useState("");
   // Its own key: every other staff list comes without the scheduled positions.
   const staff = useResource(["staff", "scheduled"], staffApi.directory);
@@ -177,13 +173,7 @@ export function StaffDirectory() {
         title={<T id="staff.staff-directory.staff">Staff</T>}
         subtitle={<T id="staff.staff-directory.who-works-for-the-business">Who works for the business and the positions they can work.</T>}
         eyebrow={<T id="staff.staff-directory.team">TEAM</T>}
-      >
-        {/* Invite staff is the main button; More holds Add without an account. */}
-        {manage && <Button onClick={() => setInviting(true)}><T id="staff.staff-directory.invite-staff">Invite Staff</T></Button>}
-        {manage && <Dropdown variant="button" aria-label="More Ways to Add Staff" value="" summary={<T id="staff.staff-directory.more">More</T>}
-          options={[{ value: "add", label: <T id="staff.staff-directory.add-without-account">Add Without an Account</T>, text: "Add Without an Account" }]}
-          onValueChange={(choice) => choice === "add" && setAdding(true)} />}
-      </PageHeader>
+      />
       <PageGrid pageKey="staff.list">
       <Block id="list" name="List" h={24}>
       {/* the Admin adds, hides and reorders these filters in live edit. */}
@@ -235,6 +225,8 @@ export function StaffDirectory() {
           phoneCard={(member, shows) => <StaffCard member={member} shows={shows} />}
           label={<T id="staff.staff-directory.staff-3">staff</T>} labelOne={<T id="staff.staff-directory.staff-3-one">staff member</T>}
           exportName="staff"
+          empty={{ title: <T id="staff.staff-directory.empty.title">No staff yet.</T>, icon: Users, action: {
+            label: <T id="staff.staff-directory.empty.add">Add People in Company Settings</T>, to: companySettingsLink("staff"), allowed: "users.manage" } }}
           selection={manage || roles || writesSkills ? {
             rowId: (row) => row.id,
             ...deletable,
@@ -262,8 +254,6 @@ export function StaffDirectory() {
       )}
       </Block>
       </PageGrid>
-      {inviting && <InviteStaffDrawer onClose={() => setInviting(false)} onSent={() => staff.reload()} />}
-      {adding && <AddStaffForm onClose={() => setAdding(false)} onSaved={(member) => { setAdding(false); staff.reload(); navigate(`/staff/${member.id}`); }} />}
     </>
   );
 }

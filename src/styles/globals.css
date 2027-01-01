@@ -788,7 +788,7 @@ strong {
 .fixed-page-header .page-header-left,
 .fixed-page-header .page-header-right,
 .fixed-page-header .page-header-action { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.fixed-page-header .page-header-left:empty { display: none; }
+.fixed-page-header :is(.page-header-left, .page-header-right):empty { display: none; }
 .fixed-page-header .page-header-right { margin-left: auto; }
 .fixed-page-header.is-hidden { min-height: 0; padding: 4px 12px; }
 .record-heading.record-page-heading { display: block; margin-bottom: 0; }

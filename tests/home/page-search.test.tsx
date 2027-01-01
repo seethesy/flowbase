@@ -43,6 +43,15 @@ describe("finding a page by its name", () => {
     expect(find("contracts")[0]).toMatch(/^Contracts · /);
   });
 
+  it("finds Company Settings › Staff by the buttons that add a person, for who may use them", () => {
+    expect(find("invite")).toEqual(["Invite User · Company Settings › Staff"]);
+    expect(find("invite staff")).toEqual(["Invite User · Company Settings › Staff"]);
+    expect(find("create staff")[0]).toBe("Create Staff · Company Settings › Staff");
+    expect(matchPages(searchablePages(admin, {}), "invite")[0].to).toBe("/company-settings/staff");
+    expect(find("onboard", admin, { "settings.staff.invite-user": "Onboard someone" })).toEqual(["Onboard someone · Company Settings › Staff"]);
+    for (const role of ["sales_manager", "technical", "staff"] as const) expect(find("invite", actor(role)), role).toEqual([]);
+  });
+
   it("matches words that start with what was typed, from two letters", () => {
     expect(find("p")).toEqual([]);
     expect(find("pr")).toEqual(expect.arrayContaining(["Pricing · Sales", "Production · Events"]));

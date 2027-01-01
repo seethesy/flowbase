@@ -4,13 +4,14 @@ import type { ReactNode } from "react";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { beforeEach, expect, it, vi } from "vitest";
 import { builtinRoleInfos } from "../../shared/access";
-import { emptyLayout, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
+import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { newRow } from "../../shared/page-grid";
 import { defaultMatrix } from "../../shared/role-permissions";
 import { CopyProvider } from "../../src/app/copy";
 import { queryClient } from "../../src/app/queryClient";
 import { RolesAccessTab } from "../../src/features/settings/tabs/roles-access";
 import { StaffTab } from "../../src/features/settings/tabs/staff";
+import { StaffDirectory } from "../../src/features/staff/staff";
 import { TestAuth } from "../auth-provider";
 
 // A settings page whose saved layout still names a card the page doesn't have
@@ -63,4 +64,19 @@ it("opens Staff on its table when the saved layout names the cards that invited 
   expect(cards()).toEqual([]);
   expect(screen.queryByText(/Time tracking is on/)).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("opens the Staff directory when its saved header arranges buttons it doesn't have, and sends whoever adds people to Company Settings", async () => {
+  const gone = ["staff.staff-directory.more", "staff.staff-directory.invite-staff", "staff.staff-directory.add-without-account"];
+  layouts["staff.list"] = {
+    ...emptyLayout(),
+    pageHeader: { order: gone, buttons: { [gone[0]]: { side: "left" }, [gone[1]]: { side: "right", variant: "outline" } } },
+    rows: { "page-actions": { order: gone } },
+  };
+  open("/staff", <StaffDirectory />);
+  expect(await screen.findByRole("heading", { name: "Staff", level: 1 })).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: "Add People in Company Settings" })).toHaveAttribute("href", "/company-settings/staff");
+  expect(document.querySelectorAll(".page-header-action")).toHaveLength(0);
+  expect(screen.queryByRole("button", { name: /Invite|Without an Account|^More/ })).toBeNull();
+  expect(layoutProblems("staff.list", layouts["staff.list"])).toEqual([]);
 });

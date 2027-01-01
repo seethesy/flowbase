@@ -1,16 +1,60 @@
 import { eq } from "drizzle-orm";
 import { test, expect } from "../auth-fixture";
 import { browserDb } from "../database";
+import { cancelEditing, startEditing } from "../live-edit";
+import { expectNoCrowding } from "../no-crowding";
+import { openAs } from "../notes-card";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
 import { addLocalDays, businessTimeToUtc, utcToBusinessTime } from "../../../shared/time";
 
-// Staffing › Directory: Positions shows what someone is scheduled as when their
-// profile has no positions.
+// Staffing › Directory is for finding someone: people are added in Company Settings
+// › Staff, which the command search opens. Positions shows what someone is scheduled
+// as when their profile has no positions.
 const staffUser = seedUsers.find((user) => user.role === "staff")!;
 const gala = "c4100000-0000-4000-8000-0000000000e1";
 const today = utcToBusinessTime(new Date()).date;
 const on = (time: string) => businessTimeToUtc(addLocalDays(today, 3), time);
+
+const adding = /^(Invite|Add|More|Create|New)/;
+
+test("nobody adds people from the directory, and its header keeps no room for it", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto("/#/staff");
+  const header = page.locator('[data-page-header="staff.list"]');
+  await expect(page.getByRole("row", { name: staffUser.name })).toBeVisible();
+  await expect(header.getByRole("button")).toHaveCount(0);
+  await expect(header.getByRole("combobox")).toHaveCount(0);
+  await expect(header.locator(".page-header-action")).toHaveCount(0);
+  expect(await header.locator(".page-header-right").evaluate((side) => getComputedStyle(side).display)).toBe("none");
+  // One line of title, and the list right under it.
+  expect((await header.boundingBox())!.height).toBeLessThan(90);
+  await startEditing(page);
+  await expectNoCrowding(header);
+  await expectNoCrowding(page.locator('.filter-row[data-filter-row="staff.staff-directory"]'));
+  await cancelEditing(page);
+
+  for (const role of ["software_engineer", "technical", "sales_manager", "staff"] as const) {
+    const other = await openAs(browser, role);
+    await other.goto("/#/staff");
+    await expect(other.getByPlaceholder("Search name or email…")).toBeVisible();
+    await expect(other.locator("#main-content").getByRole("button", { name: adding })).toHaveCount(0);
+    await expect(other.getByRole("combobox", { name: adding })).toHaveCount(0);
+    await other.context().close();
+  }
+});
+
+test("searching for Invite opens Company Settings › Staff, where an Admin adds people", async ({ page }) => {
+  await page.goto("/#/staff");
+  await expect(page.getByPlaceholder("Search name or email…")).toBeVisible();
+  await page.keyboard.press("Control+k");
+  await page.keyboard.type("Invite");
+  const found = page.getByRole("region", { name: "Pages" }).getByRole("button").first();
+  await expect(found).toHaveText(/^Invite User · Company Settings › Staff$/);
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#\/company-settings\/staff$/);
+  for (const name of ["Invite User", "Create Staff"]) await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+});
 
 test("someone scheduled as a Server with no profile positions shows Server in Positions", async ({ page }) => {
   await browserDb(async (db) => {
