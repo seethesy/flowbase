@@ -4,6 +4,7 @@ import { seedRecords } from "../database";
 import { juniper } from "../fixtures";
 import { choose } from "../dropdown";
 import { expectNoCrowding } from "../no-crowding";
+import { openAs } from "../notes-card";
 import { startEditing } from "../live-edit";
 import { builtin, putLayout, row, rowsDoc, viewBlock } from "../settings/page-grid-helpers";
 import { seedUsers } from "../../../worker/db/seed";
@@ -82,14 +83,15 @@ test("a filtered Clients table says no clients match, and Clear filters brings t
   await expect(empty(table)).toHaveCount(0);
 });
 
-test("someone who can't add clients sees the empty Clients table with no New client", async ({ page, browser }) => {
+test("someone who can't add clients sees the empty Clients table with no New client", async ({ browser }) => {
   const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
-  // The Admin makes Clients read-only for Salespeople.
-  await page.goto("/#/company-settings/staff?tab=roles");
-  const cell = page.getByLabel("Clients for Salesperson", { exact: true });
+  // A Software Engineer makes Clients read-only for Salespeople.
+  const engineer = await openAs(browser, "software_engineer");
+  await engineer.goto("/#/developer/roles");
+  const cell = engineer.getByLabel("Clients for Salesperson", { exact: true });
   await choose(cell, { label: "Read" });
-  await page.getByRole("button", { name: "Save Permissions" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
+  await engineer.getByRole("button", { name: "Save Permissions" }).click();
+  await expect(engineer.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
 
   const context = await browser.newContext();
   const other = await context.newPage();
@@ -102,8 +104,9 @@ test("someone who can't add clients sees the empty Clients table with no New cli
 
   // The Worker keeps the matrix in memory: put the seeded rule back.
   await choose(cell, { label: "Own" });
-  await page.getByRole("button", { name: "Save Permissions" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
+  await engineer.getByRole("button", { name: "Save Permissions" }).click();
+  await expect(engineer.getByRole("status").filter({ hasText: "Permissions saved" })).toBeVisible();
+  await engineer.context().close();
 });
 
 for (const [where, path, look] of [

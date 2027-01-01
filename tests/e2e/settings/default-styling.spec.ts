@@ -7,6 +7,7 @@ import { emptyLayout } from "../../../shared/layout";
 import { baseInvoiceContent } from "../../../shared/document-template";
 import { fallGala, juniper, lead } from "../fixtures";
 import { expectNoCrowding } from "../no-crowding";
+import { openAs } from "../notes-card";
 import { editRecord } from "../record-page";
 import { eventBasics } from "../event-page";
 import { cancelEditing, inspectorTab, saveAndExit, select, startEditing } from "../live-edit";
@@ -231,14 +232,16 @@ test.describe("one table look", () => {
     await expectNoCrowding(page.locator(".invoice-actions").first());
   });
 
-  test("the permission grid keeps its sticky first column and its checkboxes", async ({ page }) => {
+  test("the permission grid keeps its sticky first column and its checkboxes", async ({ browser }) => {
+    const page = await openAs(browser, "software_engineer");
     await page.setViewportSize(desktop);
-    await page.goto("/#/company-settings/staff?tab=roles");
+    await page.goto("/#/developer/roles");
     const grid = page.getByRole("table", { name: "Area Permissions By Role" });
     await expect(grid).toBeVisible();
     expect(await grid.locator("tbody tr").first().locator(":is(th, td)").first().evaluate((cell) => getComputedStyle(cell).position)).toBe("sticky");
     await expect(grid.locator("thead th").first()).toHaveCSS("background-color", tableLook.headerFill);
     await expect(grid.locator("thead th").first()).toHaveCSS("font-size", tableLook.headerPx);
+    await page.context().close();
   });
 });
 

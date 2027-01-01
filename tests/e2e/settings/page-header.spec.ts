@@ -11,7 +11,7 @@ const pages = [
   ["/company-settings/inventory", "Inventory"], ["/company-settings/imports", "Imports"],
   ["/company-settings/templates", "Templates"],
   ["/company-settings/history", "History"], ["/company-settings/navigation", "Navigation"],
-  ["/developer/analytics", "App Analytics"], ["/developer/connections", "Connections"],
+  ["/developer/roles", "Roles & Access"], ["/developer/analytics", "App Analytics"], ["/developer/connections", "Connections"],
   ["/inventory", "Master Inventory"], ["/inventory/bar", "Bar Inventory"],
   ["/inventory/order", "Order Lists"], ["/vendors", "Vendors"],
   ["/kitchen/overview", "Kitchen Overview"], ["/recipes", "Recipes and Menu Items"],

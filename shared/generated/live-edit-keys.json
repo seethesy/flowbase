@@ -928,6 +928,9 @@
     "approval-queue.reject.title": [
       "summary"
     ],
+    "archived.roles.based-on": [
+      "role"
+    ],
     "archived.roles.empty": [],
     "archived.roles.restore": [],
     "archived.roles.title": [],
@@ -5030,6 +5033,7 @@
     "nav.proposals": [],
     "nav.recipe": [],
     "nav.recipes": [],
+    "nav.roles-access": [],
     "nav.sales": [],
     "nav.schedule": [],
     "nav.seo": [],
@@ -6798,6 +6802,7 @@
     "settings.records.pull-list-buffer": [],
     "settings.records.pull-list-buffer-percent": [],
     "settings.records.save-pull-list-buffer": [],
+    "settings.roles.title": [],
     "settings.settings-history.label": [],
     "settings.settings-history.label-one": [],
     "settings.settings-history.no-changes-yet": [],
@@ -8777,7 +8782,6 @@
     "settings.my-settings.",
     "settings.settings-history.",
     "settings.staff-access.",
-    "settings.staff.",
     "settings.templates.",
     "shortcuts.action.",
     "shortcuts.group.",
@@ -9518,8 +9522,7 @@
     "settings.history": {
       "blocks": [
         "deleted-records",
-        "history",
-        "roles"
+        "history"
       ],
       "fieldCards": []
     },
@@ -9580,6 +9583,7 @@
     },
     "settings.roles": {
       "blocks": [
+        "archived-roles",
         "areas",
         "roles"
       ],

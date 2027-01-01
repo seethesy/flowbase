@@ -88,7 +88,7 @@ describe("old Settings addresses", () => {
 
 describe("Developer's addresses", () => {
   it("gives each tab its own, in the order the tabs show", () => {
-    expect(developerViews.map((view) => developerLink(view))).toEqual(["/developer/analytics", "/developer/connections"]);
+    expect(developerViews.map((view) => developerLink(view))).toEqual(["/developer/roles", "/developer/analytics", "/developer/connections"]);
     expect(developerViews.map((view) => developerLink(view))).toEqual(developerGroup.tabs.map((tab) => tab.to));
     expect(developerLink("connections", "status")).toBe("/developer/connections?tab=status");
   });
@@ -111,14 +111,15 @@ describe("Developer's addresses", () => {
     for (const view of [...companySettingsViews, "nothing-here", undefined]) expect(movedSettingsAddress(view, "?tab=sms"), view).toBeNull();
   });
 
-  it("opens Navigation for the address that chose who sees each tab", () => {
+  it("opens Roles & Access and Navigation for Staff's old sub-tabs", () => {
+    expect(movedSettingsAddress("staff", "?tab=roles")).toBe("/developer/roles");
     expect(movedSettingsAddress("staff", "?tab=navigation")).toBe("/company-settings/navigation");
-    expect(movedSettingsAddress("staff", "?tab=roles")).toBeNull();
+    expect(movedSettingsAddress("staff", "?tab=people")).toBeNull();
   });
 
   it("keeps each tab's page keys, so its saved layouts still apply", () => {
     const layout = (manifest as { layout: Record<string, unknown> }).layout;
-    for (const key of ["settings.analytics", "settings.connections", "settings.operations", "settings.collector", "settings.sms-outbox", "settings.usage"])
+    for (const key of ["settings.roles", "settings.analytics", "settings.connections", "settings.operations", "settings.collector", "settings.sms-outbox", "settings.usage"])
       expect(layout[key], key).toBeDefined();
   });
 });

@@ -4,7 +4,7 @@ import { Trash2 } from "lucide-react";
 import { useResource } from "../../app/useResource";
 import { usePermissions } from "../../app/permissions";
 import { LabelT, Plural, T, useCopy } from "../../app/copy";
-import { Button, ConfirmationDialog, DataTable, DateTimeCell, EmptyState, ErrorText, FilterBar, ListLimit, LoadingSkeleton, SearchInput, Section } from "../../components/shared";
+import { Button, ConfirmationDialog, DataTable, DateTimeCell, EmptyState, FilterBar, ListLimit, LoadingSkeleton, SearchInput, Section } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { LayoutRow } from "../../app/live-edit/layout-row";
 import { useFilterSet } from "../../components/filter-row";
@@ -14,8 +14,6 @@ import { deletableEntities, deletableLabels, type ClearResult, type DeletedRecor
 import { utcToBusinessTime } from "../../../shared/time";
 import { deletionsApi } from "../../services/deletions";
 import { restoreRecords } from "../../app/live-edit/restore";
-import { rolesApi } from "../../services/roles";
-import { setRoles } from "../../../shared/access";
 import { counted } from "../../../shared/plural";
 import { SaveMessages } from "./tabs/common";
 
@@ -145,35 +143,6 @@ export function DeletedRecordsCard() {
       >
         <T id="settings.deleted-records.clear-body">Every deleted record and its files will be removed for good. This can't be undone. Records still used by a live record are kept.</T>
       </ConfirmationDialog>
-    </Section>
-  );
-}
-
-// Company settings › History › Archived roles.
-export function ArchivedRolesCard() {
-  const roles = useResource(["roles"], rolesApi.list);
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const archived = (roles.data ?? []).filter((role) => role.archived);
-  return (
-    <Section title={<T id="archived.roles.title">Archived Roles</T>} collapsible>
-      <ErrorText message={error || roles.error} />
-      {archived.length === 0 ?
-        <p className="muted"><T id="archived.roles.empty">No archived roles.</T></p> :
-        <ul className="settings-list">{archived.map((role) => <li key={role.key}>
-          <span>{role.label}</span>
-          <Button variant="outline" disabled={busy === role.key}
-            onClick={async () => {
-              setBusy(role.key); setError("");
-              try {
-                await rolesApi.restore(role.key);
-                const next = await roles.refresh();
-                if (next) setRoles(next);
-                window.dispatchEvent(new Event("flowbase:policy-changed"));
-              } catch (cause) { setError((cause as Error).message); }
-              finally { setBusy(""); }
-            }}><T id="archived.roles.restore">Restore Role</T></Button>
-        </li>)}</ul>}
     </Section>
   );
 }

@@ -108,6 +108,10 @@ export const engineerOnly = [
   "developer.read",
   // App analytics: the usage reports and the collection switch.
   "usage.analytics",
+  // Developer › Roles & Access: the roles themselves (add, rename, remove,
+  // restore) and each role's level in each area. Everyone reads both, for
+  // pickers and their own access; giving a person a role is users.manage.
+  "roles.manage",
 ] as const;
 // Contact details and staff notes, and item and recipe costs: every
 // built-in role but Part Time Staff by default, through the "Contact details"
@@ -270,7 +274,7 @@ export const permissionMap: Record<Role, Partial<Record<Action, Rule>>> = {
 const defaultCan = (actor: Actor, action: Action): boolean =>
   permissionMap[actor.role]?.[action]?.(actor) ?? false;
 
-// The Admin-edited roles and permissions matrix plugs in here
+// The stored roles and permissions matrix plugs in here
 // (shared/role-permissions.ts). It answers null for an action the matrix leaves
 // at the role's built-in rule, so with no matrix loaded, or one equal to the
 // seeded defaults, every answer is the built-in rule below.

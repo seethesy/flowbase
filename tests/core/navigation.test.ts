@@ -70,7 +70,7 @@ describe("navigation groups", () => {
     const engineer = actor("software_engineer");
     const same = [...headings(admin), "Developer"];
     expect(headings(engineer)).toEqual(same);
-    expect(tabs(engineer, "Developer")).toEqual(["App Analytics", "Connections"]);
+    expect(tabs(engineer, "Developer")).toEqual(["Roles & Access", "App Analytics", "Connections"]);
     expect(tabs(engineer, "Company Settings")).toEqual(tabs(admin, "Company Settings"));
     for (const role of roles.filter((each) => each !== "software_engineer")) expect(headings(actor(role)), role).not.toContain("Developer");
     try {
@@ -82,7 +82,7 @@ describe("navigation groups", () => {
     }
     // The arrangement and the "Who sees this" lists don't know its keys.
     expect(navigationGroups.map((group) => group.copyId)).not.toContain(developerGroup.copyId);
-    expect(manifest.nav.filter((key) => key.startsWith("developer") || /connections|app-analytics/.test(key))).toEqual([]);
+    expect(manifest.nav.filter((key) => key.startsWith("developer") || /connections|app-analytics|roles-access/.test(key))).toEqual([]);
     // Only someone who opens it picks its pages for a button or a guide.
     expect(linkableGroups(true).at(-1)?.name).toBe("Developer");
     expect(linkableGroups(false).at(-1)?.name).toBe("Company Settings");
@@ -198,6 +198,7 @@ describe("navigation groups", () => {
     expect(at("/documents")).toBe("Documents › Documents");
     expect(at("/settings")).toBeNull();
     expect(at("/company-settings/company")).toBe("Company Settings › Company");
+    expect(at("/developer/roles")).toBe("Developer › Roles & Access");
     expect(at("/developer/analytics")).toBe("Developer › App Analytics");
     expect(at("/developer/connections")).toBe("Developer › Connections");
     // The import pages keep their own addresses.

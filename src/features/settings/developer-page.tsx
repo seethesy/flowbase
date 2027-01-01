@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Lock } from "lucide-react";
 import { Navigate, useParams } from "react-router-dom";
 import { usePermissions } from "../../app/permissions";
 import { canSee, developerGroup } from "../../app/navigation";
@@ -8,6 +9,7 @@ import { NoAccess } from "../../components/shared/no-access";
 import { developerLink, developerViews, mySettingsLink, type DeveloperView } from "../../../shared/settings-tabs";
 import { ConnectionsTab } from "./tabs/connections";
 import { AppAnalyticsTab } from "./tabs/app-analytics";
+import { RolesAccessTab } from "./tabs/roles-access";
 import "./settings.css";
 
 // Developer, for whoever maintains the app (the Software Engineer): one page
@@ -15,14 +17,19 @@ import "./settings.css";
 // tab's own rule in src/app/navigation.ts. A new tab is a view here, in
 // developerViews (shared/settings-tabs.ts) and in developerGroup.
 const titles: Record<DeveloperView, ReactNode> = {
+  roles: <T id="settings.roles.title">Roles & Access</T>,
   analytics: <T id="settings.analytics.title">App Analytics</T>,
   connections: <T id="settings.connections.title">Connections</T>,
 };
+
+// Says in the page's header who sees it.
+const engineersOnly = <span className="pill pill--info engineers-only"><Lock size={12} aria-hidden="true" /><T id="settings.analytics.engineers-only">Software Engineers Only</T></span>;
 
 export function DeveloperPage() {
   const { actor } = usePermissions();
   const { view: requested } = useParams();
   const pages: Record<DeveloperView, ReactNode> = {
+    roles: <RolesAccessTab />,
     analytics: <AppAnalyticsTab />,
     connections: <ConnectionsTab />,
   };
@@ -34,11 +41,11 @@ export function DeveloperPage() {
   // No tab named, or none there is: the first one.
   if (!view) return <Navigate replace to={developerLink(first)} />;
   return <>
-    <PageHeader pageKey={`settings.${view}`} title={titles[view]}
+    <PageHeader pageKey={`settings.${view}`} title={titles[view]} titleAside={view === "roles" ? engineersOnly : undefined}
       // App analytics always says, under its title, who sees it and what is collected.
       belowTitle={view === "analytics"
         ? <p className="analytics-intro">
-          <span className="pill pill--info"><T id="settings.analytics.engineers-only">Software Engineers Only</T></span>
+          {engineersOnly}
           <span><T id="settings.analytics.intro">Counts and timings only. People appear as numbered codes; no names, note text, typing or audio is collected.</T></span>
         </p>
         : undefined}

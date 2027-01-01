@@ -275,7 +275,7 @@ export const navigationGroups: NavGroup[] = [
     name: "Company Settings",
     tabs: [
       { copyId: "company", name: "Company", to: companySettingsLink("company"), visible: "settings.manage" },
-      // People (users.manage), and roles and access for the Admin.
+      // People with an account and the role each has.
       { copyId: "staff", name: "Staff", to: companySettingsLink("staff"), visible: "users.manage" },
       // The pay schedule and pay rates (the Staff Pay area).
       { copyId: "compensation", name: "Compensation", to: companySettingsLink("compensation"), visible: "staff.pay.read" },
@@ -307,6 +307,7 @@ export const developerGroup: NavGroup = {
   fixed: true,
   tabs: [
     // Counts and timings of how the app is used.
+    { copyId: "roles-access", name: "Roles & Access", to: developerLink("roles"), visible: "roles.manage" },
     { copyId: "app-analytics", name: "App Analytics", to: developerLink("analytics"), visible: "usage.analytics" },
     // Outside services' status and setup steps.
     { copyId: "connections", name: "Connections", to: developerLink("connections"), visible: "developer.read" },

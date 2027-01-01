@@ -9,19 +9,18 @@ const card = (page: Page, title: string) =>
 
 test("every Settings card folds to its title bar and back, by mouse and keyboard", async ({ page }) => {
   for (const [path, titles] of [
-    // Company and Staff cards are on sub-tabs.
+    // Company's cards are on sub-tabs.
     ["/company-settings/company", ["Company Profile"]],
     ["/settings", ["My Notifications"]],
     ["/company-settings/company?tab=defaults", ["Defaults"]],
     ["/company-settings/company?tab=sms", ["SMS Settings"]],
     ["/company-settings/staff", ["Invite a User", "Staff Access", "Time Tracking"]],
-    ["/company-settings/staff?tab=roles", ["Roles", "Areas"]],
     // Records' cards on their new tabs.
     ["/company-settings/lists", ["Lists"]],
     ["/company-settings/events", ["Fields"]],
     ["/company-settings/inventory", ["Per-Guest Ratio Defaults", "Categories and Types", "Locations"]],
     ["/company-settings/imports", ["Imports"]],
-    ["/company-settings/history", ["Deleted Records", "Archived Roles", "Recent Changes"]],
+    ["/company-settings/history", ["Deleted Records", "Recent Changes"]],
   ] as const) {
     await page.goto(`/#${path}`);
     for (const title of titles)

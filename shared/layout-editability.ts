@@ -294,7 +294,7 @@ export const partBlocks: Record<string, PartKind> = {
   // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
   ...parts("settings.notifications", "controls", ["general", "email-settings", "keyboard-shortcuts"]),
   ...parts("settings.staff", "controls", ["time-tracking"]),
-  ...parts("settings.roles", "controls", ["roles", "areas"]),
+  ...parts("settings.roles", "controls", ["roles", "archived-roles", "areas"]),
   // Compensation: the hours a person enters or approves, and each page's figures.
   ...parts("compensation.hours", "form", ["confirm", "approve-team", "approve", "time"]),
   ...parts("compensation.hours", "report", ["totals"]),
@@ -314,7 +314,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("kitchen.packages", "controls", ["food-packages", "drink-packages"]),
   // Each outside service's status and setup steps.
   ...parts("settings.connections", "controls", ["docusign", "square", "eventbrite", "bark", "eventective", "zoominfo", "lead-mailbox"]),
-  ...parts("settings.history", "controls", ["roles"]),
   // Company settings › Navigation, an editor with its own Save.
   ...parts("settings.navigation", "controls", ["navigation"]),
   ...parts("settings.usage", "report", ["current-usage", "limits"]),

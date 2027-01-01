@@ -44,6 +44,7 @@ const people = {
   avery: { id: "11400000-0000-4000-8000-000000000001", role: "admin" as const, name: "Avery Admin" },
   sam: { id: "11400000-0000-4000-8000-000000000002", role: "salesperson" as const, name: "Sam Seller" },
   kit: { id: "11400000-0000-4000-8000-000000000003", role: "sales_manager" as const, name: "Kit Keeper" },
+  eli: { id: "11400000-0000-4000-8000-000000000004", role: "software_engineer" as const, name: "Eli Engineer" },
 };
 type Person = (typeof people)[keyof typeof people];
 const actorOf = (person: Person): Actor => ({ userId: person.id, role: person.role });
@@ -53,7 +54,7 @@ const call = async <T>(who: Person, method: string, path: string, body?: unknown
   expect(response.status, `${method} ${path}: ${await response.clone().text()}`).toBeLessThan(300);
   return (await response.json()) as T;
 };
-const { avery, sam, kit } = people;
+const { avery, sam, kit, eli } = people;
 
 const clear = sql`truncate table role_permissions, audit_log, deletions, attachments, event_salespeople, events, lead_salespeople, leads, clients, settings, users cascade`;
 let gala: string;
@@ -189,7 +190,7 @@ it("shows a deleted client's file in Recent changes under Files, to whoever may 
 
   // Settings and Users, but no Documents.
   const level = (levels: Record<string, string>) =>
-    call(avery, "PUT", "/api/permissions", { matrix: { ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, settings_users: "write", ...levels } } });
+    call(eli, "PUT", "/api/permissions", { matrix: { ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, settings_users: "write", ...levels } } });
   const history = () => call<RecentChange[]>(kit, "GET", "/api/settings/history?kind=files");
   await level({});
   expect(await history()).toHaveLength(1);
@@ -212,7 +213,7 @@ it("leaves a document out of an event's and a lead's History for someone without
   await addDocument(avery, { recordType: "lead", recordId: lead }, "Brief");
   expect((await eventFiles(kit, gala))[0].file!.names).toEqual(["Permit", "IMG_1.jpg"]);
   expect(await leadFiles(kit)).toHaveLength(1);
-  await call(avery, "PUT", "/api/permissions", { matrix: { ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, documents: "none" } } });
+  await call(eli, "PUT", "/api/permissions", { matrix: { ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, documents: "none" } } });
   expect((await eventFiles(kit, gala)).map((entry) => entry.file!.names)).toEqual([["IMG_1.jpg"]]);
   expect(await leadFiles(kit)).toEqual([]);
 });

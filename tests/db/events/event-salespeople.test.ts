@@ -322,7 +322,7 @@ describe("who may be a salesperson", () => {
     // The API refuses a new role based on Admin, so an "Owner" role is stored
     // directly (the Roles page can't make one, but a stored one still counts).
     await db.insert(schema.roleRecords).values({ key: "owner", label: "Owner", basedOn: "admin" });
-    await admin.send("POST", "/api/roles", { key: "line_cook", label: "Line Cook", basedOn: "kitchen_staff" }, 201);
+    await signedInAs(people.admin, "software_engineer").send("POST", "/api/roles", { key: "line_cook", label: "Line Cook", basedOn: "kitchen_staff" }, 201);
     invalidatePolicy();
     await loadMatrix(db);
     await db.insert(schema.users).values([

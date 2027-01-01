@@ -142,7 +142,7 @@ it("gives nobody without access to Settings and Users an entry, and leaves out w
   await writeAudit(db, admin, { entityType: "user", entityId: casey.id, action: "update", before: { notes: "" }, after: { notes: "Prefers mornings" } });
   expect((await call(sam, "GET", "/api/settings/history")).status).toBe(403);
 
-  await call(avery, "PUT", "/api/permissions", { matrix: { ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, settings_users: "write", contacts: "none" } } });
+  await call({ ...avery, role: "software_engineer" }, "PUT", "/api/permissions", { matrix: { ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, settings_users: "write", contacts: "none" } } });
   const response = await call(sam, "GET", "/api/settings/history");
   expect(response.status).toBe(200);
   const rows = (await response.json()) as RecentChange[];

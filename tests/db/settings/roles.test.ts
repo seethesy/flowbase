@@ -24,6 +24,7 @@ const env = { ASSETS: { fetch } } as Bindings;
 
 const ADMIN_ID = "39300000-0000-4000-8000-000000000001";
 const PERSON_ID = "39300000-0000-4000-8000-000000000002";
+const ENGINEER_ID = "39300000-0000-4000-8000-000000000003";
 const signedInAs = (actor: Actor) => {
   const app = createApp({ withDb, resolveActor: async () => actor, loadPolicy: true, isolateCaches: false });
   return (method: string, path: string, body?: unknown) =>
@@ -38,6 +39,8 @@ const signedInAs = (actor: Actor) => {
 };
 const admin = signedInAs({ userId: ADMIN_ID, role: "admin" });
 const staff = signedInAs({ userId: PERSON_ID, role: "staff" });
+// Who changes the roles and what each may do.
+const engineer = signedInAs({ userId: ENGINEER_ID, role: "software_engineer" });
 
 async function removeCustomRoles() {
   await db.update(schema.roleRecords).set({ archivedAt: null }).where(eq(schema.roleRecords.builtIn, true));
@@ -101,26 +104,26 @@ describe("the roles table", () => {
 
 describe("custom roles", () => {
   it("lists every holder and atomically moves them before archiving", async () => {
-    await admin("POST", "/api/roles", { key: "event_captain", label: "Event Captain", basedOn: "staff" });
+    await engineer("POST", "/api/roles", { key: "event_captain", label: "Event Captain", basedOn: "staff" });
     await addPerson("event_captain");
     expect((await staff("GET", "/api/roles/holders")).status).toBe(403);
-    const holders = await (await admin("GET", "/api/roles/holders")).json() as { id: string; role: string }[];
+    const holders = await (await engineer("GET", "/api/roles/holders")).json() as { id: string; role: string }[];
     expect(holders).toEqual(expect.arrayContaining([{ id: PERSON_ID, role: "event_captain", name: "Role Person" }]));
     expect((await staff("POST", "/api/roles/event_captain/reassign-and-archive", { targetRole: "staff" })).status).toBe(403);
-    expect((await admin("POST", "/api/roles/event_captain/reassign-and-archive", { targetRole: "event_captain" })).status).toBe(400);
-    const moved = await admin("POST", "/api/roles/event_captain/reassign-and-archive", { targetRole: "staff" });
+    expect((await engineer("POST", "/api/roles/event_captain/reassign-and-archive", { targetRole: "event_captain" })).status).toBe(400);
+    const moved = await engineer("POST", "/api/roles/event_captain/reassign-and-archive", { targetRole: "staff" });
     expect(moved.status).toBe(200);
     expect((await moved.json()).archived).toBe(true);
     const [person] = await db.select().from(schema.users).where(eq(schema.users.id, PERSON_ID));
     expect(person.role).toBe("staff");
-    expect((await admin("POST", "/api/roles/event_captain/restore")).status).toBe(200);
+    expect((await engineer("POST", "/api/roles/event_captain/restore")).status).toBe(200);
   });
   it("a role based on Salesperson gets Salesperson's cells, can be assigned and is offered as Salesperson", async () => {
     await addPerson("admin", ADMIN_ID);
     // Salesperson's current cells, with one changed, are what the new role copies.
     await db.insert(schema.rolePermissions).values({ role: "salesperson", area: "vendors", level: "none" });
     await db.insert(schema.roleNavHidden).values({ role: "salesperson", hidden: ["kitchen"] });
-    const created = await admin("POST", "/api/roles", { key: "account_rep", label: "Account Rep", basedOn: "salesperson" });
+    const created = await engineer("POST", "/api/roles", { key: "account_rep", label: "Account Rep", basedOn: "salesperson" });
     expect(created.status).toBe(201);
     expect(await created.json()).toMatchObject({ key: "account_rep", label: "Account Rep", basedOn: "salesperson", builtIn: false, archived: false });
     const cells = await db.select().from(schema.rolePermissions).where(eq(schema.rolePermissions.role, "account_rep"));
@@ -143,7 +146,7 @@ describe("custom roles", () => {
   });
 
   it("signs in as its based-on role, keeping its own key", async () => {
-    await admin("POST", "/api/roles", { key: "line_cook", label: "Line Cook", basedOn: "kitchen_staff" });
+    await engineer("POST", "/api/roles", { key: "line_cook", label: "Line Cook", basedOn: "kitchen_staff" });
     await db.insert(schema.users).values({
       id: PERSON_ID, email: "cook@example.com", name: "Cook", role: "line_cook", mobile: "2025550100", status: "active",
       authId: "39300000-0000-4000-8000-0000000000aa",
@@ -153,53 +156,82 @@ describe("custom roles", () => {
   });
 
   it("archiving a role users still hold is refused with the count; once reassigned it archives", async () => {
-    await admin("POST", "/api/roles", { key: "event_runner", label: "Event Runner", basedOn: "staff" });
+    await engineer("POST", "/api/roles", { key: "event_runner", label: "Event Runner", basedOn: "staff" });
     await addPerson("event_runner");
-    const refused = await admin("POST", "/api/roles/event_runner/archive");
+    const refused = await engineer("POST", "/api/roles/event_runner/archive");
     expect(refused.status).toBe(409);
     const body = await refused.json();
     expect(body.error.code).toBe("ROLE_IN_USE");
     expect(body.error.message).toMatch(/^1 person has this role/);
     await db.update(schema.users).set({ role: "staff" }).where(eq(schema.users.id, PERSON_ID));
-    const archived = await admin("POST", "/api/roles/event_runner/archive");
+    const archived = await engineer("POST", "/api/roles/event_runner/archive");
     expect(archived.status).toBe(200);
     expect((await archived.json()).archived).toBe(true);
-    expect((await admin("POST", "/api/roles/event_runner/restore")).status).toBe(200);
+    expect((await engineer("POST", "/api/roles/event_runner/restore")).status).toBe(200);
     // Built-in roles other than Admin can be removed too,
     // with the same rule about people who hold them.
     const [{ holders }] = await db.select({ holders: sql<number>`count(*)::int` }).from(schema.users)
       .where(and(eq(schema.users.role, "marketing"), isNull(schema.users.archivedAt)));
     const inUse = Number(holders) > 0;
-    const builtin = await admin("POST", "/api/roles/marketing/archive");
+    const builtin = await engineer("POST", "/api/roles/marketing/archive");
     expect(builtin.status === 200).toBe(!inUse);
     expect(await builtin.json()).toMatchObject(inUse ? { error: { code: "ROLE_IN_USE" } } : { archived: true });
     // Archived, it comes back.
-    const restored = inUse ? null : await admin("POST", "/api/roles/marketing/restore");
+    const restored = inUse ? null : await engineer("POST", "/api/roles/marketing/restore");
     expect(restored?.status ?? 200).toBe(200);
   });
 
   it("Admin can't be archived, renamed away or rebased, and keeps Write", async () => {
-    expect((await admin("POST", "/api/roles/admin/archive")).status).toBe(400);
-    expect((await admin("PATCH", "/api/roles/admin", { label: "Owner" })).status).toBe(400);
-    expect((await admin("PATCH", "/api/roles/admin", { basedOn: "staff" })).status).toBe(400);
-    expect((await admin("POST", "/api/roles", { key: "deputy", label: "Deputy", basedOn: "admin" })).status).toBe(400);
+    expect((await engineer("POST", "/api/roles/admin/archive")).status).toBe(400);
+    expect((await engineer("PATCH", "/api/roles/admin", { label: "Owner" })).status).toBe(400);
+    expect((await engineer("PATCH", "/api/roles/admin", { basedOn: "staff" })).status).toBe(400);
+    expect((await engineer("POST", "/api/roles", { key: "deputy", label: "Deputy", basedOn: "admin" })).status).toBe(400);
     // A built-in role other than Admin can be renamed.
-    const renamed = await admin("PATCH", "/api/roles/staff", { label: "Crew" });
+    const renamed = await engineer("PATCH", "/api/roles/staff", { label: "Crew" });
     expect(renamed.status).toBe(200);
     expect((await renamed.json()).label).toBe("Crew");
-    await admin("PATCH", "/api/roles/staff", { label: "Staff" });
+    await engineer("PATCH", "/api/roles/staff", { label: "Staff" });
     const { matrix } = (await (await admin("GET", "/api/permissions")).json()) as { matrix: Record<string, Record<string, string>> };
     expect(Object.values(matrix.admin).every((level) => level === "write")).toBe(true);
   });
 
-  it("only Admin changes roles", async () => {
-    expect((await staff("POST", "/api/roles", { key: "sneaky", label: "Sneaky", basedOn: "staff" })).status).toBe(403);
-    expect((await staff("PATCH", "/api/roles/staff", { label: "Crew" })).status).toBe(403);
-    expect((await staff("GET", "/api/roles")).status).toBe(200);
+  it("a Software Engineer adds a role and sets a level; an Admin is refused every change, and reads both", async () => {
+    await engineer("POST", "/api/roles", { key: "event_captain", label: "Event Captain", basedOn: "staff" });
+    await engineer("POST", "/api/roles", { key: "event_runner", label: "Event Runner", basedOn: "staff" });
+    await engineer("POST", "/api/roles/event_runner/archive");
+    const { matrix } = (await (await admin("GET", "/api/permissions")).json()) as { matrix: Record<string, Record<string, string>> };
+    const raised = { matrix: { ...matrix, event_captain: { ...matrix.event_captain, vendors: "none" } } };
+    for (const [who, call] of [["admin", admin], ["staff", staff]] as const)
+      for (const [method, path, body] of [
+        ["POST", "/api/roles", { key: "sneaky", label: "Sneaky", basedOn: "staff" }],
+        ["PATCH", "/api/roles/staff", { label: "Crew" }],
+        ["POST", "/api/roles/event_captain/archive"],
+        ["POST", "/api/roles/event_captain/reassign-and-archive", { targetRole: "staff" }],
+        ["POST", "/api/roles/event_runner/restore"],
+        ["GET", "/api/roles/holders"],
+        ["PUT", "/api/permissions", raised],
+      ] as const)
+        expect((await call(method, path, body)).status, `${who} ${method} ${path}`).toBe(403);
+    expect((await engineer("PUT", "/api/permissions", raised)).status).toBe(200);
+    const after = (await (await staff("GET", "/api/permissions")).json()) as { matrix: Record<string, Record<string, string>> };
+    expect(after.matrix.event_captain.vendors).toBe("none");
+  });
+
+  it("an Admin gives a person any role in use, a new one too", async () => {
+    await engineer("POST", "/api/roles", { key: "event_captain", label: "Event Captain", basedOn: "staff" });
+    await addPerson("admin", ADMIN_ID);
+    await addPerson("staff");
+    const offered = (await (await admin("GET", "/api/roles")).json()) as { key: string; archived: boolean }[];
+    expect(offered.filter((role) => !role.archived).map((role) => role.key)).toEqual(expect.arrayContaining(["sales_manager", "event_captain"]));
+    for (const role of ["sales_manager", "event_captain"]) {
+      const given = await admin("PATCH", `/api/staff/${PERSON_ID}`, { role });
+      expect(given.status, await given.clone().text()).toBe(200);
+      expect((await given.json()).role).toBe(role);
+    }
   });
 
   it("the matrix and scopes work for a custom role", async () => {
-    await admin("POST", "/api/roles", { key: "account_rep", label: "Account Rep", basedOn: "salesperson" });
+    await engineer("POST", "/api/roles", { key: "account_rep", label: "Account Rep", basedOn: "salesperson" });
     invalidatePolicy();
     setPolicyMatrix(await loadMatrix(db));
     const rep: Actor = { userId: PERSON_ID, role: "salesperson", roleKey: "account_rep" };
@@ -210,7 +242,7 @@ describe("custom roles", () => {
     expect(can(rep, "leads.create")).toBe(true);
     // The custom role's own cell decides, apart from Salesperson's.
     const { matrix } = (await (await admin("GET", "/api/permissions")).json()) as { matrix: Record<string, Record<string, string>> };
-    const saved = await admin("PUT", "/api/permissions", { matrix: { ...matrix, account_rep: { ...matrix.account_rep, leads: "none" } } });
+    const saved = await engineer("PUT", "/api/permissions", { matrix: { ...matrix, account_rep: { ...matrix.account_rep, leads: "none" } } });
     expect(saved.status).toBe(200);
     invalidatePolicy();
     setPolicyMatrix(await loadMatrix(db));

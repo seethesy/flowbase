@@ -231,3 +231,5 @@
 .setting-row__note:empty { display: none; }
 .setting-row__note > p { margin: 0 0 6px; }
 @media (max-width: 640px) { .setting-row { row-gap: 14px; } }
+/* The mark beside a Developer page's title, or under it. */
+.engineers-only { gap: var(--space-1); }

@@ -64,19 +64,21 @@ describe.each([["admin", others], ["software_engineer", names]] as const)("signe
     expect(row("Avery Invited").getByRole("button", { name: "Resend Invite" })).toBeInTheDocument();
     expect(row("Casey Crew").getByRole("button", { name: "Deactivate" })).toBeInTheDocument();
   });
+});
 
-  it("the Roles card shows it built in, with no Rename or Remove, and moves people only to roles they may give", async () => {
-    show(role, <RoleManager onChanged={() => {}} />);
+describe("Developer › Roles & Access", () => {
+  it("the Roles card shows it built in, with no Rename or Remove, and moves people to every other role", async () => {
+    show("software_engineer", <RoleManager onChanged={() => {}} />);
     const row = (await screen.findByRole("cell", { name: "Software Engineer Built-In" })).closest("tr")!;
     expect(within(row).getAllByRole("cell")[1]).toHaveTextContent("Software Engineer");
     expect(within(row).queryAllByRole("button")).toEqual([]);
     const user = userEvent.setup();
     await user.click(within(screen.getByRole("cell", { name: "Staff Built-In" }).closest("tr")!).getByRole("button", { name: "Remove" }));
-    expect(await optionsOf("Move to Role")).toEqual(["Choose a role", ...offered.filter((name) => name !== "Staff")]);
+    expect(await optionsOf("Move to Role")).toEqual(["Choose a role", ...names.filter((name) => name !== "Staff")]);
   });
 
   it("no new role is based on it", async () => {
-    show(role, <RoleManager onChanged={() => {}} />);
+    show("software_engineer", <RoleManager onChanged={() => {}} />);
     await userEvent.click(await screen.findByRole("button", { name: "Add Role" }));
     expect(await optionsOf("Based on")).toEqual(others.filter((name) => name !== "Admin"));
   });

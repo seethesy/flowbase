@@ -16,7 +16,7 @@ The Marketing heading: Overview, Socials, Influencers, Content, Partners, Events
 | `worker/db/schema/marketing.ts` | `influencers`, `influencer_channels`, `event_influencers`, `influencer_posts`, `influencer_activity` |
 | `worker/db/schema/events.ts`, `worker/db/schema/inventory.ts` | `canva_designs`, `marketing_orders`; `events.marketing`, `events.poster_attachment_id`, `events.social_handle`; `vendors.handles`, `vendors.marketing_status` |
 
-**Access** (seeded defaults in `shared/policy.ts`; the Admin can change them in Roles and permissions). Every role reads Marketing (`marketing.read` is in every role's grants). `marketing.write` (add, edit, star, archive, tag, set statuses) is seeded for Admin, Technical, Sales Manager, Salesperson and Marketing. An influencer's email and phone follow `contacts.read`; the Revenue column follows who may see an event's payments (`canSeePayments`).
+**Access** (seeded defaults in `shared/policy.ts`; a Software Engineer can change them in [Roles and permissions](roles-and-permissions.md)). Every role reads Marketing (`marketing.read` is in every role's grants). `marketing.write` (add, edit, star, archive, tag, set statuses) is seeded for Admin, Technical, Sales Manager, Salesperson and Marketing. An influencer's email and phone follow `contacts.read`; the Revenue column follows who may see an event's payments (`canSeePayments`).
 
 **Tabs and rules**
 

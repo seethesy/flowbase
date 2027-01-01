@@ -9,7 +9,7 @@ import { newRow } from "../../shared/page-grid";
 import { defaultMatrix } from "../../shared/role-permissions";
 import { CopyProvider } from "../../src/app/copy";
 import { queryClient } from "../../src/app/queryClient";
-import { StaffTab } from "../../src/features/settings/tabs/staff";
+import { RolesAccessTab } from "../../src/features/settings/tabs/roles-access";
 import { TestAuth } from "../auth-provider";
 
 // A settings page whose saved layout still names a card the page doesn't have
@@ -48,7 +48,8 @@ const cards = () => [...screen.getByTestId("page").querySelectorAll("section.pan
 
 it("opens Roles & Access with its own cards when the saved layout names a dashboard cards grid", async () => {
   layouts["settings.roles"] = saved("cards", "areas", "roles");
-  open("/company-settings/staff?tab=roles", <StaffTab />);
-  await waitFor(() => expect(cards()).toEqual(["Areas", "Roles"]));
+  open("/developer/roles", <RolesAccessTab />);
+  // Archived Roles, which the layout doesn't know yet, comes last.
+  await waitFor(() => expect(cards()).toEqual(["Areas", "Roles", "Archived Roles"]));
   expect(screen.queryByRole("alert")).toBeNull();
 });

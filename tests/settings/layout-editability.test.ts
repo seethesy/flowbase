@@ -141,7 +141,7 @@ describe("live-edit editability coverage", () => {
 
   it("makes the Settings, list, library and report cards cards of parts", () => {
     for (const key of ["settings.notifications/email-settings", "settings.roles/roles", "settings.events/event-cards", "settings.lists/lists",
-      "settings.history/roles", "settings.usage/limits", "settings.collector/sites", "settings.operations/receipts", "staff.detail/notification-preferences",
+      "settings.roles/archived-roles", "settings.usage/limits", "settings.collector/sites", "settings.operations/receipts", "staff.detail/notification-preferences",
       "imports.detail/columns", "imports.files/files", "documents.detail/preview",
       "reports.operations/leads", "sales.reports/pipeline", "sales.tracker/table", "sales.time-tracking/time",
       "leads.dashboard/totals", "recipes.client-book/dishes",

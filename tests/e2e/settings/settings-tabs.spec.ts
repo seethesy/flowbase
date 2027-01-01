@@ -34,14 +34,10 @@ test("an Admin's Company settings tabs are in order, keep their URL and show onl
 
   await tab(page, "Staff").click();
   await expect(page).toHaveURL(/#\/company-settings\/staff$/);
-  await expect(sections.getByRole("tab")).toHaveText(["People", "Roles & Access"]);
+  // One page, so no row of sub-tabs.
+  await expect(sections).toHaveCount(0);
   await expect(cards).toHaveText(["Invite a User", "Staff Access", "Time Tracking"]);
   await expect(page.getByRole("link", { name: "Staff Directory" })).toHaveCount(0);
-  await sections.getByRole("tab", { name: "Roles & Access" }).click();
-  await expect(page).toHaveURL(/company-settings\/staff\?tab=roles$/);
-  await expect(cards).toHaveText(["Roles", "Areas"]);
-  await page.goBack();
-  await expect(sections.getByRole("tab", { name: "People" })).toHaveAttribute("aria-selected", "true");
 
   // Each of Records' former cards is on exactly one tab.
   await tab(page, "Lists").click();
@@ -64,7 +60,7 @@ test("an Admin's Company settings tabs are in order, keep their URL and show onl
   await expect(page.getByRole("heading", { name: "Heading", exact: true })).toHaveCount(0);
 
   await tab(page, "History").click();
-  await expect(cards).toHaveText(["Deleted Records", "Archived Roles", "Recent Changes"]);
+  await expect(cards).toHaveText(["Deleted Records", "Recent Changes"]);
   await page.goBack();
   await expect(tab(page, "Imports")).toHaveAttribute("aria-current", "page");
 });
@@ -238,23 +234,23 @@ test("leaving a Company sub-tab with unsaved changes asks first", async ({ page 
   await expect(page.getByLabel("Monthly SMS Cap")).toHaveValue(saved);
 });
 
-// People and Roles & access are under 2,000px with seeded data (the clearance
-// kept below the page for the action bar doesn't count). Every Company and Staff
-// sub-tab fits at 1280×800 with the editor open.
-test("Staff's sub-tabs stay compact and every Company and Staff sub-tab fits with the editor open", async ({ page }) => {
+// Staff is under 2,000px with seeded data (the clearance kept below the page for
+// the action bar doesn't count), and it and every Company sub-tab fit at 1280×800
+// with the editor open.
+test("Staff stays compact, and it and every Company sub-tab fit with the editor open", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
-  for (const path of ["company", "company?tab=defaults", "company?tab=sms", "staff", "staff?tab=roles"]) {
+  for (const path of ["company", "company?tab=defaults", "company?tab=sms", "staff"]) {
     await page.goto(`/#/company-settings/${path}`);
-    const panel = page.locator("#sub-panel");
+    const panel = page.locator("#record-panel");
     await expect(panel.locator("section.panel").first()).toBeVisible();
     // Measure the loaded content, not a first-load placeholder.
     await expect(panel.locator("[aria-busy='true'], .placeholder-body")).toHaveCount(0);
     const height = await page.evaluate(() => document.documentElement.scrollHeight
       - parseFloat(getComputedStyle(document.querySelector(".app-main")!).paddingBottom));
-    expect(path.startsWith("staff") ? height : 0, path).toBeLessThan(2000);
+    expect(path === "staff" ? height : 0, path).toBeLessThan(2000);
     await startEditing(page);
     for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
-    await expectNoCrowding(page.getByRole("tablist", { name: "Sections" }));
+    await expectNoCrowding(path === "staff" ? page.locator(".fixed-page-header") : page.getByRole("tablist", { name: "Sections" }));
     await page.getByRole("toolbar", { name: "Page Editor" }).getByRole("button", { name: "Cancel", exact: true }).click();
   }
 });

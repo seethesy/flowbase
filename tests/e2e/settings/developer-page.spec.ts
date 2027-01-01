@@ -24,30 +24,31 @@ const oldAddresses = [
   ["/settings/operations", "/developer/connections?tab=status", "Failed Ingest Receipts"],
   ["/company-settings/analytics", "/developer/analytics", "Workflows"],
   ["/settings?view=analytics", "/developer/analytics", "Workflows"],
+  ["/company-settings/staff?tab=roles", "/developer/roles", "Areas"],
 ] as const;
 const at = (path: string) => new RegExp(`#${path.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&")}$`);
 
 test.describe("for a Software Engineer", () => {
   test.use({ signInAs: "software_engineer" });
 
-  test("Developer is the last heading, with App analytics and Connections, and Company settings has neither", async ({ page }) => {
+  test("Developer is the last heading, with Roles & Access, App Analytics and Connections, and Company settings has none of them", async ({ page }) => {
     await page.goto("/#/company-settings/company");
     await expect(page.getByRole("heading", { name: "Business Settings", level: 1 })).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Company Settings Pages" }).getByRole("link"))
       .toHaveText(["Company", "Staff", "Compensation", "Lists", "Events", "Inventory", "Imports", "Templates", "History", "Navigation"]);
     await expect(sidebar(page).last()).toHaveText("Developer");
     await sidebar(page).last().click();
-    await expect(page).toHaveURL(/#\/developer\/analytics$/);
-    await expect(page.getByRole("heading", { name: "App Analytics", level: 1 })).toBeVisible();
-    await expect(tabRow(page).getByRole("link")).toHaveText(["App Analytics", "Connections"]);
+    await expect(page).toHaveURL(/#\/developer\/roles$/);
+    await expect(page.getByRole("heading", { name: "Roles & Access", level: 1 })).toBeVisible();
+    await expect(tabRow(page).getByRole("link")).toHaveText(["Roles & Access", "App Analytics", "Connections"]);
     await expect(sidebar(page).last()).toHaveAttribute("aria-current", "page");
     await tab(page, "Connections").click();
     await expect(page).toHaveURL(/#\/developer\/connections$/);
     await expect(tab(page, "Connections")).toHaveAttribute("aria-current", "page");
     await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toHaveText(/Workspace\s*\/\s*Developer\s*\/\s*Connections/);
     await page.goBack();
-    await expect(page).toHaveURL(/#\/developer\/analytics$/);
-    await expect(tab(page, "App Analytics")).toHaveAttribute("aria-current", "page");
+    await expect(page).toHaveURL(/#\/developer\/roles$/);
+    await expect(tab(page, "Roles & Access")).toHaveAttribute("aria-current", "page");
   });
 
   test("Connections has its five sub-tabs, each with its own cards, and a reload stays on System status", async ({ page }) => {
@@ -100,7 +101,7 @@ test.describe("for a Software Engineer", () => {
 
   test("the Developer pages fit at 1280×800 with the editor open", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    for (const path of ["analytics", ...["integrations", "status", "collector", "sms", "usage"].map((name) => `connections?tab=${name}`)]) {
+    for (const path of ["roles", "analytics", ...["integrations", "status", "collector", "sms", "usage"].map((name) => `connections?tab=${name}`)]) {
       await page.goto(`/#/developer/${path}`);
       const panel = page.locator("#record-panel");
       await expect(panel.locator("section.panel").first()).toBeVisible();
@@ -109,7 +110,7 @@ test.describe("for a Software Engineer", () => {
       for (const card of await panel.locator("section.panel h2").all()) await expect(card).toBeVisible();
       await expectNoCrowdingInRow(tabRow(page));
       await expectNoCrowding(page.locator(".fixed-page-header"));
-      if (path !== "analytics") await expectNoCrowding(sections(page));
+      if (path.startsWith("connections")) await expectNoCrowding(sections(page));
       // Nobody else can be given Developer's tabs, so they have no "Who sees this".
       await expect(page.getByRole("button", { name: /^Who Sees Developer/ })).toHaveCount(0);
       await cancelEditing(page);
@@ -143,7 +144,7 @@ databaseTest("an Admin and a Sales Manager see no Developer, and its addresses a
         await expect(page.getByTestId("no-access"), from).toContainText("You don't have access to Developer.");
         await expect(page.locator("#record-panel"), from).toHaveCount(0);
       }
-      for (const path of ["/api/admin/system-status", "/api/admin/sms-outbox", "/api/admin/connections", "/api/app-usage/report"])
+      for (const path of ["/api/admin/system-status", "/api/admin/sms-outbox", "/api/admin/connections", "/api/app-usage/report", "/api/roles/holders"])
         expect((await page.request.get(path, { headers: { authorization } })).status(), path).toBe(403);
     } finally {
       await page.context().close();

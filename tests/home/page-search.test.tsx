@@ -36,6 +36,8 @@ describe("finding a page by its name", () => {
     // Developer's pages, only for who opens them.
     expect(find("connections")).toEqual([]);
     expect(find("connections", actor("software_engineer"))).toEqual(["Connections · Developer"]);
+    expect(find("roles")).toEqual([]);
+    expect(find("roles", actor("software_engineer"))).toEqual(["Roles & Access · Developer"]);
     expect(find("help")).toEqual(["Help & Resources · Workspace"]);
     expect(find("profile")).toEqual(["Profile · Settings"]);
     expect(find("contracts")[0]).toMatch(/^Contracts · /);

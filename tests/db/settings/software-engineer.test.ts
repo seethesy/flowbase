@@ -243,31 +243,29 @@ describe("the role's permissions", () => {
   });
 
   it("no saved level reaches another role, and a Software Engineer's own can't be lowered", async () => {
-    const admin = as("admin");
-    const { matrix, roles: stored } = await admin.send<{ matrix: Matrix; roles: RoleInfo[] }>("GET", "/api/permissions");
+    const engineer = as("engineer");
+    const { matrix, roles: stored } = await engineer.send<{ matrix: Matrix; roles: RoleInfo[] }>("GET", "/api/permissions");
     expect(stored.at(-1)).toMatchObject({ key: "software_engineer", label: "Software Engineer", builtIn: true });
-    const lowered = await admin.call("PUT", "/api/permissions", {
+    const lowered = await engineer.call("PUT", "/api/permissions", {
       matrix: { ...matrix, software_engineer: { ...matrix.software_engineer, leads: "read" } },
     });
     expect(lowered.status).toBe(400);
     expect((await refusal(lowered)).message).toMatch(/^Software Engineer always has Write/);
     // Every area at its highest for Technical, and an area nobody defined.
     const raised = Object.fromEntries(areas.map((area) => [area.key, levelsFor(area).at(-1)]));
-    await admin.send("PUT", "/api/permissions", { matrix: { ...matrix, technical: raised } });
-    expect((await admin.call("PUT", "/api/permissions", { matrix: { ...matrix, technical: { ...matrix.technical, developer: "write" } } })).status).toBe(400);
+    await engineer.send("PUT", "/api/permissions", { matrix: { ...matrix, technical: raised } });
+    expect((await engineer.call("PUT", "/api/permissions", { matrix: { ...matrix, technical: { ...matrix.technical, developer: "write" } } })).status).toBe(400);
     expect((await as("tech").call("GET", "/api/app-usage/report")).status).toBe(403);
   });
 
   it("can't be renamed, removed, rebased or used as another role's base", async () => {
-    for (const who of ["admin", "engineer"] as const) {
-      const { call } = as(who);
-      expect((await call("PATCH", "/api/roles/software_engineer", { label: "Developer" })).status).toBe(400);
-      expect((await call("PATCH", "/api/roles/software_engineer", { basedOn: "staff" })).status).toBe(400);
-      expect((await call("POST", "/api/roles/software_engineer/archive")).status).toBe(400);
-      expect((await call("POST", "/api/roles/software_engineer/reassign-and-archive", { targetRole: "staff" })).status).toBe(400);
-      expect((await call("POST", "/api/roles", { key: "deputy", label: "Deputy", basedOn: "software_engineer" })).status).toBe(400);
-      expect((await call("POST", "/api/roles", { key: "software_engineer", label: "Copy", basedOn: "staff" })).status).not.toBe(201);
-    }
+    const { call } = as("engineer");
+    expect((await call("PATCH", "/api/roles/software_engineer", { label: "Developer" })).status).toBe(400);
+    expect((await call("PATCH", "/api/roles/software_engineer", { basedOn: "staff" })).status).toBe(400);
+    expect((await call("POST", "/api/roles/software_engineer/archive")).status).toBe(400);
+    expect((await call("POST", "/api/roles/software_engineer/reassign-and-archive", { targetRole: "staff" })).status).toBe(400);
+    expect((await call("POST", "/api/roles", { key: "deputy", label: "Deputy", basedOn: "software_engineer" })).status).toBe(400);
+    expect((await call("POST", "/api/roles", { key: "software_engineer", label: "Copy", basedOn: "staff" })).status).not.toBe(201);
     const [row] = await db.select().from(schema.roleRecords).where(eq(schema.roleRecords.key, "software_engineer"));
     expect(row).toMatchObject({ label: "Software Engineer", builtIn: true, basedOn: "admin", archivedAt: null });
     expect(isAdminRole(row.key)).toBe(true);

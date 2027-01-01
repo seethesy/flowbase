@@ -1987,6 +1987,7 @@ export const liveEditRenames: LiveEditRenames = {
       "settings.connections/system-status",
       "settings.fields/fields-client",
       "settings.fields/fields-event",
+      "settings.history/roles",
       "settings.inventory/drink-packages",
       "settings.notifications/animations",
       "settings.notifications/appearance",

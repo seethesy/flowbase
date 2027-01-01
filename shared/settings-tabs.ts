@@ -61,20 +61,21 @@ export const companySettingsLink = (view: CompanySettingsView, tab?: string) =>
 // with one tab per view, in the order its tabs show. As under Company settings,
 // a view's page keys (settings.<view>) and sub-tabs don't depend on its address.
 export const DEVELOPER_PATH = "/developer";
-export const developerViews = ["analytics", "connections"] as const;
+export const developerViews = ["roles", "analytics", "connections"] as const;
 export type DeveloperView = (typeof developerViews)[number];
 export const developerLink = (view: DeveloperView, tab?: string) =>
   `${DEVELOPER_PATH}/${view}${tab ? `?tab=${tab}` : ""}`;
 
 // Where a Company settings address (/company-settings/<view>, with its sub-tab
 // and other parameters) opens when its page is somewhere else, or null when it
-// is where the address says. Developer holds some views, and who sees each
-// sidebar heading and tab is chosen on Navigation.
+// is where the address says. Developer holds some of its former tabs and
+// Staff's Roles & Access, and who sees each sidebar heading and tab is chosen on
+// Navigation.
 export function movedSettingsAddress(view: string | undefined, search = ""): string | null {
-  const developer = developerViews.find((each) => each === view);
-  if (developer) return `${developerLink(developer)}${search}`;
-  if (view === "staff" && new URLSearchParams(search).get("tab") === "navigation") return companySettingsLink("navigation");
-  return null;
+  if (view === "analytics" || view === "connections") return `${developerLink(view)}${search}`;
+  if (view !== "staff") return null;
+  const tab = new URLSearchParams(search).get("tab");
+  return tab === "roles" ? developerLink("roles") : tab === "navigation" ? companySettingsLink("navigation") : null;
 }
 
 // The Company settings view of one of Records' former cards, Lists by default.

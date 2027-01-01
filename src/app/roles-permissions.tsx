@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Dropdown } from "../components/ui/Dropdown";
-import { Button, LoadingSkeleton, Section, ErrorText } from "../components/shared";
+import { Button, LoadingSkeleton, Section, ErrorText, TableScroll } from "../components/shared";
 import { activeRoleKeys, isAdminRole } from "../../shared/access";
 import {
   areas,
@@ -15,20 +15,19 @@ import {
 import { request } from "../services/core";
 import { roleLabel } from "../services/users";
 import { useResource } from "./useResource";
-import { usePermissions } from "./permissions";
 import { T } from "./copy";
 import { LayoutRow } from "./live-edit/layout-row";
 import "./roles-permissions.css";
-import { RoleManager } from "./role-manager";
+import { ArchivedRoles, RoleManager } from "./role-manager";
 
-// Roles & access, cards on Company settings › Staff: the roles, and a grid of
+// Developer › Roles & Access: the roles in use, the archived ones, and a grid of
 // areas × roles, each cell a colored pill dropdown (None / Read / Own / Write).
 // The grid is a draft (PermissionsEditor, around the tab's page grid) behind a
 // sticky bar until Save; Admin's and Software Engineer's columns are locked.
-// Admin configuration chrome, so its wording isn't wrapped in <T> (like the
-// live-edit chrome in src/app); the card titles are.
+// Configuration chrome, so its wording isn't wrapped in <T> (like the live-edit
+// chrome in src/app); the card titles are.
 
-// Every assignable role, custom ones too, in the Admin's order.
+// Every assignable role, custom ones too, in their saved order.
 type Role = string;
 
 // The shared pill, a tone per level.
@@ -47,19 +46,8 @@ const useEditor = () => {
   return editor;
 };
 
-// Only Admin and Software Engineer edit roles and permissions.
-export function useCanEditPermissions() {
-  const { can, actor } = usePermissions();
-  return isAdminRole(actor?.role) && can("users.manage");
-}
-
-// The area grid's draft, its messages and the Save bar. Renders its children
-// alone for anyone who can't edit permissions.
+// The area grid's draft, its messages and the Save bar.
 export function PermissionsEditor({ children }: { children: ReactNode }) {
-  return useCanEditPermissions() ? <Loaded>{children}</Loaded> : <>{children}</>;
-}
-
-function Loaded({ children }: { children: ReactNode }) {
   const loaded = useResource(["permissions", "editor"], () => request(permissionsSchema, "/api/permissions"));
   const [matrix, setMatrix] = useState<Matrix | null>(null);
   const [saving, setSaving] = useState(false);
@@ -128,6 +116,9 @@ function Loaded({ children }: { children: ReactNode }) {
 export function RolesCard() {
   return <RoleManager onChanged={useEditor().reload} />;
 }
+export function ArchivedRolesCard() {
+  return <ArchivedRoles onChanged={useEditor().reload} />;
+}
 
 export function AreaPermissionsCard() {
   const { matrix, setLevel } = useEditor();
@@ -135,7 +126,7 @@ export function AreaPermissionsCard() {
     <Section title={<T id="roles-permissions.areas.areas">Areas</T>} collapsible>
       <LayoutRow rowKey="areas.hint"><p className="muted"><T id="roles-permissions.areas.hint">None hides the area. Read lets a role view every record. Own lets a role work only on records assigned to them. Write lets a role change every record. Admin and Software Engineer always have Write.</T></p></LayoutRow>
       {!matrix ? <LoadingSkeleton /> : (
-        <div className="table-scroll">
+        <TableScroll>
           <table className="perm-grid table-sticky-first" aria-label="Area Permissions By Role">
             <thead>
               <tr>
@@ -176,7 +167,7 @@ export function AreaPermissionsCard() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableScroll>
       )}
     </Section>
   );

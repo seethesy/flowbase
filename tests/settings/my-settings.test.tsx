@@ -36,6 +36,7 @@ vi.mock("../../src/features/settings/tabs/history", () => ({ HistoryTab: stub("H
 vi.mock("../../src/features/settings/tabs/templates", () => ({ TemplatesTab: stub("Templates") }));
 vi.mock("../../src/features/settings/tabs/navigation", () => ({ NavigationTab: stub("Navigation") }));
 vi.mock("../../src/features/settings/tabs/connections", () => ({ ConnectionsTab: stub("Connections") }));
+vi.mock("../../src/features/settings/tabs/roles-access", () => ({ RolesAccessTab: stub("Roles and access") }));
 vi.mock("../../src/features/settings/tabs/app-analytics", () => ({ AppAnalyticsTab: stub("App Analytics") }));
 const { SettingsPage } = await import("../../src/features/settings/settings");
 const { CompanySettingsPage } = await import("../../src/features/settings/company-settings");
@@ -189,6 +190,8 @@ describe("Developer", () => {
     ["/settings?view=connections&tab=usage", "/developer/connections?tab=usage", "Connections page"],
     ["/company-settings/analytics", "/developer/analytics", "App Analytics page"],
     ["/settings?view=analytics", "/developer/analytics", "App Analytics page"],
+    ["/company-settings/staff?tab=roles", "/developer/roles", "Roles and access page"],
+    ["/settings?view=staff&tab=roles", "/developer/roles", "Roles and access page"],
   ] as const;
 
   it.each(old)("the old address %s opens %s for a Software Engineer", (from, to, page) => {
@@ -206,7 +209,7 @@ describe("Developer", () => {
 
   it("opens its first tab when the address names none, and shows anyone else no access", () => {
     const { unmount } = open("/developer", "software_engineer");
-    expect(address()).toBe("/developer/analytics");
+    expect(address()).toBe("/developer/roles");
     unmount();
     open("/developer/nothing-here", "software_engineer").unmount();
     open("/developer", "technical");

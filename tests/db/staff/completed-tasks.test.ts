@@ -29,6 +29,7 @@ const people = {
   seller: ["10090000-0000-4000-8000-000000000003", "salesperson"],
   tech: ["10090000-0000-4000-8000-000000000004", "technical"],
   server: ["10090000-0000-4000-8000-000000000005", "staff"],
+  engineer: ["10090000-0000-4000-8000-000000000006", "software_engineer"],
 } as const satisfies Record<string, readonly [string, Role]>;
 type Who = keyof typeof people;
 const idOf = (who: Who) => people[who][0];
@@ -111,9 +112,9 @@ it("the person reads their own; a role without the permission is refused someone
   expect((await call("admin", "GET", "/api/staff/10090000-0000-4000-8000-0000000000ff/completed-tasks")).status).toBe(404);
 });
 
-it("a Sales Manager reads anyone's until an Admin turns Completed Tasks off, then only their own", async () => {
+it("a Sales Manager reads anyone's until a Software Engineer turns Completed Tasks off, then only their own", async () => {
   expect(await status("manager", "server")).toBe(200);
-  const saved = await call("admin", "PUT", "/api/permissions", {
+  const saved = await call("engineer", "PUT", "/api/permissions", {
     matrix: { ...defaultMatrix, sales_manager: { ...defaultMatrix.sales_manager, completed_tasks: "none" }, salesperson: { ...defaultMatrix.salesperson, completed_tasks: "read" } },
   });
   expect(saved.status, await saved.clone().text()).toBe(200);

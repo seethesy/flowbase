@@ -114,7 +114,7 @@ type Options = {
   // Sends the "changed" ping after a write, with the areas it
   // changed; Supabase Realtime by default.
   publishChanged?: Publish;
-  // Loads the Admin-edited roles and permissions matrix before each
+  // Loads the stored roles and permissions matrix before each
   // request. On by default wherever the database is bound (Hyperdrive); the
   // database tests turn it on for the real API.
   loadPolicy?: boolean;
