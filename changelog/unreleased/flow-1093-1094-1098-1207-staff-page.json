@@ -1,0 +1,6 @@
+[
+  { "kind": "Improved", "text": "Company Settings › Staff is one page: Invite User and Create Staff above the table, and a search by name or email.", "area": "Settings", "link": "/company-settings/staff", "keys": ["FLOW-1098"] },
+  { "kind": "Improved", "text": "The Staff Directory no longer has Invite Staff, More or Add Without an Account. Invite people and create profiles in Company Settings › Staff.", "area": "Staffing", "link": "/company-settings/staff", "keys": ["FLOW-1207"] },
+  { "kind": "Improved", "text": "Roles & Access moved from Company Settings › Staff to the Developer page, for Software Engineers. Admins still choose each person's role in Staff.", "area": "Settings", "keys": ["FLOW-1093"] },
+  { "kind": "Improved", "text": "The Dashboard and Custom Cards card is gone from Company Settings. Who sees a dashboard card is set on the card itself while editing the Dashboard.", "area": "Settings", "keys": ["FLOW-1094"] }
+]
