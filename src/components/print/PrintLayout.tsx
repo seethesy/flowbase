@@ -3,24 +3,31 @@ import { Printer } from "lucide-react";
 import { useBusinessSettings } from "../../services/settings";
 import { Button } from "../ui/button";
 
+// The buttons above a printable document: Print, then the document's own.
+export function PrintToolbar({ children }: { children?: ReactNode }) {
+  return (
+    <div className="print-toolbar">
+      <Button onClick={() => window.print()}>
+        <Printer size={16} />
+        Print or save as PDF
+      </Button>
+      {children}
+    </div>
+  );
+}
+
 // Shared branded layout for browser-printed documents (ADR-17): the recipe book
-// and the kitchen menu. The header sits in a table header group, which Chrome and
+// and the kitchen card. The header sits in a table header group, which Chrome and
 // Safari repeat on every printed page; page numbers come from the @page rules in
 // globals.css where the browser supports them. Users print or "Save as PDF" from
 // the browser.
 export function PrintLayout({
   title,
   subtitle,
-  runningLine,
-  toolbar,
   children,
 }: {
   title: string;
   subtitle?: ReactNode;
-  // One line under the header of every page after the first.
-  runningLine?: string;
-  // More actions beside Print.
-  toolbar?: ReactNode;
   children: ReactNode;
 }) {
   // The company profile from business settings.
@@ -47,30 +54,16 @@ export function PrintLayout({
   );
   return (
     <div className="print-document theme-light">
-      <div className="print-toolbar">
-        <Button onClick={() => window.print()}>
-          <Printer size={16} />
-          Print or save as PDF
-        </Button>
-        {toolbar}
-      </div>
-      <table className={runningLine ? "print-page print-page--running" : "print-page"}>
+      <PrintToolbar />
+      <table className="print-page">
         <thead>
           <tr>
-            <td>
-              {header}
-              {runningLine && <p className="print-running-line" data-running-line>{runningLine}</p>}
-            </td>
+            <td>{header}</td>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td className="print-body">
-              {/* The header group is the same on every page, so on the first one the
-                  body covers the line: the same words, clear on paper white. */}
-              {runningLine && <p className="print-running-line print-running-line--cover" aria-hidden>{runningLine}</p>}
-              {children}
-            </td>
+            <td className="print-body">{children}</td>
           </tr>
         </tbody>
       </table>

@@ -4339,6 +4339,11 @@
     "kitchen-event-menu.print": [],
     "kitchen-event-menu.print-preview": [],
     "kitchen-event-menu.print-preview.back": [],
+    "kitchen-event-menu.print.continued": [],
+    "kitchen-event-menu.print.page": [
+      "page",
+      "pages"
+    ],
     "kitchen-overview.search.placeholder": [],
     "kitchen-overview.table.events": [],
     "kitchen-overview.table.events-one": [],

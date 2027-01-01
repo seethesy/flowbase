@@ -530,7 +530,9 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 - `src/features/kitchen/`
   - `src/features/kitchen/dish-photos.tsx`
   - `src/features/kitchen/dish-summary.tsx`
+  - `src/features/kitchen/kitchen-beo-pages.ts`
   - `src/features/kitchen/kitchen-beo-parts.tsx`
+  - `src/features/kitchen/kitchen-beo-print.tsx`
   - `src/features/kitchen/kitchen-event-menu.tsx`
   - `src/features/kitchen/kitchen-overview.tsx`
   - `src/features/kitchen/kitchen-screen.tsx`

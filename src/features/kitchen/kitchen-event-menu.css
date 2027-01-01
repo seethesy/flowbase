@@ -64,5 +64,3 @@
   .kitchen-lines--uncounted > .kitchen-line { grid-template-columns: minmax(0, 1fr); }
   .kitchen-lines--uncounted > .kitchen-line > .kitchen-line__tags { grid-column: 1; }
 }
-.kitchen-event-document section { break-inside: auto; }
-.kitchen-event-document :is(.kitchen-line, .kitchen-drink) { break-inside: avoid; }

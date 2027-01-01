@@ -1,11 +1,9 @@
-import type { ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useNavigate } from "../../app/use-navigate";
 import { Printer } from "lucide-react";
 import { kitchenBeo, placeOf } from "../../../shared/kitchen-beo";
 import type { KitchenEventMenu } from "../../../shared/kitchen-overview";
 import { kitchenBeoPage } from "../../../shared/page-layout-defaults";
-import { restrictionsLine } from "../../../shared/guest-restrictions";
 import { isRichTextEmpty } from "../../../shared/rich-text-plain";
 import { T } from "../../app/copy";
 import { useSteadyPhone } from "../../app/live-edit/carousel/steady-phone";
@@ -15,12 +13,11 @@ import { TrailBackLink } from "../../app/navigation-trail";
 import { useResource } from "../../app/useResource";
 import { Button, ErrorText, LoadingSkeleton, PageHeader } from "../../components/shared";
 import { RecordHeaderActions } from "../../components/shared/record-header";
-import { RichTextView } from "../../components/rich-text/RichTextView";
-import { PrintLayout } from "../../components/print/PrintLayout";
 import { usePrintDocument } from "../../components/print/print-document";
 import { kitchenApi } from "../../services/kitchen";
 import { GuestRestrictionsBlock } from "../common/guest-restrictions";
-import { CourseCard, CourseFacts, CourseName, DishLine, DrinkLine, DrinksCard, DrinksTitle, eventFacts, FactsCard, FoodReadyLabel, FoodReadyTime, GroupNote, NotesCard, NotesTitle } from "./kitchen-beo-parts";
+import { CourseCard, DrinksCard, FactsCard, GroupNote, NotesCard } from "./kitchen-beo-parts";
+import { KitchenBeoPaper } from "./kitchen-beo-print";
 import "./kitchen-event-menu.css";
 
 // An event's Kitchen BEO, opened from Kitchen › Overview. Under the event's name
@@ -28,8 +25,8 @@ import "./kitchen-event-menu.css";
 // across the page; then a card for each course beside the event's facts (Food
 // Ready By in the largest type), the non-alcoholic drinks and the event's notes. On
 // a phone the facts come before the courses. A part with nothing in it is left
-// out; only Food Ready By always shows. Print prints only the page content on
-// Letter portrait; More › Print Preview opens that layout on its own page
+// out; only Food Ready By always shows. Print prints the Kitchen BEO on paper
+// (kitchen-beo-print.tsx); More › Print Preview opens that layout on its own page
 // (/print/kitchen/events/:id), without the app around it.
 
 export const kitchenEventPrintPath = (eventId: string) => `/print/kitchen/events/${eventId}`;
@@ -39,37 +36,6 @@ const { heights, columns } = kitchenBeoPage;
 const inOrder = { columns: [] };
 
 const hasNotes = (data: KitchenEventMenu) => !isRichTextEmpty(data.eventNotes);
-
-// The printed page (and Print preview).
-function KitchenEventDocument({ data, toolbar }: { data: KitchenEventMenu; toolbar?: ReactNode }) {
-  const beo = kitchenBeo(data);
-  return (
-    <PrintLayout title={data.title} subtitle={placeOf(data).join(", ")} runningLine={restrictionsLine(data.restrictions)} toolbar={toolbar}>
-      <div className="kitchen-event-document">
-        <GuestRestrictionsBlock value={data.restrictions} band />
-        <dl>
-          <div><dt><FoodReadyLabel /></dt><dd><FoodReadyTime data={data} /></dd></div>
-          {eventFacts(data).map((fact) => <div key={fact.id}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}
-        </dl>
-        {beo.courses.map((course) => (
-          <section key={course.key} aria-label={course.name || "Menu"}>
-            <h2><CourseName course={course} /> <CourseFacts course={course} /></h2>
-            <ul className="kitchen-lines">{course.lines.map((line) => <DishLine key={line.key} line={line} links={false} />)}</ul>
-            {course.notes.map((note) => <GroupNote key={note.group} note={note} />)}
-          </section>
-        ))}
-        {beo.notes.map((note) => <GroupNote key={note.group} note={note} />)}
-        {data.drinks.length > 0 && (
-          <section aria-label="Non-Alcoholic Drinks">
-            <h2><DrinksTitle /></h2>
-            <ul className="kitchen-drinks">{data.drinks.map((drink, index) => <DrinkLine key={drink.key || index} drink={drink} />)}</ul>
-          </section>
-        )}
-        {hasNotes(data) && <section aria-label="Notes"><h2><NotesTitle /></h2><RichTextView doc={data.eventNotes} /></section>}
-      </div>
-    </PrintLayout>
-  );
-}
 
 export function KitchenEventMenuPage() {
   const { id = "" } = useParams();
@@ -130,7 +96,7 @@ export function KitchenEventMenuPage() {
         </PageGrid>
       </RecordPageLayout>
       {/* Print from the page (the shared print hook). */}
-      {printer.portal(() => <KitchenEventDocument data={data} />, "kitchen-event-print")}
+      {printer.portal(() => <KitchenBeoPaper data={data} />, "kitchen-event-print")}
     </>
   );
 }
@@ -142,11 +108,11 @@ export function KitchenEventMenuPrint() {
   if (menu.error) return <ErrorText message={menu.error} />;
   if (!menu.data) return <LoadingSkeleton />;
   return (
-    <KitchenEventDocument
+    <KitchenBeoPaper
       data={menu.data}
       toolbar={(
         <Button variant="outline" asChild>
-          <Link to={`/kitchen/events/${id}`}><T id="kitchen-event-menu.print-preview.back">Back to the Kitchen Menu</T></Link>
+          <Link to={`/kitchen/events/${id}`}><T id="kitchen-event-menu.print-preview.back">Back to the Kitchen BEO</T></Link>
         </Button>
       )}
     />

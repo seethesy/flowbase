@@ -230,57 +230,115 @@ test("long notes show their first lines until Show all", async ({ page, isMobile
   await expect.poll(height).toBeLessThan(folded + 5);
 });
 
-test("the printout opens with the restrictions and repeats them on one line at the top of each following page", async ({ page, isMobile }) => {
+// The printed pages, read back from the browser's own PDF: each page's text, and
+// how far its text reaches, in points from the left edge.
+type PdfPage = { text: string; left: number; right: number };
+async function pdfPages(page: Page): Promise<PdfPage[]> {
+  await expect(page.locator('.kitchen-paper[aria-busy="false"]')).toBeAttached();
+  const pdf = await pdfjs.getDocument({ data: Uint8Array.from(await page.pdf({ preferCSSPageSize: true, printBackground: true })) }).promise;
+  return Promise.all(Array.from({ length: pdf.numPages }, async (_, index) => {
+    const sheet = await pdf.getPage(index + 1);
+    // US Letter, upright.
+    expect([sheet.view[2], sheet.view[3]]).toEqual([612, 792]);
+    const items = (await sheet.getTextContent()).items.flatMap((item) => ("str" in item && item.str.trim() ? [item] : []));
+    return {
+      text: items.map((item) => item.str).join("").replace(/\s+/g, ""),
+      left: Math.min(...items.map((item) => item.transform[4] as number)),
+      right: Math.max(...items.map((item) => (item.transform[4] as number) + item.width)),
+    };
+  }));
+}
+const squeezed = (text: string) => text.replace(/\s+/g, "");
+const openPrintout = (page: Page) => page.goto(`/#/print/kitchen/events/${fallGala().id}`);
+
+test("a short Kitchen BEO prints on one page inside the margins, with its tags readable without colour", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Printing is the same on every viewport.");
+  const { rib } = await seed();
+  await saveRestrictions(fallGala().id);
+  // One allergen of a guest's, one of nobody's.
+  await browserDb((db) => db.update(s.recipes).set({ allergens: ["Milk", "Wheat"] }).where(eq(s.recipes.id, rib.id)));
+  // Names as long as they come, with nowhere to break.
+  const [venue, address] = [`Synthetic${"hall".repeat(28)}`.slice(0, 120), `100 Synthetic ${"garden".repeat(20)}`.slice(0, 120)];
+  await browserDb(async (db) => {
+    const [hall] = await db.insert(s.venues).values({ name: venue }).returning();
+    await db.update(s.events).set({ venueId: hall.id, address }).where(eq(s.events.id, fallGala().id));
+  });
+  await openPrintout(page);
+  await expect(page.locator(".kitchen-paper__head")).toContainText(`${venue}, ${address}`);
+  // Every tag has its picture, its word and a dark outline; a guest's allergen a heavy one and a warning sign.
+  const tags = page.locator(".kitchen-sheet .guest-tag");
+  expect(await tags.evaluateAll((all) => all.every((tag) => Boolean(tag.querySelector("svg") && tag.textContent)
+    && getComputedStyle(tag).borderTopStyle === "solid" && getComputedStyle(tag).borderTopColor === "rgb(0, 0, 0)"))).toBe(true);
+  const edge = (mark: string) => page.locator(`.kitchen-sheet [data-tag-mark="${mark}"]`).first().evaluate((tag) => Number.parseFloat(getComputedStyle(tag).borderTopWidth));
+  expect(await edge("warning")).toBeGreaterThan(await edge("plain") + 1);
+  await expect(page.locator('.kitchen-sheet [data-tag-mark="warning"]').first().getByRole("img", { name: "Guest Allergy" })).toBeVisible();
+
+  const [sheet, ...more] = await pdfPages(page);
+  expect(more).toEqual([]);
+  for (const text of ["Fall gala", venue, address, "4:30 PM", "Synthetic short rib", "Synthetic cola", restriction, sampleLine, "Page 1 of 1"]) expect(sheet.text).toContain(squeezed(text));
+  expect(sheet.left).toBeGreaterThanOrEqual(35.5);
+  expect(sheet.right).toBeLessThanOrEqual(576.5);
+});
+
+test("a long menu prints over several pages: no dish split, the course's heading again, the restrictions and the page's number on each", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seed();
   await saveRestrictions(fallGala().id);
-  await browserDb((db) => insertNote(db, { title: "Load-In", text: Array.from({ length: 120 }, (_, line) => `Synthetic step ${line}`).join("\n"), eventId: fallGala().id }));
-  await page.goto(`/#/print/kitchen/events/${fallGala().id}`);
-  const printed = page.locator(".kitchen-event-document");
-  await expect(printed.locator(":scope > *").first()).toHaveAttribute("data-restrictions", "restrictions");
-  await expect(page.locator("[data-running-line]")).toBeHidden();
-  await page.emulateMedia({ media: "print" });
-  // Every tag has its picture, its word and a dark outline.
-  const tags = printed.locator(".guest-tag");
-  await expect(tags).toHaveCount(8);
-  expect(await tags.evaluateAll((all) => all.every((tag) => Boolean(tag.querySelector("svg") && tag.textContent)
-    && getComputedStyle(tag).borderTopStyle === "solid" && getComputedStyle(tag).borderTopColor === "rgb(0, 0, 0)"))).toBe(true);
-  await expect(restrictionsBlock(printed)).toHaveCSS("break-inside", "avoid");
-  await expect(page.locator("[data-running-line]")).toHaveText(sampleLine);
-  // The first page's copy is covered.
-  const boxOf = async (selector: string) => (await page.locator(selector).boundingBox())!;
-  const [line, cover] = [await boxOf("[data-running-line]"), await boxOf(".print-running-line--cover")];
-  for (const side of ["x", "y", "width", "height"] as const) expect(Math.abs(line[side] - cover[side])).toBeLessThanOrEqual(1);
-
-  const pdf = await pdfjs.getDocument({ data: Uint8Array.from(await page.pdf({ preferCSSPageSize: true, printBackground: true })) }).promise;
-  expect(pdf.numPages).toBeGreaterThan(1);
-  for (let number = 2; number <= pdf.numPages; number += 1) {
-    const text = (await (await pdf.getPage(number)).getTextContent()).items.map((item) => ("str" in item ? item.str : "")).join("");
-    expect(text.replace(/\s+/g, "")).toContain(sampleLine.replace(/\s+/g, ""));
+  const dishes = Array.from({ length: 30 }, (_, index) => ({ name: `Synthetic dish ${String(index).padStart(2, "0")}`, note: `Synthetic note ${String(index).padStart(2, "0")}: ${"keep warm and serve at once ".repeat(index % 4)}`.trim() }));
+  await browserDb(async (db) => {
+    const recipes = await db.insert(s.recipes).values(dishes.map(({ name }) => ({ name, category: "Mains" }))).returning();
+    const [menu] = await db.select().from(s.kitchenMenus);
+    await db.insert(s.kitchenMenuLines).values(recipes.map((recipe, index) => ({ menuId: menu.id, recipeId: recipe.id, course: "Mains", plannedQuantity: 75, plannedGuests: 75, notes: dishes[index].note })));
+  });
+  await openPrintout(page);
+  const pages = await pdfPages(page);
+  expect(pages.length).toBeGreaterThan(1);
+  for (const [index, { text, right }] of pages.entries()) {
+    for (const part of [sampleLine, `Page ${index + 1} of ${pages.length}`]) expect(text).toContain(squeezed(part));
+    expect(right).toBeLessThanOrEqual(576.5);
   }
+  expect(pages[0].text).not.toContain("Continued");
+  expect(pages[1].text.startsWith("Mains(Continued)")).toBe(true);
+  // Each dish stands on one page, with its whole note.
+  for (const { name, note } of dishes) {
+    const on = pages.filter(({ text }) => text.includes(squeezed(name)));
+    expect(on, name).toHaveLength(1);
+    expect(on[0].text).toContain(squeezed(note));
+  }
+
+  // Print on the Kitchen BEO gives the same pages.
+  await page.goto(`/#/kitchen/events/${fallGala().id}`);
+  await page.evaluate(() => { window.print = () => undefined; });
+  await page.getByRole("button", { name: "Print", exact: true }).click();
+  expect((await pdfPages(page)).map(({ text }) => text)).toEqual(pages.map(({ text }) => text));
 });
 
-test("Print preview and print show only the page content, the restrictions first and the event notes last", async ({ page, isMobile }) => {
+test("Print Preview and Print show only the printout, which says what the page says", async ({ page, isMobile }) => {
   test.skip(isMobile, "Printing is the same on every viewport.");
   await seed();
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
-  // Print preview is under More.
+  const said = () => page.locator("[data-kitchen-line], .kitchen-drink").evaluateAll((lines) => lines.map((each) => each.textContent));
+  await expect(line(page, "Synthetic short rib")).toBeVisible();
+  const onPage = await said();
+  // Print Preview is under More.
   await choose(page.locator('[data-page-header="kitchen.event-menu"]').getByRole("combobox", { name: "More", exact: true }), { label: "Print Preview" });
   await expect(page).toHaveURL(new RegExp(`#/print/kitchen/events/${fallGala().id}$`));
   await expect(page.getByRole("navigation", { name: "Main" })).toHaveCount(0);
-  const document = page.locator(".kitchen-event-document");
-  await expect(document.locator(":scope > *").first()).toHaveAttribute("data-restrictions", "not_reviewed");
-  await expect(document.locator(":scope > *").last().locator(".rich-text")).toHaveText(restriction);
-  await expect(document.getByRole("link")).toHaveCount(0);
+  const paper = page.locator('.kitchen-paper[aria-busy="false"]');
+  await expect(restrictionsBlock(paper)).toHaveAttribute("data-restrictions", "not_reviewed");
+  await expect(paper.locator(".kitchen-paper__ends .rich-text")).toHaveText(restriction);
+  await expect(paper.getByRole("link").filter({ hasNotText: "Back to the Kitchen BEO" })).toHaveCount(0);
+  expect(await said()).toEqual(onPage);
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".print-toolbar")).toBeHidden();
-  await expect(restrictionsBlock(document)).toBeVisible();
+  await expect(restrictionsBlock(paper)).toBeVisible();
 
   // Print on the page: only the printout shows in print media.
   await page.emulateMedia({ media: "screen" });
   await page.goto(`/#/kitchen/events/${fallGala().id}`);
   await page.evaluate(() => { window.print = () => undefined; });
   await page.getByRole("button", { name: "Print", exact: true }).click();
+  await expect(page.locator('.kitchen-event-print .kitchen-paper[aria-busy="false"]')).toBeAttached();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator("body > .kitchen-event-print")).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeHidden();
