@@ -28,7 +28,7 @@ vi.mock("../../src/features/settings/tabs/company", () => ({ CompanyTab: stub("C
 vi.mock("../../src/features/settings/tabs/my-settings", () => ({ MySettingsPage: stub("My settings") }));
 vi.mock("../../src/features/settings/tabs/my-profile", () => ({ MyProfile: stub("My profile") }));
 vi.mock("../../src/features/settings/tabs/my-templates", () => ({ MyTemplates: stub("My templates") }));
-vi.mock("../../src/features/settings/tabs/staff", () => ({ StaffTab: stub("Staff") }));
+vi.mock("../../src/features/settings/tabs/staff", () => ({ StaffTab: stub("Staff"), useAddPeople: () => ({ buttons: null, form: null }) }));
 vi.mock("../../src/features/settings/tabs/records", () => ({
   EventsSettingsTab: stub("Events"), ImportsTab: stub("Imports"), InventorySettingsTab: stub("Inventory"), ListsTab: stub("Lists"),
 }));

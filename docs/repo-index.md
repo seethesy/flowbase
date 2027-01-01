@@ -867,6 +867,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### staff
 
 - `src/features/staff/`
+  - `src/features/staff/add-staff-form.tsx`
   - `src/features/staff/availability.tsx`
   - `src/features/staff/compensation/`
   - `src/features/staff/completed-tasks.tsx`

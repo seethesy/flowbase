@@ -6,7 +6,7 @@ import { fallGala, juniper } from "../fixtures";
 
 const pages = [
   ["/settings", "Settings"], ["/company-settings/company", "Business Settings"],
-  ["/company-settings/staff", "Staff and Roles"],
+  ["/company-settings/staff", "Staff"],
   ["/company-settings/lists", "Lists"], ["/company-settings/events", "Events"],
   ["/company-settings/inventory", "Inventory"], ["/company-settings/imports", "Imports"],
   ["/company-settings/templates", "Templates"],

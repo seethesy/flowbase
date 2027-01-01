@@ -94,13 +94,11 @@ const addNoAccount = (name = "Riley Runner") =>
   admin.send<StaffMember>("POST", "/api/staff", { name, mobile: "2025550199", positions: [] });
 
 describe("staff without accounts", () => {
-  it("an Admin adds one: blank role, no email, listed in the directory but not in Company settings › Users", async () => {
+  it("an Admin adds one: blank role, no email, listed in the directory", async () => {
     const riley = await addNoAccount();
     expect(riley).toMatchObject({ name: "Riley Runner", role: null, hasAccount: false, email: "", status: "active", active: true });
     const listed = await casey.send<StaffMember[]>("GET", "/api/staff");
     expect(listed.find((member) => member.id === riley.id)).toMatchObject({ role: null, hasAccount: false });
-    const users = await admin.send<{ id: string }[]>("GET", "/api/admin/users");
-    expect(users.map((user) => user.id)).not.toContain(riley.id);
     // Only an Admin adds staff.
     expect((await tech.call("POST", "/api/staff", { name: "Someone" })).status).toBe(403);
     // A second person without an email doesn't collide with the first.

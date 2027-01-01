@@ -34,9 +34,10 @@ test("an Admin's Company settings tabs are in order, keep their URL and show onl
 
   await tab(page, "Staff").click();
   await expect(page).toHaveURL(/#\/company-settings\/staff$/);
-  // One page, so no row of sub-tabs.
+  // One page, so no row of sub-tabs: straight to the table.
   await expect(sections).toHaveCount(0);
-  await expect(cards).toHaveText(["Invite a User", "Staff Access", "Time Tracking"]);
+  await expect(cards).toHaveCount(0);
+  await expect(page.locator("#record-panel").getByRole("table")).toHaveCount(1);
   await expect(page.getByRole("link", { name: "Staff Directory" })).toHaveCount(0);
 
   // Each of Records' former cards is on exactly one tab.
@@ -166,7 +167,7 @@ test("a Company settings page and its tabs fit at 1280×800 with the editor open
 test("moving a Company card saves only the Company layout", async ({ page }) => {
   await page.goto("/#/company-settings/staff");
   await startEditing(page);
-  await (await phoneToggle(page, "Time Tracking")).click();
+  await (await phoneToggle(page, "Staff Access")).click();
   await saveAndExit(page);
   const staffBefore = await browserDb((db) => db.select().from(uiLayout).where(eq(uiLayout.pageKey, "settings.staff")));
   expect(staffBefore).toHaveLength(1);

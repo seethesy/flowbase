@@ -54,7 +54,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(inviteUser).mockResolvedValue(user);
   vi.mocked(changeUser).mockResolvedValue(user);
-  vi.mocked(listUsers).mockResolvedValue([user]);
+  vi.mocked(listUsers).mockResolvedValue([{ ...user, hasAccount: true }]);
   sendInvite.mockResolvedValue({ data: {}, error: null });
   sendSignInLink.mockResolvedValue({ data: {}, error: null });
 });

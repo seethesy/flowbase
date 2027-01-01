@@ -9,17 +9,9 @@ import { activeRoleKeys, roleKeySchema } from "../../../shared/access";
 import type { StaffMember } from "../../../shared/staff";
 import { staffApi } from "../../services/staff";
 import {
-  created,
   Button,
   DataTable,
-  AddField,
   FilterBar,
-  FormDrawer,
-  MissingBanner,
-  OptionalGroup,
-  RequiredGroup,
-  RequiredStatus,
-  useRequiredFields,
   PageHeader,
   RecordBubble,
   RoleText,
@@ -28,7 +20,7 @@ import {
   ErrorText,
 } from "../../components/shared";
 import { FilterItem } from "../../components/table-filters";
-import { ListCheckboxes, useListLabels } from "../common/list-fields";
+import { useListLabels } from "../common/list-fields";
 import { roleLabel } from "../../services/users";
 import "../settings/settings.css";
 import { RoundCheck } from "../../components/ui/round-check";
@@ -41,6 +33,7 @@ import { SkillChips, skillFilterOptions, skillOptions, useAnyLabel } from "./ski
 import { refreshSkills, skillsApi, useSkillCatalog } from "../../services/skills";
 import { filterSkillIds, matchesSkillFilter } from "../../../shared/skills";
 import { InviteStaffDrawer } from "../settings/users";
+import { AddStaffForm } from "./add-staff-form";
 import { StaffCard } from "./staff-card";
 import { assignableRoles, hiddenLabel, mobileLabel, shownPositions, statusLabel, yesNoLabel, yesNoValue } from "./staff-labels";
 
@@ -272,61 +265,5 @@ export function StaffDirectory() {
       {inviting && <InviteStaffDrawer onClose={() => setInviting(false)} onSent={() => staff.reload()} />}
       {adding && <AddStaffForm onClose={() => setAdding(false)} onSaved={(member) => { setAdding(false); staff.reload(); navigate(`/staff/${member.id}`); }} />}
     </>
-  );
-}
-
-// An Admin adds a staff member who has no Flowbase account: no
-// invite and no sign-in; their Role stays blank and they get no notifications.
-// An add form: Name in the Required box, Phone number and Positions optional.
-function AddStaffForm({ onClose, onSaved }: { onClose: () => void; onSaved: (member: StaffMember) => void }) {
-  const [name, setName] = useState("");
-  const [mobile, setMobile] = useState("");
-  const [positions, setPositions] = useState<string[]>([]);
-  const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
-  const required = useRequiredFields({ name: Boolean(name.trim()) });
-  const nameMissing = required.shows("name");
-  const save = async () => {
-    if (!required.attempt()) return document.getElementById("new-staff-name")?.focus();
-    setSaving(true); setError("");
-    try {
-      const member = await staffApi.create({ name: name.trim(), mobile: mobile.trim(), positions });
-      // Opens the new staff member's page, so the toast has no Open.
-      return created({
-        lead: <T id="staff.add-staff-form.staff-created">Staff member created</T>,
-        name: member.name,
-        id: member.id,
-        done: () => onSaved(member),
-      });
-    }
-    catch (e) { setError((e as Error).message); }
-    finally { setSaving(false); }
-  };
-  return (
-    <FormDrawer add onClose={onClose}
-      title={<T id="staff.add-staff-form.title">New Staff Member Without an Account</T>}
-      titleHint={<T id="staff.add-staff-form.no-invite-no-sign-in">No invite is sent and they can't sign in. They can be scheduled on shifts and never get notifications.</T>}
-      onSubmit={save} error={error} saving={saving}
-      footerNote={<RequiredStatus missing={required.missing.length} tried={required.tried} />}
-      saveLabel={<T id="staff.add-staff-form.create">Create Staff Member</T>}
-      cancelLabel={<T id="staff.add-staff-form.cancel">Cancel</T>}>
-      <RequiredGroup>
-        <AddField label={<T id="staff.add-staff-form.name">Name</T>} htmlFor="new-staff-name" required errorId="new-staff-name-error"
-          error={nameMissing ? <T id="staff.add-staff-form.name-missing">{"Enter the staff member's name."}</T> : undefined}>
-          <input id="new-staff-name" value={name} maxLength={200} autoFocus aria-required="true"
-            aria-invalid={nameMissing || undefined} aria-describedby={nameMissing ? "new-staff-name-error" : undefined}
-            onChange={(event) => setName(event.target.value)} />
-        </AddField>
-      </RequiredGroup>
-      {required.tried && <MissingBanner count={required.missing.length}>
-        <T id="staff.add-staff-form.banner">Fill in Name to create the staff member.</T>
-      </MissingBanner>}
-      <OptionalGroup>
-        <AddField label={<T id="staff.add-staff-form.phone-number">Phone Number</T>} htmlFor="new-staff-mobile">
-          <input id="new-staff-mobile" type="tel" value={mobile} maxLength={40} onChange={(event) => setMobile(event.target.value)} />
-        </AddField>
-        <ListCheckboxes list="staff_position" legend={<T id="staff.add-staff-form.positions">Positions</T>} values={positions} onChange={setPositions} />
-      </OptionalGroup>
-    </FormDrawer>
   );
 }

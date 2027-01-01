@@ -10,6 +10,7 @@ import { defaultMatrix } from "../../shared/role-permissions";
 import { CopyProvider } from "../../src/app/copy";
 import { queryClient } from "../../src/app/queryClient";
 import { RolesAccessTab } from "../../src/features/settings/tabs/roles-access";
+import { StaffTab } from "../../src/features/settings/tabs/staff";
 import { TestAuth } from "../auth-provider";
 
 // A settings page whose saved layout still names a card the page doesn't have
@@ -51,5 +52,15 @@ it("opens Roles & Access with its own cards when the saved layout names a dashbo
   open("/developer/roles", <RolesAccessTab />);
   // Archived Roles, which the layout doesn't know yet, comes last.
   await waitFor(() => expect(cards()).toEqual(["Areas", "Roles", "Archived Roles"]));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("opens Staff on its table when the saved layout names the cards that invited someone and told about time tracking", async () => {
+  layouts["settings.staff"] = saved("invite", "staff-access", "time-tracking");
+  open("/company-settings/staff", <StaffTab />);
+  await waitFor(() => expect(screen.getByRole("textbox", { name: "Search name or email…" })).toBeInTheDocument());
+  expect(await screen.findByText("No users yet.")).toBeInTheDocument();
+  expect(cards()).toEqual([]);
+  expect(screen.queryByText(/Time tracking is on/)).toBeNull();
   expect(screen.queryByRole("alert")).toBeNull();
 });

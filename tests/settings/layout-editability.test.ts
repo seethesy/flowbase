@@ -62,7 +62,7 @@ describe("live-edit editability coverage", () => {
   it("registers every Settings form and record table as editable", () => {
     for (const [page, block, card] of [
       ["settings.company", "company", "company"], ["settings.defaults", "defaults", "defaults"],
-      ["settings.sms", "sms-settings", "sms-settings"], ["settings.staff", "invite", "invite"],
+      ["settings.sms", "sms-settings", "sms-settings"],
       ["settings.inventory", "ratio-defaults", "ratio-defaults"],
     ]) {
       expect(blockParts[`${page}/${block}`]?.fieldCards).toContain(card);

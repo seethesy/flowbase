@@ -9,7 +9,7 @@ import { companySettingsLink, companySettingsViews, movedSettingsAddress, mySett
 import { keepsOwnTemplates } from "../../../shared/visibility";
 import { CompanyTab } from "./tabs/company";
 import { CompensationTab } from "./tabs/compensation";
-import { StaffTab } from "./tabs/staff";
+import { StaffTab, useAddPeople } from "./tabs/staff";
 import { EventsSettingsTab, ImportsTab, InventorySettingsTab, ListsTab } from "./tabs/records";
 import { HistoryTab } from "./tabs/history";
 import { TemplatesTab } from "./tabs/templates";
@@ -21,7 +21,7 @@ import "./settings.css";
 // src/app/navigation.ts. An address whose page is somewhere else opens it there.
 const titles: Record<CompanySettingsView, ReactNode> = {
   company: <T id="settings.settings-page.settings">Business Settings</T>,
-  staff: <T id="settings.staff.title">Staff and Roles</T>,
+  staff: <T id="settings.staff.title">Staff</T>,
   compensation: <T id="settings.compensation.title">Compensation</T>,
   lists: <T id="settings.lists.title">Lists</T>,
   events: <T id="settings.events.title">Events</T>,
@@ -34,10 +34,11 @@ const titles: Record<CompanySettingsView, ReactNode> = {
 
 export function CompanySettingsPage() {
   const { actor } = usePermissions();
+  const addPeople = useAddPeople();
   const { view: requested } = useParams();
   const location = useLocation();
   const pages: Record<CompanySettingsView, ReactNode> = {
-    // Company has sub-tabs, as Staff and Events do.
+    // Company has sub-tabs, as Events does.
     company: <CompanyTab />,
     staff: <StaffTab />,
     compensation: <CompensationTab />,
@@ -70,7 +71,10 @@ export function CompanySettingsPage() {
     return <NoAccess backTo={mySettingsLink} title={<T id="settings.company-settings.no-access">You don't have access to this part of Company Settings.</T>} />;
   return <>
     <PageHeader pageKey={`settings.${view}`} title={titles[view]}
-      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>} />
+      subtitle={<T id="settings.settings-page.how-flowbase-works-for-the">{"How {crmName} works for the business. Changes apply without a deploy."}</T>}>
+      {view === "staff" && addPeople.buttons}
+    </PageHeader>
     <div id="record-panel">{pages[view]}</div>
+    {view === "staff" && addPeople.form}
   </>;
 }

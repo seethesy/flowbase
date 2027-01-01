@@ -1,10 +1,10 @@
 import { choose } from "../dropdown";
 import { databaseTest as test, expect } from "../auth-fixture";
 import { apiErrorSchema } from "../../../shared/api";
-import { userSchema } from "../../../shared/users";
+import { staffAccessSchema, userSchema } from "../../../shared/users";
 import { mockBrowserAuth, signedInUser, type Page } from "../auth-fixture";
 
-// The invited person's row in Company settings › Staff's Staff access table.
+// The invited person's row in the table on Company Settings › Staff.
 const staffRow = (page: Page) => page.getByRole("row").filter({ hasText: "staff@gmail.com" });
 
 test("an invited Google account reaches its current route and can sign out", async ({
@@ -101,6 +101,7 @@ test("Admin can invite staff, resend/revoke pending invites, and deactivate/reac
     email: "staff@gmail.com",
     status: "pending",
     role: "staff",
+    hasAccount: true,
   };
   let added = false;
   let invited: unknown;
@@ -109,7 +110,7 @@ test("Admin can invite staff, resend/revoke pending invites, and deactivate/reac
     const path = new URL(route.request().url()).pathname;
     if (method === "GET")
       return route.fulfill({
-        json: userSchema.array().parse(added ? [staff] : []),
+        json: staffAccessSchema.array().parse(added ? [staff] : []),
       });
     if (path === "/api/admin/users") {
       invited = route.request().postDataJSON();
@@ -127,10 +128,13 @@ test("Admin can invite staff, resend/revoke pending invites, and deactivate/reac
     });
   });
   await page.goto("/#/company-settings/staff");
-  await page.getByLabel("Email", { exact: true }).fill(staff.email);
-  await choose(page.getByRole("combobox", { name: "Role" }), "part_time_staff");
-  await page.getByLabel("Mobile Number").fill("2025550102");
-  await page.getByRole("button", { name: "Send Invite", exact: true }).click();
+  await page.getByRole("button", { name: "Invite User", exact: true }).click();
+  const form = page.getByRole("dialog", { name: "Invite User" });
+  await form.getByLabel(/^Email/).fill(staff.email);
+  await choose(form.getByRole("combobox", { name: "Role" }), "part_time_staff");
+  await form.getByLabel(/^Mobile Number/).fill("2025550102");
+  await form.getByRole("button", { name: "Send Invite", exact: true }).click();
+  await expect(form).toHaveCount(0);
   await expect(staffRow(page)).toBeVisible();
   expect(invited).toMatchObject({
     email: "staff@gmail.com",

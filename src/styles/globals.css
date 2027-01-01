@@ -3255,23 +3255,6 @@ input.round-check:disabled {
   gap: 8px 20px;
   margin-top: 24px;
 }
-.user-invite-form {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: end;
-  gap: 16px;
-}
-.user-invite-form label {
-  display: grid;
-  gap: 6px;
-  flex: 1 1 180px;
-}
-.user-invite-form input,
-.user-invite-form select {
-  min-width: 0;
-  width: 100%;
-  padding: 10px;
-}
 /* Admin live editing: the header's round pencil, "Edit page". */
 .live-edit-toggle {
   display: grid;

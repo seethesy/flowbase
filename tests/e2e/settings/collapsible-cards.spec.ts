@@ -14,7 +14,6 @@ test("every Settings card folds to its title bar and back, by mouse and keyboard
     ["/settings", ["My Notifications"]],
     ["/company-settings/company?tab=defaults", ["Defaults"]],
     ["/company-settings/company?tab=sms", ["SMS Settings"]],
-    ["/company-settings/staff", ["Invite a User", "Staff Access", "Time Tracking"]],
     // Records' cards on their new tabs.
     ["/company-settings/lists", ["Lists"]],
     ["/company-settings/events", ["Fields"]],
@@ -49,15 +48,15 @@ test("every Settings card folds to its title bar and back, by mouse and keyboard
 });
 
 test("a folded card keeps its live-edit chrome", async ({ page }) => {
-  await page.goto("/#/company-settings/staff");
-  await card(page, "Invite a User").getByRole("button", { name: "Fold Invite a User" }).click();
+  await page.goto("/#/company-settings/history");
+  await card(page, "Recent Changes").getByRole("button", { name: "Fold Recent Changes" }).click();
   await startEditing(page);
-  await expect(await phoneToggle(page, "Invite a User")).toBeVisible();
-  await page.getByRole("toolbar", { name: "Invite a User Tools" }).getByRole("button", { name: "Delete Invite a User", exact: true }).click();
-  await page.getByRole("dialog", { name: "Delete Invite a User?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(card(page, "Invite a User")).toHaveCount(0);
+  await expect(await phoneToggle(page, "Recent Changes")).toBeVisible();
+  await page.getByRole("toolbar", { name: "Recent Changes Tools" }).getByRole("button", { name: "Delete Recent Changes", exact: true }).click();
+  await page.getByRole("dialog", { name: "Delete Recent Changes?", exact: true }).getByRole("button", { name: "Confirm", exact: true }).click();
+  await expect(card(page, "Recent Changes")).toHaveCount(0);
   await cancelEditing(page);
-  await expect(card(page, "Invite a User")).toHaveCount(1);
+  await expect(card(page, "Recent Changes")).toHaveCount(1);
 });
 
 test("Collapse persists on Company settings and a manual fold updates the toggle", async ({ page }) => {

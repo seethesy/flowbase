@@ -261,7 +261,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   saved. One the code dropped isn't returned by `GET /api/layout` and its
   cell stays empty.
   On the Marketing pages, Staffing › Schedule, the BEO page, the proposal
-  page and Settings a built-in listed under removed blocks in `shared/live-edit-renames.ts`
+  page and the Settings, Company Settings and Developer pages a built-in listed
+  under removed blocks in `shared/live-edit-renames.ts`
   closes up instead (`closeUp` in `shared/page-grid.ts`): a row, column or stack
   row only it held goes, a stack left with one line joins its row, the columns
   left share 100% again, and the other cards keep their places.

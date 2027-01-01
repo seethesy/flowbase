@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
-import { codeColumnIds, codeColumnsGrid, newRow, withCodeBlocks } from "../../shared/page-grid";
+import { codeColumnIds, codeColumnsGrid, defaultBoxGrid, newRow, withCodeBlocks } from "../../shared/page-grid";
 import { eventPage, menuItemPage, operationsPage, recipePage, staffPage } from "../../shared/page-layout-defaults";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
@@ -317,4 +317,20 @@ describe("a saved recipe or menu item page layout with cards the page doesn't ha
     const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(Object.keys(recipePage.heights)), { columns: [["notes", "at-a-glance"], ["ingredients", "method", "associated-items"]] }), glance: ["category", "yield"] };
     expect(layoutAsRead("recipes.detail", now)).toEqual(now);
   });
+});
+
+// The page is one table: the cards around it, and the form boxes saved for one of
+// them, leave no gap and keep the layout from being refused when it is saved again.
+it("reads a Company Settings › Staff layout that still has the invitation and time tracking cards", () => {
+  const row = (height: number) => ({ height, cols: [10000], merges: [], stacks: [] });
+  const at = (id: string, y: number): LayoutBlock => ({ kind: "builtin", id, x: 0, y, w: 1, h: 1 });
+  const saved: LayoutDoc = {
+    ...emptyLayout(), grid: { rows: [row(200), row(600), row(200)] }, blocks: [at("invite", 0), at("staff-access", 1), at("time-tracking", 2)],
+    fieldBoxes: { invite: defaultBoxGrid(["invite-email", "invite-role"]) },
+  };
+  const read = layoutAsRead("settings.staff", saved);
+  expect(read.blocks).toEqual([at("staff-access", 0)]);
+  expect(read.grid.rows).toEqual([row(600)]);
+  expect(read.fieldBoxes).toEqual({});
+  expect(layoutProblems("settings.staff", read)).toEqual([]);
 });

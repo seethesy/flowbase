@@ -6868,6 +6868,8 @@
     ],
     "settings.sms-settings.save": [],
     "settings.sms-settings.sms-settings": [],
+    "settings.staff.create-staff": [],
+    "settings.staff.invite-user": [],
     "settings.staff.title": [],
     "settings.system.attempts": [
       "attempts",
@@ -8517,16 +8519,25 @@
     "users.invite-drawer.mobile-missing": [],
     "users.invite-drawer.sign-in-link-sent": [],
     "users.invite-drawer.title": [],
+    "users.staff-access.count.one": [
+      "count"
+    ],
+    "users.staff-access.count.other": [
+      "count"
+    ],
+    "users.staff-access.no-account": [],
+    "users.staff-access.no-match": [],
+    "users.staff-access.people": [],
+    "users.staff-access.person": [],
+    "users.staff-access.search.placeholder": [],
     "users.user-list.cancel-email": [],
     "users.user-list.change-email": [],
     "users.user-list.email": [],
-    "users.user-list.invite-a-user": [],
     "users.user-list.mobile-number": [],
     "users.user-list.no-users-yet": [],
     "users.user-list.role": [],
     "users.user-list.save-email": [],
     "users.user-list.send-invite": [],
-    "users.user-list.staff-access": [],
     "users.user-list.unable-to-load-users": [],
     "vendors.handles.add": [],
     "vendors.handles.placeholder": [],
@@ -9436,7 +9447,8 @@
     "sales.time-tracking": {
       "blocks": [
         "operations",
-        "time"
+        "time",
+        "time-tracking-notice"
       ],
       "fieldCards": []
     },
@@ -9603,9 +9615,7 @@
     },
     "settings.staff": {
       "blocks": [
-        "invite",
-        "staff-access",
-        "time-tracking"
+        "staff-access"
       ],
       "fieldCards": []
     },

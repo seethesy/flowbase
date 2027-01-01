@@ -83,7 +83,6 @@ export const blockParts: Record<string, { tables?: string[]; fieldCards?: string
   "settings.sms/sms-settings": { fieldCards: ["sms-settings"] },
   "settings.compensation/position-rates": { tables: ["settings.compensation.position-rates"] },
   "settings.compensation/staff-rates": { tables: ["settings.compensation.staff-rates"] },
-  "settings.staff/invite": { fieldCards: ["invite"] },
   "settings.staff/staff-access": { tables: ["settings.staff-access"] },
   "settings.inventory/ratio-defaults": { fieldCards: ["ratio-defaults"] },
   "settings.inventory/pull-list-buffer": { fieldCards: ["pull-list-buffer"] },
@@ -284,6 +283,7 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("sales.reports", "controls", ["actions"]),
   ...parts("sales.reports", "report", ["booked-by-month", "pipeline", "win-rates"]),
   ...parts("sales.time-tracking", "report", ["operations", "time"]),
+  ...parts("sales.time-tracking", "controls", ["time-tracking-notice"]),
   ...parts("sales.tracker", "controls", ["filters"]),
   ...parts("sales.tracker", "report", ["table"]),
   ...parts("settings.collector", "form", ["monitoring", "sites"]),
@@ -293,7 +293,6 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("settings.sms-outbox", "history", ["sms"]),
   // The Company and Staff sub-tabs' and personal Settings' editors with their own controls.
   ...parts("settings.notifications", "controls", ["general", "email-settings", "keyboard-shortcuts"]),
-  ...parts("settings.staff", "controls", ["time-tracking"]),
   ...parts("settings.roles", "controls", ["roles", "archived-roles", "areas"]),
   // Compensation: the hours a person enters or approves, and each page's figures.
   ...parts("compensation.hours", "form", ["confirm", "approve-team", "approve", "time"]),

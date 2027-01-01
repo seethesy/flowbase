@@ -73,10 +73,9 @@ test.describe("a Software Engineer on Roles & Access", () => {
     await expect(page.getByLabel("Inventory and Bar for Event Lead", { exact: true })).toBeVisible();
 
     await page.goto("/#/company-settings/staff");
-    // Staff access shows ten people a page; a longer list is searched.
-    const search = page.locator("section.panel", { hasText: "Staff Access" }).getByRole("textbox", { name: "Search", exact: true });
+    // Ten people a page: the search brings theirs up.
     await expect(page.getByLabel(/^Role for /).first()).toBeVisible();
-    if (await search.count()) await search.fill(staff.name);
+    await page.getByRole("textbox", { name: "Search name or email…" }).fill(staff.name);
     await choose(page.getByLabel(`Role for ${staff.name}`), { label: "Event Lead" });
     await expect(page.getByLabel(`Role for ${staff.name}`)).toContainText("Event Lead");
     await page.goto(rolesTab);
@@ -178,11 +177,10 @@ databaseTest("a Sales Manager's Company settings is Templates alone", async ({ p
 
 // Only a Software Engineer gives and takes the Software Engineer role; an Admin
 // sees who has it, and nothing on those people's rows gives or takes access.
-const staffAccess = (page: Page) => page.locator("section.panel", { hasText: "Staff Access" });
 async function accessRow(page: Page, name: string) {
   await page.goto("/#/company-settings/staff");
-  await staffAccess(page).getByRole("textbox", { name: "Search", exact: true }).fill(name);
-  const row = staffAccess(page).getByRole("row").filter({ hasText: name });
+  await page.getByRole("textbox", { name: "Search name or email…" }).fill(name);
+  const row = page.getByRole("row").filter({ hasText: name });
   await expect(row).toBeVisible();
   return row;
 }
@@ -202,11 +200,9 @@ test("an Admin sees who is a Software Engineer and can't give, take or change it
   await expect(row.getByRole("button", { name: "Deactivate" })).toHaveCount(0);
   const other = await accessRow(page, staff.name);
   expect(await roleOptions(page, other.getByRole("combobox", { name: `Role for ${staff.name}` }))).not.toContain("Software Engineer");
-  const invite = page.locator("section.panel", { hasText: "Invite a User" });
+  await page.getByRole("button", { name: "Invite User", exact: true }).click();
+  const invite = page.getByRole("dialog", { name: "Invite User" });
   expect(await roleOptions(page, invite.getByRole("combobox", { name: "Role" }))).not.toContain("Software Engineer");
-  await startEditing(page);
-  await expectNoCrowding(staffAccess(page).locator(".filter-row").first());
-  await cancelEditing(page);
 });
 
 databaseTest("a Software Engineer gives the role to someone and takes it back", async ({ browser }) => {

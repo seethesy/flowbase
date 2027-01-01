@@ -472,7 +472,7 @@ export const stackedOnPhone = {
     "kitchen.menus", "kitchen.overview", "kitchen.packages", "kitchen.photos", "leads.contracts", "leads.inbox", "leads.payment",
     "marketing.events", "marketing.influencers", "marketing.orders", "marketing.partners", "marketing.photos", "notes.list", "production.overview",
     "proposals.library", "recipes.client-book", "recipes.list", "sales.invoices", "sales.past-events",
-    "sales.pipeline", "sales.pricing", "sales.tracker", "sops.library", "staff.list", "staff.payroll", "tasks.all", "tasks.templates",
+    "sales.pipeline", "sales.pricing", "sales.time-tracking", "sales.tracker", "sops.library", "staff.list", "staff.payroll", "tasks.all", "tasks.templates",
     "vendors.list", "venues.list",
   ],
   // Filled in from top to bottom and sent as one. Every Settings, Company
@@ -899,7 +899,6 @@ export const settingsFieldCards: Record<string, string[]> = {
   "settings.company": ["company"],
   "settings.defaults": ["defaults"],
   "settings.sms": ["sms-settings"],
-  "settings.staff": ["invite"],
   "settings.inventory": ["ratio-defaults", "pull-list-buffer"],
 };
 
@@ -985,7 +984,7 @@ export const removedFields: Partial<Record<SourceKey, readonly string[]>> = {
   events: leadOwnedEventFields,
   // A proposal's notes are its Notes card's, and its status is its lead's.
   proposals: ["approvalStatus", "notes", "stage"],
-  "settings-fields": ["beo-approval-warning", "beo-key-fields"],
+  "settings-fields": ["beo-approval-warning", "beo-key-fields", "invite-email", "invite-mobile", "invite-role"],
 };
 
 // Fields a record type keeps for its lists, exports and imports and never shows

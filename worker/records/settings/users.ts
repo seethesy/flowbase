@@ -1,9 +1,11 @@
-import { and, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   nextUserStatus,
+  staffAccessSchema,
   userSchema,
   type InviteInput,
+  type StaffAccess,
   type UserAction,
 } from "../../../shared/users";
 import type { AccountChange } from "../../../shared/recent-changes";
@@ -28,9 +30,16 @@ export const toUser = (row: typeof users.$inferSelect) =>
     invitedAt: row.invitedAt.toISOString(),
     activatedAt: row.activatedAt?.toISOString() ?? null,
   });
-// Company settings › Users lists accounts; staff without one live only in the directory.
-export const listUsers = async (db: Db) =>
-  (await db.select().from(users).where(eq(users.hasAccount, true)).orderBy(desc(users.createdAt))).map(toUser);
+// Company Settings › Staff: every account and invitation, newest first, with the
+// staff who have no account (their stored role is never used, so it shows blank).
+export const listUsers = async (db: Db): Promise<StaffAccess[]> => {
+  const rows = await db.select().from(users).where(or(eq(users.hasAccount, true), isNull(users.archivedAt))).orderBy(desc(users.createdAt));
+  return rows.map((row) => row.hasAccount
+    ? { ...toUser(row), hasAccount: true }
+    : staffAccessSchema.parse({
+      ...row, role: null, invitedAt: row.invitedAt.toISOString(), activatedAt: row.activatedAt?.toISOString() ?? null,
+    }));
+};
 
 export async function inviteUser(db: Db, actor: Actor, input: InviteInput) {
   // Only a stored, active role can be given.

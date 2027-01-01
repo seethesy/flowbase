@@ -36,6 +36,15 @@ export const userSchema = inviteInputSchema.extend({
   activatedAt: z.iso.datetime().nullable(),
 });
 export type User = z.infer<typeof userSchema>;
+// A row of Company Settings › Staff: everyone with an account or an invitation,
+// and the staff who have none, whose role is blank and whose email and phone may be.
+export const staffAccessSchema = userSchema.extend({
+  email: z.string(),
+  role: roleKeySchema.nullable(),
+  mobile: z.string(),
+  hasAccount: z.boolean(),
+});
+export type StaffAccess = z.infer<typeof staffAccessSchema>;
 // An invite or Resend invite answers with how the email went out:
 // a sign-in link when the person already has a sign-in.
 export const userDeliverySchema = userSchema.extend({

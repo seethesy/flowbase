@@ -73,7 +73,6 @@ const fieldCardPages: Record<string, string> = {
   "settings.company/company": "/#/company-settings/company",
   "settings.defaults/defaults": "/#/company-settings/company?tab=defaults",
   "settings.sms/sms-settings": "/#/company-settings/company?tab=sms",
-  "settings.staff/invite": "/#/company-settings/staff",
   "settings.inventory/ratio-defaults": "/#/company-settings/inventory",
   "settings.inventory/pull-list-buffer": "/#/company-settings/inventory",
 };
