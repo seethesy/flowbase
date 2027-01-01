@@ -210,6 +210,8 @@ test("Undo takes back the last stroke, and Cancel asks before unsaved strokes ar
   const photo = picture(page, "Photo 001");
   await startMarking(page);
   await expect(button(page, "Undo")).toBeDisabled();
+  // The action bar would lie over the tools.
+  await expect(page.locator(".action-bar-host")).toBeHidden();
   await drag(page, photo, [0.2, 0.2], [0.4, 0.2]);
   await expect(button(page, "Undo")).toBeEnabled();
   await drag(page, photo, [0.2, 0.6], [0.4, 0.6]);

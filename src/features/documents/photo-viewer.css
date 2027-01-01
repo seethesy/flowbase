@@ -18,6 +18,8 @@
   color: var(--sidebar-text-strong);
 }
 .photo-viewer:focus { outline: none; }
+/* The viewer's own tools are where the action bar sits, so the bar steps aside. */
+body:has(.photo-viewer) .action-bar-host { visibility: hidden; }
 .photo-viewer[data-marking] {
   grid-template:
     "head end" auto
