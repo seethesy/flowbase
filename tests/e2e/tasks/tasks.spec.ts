@@ -724,6 +724,12 @@ test("the task page doesn't crowd at 1280×800, in Edit and with the page editor
   for (const id of ["details", "notes"]) await expectNoCrowding(block(page, id));
   // Due date and time share a line inside Details.
   await expect(timeGroup(block(page, "details"), "Due Time")).toBeVisible();
+  // Event opens its list with a search box on top.
+  await block(page, "details").getByRole("combobox", { name: "Event", exact: true }).click();
+  await expect(page.getByRole("searchbox", { name: "Search Options" })).toBeVisible();
+  await expect(page.getByRole("listbox").last().getByRole("option", { name: new RegExp(fallGala().title) })).toBeVisible();
+  await expectNoCrowding(page.locator(".fb-select-list"));
+  await page.keyboard.press("Escape");
   await cancelRecord(page, pageKey);
   await startEditing(page);
   await expectNoCrowding(page.locator(".record-page-heading"));

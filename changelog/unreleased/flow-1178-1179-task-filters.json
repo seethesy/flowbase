@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "Improved",
+    "text": "Picking an event for a task, proposal, BEO or marketing order starts with the coming events, and typing finds any event you can open by its name, client or venue.",
+    "area": "Other",
+    "link": "/tasks/all",
+    "keys": ["FLOW-1178"]
+  }
+]

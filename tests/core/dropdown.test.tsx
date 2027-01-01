@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { Dropdown } from "../../src/components/ui/Dropdown";
+import { Dropdown, type DropdownOption } from "../../src/components/ui/Dropdown";
 import { peopleOptions } from "../../src/components/ui/people-picker";
 import { StatusSelect } from "../../src/components/ui/status-pill";
 
@@ -64,6 +64,35 @@ describe("Dropdown", () => {
     await user.click(screen.getByRole("combobox", { name: "Ingredient" }));
     await user.type(screen.getByRole("searchbox"), " SAFFRON  thr ");
     expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Saffron threads"]);
+  });
+
+  it("shows only what the server found for the text typed, and Enter waits for that text's own answer", async () => {
+    const user = userEvent.setup();
+    const onPick = vi.fn<(value: string) => void>();
+    const offered = [{ value: "", label: "No event" }, { value: "fair", label: "Street fair" }];
+    const list = (found: { text: string; options: DropdownOption[] } | null) => (
+      <Dropdown searchable aria-label="Event" value="" options={offered} found={found} onQueryChange={() => {}} onValueChange={onPick} />
+    );
+    const { rerender } = render(list(null));
+    const shown = () => screen.queryAllByRole("option").map((option) => option.textContent);
+    await user.click(screen.getByRole("combobox", { name: "Event" }));
+    expect(shown()).toEqual(["No event", "Street fair"]);
+    await user.type(screen.getByRole("searchbox"), "birch");
+    expect(shown()).toEqual([]);
+    // Found by something the option's text doesn't say; its first choice can't be picked.
+    const birch = { text: "birch", options: [{ value: "taken", label: "Brunch", disabled: true }, { value: "gala", label: "Gala" }, { value: "ball", label: "Ball" }] };
+    rerender(list(birch));
+    expect(shown()).toEqual(["Brunch", "Gala", "Ball"]);
+    await user.hover(screen.getByRole("option", { name: "Ball" }));
+    await user.clear(screen.getByRole("searchbox"));
+    expect(shown()).toEqual(["No event", "Street fair"]);
+    await user.type(screen.getByRole("searchbox"), "har");
+    await user.keyboard("{Enter}");
+    expect(shown()).toEqual([]);
+    expect(onPick).not.toHaveBeenCalled();
+    await user.clear(screen.getByRole("searchbox"));
+    await user.type(screen.getByRole("searchbox"), "birch{Enter}");
+    expect(onPick).toHaveBeenCalledExactlyOnceWith("gala");
   });
 
   it("focuses the search box once the list shows, and Tab moves on from the trigger", async () => {

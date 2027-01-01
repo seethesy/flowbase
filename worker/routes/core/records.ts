@@ -31,6 +31,7 @@ import {
   idParam,
   pageRequest,
   parseBody,
+  queryList,
   queryParam,
   recordRunner,
   sendPage,
@@ -177,6 +178,10 @@ export function recordRoutes(options: {
       // ?heading=events: only what the Events heading lists (Canceled only
       // when ?status= names it).
       heading: c.req.query("heading") === "events" ? ("events" as const) : undefined,
+      // ?id=a&id=b: these events, whatever their status.
+      ids: queryList(c, "id", uuid),
+      // ?order=coming: the coming events first, for a list to pick from.
+      order: c.req.query("order") === "coming" ? ("coming" as const) : undefined,
       // ?status=a,b: events in any of these statuses; unknown values are ignored.
       statuses: (c.req.query("status") ?? "")
         .split(",")

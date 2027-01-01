@@ -7,14 +7,14 @@ import { LabelT, Plural, T, useCopy } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
 import { useResource } from "../../app/useResource";
 import { useUnsavedEdits } from "../../app/unsavedEdits";
-import { useDebounced } from "../../app/paging";
+import { usePickerRows } from "../../app/picker-search";
 import { AppDialog as Dialog, Button, ErrorText, RecordBubble, confirmDialog, markCreated, showToast } from "../../components/shared";
 import { Dropdown } from "../../components/ui/Dropdown";
 import { RoundCheck } from "../../components/ui/round-check";
 import { peopleOptions } from "../../components/ui/people-picker";
-import { eventsApi } from "../../services/core";
 import { leadsApi } from "../../services/leads";
 import { tasksApi } from "../../services/tasks";
+import { useEventSearch } from "../events/event-search";
 import { chipSummary, DueChip, PeopleChip } from "./task-chips";
 import { useActiveStaff } from "./task-people";
 import { createTasksTogether } from "./task-writes";
@@ -313,36 +313,41 @@ function SharedStrip({ review, staff, fixedRecord }: { review: TaskReview; staff
   );
 }
 
-// An event or a lead, searched by name; `fixed` only names it.
+// An event or a lead, found as the tables find them; `fixed` only names it. The
+// chosen one takes its name from its option, so nothing else belongs there.
 function RecordChip({ value, fixed, onChange }: { value: ReviewRecord | null; fixed: boolean; onChange: (record: ReviewRecord | null) => void }) {
-  const [search, setSearch] = useState("");
-  const term = useDebounced(search.trim());
   const label = useCopy("tasks.review-list.record", "Record");
   const noneText = useCopy("tasks.review-list.no-record", "No record");
   const eventsGroup = useCopy("tasks.review-list.events", "Events");
   const leadsGroup = useCopy("tasks.review-list.leads", "Leads");
-  const events = useResource(["events", "picker", term], async () => (await eventsApi.list({ search: term || undefined })).rows, { reference: true, keepPrevious: true, enabled: !fixed });
-  const leads = useResource(["leads", "picker", term], async () => (await leadsApi.list({ search: term || undefined })).rows, { reference: true, keepPrevious: true, enabled: !fixed });
-  const options = [
-    { value: "", label: noneText, text: noneText },
-    ...(value && ![...(events.data ?? []), ...(leads.data ?? [])].some((each) => each.id === value.id)
-      ? [{ value: `${value.kind}:${value.id}`, label: value.title, text: value.title }] : []),
-    ...(events.data ?? []).map((event) => ({ value: `event:${event.id}`, label: event.title, text: event.title, group: eventsGroup })),
-    ...(leads.data ?? []).map((lead) => {
+  const events = useEventSearch(!fixed);
+  const leads = usePickerRows("leads", events.text, (search) => leadsApi.list({ search }), !fixed);
+  const records = (eventRows: typeof events.first, leadRows: typeof leads.first) => [
+    ...eventRows.map((event) => ({ value: `event:${event.id}`, label: event.title, text: event.title, group: eventsGroup })),
+    ...leadRows.map((lead) => {
       const name = lead.eventName?.trim() || lead.name;
       return { value: `lead:${lead.id}`, label: name, text: name, group: leadsGroup };
     }),
+  ];
+  const first = records(events.first, leads.first);
+  // The events lead, so the list waits for them; the leads follow once found.
+  const found = events.found && records(events.found, leads.found ?? []);
+  const options = [
+    { value: "", label: noneText, text: noneText },
+    ...(value && !first.some((each) => each.value === `${value.kind}:${value.id}`)
+      ? [{ value: `${value.kind}:${value.id}`, label: value.title, text: value.title }] : []),
+    ...first,
   ];
   const summary = chipSummary(<Link2 size={14} aria-hidden="true" />, <T id="tasks.review-list.record">Record</T>,
     value ? <RecordBubble kind={value.kind} id={value.id} oneLine>{value.title || "…"}</RecordBubble> : "-");
   return (
     <span className={`task-chip${value ? " task-chip--set" : ""}`}>
-      {fixed ? summary : <Dropdown variant="pill" searchable aria-label={label} onQueryChange={setSearch}
+      {fixed ? summary : <Dropdown variant="pill" searchable aria-label={label} onQueryChange={events.onQueryChange} found={found ? { text: events.text, options: found } : null}
         value={value ? `${value.kind}:${value.id}` : ""} options={options} summary={summary}
         onValueChange={(picked) => {
           if (!picked) return onChange(null);
           const [kind, id] = picked.split(":") as ["event" | "lead", string];
-          onChange({ kind, id, title: options.find((each) => each.value === picked)?.text ?? "" });
+          onChange({ kind, id, title: [...(found ?? []), ...options].find((each) => each.value === picked)?.text ?? "" });
         }} />}
     </span>
   );

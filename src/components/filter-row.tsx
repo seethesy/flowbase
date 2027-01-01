@@ -9,7 +9,7 @@ import { formatBusinessDate } from "../../shared/time";
 import { plainWords, useFilterWords } from "./filter-words";
 import { pickedFor, setPickedFor, usePickedVersion } from "./table-filters";
 import { Button } from "./ui/button";
-import { Dropdown, type DropdownOption } from "./ui/Dropdown";
+import { Dropdown, type DropdownOption, type DropdownProps } from "./ui/Dropdown";
 
 // A Table organizer's filter row: search and filters, Clear, then
 // the table's actions on the right (Saved views, Columns, Export CSV). The
@@ -335,18 +335,20 @@ export function DateFilter({ label, ...input }: { label: ReactNode } & Omit<Inpu
 export const filterCount = (label: ReactNode, value: readonly unknown[]) =>
   value.length ? <FactText>{label}<FactDot /><b>{value.length}</b></FactText> : undefined;
 // "Status" when nothing is chosen, "Status · 2" once it has choices; the list
-// has a checkbox per option and a search box.
+// has a checkbox per option and a search box, which filters the options, or asks
+// the server for them (`found` and `onQueryChange`, as in Dropdown).
 export function MultiFilter({
   label,
   options,
   value,
   onChange,
+  ...search
 }: {
   label: string;
   options: DropdownOption[];
   value: string[];
   onChange: (value: string[]) => void;
-}) {
+} & Pick<DropdownProps, "found" | "onQueryChange">) {
   return (
     <Dropdown
       multiple
@@ -360,6 +362,7 @@ export function MultiFilter({
       options={options}
       value={value}
       onValueChange={onChange}
+      {...search}
     />
   );
 }

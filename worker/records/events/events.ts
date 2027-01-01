@@ -55,6 +55,7 @@ import {
   utcToBusinessTime,
 } from "../../../shared/time";
 import { hideFields, listHistoryPage, writeAudit } from "../../audit/log";
+import { among } from "../../db/among";
 import type { Db, DbLike } from "../../db/client";
 import { markPlanningStale } from "./planning-stale";
 import {
@@ -84,6 +85,7 @@ import {
   keyset,
   type Page,
   type PageRequest,
+  type SortKey,
 } from "../core/paging";
 import { findVisibleClient, getClient, updateShownContact } from "../sales/clients";
 import { hasSalesperson, salespeopleOf, salespersonIdsSql, salespersonNamed, writeEventSalespeople } from "../sales/salespeople";
@@ -259,6 +261,24 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
   });
 }
 
+// The order of a list to pick an event from: the coming events, the soonest first
+// (today in New York counts as coming), then those with no date yet, then the past
+// ones, the latest first.
+function comingFirst(): SortKey<EventRow>[] {
+  const today = businessTimeToUtc(utcToBusinessTime(new Date()).date, "00:00");
+  const group = (row: EventRow) => (row.dateTbd ? 1 : row.startsAt >= today ? 0 : 2);
+  const start = sql`extract(epoch from date_trunc('milliseconds', ${events.startsAt})) * 1000`;
+  return [
+    { column: sql`case when ${events.dateTbd} then 1 when ${gte(events.startsAt, today)} then 0 else 2 end`, type: "number", of: group },
+    {
+      column: sql`case when ${events.dateTbd} or ${gte(events.startsAt, today)} then ${start} else -${start} end`,
+      type: "number",
+      of: (row) => (group(row) === 2 ? -row.startsAt.getTime() : row.startsAt.getTime()),
+    },
+    { column: events.id, type: "uuid", of: (row) => row.id },
+  ];
+}
+
 export async function listEvents(
   db: Db,
   actor: Actor,
@@ -280,11 +300,16 @@ export async function listEvents(
     // The Events heading's lists show Pending, Confirmed and Finished, and
     // Canceled only when `statuses` asks for it.
     heading?: "events";
+    // These events, whatever their status and also deleted ones: the chosen
+    // events of a filter, to name them.
+    ids?: string[];
+    // For a list to pick from; the soonest first when it isn't given.
+    order?: "coming";
   },
   page: PageRequest = {},
 ): Promise<Page<FlowEvent>> {
   const paging = keyset<EventRow>(
-    [
+    filter.order === "coming" ? comingFirst() : [
       { column: events.startsAt, type: "timestamp", of: (row) => row.startsAt, desc: !!filter.period },
       { column: events.id, type: "uuid", of: (row) => row.id, desc: !!filter.period },
     ],
@@ -298,14 +323,15 @@ export async function listEvents(
     .where(
       and(
         visibleEvents(actor),
-        filter.archived ? and(isNotNull(events.archivedAt), notDeleted("event", events.id)) : isNull(events.archivedAt),
+        filter.ids ? among(events.id, filter.ids) : undefined,
+        filter.archived ? and(isNotNull(events.archivedAt), notDeleted("event", events.id)) : filter.ids ? undefined : isNull(events.archivedAt),
         filter.clientId ? eq(events.clientId, filter.clientId) : undefined,
         filter.venueId ? eq(events.venueId, filter.venueId) : undefined,
-        // A Canceled event is listed only when it is asked for by status, in
-        // the Lost period, or among archived events.
+        // A Canceled event is listed only when it is asked for by status or by its
+        // id, in the Lost period, or among archived events.
         filter.statuses?.length
           ? inArray(events.status, filter.statuses)
-          : filter.period || filter.archived ? undefined : ne(events.status, "canceled"),
+          : filter.period || filter.archived || filter.ids ? undefined : ne(events.status, "canceled"),
         // The Events heading leaves Canceled out unless the status filter
         // names it (its Canceled option).
         filter.heading === "events" && !filter.statuses?.includes("canceled") ? inEventsHeading() : undefined,

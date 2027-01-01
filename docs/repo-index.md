@@ -216,6 +216,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/events/event-proposals.tsx`
   - `src/features/events/event-pull-list.tsx`
   - `src/features/events/event-salesperson.tsx`
+  - `src/features/events/event-search.ts`
   - `src/features/events/event-staff.tsx`
   - `src/features/events/event-status-change.tsx`
   - `src/features/events/event-status.tsx`
@@ -1058,6 +1059,7 @@ App-wide code every area uses.
   - `src/app/page-transition.ts`
   - `src/app/paging.tsx`
   - `src/app/permissions.tsx`
+  - `src/app/picker-search.ts`
   - `src/app/profile-pictures.ts`
   - `src/app/queryAreas.ts`
   - `src/app/queryClient.ts`

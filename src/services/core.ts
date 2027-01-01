@@ -281,13 +281,18 @@ export const eventsApi = {
       // Only what the Events heading lists (Negotiation onward, and
       // Lost records that got that far).
       heading?: "events";
+      // These events, whatever their status; the ones the person can't open are
+      // left out.
+      ids?: string[];
+      // The coming events first, for a list to pick from.
+      order?: "coming";
     } = {},
     cursor?: string,
   ) => {
-    const { statuses, ...rest } = filter;
+    const { statuses, ids, ...rest } = filter;
     return requestPage(
       eventSchema,
-      `/api/events${query({ ...rest, status: statuses?.join(","), cursor })}`,
+      `/api/events${query({ ...rest, status: statuses?.join(","), id: ids, limit: ids && String(ids.length), cursor })}`,
     );
   },
   get: (id: string) => request(eventSchema, at("events", id)),

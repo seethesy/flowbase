@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { FlowEvent } from "../../../shared/core-records";
 import { useResource } from "../../app/useResource";
 import { eventsApi } from "../../services/core";
-import type { HeldEvent } from "./event-picker";
+import type { HeldEvent } from "./event-search";
 
 // The Event field of a form that opens with an event (an order's, a design's).
 // The form keeps that event, known by its id, until another one or "No event" is
