@@ -57,6 +57,15 @@ describe("Dropdown", () => {
     expect(trigger).toHaveFocus();
   });
 
+  it("finds an option whatever the capitals and spaces typed", async () => {
+    const user = userEvent.setup();
+    render(<Dropdown searchable aria-label="Ingredient" value="" onValueChange={() => {}}
+      options={[{ value: "saffron", label: "Saffron threads" }, { value: "salt", label: "Salt" }]} />);
+    await user.click(screen.getByRole("combobox", { name: "Ingredient" }));
+    await user.type(screen.getByRole("searchbox"), " SAFFRON  thr ");
+    expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Saffron threads"]);
+  });
+
   it("focuses the search box once the list shows, and Tab moves on from the trigger", async () => {
     const user = userEvent.setup();
     render(<>

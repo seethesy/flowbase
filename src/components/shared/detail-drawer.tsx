@@ -35,6 +35,7 @@ export function DetailDrawer({
   closeButton = sheet !== "bottom",
   titleHint,
   unsaved = false,
+  returnFocus,
 }: {
   open: boolean;
   onClose: () => void;
@@ -54,6 +55,8 @@ export function DetailDrawer({
   closeButton?: boolean;
   // The card holds work typing alone doesn't show (rows made by a paste).
   unsaved?: boolean;
+  // Where the keyboard goes on closing, when it isn't back to what opened it.
+  returnFocus?: () => HTMLElement | null | undefined;
 }) {
   const previousFocus = useRef<HTMLElement | null>(
     document.activeElement as HTMLElement,
@@ -117,7 +120,7 @@ export function DetailDrawer({
           }}
           onCloseAutoFocus={(e) => {
             e.preventDefault();
-            previousFocus.current?.focus();
+            (returnFocus?.() ?? previousFocus.current)?.focus();
           }}
           onInteractOutside={ignoreActionBar}
           className={kind}

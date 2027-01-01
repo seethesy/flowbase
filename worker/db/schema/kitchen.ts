@@ -37,6 +37,8 @@ export const recipes = pgTable(
     beoNote: text("beo_note").notNull().default(""),
     yieldServings: quantity("yield_servings"),
     portionSize: text("portion_size").notNull().default(""),
+    // How many pieces a guest gets, for food planned in pieces (shared/pieces.ts).
+    piecesPerGuest: quantity("pieces_per_guest"),
     allergens: jsonb("allergens").$type<string[]>().notNull().default([]),
     dietaryTags: jsonb("dietary_tags").$type<string[]>().notNull().default([]),
     active: boolean("active").notNull().default(true),
@@ -44,6 +46,7 @@ export const recipes = pgTable(
   (table) => [
     oneOf("recipes_kind_check", table.kind, recipeKinds),
     check("recipes_cost_each_check", sql`${table.costEachCents} >= 0`),
+    check("recipes_pieces_per_guest_check", sql`${table.piecesPerGuest} > 0 and ${table.piecesPerGuest} <= 50`),
     index("recipes_stock_item_idx").on(table.stockItemId),
     index("recipes_name_idx").on(table.category, sql`lower(${table.name})`),
     // Global search: fuzzy dish names.
@@ -94,8 +97,13 @@ export const kitchenMenuLines = pgTable(
       .notNull()
       .references(() => recipes.id),
     course: text("course").notNull(),
-    // null is TBD.
+    // Servings; null is TBD.
     plannedQuantity: quantity("planned_quantity"),
+    // The event's guest count when the servings were set: fewer servings than
+    // guests means the dish isn't for everyone (shared/pieces.ts).
+    plannedGuests: integer("planned_guests"),
+    // The number of pieces typed over the recommended one.
+    pieces: integer("pieces"),
     notes: text("notes").notNull().default(""),
     sourceKey: text("source_key"),
     edited: boolean("edited").notNull().default(false),
@@ -117,6 +125,7 @@ export const kitchenMenuLines = pgTable(
       "kitchen_menu_lines_quantity_check",
       sql`${table.plannedQuantity} is null or ${table.plannedQuantity} >= 0`,
     ),
+    check("kitchen_menu_lines_pieces_check", sql`${table.pieces} >= 0`),
     oneOf("kitchen_menu_lines_progress_check", table.progress, kitchenProgresses),
     oneOf("kitchen_menu_lines_display_check", table.display, ["", ...kitchenDisplays]),
   ],

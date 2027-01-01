@@ -25,6 +25,7 @@ import {
   startCountInputSchema,
   transferInputSchema,
 } from "../../../shared/inventory";
+import { quickItemSchema } from "../../../shared/quick-item";
 import { id as uuid, withVersion } from "../../../shared/schema-primitives";
 import { unitSchema } from "../../../shared/units";
 import { requireActor, requireAnyPermission, requirePermission, type ResolveActor } from "../../auth";
@@ -46,6 +47,7 @@ import {
 } from "../../hono";
 import { changeItemsLocation } from "../../records/inventory/change-location";
 import { listAction } from "../../records/inventory/inventory-common";
+import { addQuickItem } from "../../records/inventory/quick-item";
 import { pendingInventoryChanges, submitInventoryChanges } from "../../records/inventory/inventory-approvals";
 import {
   addMovement,
@@ -179,6 +181,12 @@ export function inventoryRoutes(options: {
         }, pageRequest(c)),
       ),
     );
+  });
+  // An item added from the list that picks one, on a recipe.
+  routes.post("/items/quick", requireAnyPermission("inventory.write", "recipes.write"), async (c) => {
+    const input = await parseBody(c, quickItemSchema);
+    requireList(c, input.list, "write");
+    return c.json(await record(c, (db, actor) => addQuickItem(db, actor, input)), 201);
   });
   routes.post("/items/changes", requirePermission("inventory.changes.request"), async (c) => {
     const input = await parseBody(c, inventoryChangesSchema);

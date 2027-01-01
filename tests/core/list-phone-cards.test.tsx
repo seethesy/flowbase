@@ -107,7 +107,7 @@ it("shows a person's positions, status, phone and email", async () => {
 it("shows a dish's type, course and dietary tags", async () => {
   const dish: Recipe = {
     id: "b2000000-0000-4000-8000-000000000001", kind: "menu_item", name: "Test Tart", category: "Dessert", subcategory: "", otherCategories: [], description: "",
-    lines: [], steps: [], finishingNote: "", beoNote: "", yield: null, allergens: ["Dairy"], allergenNote: "", dietaryTags: ["Vegetarian", "Nut Free"],
+    lines: [], steps: [], finishingNote: "", beoNote: "", yield: null, piecesPerGuest: null, allergens: ["Dairy"], allergenNote: "", dietaryTags: ["Vegetarian", "Nut Free"],
     stock: null, costEachCents: null, cost: null, costHidden: true, duplicates: [], active: true, archivedAt: null, createdAt: at, updatedAt: at,
   };
   serve({ "/api/recipes": [dish] });

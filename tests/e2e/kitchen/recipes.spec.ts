@@ -86,14 +86,13 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
     page.getByRole("heading", { name: "Tuscan Chicken", level: 1 }),
   ).toBeVisible();
   // $54.15, $0.54 a serving, two lines with no cost.
-  await expect(page.getByRole("row", { name: /^Batch Cost \$54\.15/ })).toBeVisible();
-  await expect(page.getByRole("row", { name: /^Per Serving \$0\.54/ })).toBeVisible();
-  await expect(page.getByText("2 lines have no cost and count as $0.")).toBeVisible();
+  const ingredients = block(page, "ingredients");
+  const totals = ingredients.locator(".recipe-totals > div");
+  await expect(totals).toHaveText([/^Batch Cost\s*\$54\.15$/, /^Per Serving\s*\$0\.54$/]);
+  await expect(page.getByText("2 ingredients have no cost and count as $0.")).toBeVisible();
   await expect(page.getByText("As needed")).toHaveCount(2);
-  const tags = page.locator("section", {
-    has: page.getByRole("heading", { name: "Allergens and Dietary Tags" }),
-  });
-  await expect(tags.getByText("Milk", { exact: true })).toBeVisible();
+  const allergens = page.locator('[data-dish-tags="allergens"]');
+  await expect(allergens.getByRole("listitem")).toHaveText(["Milk"]);
   const method = page.locator("section", {
     has: page.getByRole("heading", { name: "Directions" }),
   });
@@ -102,44 +101,35 @@ test("creates, costs, scales and edits a recipe", async ({ page, isMobile }) => 
     "Simmer the sauce.",
   ]);
 
-  await page.getByLabel("Servings", { exact: true }).fill("120");
-  await page.getByRole("button", { name: "Scale", exact: true }).click();
-  // The card's column is narrow, so each ingredient is a line that names its number.
-  const scaled = page.getByRole("table", { name: "Scaled Ingredients" });
-  await expect(
-    scaled.getByRole("row", { name: "Chicken Breast 12 each Purchase Units 6 lb" }),
-  ).toBeVisible();
-  await expect(
-    scaled.getByRole("row", { name: "Heavy Cream 1.2 cup Purchase Units 0.05 case" }),
-  ).toBeVisible();
+  await ingredients.getByRole("spinbutton", { name: "Servings", exact: true }).fill("120");
+  await expect(ingredients.getByRole("row").filter({ hasText: "Chicken Breast" })).toHaveText(/^12 each\s*Chicken Breast\s*6 lb$/);
+  await expect(ingredients.getByRole("row").filter({ hasText: "Heavy Cream" })).toHaveText(/^1\.2 cup\s*Heavy Cream\s*0\.05 case$/);
+  await ingredients.getByRole("button", { name: "Back to 100", exact: true }).click();
+  await expect(totals).toHaveCount(2);
 
   // The header's one Edit turns every card into inputs at once, with
   // Cancel and Save changes in its place; no card has its own Edit.
-  await expectNoCardEdit(page, ["dish", "tags", "ingredients", "method", "notes", "associated-items"]);
+  await expectNoCardEdit(page, ["at-a-glance", "ingredients", "method", "notes", "associated-items"]);
   await editRecord(page, "recipes.detail");
-  const tagsBlock = block(page, "tags");
-  await tagsBlock
+  const summary = block(page, "at-a-glance");
+  await summary
     .getByRole("group", { name: "Allergens" })
     .getByLabel("Tree nuts", { exact: true })
     .check();
-  const dietary = tagsBlock.getByRole("group", { name: "Dietary Tags" });
+  const dietary = summary.getByRole("group", { name: "Dietary Tags" });
   await expect(dietary.getByText("No ingredient contains meat.")).toBeVisible();
   await dietary.getByLabel("Gluten-free", { exact: true }).check();
   await saveRecord(page, "recipes.detail");
-  await expect(tags).toContainText("Milk, Tree nuts");
-  await expect(tags).toContainText("Gluten-free");
+  await expect(allergens.getByRole("listitem")).toHaveText(["Milk", "Tree nuts"]);
+  await expect(page.locator('[data-dish-tags="dietary"]').getByRole("listitem")).toHaveText(["Gluten-free"]);
 
   // A recipe saves without a yield.
   await editRecord(page, "recipes.detail");
-  await block(page, "dish").getByLabel(/^Yield/).fill("");
+  await summary.getByLabel(/^Yield/).fill("");
   await saveRecord(page, "recipes.detail");
-  await expect(tags).toContainText("Milk, Tree nuts");
-  await expect(page.getByRole("row", { name: /^Per Serving Needs a yield/ })).toBeVisible();
-
-  // No yield, no quantities.
-  await page.getByLabel("Servings", { exact: true }).fill("120");
-  await page.getByRole("button", { name: "Scale", exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: "no yield" })).toBeVisible();
+  await expect(allergens.getByRole("listitem")).toHaveText(["Milk", "Tree nuts"]);
+  await expect(totals.last()).toHaveText(/^Per Serving\s*Needs a yield$/);
+  await expect(ingredients).toContainText("Set a yield to scale this recipe");
 
   await page.getByRole("navigation", { name: "Kitchen Pages" }).getByRole("link", { name: "Recipes" }).click();
   await expect(page.getByRole("button", { name: "Tuscan Chicken" })).toBeVisible();
@@ -178,12 +168,8 @@ test("an allergen and a category added in Settings are used on a recipe", async 
   await expect(
     page.getByRole("heading", { name: "Coconut Pancakes", level: 1 }),
   ).toBeVisible();
-  // The category shows in the header and in At a glance.
-  await expect(page.locator(".badge.neutral", { hasText: "Brunch" }).first()).toBeVisible();
-  const tags = page.locator("section", {
-    has: page.getByRole("heading", { name: "Allergens and Dietary Tags" }),
-  });
-  await expect(tags.getByText("Coconut", { exact: true })).toBeVisible();
+  await expect(block(page, "at-a-glance").locator(".badge.neutral")).toHaveText(["Brunch"]);
+  await expect(page.locator('[data-dish-tags="allergens"]').getByRole("listitem")).toHaveText(["Coconut"]);
 
   // The back arrow names the page the recipe was opened from.
   await page.getByRole("link", { name: "← Recipes" }).click();
@@ -273,8 +259,7 @@ test("a recipe with no ingredient costs reads Not costed; Associated items' butt
   await expect(row).not.toContainText("$0.00");
 
   await page.goto(`/#/recipes/${dish.id}`);
-  await expect(page.getByRole("row", { name: /^Batch Cost Not costed/ })).toBeVisible();
-  await expect(page.getByRole("row", { name: /^Per Serving Not costed/ })).toBeVisible();
+  await expect(block(page, "ingredients").locator(".recipe-totals > div")).toHaveText([/^Batch Cost\s*Not costed$/, /^Per Serving\s*Not costed$/]);
   await expect(page.locator(".at-a-glance")).toContainText("Not costed");
 
   const card = block(page, "associated-items");
@@ -308,7 +293,8 @@ test("a recipe's BEO note saves in its Notes card, apart from the Finishing note
   })));
   await page.goto(`/#/recipes/${drink.id}`);
   const notesBlock = block(page, "notes");
-  await expect(notesBlock.getByRole("listitem")).toHaveText(["Finishing Note: Lime wheel"]);
+  const notes = notesBlock.locator(".recipe-note");
+  await expect(notes).toHaveText([/^Finishing Note\s*Lime wheel$/]);
   await editRecord(page, "recipes.detail");
   const note = notesBlock.getByRole("textbox", { name: "BEO Note" });
   await expect(notesBlock.getByText("Starts as this dish's note on every new BEO. For example how to make or plate it.")).toBeVisible();
@@ -317,7 +303,7 @@ test("a recipe's BEO note saves in its Notes card, apart from the Finishing note
   await expectNoCrowding(notesBlock);
   await note.fill("Shake hard, double strain");
   await saveRecord(page, "recipes.detail");
-  await expect(notesBlock.getByRole("listitem")).toHaveText(["Finishing Note: Lime wheel", "BEO Note: Shake hard, double strain"]);
+  await expect(notes).toHaveText([/^Finishing Note\s*Lime wheel$/, /^BEO Note\s*Shake hard, double strain$/]);
   const [stored] = await browserDb((db) => db.select({ beoNote: s.recipes.beoNote, finishingNote: s.recipes.finishingNote }).from(s.recipes).where(eq(s.recipes.id, drink.id)));
   expect(stored).toEqual({ beoNote: "Shake hard, double strain", finishingNote: "Lime wheel" });
   await startEditing(page);

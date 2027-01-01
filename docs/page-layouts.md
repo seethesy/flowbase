@@ -387,7 +387,7 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   item, recipe, SOP, order list, note, staff, task, lead and invoice pages): the page's code default is
   `PageGrid` `columns` with At a Glance in a full-width row above
   (`above: ["at-a-glance"]`, none on the note and staff pages), then a wide column and a
-  rail (`weights: [2, 1]`; the event page has two equal columns,
+  rail (`weights: [2, 1]`; the event and recipe pages have two equal columns,
   `[1, 1]`, that end level, and more full-width rows `below` them).
   `RecordPageLayout` (`record-page.tsx`) wraps the
   grid: with no saved layout (`.record-default-layout`) the two columns draw
@@ -405,7 +405,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   column's stack keeps its sub-rows at their own heights
   (`align-content: start`) and the space under the shorter column is page
   background. On a page whose columns end level (`level` in
-  `shared/page-layout-defaults.ts`: the event page and its Operations page) the
+  `shared/page-layout-defaults.ts`: the event page, its Operations page and the
+  recipe and menu item pages) the
   last card of each column, one alone in its cell included, stretches to the
   bottom of the row. "Fill the Whole Space" on still stretches a card. In the code
   default a row of columns is as tall as its tallest lone card's code height
@@ -413,8 +414,8 @@ Reserved keys in `ui_layout`: `app.palette` (Your colors) and
   column is stacked (`codeColumnsGrid`). The recipe, menu item and order list
   pages give their cards `contentHeight`, a code height no card is shorter than,
   so each card ends where its content does and the next one follows at the
-  page's gap; a card whose content is a jump target (`JumpTarget`) or several
-  cards (the order list's vendor cards) keeps that one gap too. Which card sits in which column is
+  page's gap; a card that holds several cards (the order list's vendor cards)
+  keeps that one gap too. Which card sits in which column is
   in each page's notes (`docs/features/`).
 - **At a Glance** sits straight on the page: no visible title, card background,
   border, shadow or fold arrow (`isGlance`, `glanceStyle`: page defaults,
@@ -488,13 +489,12 @@ edit always shows the grid.
 - **Reaching a card out of view**: call `openCardOf(element)` before scrolling to
   or focusing an element; it opens the element's card and does nothing on a wider
   screen. Links to a part of a page do it for you: `#<id>` (an element's id or a
-  block's) works on every page, `?tab=` through `useLanding`, `JumpLinks` and a
+  block's) works on every page, `?tab=` through `useLanding` and a
   save that stops at a field (`usePageEdit`, which also unfolds the card) too. A
   part that loads after the page is still found for a few seconds, and stays
   open when a card before it loads later. A link lands once per visit: a page that follows one itself asks `hasLanded` and
   tells `setLanded`, so Back leaves the page where the person left it. What is
-  brought into view stops below the top bar, the section links and the
-  carousel's dots (`--stuck` in `card-carousel.css`).
+  brought into view stops below the top bar and the carousel's dots.
 - **Turning the phone** past 640px draws the page anew, so while a field someone
   typed in still holds its text, or a card has unsaved changes or a dialog open,
   the page waits (`useSteadyPhone`).
@@ -690,7 +690,8 @@ Applies to page blocks and to boxes in cards.
   stored field on every card into its input in place, under the same label;
   cards keep their place and size as far as the inputs allow, and no dialog
   opens. While editing, **Cancel** and **Save Changes** take Edit's place, the
-  eyebrow reads "· Editing" after the page name, More stays, and the title
+  eyebrow reads "· Editing" after the page name ("Editing" alone where the
+  page name starts hidden), More stays, and the title
   becomes an input when the name is a stored field. No card has its own Edit,
   Save or Cancel. Calculated values, related-record tables, history and files
   stay read-only; lists of stored rows (contacts, areas, handles) get their
@@ -969,7 +970,8 @@ wrap below the title on narrow screens. A hidden header occupies no space in vie
 mode; in the editor its placeholder reports the hidden action count. Settings
 are saved in `pageHeader` on the page layout, while existing wording keys keep
 their saved overrides. Record names remain record data; record pages identify
-their type in the page-name line. A page name that only repeats the title starts
+their type in the page-name line. A page name that only repeats the title, or
+that a label beside the title already says (`labelled`: a recipe's type), starts
 hidden; the Content tab's **Show Page Name** (`pageNameShown`) shows
 or hides it. Section tabs always sit above the title, Settings' too.
 

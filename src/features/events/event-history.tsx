@@ -81,6 +81,7 @@ const fieldLabels: Record<string, string> = {
   recipe: "Menu Item",
   course: "Course",
   plannedQuantity: "Quantity",
+  pieces: "Pieces",
   notes: "Notes",
   display: "Display",
   progress: "Prep",

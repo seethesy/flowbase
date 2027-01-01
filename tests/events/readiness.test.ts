@@ -46,7 +46,9 @@ describe("readiness rules", () => {
     const input = facts();
     input.pull = { id: "pull-1", scheduledAt: null, lines: [{ id: "line-1", name: "cups", quantity: null, ratio: null, basis: null }] };
     input.slots.push({ id: "slot-1", position: "Server", assigneeId: null });
-    input.dishes.push({ id: "dish-1", name: "Pasta", yieldServings: null });
+    input.dishes.push({ id: "dish-1", name: "Pasta", kind: "recipe", yieldServings: null });
+    // A menu item has no yield to ask for.
+    input.dishes.push({ id: "dish-2", name: "Chip bags", kind: "menu_item", yieldServings: null });
     input.proposalLines.push({ id: "proposal-1", name: "Arch", kind: "decor", catalogId: null, notTracked: false });
     expect(dataGaps(input).map((row) => row.key)).toEqual(["tbd:line-1", "slot:slot-1", "yield:dish-1", "proposal:proposal-1"]);
   });

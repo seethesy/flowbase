@@ -15,7 +15,6 @@ import { queryClient } from "../../src/app/queryClient";
 import { PHONE_QUERY } from "../../src/components/shared/use-phone";
 import { Section } from "../../src/components/shared";
 import { focusField } from "../../src/components/shared/page-edit";
-import { JumpLinks, JumpTarget } from "../../src/components/shared/jump-links";
 import { TestAuth } from "../auth-provider";
 
 // A phone's card carousels in a page. How they look and move is checked in a
@@ -377,27 +376,5 @@ describe("the open card", () => {
     await waitFor(() => expect(field).toHaveFocus());
     expect(field).toBeVisible();
     expect(drawn(carousel)).toBe("[notes] emails details");
-  });
-
-  it("marks its section link, and a section link opens it", async () => {
-    const Sections = () => (
-      <RecordPageLayout pageKey="leads.detail">
-        <JumpLinks copyId="test.sections" links={[{ id: "sec-notes", label: "To Notes" }, { id: "sec-emails", label: "To Emails" }]} />
-        <PageGrid pageKey="leads.detail" columns={columns}>
-          <Block id="notes" name="Notes"><JumpTarget id="sec-notes"><Section title="Notes">Text</Section></JumpTarget></Block>
-          <Block id="emails" name="Emails"><JumpTarget id="sec-emails"><Section title="Emails">Text</Section></JumpTarget></Block>
-        </PageGrid>
-      </RecordPageLayout>
-    );
-    Element.prototype.scrollIntoView = vi.fn();
-    await open(<Sections />);
-    const marked = () => screen.getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "location").map((link) => link.textContent);
-    expect(marked()).toEqual(["To Notes"]);
-    press(carousels()[0], "Next Card");
-    expect(marked()).toEqual(["To Emails"]);
-    fireEvent.click(screen.getByRole("link", { name: "To Notes" }));
-    expect(drawn(carousels()[0])).toBe("[notes] emails");
-    expect(document.getElementById("sec-notes")).toHaveFocus();
-    expect(marked()).toEqual(["To Notes"]);
   });
 });

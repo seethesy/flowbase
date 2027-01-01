@@ -1,6 +1,7 @@
 import type { ImportField, ImportRow } from "./imports";
 import type { ImportNote } from "./import-inventory";
 import { allergenLabels } from "./inventory";
+import { piecesPerGuestOf, piecesPerGuestProblem } from "./pieces";
 
 // Row parsing for the Recipes importer: the recipe book's Menu tab,
 // one dish per row. Pure, so the browser, the Worker and the tests share it.
@@ -18,6 +19,7 @@ export const recipeImportFields: ImportField[] = [
   { key: "ingredients", label: "Ingredients", required: false, aliases: ["Ingredient List"] },
   { key: "allergens", label: "Allergens", required: false, aliases: ["Allergen"] },
   { key: "method", label: "Method", required: false, aliases: ["Steps", "Instructions", "Directions"] },
+  { key: "piecesPerGuest", label: "Pieces Per Guest", required: false, aliases: ["Pieces per Person", "Pieces"] },
 ];
 // Column G, 0-based.
 const METHOD_COLUMN = 6;
@@ -161,8 +163,8 @@ export function recipeRows(rows: Cells[]): { rows: Cells[]; notes: ImportNote[] 
     const lists = group.map((row) => JSON.stringify(splitIngredients(row.values.ingredients ?? "").map((line) => [normalName(line.name), normalName(line.note)]).sort()));
     const same = lists.every((list) => list === lists[0]);
     const categories = group.map((row) => menuCategory(row.values.category, row.values.subcategory));
-    const { category: first, subcategory: firstSub, name, ingredients, allergens, method } = group[0].values;
-    const primary = JSON.stringify({ category: first, subcategory: firstSub, name, ingredients, allergens, method });
+    const { category: first, subcategory: firstSub, name, ingredients, allergens, method, piecesPerGuest } = group[0].values;
+    const primary = JSON.stringify({ category: first, subcategory: firstSub, name, ingredients, allergens, method, piecesPerGuest });
     group.forEach((row, index) => {
       row.values[DUP.first] = index === 0 ? "yes" : "no";
       row.values[DUP.same] = same ? "yes" : "no";
@@ -195,6 +197,8 @@ export type RecipeImportRow = {
   unmappedAllergens: string[];
   steps: string[];
   finishingNote: string;
+  // null when the file has no number: the stored one stays.
+  piecesPerGuest: number | null;
   // Set when the name repeats in the file.
   duplicate: null | {
     first: boolean;
@@ -230,6 +234,10 @@ export function parseRecipeRow(values: Record<string, string>): { row: RecipeImp
   if (name.length > 200) errors.push("Item Name is longer than 200 characters.");
   if (!category) errors.push("Category is required.");
   if (category.length > 100) errors.push("Category is longer than 100 characters.");
+  // The list's export writes "—" for none.
+  const pieces = clean(source.piecesPerGuest).replace(/^[—-]$/, "");
+  const piecesProblem = piecesPerGuestProblem(pieces);
+  if (piecesProblem) errors.push(piecesProblem);
   const lines = splitIngredients(source.ingredients ?? "");
   if (lines.length > 200) errors.push("A dish can have at most 200 ingredient lines.");
   if (lines.some((line) => line.name.length > 200)) errors.push("An ingredient name is longer than 200 characters.");
@@ -252,6 +260,7 @@ export function parseRecipeRow(values: Record<string, string>): { row: RecipeImp
       unmappedAllergens: allergens.unmapped,
       steps: method.steps.map((step) => step.slice(0, 2000)).slice(0, 100),
       finishingNote: method.finishingNote.slice(0, 1000),
+      piecesPerGuest: piecesPerGuestOf(pieces),
       duplicate,
       ingredientChoices,
     },

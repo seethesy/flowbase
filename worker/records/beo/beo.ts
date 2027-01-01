@@ -229,7 +229,8 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
           recipeId: line.recipeId,
           name: line.name,
           quantity: line.plannedQuantity,
-          tbd: line.plannedQuantity === null,
+          tbd: line.plannedQuantity === null && !line.pieces,
+          ...(line.pieces && { pieces: line.pieces }),
           allergens: line.allergens,
           dietaryTags: line.dietaryTags,
           notes: line.notes,
@@ -237,7 +238,7 @@ function beoContent({ event, found, roster, timeline, menu, pull, drinks, truckN
       })),
       allergens: unique(lines.flatMap((line) => line.allergens)),
       dietaryTags: unique(lines.flatMap((line) => line.dietaryTags)),
-      tbdCount: lines.filter((line) => line.plannedQuantity === null).length,
+      tbdCount: lines.filter((line) => line.plannedQuantity === null && !line.pieces).length,
     },
     staff: {
       productionLead: roster.productionLead?.name ?? null,

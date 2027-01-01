@@ -13,7 +13,7 @@ export const glanceDefaults: Partial<Record<SourceKey, readonly string[]>> = {
   venues: ["jurisdiction", "eventsHeld", "nextEvent"],
   vendors: ["orderCutoff", "deliveryDays", "minimumOrderCents", "leadTimeDays"],
   inventory: ["totalQuantity", "freeThisMonth", "outOnEvents", "rentalPrice", "replacementCost", "itemType"],
-  recipes: ["yield", "costPerServing", "category"],
+  recipes: ["yield", "portionSize", "piecesPerGuest", "costPerServing"],
   sops: ["owner", "version", "updatedAt"],
   tasks: ["status", "dueAt", "assignees", "eventTitle", "overseer"],
   // The proposal page, the same first five as the BEO page.

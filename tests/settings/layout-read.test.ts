@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { emptyLayout, layoutProblems, type LayoutBlock, type LayoutDoc } from "../../shared/layout";
 import { CONTENT_ORGANIZER_SOURCE } from "../../shared/organizers";
 import { codeColumnIds, codeColumnsGrid, newRow, withCodeBlocks } from "../../shared/page-grid";
-import { eventPage, operationsPage, staffPage } from "../../shared/page-layout-defaults";
+import { eventPage, menuItemPage, operationsPage, recipePage, staffPage } from "../../shared/page-layout-defaults";
 import { layoutAsRead } from "../../worker/records/settings/layout-read";
 
 // A saved page layout is read against the cards the page has now: a card the
@@ -289,5 +289,32 @@ describe("a saved Operations page layout with cards the page doesn't have", () =
   it("keeps a layout saved on the page as it is now", () => {
     const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(standard), { columns: [["timeline", "at-a-glance", "files"], ["tasks", "event-notes", "communication-log"]] }) };
     expect(layoutAsRead("events.operations", now)).toEqual(now);
+  });
+});
+
+// A recipe's and a menu item's page open with their summary card. A layout
+// saved with the cards whose content that card shows opens as the default.
+describe("a saved recipe or menu item page layout with cards the page doesn't have", () => {
+  const saved = (above: string[], columns: string[][]) => {
+    const doc: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf([...above, ...columns.flat()]), { above, columns, weights: [2, 1] }), glance: ["category", "yield"] };
+    doc.blocks.push({ ...added("added-1"), y: doc.grid.rows.length });
+    doc.grid.rows.push({ height: 260, cols: [10000], merges: [], stacks: [] });
+    return doc;
+  };
+
+  it.each([
+    ["recipes.detail", recipePage, saved(["at-a-glance"], [["dish", "ingredients", "associated-items"], ["tags", "method", "notes", "scale", "photos"]])],
+    ["recipes.menu-item", menuItemPage, saved([], [["facts", "notes"], ["photos", "associated-items"]])],
+  ])("opens %s with the page's default and the Admin's card under it, with no empty place", (pageKey, standard, old) => {
+    const read = layoutAsRead(pageKey, old);
+    expect(read.blocks.map((block) => block.id)).toEqual([...codeColumnIds(standard.columns), "added-1"]);
+    expect(read.glance).toBeUndefined();
+    expect(holes(read)).toEqual([]);
+    expect(layoutProblems(pageKey, read)).toEqual([]);
+  });
+
+  it("keeps a layout saved on the page as it is now", () => {
+    const now: LayoutDoc = { ...emptyLayout(), ...codeColumnsGrid(blocksOf(Object.keys(recipePage.heights)), { columns: [["notes", "at-a-glance"], ["ingredients", "method", "associated-items"]] }), glance: ["category", "yield"] };
+    expect(layoutAsRead("recipes.detail", now)).toEqual(now);
   });
 });

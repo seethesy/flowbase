@@ -7,7 +7,9 @@ import {
   recipeKindSchema,
   scaleQuerySchema,
 } from "../../../shared/recipes";
+import { recipeSwitchSchema } from "../../../shared/recipe-switch";
 import { saveClientRecipeBook } from "../../records/kitchen/recipe-book-pdf";
+import { switchRecipeKind } from "../../records/kitchen/recipe-kind";
 import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import {
   ApiError,
@@ -124,6 +126,12 @@ export function recipeRoutes(options: {
     return c.json(
       await record(c, (db, actor) => updateRecipe(db, actor, id, input)),
     );
+  });
+  // Recipe to Menu Item or back, deleting what the new type can't hold.
+  routes.post("/:id/kind", requirePermission("recipes.write"), async (c) => {
+    const id = idParam(c, "Recipe");
+    const input = await parseBody(c, recipeSwitchSchema);
+    return c.json(await record(c, (db, actor) => switchRecipeKind(db, actor, id, input)));
   });
   archiveRoutes(routes, record, { path: "/:id", what: "Recipe", guard: requirePermission("recipes.write"), set: setRecipeArchived });
   return routes;

@@ -7,6 +7,7 @@ import { confirmedText, restrictionState, restrictionText, type GuestRestriction
 import { columnIcons, tagIcon, type TagTone } from "./restriction-icons";
 import type { BeoAreaPhoto } from "./structured-document";
 import { formatPhone } from "./phone";
+import { piecesText, type LinePieces } from "./pieces";
 import { formatBusinessDate, formatBusinessTime } from "./time";
 
 // The parts of a BEO that show its event's records (shared/beo-document.ts),
@@ -30,10 +31,11 @@ const t = (time: string | null | undefined) => (time ? formatBusinessTime(time) 
 const bullet = (content: string | DocInline[]) => paragraph(content, { list: { type: "bullet", level: 0 } });
 const lines = (value: string): DocParagraph[] => value.split(/\r?\n/).map((line) => paragraph(line));
 const box = (ticked: boolean) => (ticked ? "[x]" : "[ ]");
-const quantity = (line: { quantity: number | null; tbd: boolean }) => (line.tbd || line.quantity === null ? "TBD" : String(line.quantity));
+type FoodAmount = { quantity: number | null; tbd: boolean; pieces?: LinePieces | null };
+const quantity = (line: FoodAmount) => (line.pieces ? piecesText(line.pieces) : line.tbd || line.quantity === null ? "TBD" : String(line.quantity));
 
 // "Synthetic crab cakes × 120 - no garlic, *GF, **nuts allergy": the marks as the team writes them.
-export const beoFoodLine = (line: { name: string; quantity: number | null; tbd: boolean; notes: string; dietaryTags: string[]; allergens: string[] }) => {
+export const beoFoodLine = (line: FoodAmount & { name: string; notes: string; dietaryTags: string[]; allergens: string[] }) => {
   const marks = [line.notes, ...line.dietaryTags.map((tag) => `*${tag}`), ...line.allergens.map((allergen) => `**${allergen} allergy`)].filter(Boolean).join(", ");
   return `${line.name} × ${quantity(line)}${marks ? ` - ${marks}` : ""}`;
 };

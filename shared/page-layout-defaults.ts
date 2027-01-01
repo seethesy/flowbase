@@ -58,6 +58,23 @@ export const operationsPage = {
   level: true,
 } satisfies PageDefault;
 
+// A recipe: its summary card, then the ingredients beside the directions and
+// notes, in two equal columns that end level, then its associated items across
+// the page.
+export const recipePage = {
+  columns: { above: ["at-a-glance"], columns: [["ingredients"], ["method", "notes"]], below: ["associated-items"], weights: [1, 1] },
+  heights: { "at-a-glance": contentHeight, ingredients: contentHeight, method: contentHeight, notes: contentHeight, "associated-items": contentHeight },
+  level: true,
+} satisfies PageDefault;
+
+// A menu item: the same summary card, then its associated items beside its
+// notes.
+export const menuItemPage = {
+  columns: { above: ["at-a-glance"], columns: [["associated-items"], ["notes"]], weights: [3, 2] },
+  heights: { "at-a-glance": contentHeight, "associated-items": contentHeight, notes: contentHeight },
+  level: true,
+} satisfies PageDefault;
+
 // A person's profile (/staff/<id> and Settings › Profile): what identifies and
 // describes them in the wide column, what is written about them in the rail,
 // then, on the person's own, how the app reaches them across the page.
@@ -75,6 +92,7 @@ export const staffPage = {
 
 export const pageDefaults: Record<string, PageDefault> = {
   "leads.detail": leadPage, "events.detail": eventPage, "events.operations": operationsPage, "staff.detail": staffPage,
+  "recipes.detail": recipePage, "recipes.menu-item": menuItemPage,
 };
 
 // Settings opens with its General card, whose title starts hidden.
