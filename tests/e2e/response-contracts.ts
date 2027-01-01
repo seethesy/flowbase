@@ -159,6 +159,7 @@ import {
 import {
   taskCreateManyResultSchema,
   taskDashboardSchema,
+  taskDashboardSectionSchema,
   taskAssignmentSchema,
   taskBulkArchiveResultSchema,
   taskSchema,
@@ -644,7 +645,8 @@ export function responseSchema(
   // Tasks: every write answers with the whole task. The dashboard,
   // saved views and templates have their own.
   if (resource === "tasks") {
-    if (id === "dashboard") return taskDashboardSchema;
+    // The whole dashboard, or All Tasks for the chosen manager.
+    if (id === "dashboard") return action === "all" ? taskDashboardSectionSchema : taskDashboardSchema;
     if (id === "views") return method === "GET" ? taskViewSchema.array() : taskViewSchema;
     if (id === "templates") {
       return !action && method === "GET" ? taskTemplateSchema.array() : taskTemplateSchema;
