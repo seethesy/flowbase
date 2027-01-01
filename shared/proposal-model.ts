@@ -16,7 +16,7 @@ import {
 } from "./document-template";
 import { breakdownRows, cateringCents, customSectionCents, drinkGroups, drinksTotalCents, pricedCustomLines, type CustomSection, type DrinkPackageCopy, type StructuredDocument } from "./structured-document";
 import {
-  beoCustomEmpty, beoKitchenNotes, beoPrintedSections, beoSectionId, beoSectionList, beoSectionPrints, beoWhen, onlyLabels, restrictionsInFood, type BeoSectionEntry, type BeoSectionKey,
+  beoCustomEmpty, beoKitchenNotes, beoPrintedSections, beoSectionId, beoSectionList, beoSectionPrints, beoWhen, isOptionalSection, onlyLabels, restrictionsInFood, type BeoSectionEntry, type BeoSectionKey,
 } from "./beo-document";
 import { BeoLook, LOOK, paletteOf } from "./beo-look";
 import { recordsOf } from "./beo-servings";
@@ -104,8 +104,8 @@ export const breakdownLabels: Record<PricedSection, string> = {
 
 // The headings of a BEO's sections that no template block stands for.
 export const beoSectionTitles: Partial<Record<BeoSectionKey, string>> = {
-  restrictions: restrictionText.title, summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", timeline: "Timeline", run_of_show: "Run of show", layout: "Layout",
-  setup: "Setup / decor", cleanup: "Cleanup checklist", pull_lists: "Inventory pull lists", photos: "Photos", custom: "Custom sections", notes: "Additional notes",
+  restrictions: restrictionText.title, summary: "Event summary", menu: "Menu", drinks: "Drinks", staff: "Staff", timeline: "Timeline", run_of_show: "Run of the Show", layout: "Layout",
+  setup: "Setup / decor", cleanup: "Cleanup checklist", pull_lists: "Inventory pull lists", rental_division: "Rental Division List", photos: "Photos", custom: "Custom sections", notes: "Additional notes",
 };
 
 // The same in color.
@@ -257,7 +257,7 @@ class Builder {
   table(...args: Parameters<Builder["tableOf"]>) {
     this.body.push(this.tableOf(...args));
   }
-  tableOf(head: string[], rows: ({ cells: string[]; kind?: "category" | "total"; note?: string; key?: string })[], widths?: number[]): DocTable {
+  tableOf(head: string[], rows: ({ cells: string[]; kind?: "category" | "total"; note?: string; key?: string; spans?: number[] })[], widths?: number[]): DocTable {
     const center = (value: string, style: Omit<DocRun, "kind" | "text"> = {}) => [paragraph([text(value, style)], { align: "center" })];
     return {
       kind: "table",
@@ -273,6 +273,7 @@ class Builder {
               blocks: (index === 0 && row.note
                 ? [paragraph(withNote([text(value)], row.note, row.key), { align: "center" })]
                 : center(value, row.kind === "total" ? { bold: true } : {})).map((one) => (row.key ? { ...one, content: named(index ? `${row.key}:${index}` : row.key, one.content) } : one)),
+              ...((row.spans?.[index] ?? 1) > 1 && { colSpan: row.spans![index] }),
               ...(row.kind === "category" && { fill: hex(this.style.categoryFill) }),
               ...(row.kind === "total" && { fill: hex(this.style.totalFill), strong: true }),
             })),
@@ -432,7 +433,8 @@ class Builder {
         const blocks = look.photos(photos, block?.kind === "photos" ? block.perRow : 3);
         return blocks.length ? under(blocks) : undefined;
       }
-      case "pull_lists": case "layout": case "details": case "notes": case "run_of_show": case "cleanup": return content ? under(look.part(key, content)) : undefined;
+      case "pull_lists": case "layout": case "details": case "notes": case "cleanup": return content ? under(look.part(key, content)) : undefined;
+      case "run_of_show": case "rental_division": return under(look.part(key, recordsOf(this.input.document)!));
       case "page_break": return;
     }
   }
@@ -441,10 +443,11 @@ class Builder {
   // section's heading. Menu, Drinks and Staff are the proposal's once the BEO is
   // built from one.
   fromEvent(key: BeoSectionKey, beo: NonNullable<StructuredDocument["beo"]>) {
-    if (!beo.content || (beo.builtFrom && ["menu", "drinks", "staff"].includes(key))) return;
+    const records = isOptionalSection(key) ? recordsOf(this.input.document) : beo.content;
+    if (!records || (beo.builtFrom && ["menu", "drinks", "staff"].includes(key))) return;
     const fields = new Map((this.input.template.content.blocks as TemplateBlock[]).flatMap((block) => (block.kind === "fields" ? block.fields : []))
       .flatMap((field): [string, string][] => { const value = (this.values[field] ?? "").trim(); return value ? [[field, value]] : []; }));
-    this.body.push(...beoContentBlocks(key, beo.content, beo.areaPhotos, {
+    this.body.push(...beoContentBlocks(key, records, beo.areaPhotos, {
       sub: (title) => paragraph([text(title, { underline: true, highlight: this.highlight })], { heading: 3, spaceBefore: 4 }),
       table: (head, rows, widths) => this.tableOf(head, rows, widths),
       photo: (photo) => this.input.images?.photos?.get(photo.id),
@@ -898,6 +901,25 @@ function drawnSections(builder: Builder, input: RenderInput, values: Partial<Rec
     return [{ id, draw: (width) => (beoSectionPrints(entry, input.document, values, look) ? drawn(width) : []) }];
   });
   return { sections, layout: own && { ...own, sections: places } };
+}
+
+// Every section that prints, in the order it prints and as the pages draw it, but not
+// where they put it: a screen that shows the document another way reads these. The
+// `header` is what the pages have over them all. Each text has its key.
+export type PrintedSection = { id: string; name: string; key: BeoSectionKey | null; blocks: DocBlock[] };
+export function printedSections(input: RenderInput): { header: DocParagraph[]; sections: PrintedSection[] } {
+  const { style } = input.template.content;
+  const builder = new Builder(input, style, renderValues(input));
+  const { sections, layout } = drawnSections(builder, input, renderValues(input));
+  const known = new Map(documentSections(input).map((one) => [one.id, one]));
+  const drawn = flowSections({
+    sections: sections.filter((one) => !one.pageBreak), layout: layout && { ...layout, sections: {}, breaks: [] }, width: contentWidthPt(style), gap: 0,
+    opening: [], dropsBreaks: true, named: true, look: lineSizes(input),
+  });
+  return {
+    header: builder.header,
+    sections: drawn.flatMap((block): PrintedSection[] => (block.kind === "section" ? [{ id: block.id, name: known.get(block.id)?.name ?? "", key: known.get(block.id)?.entry?.key ?? null, blocks: block.blocks }] : [])),
+  };
 }
 
 // The layout a document has to change its sections in: what it is printed by now,

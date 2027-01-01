@@ -16,7 +16,13 @@ export const dragHandle = (root: Page | Locator, name: string) =>
 // Drags a row's handle over the top edge of another row and stops there, still held.
 export async function dragAbove(page: Page, root: Page | Locator, name: string, above: string) {
   // Away from the window's edges, where a held row scrolls the page under the pointer.
-  await dragHandle(root, above).evaluate((handle) => handle.scrollIntoView({ block: "center" }));
+  // A page just reloaded is held at its old place until the person scrolls or presses
+  // (`holdScroll` in src/app/back-state.ts): the wheel ends that, or the rows move back
+  // between the two measurements.
+  await dragHandle(root, above).evaluate((handle) => {
+    window.dispatchEvent(new WheelEvent("wheel"));
+    handle.scrollIntoView({ block: "center" });
+  });
   const from = (await dragHandle(root, name).boundingBox())!;
   const to = (await dragHandle(root, above).boundingBox())!;
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);

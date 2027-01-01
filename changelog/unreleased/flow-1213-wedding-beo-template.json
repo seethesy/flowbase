@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "A wedding's new BEO starts from a Wedding BEO template, with the wedding program ready to fill in and a Rental Division List.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-1213"] },
+  { "kind": "New", "text": "New BEO and the BEO editor have a Template choice. Changing a BEO's template says first what changes, and keeps everything you typed.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-1213"] },
+  { "kind": "New", "text": "Event Types on a BEO template in Company Settings says which events' new BEOs start from it.", "area": "Settings", "link": "/company-settings/templates", "keys": ["FLOW-1213"] }
+]

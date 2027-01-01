@@ -162,6 +162,9 @@ export function SectionBar({ name, place, share, can, canMove, canBreak, startsP
 export const ResetLayout = ({ disabled, onReset }: { disabled: boolean; onReset: () => void }) =>
   <span className="doc-layout-reset"><Tool label="Reset Layout" icon={<RotateCcw size={15} aria-hidden />} disabled={disabled} onPress={onReset}><T id="layout-mode.section.reset">Reset Layout</T></Tool></span>;
 
+export const RemoveSection = ({ onRemove }: { onRemove: () => void }) =>
+  <Tool label="Remove Section" icon={<Trash2 size={15} aria-hidden />} danger onPress={onRemove}><T id="layout-mode.section.remove">Remove Section</T></Tool>;
+
 export type TableActions = { addRow: () => void; addColumn: () => void; removeRow: () => void; removeColumn: () => void; header: () => void; remove: () => void };
 export function TableBar({ table, disabled, actions }: { table: TableState; disabled: boolean; actions: TableActions }) {
   return (

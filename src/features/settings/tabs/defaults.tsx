@@ -132,9 +132,6 @@ export function DefaultsCard() {
           <SettingsFieldBox id="balance-warning"><NumberField {...number("balanceWarningDays")}
             label={<T id="settings.default-settings.balance-warning-days">Balance Warning Days</T>}
             hint={<T id="settings.default-settings.balance-warning-days-hint">Days before an event that an unpaid scheduled balance raises a production alert.</T>} /></SettingsFieldBox>
-          <SettingsFieldBox id="run-of-show-threshold"><NumberField {...number("runOfShowGuestThreshold")} min={1}
-            label={<T id="settings.default-settings.run-of-show-guest-threshold">Run of Show Guest Threshold</T>}
-            hint={<T id="settings.default-settings.run-of-show-guest-threshold-hint">Events at or above this guest count get a run of show on the BEO.</T>} /></SettingsFieldBox>
         </div>
         <SettingsFieldBox id="readiness"><fieldset className="settings-urgent"><legend><T id="settings.default-settings.readiness-checks-start-days-before">Readiness Checks Start (Days Before Event)</T></legend>
           {(Object.keys(draft.readinessStartDays) as (keyof BusinessDefaults["readinessStartDays"])[]).map((kind) =>

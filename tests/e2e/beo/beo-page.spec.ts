@@ -5,9 +5,12 @@ import { setTime } from "../time-input";
 import { choose, optionTexts } from "../dropdown";
 import { cancelEditing, startEditing } from "../live-edit";
 import { expectNoCrowding } from "../no-crowding";
+import { openCard } from "../cards";
+import { smallTargets } from "../tap-targets";
 import { databaseTest, expect, mockBrowserAuth, signedInUser, test, type Page } from "../auth-fixture";
 import * as s from "../../../worker/db/schema";
 import { seedUsers } from "../../../worker/db/seed";
+import { timelineKinds } from "../../../shared/event-timeline";
 import { fallGala, juniper } from "../fixtures";
 import { browserDb, seedRecords, leadIdOf } from "../database";
 import { glanceTile } from "../event-page";
@@ -341,10 +344,142 @@ test("a layout saved with the old cards opens with the three cards and no empty 
   expect(empty).toBe(0);
 });
 
-test("the BEO page stacks on a phone, with its buttons in reach", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+// The BEO on a phone: Details (.beo-details), a card for each section, or Document.
+const phone = { width: 390, height: 844 };
+const viewOf = (page: Page, name: "Details" | "Document") => page.getByRole("radiogroup", { name: "Show the BEO As" }).getByRole("radio", { name });
+const details = (page: Page) => page.locator(".beo-details");
+const inDetails = (page: Page, section: string) => details(page).locator(`[data-beo-section="${section}"]`);
+const goTo = (page: Page, section: string) => details(page).getByRole("navigation").getByRole("link", { name: section, exact: true }).click();
+
+// The gala with a captain, a schedule and two rentals to pull.
+async function seedPhoneGala(extra: Parameters<typeof seedVenueGala>[0] = {}) {
+  const captain = seedUsers.find((user) => user.role === "kitchen_lead")!;
+  const { beo } = await seedVenueGala({ productionLeadId: captain.id, endTime: "22:00", ...extra });
+  await browserDb(async (db) => {
+    await db.insert(s.eventTimelineEntries).values(([
+      ["Synthetic: crew call", "20:00", "20:30"], ["Synthetic: doors and first drinks", "22:15", "22:45"], ["Synthetic: dinner", "23:30", "23:59"],
+    ] as const).map(([activity, from, to]) => ({
+      eventId: fallGala().id, kind: timelineKinds[0], activity, startsAt: new Date(`2026-11-14T${from}:00.000Z`), endsAt: new Date(`2026-11-14T${to}:00.000Z`),
+    })));
+    const [pull] = await db.insert(s.pullLists).values({ eventId: fallGala().id }).returning();
+    await db.insert(s.pullListLines).values([
+      { pullListId: pull.id, list: "rental", name: "Synthetic Chair", quantity: 120, unload: "Tent" },
+      { pullListId: pull.id, list: "rental", name: "Synthetic Linen", quantity: 15 },
+    ]);
+  });
+  return { beo, captain };
+}
+
+test("a BEO opens in Details on a phone, with every section large enough to read and to tap", async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.setViewportSize(phone);
+  const { beo, captain } = await seedPhoneGala();
+  await page.goto(beoPath(beo.id));
+  await expect(viewOf(page, "Details")).toBeChecked();
+  await expect(inDetails(page, "summary").getByRole("heading", { name: "Event Summary", level: 2 })).toBeVisible();
+  await expect(page.locator("svg.document-preview-page")).toHaveCount(0);
+
+  // The phone's own apps open for a call and for the way there.
+  const link = (name: string) => inDetails(page, "summary").getByRole("link", { name, exact: true });
+  await expect(link("Call Olivia Bennett")).toHaveAttribute("href", "tel:2025550101");
+  await expect(link(`Call ${captain.name}`)).toHaveAttribute("href", `tel:${captain.mobile}`);
+  await expect(link("Directions to Maple Hall")).toHaveAttribute("href", /^https:\/\/(maps\.apple\.com|www\.google\.com\/maps)\/.*destination=100%20Garden%20Way%2C%20Arlington%2C%20VA$/);
+
+  const cards = await details(page).locator("[data-carousel-card]").evaluateAll((all) => all.map((one) => (one as HTMLElement).dataset.carouselCard!));
+  expect(cards.length).toBeGreaterThan(3);
+  for (const id of cards) {
+    await openCard(page, id);
+    const small = await page.locator(`.beo-view-bar, .beo-details .jump-links, [data-carousel-card="${id}"]`).evaluateAll((parts) => parts.flatMap((part) => {
+      const found: string[] = [];
+      const texts = document.createTreeWalker(part, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const [words, parent] = [texts.currentNode.nodeValue!.trim(), texts.currentNode.parentElement!];
+        if (words && !parent.closest(".sr-only") && parseFloat(getComputedStyle(parent).fontSize) < 16) found.push(`${words} ${getComputedStyle(parent).fontSize}`);
+      }
+      return found;
+    }));
+    expect(small, id).toEqual([]);
+    expect(await page.evaluate(smallTargets, ".beo-details"), id).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), id).toBeLessThanOrEqual(0);
+  }
+  expect(await page.evaluate(smallTargets, ".beo-view-bar")).toEqual([]);
+});
+
+test("a phone keeps the choice of Document for its next BEO, and a wider screen has no choice", async ({ page }) => {
+  await page.setViewportSize(phone);
+  const { beo } = await seedPhoneGala();
+  await page.goto(beoPath(beo.id));
+  await viewOf(page, "Document").click();
+  await expect(card(page, "document").locator("svg.document-preview-page").first()).toBeVisible();
+  await expect(details(page)).toHaveCount(0);
+  await page.reload();
+  await expect(viewOf(page, "Document")).toBeChecked();
+  await expect(card(page, "document").locator("svg.document-preview-page").first()).toBeVisible();
+
+  await viewOf(page, "Details").click();
+  await expect(inDetails(page, "summary")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(card(page, "document").locator("svg.document-preview-page").first()).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: "Show the BEO As" })).toHaveCount(0);
+  await expect(details(page)).toHaveCount(0);
+});
+
+test("Details marks the schedule's entry of now during the event", async ({ page }) => {
+  // 5:20 PM at the event.
+  await page.clock.setFixedTime(new Date("2026-11-14T22:20:00.000Z"));
+  await page.setViewportSize(phone);
+  const { beo } = await seedPhoneGala();
+  await page.goto(beoPath(beo.id));
+  await goTo(page, "Schedule");
+  const entries = inDetails(page, "schedule").getByRole("listitem");
+  await expect(entries).toHaveText([/3:00 PM.*crew call/, /5:15 PM.*first drinks/, /6:30 PM.*dinner/]);
+  await expect(entries.nth(1)).toHaveAttribute("aria-current", "time");
+  await expect(entries.nth(1)).toBeInViewport();
+  await expect(inDetails(page, "schedule").locator("[aria-current]")).toHaveCount(1);
+  expect(await entries.evaluateAll((all) => all.map((one) => one.classList.contains("is-past")))).toEqual([true, false, false]);
+});
+
+test("a pull list line checked in Details is crossed off on the event's page", async ({ page }) => {
+  await page.setViewportSize(phone);
+  const { beo } = await seedPhoneGala();
+  await page.goto(beoPath(beo.id));
+  await goTo(page, "Pull List");
+  const list = inDetails(page, "pull_lists");
+  await expect(list).toContainText("0 of 2");
+  await list.getByRole("checkbox", { name: "Pulled: Synthetic Chair" }).click();
+  await expect(list.getByRole("checkbox", { name: "Pulled: Synthetic Chair" })).toBeChecked();
+  await expect(list).toContainText("1 of 2");
+  const statuses = () => browserDb(async (db) => (await db.select().from(s.pullListLines)).map((line) => `${line.name} ${line.status}`).sort());
+  await expect.poll(statuses).toEqual(["Synthetic Chair pulled", "Synthetic Linen to_pull"]);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto(`/#/events/${fallGala().id}`);
+  await expect(page.getByRole("button", { name: "Cross Off Synthetic Chair" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("button", { name: "Cross Off Synthetic Linen" })).toHaveAttribute("aria-pressed", "false");
+});
+
+databaseTest("part-time staff see the pull list in Details without boxes, and nobody's phone or email", async ({ page }) => {
+  const staff = seedUsers.find((user) => user.role === "part_time_staff")!;
+  const { beo, captain } = await seedPhoneGala({ assistantLeadIds: [staff.id] });
+  await page.setViewportSize(phone);
+  await mockBrowserAuth(page, { userId: staff.id });
+  await page.goto(beoPath(beo.id));
+  const summary = inDetails(page, "summary");
+  await expect(summary).toContainText("Olivia Bennett");
+  await expect(summary).toContainText(captain.name);
+  await expect(summary.getByRole("link", { name: /^Directions to / })).toBeVisible();
+  await expect(details(page).locator('a[href^="tel:"], a[href^="mailto:"]')).toHaveCount(0);
+  expect(await details(page).textContent()).not.toMatch(/555|@juniper/);
+  await goTo(page, "Pull List");
+  await expect(inDetails(page, "pull_lists").getByText("Synthetic Chair")).toBeVisible();
+  await expect(details(page).getByRole("checkbox")).toHaveCount(0);
+});
+
+test("the BEO's Document stacks on a phone, with its buttons in reach", async ({ page }) => {
+  await page.setViewportSize(phone);
   const { beo } = await seedVenueGala();
   await page.goto(beoPath(beo.id));
+  await viewOf(page, "Document").click();
   const documentCard = card(page, "document");
   await expect(documentCard.locator("svg.document-preview-page").first()).toBeVisible();
   const cards = await cardsOnPage(page);

@@ -23,7 +23,8 @@ import { barInventoryItems, events, inventoryRentalDetails, masterInventoryItems
 import { ApiError } from "../../hono";
 import { placedPictures } from "../../../shared/rich-text";
 import { getCachedSettings } from "../settings/settings";
-import { choosablePublishedTemplate, defaultPublishedTemplate, proposalTemplateChoices, publishedTemplateVersion } from "../settings/document-templates";
+import { choosablePublishedTemplate, proposalTemplateChoices } from "../settings/document-templates";
+import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/live-templates";
 import { draftValuesFor } from "./proposal-drafts";
 import { linkedInventoryLines, previewAssociatedRentals, rentalItems } from "../events/linked-inventory";
 import { checkEventDrinks, computeDrinks, emptyValue, savedValue } from "../events/drinks";

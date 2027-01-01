@@ -3,7 +3,7 @@
 // A spec file weighs as much as the `test(` and `databaseTest(` calls its
 // source holds (a test written once inside a loop counts once). The count
 // comes from the file itself, so it never goes stale and a new spec file needs
-// no other change. Whole spec files are assigned, never split:
+// no other change. The few files in SLOW_SPECS weigh more. Whole spec files are assigned, never split:
 // `fullyParallel` is false and the tests in a file share state. The split is
 // deterministic: the same files and shard count give the same shards.
 //
@@ -43,9 +43,19 @@ export function listSpecs(root = ".") {
 // `test.describe(`, `test.skip(` or another member call.
 export const countTests = (source) => source.match(/(?<![\w.])(?:test|databaseTest)\(/g)?.length ?? 0;
 
+// Spec files that take far longer than their count says, because a test opens every
+// screen or a loop makes most of the tests: how many average tests each takes as long
+// as. Two of them on one shard would bring it to its time limit.
+// `node scripts/e2e-timings.mjs summary` shows the seconds of each file.
+export const SLOW_SPECS = new Map([
+  ["tests/e2e/settings/default-styling.spec.ts", 70],
+  ["tests/e2e/settings/page-grid-every-screen.spec.ts", 26],
+  ["tests/e2e/settings/edit-every-card.spec.ts", 26],
+]);
+
 // Tests per spec file, read from the files; a file with none still weighs 1.
 export function testCounts(specs, root = ".") {
-  return new Map(specs.map((spec) => [spec, Math.max(1, countTests(readFileSync(join(root, spec), "utf8")))]));
+  return new Map(specs.map((spec) => [spec, SLOW_SPECS.get(spec) ?? Math.max(1, countTests(readFileSync(join(root, spec), "utf8")))]));
 }
 
 const total = (shard, weights) => shard.reduce((sum, file) => sum + weights.get(file), 0);

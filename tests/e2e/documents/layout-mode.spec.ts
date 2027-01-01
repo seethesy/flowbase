@@ -7,7 +7,7 @@ import { fallGala, juniper } from "../fixtures";
 import { startEditing } from "../live-edit";
 import { expectNoCrowding, expectNoCrowdingInRow } from "../no-crowding";
 import { beos, proposals, proposalVersions } from "../../../worker/db/schema";
-import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 import { buildBeoDocument } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
 

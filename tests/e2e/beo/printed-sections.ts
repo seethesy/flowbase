@@ -7,7 +7,7 @@ import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 
 export const beoHeadings = [
   "GUEST RESTRICTIONS", "EVENT SUMMARY", "FOOD", "SCHEDULE", "DRINKS", "STAFF", "PULL LIST", "LAYOUT", "SETUP AND DECOR LIST", "PHOTOS OF THE SPACE",
-  "MORE EVENT DETAILS", "ADDITIONAL NOTES", "CLEANUP CHECKLIST", "RUN OF SHOW",
+  "MORE EVENT DETAILS", "ADDITIONAL NOTES", "CLEANUP CHECKLIST", "RUN OF THE SHOW", "RENTAL DIVISION LIST",
 ];
 const headingOf = (line: string) => beoHeadings.find((heading) => line === heading);
 

@@ -1,12 +1,17 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import type { Actor } from "../../../shared/access";
 import type { OfflineBeos } from "../../../shared/offline-beos";
+import type { PullList } from "../../../shared/pull-list";
 import type { Bindings } from "../../bindings";
 import type { Db } from "../../db/client";
 import { beos, events } from "../../db/schema";
 import { getEvents } from "../events/events";
+import { pullListsOf } from "../events/pull-list";
 import { beoViews } from "./beo";
 import { getStructuredBeo } from "./beo-structured";
+
+// The pull lists they may check lines off: the ones they are sent.
+const checkedLists = ({ lists, can }: PullList) => (can.check ? lists.filter((each) => !each.hidden).map((each) => each.list) : []);
 
 // The BEOs a person keeps on their device for reading with no signal, each as
 // opening it would show it to them. Only their events' BEOs: one they may not
@@ -21,9 +26,10 @@ export async function offlineBeos(db: Db, actor: Actor, env: Partial<Bindings>, 
     : [];
   const eventById = await getEvents(db, actor, live.map((row) => row.eventId));
   const list = live.flatMap(({ eventId }) => eventById.get(eventId) ?? []);
-  const views = await beoViews(db, actor, list.map((event) => event.id));
+  const eventIds = list.map((event) => event.id);
+  const [views, pulls] = [await beoViews(db, actor, eventIds), await pullListsOf(db, actor, eventIds)];
   const answer: OfflineBeos = { syncedAt: now.toISOString(), beos: [] };
   for (const event of list)
-    answer.beos.push({ event, beo: views.get(event.id)!, document: await getStructuredBeo(db, actor, env, event.id) });
+    answer.beos.push({ event, beo: views.get(event.id)!, document: await getStructuredBeo(db, actor, env, event.id), checks: checkedLists(pulls.get(event.id)!) });
   return answer;
 }

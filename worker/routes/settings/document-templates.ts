@@ -1,19 +1,8 @@
 import { Hono } from "hono";
-import { templateCopySchema, templateCreateSchema, templateDraftSchema } from "../../../shared/document-template";
+import { templateCopySchema, templateCreateSchema, templateDraftSchema, templateEventTypesSchema } from "../../../shared/document-template";
 import { requireAnyPermission, requirePermission } from "../../auth";
 import { idParam, parseBody, recordRunner, type AppContext, type AppEnv, type RunWithDb } from "../../hono";
-import {
-  archiveTemplate,
-  copyTemplate,
-  createPersonalTemplate,
-  createTemplate,
-  getTemplate,
-  listTemplates,
-  promoteTemplate,
-  publishTemplate,
-  saveTemplateDraft,
-  setDefaultTemplate,
-} from "../../records/settings/document-templates";
+import { archiveTemplate, copyTemplate, createPersonalTemplate, createTemplate, getTemplate, listTemplates, promoteTemplate, publishTemplate, saveTemplateDraft, setDefaultTemplate, setTemplateEventTypes } from "../../records/settings/document-templates";
 
 // /api/document-templates: Company settings › Templates and Settings › My
 // Templates. Company templates are the Admin's (settings.manage); anyone who
@@ -49,6 +38,12 @@ export function documentTemplateRoutes(options: { withDb?: RunWithDb }) {
   routes.post("/:id/default", admin, async (c) => {
     const id = templateId(c);
     return c.json(await record(c, (db, actor) => setDefaultTemplate(db, actor, id, c.env ?? {})));
+  });
+  // The event types whose new BEOs start from it.
+  routes.put("/:id/event-types", admin, async (c) => {
+    const id = templateId(c);
+    const input = await parseBody(c, templateEventTypesSchema);
+    return c.json(await record(c, (db, actor) => setTemplateEventTypes(db, actor, id, input)));
   });
   // Make My Copy of a published company proposal template, or a duplicate of
   // one's own.

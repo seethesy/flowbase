@@ -222,6 +222,9 @@ export const documentTemplates = pgTable(
     // The company template whose style a personal one follows: the one it was
     // copied from, else the default when it was started from scratch.
     sourceTemplateId: uuid("source_template_id").references((): AnyPgColumn => documentTemplates.id),
+    // The event types (list_values) whose new BEOs start from a company BEO template.
+    // A type is on one template at most; one that was deleted since matches nothing.
+    eventTypeIds: uuid("event_type_ids").array().notNull().default([]),
   },
   (table) => [
     oneOf("document_templates_document_type_check", table.documentType, documentTypes),

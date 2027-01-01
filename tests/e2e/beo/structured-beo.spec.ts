@@ -10,7 +10,7 @@ import { expectNoCrowding } from "../no-crowding";
 import { openSection } from "../section-folds";
 import { drawnHeadings, drawnLines } from "./printed-sections";
 import * as s from "../../../worker/db/schema";
-import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/document-templates";
+import { defaultPublishedTemplate, ensureBaseTemplates } from "../../../worker/records/settings/live-templates";
 import { buildBeoDocument } from "../../../shared/structured-beo";
 import { structuredDocumentSchema, type StructuredDocument } from "../../../shared/structured-document";
 
@@ -149,7 +149,7 @@ test("the editor has the toolbar, colour key, Sections rail and canvas; Download
   await expect(page.getByRole("list", { name: "Colour Key" }).getByRole("listitem"))
     .toHaveText(["Locked Text", "Field", "Section From the Event", "Overridden", "Custom Section", "Photos"]);
   const rail = page.getByRole("navigation", { name: "Sections" });
-  await expect(rail.getByRole("link")).toHaveText(["Guest Restrictions", "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Run of Show", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Synthetic parking note", "Additional Notes"]);
+  await expect(rail.getByRole("link")).toHaveText(["Guest Restrictions", "Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Cleanup Checklist", "Schedule", "Layout", "Pull List", "Photos of the Space", "Custom Sections", "Synthetic parking note", "Additional Notes"]);
   await expect(page.getByRole("region", { name: "BEO Document" }).getByRole("region", { name: "Event Summary" })).toContainText("Field");
   const download = toolbar.getByLabel("Download Fall gala BEO");
   await download.click();
@@ -683,7 +683,7 @@ test("on a phone the BEO editor is one column under section chips; whichever sec
   // The editor's own header in place of the page's header and toolbar; no colour key or Sections rail.
   await expect(page.locator(".page-heading, .structured-editor-head, .structured-key, .structured-editor-rail")).toHaveCount(0);
   const chips = page.getByRole("navigation", { name: "Sections" });
-  await expect(chips.getByRole("button")).toHaveText(["Restrictions", "Summary", "Food", "Drinks", "Staff", "Setup", "Cleanup", "Schedule", "Run of Show", "Layout", "Pull List", "Photos", "Synthetic parking note", "Notes"]);
+  await expect(chips.getByRole("button")).toHaveText(["Restrictions", "Summary", "Food", "Drinks", "Staff", "Setup", "Cleanup", "Schedule", "Layout", "Pull List", "Photos", "Synthetic parking note", "Notes"]);
   // Proposal changed: one card, Review changes a full-width button in it.
   const changed = page.getByRole("status").filter({ hasText: "Proposal changed" });
   const [card, review] = [(await changed.boundingBox())!, (await changed.getByRole("button", { name: "Review Changes" }).boundingBox())!];
@@ -708,7 +708,7 @@ test("on a phone the BEO editor is one column under section chips; whichever sec
 
   // No sideways scroll, and every control at least 44 px, with each section
   // open. This BEO has none of the event's own records to show, so no cleanup,
-  // run of show, layout or pull list.
+  // layout or pull list.
   for (const name of ["Event Summary", "Food", "Drinks", "Staff", "Setup and Decor List", "Schedule", "Photos of the Space", "Custom Sections"]) {
     await openSection(page, name);
     expect(await sideways(page), name).toBe(0);

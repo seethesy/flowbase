@@ -1,5 +1,5 @@
-import { ANNOTATED_GROUP, areaPhotoGroups, isDrinkCourse, timeRange, type BeoArea, type BeoContent } from "./beo";
-import { beoMoreDetails, restrictionBlocks } from "./beo-model";
+import { ANNOTATED_GROUP, areaPhotoGroups, isDrinkCourse, NOT_DECIDED, rentalProviderLabels, rentalProviders, timeRange, type BeoArea, type BeoContent } from "./beo";
+import { beoMoreDetails, rentalDivisionLines, restrictionBlocks, runOfShowLines } from "./beo-model";
 import { beoServingLines, dishKey, otherDrinkKey, packageKey, recordsOf, servingsOf, TBD } from "./beo-servings";
 import {
   cell, paragraph, text,
@@ -345,22 +345,44 @@ export class BeoLook {
 
   // --- What the team packs and sets up -----------------------------------------------------
 
+  private check(on: boolean) {
+    return cell([paragraph([{ kind: "check", on }])]);
+  }
+  // A heading across a table, over the rows it groups.
+  private heading(words: string, columns: number, key?: string): DocTableRow {
+    const { header, onHeader } = this.colors;
+    const name = this.caps(words, onHeader);
+    return { keep: true, cells: [cell([paragraph([key ? { ...name, src: key, at: 0 } : name], { align: "center" })], { colSpan: columns, fill: header })] };
+  }
+  private runOfShow(rows: BeoContent["runOfShow"]["rows"]): DocBlock[] {
+    const head = ["Time", "Cue", "Owner", "Notes"];
+    return [this.table(head, [1, 3, 1.5, 2], runOfShowLines(rows).map((line) => (line.kind === "heading" ? this.heading(line.words, head.length)
+      : { cells: line.cells.map((value, at) => cell([paragraph([this.words(at ? `${line.key}:${at}` : line.key, value)])])) })))];
+  }
+  // Who brings each item. A line nobody is set to bring says so across the three marks.
+  private rentalDivision(rows: BeoContent["rentalDivision"]["rows"]): DocBlock[] {
+    const head = ["Item", "Qty", ...rentalProviders.map((one) => rentalProviderLabels[one]), "Notes"];
+    return [this.table(head, [32, 10, 10.5, 8.5, 8.5, 30.5], rentalDivisionLines(rows).map((line) => (line.kind === "heading" ? this.heading(line.words, head.length, line.key) : { cells: [
+      cell([paragraph([this.words(line.key, line.item)])]), cell([paragraph([this.words(`${line.key}:quantity`, line.quantity)])]),
+      ...(line.marks?.map((on) => this.check(on)) ?? [cell([paragraph([this.quiet(`${line.key}:open`, NOT_DECIDED)])], { colSpan: line.columns })]),
+      cell([paragraph([this.words(`${line.key}:notes`, line.notes)])]),
+    ] })))];
+  }
+
   private quantity(line: { quantity: number | null; tbd: boolean }) {
     return line.tbd || line.quantity === null ? TBD : line.quantity.toLocaleString("en-US");
   }
   pullLists(content: BeoContent): DocBlock[] {
-    const { header, onHeader } = this.colors;
     const widths = [8.2, 8.4, 7.4, 63, 13];
     const head = ["Pulled", "Loaded", "Qty", "Item", "Unload"];
-    const check = (on: boolean) => cell([paragraph([{ kind: "check", on }])]);
     const line = (key: string, on: [boolean, boolean], one: { name: string; quantity: number | null; tbd: boolean; unload: string }): DocTableRow => ({ cells: [
-      check(on[0]), check(on[1]), cell([paragraph([this.words(`${key}:quantity`, this.quantity(one))])]), cell([paragraph([this.words(key, one.name)])]), cell([paragraph([this.words(`${key}:unload`, one.unload)])]),
+      this.check(on[0]), this.check(on[1]), cell([paragraph([this.words(`${key}:quantity`, this.quantity(one))])]), cell([paragraph([this.words(key, one.name)])]), cell([paragraph([this.words(`${key}:unload`, one.unload)])]),
     ] });
     if (content.pullTables.length)
       return content.pullTables.flatMap(({ list, sections }): DocBlock[] => [
         this.group(`pull-list:${list}`, pullListNames[list]),
         this.table(head, widths, sections.flatMap((section): DocTableRow[] => [
-          ...(section.name ? [{ keep: true, cells: [cell([paragraph([this.caps(section.name, onHeader)], { align: "center" })], { colSpan: 5, fill: header })] }] : []),
+          ...(section.name ? [this.heading(section.name, head.length)] : []),
           ...section.lines.map((one) => line(`pull:${one.id}`, [one.pulled, one.loaded], one)),
         ])),
       ]);
@@ -445,9 +467,8 @@ export class BeoLook {
       case "layout": return this.layout(content);
       case "details": return [this.grid(beoMoreDetails(content).map((row) => ({ ...row, key: `details:${row.key}` })), this.input.width)];
       case "notes": return this.lines("notes", content.notes.additionalNotes);
-      case "run_of_show": return [this.table(["Time", "Cue", "Owner", "Notes"], [1, 3, 1.5, 2], content.runOfShow.rows.map((row, index) => ({
-        cells: [row.time ? formatBusinessTime(row.time) : "", row.cue, row.owner, row.notes].map((value, at) => cell([paragraph([this.words(`show:${index}:${at}`, value)])])),
-      })))];
+      case "run_of_show": return this.runOfShow(content.runOfShow.rows);
+      case "rental_division": return this.rentalDivision(content.rentalDivision.rows);
       case "cleanup": return content.setupCleanup.cleanup.filter((group) => group.items.length).flatMap((group): DocBlock[] => [
         this.group(`cleanup:${group.section}`, group.section),
         ...group.items.map((item) => paragraph([{ kind: "check", on: item.checkedAt !== null }, text("  "), this.words(`check:${item.id}`, item.label)], { indent: INDENT, spaceAfter: LINE_GAP })),

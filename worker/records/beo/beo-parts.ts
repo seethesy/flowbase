@@ -1,13 +1,15 @@
 import { and, asc, eq, inArray, isNull } from "drizzle-orm";
-import type { BeoArea, BeoContent } from "../../../shared/beo";
+import { uuidPattern } from "../../../shared/app-usage";
+import { filledRentals, filledRunOfShow, type BeoArea, type BeoContent } from "../../../shared/beo";
+import type { BeoOptional } from "../../../shared/beo-document";
 import { businessDefaultsSchema, defaultBusinessDefaults } from "../../../shared/settings";
 import type { DbLike } from "../../db/client";
 import { groupBy } from "../core/paging";
-import { beoAreas, beoChecklistItems, beoRunOfShow, settings, users } from "../../db/schema";
+import { beoAreas, beoChecklistItems, beoRunOfShow, beos, settings, users } from "../../db/schema";
 
-// The pieces of a BEO that have rows of their own: the run of show,
-// setup and layout areas (147) and the cleanup checklist.
-// Reading only; the edits live in beo-edit.ts.
+// The pieces of a BEO that have rows of their own: the Run of the Show, setup and
+// layout areas and the cleanup checklist. The edits of areas and checklist live in
+// beo-edit.ts.
 
 type AreaRow = typeof beoAreas.$inferSelect;
 
@@ -66,7 +68,7 @@ const toArea = (row: AreaRow): BeoArea => ({
 });
 
 // The content sections these rows fill in.
-export function partsContent(parts: BeoParts, mode: BeoContent["runOfShow"]["mode"], guestCount: number | null, threshold: number) {
+export function partsContent(parts: BeoParts, beo: Pick<typeof beos.$inferSelect, "runOfShowMode" | "rentalDivision"> | null) {
   const sections: BeoContent["setupCleanup"]["cleanup"] = [];
   for (const item of parts.items) {
     let section = sections.find((s) => s.section === item.section);
@@ -80,15 +82,31 @@ export function partsContent(parts: BeoParts, mode: BeoContent["runOfShow"]["mod
   }
   return {
     runOfShow: {
-      mode,
-      enabled: mode === "on" || (mode === "auto" && guestCount !== null && guestCount >= threshold),
-      threshold,
-      rows: parts.run.map((row) => ({ time: row.time, cue: row.cue, owner: row.owner, notes: row.notes })),
+      enabled: beo?.runOfShowMode === "on",
+      rows: parts.run.map((row) => ({ id: row.id, time: row.time, cue: row.cue, owner: row.owner, notes: row.notes })),
     },
+    rentalDivision: { enabled: Boolean(beo?.rentalDivision), rows: beo?.rentalDivision ?? [] },
     layoutAreas: parts.areas.filter((a) => a.kind === "layout").map(toArea),
     setupAreas: parts.areas.filter((a) => a.kind === "setup").map(toArea),
     cleanup: sections,
   };
+}
+
+// Writes the sections a BEO can have as they are now. A Run of the Show taken off
+// the BEO loses its rows; one that was off already keeps the rows it had.
+export async function saveOptional(tx: DbLike, actor: { userId: string | null }, beo: { id: string; eventId: string }, was: BeoOptional, now: BeoOptional) {
+  const { runOfShow, rentalDivision } = now;
+  await tx.update(beos).set({
+    runOfShowMode: runOfShow.enabled ? "on" : "off", rentalDivision: rentalDivision.enabled ? filledRentals(rentalDivision.rows) : null, updatedBy: actor.userId,
+  }).where(eq(beos.id, beo.id));
+  const rows = runOfShow.enabled ? filledRunOfShow(runOfShow.rows) : was.runOfShow.enabled ? [] : was.runOfShow.rows;
+  if (JSON.stringify(rows) === JSON.stringify(was.runOfShow.rows)) return;
+  await tx.delete(beoRunOfShow).where(eq(beoRunOfShow.beoId, beo.id));
+  const named = (id: string, index: number) => uuidPattern.test(id) && rows.findIndex((row) => row.id === id) === index;
+  if (rows.length)
+    await tx.insert(beoRunOfShow).values(rows.map(({ id, ...row }, index) => ({
+      ...row, ...(named(id, index) && { id }), beoId: beo.id, eventId: beo.eventId, sortOrder: index, createdBy: actor.userId, updatedBy: actor.userId,
+    })));
 }
 
 // A new BEO starts with the event's areas as setup and layout areas, and the

@@ -68,6 +68,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
 ### beo
 
 - `src/features/beo/`
+  - `src/features/beo/add-section.tsx`
   - `src/features/beo/beo-areas.tsx`
   - `src/features/beo/beo-document.ts`
   - `src/features/beo/beo-event-parts.tsx`
@@ -79,9 +80,10 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/beo-print-menu.tsx`
   - `src/features/beo/beo-print.tsx`
   - `src/features/beo/beo-pull-sections.tsx`
-  - `src/features/beo/beo-run-of-show.tsx`
+  - `src/features/beo/beo-row-lists.tsx`
   - `src/features/beo/beo-servings.tsx`
   - `src/features/beo/delete-beo.tsx`
+  - `src/features/beo/details/`
   - `src/features/beo/event-beo.tsx`
   - `src/features/beo/generate-from-proposal.tsx`
   - `src/features/beo/import-beo.tsx`
@@ -90,7 +92,9 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/beo/offline-copy.tsx`
   - `src/features/beo/older-copy.ts`
   - `src/features/beo/print-sample.tsx`
+  - `src/features/beo/section-places.ts`
   - `src/features/beo/structured-beo-editor.tsx`
+  - `src/features/beo/template-choice.tsx`
 - `worker/routes/beo/`
   - `worker/routes/beo/beo.ts`
 - `worker/records/beo/`
@@ -105,6 +109,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/beo/beo-parts.ts`
   - `worker/records/beo/beo-render.ts`
   - `worker/records/beo/beo-structured.ts`
+  - `worker/records/beo/beo-templates.ts`
   - `worker/records/beo/beo.ts`
 - Tables: `worker/db/schema/beo.ts`
 - Also owns
@@ -790,6 +795,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/settings/layout-palette.ts`
   - `worker/records/settings/layout-read.ts`
   - `worker/records/settings/layout.ts`
+  - `worker/records/settings/live-templates.ts`
   - `worker/records/settings/nav-visibility.ts`
   - `worker/records/settings/navigation-layout.ts`
   - `worker/records/settings/permissions.ts`
@@ -1371,12 +1377,14 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/api.ts`
   - `shared/appearance.ts`
   - `shared/associated-items.ts`
+  - `shared/beo-details.ts`
   - `shared/beo-document.ts`
   - `shared/beo-from-proposal.ts`
   - `shared/beo-import.ts`
   - `shared/beo-look.ts`
   - `shared/beo-model.ts`
   - `shared/beo-servings.ts`
+  - `shared/beo-template-switch.ts`
   - `shared/block-visibility.ts`
   - `shared/contrast.ts`
   - `shared/dark-colors.ts`

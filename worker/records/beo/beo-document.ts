@@ -4,10 +4,10 @@ import type { BeoContent } from "../../../shared/beo";
 import { beoDocument, beoValues } from "../../../shared/beo-document";
 import type { PublishedTemplate } from "../../../shared/document-template";
 import { structuredDocumentSchema, type BeoAreaPhoto, type StructuredDocument } from "../../../shared/structured-document";
-import type { Db, DbLike } from "../../db/client";
+import type { DbLike } from "../../db/client";
 import { attachments, type beos } from "../../db/schema";
 import { can, projectBeo } from "../../policy";
-import { defaultPublishedTemplate, publishedTemplateVersion } from "../settings/document-templates";
+import { templateOfBeo } from "../settings/live-templates";
 import { eventDocumentValuesFor } from "../sales/proposal-drafts";
 import { removedTabsOf } from "../events/event-tabs";
 import { timelinesOf } from "../events/event-timeline";
@@ -37,7 +37,7 @@ export async function composeBeo(
   // Read as an Admin; what this reader sees is decided by projectBeo.
   const all: Actor = { ...actor, role: "admin" };
   const stored = storedBeoDocument(beo);
-  const template = stored ? await publishedTemplateVersion(db, stored.templateVersionId) : await defaultPublishedTemplate(db as Db, "beo");
+  const template = await templateOfBeo(db, beo, stored?.templateVersionId ?? null);
   const content = await assembleBeo(db, actor, beo.eventId, beo);
   const values = beoValues(((await eventDocumentValuesFor(db, [beo.eventId])).get(beo.eventId) ?? {}) as Record<string, string>, seesContacts);
   const days = (await timelinesOf(db, all, [beo.eventId])).get(beo.eventId)?.days ?? [];

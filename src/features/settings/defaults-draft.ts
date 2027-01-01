@@ -41,8 +41,7 @@ export type NumberKey =
   | "addendumReminderDays"
   | "paymentReminderDays"
   | "productionEscalationHours"
-  | "balanceWarningDays"
-  | "runOfShowGuestThreshold";
+  | "balanceWarningDays";
 const numberKeys: NumberKey[] = [
   "rentalBufferDaysBefore",
   "rentalBufferDaysAfter",
@@ -53,7 +52,6 @@ const numberKeys: NumberKey[] = [
   "paymentReminderDays",
   "productionEscalationHours",
   "balanceWarningDays",
-  "runOfShowGuestThreshold",
 ];
 
 export type DefaultsDraft = Omit<BusinessDefaults, NumberKey | "cleanupTemplate" | "ratioDefaults"> &

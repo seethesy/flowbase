@@ -29,7 +29,7 @@ const { TemplatesTab } = await import("../../src/features/settings/tabs/template
 
 const company = { id: "10800000-0000-4000-8000-0000000000c1", name: "Base default proposal" };
 const summary = (change: Partial<TemplateSummary>): TemplateSummary => ({
-  ...company, documentType: "proposal", isDefault: false, owner: null, styleFrom: null, liveNumber: 1, unpublished: false, ...change,
+  ...company, documentType: "proposal", isDefault: false, owner: null, styleFrom: null, eventTypeIds: [], liveNumber: 1, unpublished: false, ...change,
 });
 const own = (id: string, name: string, change: Partial<TemplateSummary> = {}) =>
   summary({ id, name, owner: { id: me, name: "Sam Seller" }, styleFrom: company, liveNumber: null, unpublished: true, ...change });

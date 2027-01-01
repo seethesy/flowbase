@@ -451,7 +451,9 @@ edit always shows the grid.
   and editors keep their cards one under another. They are named once, with the
   reason, in `stackedOnPhone` in `shared/layout.ts` (every `settings.*` and
   `imports.*` page too); a new page of that kind adds its key there. A grid
-  inside a card has no carousel.
+  inside a card has no carousel. A BEO's Details on a phone are a carousel of
+  their own, a card for each section
+  ([BEO](features/beo-print-and-offline-reading.md), Details on a phone).
 - **Which cards share one** (`cardGroups`): a record page has a carousel for each
   column, in the columns' order, and one for full-width cards that follow each
   other. Rows with the same columns count as those columns going on; single cards

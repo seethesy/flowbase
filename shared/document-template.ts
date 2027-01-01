@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { RUN_OF_SHOW_MAX, runOfShowRowSchema } from "./beo";
 import { draftValueKeys, placeholderKey, type DraftValueKey } from "./proposal-drafts";
 import { cleanRich } from "./rich-text";
 import { id } from "./schema-primitives";
@@ -28,14 +29,15 @@ export const pricedSectionLabels: Record<PricedSection, string> = {
 };
 
 // The parts of a BEO's event that are never priced, each a section of its own.
-export const eventParts = ["pull_lists", "layout", "details", "notes", "run_of_show", "cleanup"] as const;
+export const eventParts = ["pull_lists", "layout", "details", "notes", "run_of_show", "rental_division", "cleanup"] as const;
 export type EventPart = (typeof eventParts)[number];
 export const eventPartNames: Record<EventPart, string> = {
   pull_lists: "Pull List",
   layout: "Layout",
   notes: "Additional Notes",
   details: "More Event Details",
-  run_of_show: "Run of Show",
+  run_of_show: "Run of the Show",
+  rental_division: "Rental Division List",
   cleanup: "Cleanup Checklist",
 };
 
@@ -229,7 +231,11 @@ const pricedBlock = z.object({
 });
 
 // A part of a BEO that comes from its event and has no price.
-const eventBlock = z.object({ id: blockId, kind: z.literal("event"), part: z.enum(eventParts), heading });
+const eventBlock = z.object({
+  id: blockId, kind: z.literal("event"), part: z.enum(eventParts), heading,
+  // The lines a new BEO's Run of the Show starts with.
+  rows: z.array(runOfShowRowSchema).max(RUN_OF_SHOW_MAX).optional(),
+});
 
 const teamBlock = z.object({ id: blockId, kind: z.literal("team"), heading: heading.default("THE TEAM") });
 const customBlock = z.object({ id: blockId, kind: z.literal("custom"), name: heading.default("Custom sections") });
@@ -403,6 +409,9 @@ export const templateSummarySchema = z.object({
   isDefault: z.boolean(),
   owner: templateOwnerSchema.default(null),
   styleFrom: templateSourceSchema.default(null),
+  // The event types whose new BEOs start from it (a company BEO template), by the
+  // type's id. An event of any other type starts from the default.
+  eventTypeIds: z.array(id).default([]),
   liveNumber: z.number().int().nullable(),
   unpublished: z.boolean(),
 });
@@ -412,6 +421,12 @@ export type TemplateSummary = z.infer<typeof templateSummarySchema>;
 // template, or a duplicate of one's own) and /mine (a personal one from scratch).
 export const templateCopySchema = z.object({ name: templateNameSchema }).strict();
 export type TemplateCopyInput = z.input<typeof templateCopySchema>;
+
+// PUT /api/document-templates/:id/event-types: the event types whose new BEOs start
+// from this one. A type that had another template has this one from now on. Answers
+// with the list of templates.
+export const templateEventTypesSchema = z.object({ eventTypeIds: z.array(id).max(200) }).strict();
+export type TemplateEventTypesInput = z.input<typeof templateEventTypesSchema>;
 
 // GET /api/proposals/:id/structured/templates: what New from template may start
 // from, the company default first, then the other published company proposal
@@ -434,12 +449,30 @@ export const publishedTemplateSchema = z.object({
 });
 export type PublishedTemplate = z.infer<typeof publishedTemplateSchema>;
 
+// GET /api/events/:id/beo/templates: the templates its BEO can have, and the one a
+// new BEO of the event starts from (its event type's, else the default).
+export const beoTemplateChoicesSchema = z.object({
+  templates: z.array(z.object({ id, name: z.string() })),
+  startsFrom: id.nullable(),
+});
+export type BeoTemplateChoices = z.infer<typeof beoTemplateChoicesSchema>;
+// GET /api/events/:id/beo/templates/:templateId: one of them as published, with
+// short-lived links to its own pictures.
+export const beoTemplateSchema = z.object({ template: publishedTemplateSchema, pictures: z.record(z.string(), z.string()) });
+export type BeoTemplate = z.infer<typeof beoTemplateSchema>;
+// POST /api/events/:id/beo: another template than the one the event's type has.
+export const beoCreateSchema = z.object({ templateId: id.optional() }).strict();
+export type BeoCreateInput = z.input<typeof beoCreateSchema>;
+
 // --- Seeded base defaults ------------------------------------------------------
 // Invented placeholder wording the Admin replaces (ADR-27: no real wording,
 // names or images in the repository).
 
 export const BASE_PROPOSAL_NAME = "Base default proposal";
 export const BASE_BEO_NAME = "Base default BEO";
+export const WEDDING_BEO_NAME = "Wedding BEO";
+// The event type whose new BEOs start from it, where there is one of this name.
+export const WEDDING_EVENT_TYPE = "Wedding";
 
 // The house layout. A cover page (logo banner, title, event
 // details, schedule); About Our Company and The Team; the Catering quote as a
@@ -541,8 +574,28 @@ export function baseBeoContent(): TemplateContent {
       { id: "notes", kind: "event", part: "notes", heading: "Additional Notes" },
       { id: "custom", kind: "custom", name: "Custom sections" },
       { id: "cleanup", kind: "event", part: "cleanup", heading: "Cleanup Checklist" },
-      { id: "run-of-show", kind: "event", part: "run_of_show", heading: "Run of Show" },
     ],
+  });
+}
+
+// A wedding's program in its usual order. The times are the couple's own.
+const weddingProgram = [
+  "Guests Seated", "Processional", "Ceremony", "Photos of the Couple", "Cocktail Hour", "Grand Entrance", "First Dance",
+  "Toasts", "Dinner Served", "Parent Dances", "Cake Cutting", "Open Dancing", "Last Song", "Send-Off",
+];
+// The base BEO with the program at the top of the packing pages, and who brings what
+// under the Pull List. A migration wrote this for workspaces that had templates, made
+// from their own default BEO template.
+export function weddingBeoContent(): TemplateContent {
+  const base = baseBeoContent();
+  return templateContentSchema.parse({
+    ...base,
+    layout: { ...base.layout, sections: { ...base.layout?.sections, "run-of-show": { newPage: "soft" }, "pull-list": { newPage: "off" } } },
+    blocks: base.blocks.flatMap((block): TemplateBlockInput[] => (block.id === "pull-list" ? [
+      { id: "run-of-show", kind: "event", part: "run_of_show", heading: eventPartNames.run_of_show, rows: weddingProgram.map((cue, at) => ({ id: `line-${at + 1}`, cue })) },
+      block,
+      { id: "rental-division", kind: "event", part: "rental_division", heading: eventPartNames.rental_division },
+    ] : [block])),
   });
 }
 

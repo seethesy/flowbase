@@ -2,14 +2,10 @@ import { and, asc, count, desc, eq, inArray, isNotNull, isNull, ne, or, sql } fr
 import type { z } from "zod";
 import type { Actor } from "../../../shared/access";
 import {
-  BASE_BEO_NAME,
-  BASE_PROPOSAL_NAME,
   baseContent,
-  documentTypes,
   sameContent,
   templateContentSchema,
   type DocumentTemplate,
-  type DocumentType,
   type ProposalTemplateChoice,
   type PublishedTemplate,
   type TemplateContent,
@@ -17,6 +13,7 @@ import {
   type templateCopySchema,
   type templateCreateSchema,
   type templateDraftSchema,
+  type templateEventTypesSchema,
   type TemplateSummary,
   type TemplateVersion,
 } from "../../../shared/document-template";
@@ -25,9 +22,10 @@ import { placedPictures } from "../../../shared/rich-text";
 import { pictureUrls } from "../../attachments/records";
 import type { Bindings } from "../../bindings";
 import type { Db, DbLike } from "../../db/client";
-import { documentTemplates, documentTemplateVersions, proposalVersions, users } from "../../db/schema";
+import { documentTemplates, documentTemplateVersions, listValues, proposalVersions, users } from "../../db/schema";
 import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
+import { ensureBaseTemplates, published } from "./live-templates";
 
 // Company settings › Templates: structured proposal and BEO templates. The
 // builder edits a template's draft; Publish stores the draft as the next
@@ -49,33 +47,6 @@ import { can } from "../../policy";
 // company template from one. BEO and invoice templates stay company-only.
 
 type Row = typeof documentTemplates.$inferSelect;
-const baseNames: Record<DocumentType, string> = { proposal: BASE_PROPOSAL_NAME, beo: BASE_BEO_NAME, invoice: "Base default invoice" };
-
-// Seeds each document type's base default once (a type with no template).
-export async function ensureBaseTemplates(db: Db) {
-  const present = await db.selectDistinct({ type: documentTemplates.documentType }).from(documentTemplates)
-    .where(isNull(documentTemplates.archivedAt));
-  const missing = documentTypes.filter((type) => !present.some((row) => row.type === type));
-  if (!missing.length) return;
-  await db.transaction(async (tx) => {
-    // One seeder at a time.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('flowbase.document_templates.seed'))`);
-    for (const type of missing) {
-      const [already] = await tx.select({ id: documentTemplates.id }).from(documentTemplates)
-        .where(and(eq(documentTemplates.documentType, type), isNull(documentTemplates.archivedAt))).limit(1);
-      if (already) continue;
-      const content = baseContent(type);
-      const [template] = await tx.insert(documentTemplates)
-        .values({ name: baseNames[type], documentType: type, isDefault: true, draft: content })
-        .returning();
-      const [version] = await tx.insert(documentTemplateVersions)
-        .values({ templateId: template.id, number: 1, content })
-        .returning();
-      await tx.update(documentTemplates).set({ liveVersionId: version.id }).where(eq(documentTemplates.id, template.id));
-    }
-  });
-}
-
 async function findTemplate(db: DbLike, id: string, lock = false) {
   const query = db.select().from(documentTemplates).where(and(eq(documentTemplates.id, id), isNull(documentTemplates.archivedAt)));
   const [row] = lock ? await query.for("update") : await query;
@@ -186,6 +157,7 @@ export async function listTemplates(db: Db, actor: Actor): Promise<TemplateSumma
     .orderBy(asc(documentTemplates.documentType), desc(documentTemplates.isDefault), asc(documentTemplates.name));
   const versions = await versionsOf(db, rows.map((row) => row.id));
   const names = await namesOf(db, rows);
+  const types = rows.some((row) => row.eventTypeIds.length) ? await eventTypes(db) : [];
   return rows.map((row) => {
     const live = versions.get(row.id)?.find((version) => version.id === row.liveVersionId);
     return {
@@ -194,6 +166,7 @@ export async function listTemplates(db: Db, actor: Actor): Promise<TemplateSumma
       documentType: row.documentType,
       isDefault: row.isDefault,
       ...names(row),
+      eventTypeIds: types.filter((type) => row.eventTypeIds.includes(type.id)).map((type) => type.id),
       liveNumber: live?.number ?? null,
       unpublished: !live || !sameContent(templateContentSchema.parse(row.draft), templateContentSchema.parse(live.content)),
     };
@@ -384,6 +357,36 @@ export async function setDefaultTemplate(db: Db, actor: Actor, id: string, env: 
   return present(db, actor, row, env);
 }
 
+// The event types there are, in the list's order.
+const eventTypes = (db: DbLike) => db.select({ id: listValues.id, label: listValues.label }).from(listValues)
+  .where(and(eq(listValues.listKey, "event_type"), isNull(listValues.archivedAt))).orderBy(asc(listValues.sortOrder), asc(listValues.label));
+
+// The event types whose new BEOs start from a template. A type has one template, so
+// one that had another has this one now. BEOs that exist keep theirs.
+export async function setTemplateEventTypes(db: Db, actor: Actor, id: string, { eventTypeIds }: z.output<typeof templateEventTypesSchema>): Promise<TemplateSummary[]> {
+  await db.transaction(async (tx) => {
+    // One such change at a time: every BEO template, always in the same order.
+    const templates = await tx.select().from(documentTemplates)
+      .where(and(eq(documentTemplates.documentType, "beo"), isNull(documentTemplates.archivedAt))).orderBy(asc(documentTemplates.id)).for("update");
+    const target = await findEditable(tx, actor, id);
+    if (target.documentType !== "beo") throw new ApiError(400, "VALIDATION_ERROR", "Only a BEO template is chosen by the type of event.");
+    if (eventTypeIds.length && !target.liveVersionId) throw new ApiError(409, "NOT_PUBLISHED", "Publish this template before new BEOs start from it.");
+    const types = await eventTypes(tx);
+    if (eventTypeIds.some((one) => !types.some((type) => type.id === one))) throw notFound("Event type");
+    const names = (ids: readonly string[]) => types.filter((type) => ids.includes(type.id)).map((type) => type.label);
+    for (const template of templates) {
+      const next = template.id === id ? types.map((type) => type.id).filter((one) => eventTypeIds.includes(one)) : template.eventTypeIds.filter((one) => !eventTypeIds.includes(one));
+      if (names(next).join() === names(template.eventTypeIds).join()) continue;
+      await tx.update(documentTemplates).set({ eventTypeIds: next, updatedBy: actor.userId }).where(eq(documentTemplates.id, template.id));
+      await writeAudit(tx, actor, {
+        entityType: "document_template", entityId: template.id, action: "update",
+        before: { eventTypes: names(template.eventTypeIds) }, after: { eventTypes: names(next) },
+      });
+    }
+  });
+  return listTemplates(db, actor);
+}
+
 // Delete a personal template (its owner). Proposal versions made from it keep
 // their template version.
 export async function archiveTemplate(db: Db, actor: Actor, id: string) {
@@ -464,50 +467,6 @@ export async function templateVersionOwner(db: DbLike, versionId: string): Promi
     .where(eq(documentTemplateVersions.id, versionId));
   return row?.ownerId ?? null;
 }
-
-// The default template's live version for a document type (New
-// from template).
-export async function defaultPublishedTemplate(db: Db, type: DocumentType): Promise<PublishedTemplate> {
-  await ensureBaseTemplates(db);
-  const [row] = await db
-    .select({ template: documentTemplates, version: documentTemplateVersions })
-    .from(documentTemplates)
-    .innerJoin(documentTemplateVersions, eq(documentTemplateVersions.id, documentTemplates.liveVersionId))
-    .where(and(eq(documentTemplates.documentType, type), eq(documentTemplates.isDefault, true), isNull(documentTemplates.archivedAt)))
-    .limit(1);
-  if (!row) throw new ApiError(409, "TEMPLATE_REQUIRED", "There is no default template yet. Ask the Admin to publish one in Company settings › Templates.");
-  return published(row.template, row.version);
-}
-
-// Whether a default published template of the type exists (the base
-// one is seeded on first use, as for defaultPublishedTemplate).
-export async function hasDefaultTemplate(db: Db, type: DocumentType): Promise<boolean> {
-  await ensureBaseTemplates(db);
-  const [row] = await db.select({ id: documentTemplates.id }).from(documentTemplates)
-    .where(and(eq(documentTemplates.documentType, type), eq(documentTemplates.isDefault, true),
-      isNotNull(documentTemplates.liveVersionId), isNull(documentTemplates.archivedAt)))
-    .limit(1);
-  return Boolean(row);
-}
-
-export async function publishedTemplateVersion(db: DbLike, versionId: string): Promise<PublishedTemplate> {
-  const [row] = await db
-    .select({ template: documentTemplates, version: documentTemplateVersions })
-    .from(documentTemplateVersions)
-    .innerJoin(documentTemplates, eq(documentTemplates.id, documentTemplateVersions.templateId))
-    .where(eq(documentTemplateVersions.id, versionId));
-  if (!row) throw notFound("Template version");
-  return published(row.template, row.version);
-}
-
-const published = (template: Row, version: typeof documentTemplateVersions.$inferSelect): PublishedTemplate => ({
-  id: version.id,
-  templateId: template.id,
-  name: template.name,
-  documentType: template.documentType,
-  number: version.number,
-  content: templateContentSchema.parse(version.content),
-});
 
 // How many versions a template has (tests and the builder's list).
 export const templateVersionCount = async (db: DbLike, id: string) =>

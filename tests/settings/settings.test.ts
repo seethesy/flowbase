@@ -68,7 +68,6 @@ it("fills defaults and bounds every business default", () => {
       githubMinutes: 2_000 },
     idleCutoffMinutes: 5,
     timeIntervalMinutes: 15,
-    runOfShowGuestThreshold: 150,
     cleanupTemplate: defaultCleanupTemplate,
     // Cards new events hide until shown.
     hiddenEventCards: [],
@@ -88,7 +87,6 @@ it("fills defaults and bounds every business default", () => {
     { paymentReminderDays: -1 },
     { productionEscalationHours: 0 },
     { readinessStartDays: { responsibility: 31 } },
-    { runOfShowGuestThreshold: 0 },
     { ratioDefaults: [{ category: "Linen", quantity: 0, basis: "per_guest" }] },
     { ratioDefaults: [{ category: "Linen", quantity: 1, basis: "per_hour" }] },
     { urgentNotificationTypes: [""] },

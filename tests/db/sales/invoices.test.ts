@@ -7,7 +7,7 @@ import { eq, sql } from "drizzle-orm";
 import * as schema from "../../../worker/db/schema";
 import { actorFor } from "../../../shared/access";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
-import { defaultPublishedTemplate } from "../../../worker/records/settings/document-templates";
+import { defaultPublishedTemplate } from "../../../worker/records/settings/live-templates";
 import * as pdfjs from "pdfjs-dist/legacy/build/pdf.mjs";
 import { ensureEventInvoice, editInvoice, getInvoice, invoiceStatement, listInvoices, listInvoicesPage, unpaidInvoices } from "../../../worker/records/sales/invoices";
 import { updateSetting, getSettings } from "../../../worker/records/settings/settings";

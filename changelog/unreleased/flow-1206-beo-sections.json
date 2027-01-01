@@ -1,0 +1,5 @@
+[
+  { "kind": "New", "text": "Add Section in the BEO editor puts a Run of the Show or a Rental Division List on a BEO, right after the section you are working in.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-1206"] },
+  { "kind": "New", "text": "The Rental Division List says who brings each item: the company, the client, the venue, or more than one of them. Add From Pull List fills in the event's rentals.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-1206"] },
+  { "kind": "Improved", "text": "A BEO no longer gets a Run of the Show by itself for a large event. BEOs that had one keep it, and its lines can wait for their time.", "area": "Documents", "link": "/documents/beos", "keys": ["FLOW-1206"] }
+]

@@ -1,6 +1,7 @@
 import type { BeoView } from "../../shared/beo";
 import type { FlowEvent } from "../../shared/core-records";
 import type { OfflineBeo, OfflineBeos } from "../../shared/offline-beos";
+import type { PullListKey } from "../../shared/pull-list";
 import type { StructuredBeo } from "../../shared/structured-beo";
 import { sameRestrictions } from "../../shared/guest-restrictions";
 import { businessToday, utcToBusinessTime } from "../../shared/time";
@@ -27,6 +28,8 @@ export type SavedBeo = {
   syncedAt: string;
   // The event's guest restrictions changed since the person last opened this copy.
   restrictionsUpdated?: boolean;
+  // The pull lists the person may check lines off (src/offline/pull-checks.ts).
+  checks?: PullListKey[];
 };
 export type SavedFile = { key: string; blob: Blob };
 
@@ -119,11 +122,11 @@ export async function syncCopies({ store, source }: Copies, userId: string, now 
 
 // `kept` is the copy it takes the place of; with `before` it is that copy brought
 // up to date, not one the person asked for now.
-async function keep({ store, source }: Copies, userId: string, { event, beo, document }: OfflineBeo, syncedAt: string, { before, kept }: { before?: SavedBeo; kept?: SavedBeo }): Promise<SavedBeo> {
+async function keep({ store, source }: Copies, userId: string, { event, beo, document, checks }: OfflineBeo, syncedAt: string, { before, kept }: { before?: SavedBeo; kept?: SavedBeo }): Promise<SavedBeo> {
   const pdfKey = savedPdfKey(event.id);
   const links = Object.entries(document.context.pictures);
   const copy: SavedBeo = {
-    eventId: event.id, event, beo, document, files: [pdfKey, ...links.map(([id]) => pictureKey(id))],
+    eventId: event.id, event, beo, document, checks, files: [pdfKey, ...links.map(([id]) => pictureKey(id))],
     savedOn: before ? before.savedOn : businessToday(new Date(syncedAt)), syncedAt, drawing: PDF_DRAWING,
     ...(kept && restrictionsChanged(kept, document) && { restrictionsUpdated: true }),
   };

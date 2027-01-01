@@ -6,7 +6,6 @@ import {
   checkItemInputSchema,
   cleanupInputSchema,
   layoutCopyInputSchema,
-  runOfShowInputSchema,
 } from "../../../shared/beo";
 import { beoListQuerySchema } from "../../../shared/beo-list";
 import { beoImportInputSchema } from "../../../shared/beo-import";
@@ -17,6 +16,8 @@ import { listBeos } from "../../records/beo/beo-list";
 import { offlineBeos } from "../../records/beo/beo-offline";
 import { offlineBeosInputSchema } from "../../../shared/offline-beos";
 import { createBeo, getBeo } from "../../records/beo/beo";
+import { beoTemplate, beoTemplateChoices } from "../../records/beo/beo-templates";
+import { beoCreateSchema } from "../../../shared/document-template";
 import { getStructuredBeo, resyncStructuredBeo, saveStructuredBeo } from "../../records/beo/beo-structured";
 import { structuredBeoSaveSchema } from "../../../shared/structured-beo";
 import { structuredDocumentSchema } from "../../../shared/structured-document";
@@ -31,15 +32,13 @@ import {
   getAreaScene,
   saveAreaScene,
   saveCleanup,
-  saveRunOfShow,
   updateArea,
 } from "../../records/beo/beo-edit";
 
 // The banquet event order (144, 148), mounted at /api/events. Anyone who
 // can open the event reads the BEO, as projectBeo allows their role; an event they
 // can't open answers 404. The records check who may generate and edit.
-// The run of show, areas, layouts and cleanup checklist (146, 147) are
-// edited through the routes below.
+// Areas, layouts and the cleanup checklist are edited through the routes below.
 export function beoRoutes(options: { withDb?: RunWithDb }) {
   const routes = new Hono<AppEnv>();
   const record = recordRunner(options.withDb);
@@ -76,16 +75,20 @@ export function beoRoutes(options: { withDb?: RunWithDb }) {
     const id = eventId(c);
     return c.json(await record(c, (db, actor) => releaseBeoEditLock(db, actor, id)));
   });
+  // The templates it can have, and one of them as published.
+  routes.get("/:id/beo/templates", read, async (c) => {
+    const id = eventId(c);
+    return c.json(await record(c, (db, actor) => beoTemplateChoices(db, actor, id)));
+  });
+  routes.get("/:id/beo/templates/:templateId", read, async (c) => {
+    const id = eventId(c);
+    const templateId = idParam(c, "Template", "templateId");
+    return c.json(await record(c, (db, actor) => beoTemplate(db, actor, c.env ?? {}, id, templateId)));
+  });
   routes.post("/:id/beo", read, async (c) => {
     const id = eventId(c);
-    return c.json(await record(c, (db, actor) => createBeo(db, actor, id)), 201);
-  });
-
-  // Run of show.
-  routes.put("/:id/beo/run-of-show", read, async (c) => {
-    const id = eventId(c);
-    const input = await parseBody(c, runOfShowInputSchema);
-    return c.json(await record(c, (db, actor) => saveRunOfShow(db, actor, id, input)));
+    const input = await parseBody(c, beoCreateSchema.default({}));
+    return c.json(await record(c, (db, actor) => createBeo(db, actor, id, input)), 201);
   });
 
   // Setup and layout areas (147).

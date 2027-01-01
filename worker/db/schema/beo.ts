@@ -1,16 +1,17 @@
 // BEOs: run of show, areas, checklist and changes.
 import { sql } from "drizzle-orm";
 import { boolean, index, integer, jsonb, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
-import { beoAreaKinds, runOfShowModes } from "../../../shared/beo";
+import { beoAreaKinds, type RentalDivisionRow } from "../../../shared/beo";
 import { baseColumns, oneOf, timestamptz } from "../conventions";
 import { events } from "./events";
-import { proposals, proposalVersions } from "./sales";
+import { documentTemplates, proposals, proposalVersions } from "./sales";
 import type { StructuredDocument } from "../../../shared/structured-document";
 
 // The banquet event order: one per event. Its content is assembled
 // live from the event's records; the row keeps the free-text parts nothing else
 // owns yet, and the field values as of the last check (`snapshot`), which change
 // tracking compares against.
+const switches = ["on", "off"] as const;
 const unusedStatuses = ["working_on", "pending_approval", "approved"] as const;
 export const beos = pgTable(
   "beos",
@@ -40,12 +41,19 @@ export const beos = pgTable(
     breakdownStart: text("breakdown_start"),
     breakdownEnd: text("breakdown_end"),
     snapshot: jsonb("snapshot").$type<Record<string, string>>().notNull().default({}),
-    // Whether the run of show is on: by guest count (auto) or by hand.
-    runOfShowMode: text("run_of_show_mode", { enum: runOfShowModes }).notNull().default("auto"),
+    // Whether the Run of the Show is one of its sections. Its rows can outlive it
+    // (beo_run_of_show), so it comes back with them.
+    runOfShowMode: text("run_of_show_mode", { enum: switches }).notNull().default("off"),
+    // The Rental Division List's lines and headings, in order; null while it isn't
+    // one of its sections.
+    rentalDivision: jsonb("rental_division").$type<RentalDivisionRow[]>(),
     // The proposal and version it was last generated from, shown on
     // the BEO page. Null for a BEO generated from the event alone.
     sourceProposalId: uuid("source_proposal_id").references(() => proposals.id),
     sourceVersionId: uuid("source_version_id").references(() => proposalVersions.id),
+    // The template it was made from, or was last changed to. Null: the default BEO
+    // template, for a BEO from before there were several.
+    templateId: uuid("template_id").references(() => documentTemplates.id),
     // The BEO's own structured document (shared/structured-document.ts,
     // documentType "beo", as ownBeoDocument keeps it); null until it is built
     // from a proposal or first saved in the editor (shared/beo-document.ts).
@@ -54,10 +62,10 @@ export const beos = pgTable(
   (table) => [
     uniqueIndex("beos_event_live_idx").on(table.eventId).where(sql`${table.archivedAt} is null`),
     oneOf("beos_status_check", table.status, unusedStatuses),
-    oneOf("beos_run_of_show_mode_check", table.runOfShowMode, runOfShowModes),
+    oneOf("beos_run_of_show_mode_check", table.runOfShowMode, switches),
   ],
 ).enableRLS();
-// The minute-by-minute run of show of a BEO: time of day (New York),
+// The Run of the Show of a BEO: time of day (New York; null while it is to be set),
 // cue, owner (free text: a person, a role or a vendor) and notes.
 export const beoRunOfShow = pgTable(
   "beo_run_of_show",
@@ -69,7 +77,7 @@ export const beoRunOfShow = pgTable(
     eventId: uuid("event_id")
       .notNull()
       .references(() => events.id),
-    time: text("time").notNull(),
+    time: text("time"),
     cue: text("cue").notNull(),
     owner: text("owner").notNull().default(""),
     notes: text("notes").notNull().default(""),
