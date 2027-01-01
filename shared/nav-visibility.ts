@@ -5,9 +5,10 @@ import { allRoleKeys, isAdminRole, roles, type Role } from "./access";
 // "<heading copyId>.<tab copyId>" ("sales.venues"). Keys come from copyIds, which
 // never change (src/app/navigation.ts), so renaming a tab in live edit keeps the
 // setting. Hiding only narrows what a role sees: a tab still needs its own rule
-// (area permission) to show. It is UI only and is not a security boundary. The
-// API answers by area permissions, as before. The API's schemas and checks are
-// in shared/nav-visibility-schema.ts.
+// (area permission) to show. It hides navigation: the API answers by area
+// permissions, except for a photo gallery that belongs to one page, which closes
+// with the page (worker/attachments/visible-files.ts). The API's schemas and
+// checks are in shared/nav-visibility-schema.ts.
 
 export const navTabKey = (groupId: string, tabId: string) => `${groupId}.${tabId}`;
 

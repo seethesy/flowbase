@@ -135,6 +135,8 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/documents/documents.tsx`
   - `src/features/documents/export/`
   - `src/features/documents/layout-mode/`
+  - `src/features/documents/photo-gallery.tsx`
+  - `src/features/documents/photos-card.tsx`
   - `src/features/documents/photos.tsx`
   - `src/features/documents/recent-pdfs.ts`
   - `src/features/documents/render/`
@@ -1019,6 +1021,7 @@ App-wide code every area uses.
   - `src/features/common/suggestion-list.tsx`
   - `src/features/common/typed-name.tsx`
   - `src/features/common/upload-error.ts`
+  - `src/features/common/upload-queue.tsx`
   - `src/features/common/use-attachments.ts`
   - `src/features/common/viewed-item.ts`
 - `worker/routes/core/`
@@ -1331,7 +1334,7 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/staffing/payroll` | `PayrollRedirect` | `src/app/router.tsx` | core |
 | `/marketing` | `ContentLibraryPage` | `src/features/home/content-library.tsx` | home |
 | `/kitchen/photos` | `KitchenPhotosPage` | `src/features/documents/photos.tsx` | documents |
-| `/inventory/photos` | `InventoryPhotosPage` | `src/features/documents/photos.tsx` | documents |
+| `/inventory/photos` | redirects to `/inventory#photos` | | |
 | `/documents` | `DocumentsPage` | `src/features/documents/documents.tsx` | documents |
 | `/documents/templates` | `TemplatesPage` | `src/features/documents/documents.tsx` | documents |
 | `/documents/beos` | `BeoLibrary` | `src/features/beo/beo-library.tsx` | beo |

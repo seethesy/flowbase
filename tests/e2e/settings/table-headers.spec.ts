@@ -14,12 +14,12 @@ import { expectNoCrowding } from "../no-crowding";
 // default; the editor renames it and shows or hides it (Style › Show header),
 // apart from a table's column header row. At 1280 × 800 with the editor open.
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const stored = async (pageKey: string) =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout as LayoutDoc | undefined);
 
-// Inventory › Photos with Photo filters and Photo gallery in row 1 and an empty row 2.
+// Kitchen › Photos with Photo filters and Photo gallery in row 1 and an empty row 2.
 async function seed(page: Page) {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(PATH);

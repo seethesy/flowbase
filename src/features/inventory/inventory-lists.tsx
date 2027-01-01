@@ -45,6 +45,8 @@ import { IngredientStockPill, KitchenHeading, ingredientStockText } from "../kit
 import { InventoryHeading, StockPill, stockLabel, stockState } from "./inventory-screen";
 import { IngredientCard, StockCard } from "./inventory-cards";
 import { StartCount } from "./stock-counts";
+import { photosBlock } from "../../../shared/page-layout-defaults";
+import { PhotosCard } from "../documents/photos-card";
 import { RoundCheck } from "../../components/ui/round-check";
 import { useTableWhere } from "../../components/table-filters";
 import { MultiFilter, useFilterSet } from "../../components/filter-row";
@@ -394,6 +396,7 @@ export function InventoryList() {
         )}
       </InventoryHeading>
       <PageGrid pageKey="inventory.list">
+        <Block id="photos" name="Photos" h={photosBlock.h} fold={false} fit><PhotosCard area="inventory" /></Block>
         <Block id="list" name="List" h={24}>
           <FilterBar table="inventory-lists.inventory-list" state={filters}>
             <FilterItem id="inventory-category" name="Inventory Category" keys={["categoryId"]}>
@@ -899,6 +902,7 @@ export function BarList() {
       </InventoryHeading>
       {bulkError && <ErrorText message={<T id="inventory-lists.bar-list.not-changed" values={{ names: bulkError }}>{"Not changed: {names}"}</T>} />}
       <PageGrid pageKey="inventory.bar">
+        <Block id="photos" name="Photos" h={photosBlock.h} fold={false} fit><PhotosCard area="bar" /></Block>
         <Block id="list" name="List" h={24}>
           <FilterBar table="inventory-lists.bar-list" state={filters}>
             {/* the name search is a fixed-width pill too, so the

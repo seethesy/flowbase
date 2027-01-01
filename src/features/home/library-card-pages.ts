@@ -13,7 +13,6 @@ const headings = () => import("./heading-overview");
 const salesTabs = () => import("../sales/sales-tabs");
 const inventory = () => import("../inventory/inventory");
 const documents = () => import("../documents/documents");
-const photos = () => import("../documents/photos");
 const financials = () => import("../leads/financial-lists");
 const beoLibrary = () => import("../beo/beo-library");
 const notes = (heading: NoteHeading): Page =>
@@ -56,12 +55,11 @@ export const libraryCardPages: Record<string, Page> = {
   "/inventory/order": page(() => import("../inventory/inventory-order"), "OrderTab"),
   "/inventory/order/approvals": page(() => import("../inventory/approval-queue"), "ApprovalQueue"),
   "/vendors": page(() => import("../inventory/vendors"), "VendorList"),
-  "/inventory/photos": page(photos, "InventoryPhotosPage"),
   "/kitchen/overview": page(() => import("../kitchen/kitchen-overview"), "KitchenOverviewPage"),
   "/recipes": page(() => import("../kitchen/recipe-list"), "RecipeList"),
   "/kitchen/ingredients": page(inventory, "IngredientList"),
   "/kitchen/menus": page(() => import("../kitchen/kitchen-screen"), "MenusPage"),
-  "/kitchen/photos": page(photos, "KitchenPhotosPage"),
+  "/kitchen/photos": page(() => import("../documents/photos"), "KitchenPhotosPage"),
   "/marketing/overview": page(headings, "MarketingOverview"),
   "/marketing/socials": page(headings, "MarketingSocials"),
   "/marketing/influencers": page(() => import("./influencers"), "MarketingInfluencers"),

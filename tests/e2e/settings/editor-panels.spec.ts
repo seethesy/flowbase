@@ -12,8 +12,8 @@ import { blockTab, cancelEditing, editorBar, inspector, openPanel, resetPage, sa
 // Add, Deleted, and any heading or text can be deleted; new items start with no
 // heading; the "Heading" placeholder is retired).
 
-const KEY = "inventory.photos";
-const PATH = "/#/inventory/photos";
+const KEY = "kitchen.photos";
+const PATH = "/#/kitchen/photos";
 const salesperson = seedUsers.find((user) => user.role === "salesperson")!;
 const stored = async (pageKey: string) =>
   browserDb(async (db) => (await db.select().from(uiLayout).where(eq(uiLayout.pageKey, pageKey)))[0]?.layout as LayoutDoc | undefined);

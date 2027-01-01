@@ -51,7 +51,7 @@ describe("navigation groups", () => {
     expect(tabs(admin, "Events")).toEqual(["Overview", "Production", "BEOs"]);
     expect(tabs(admin, "Staffing")).toEqual(["My Schedule", "Schedule", "Staff Directory", "SOPs", "Notes"]);
     expect(tabs(admin, "Compensation")).toEqual(["Hours", "Earnings", "Staff Hours", "Payroll"]);
-    expect(tabs(admin, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
+    expect(tabs(admin, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors"]);
     expect(tabs(admin, "Kitchen")).toEqual(["Overview", "Recipes", "Ingredients", "Menus", "Packages", "Photos"]);
     // Influencers, Content (was Photos), Partners, Events (was Movies
     // and Other Events) and Orders; Analytics is the same page as on Sales,
@@ -97,12 +97,12 @@ describe("navigation groups", () => {
   it("hides tabs a role can't open, and headings left with none", () => {
     expect(tabs(salesperson, "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
     expect(tabs(actor("sales_manager"), "Sales")).toEqual(["Pipeline", "Leads", "Proposals", "Invoices", "Time Tracking"]);
-    expect(tabs(salesperson, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
+    expect(tabs(salesperson, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors"]);
     // No leads, proposals or invoices for staff.
     expect(tabs(staff, "Sales")).toEqual(["Time Tracking"]);
     expect(tabs(staff, "Marketing")).toEqual(["Overview", "Socials", "Influencers", "Content", "Partners", "Events", "Orders", "SEO", "Website", "Notes"]);
     expect(tabs(staff, "Documents")).toEqual(["Overview", "Documents", "Templates", "Notes", "BEOs"]);
-    expect(tabs(staff, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors", "Photos"]);
+    expect(tabs(staff, "Inventory")).toEqual(["Inventory", "Bar Inventory", "Order", "Vendors"]);
     // Schedule is for those who edit it.
     expect(tabs(staff, "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Notes"]);
     expect(tabs(salesperson, "Staffing")).toEqual(["My Schedule", "Staff Directory", "SOPs", "Notes"]);
@@ -183,7 +183,6 @@ describe("navigation groups", () => {
     expect(at("/kitchen/ingredients")).toBe("Kitchen › Ingredients");
     expect(at("/kitchen/menus")).toBe("Kitchen › Menus");
     expect(at("/kitchen/packages")).toBe("Kitchen › Packages");
-    expect(at("/inventory/photos")).toBe("Inventory › Photos");
     expect(at("/kitchen/photos")).toBe("Kitchen › Photos");
     expect(at("/marketing")).toBe("Marketing › Content");
     expect(at("/leads/contracts")).toBe("Sales › Contracts");

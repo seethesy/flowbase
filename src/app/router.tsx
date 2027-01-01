@@ -116,7 +116,6 @@ const DocumentPage = lazy(() => import("../features/documents/document-page")
 // Photo galleries.
 const ContentLibraryPage = lazy(() => import("../features/home/content-library").then((module) => ({ default: module.ContentLibraryPage })));
 const KitchenPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.KitchenPhotosPage })));
-const InventoryPhotosPage = lazy(() => import("../features/documents/photos").then((module) => ({ default: module.InventoryPhotosPage })));
 const StaffDetail = lazy(() =>
   import("../features/staff/staff-profile").then((module) => ({ default: module.StaffDetail })),
 );
@@ -335,7 +334,8 @@ export const getRouter = () =>
         // The content library is Marketing › Content.
         { path: "/marketing", element: <ContentLibraryPage /> },
         { path: "/kitchen/photos", element: <KitchenPhotosPage /> },
-        { path: "/inventory/photos", element: <InventoryPhotosPage /> },
+        // Inventory's photos are the card at its top.
+        { path: "/inventory/photos", element: <Navigate replace to="/inventory#photos" /> },
         { path: "/documents", element: <DocumentsPage /> },
         { path: "/documents/templates", element: <TemplatesPage /> },
         { path: "/documents/beos", element: <BeoLibrary /> },

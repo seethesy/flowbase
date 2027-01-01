@@ -1,6 +1,6 @@
 {
-  "id": "ab5b5413-b15a-4bb1-9841-04f034e255d9",
-  "prevId": "2b49b77c-3c6e-45ef-a097-ba5399734021",
+  "id": "e87d50c8-b22f-4313-bfc7-8406f3eda45f",
+  "prevId": "ab5b5413-b15a-4bb1-9841-04f034e255d9",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -19511,9 +19511,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "kitchen_menu_lines_source_idx": {
           "name": "kitchen_menu_lines_source_idx",
@@ -19532,38 +19532,38 @@
             }
           ],
           "isUnique": true,
-          "where": "\"kitchen_menu_lines\".\"source_key\" is not null",
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "where": "\"kitchen_menu_lines\".\"source_key\" is not null",
+          "concurrently": false
         }
       },
       "foreignKeys": {
         "kitchen_menu_lines_menu_id_kitchen_menus_id_fk": {
           "name": "kitchen_menu_lines_menu_id_kitchen_menus_id_fk",
           "tableFrom": "kitchen_menu_lines",
-          "tableTo": "kitchen_menus",
           "columnsFrom": [
             "menu_id"
           ],
+          "tableTo": "kitchen_menus",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         },
         "kitchen_menu_lines_recipe_id_recipes_id_fk": {
           "name": "kitchen_menu_lines_recipe_id_recipes_id_fk",
           "tableFrom": "kitchen_menu_lines",
-          "tableTo": "recipes",
           "columnsFrom": [
             "recipe_id"
           ],
+          "tableTo": "recipes",
           "columnsTo": [
             "id"
           ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
+          "onUpdate": "no action",
+          "onDelete": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -19998,9 +19998,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "recipes_name_idx": {
           "name": "recipes_name_idx",
@@ -20013,15 +20013,15 @@
             },
             {
               "expression": "lower(\"name\")",
-              "asc": true,
               "isExpression": true,
+              "asc": true,
               "nulls": "last"
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "btree",
-          "with": {}
+          "concurrently": false
         },
         "recipes_name_trgm_idx": {
           "name": "recipes_name_trgm_idx",
@@ -20035,9 +20035,9 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
+          "with": {},
           "method": "gin",
-          "with": {}
+          "concurrently": false
         }
       },
       "foreignKeys": {},

@@ -149,7 +149,8 @@ export const rolePermissions = pgTable(
 ).enableRLS();
 // Which roles see each sidebar heading and tab: one row per role with
 // the nav keys it hides (shared/nav-visibility.ts). No row means the role sees
-// everything its permissions allow. UI only: the API still answers by area.
+// everything its permissions allow. The API answers by area; only a photo gallery
+// that belongs to one page closes with it (worker/attachments/visible-files.ts).
 export const roleNavHidden = pgTable(
   "role_nav_hidden",
   {

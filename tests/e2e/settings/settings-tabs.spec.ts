@@ -292,14 +292,14 @@ test("a page whose saved layout hides every card offers Show All Cards, and the 
 });
 
 test("someone who can't edit layouts is told to ask an Admin when every card is hidden", async ({ page, browser }) => {
-  await page.goto("/#/inventory/photos");
+  await page.goto("/#/kitchen/photos");
   const hidden = rowsDoc([row([5000, 5000], 3000)], ["filters", "gallery"].map((id, x) => builtin(id, x, 0, 1, 1, { hidden: true })));
-  expect((await putLayout(page, "inventory.photos", hidden)).status).toBe(200);
+  expect((await putLayout(page, "kitchen.photos", hidden)).status).toBe(200);
   const context = await browser.newContext();
   const other = await context.newPage();
   try {
     await mockBrowserAuth(other, { userId: seedUsers.find((user) => user.role === "salesperson")!.id });
-    await other.goto("/#/inventory/photos");
+    await other.goto("/#/kitchen/photos");
     await expect(other.getByRole("heading", { name: "Nothing to show here. Ask an Admin to check this page's layout." })).toBeVisible();
     await expect(other.getByRole("button", { name: "Show All Cards" })).toHaveCount(0);
   } finally {

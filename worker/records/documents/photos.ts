@@ -18,7 +18,7 @@ import { ApiError, forbidden, notFound } from "../../hono";
 import { can } from "../../policy";
 import { changeFileRows } from "../../attachments/file-history";
 import { fileStorage } from "../../attachments/storage";
-import { maySeeFile, newestVersion, visibleFiles } from "../../attachments/visible-files";
+import { mayOpenLoose, maySeeFile, newestVersion, visibleFiles } from "../../attachments/visible-files";
 import { keyset, type Page, type PageRequest } from "../core/paging";
 import { newestPhotosFirst, photoDay } from "./photo-order";
 
@@ -28,7 +28,7 @@ type Row = typeof attachments.$inferSelect;
 const documentIdOf = (row: Row) => row.documentId ?? row.id;
 
 // The gallery a photo's label, date and deletion belong to: an unlinked photo
-// uploaded to Kitchen or Inventory follows that area; every other photo
+// uploaded to a gallery follows that gallery's area; every other photo
 // (Marketing uploads, event, BEO area and item photos) follows Marketing.
 const galleryOf = (row: Row): PhotoArea =>
   row.recordType === "document" && isPhotoArea(row.group) ? row.group : "marketing";
@@ -117,29 +117,25 @@ async function toPhotos(db: DbLike, env: Partial<Bindings>, rows: Row[], now = n
   );
 }
 
-// GET /api/photos?area=: the photos uploaded to Kitchen or Inventory, newest
-// first, a page at a time.
+// GET /api/photos?area=: the photos uploaded to one gallery, newest first, a page
+// at a time, and how many there are.
 export async function listPhotos(db: Db, actor: Actor, env: Partial<Bindings>, area: GalleryArea, request: PageRequest = {}): Promise<Page<Photo>> {
-  assertCan(actor, photoAreaActions[area].read);
+  if (!(await mayOpenLoose(db, actor, area))) throw forbidden();
   const list = keyset<Row>(newestPhotosFirst, request, PHOTO_PAGE_SIZE);
-  const rows = await db
-    .select()
-    .from(attachments)
-    .where(
-      and(
-        eq(attachments.status, "ready"),
-        isNull(attachments.archivedAt),
-        eq(attachments.docType, "photo"),
-        newestVersion,
-        visibleFiles(db, actor),
-        eq(attachments.recordType, "document"),
-        eq(attachments.group, area),
-        list.where,
-      ),
-    )
-    .orderBy(...list.orderBy)
-    .limit(list.limit);
-  return list.page(rows, (page) => toPhotos(db, env, page));
+  const inGallery = and(
+    eq(attachments.status, "ready"),
+    isNull(attachments.archivedAt),
+    eq(attachments.docType, "photo"),
+    newestVersion,
+    visibleFiles(db, actor),
+    eq(attachments.recordType, "document"),
+    eq(attachments.group, area),
+  );
+  const [rows, [{ total }]] = await Promise.all([
+    db.select().from(attachments).where(and(inGallery, list.where)).orderBy(...list.orderBy).limit(list.limit),
+    db.select({ total: sql<number>`count(*)::int` }).from(attachments).where(inGallery),
+  ]);
+  return { ...(await list.page(rows, (page) => toPhotos(db, env, page))), total };
 }
 
 export async function listPhotoFolders(db: Db, actor: Actor) {

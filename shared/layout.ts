@@ -468,7 +468,7 @@ export const stackedOnPhone = {
   // a note, a builder) belongs to it.
   list: [
     "approvals.queue", "beos.library", "beos.list", "clients.list", "compensation.staff-hours", "documents.library", "documents.templates", "help-changelog.page", "help.guides",
-    "inventory.bar", "inventory.consumables", "inventory.list", "inventory.order", "inventory.order-lists", "inventory.photos",
+    "inventory.bar", "inventory.consumables", "inventory.list", "inventory.order", "inventory.order-lists",
     "kitchen.menus", "kitchen.overview", "kitchen.packages", "kitchen.photos", "leads.contracts", "leads.inbox", "leads.payment",
     "marketing.events", "marketing.influencers", "marketing.orders", "marketing.partners", "marketing.photos", "notes.list", "production.overview",
     "proposals.library", "recipes.client-book", "recipes.list", "sales.invoices", "sales.past-events",

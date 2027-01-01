@@ -5,7 +5,7 @@ import { requireActor, requirePermission, type ResolveActor } from "../../auth";
 import { ApiError, archiveRoutes, idParam, pageRequest, parseBody, recordRunner, sendPage, type AppEnv, type RunWithDb } from "../../hono";
 import { archivePhoto, changePhoto, createPhotoFolder, deletePhotoFolder, listPhotoFolders, listPhotos, renamePhotoFolder } from "../../records/documents/photos";
 
-// /api/photos. Each gallery checks its own area (Kitchen, Inventory) in
+// /api/photos. Each gallery checks its own area (Kitchen, Inventory, Bar) in
 // worker/records/documents/photos.ts, so the route guard is only the signed-in
 // check every user passes. The folders are the content
 // library's own albums: whoever uploads there makes, renames and deletes them.

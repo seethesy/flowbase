@@ -5432,6 +5432,15 @@
     "person-picker.use-typed": [
       "text"
     ],
+    "photos.card.add": [],
+    "photos.card.empty": [],
+    "photos.card.more": [
+      "count"
+    ],
+    "photos.card.none": [],
+    "photos.card.show-all": [],
+    "photos.card.show-less": [],
+    "photos.card.title": [],
     "photos.delete.description": [],
     "photos.delete.title-many": [
       "count"
@@ -5443,8 +5452,6 @@
     "photos.gallery.download-zip": [],
     "photos.gallery.no-photos": [],
     "photos.gallery.upload-photos": [],
-    "photos.inventory.subtitle": [],
-    "photos.inventory.title": [],
     "photos.kitchen.subtitle": [],
     "photos.kitchen.title": [],
     "photos.lightbox.delete": [],
@@ -9075,7 +9082,8 @@
     },
     "inventory.bar": {
       "blocks": [
-        "list"
+        "list",
+        "photos"
       ],
       "fieldCards": []
     },
@@ -9113,7 +9121,8 @@
     },
     "inventory.list": {
       "blocks": [
-        "list"
+        "list",
+        "photos"
       ],
       "fieldCards": []
     },
@@ -9139,13 +9148,6 @@
       "blocks": [
         "builder",
         "lists"
-      ],
-      "fieldCards": []
-    },
-    "inventory.photos": {
-      "blocks": [
-        "filters",
-        "gallery"
       ],
       "fieldCards": []
     },
@@ -9860,7 +9862,6 @@
     "inventory.bar",
     "inventory.inventory",
     "inventory.order",
-    "inventory.photos",
     "inventory.vendors",
     "kitchen",
     "kitchen.ingredients",

@@ -33,26 +33,24 @@ for (const [pageKey, id, name] of sections) {
     await context.close();
   });
 }
-// Staff and Inventory keep their filters inside their List; the
-// Photos pages still have a Filters block beside their gallery.
-for (const [path, pageKey] of [["inventory/photos", "inventory.photos"], ["kitchen/photos", "kitchen.photos"]]) {
-  test(`${path} preserves the saved gallery id and moves filters`, async ({ page }) => {
-    await browserDb((db) => db.insert(s.uiLayout).values({ pageKey, updatedBy: seedUsers[0].id,
-      layout: { version: 1, blocks: [{ kind: "builtin", id: "gallery", x: 0, y: 0, w: 12, h: 24 }], tables: {}, fieldBoxes: {} } }));
-    await page.goto(`/#/${path}`);
-    await expect(page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="gallery"]`)).toBeVisible();
-    await startEditing(page);
-    // The saved version 1 layout reads as a page grid: a second
-    // column in Filters' row makes it half width.
-    const label = (await page.locator(`[data-grid-key="page:${pageKey}"][data-block-id="filters"]`).getAttribute("aria-label")) ?? "";
-    const rowNumber = /, row (\d+)/.exec(label)?.[1] ?? "1";
-    await addColumn(page, rowNumber);
-    await saveAndExit(page);
-    await page.reload();
-    const filters = page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="filters"]`);
-    await expect(filters).toHaveCSS("grid-column-end", "span 1");
-    expect(await filters.evaluate((element) => getComputedStyle(element.parentElement!).gridTemplateColumns.split(" ").length)).toBe(2);
-    await expect(page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="gallery"]`)).toBeVisible();
-  });
-}
-
+// Staff and Inventory keep their filters inside their List; Kitchen › Photos
+// still has a Filters block beside its gallery.
+test("kitchen/photos preserves the saved gallery id and moves filters", async ({ page }) => {
+  const pageKey = "kitchen.photos";
+  await browserDb((db) => db.insert(s.uiLayout).values({ pageKey, updatedBy: seedUsers[0].id,
+    layout: { version: 1, blocks: [{ kind: "builtin", id: "gallery", x: 0, y: 0, w: 12, h: 24 }], tables: {}, fieldBoxes: {} } }));
+  await page.goto("/#/kitchen/photos");
+  await expect(page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="gallery"]`)).toBeVisible();
+  await startEditing(page);
+  // The saved version 1 layout reads as a page grid: a second
+  // column in Filters' row makes it half width.
+  const label = (await page.locator(`[data-grid-key="page:${pageKey}"][data-block-id="filters"]`).getAttribute("aria-label")) ?? "";
+  const rowNumber = /, row (\d+)/.exec(label)?.[1] ?? "1";
+  await addColumn(page, rowNumber);
+  await saveAndExit(page);
+  await page.reload();
+  const filters = page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="filters"]`);
+  await expect(filters).toHaveCSS("grid-column-end", "span 1");
+  expect(await filters.evaluate((element) => getComputedStyle(element.parentElement!).gridTemplateColumns.split(" ").length)).toBe(2);
+  await expect(page.locator(`.page-grid[data-page-layout="${pageKey}"] > .grid-line > [data-block-id="gallery"]`)).toBeVisible();
+});

@@ -74,7 +74,7 @@ async function shownOn(db: DbLike, row: Row): Promise<string[]> {
   const [area] = await db.select({ eventId: beoAreas.eventId }).from(beoAreas).where(eq(beoAreas.id, row.recordId));
   return area ? [area.eventId] : [];
 }
-const libraries: Record<PhotoArea, string> = { marketing: "Content", kitchen: "Kitchen Photos", inventory: "Inventory Photos" };
+const libraries: Record<PhotoArea, string> = { marketing: "Content", kitchen: "Kitchen Photos", inventory: "Inventory Photos", bar: "Bar Inventory Photos" };
 const placeOf = async (db: DbLike, row: Row): Promise<FilePlace> => ({
   group: row.group, recordType: row.recordType, recordId: row.recordId,
   recordName: row.recordType !== "document" ? (await recordNameOf(db, row.recordType, row.recordId)) ?? ""
