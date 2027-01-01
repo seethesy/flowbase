@@ -183,10 +183,7 @@ export const attachments = pgTable(
     caption: text("caption").notNull().default(""),
     sortOrder: integer("sort_order").notNull().default(0),
     // Photo galleries: tags and the photo's own date (null
-    // means the upload date). approved_for_marketing is retired (
-    // content_status replaced it; migration 0187 copied it); a later release
-    // drops the column.
-    approvedForMarketing: boolean("approved_for_marketing").notNull().default(false),
+    // means the upload date).
     tags: jsonb("tags").$type<string[]>().notNull().default([]),
     photoDate: date("photo_date", { mode: "string" }),
     photoFolderId: uuid("photo_folder_id").references(() => photoFolders.id),

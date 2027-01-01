@@ -2262,6 +2262,9 @@
     "event-history.added-tab": [
       "tab"
     ],
+    "event-history.added-timeline-entry": [
+      "name"
+    ],
     "event-history.archived": [],
     "event-history.assigned-person": [
       "person",
@@ -2336,6 +2339,9 @@
     ],
     "event-history.removed-tab": [
       "tab"
+    ],
+    "event-history.removed-timeline-entry": [
+      "name"
     ],
     "event-history.restored": [],
     "event-history.scheduled-payment": [

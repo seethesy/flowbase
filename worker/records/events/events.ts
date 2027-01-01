@@ -15,6 +15,7 @@ import {
   type SQL,
 } from "drizzle-orm";
 import { syncDrinkRequirements } from "./drinks";
+import { moveEventDays } from "./event-days";
 import { labelMatches } from "../../../shared/text-search";
 import { contains } from "../core/text-search";
 import type { z } from "zod";
@@ -246,7 +247,6 @@ async function toEvents(db: DbLike, rows: EventRow[]): Promise<FlowEvent[]> {
       bookedAt: row.bookedAt?.toISOString() ?? null,
       planningStaleAt: row.planningStaleAt?.toISOString() ?? null,
       dateTbd: row.dateTbd,
-      channel: row.channel,
       // Its lead's details (the event's own creation time when it has no lead).
       source: lead?.source ?? "",
       receivedAt: (lead?.receivedAt ?? row.createdAt).toISOString(),
@@ -639,13 +639,10 @@ async function replaceAreas(tx: DbLike, eventId: string, names: string[]) {
 
 // Inserts the event, its areas, its first status history row, its audit row and the
 // event.created outbox row inside the caller's transaction; returns the new id.
-// Its origin is "app" (Added in app: New event, the Schedule's + Add event), or
-// "import" for an import; neither is ever flagged Needs review.
 export async function insertEvent(
   tx: DbLike,
   actor: Actor,
   input: EventInput,
-  channel: "app" | "import" = "app",
 ): Promise<string> {
   let internal: boolean;
   ({ input, internal } = typedInput(input));
@@ -656,7 +653,6 @@ export async function insertEvent(
     .insert(events)
     .values({
       ...eventValues(input, actor),
-      channel,
       status,
       internal,
       address: resolved.address,
@@ -756,6 +752,7 @@ export async function updateEvent(
         dateTbd: current.dateTbd && !input.dated && input.date === utcToBusinessTime(current.startsAt).date,
       })
       .where(eq(events.id, id));
+    await moveEventDays(tx, actor, id, current.startsAt, values.startsAt);
     // The lead it was made from has the same details, saved together.
     if (current.leadId && !fromLead) {
       const { writeEventToLead } = await import("../leads/shared-details");

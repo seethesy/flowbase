@@ -10,8 +10,8 @@ type TestDb = PgDatabase<PostgresJsQueryResultHKT, any, any>;
 // The lead of an event a test wrote straight into the table: the event's own
 // lead when it has one, else a new lead with the event's details at the
 // matching status (Closing for Pending, Lost for Canceled, Closed otherwise),
-// linked both ways. A proposal belongs to this lead.
-export async function leadOfEvent(db: TestDb, eventId: string): Promise<string> {
+// linked both ways. `person` is who inquired. A proposal belongs to this lead.
+export async function leadOfEvent(db: TestDb, eventId: string, person: { name?: string; email?: string; phone?: string } = {}): Promise<string> {
   const [event] = await db.select().from(events).where(eq(events.id, eventId));
   if (!event) throw new Error(`No event ${eventId}`);
   if (event.leadId) return event.leadId;
@@ -25,14 +25,11 @@ export async function leadOfEvent(db: TestDb, eventId: string): Promise<string> 
     venueId: event.venueId,
     guestCount: event.guestCount,
     location: event.address,
-    name: event.contactName,
-    email: event.contactEmail,
-    phone: event.contactPhone,
+    ...person,
     status: event.status === "pending" ? "closing" : event.status === "canceled" ? "lost" : "closed",
     assignedSalespersonId: event.assignedSalespersonId,
     clientId: event.clientId,
     pocContactId: event.pocContactId,
-    receivedAt: event.receivedAt,
     eventId,
   }).returning({ id: leads.id });
   await db.update(events).set({ leadId: lead.id }).where(eq(events.id, eventId));

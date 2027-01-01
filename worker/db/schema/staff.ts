@@ -175,16 +175,3 @@ export const staffSkills = pgTable(
     index("staff_skills_skill_idx").on(table.skillId),
   ],
 ).enableRLS();
-// The skills once suggested for a position: emptied, and no longer read or
-// written; a later release drops the table.
-export const positionSkills = pgTable(
-  "position_skills",
-  {
-    ...baseColumns(),
-    positionId: uuid("position_id").notNull(),
-    skillId: uuid("skill_id").notNull(),
-  },
-  (table) => [
-    uniqueIndex("position_skills_pair_idx").on(table.positionId, table.skillId).where(sql`${table.archivedAt} is null`),
-  ],
-).enableRLS();

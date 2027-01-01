@@ -7,3 +7,9 @@ export function refreshRecords({ clientId, eventId, leadId }: { clientId?: strin
   const keys = [clientId && ["clients", clientId], eventId && ["event-hub", eventId], leadId && ["leads", leadId], ["crumb-name"]];
   for (const queryKey of keys) if (queryKey) void queryClient.invalidateQueries({ queryKey });
 }
+
+// A new date moves the event's staffing days and timeline with it, so a page
+// that saved the event reads them again.
+export function refreshEventDays(eventId: string) {
+  for (const part of ["event-staff", "event-timeline"]) void queryClient.invalidateQueries({ queryKey: [part, eventId] });
+}

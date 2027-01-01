@@ -374,9 +374,6 @@ export const eventSchema = z.object({
   lead: eventLeadSchema.nullable().optional(),
   // dateTbd: no event date was given yet (date and times are a stand-in).
   dateTbd: z.boolean().optional(),
-  // How the event started: "app" (New event), "import", or its lead's channel.
-  // leadChannels in shared/leads.ts (that file imports this one).
-  channel: z.enum(["collector", "webhook", "manual", "import", "app"]).optional(),
   // Its lead's source, received time, first response and lost reason.
   source: z.string().optional(),
   receivedAt: timestamp.optional(),

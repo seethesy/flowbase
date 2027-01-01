@@ -70,7 +70,6 @@ const cardColumns: Partial<Record<SourceKey, Record<string, Column>>> = {
     assignedSalespersonId: events.assignedSalespersonId,
     salespeople: salespeopleIds,
     productionLeadId: events.productionLeadId,
-    channel: events.channel,
     dateTbd: events.dateTbd,
     bookedAt: events.bookedAt,
     createdAt: events.createdAt,

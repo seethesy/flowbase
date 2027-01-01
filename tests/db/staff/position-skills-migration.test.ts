@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterAll, expect, it } from "vitest";
 import postgres from "postgres";
+import { upgradeFrom, type Sql } from "../../fixtures/documents/template-upgrade";
 
 // The migrations that end the skills suggested for a position: the links go,
 // the skills and the ones people have stay. They run against a scratch schema
@@ -48,3 +49,27 @@ it("take a position's suggested skills away and leave people's skills, and free 
     skills: ["Bartending", "Serving"],
   });
 });
+
+// The table itself goes in a later step, on a database of its own.
+const id = (n: number) => `e1124000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const skillRows = async (client: Sql) => {
+  const rows = async (table: string) => (await client.unsafe<{ row: unknown }[]>(`select to_jsonb(t) as row from ${table} t order by id`)).map(({ row }) => row);
+  return { categories: await rows("skill_categories"), skills: await rows("skills"), people: await rows("staff_skills") };
+};
+
+it("drop the emptied table and keep every skill, category and person's skill", async () => {
+  let before: Awaited<ReturnType<typeof skillRows>> | undefined;
+  const after = await upgradeFrom("_drop_position_skills", async (client) => {
+    await client`insert into skill_categories (id, name) values (${id(1)}, 'Synthetic bar'), (${id(2)}, 'Synthetic old')`;
+    await client`insert into skills (id, category_id, name, archived_at) values
+      (${id(11)}, ${id(1)}, 'Synthetic pouring', null), (${id(12)}, ${id(2)}, 'Synthetic carving', '2031-01-01T00:00:00Z')`;
+    await client`insert into staff_skills (id, user_id, skill_id, note) values (${id(21)}, ${id(31)}, ${id(11)}, 'Certified'), (${id(22)}, ${id(32)}, ${id(12)}, '')`;
+    before = await skillRows(client);
+    expect(await client`select to_regclass('public.position_skills')::text as name`).toEqual([{ name: "position_skills" }]);
+  }, async (client) => ({
+    table: (await client`select to_regclass('public.position_skills')::text as name`)[0].name,
+    rows: await skillRows(client),
+  }));
+  expect(after).toEqual({ table: null, rows: before });
+  expect(before?.people).toHaveLength(2);
+}, 60_000);

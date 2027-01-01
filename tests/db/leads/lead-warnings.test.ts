@@ -160,30 +160,26 @@ describe("record warnings", () => {
 });
 
 // Only leads are ever flagged Needs review. An event made without a lead (New
-// event saves "app", BEO import "import") is not a lead and is never flagged,
-// whatever it is missing.
-describe("event origin", () => {
-  const eventChannel = async (id: string) =>
-    (await db.select({ channel: schema.events.channel }).from(schema.events).where(sql`${schema.events.id} = ${id}`))[0].channel;
+// event, BEO import) is not a lead and is never flagged, whatever it is missing.
+describe("an event with no lead", () => {
   const json = async <T>(response: Response, status = 201) => {
     expect(response.status, await response.clone().text()).toBe(status);
     return (await response.json()) as T;
   };
 
-  it("a New event with no client, email or phone is Added in app, is not a lead and never needs review", async () => {
+  it("a New event with no client, email or phone is not a lead and never needs review", async () => {
     const event = await json<FlowEvent>(await admin.call("POST", "/api/events", { title: "Bare dinner", date: "2026-12-12", startTime: "18:00" }));
-    expect(await eventChannel(event.id)).toBe("app");
     expect((await admin.call("GET", `/api/leads/${event.id}`)).status).toBe(404);
     expect(await needsReviewList()).toEqual([]);
     expect(await admin.get<Lead[]>("/api/leads")).toEqual([]);
   });
 
-  it("an event made by BEO import is saved as import and never needs review", async () => {
+  it("an event made by BEO import is not a lead and never needs review", async () => {
     const result = await json<{ eventId: string }>(await admin.call("POST", "/api/beos/import", {
       newEvent: { title: "Sample Harbor Reunion", date: "2026-12-20", startTime: "17:00" },
       fileName: "reunion.docx",
     }));
-    expect(await eventChannel(result.eventId)).toBe("import");
+    expect((await admin.call("GET", `/api/leads/${result.eventId}`)).status).toBe(404);
     expect(await needsReviewList()).toEqual([]);
     expect(await admin.get<Lead[]>("/api/leads")).toEqual([]);
   });

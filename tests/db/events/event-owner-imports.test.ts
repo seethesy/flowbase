@@ -87,7 +87,7 @@ const decide = (rows: ImportRow[], userId: string) =>
 let event: Record<string, string>;
 async function addEvent(title: string, date: string, time: string, values: Partial<typeof events.$inferInsert> = {}) {
   const [row] = await db.insert(events).values({
-    title, startsAt: businessTimeToUtc(date, time), status: "preparation", contactName: "Sample Contact", guestCount: 40, ...values,
+    title, startsAt: businessTimeToUtc(date, time), status: "preparation", guestCount: 40, ...values,
   }).returning({ id: events.id });
   return row.id;
 }

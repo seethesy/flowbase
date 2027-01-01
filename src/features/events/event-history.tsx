@@ -21,7 +21,8 @@ import { FileChangeText } from "../common/file-change";
 import "./event-history.css";
 
 // The event's History (More › History): a dialog with every change to the
-// event, its menu, its staffing, its payments and its files, grouped by day.
+// event, its menu, its staffing, its timeline, its payments and its files,
+// grouped by day.
 
 // Field names as the event's own screens label them.
 const fieldLabels: Record<string, string> = {
@@ -97,6 +98,10 @@ const fieldLabels: Record<string, string> = {
   startsAt: "Start",
   endsAt: "End",
   activities: "Activities",
+  // The timeline.
+  activity: "Activity",
+  who: "Who",
+  where: "Where",
   // Payments.
   label: "Label",
   amountCents: "Amount",
@@ -106,7 +111,7 @@ const fieldLabels: Record<string, string> = {
   reference: "Reference",
 };
 // Changes shown without their values: ids, and long text.
-const wordless = new Set(["eventNotes", "staffingNotes", "staffingPhases", "activities", "notes", "internalNotes", "transportationNotes"]);
+const wordless = new Set(["eventNotes", "staffingNotes", "staffingPhases", "activities", "notes", "internalNotes", "transportationNotes", "who"]);
 const onlyChanged = (field: string) => /Ids?$/.test(field) || wordless.has(field);
 const blank = (value: unknown) => value === null || value === undefined || value === "" || (Array.isArray(value) && !value.length);
 
@@ -232,6 +237,7 @@ export function EventChange({ entry }: { entry: EventActivity }) {
     if (entry.record === "payment") return <T id="event-history.recorded-payment" values={{ amount }}>{"recorded a payment of {amount}"}</T>;
     if (entry.record === "scheduled_payment") return <T id="event-history.scheduled-payment" values={{ amount, name: subject }}>{"scheduled {name}, {amount}"}</T>;
     if (entry.record === "shift") return <T id="event-history.added-day" values={{ name: subject }}>{"added the staffing day {name}"}</T>;
+    if (entry.record === "timeline") return <T id="event-history.added-timeline-entry" values={{ name: subject }}>{"added {name} to the timeline"}</T>;
     return <T id="event-history.added-position" values={{ name: subject }}>{"added a {name} position"}</T>;
   }
   if (removed) {
@@ -239,6 +245,7 @@ export function EventChange({ entry }: { entry: EventActivity }) {
     if (entry.record === "payment") return <T id="event-history.removed-payment" values={{ amount }}>{"removed a payment of {amount}"}</T>;
     if (entry.record === "scheduled_payment") return <T id="event-history.removed-scheduled-payment" values={{ amount, name: subject }}>{"removed the scheduled payment {name}, {amount}"}</T>;
     if (entry.record === "shift") return <T id="event-history.removed-day" values={{ name: subject }}>{"removed the staffing day {name}"}</T>;
+    if (entry.record === "timeline") return <T id="event-history.removed-timeline-entry" values={{ name: subject }}>{"removed {name} from the timeline"}</T>;
     return <T id="event-history.removed-position" values={{ name: subject }}>{"removed a {name} position"}</T>;
   }
   if (restored) return <T id="event-history.put-back" values={{ name: subject }}>{"put {name} back"}</T>;

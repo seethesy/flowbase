@@ -254,7 +254,8 @@ export async function addSheetEvent(db: Db, actor: Actor, input: SheetEventCreat
 }
 
 // The event's own form input, so a title or date change goes through the
-// ordinary event save (audit, planning, holds).
+// ordinary event save (audit, planning, holds, and its staffing days and
+// timeline moving with a new date).
 export function eventInputOf(event: FlowEvent) {
   return {
     title: event.title, date: event.date, startTime: event.startTime, endTime: event.endTime,
@@ -310,17 +311,6 @@ export async function updateSheetEvent(db: Db, actor: Actor, eventId: string, in
   const current = await getEvent(db, actor, eventId);
   if ((input.title !== undefined && input.title !== current.title) || (input.date !== undefined && input.date !== current.date)) {
     await updateEvent(db, actor, eventId, { ...eventInputOf(current), title: input.title ?? current.title, date: input.date ?? current.date });
-    // A new date moves the event's shifts by the same number of days, so its
-    // roles stay on the event's day.
-    if (input.date && input.date !== current.date) {
-      const days = Math.round((Date.parse(input.date) - Date.parse(current.date)) / 86_400_000);
-      const shifts = await db.select().from(eventShifts).where(and(eq(eventShifts.eventId, eventId), isNull(eventShifts.archivedAt)));
-      for (const shift of shifts) {
-        const move = (instant: Date) => { const { date, time } = utcToBusinessTime(instant); return businessTimeToUtc(addLocalDays(date, days), time); };
-        await db.update(eventShifts).set({ startsAt: move(shift.startsAt), endsAt: move(shift.endsAt), updatedBy: actor.userId })
-          .where(eq(eventShifts.id, shift.id));
-      }
-    }
   }
   await saveSheetFields(db, actor, eventId, input);
   return sheetEvent(db, actor, eventId);

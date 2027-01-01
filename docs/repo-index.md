@@ -260,6 +260,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/events/drinks.ts`
   - `worker/records/events/event-activity.ts`
   - `worker/records/events/event-cards.ts`
+  - `worker/records/events/event-days.ts`
   - `worker/records/events/event-docs.ts`
   - `worker/records/events/event-staff.ts`
   - `worker/records/events/event-tab-changes.ts`

@@ -21,7 +21,6 @@ import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
 import { users } from "./access";
 import { quantity, trigram } from "./common";
 import { barInventoryItems, inventoryLocations, masterInventoryItems, vendors } from "./inventory";
-import { leadChannels } from "../../../shared/leads";
 import { leads } from "./leads";
 import { clientContacts, clients, proposals, venues } from "./sales";
 import { tasks } from "./tasks";
@@ -95,58 +94,21 @@ export const events = pgTable(
     asksHours: boolean("asks_hours").notNull().default(true),
     planningStaleAt: timestamptz("planning_stale_at"),
     rentalRequests: jsonb("rental_requests").$type<RentalRequestSettings[]>().notNull().default([]),
-    // How the event started (leadChannels): "app" or "import" for one made
-    // without a lead, else its lead's channel. The other columns from here to
-    // merged_by held the lead's details while a lead and its event were one
-    // record; leads has them now and nothing reads or writes these (date_tbd,
-    // payment_method and budget_cents aside: date_tbd and payment_method are
-    // the event's own).
-    receivedAt: timestamptz("received_at").notNull().defaultNow(),
-    channel: text("channel", { enum: leadChannels }).notNull().default("manual"),
-    source: text("source").notNull().default(""),
-    sourceLeadId: text("source_lead_id").notNull().default(""),
-    sourceLeadUrl: text("source_lead_url").notNull().default(""),
-    purchased: boolean("purchased").notNull().default(false),
-    contactName: text("contact_name").notNull().default(""),
-    contactEmail: text("contact_email").notNull().default(""),
-    contactPhone: text("contact_phone").notNull().default(""),
-    // Digits only, for search and duplicate matching.
-    contactPhoneDigits: text("contact_phone_digits").notNull().default(""),
     // No event date given yet (its lead had none): starts_at holds a stand-in
     // date and the event reads "No date yet" until one is given.
     dateTbd: boolean("date_tbd").notNull().default(false),
-    notes: jsonb("notes").$type<JSONContent>(),
-    // The budget as typed or as the source gave it ("$3–5k"); "" when
-    // none. budget_cents is the number it replaced, copied into budget by
-    // migration 0116 and no longer read or written; a later release drops it.
-    budget: text("budget").notNull().default(""),
-    budgetCents: moneyCents("budget_cents"),
     // How the client means to pay, picked when the record moves to
     // Closing (optional). Pre-selects the method when a payment is recorded.
     paymentMethod: text("payment_method", { enum: paymentMethods }),
-    message: text("message").notNull().default(""),
     // The lead's social handle (bare, no "@") for a lead from
     // Instagram, Facebook, TikTok or LinkedIn; "" otherwise.
     socialHandle: text("social_handle").notNull().default(""),
-    rawPayload: jsonb("raw_payload"),
     lostReason: text("lost_reason").notNull().default(""),
-    firstRespondedAt: timestamptz("first_responded_at"),
-    // Set when this record was merged into another. The merged one is
-    // archived but kept, with its source record and raw payload.
-    mergedIntoEventId: uuid("merged_into_event_id").references((): AnyPgColumn => events.id),
-    mergedAt: timestamptz("merged_at"),
-    mergedBy: uuid("merged_by"),
   },
   (table) => [
     index("events_starts_at_idx").on(table.startsAt),
     index("events_marketing_idx").on(table.startsAt).where(sql`${table.marketing} and ${table.archivedAt} is null`),
-    index("events_received_at_idx").on(table.receivedAt),
     index("events_status_idx").on(table.status),
-    index("events_source_idx").on(table.source, table.sourceLeadId),
-    index("events_contact_email_lower_idx").on(sql`lower(${table.contactEmail})`),
-    index("events_contact_phone_idx").on(table.contactPhoneDigits),
-    trigram("events_contact_name_trgm_idx", table.contactName),
-    oneOf("events_channel_check", table.channel, leadChannels),
     index("events_client_idx").on(table.clientId),
     uniqueIndex("events_lead_idx").on(table.leadId).where(sql`${table.leadId} is not null`),
     index("events_venue_idx").on(table.venueId),
