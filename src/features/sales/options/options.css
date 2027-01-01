@@ -1,0 +1,71 @@
+/* Compare Options: the facts under the title, the row of cards and the table; the
+   editor of one option; and the question before one is applied. */
+.option-facts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.option-fact { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: var(--hairline); border-radius: 999px; background: var(--surface); font-size: 12px; }
+.option-notice { margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); }
+.structured-editor > .option-notice { margin: 0; }
+.option-closed { background: var(--tone-warning-bg); color: var(--warning); }
+
+/* The cards share the width, and scroll sideways once they have no room. The
+   padding keeps the chosen one's ring and a focused one's outline in sight. */
+.option-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(232px, 1fr); gap: var(--gap-items); min-width: 0; margin: -6px; padding: 6px; overflow-x: auto; overscroll-behavior-x: contain; }
+.option-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; min-width: 0; border: var(--hairline); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-card); }
+.option-card[data-chosen] { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft-strong); }
+.option-card:has(> button.option-card__body:hover) { background: var(--pick-hover-bg); }
+.option-card__body { display: grid; align-content: start; justify-items: start; gap: 2px; min-width: 0; padding: var(--space-3) 0 var(--space-3) var(--space-4); border: 0; border-radius: inherit; background: none; color: var(--text); font: inherit; text-align: left; }
+button.option-card__body { cursor: pointer; }
+.option-card__name { max-width: 100%; font-size: 13px; overflow-wrap: anywhere; }
+.option-card__total { font-size: 20px; font-weight: 600; line-height: 1.3; }
+.option-card__body small { color: var(--muted); font-size: 12px; }
+.option-card__menu.fb-select { align-self: start; min-width: 0; width: 28px; min-height: 28px; margin: var(--space-2) var(--space-2) 0 0; justify-content: center; padding: 4px; }
+.option-card__menu .fb-select__chevron { display: none; }
+
+/* A higher price is amber and a lower one green, always with its sign. */
+.option-card__body small[data-change="higher"],
+.price-change[data-change="higher"] { color: var(--warning); }
+.option-card__body small[data-change="lower"],
+.price-change[data-change="lower"] { color: var(--success); }
+
+.option-comparison { table-layout: fixed; }
+.option-comparison[aria-busy] > :is(tbody, tfoot) { opacity: 0.6; }
+.option-comparison :is(th, td) { padding: 10px 12px; white-space: normal; overflow-wrap: anywhere; vertical-align: top; }
+.option-comparison > :is(tbody, tfoot) :is(th, td) { border-bottom: 1px solid var(--table-divider); background: none; font-size: 12px; }
+.option-comparison > :is(tbody, tfoot) th { color: var(--text); font-weight: 400; text-align: left; }
+.option-comparison > tbody > .option-comparison__section > th { padding-top: var(--space-4); color: var(--muted); font-weight: 600; }
+.option-comparison > * > tr > .option-comparison__change { width: 20%; background: var(--table-head-bg); }
+/* A line that differs: an edge before its name, and a soft fill. */
+.option-comparison > * > tr[data-changed] { background: var(--primary-soft); }
+.option-comparison > * > tr[data-changed] > th { box-shadow: inset 3px 0 var(--primary); font-weight: 500; }
+.option-comparison > tfoot > .option-comparison__total > :is(th, td) { border-top: 2px solid var(--border-dark); font-weight: 600; }
+
+.option-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-4); }
+.option-footer > p { margin: 0; }
+.option-footer__actions { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.option-footer__actions > .option-refusal { flex: 1 1 240px; margin: 0; color: var(--warning); text-align: right; }
+
+.option-total { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.doc-phone-bar-start .price-change { font-size: inherit; }
+.option-outdated { align-self: flex-start; }
+
+.option-apply { display: grid; gap: 6px; margin: 0 0 var(--space-3); }
+.option-apply > div { display: flex; justify-content: space-between; gap: var(--space-3); }
+.option-apply dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+/* Where the card is narrow: a line's name, then each side and the change on a row
+   of its own, named at the left. */
+@container line-table (max-width: 400px) {
+  .option-comparison > * > tr > :is(th, td) { flex: 1 0 100%; width: auto; }
+  .option-comparison > * > tr > td[data-label] { display: flex; justify-content: space-between; gap: var(--space-3); text-align: right; }
+  .option-comparison > * > tr > td[data-label]::before { flex: 0 1 40%; text-align: left; }
+  .option-comparison > * > tr > th { font-weight: 600; }
+  .option-comparison > :is(tbody, tfoot) > tr { gap: 4px var(--space-3); padding: 10px var(--space-2); }
+  .option-comparison > * > tr > .option-comparison__change { background: none; }
+  .option-comparison > * > tr[data-changed] { box-shadow: inset 3px 0 var(--primary); }
+  .option-comparison > * > tr[data-changed] > th { box-shadow: none; }
+  .option-comparison > tfoot > .option-comparison__total { border-top: 2px solid var(--border-dark); }
+  .option-comparison > tfoot > .option-comparison__total > :is(th, td) { border-top: 0; }
+}
+@media (max-width: 640px) {
+  .option-card__menu.fb-select { width: 44px; min-height: 44px; }
+  .option-facts { row-gap: 20px; }
+}

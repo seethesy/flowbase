@@ -51,6 +51,8 @@ export type PricedProps = {
   locked: boolean;
   // The section's summary card sits at its top (no room for the rail).
   summaryInline?: boolean;
+  // An option of the proposal is open: its guests (the context's) aren't the lead's.
+  option?: boolean;
 };
 const newId = (prefix: string) => `${prefix}-${crypto.randomUUID()}`;
 const move = <Item,>(list: Item[], index: number, by: number) => {
@@ -304,7 +306,7 @@ function FoodGroups({ packs, options, editable, locked, guests, onChange }: {
 
 // --- Catering quote ----------------------------------------------------
 
-export function CateringEditor({ context, document, editable, onChange, onError, locked, summaryInline = false }: PricedProps) {
+export function CateringEditor({ context, document, editable, onChange, onError, locked, summaryInline = false, option = false }: PricedProps) {
   const [form, setForm] = useState<{ name: string; price: string; details: string } | null>(null);
   const [formError, setFormError] = useState("");
   const catalog = useCatalog(context.proposalId);
@@ -331,7 +333,7 @@ export function CateringEditor({ context, document, editable, onChange, onError,
     onChange(withMenu);
     try {
       const recipeIds = menuItems.flatMap((item) => (item.recipeId ? [item.recipeId] : []));
-      const { rentals } = await proposalsApi.structuredRentals(context.proposalId, document.rentals, recipeIds);
+      const { rentals } = await proposalsApi.structuredRentals(context.proposalId, document.rentals, recipeIds, option ? context.guestCount : undefined);
       onChange({ ...withMenu, rentals });
     } catch (cause) {
       onError((cause as Error).message);

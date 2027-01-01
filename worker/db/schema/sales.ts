@@ -11,6 +11,7 @@ import type { JSONContent } from "@tiptap/core";
 import { priceBases, priceCategories } from "../../../shared/pricing";
 import { documentTypes, type TemplateContent } from "../../../shared/document-template";
 import type { StructuredDocument } from "../../../shared/structured-document";
+import type { OptionLines } from "../../../shared/proposal-options";
 import { signatureStatuses, type SignatureFields, type SignatureHistory } from "../../../shared/signatures";
 import { baseColumns, moneyCents, oneOf, timestamptz } from "../conventions";
 import { trigram } from "./common";
@@ -294,6 +295,27 @@ export const proposalVersions = pgTable(
       sql`${table.status} = 'pending' or (${table.number} is not null and ${table.completedAt} is not null)`,
     ),
   ],
+).enableRLS();
+// A what-if beside a lead's proposal: its own lines and guest count, priced like a
+// version. Nothing else reads this table, so an option is on no proposal list,
+// event, BEO or sales figure until it is applied as a version. revision goes up
+// with each change of its lines or guests: applied_version_id is the version made
+// from revision applied_revision. No foreign keys, so clearing proposals in tests
+// and imports never trips on one; deleting a proposal for good takes its options.
+export const proposalOptions = pgTable(
+  "proposal_options",
+  {
+    ...baseColumns(),
+    proposalId: uuid("proposal_id").notNull(),
+    name: text("name").notNull(),
+    guestCount: integer("guest_count"),
+    lines: jsonb("lines").$type<OptionLines>().notNull(),
+    revision: integer("revision").notNull().default(1),
+    appliedVersionId: uuid("applied_version_id"),
+    appliedRevision: integer("applied_revision"),
+    appliedAt: timestamptz("applied_at"),
+  },
+  (table) => [index("proposal_options_proposal_idx").on(table.proposalId)],
 ).enableRLS();
 // Who is editing a proposal's document in Flowbase. One row per
 // proposal; the editor renews heartbeat_at while open, and a lock not renewed

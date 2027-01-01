@@ -257,6 +257,10 @@ export const partBlocks: Record<string, PartKind> = {
   ...parts("beo.detail", "form", ["document"]),
   ...parts("beo.detail", "history", ["change-log"]),
   ...parts("beo.detail", "record", ["at-a-glance"]),
+  // Compare Options: the cards to choose from, and the comparison.
+  ...parts("proposals.options", "controls", ["options"]),
+  ...parts("proposals.options", "report", ["comparison"]),
+  ...parts("proposals.option-editor", "form", ["document"]),
   // The proposal document editor.
   ...parts("proposals.editor", "form", ["document"]),
   // Company settings › Templates, the template list and the builder.

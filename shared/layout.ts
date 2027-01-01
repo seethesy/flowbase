@@ -445,6 +445,7 @@ export const singleRowPages = [
   "sales.time-tracking",
   "leads.inbox",
   "proposals.library",
+  "proposals.options",
   "beos.library",
 ] as const;
 // The grids drawn inside a single-row page (Sales › Time Tracking's two
@@ -482,7 +483,9 @@ export const stackedOnPhone = {
   board: ["calendar.page", "events.timeline", "messages.page", "staffing.schedule"],
   // The document is the page: the BEO and proposal editors, what opens them, and
   // the Kitchen BEO.
-  document: ["beo.detail", "beo.structured", "documents.detail", "help.guide", "kitchen.event-menu", "proposals.detail", "proposals.editor"],
+  document: ["beo.detail", "beo.structured", "documents.detail", "help.guide", "kitchen.event-menu", "proposals.detail", "proposals.editor", "proposals.option-editor"],
+  // Cards to choose from and the table they change.
+  comparison: ["proposals.options"],
 } as const;
 const formPages = /^(settings|imports)\./;
 const stackedPages = new Set<string>(Object.values(stackedOnPhone).flat());

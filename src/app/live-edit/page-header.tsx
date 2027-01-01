@@ -74,7 +74,7 @@ function HeaderView({ title, lead, titleAside, subtitle, eyebrow, eyebrowAside, 
   const state = layout?.doc?.pageHeader;
   const recordNames: Record<string, string> = {
     "events.detail": "Event", "leads.detail": "Lead", "events.operations": "Event Operations", "staff.detail": "Staff Member", "tasks.detail": "Task", "sales.invoice": "Invoice",
-    "proposals.detail": "Proposal", "proposals.editor": "Proposal", "events.beo": "BEO Editor", "beo.detail": "BEO", "clients.detail": "Client",
+    "proposals.detail": "Proposal", "proposals.editor": "Proposal", "proposals.option-editor": "Option", "events.beo": "BEO Editor", "beo.detail": "BEO", "clients.detail": "Client",
     "venues.detail": "Venue", "vendors.detail": "Vendor", "recipes.detail": "Recipe", "recipes.menu-item": "Menu Item", "sops.detail": "SOP",
     "inventory.order-detail": "Order List", "notes.doc": "Note", "inventory.detail": "Inventory Item",
     "marketing.influencer": "Influencer",

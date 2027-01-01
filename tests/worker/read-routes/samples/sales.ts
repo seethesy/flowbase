@@ -1,5 +1,6 @@
 import type { InvoiceContent } from "../../../../shared/invoices";
 import type { ProposalMapping } from "../../../../shared/proposal-mapping";
+import { optionLinesOf } from "../../../../shared/proposal-options";
 import type { ProposalPricing } from "../../../../shared/proposal-pricing";
 import type { SignatureFields, SignatureHistory } from "../../../../shared/signatures";
 import { templateContentSchema } from "../../../../shared/document-template";
@@ -25,6 +26,7 @@ export default {
       percentRows: [], subtotalCents: 1000, totalCents: 1000,
     }),
     "proposal_versions.document": (_, rows) => madeUpDocument(rows, "proposal"),
+    "proposal_options.lines": (_, rows) => optionLinesOf(madeUpDocument(rows, "proposal"), []),
     "proposal_mappings.data": mapping,
     "proposal_version_mappings.data": mapping,
     "signature_requests.file": file,

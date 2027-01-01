@@ -26,6 +26,7 @@ import { proposalTemplateChoiceSchema } from "../../shared/document-template";
 import { structuredCatalogSchema, structuredContextSchema, structuredDrinksSchema, structuredRentalsSchema, type RentalLine, type StructuredDocument } from "../../shared/structured-document";
 import { proposalCatalogSchema, proposalMappingSchema, type ProposalMapping } from "../../shared/proposal-mapping";
 import { contractSchema } from "../../shared/contracts";
+import { appliedOptionSchema, proposalOptionEditorSchema, proposalOptionsSchema, type ProposalOptionApply, type ProposalOptionSave } from "../../shared/proposal-options";
 import { signatureTicketSchema, type SignatureStartInput } from "../../shared/signatures";
 
 // Proposals and their versions.
@@ -45,11 +46,27 @@ export const proposalsApi = {
   // The Add item / Add rental options, and Rentals with the menu
   // items' associated rentals brought in.
   structuredCatalog: (id: string) => request(structuredCatalogSchema, at("proposals", id, "structured/catalog")),
-  structuredRentals: (id: string, rentals: RentalLine[], recipeIds: string[]) =>
-    request(structuredRentalsSchema, at("proposals", id, "structured/rentals"), "POST", { rentals, recipeIds }),
+  // `guestCount`: for these guests, not the lead's (an option has its own).
+  structuredRentals: (id: string, rentals: RentalLine[], recipeIds: string[], guestCount?: number | null) =>
+    request(structuredRentalsSchema, at("proposals", id, "structured/rentals"), "POST", { rentals, recipeIds, guestCount }),
   // The Drinks section worked out for drinks not saved yet.
-  structuredDrinks: (id: string, eventDrinks: EventDrinksInput) =>
-    request(structuredDrinksSchema, at("proposals", id, "structured/drinks"), "POST", { eventDrinks }),
+  structuredDrinks: (id: string, eventDrinks: EventDrinksInput, guestCount?: number | null) =>
+    request(structuredDrinksSchema, at("proposals", id, "structured/drinks"), "POST", { eventDrinks, guestCount }),
+  // The proposal's options, with one of them (the first when none is named)
+  // compared with the current version. Every change of one answers the same.
+  options: (id: string, optionId?: string | null) =>
+    request(proposalOptionsSchema, `${at("proposals", id, "options")}${query({ option: optionId ?? undefined })}`),
+  createOption: (id: string, input: { name: string; from?: string }) =>
+    request(proposalOptionsSchema, at("proposals", id, "options"), "POST", input),
+  option: (id: string, optionId: string) => request(proposalOptionEditorSchema, at("proposals", id, `options/${optionId}`)),
+  saveOption: (id: string, optionId: string, input: ProposalOptionSave) =>
+    request(proposalOptionsSchema, at("proposals", id, `options/${optionId}`), "PUT", input),
+  applyOption: (id: string, optionId: string, input: ProposalOptionApply) =>
+    request(appliedOptionSchema, at("proposals", id, `options/${optionId}/apply`), "POST", input),
+  renameOption: (id: string, optionId: string, name: string) =>
+    request(proposalOptionsSchema, at("proposals", id, `options/${optionId}/name`), "PUT", { name }),
+  removeOption: (id: string, optionId: string) => request(proposalOptionsSchema, at("proposals", id, `options/${optionId}`), "DELETE"),
+  restoreOption: (id: string, optionId: string) => request(proposalOptionsSchema, at("proposals", id, `options/${optionId}/restore`), "POST", {}),
   // The document editor's lock.
   editLock: (id: string, takeOver = false) =>
     request(proposalEditLockSchema, at("proposals", id, "edit-lock"), "POST", { takeOver }),

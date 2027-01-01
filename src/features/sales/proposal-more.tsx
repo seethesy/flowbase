@@ -1,8 +1,10 @@
 import { useRef, useState, type ReactNode } from "react";
 import { isOutForSignature, type Signing } from "../../../shared/signatures";
+import { proposalOptionsPath } from "../../../shared/proposal-options";
 import { lostLeadRefusal, takesNewVersions, type ProposalDetail } from "../../../shared/proposals";
 import { T } from "../../app/copy";
 import { usePermissions } from "../../app/permissions";
+import { useNavigate } from "../../app/use-navigate";
 import type { MoreItem } from "../../components/shared/record-header";
 import { confirmDialog, showToast } from "../../components/shared";
 import { proposalsApi, uploadProposalVersion } from "../../services/proposals";
@@ -13,8 +15,9 @@ import { ProposalHistoryDialog } from "./proposal-history";
 
 // The proposal page's More menu: Upload new version, greyed out with the reason
 // while the lead is Lost, Send Again… once the current version was sent, Send
-// for signature, greyed out with the reason while it can't go, History, and
-// Delete. One the viewer may never use is left out.
+// for signature, greyed out with the reason while it can't go, Compare Options on
+// a lead's proposal that has priced lines to copy, History, and Delete. One the
+// viewer may never use is left out.
 type ProposalMoreContext = {
   run: (change: () => Promise<ProposalDetail>) => Promise<boolean>;
   onDeleted: () => void;
@@ -50,6 +53,7 @@ async function sendForSignature(p: ProposalDetail) {
 // `sending`, while a version is on its way to DocuSign.
 export function useProposalMore() {
   const { can } = usePermissions();
+  const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const [deleting, setDeleting] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -73,6 +77,9 @@ export function useProposalMore() {
     if (signing)
       items.push({ id: "send-for-signature", text: "Send for Signature", disabled: sending || signing.refusal !== null, hint: signing.refusal ?? undefined,
         label: <T id="proposal-page.toolbar.send-for-signature">Send for Signature</T>, onSelect: () => void send() });
+    if (!p.eventId && p.versions.some((version) => version.current && version.structured))
+      items.push({ id: "compare-options", text: "Compare Options", label: <T id="proposal-page.toolbar.compare-options">Compare Options</T>,
+        onSelect: () => navigate(proposalOptionsPath(p.id)) });
     items.push({ id: "history", text: "History", label: <T id="proposal-history.open">History</T>, onSelect: () => setHistoryOpen(true) });
     if (p.canDelete)
       items.push({ id: "delete", text: "Delete", kind: "destructive", label: <T id="proposals.delete.button">Delete</T>, onSelect: () => setDeleting(true) });

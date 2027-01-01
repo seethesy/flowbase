@@ -672,6 +672,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `src/features/sales/last-opened.ts`
   - `src/features/sales/lead-draft.ts`
   - `src/features/sales/new-proposal.tsx`
+  - `src/features/sales/options/`
   - `src/features/sales/pricing.tsx`
   - `src/features/sales/proposal-docx.ts`
   - `src/features/sales/proposal-editor/`
@@ -719,6 +720,7 @@ Every area keeps the same folder name in `src/features/`, `worker/routes/`, `wor
   - `worker/records/sales/proposal-edit-locks.ts`
   - `worker/records/sales/proposal-lead.ts`
   - `worker/records/sales/proposal-mapping.ts`
+  - `worker/records/sales/proposal-options.ts`
   - `worker/records/sales/proposal-send.ts`
   - `worker/records/sales/proposal-start.ts`
   - `worker/records/sales/proposal-structured.ts`
@@ -1299,6 +1301,8 @@ Paths in `src/app/router.tsx` (hash routes: `/#/leads`), in route order. `:id` i
 | `/clients/:id` | `ClientDetail` | `src/features/sales/clients.tsx` | sales |
 | `/proposals` | `ProposalLibrary` | `src/features/sales/proposal-library.tsx` | sales |
 | `/proposals/:id/edit` | `ProposalEditorPage` | `src/features/sales/proposal-editor/proposal-editor.tsx` | sales |
+| `/proposals/:id/options` | `ProposalOptionsPage` | `src/features/sales/options/options-page.tsx` | sales |
+| `/proposals/:id/options/:optionId/edit` | `OptionEditorPage` | `src/features/sales/options/option-editor.tsx` | sales |
 | `/proposals/:id` | `ProposalPage` | `src/features/sales/proposal-page.tsx` | sales |
 | `/sales/overview` | `SalesOverview` | `src/features/sales/sales-overview.tsx` | sales |
 | `/sales/pipeline` | `SalesPipeline` | `src/features/sales/sales-pipeline.tsx` | sales |
@@ -1446,6 +1450,7 @@ Shared by several areas, or app-wide. A new file that belongs to one area goes i
   - `shared/policy-scope.ts`
   - `shared/policy.ts`
   - `shared/proposal-model.ts`
+  - `shared/proposal-options.ts`
   - `shared/realtime.ts`
   - `shared/recent-changes.ts`
   - `shared/record-picker.ts`

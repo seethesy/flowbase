@@ -270,7 +270,7 @@ describe("the proposal page's Send Proposal button", () => {
     return <ul>{items.map((item) => <li key={item.id}>{item.label}</li>)}</ul>;
   }
   const moreOf = (proposal: ProposalDetail, role?: "admin" | "kitchen_staff") => {
-    const { unmount } = render(<TestAuth role={role}><More proposal={proposal} /></TestAuth>);
+    const { unmount } = render(<MemoryRouter><TestAuth role={role}><More proposal={proposal} /></TestAuth></MemoryRouter>);
     const texts = screen.getAllByRole("listitem").map((item) => item.textContent);
     unmount();
     return texts;
@@ -280,6 +280,12 @@ describe("the proposal page's Send Proposal button", () => {
     expect(moreOf(detail())).toEqual(["Upload New Version", "History"]);
     expect(moreOf(sentDetail())).toEqual(["Upload New Version", "Send Again…", "History"]);
     expect(moreOf(sentDetail(), "kitchen_staff")).toEqual(["History"]);
+  });
+
+  it("lists Compare Options for a lead's proposal with priced lines, and not for an event's", () => {
+    const versions = [version({ structured: true })];
+    expect(moreOf(detail({ versions }))).toEqual(["Upload New Version", "Compare Options", "History"]);
+    expect(moreOf(detail({ versions, eventId: "e0000000-0000-4000-8000-000000000001" }))).toEqual(["Upload New Version", "History"]);
   });
 });
 

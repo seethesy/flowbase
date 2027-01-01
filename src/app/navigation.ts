@@ -510,8 +510,13 @@ const beoNoun: NavLabel = { copyId: "beo", label: "BEO" };
 // sits under Inventory now the Counts list is gone; the bulk file imports and
 // one import's page under Company settings › Imports, which lists them.
 const passThrough = new Set(["/inventory/counts", "/settings/imports/files", "/settings/imports/log"]);
-// Pages below a record: an event's Operations, a proposal's, BEO's or guide's editor.
-const recordChildren: Record<string, NavLabel> = { operations: { copyId: "operations", label: "Operations" }, edit: { copyId: "edit", label: "Edit" } };
+// Pages below a record: an event's Operations, a proposal's options, a proposal's,
+// BEO's or guide's editor.
+const recordChildren: Record<string, NavLabel> = {
+  operations: { copyId: "operations", label: "Operations" },
+  options: { copyId: "compare-options", label: "Compare Options" },
+  edit: { copyId: "edit", label: "Edit" },
+};
 
 // The tab's own rule: its area permission or `visible` check.
 export function canSee(tab: NavTab, actor: Actor | null) {
@@ -705,6 +710,8 @@ export function breadcrumbTrail(
       // A page below the record: "<event> / Operations", "<proposal> / Edit".
       const child = rest[index + 1] && recordChildren[rest[index + 1]];
       if (child) crumbs.push({ ...child, to: `${next}/${rest[index + 1]}` });
+      // One of a proposal's options: "<proposal> / Compare Options / Edit".
+      if (rest[index + 1] === "options" && rest[index + 3] === "edit") crumbs.push({ ...recordChildren.edit, to: path });
       break;
     }
     break;

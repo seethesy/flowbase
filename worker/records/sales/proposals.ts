@@ -596,6 +596,30 @@ export async function lockProposal(tx: DbLike, id: string) {
   return row;
 }
 
+// The food packages and rentals a document names can be chosen. `kept`: packages it
+// had before, which stay editable even after their source is archived.
+export async function checkDocumentLines(
+  db: DbLike, actor: Actor, document: Pick<StructuredDocument, "catering" | "rentals">, kept: readonly { id: string }[] = [],
+) {
+  const had = new Set(kept.map((pack) => pack.id));
+  const added = (document.catering.packages ?? []).map((pack) => pack.id).filter((key) => !had.has(key));
+  if (added.length) {
+    if (!can(actor, "events.write") && !can(actor, "settings.manage")) throw forbidden();
+    const live = await db.select({ id: foodPackages.id }).from(foodPackages)
+      .where(and(inArray(foodPackages.id, added), isNull(foodPackages.archivedAt)));
+    if (live.length !== added.length)
+      throw new ApiError(400, "VALIDATION_ERROR", "Choose current food packages from Kitchen.");
+  }
+  // Its Rentals become the event's linked inventory items when the
+  // version is saved, so each must be a live rental item, once.
+  const rentalIds = document.rentals.flatMap((line) => (line.itemId && line.quantity > 0 ? [line.itemId] : []));
+  if (new Set(rentalIds).size !== rentalIds.length)
+    throw new ApiError(400, "VALIDATION_ERROR", "List each rental item once.");
+  const items = await rentalItems(db, rentalIds);
+  if (rentalIds.some((itemId) => !items.get(itemId)?.live))
+    throw new ApiError(400, "VALIDATION_ERROR", "Choose current rental items from the Master Inventory.");
+}
+
 // Starts a version upload: records it as pending and returns signed PUT
 // URLs for its .docx, its PDF, or both. Object keys are generated here; file
 // names never become storage paths.
@@ -649,27 +673,7 @@ export async function startProposalUpload(
     const [current] = proposal.currentVersionId
       ? await db.select({ document: proposalVersions.document }).from(proposalVersions).where(eq(proposalVersions.id, proposal.currentVersionId))
       : [];
-    // An existing copy stays editable even after its source is archived.
-    const packages = document.catering.packages ?? [];
-    if (packages.length) {
-      const kept = new Set(current?.document?.catering?.packages?.map((pack) => pack.id));
-      const added = packages.map((pack) => pack.id).filter((key) => !kept.has(key));
-      if (added.length) {
-        if (!can(actor, "events.write") && !can(actor, "settings.manage")) throw forbidden();
-        const live = await db.select({ id: foodPackages.id }).from(foodPackages)
-          .where(and(inArray(foodPackages.id, added), isNull(foodPackages.archivedAt)));
-        if (live.length !== added.length)
-          throw new ApiError(400, "VALIDATION_ERROR", "Choose current food packages from Kitchen.");
-      }
-    }
-    // Its Rentals become the event's linked inventory items when the
-    // version is saved, so each must be a live rental item, once.
-    const rentalIds = document.rentals.flatMap((line) => (line.itemId && line.quantity > 0 ? [line.itemId] : []));
-    if (new Set(rentalIds).size !== rentalIds.length)
-      throw new ApiError(400, "VALIDATION_ERROR", "List each rental item once.");
-    const items = await rentalItems(db, rentalIds);
-    if (rentalIds.some((itemId) => !items.get(itemId)?.live))
-      throw new ApiError(400, "VALIDATION_ERROR", "Choose current rental items from the Master Inventory.");
+    await checkDocumentLines(db, actor, document, current?.document?.catering?.packages);
     // Its Drinks become the event's drinks when the version is saved (once the
     // lead has an event).
     const liveEventId = await liveEventOfLead(db, proposal.leadId);
@@ -715,6 +719,62 @@ export async function startProposalUpload(
   };
 }
 
+// The number the proposal's next version takes.
+export async function nextVersionNumber(db: DbLike, proposalId: string) {
+  const [{ last }] = await db
+    .select({ last: sql<number>`coalesce(max(${proposalVersions.number}), 0)::int` })
+    .from(proposalVersions)
+    .where(eq(proposalVersions.proposalId, proposalId));
+  return last + 1;
+}
+
+// A ready version becomes its proposal's current one, unsent, with its row on the
+// lead's Documents. The caller has the lead and the proposal (`current`) locked.
+export async function makeCurrentVersion(
+  tx: DbLike, actor: Actor, current: ProposalRow, version: Pick<typeof proposalVersions.$inferSelect, "id" | "docx" | "pdf" | "document">, number: number,
+) {
+  // A structured version's Rentals are the event's linked inventory items
+  // from now on (one source), and its Drinks the event's drinks. A lead with
+  // no event yet keeps them in the document; they fill the event when it is made.
+  const liveEventId = await liveEventOfLead(tx, current.leadId);
+  if (version.document && liveEventId)
+    await applyDocumentToEvent(tx, actor, liveEventId, structuredDocumentSchema.parse(version.document));
+  const before = await proposalSnapshot(tx, current.id);
+  await tx
+    .update(proposals)
+    .set({ currentVersionId: version.id, sentAt: null, sentMethod: null, updatedBy: actor.userId })
+    .where(eq(proposals.id, current.id));
+  const [lastDocumentVersion] = await tx.select({ versionNumber: attachments.versionNumber }).from(attachments)
+    .where(eq(attachments.documentId, current.id)).orderBy(desc(attachments.versionNumber)).limit(1);
+  // The version on the lead's Documents, its .docx or (PDF-only) its PDF.
+  const shown = (version.docx ?? version.pdf)!;
+  await tx.insert(attachments).values({
+    recordType: "lead", recordId: current.leadId, group: "generated",
+    fileName: shown.fileName, documentId: current.id, displayName: current.title,
+    docType: "proposal", versionNumber: (lastDocumentVersion?.versionNumber ?? 0) + 1, status: "ready",
+    variants: [{ name: "original", key: shown.key, contentType: shown.contentType, size: shown.size }],
+    createdBy: actor.userId, updatedBy: actor.userId,
+  });
+  if (number > 1 && liveEventId) {
+    const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, liveEventId));
+    if ((bookedEventStatuses as readonly string[]).includes(event.status))
+      if (!(await markPlanningStale(tx, actor, liveEventId, `Proposal version ${number} uploaded`)))
+        await tx.update(events).set({ planningStaleAt: new Date(), updatedBy: actor.userId }).where(eq(events.id, liveEventId));
+  }
+  await writeAudit(tx, actor, {
+    entityType: "proposal",
+    entityId: current.id,
+    action: "update",
+    before,
+    after: await proposalSnapshot(tx, current.id),
+  });
+  await emitDomainEvent(tx, {
+    name: "proposal.version_uploaded",
+    entityId: current.id,
+    data: { versionId: version.id, number },
+  });
+}
+
 // Completes the upload: with the file store, each file must exist at its declared
 // size first. The version takes the next number and becomes current. A ready
 // version is never changed again.
@@ -747,11 +807,7 @@ export async function completeProposalUpload(
     await proposalLead(tx, visible.leadId, { lock: true });
     const current = await lockProposal(tx, id);
     await refuseLostLead(tx, current.leadId);
-    const [{ last }] = await tx
-      .select({ last: sql<number>`coalesce(max(${proposalVersions.number}), 0)::int` })
-      .from(proposalVersions)
-      .where(eq(proposalVersions.proposalId, id));
-    const number = last + 1;
+    const number = await nextVersionNumber(tx, id);
     const ready = await tx
       .update(proposalVersions)
       .set({
@@ -769,46 +825,7 @@ export async function completeProposalUpload(
       .returning({ id: proposalVersions.id });
     if (!ready.length)
       throw new ApiError(409, "ALREADY_UPLOADED", "This version was already uploaded.");
-    // A structured version's Rentals are the event's linked inventory items
-    // from now on (one source), and its Drinks the event's drinks. A lead with
-    // no event yet keeps them in the document; they fill the event when it is made.
-    const liveEventId = await liveEventOfLead(tx, current.leadId);
-    if (version.document && liveEventId)
-      await applyDocumentToEvent(tx, actor, liveEventId, structuredDocumentSchema.parse(version.document));
-    const before = await proposalSnapshot(tx, id);
-    await tx
-      .update(proposals)
-      .set({ currentVersionId: versionId, sentAt: null, sentMethod: null, updatedBy: actor.userId })
-      .where(eq(proposals.id, id));
-    const [lastDocumentVersion] = await tx.select({ versionNumber: attachments.versionNumber }).from(attachments)
-      .where(eq(attachments.documentId, id)).orderBy(desc(attachments.versionNumber)).limit(1);
-    // The version on the lead's Documents, its .docx or (PDF-only) its PDF.
-    const shown = (version.docx ?? version.pdf)!;
-    await tx.insert(attachments).values({
-      recordType: "lead", recordId: current.leadId, group: "generated",
-      fileName: shown.fileName, documentId: id, displayName: current.title,
-      docType: "proposal", versionNumber: (lastDocumentVersion?.versionNumber ?? 0) + 1, status: "ready",
-      variants: [{ name: "original", key: shown.key, contentType: shown.contentType, size: shown.size }],
-      createdBy: actor.userId, updatedBy: actor.userId,
-    });
-    if (number > 1 && liveEventId) {
-      const [event] = await tx.select({ status: events.status }).from(events).where(eq(events.id, liveEventId));
-      if ((bookedEventStatuses as readonly string[]).includes(event.status))
-        if (!(await markPlanningStale(tx, actor, liveEventId, `Proposal version ${number} uploaded`)))
-          await tx.update(events).set({ planningStaleAt: new Date(), updatedBy: actor.userId }).where(eq(events.id, liveEventId));
-    }
-    await writeAudit(tx, actor, {
-      entityType: "proposal",
-      entityId: id,
-      action: "update",
-      before,
-      after: await proposalSnapshot(tx, id),
-    });
-    await emitDomainEvent(tx, {
-      name: "proposal.version_uploaded",
-      entityId: id,
-      data: { versionId, number },
-    });
+    await makeCurrentVersion(tx, actor, current, version, number);
   });
   return getProposal(db, actor, env, id);
 }
